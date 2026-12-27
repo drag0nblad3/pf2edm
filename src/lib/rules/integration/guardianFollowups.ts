@@ -10,7 +10,7 @@ import { type AbilityClock } from './abilityResources';
 import { shieldIssues } from './basicCombatActionIssues';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { settlePaidTaunt, tauntedEnemy, tauntIssue, tauntTraits, TAUNT } from './guardianActions';
-import { projectCombatConditions } from './combatConditionProjection';
+import { projectCombatConditions, combatActionRestrictions } from './combatConditionProjection';
 import { actionDisruption } from '../effects/conditionChecks';
 
 type Geometry = NonNullable<Parameters<typeof tauntIssue>[4]>;
@@ -176,22 +176,14 @@ export function resolveArmoredCourage(
 ): Combatant[] | undefined {
   const guardian = state.find((c) => c.id === guardianId);
   if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.armoredCourage, 'Armored Courage', 4) || !wearingMediumOrHeavy(guardian)) return undefined;
+  if(!Number.isSafeInteger(clock.nowSeconds)||clock.nowSeconds!<0||guardian.defeated||combatActionRestrictions(guardian,{id:GUARDIAN_FEAT_IDS.armoredCourage,traits:['guardian']}).length)return undefined;
   const cd = exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardianId, ARMORED_COURAGE_COOLDOWN);
-  if (cd) {
-    if (cd.duration.kind === 'elapsed' && clock.nowSeconds !== undefined && clock.nowSeconds >= cd.duration.expiresAtSeconds) {
-      // Cooldown elapsed
-    } else if (cd.duration.kind === 'encounter' && cd.duration.encounterId !== clock.encounterId) {
-      // New encounter fallback when no wall clock is tracked
-    } else {
-      return undefined;
-    }
-  }
-  const debit = planCombatActionDebit(state, guardianId, 1);
-  if (!debit) return undefined;
-  const duration =
-    clock.nowSeconds !== undefined
-      ? ({ kind: 'elapsed', expiresAtSeconds: clock.nowSeconds + 3600 } as const)
-      : ({ kind: 'encounter', encounterId: clock.encounterId } as const);
+  // A once-per-hour ability cannot recharge just because the next encounter
+  // starts. Require the same trusted elapsed campaign clock across encounters.
+  if(cd&&(cd.duration.kind!=='elapsed'||clock.nowSeconds!<cd.duration.expiresAtSeconds))return undefined;
+  const debit=planCombatActionDebit(state,guardianId,1);
+  if(!debit)return undefined;
+  const duration={kind:'elapsed',expiresAtSeconds:clock.nowSeconds!+3600} as const;
   return applyCombatActionDebit(state, debit).map((c) => {
     if (c.id !== guardianId) return c;
     const withHp = grantCombatTemporaryHp(c, c.level, 'Armored Courage', undefined, undefined, undefined, {

@@ -828,14 +828,14 @@ function useTacticalBoardController({
   const handleQuickAlchemy=(choice:QuickAlchemyChoice,assistantId?:string)=>{
     if(!activeCombatant||!turnOwner)return;
     const label=choice.mode==='tincture'?'Quick Tincture (1◆)':'Quick Alchemy (1◆)';
-    const r=runEnginePlan(label,s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round,assistantId));
+    const r=runEnginePlan(label,s=>planQuickAlchemy(s,activeCombatant.id,turnOwner.id,choice,round,assistantId,encounter.id));
     if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:assistantId?'Lab Assistant (1◆)':label,detail:r.detail+' '+(r.item.effectNote??'')});
   };
   const handleQuickBomber=(choice:QuickAlchemyChoice)=>{
     if(!activeCombatant||!turnOwner||!selectedTarget)return;
     if(tryNativeBomb({kind:'quick',choice},selectedTarget.id))return;
     const rnd=replayableRandom(),target=selectedTarget;
-    const opts={damageType:choice.mode==='quick-vial'?choice.damageType:undefined,selectiveSplash:combatResearchField(activeCombatant)==='Bomber'};
+    const opts={damageType:choice.mode==='quick-vial'?choice.damageType:undefined,selectiveSplash:combatResearchField(activeCombatant)==='Bomber',encounterId:encounter.id};
     const r=runEnginePlan('Quick Bomber (1◆)',s=>planQuickBomber(s,activeCombatant.id,turnOwner.id,target.id,choice,round,rnd(),tileMap,opts));
     if(r)presentBombPlan({spawnVfx,applyDamageToCombatant,pushLog,showResultBanner,setCombatants,recordEnemyAcDeduction,focusActionAndReturn},activeCombatant,target,r.item.name,r.plan,'Quick Bomber (1◆)');
   };

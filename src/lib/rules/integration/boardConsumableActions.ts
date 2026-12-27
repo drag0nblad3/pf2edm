@@ -1,3 +1,4 @@
+import {isHealingBomb} from './alchemistActions';
 import {isSpellgun} from '../effects/compiledSpellguns';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {isSpecialAmmunition} from '../effects/compiledAmmunition';
@@ -53,7 +54,7 @@ export function presentBombPlan(ctx: BombPresentationContext, actor: Combatant, 
   for (const d of plan.damage) {
     // The board applies mitigation inside its state update, so report the rolled amount.
     ctx.applyDamageToCombatant(d.targetId, d.amount, d.type, d.isCrit, d.splash ? `${itemName} Splash` : itemName,
-      { attackerId: actor.id, criticalAttack: d.isCrit, ...(d.persistent ? { persistent: [d.persistent] } : {}) });
+      { attackerId: actor.id, criticalAttack: d.isCrit, ...(d.persistent||d.additionalPersistent?.length ? { persistent: [...(d.persistent?[d.persistent]:[]),...(d.additionalPersistent??[])] } : {}) });
     notes.push(`${d.targetId === target.id ? target.name : 'splash'} ${d.amount} ${d.type}${d.splash ? ' splash' : ''}${d.persistent ? ` + ${d.persistent.formula} persistent ${d.persistent.type}` : ''}`);
   }
   if (plan.condition) {
@@ -377,7 +378,7 @@ export function executeBoardConsumable({ tryFireSpellgun, tryItemActivity, tryAc
         }
       }
     } else {
-      const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
+      const recipient=selectedTarget&&(selectedTarget.side!=='enemy'||isHealingBomb(item))?selectedTarget:activeCombatant;
       if(tryNativeHealingItem?.(item.id,recipient.id,mutagenSkill))return;
       if(isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)||conditionCounteractDoseSource(item.equipmentSourceId)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This preventive dose needs its supported native activation and exact payload.',tone:'info'});return;}
       spendActions(activeCombatant.id, 1);

@@ -183,7 +183,9 @@ assert.equal(ac[0].tempHp, 4);
 assert.equal(getConditionValue(ac[0], 'Frightened'), 1);
 assert.equal(ac[0].actionsRemaining, 2);
 assert.equal(resolveArmoredCourage(ac, 'g1', { encounterId: 'enc-priority', round: 2, nowSeconds: 200 }), undefined);
-assert.ok(resolveArmoredCourage(ac, 'g1', { encounterId: 'enc-priority', round: 3, nowSeconds: 3800 }));
+assert.equal(resolveArmoredCourage(ac,'g1',{encounterId:'another-combat',round:1,nowSeconds:3699}),undefined,'hour cooldown spans encounters');
+assert.equal(resolveArmoredCourage([scared],'g1',{encounterId:'unknown-time',round:1}),undefined,'no untrusted hour fallback');
+assert.ok(resolveArmoredCourage(ac, 'g1', { encounterId: 'another-combat', round: 1, nowSeconds: 3700 }));
 
 // Proud Nail: extra dice when taunted enemy is Off-Guard
 const tauntedState = settlePaidTaunt([guardian, { ...foe, conditions: [{ name: 'Off-Guard',sourceId:guardian.id,applicationId:JSON.stringify([TAUNT,guardian.id,'hostile']),expiresAt:'start',expiresOnId:foe.id,durationRounds:1 }] }], 'g1', 'e1', 'g1', geom, 'auditory')!;

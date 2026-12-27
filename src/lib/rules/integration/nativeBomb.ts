@@ -9,7 +9,7 @@ import {routeNativePlannedAttack,attackJson,type PlannedAttackSaveRider} from '.
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
-import {SMOKE_BOMB_ADDITIVE,planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,ownsQuickBomber,eligibleLongshanksTarget,QUICK_BOMBER_SOURCE,type QuickAlchemyChoice} from './alchemistActions';
+import {SMOKE_BOMB_ADDITIVE,CHEMICAL_PURIFICATION_ADDITIVE,validChemicalPurificationDose,planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,ownsQuickBomber,eligibleLongshanksTarget,QUICK_BOMBER_SOURCE,type QuickAlchemyChoice} from './alchemistActions';
 import {planCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition} from '../combat/conditionState';
@@ -55,7 +55,7 @@ const sourceFor=(c:BombChoice)=>slam(c)?{id:LONGSHANKS_SLAM,kind:'feat' as const
 const createdId=(r:ActionRequest)=>'alchemy:'+r.id;
 function itemFor(a:Combatant,c:BombChoice,r:ActionRequest,g:StrikeGeometry):ConsumableItem|undefined{
  if(c.kind!=='quick')return a.consumables?.find(i=>i.id===c.itemId&&i.quantity>i.usedThisSession);
- const made=quickAlchemyItem(a,c.choice,g.round,createdId(r));
+ const made=quickAlchemyItem(a,c.choice,g.round,createdId(r),g.encounter.id);
  return 'reason' in made?undefined:made.item;
 }
 export function quickBombDraw(actor:Combatant,item:ConsumableItem){
@@ -77,7 +77,8 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(c.kind==='quick'&&(quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
  const item=itemFor(actor,c,r,g);
  if(!item||item.category!=='bomb'||!item.damageFormula||item.autoHit)return 'Unsupported bomb item';
- if(item.additive!==undefined&&item.additive!==SMOKE_BOMB_ADDITIVE||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
+ if(c.kind!=='quick'&&item.additive===CHEMICAL_PURIFICATION_ADDITIVE&&(actor.abilityResources?.encounterId!==g.encounter.id||!validChemicalPurificationDose(actor,item)))return 'Invalid owned Chemical Purification dose';
+ if(item.additive!==undefined&&![SMOKE_BOMB_ADDITIVE,CHEMICAL_PURIFICATION_ADDITIVE].includes(item.additive)||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
  if(c.kind==='draw'&&!quickBombDraw(actor,item))return 'Quick Bomber requires an accessible carried bomb and a free hand';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
  if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
@@ -97,7 +98,7 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  const selectiveSplash=!isPublishedSplashVial(source)&&combatResearchField(actor)==='Bomber';
  const prepared=c.kind==='draw'?state.map(a=>a.id===actor.id?quickBombDraw(a,item)!:a):[...state];
  const p=c.kind!=='quick'?planBombStrike(prepared,actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
-  planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r),...(slam(c)?{longshanks:true as const,combine:slam(c)!.combine}:{})});
+  planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r),encounterId:g.encounter.id,...(slam(c)?{longshanks:true as const,combine:slam(c)!.combine}:{})});
  if(!p.ok)throw Error((p as {reason:string}).reason);
  // Only pure splash from a published alchemical bomb carries this fact.
  // A primary hit combines direct and splash and needs component-level IWR.

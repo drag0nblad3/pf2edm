@@ -23,7 +23,7 @@ import {compiledSpellgun} from '../lib/rules/effects/compiledSpellguns';
 import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
-import {counteractDoseChoices} from '../lib/rules/integration/conditionCounteractDose';
+import {counteractDoseChoices,counteractDoseChoiceLabel} from '../lib/rules/integration/conditionCounteractDose';
 import type {EnemyBattleMemory} from '../lib/rules/combat/enemyBattleMemory';
 import type {BoardChoice} from './useTacticalBoardPresentationState';
 interface Ports {
@@ -128,8 +128,8 @@ export function createNativeDamageRoutes({dispatchBoardTransaction,activeCombata
     if(!g||!activeCombatant||blocked())return true;
     // Invigorating Elixir: the imbiber chooses which condition's effect to counteract.
     const recipient=combatantSnapshot.state.find(c=>c.id===(recipientId??activeCombatant.id));
-    const choices=counteractCondition===undefined&&recipient&&setBoardChoice?counteractDoseChoices(item,recipient,combatantSnapshot.state):[];
-    if(choices.length){setBoardChoice!({title:'Invigorating Elixir',text:'Choose a condition to counteract.',options:[...choices.map(c=>({label:'Counteract '+c})),{label:'No counteract'}],onPick:i=>tryNativeHealingItem(itemId,recipientId,mutagenSkill,choices[i]??null)});return true;}
+    const choices=counteractCondition===undefined&&recipient&&setBoardChoice?counteractDoseChoices(item,recipient,combatantSnapshot.state,g.nowSeconds):[];
+    if(choices.length){setBoardChoice!({title:'Invigorating Elixir',text:'Choose a condition to counteract.',options:[...choices.map(c=>({label:'Counteract '+counteractDoseChoiceLabel(c,combatantSnapshot.state)})),{label:'No counteract'}],onPick:i=>tryNativeHealingItem(itemId,recipientId,mutagenSkill,choices[i]??null)});return true;}
     const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)),undefined,recipientId,mutagenSkill,counteractCondition??undefined)
     if(route.kind==='unsupported'){setPilotError(route.reason);return true;}
     const result=route.result,pc=activeCombatant.sourceCharacterId;

@@ -147,7 +147,10 @@ assert.equal(qb.plan.damage[0].type, 'cold');
 // Improvise Admixture: once a day, only below max vials.
 assert.equal(planImproviseAdmixture(state, fum.id, fum.id, rng(0.5)).ok, false, 'needs fewer than max vials');
 const low = state.map(c => c.id === fum.id ? { ...c, daily: { ...c.daily!, vials: { ...c.daily!.vials!, current: 0 } } } : c);
-const admix = planImproviseAdmixture(low, fum.id, fum.id, rng(0.99));
+assert.equal(planImproviseAdmixture(low.map(c=>c.id===fum.id?{...c,carriedItems:[]}:c),fum.id,fum.id,rng(0.99)).ok,false,'Improvise Admixture requires actual toolkit ownership');
+const kit={id:'alchemist-toolkit',name:"Alchemist's Toolkit",hands:1 as const,drawAllowed:true,toolkit:{kind:'alchemy' as const,sourceId:'toolkit',bonus:0,worn:true,nativeBaseVerified:false}};
+const withToolkit=low.map(c=>c.id===fum.id?{...c,carriedItems:[...(c.carriedItems??[]),kit]}:c);
+const admix = planImproviseAdmixture(withToolkit, fum.id, fum.id, rng(0.99));
 assert.ok(admix.ok && admix.regained === 3 && admix.state.find(c => c.id === fum.id)!.daily?.improviseAdmixtureUsed);
 assert.equal(planImproviseAdmixture(admix.state.map(c => c.id === fum.id ? { ...c, daily: { ...c.daily!, vials: { ...c.daily!.vials!, current: 0 } } } : c), fum.id, fum.id, rng(0.5)).ok, false, 'once per day');
 assert.equal(refreshDailyResources(bomberPc, { ...bomberPc.daily!, improviseAdmixtureUsed: true }).improviseAdmixtureUsed, undefined);
@@ -443,7 +446,8 @@ import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
  assert.deepEqual(availableAdditives(fum,'bomb'),[],'additive needs the feat');
  assert.deepEqual(availableAdditives(smoky,'bomb').map(x=>x.sourceId),[SMOKE_BOMB_ADDITIVE]);
  assert.equal(planQuickAlchemy([fum,foe()],fum.id,fum.id,{mode:'quick-vial',additive:SMOKE_BOMB_ADDITIVE},1).ok,false,'unowned additive refused');
- const mixed=planQuickAlchemy([smoky,foe()],fum.id,fum.id,{mode:'quick-vial',damageType:'fire',additive:SMOKE_BOMB_ADDITIVE},1);
+ assert.equal(planQuickAlchemy([smoky,foe()],fum.id,fum.id,{mode:'quick-vial',additive:SMOKE_BOMB_ADDITIVE},1,undefined,fight().id).ok,false,'even acquired Smoke Bomb cannot mix with Quick Vials');
+ const mixed=planQuickAlchemy([smoky,foe()],fum.id,fum.id,{mode:'consumable',formula:"Alchemist's Fire",additive:SMOKE_BOMB_ADDITIVE},1,undefined,fight().id);
  assert.ok(mixed.ok&&mixed.item.additive===SMOKE_BOMB_ADDITIVE,!mixed.ok?mixed.reason:'');
  const far=foe({x:6,y:6});
  const snap=initialCombatantSnapshot(mixed.state.map(c=>c.id==='foe'?far:c));
@@ -477,6 +481,49 @@ import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
  assert.equal(plain.kind,'unsupported','no corner without the additive');
 }
 console.log('alchemist-oracle: Smoke Bomb additive ok');
+
+// The legacy additive uses an ordinary lower-tier formula, not an additional
+// consumable or a bypass of the once-per-round resource.
+import {CHEMICAL_PURIFICATION_ADDITIVE} from '../src/lib/rules/integration/alchemistActions';
+{
+ const chem={...fum,feats:[...(fum.feats??[]),{name:'Chemical Purification',category:'Class',level:4,publishedFeatSourceId:CHEMICAL_PURIFICATION_ADDITIVE}],formulaBook:["Alchemist's Fire",'Ghost Charge','Frost Vial']} as Combatant;
+ chem.feats=[...(chem.feats??[]),{name:'Smoke Bomb',category:'Class',level:2} as NonNullable<Combatant['feats']>[number]];
+ const undead=foe({traits:['undead'],weaknesses:[],ac:10});
+ const choice={mode:'consumable' as const,formula:"Alchemist's Fire",additive:CHEMICAL_PURIFICATION_ADDITIVE};
+ const enc=fight().id;
+ assert.equal(planQuickAlchemy([chem,undead],chem.id,chem.id,choice,1).ok,false,'needs shared encounter clock');
+ assert.equal(planQuickAlchemy([chem,undead],chem.id,chem.id,{...choice,formula:'Frost Vial'},1,undefined,enc).ok,false);
+ assert.equal(planQuickAlchemy([chem,undead],chem.id,chem.id,{mode:'quick-vial',additive:CHEMICAL_PURIFICATION_ADDITIVE},1,undefined,enc).ok,false);
+ const created=planQuickAlchemy([chem,undead],chem.id,chem.id,choice,1,undefined,enc);
+ assert.ok(created.ok,JSON.stringify(created));
+ assert.equal(created.item.itemLevel,1,'Chemical Purification uses an admissible lesser formula tier');
+ assert.equal(created.state[0].daily!.vials!.current,chem.daily!.vials!.current-1);
+ assert.equal(planQuickAlchemy(created.state,chem.id,chem.id,choice,1,undefined,enc).ok,false,'second additive refused even before throw');
+ assert.equal(planQuickAlchemy(created.state,chem.id,chem.id,{...choice,additive:SMOKE_BOMB_ADDITIVE},1,undefined,enc).ok,false,'different additive shares the same round allowance');
+ assert.equal(planQuickAlchemy(created.state,chem.id,chem.id,choice,2,undefined,enc).ok,true,'new round recharges');
+ const crit=routeNativeBomb(initialCombatantSnapshot(created.state),'chemical-crit',chem.id,undead.id,{kind:'held',itemId:created.item.id},{...bombGeometry,encounter:fight()},rng(.99,.5));
+ assert.ok(crit.kind==='native'&&crit.result.status==='completed',JSON.stringify(crit));
+ const conditions=crit.result.snapshot.state[1].conditions;
+ assert.ok(conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='vitality'&&c.damageFormula==='2d4'),'critical doubles additional persistent vitality');
+ assert.ok(conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'),'normal bomb persistent remains');
+ const living=routeNativeBomb(initialCombatantSnapshot([created.state[0],foe({weaknesses:[]})]),'chemical-living',chem.id,undead.id,{kind:'held',itemId:created.item.id},{...bombGeometry,encounter:fight()},rng(.99,.5));
+ assert.ok(living.kind==='native'&&living.result.status==='completed');
+ assert.equal(living.result.snapshot.state[1].conditions.some(c=>c.damageType==='vitality'),false);
+ const combined=routeNativeBomb(initialCombatantSnapshot([chem,undead]),'chemical-quick',chem.id,undead.id,{kind:'quick',choice},{...bombGeometry,encounter:fight()},rng(.99,.5));
+ assert.ok(combined.kind==='native'&&combined.result.status==='completed',JSON.stringify(combined));
+ assert.ok(combined.result.snapshot.state[1].conditions.some(c=>c.damageType==='vitality'));
+ const ghost=planQuickAlchemy([chem,undead],chem.id,chem.id,{...choice,formula:'Ghost Charge'},1,undefined,enc);
+ assert.ok(ghost.ok&&ghost.item.itemLevel===1);
+ const ghostHit=routeNativeBomb(initialCombatantSnapshot(ghost.state),'chemical-ghost',chem.id,undead.id,{kind:'held',itemId:ghost.item.id},{...bombGeometry,encounter:fight()},rng(.99,.5));
+ assert.ok(ghostHit.kind==='native'&&ghostHit.result.status==='completed');
+ assert.ok(ghostHit.result.snapshot.state[1].conditions.some(c=>c.damageType==='vitality'));
+ const miss=routeNativeBomb(initialCombatantSnapshot([created.state[0],{...undead,ac:50}]),'chemical-miss',chem.id,undead.id,{kind:'held',itemId:created.item.id},{...bombGeometry,encounter:fight()},rng(.01,.5));
+ assert.ok(miss.kind==='native'&&miss.result.status==='completed');
+ assert.equal(miss.result.snapshot.state[1].conditions.some(c=>c.damageType==='vitality'),false);
+ const wrong={...chem,className:'Fighter'};
+ assert.equal(planQuickAlchemy([wrong,undead],wrong.id,wrong.id,choice,1,undefined,enc).ok,false);
+}
+console.log('alchemist-oracle: Chemical Purification shared resource, two persistent damage types, and native Quick Bomber');
 
 // Injury poisons: Apply Poison (2 actions, manipulate) puts a held dose on a
 // wielded weapon; the next Strike that hits with piercing or slashing damage
@@ -679,7 +726,7 @@ import {NUMBING_SPICE} from '../src/lib/rules/integration/timedConsumableEffects
  const owner={...fum,level:4,classDC:20,actionsRemaining:3,x:1,y:1,feats:[...(fum.feats??[]),{name:'Numbing Spice Exhalation',category:'Class',level:4,publishedFeatSourceId:NUMBING_SPICE} as NonNullable<Combatant['feats']>[number]],formulaBook:[...(fum.formulaBook??[]),"Witch's Finger"]};
  const eater={...owner,id:'food-eater',sourceCharacterId:'food-eater',x:2,y:1,level:1,classDC:15};
  const enemy=foe({x:4,y:1,weaknesses:[]});
- const prepared=planQuickAlchemy([owner,eater,enemy],owner.id,owner.id,{mode:'consumable',formula:"Witch's Finger",additive:NUMBING_SPICE},1);
+ const prepared=planQuickAlchemy([owner,eater,enemy],owner.id,owner.id,{mode:'consumable',formula:"Witch's Finger",additive:NUMBING_SPICE},1,undefined,fight().id);
  assert.ok(prepared.ok,JSON.stringify(prepared));
  const g={encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:owner.id,nowSeconds:100};
  const eating=routeNativeHealingConsumable(initialCombatantSnapshot(prepared.state),'spiced-food',owner.id,prepared.item.id,g,rng(.5),undefined,eater.id);

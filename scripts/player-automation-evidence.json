@@ -2311,5 +2311,49 @@
     "note": "Source-owned Alchemist or exact granted Concoction child pays one Concentrate action to heal floor(level/2)d6 and immediately ends the live mutagen via shared healing and expiry. Wrong class/source/no active mutagen reject. Grabbed does not create an erroneous manipulate flat check.",
     "test": "tests/rules-native-mutagen-bestial.cases.ts",
     "testMarker": "concentrate is not manipulate"
+  },
+  {
+    "kind": "feat",
+    "name": "Chemical Purification",
+    "source": "Pathfinder Lost Omens Knights of Lastwall",
+    "status": "engine",
+    "path": "src/lib/rules/integration/alchemistActions.ts",
+    "marker": "function validChemicalPurificationDose",
+    "note": "Exact acquired alchemist feat selects the qualifying lower-tier Alchemist's Fire or Ghost Charge, pays the ordinary vial and action, and shares one total additive per round. A hit adds persistent vitality only to undead or void-healed creatures; a critical hit doubles the dice. Existing bomb effects are preserved and Quick Vials reject additives.",
+    "test": "tests/alchemist-oracle.test.ts",
+    "testMarker": "Chemical Purification shared resource, two persistent damage types, and native Quick Bomber"
+  },
+  {
+    "kind": "feat",
+    "name": "Healing Bomb",
+    "source": "Pathfinder Player Core 2",
+    "status": "engine",
+    "path": "src/lib/rules/integration/nativeHealingConsumable.ts",
+    "marker": "Invalid owned Healing Bomb dose",
+    "note": "An exact owned infused Elixir of Life additive uses the ordinary held-dosage native Interact action. Target any creature within 20 feet and line of effect; the living primary receives its ordinary drink effect, living adjacent creatures on either side receive the number of healing dice in HP. Source, held stock, reach, creator and physical admission are checked.",
+    "test": "tests/rules-native-mutagen-bestial.cases.ts",
+    "testMarker": "Healing Bomb may target any creature"
+  },
+  {
+    "kind": "feat",
+    "name": "Clotting Elixirs",
+    "source": "Pathfinder Player Core 2",
+    "status": "engine",
+    "path": "src/lib/rules/integration/healingConsumableAdmission.ts",
+    "marker": "function drinkPersistentRecovery",
+    "note": "Actual source-owned infused healing elixir grants an immediate DC 10 flat check against persistent bleed through the paid native drink. The creator, not the recipient, must own the feat. Both prepared and Quick Alchemy doses use this path; unrelated persistent damage, living eligibility and failed attempts preserve normal rules.",
+    "test": "tests/rules-alchemical-healing-doses.cases.ts",
+    "testMarker": "advanced prepared dose uses the same creator recovery"
+  },
+  {
+    "kind": "feat",
+    "name": "Shielded Recovery",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/integration/combatToolkits.ts",
+    "marker": "function medicineToolkitHandAvailable",
+    "note": "Source-owned shield hand counts only for Medicine toolkit use, not unrelated free-hand actions or a two-handed grip. Ordinary exploration treatment uses the existing owned toolkit authority; paid Battle Medicine on an adjacent ally applies typed +1 circumstance AC and Reflex even on failed treatment, expiring at source turn start or loss of adjacency.",
+    "test": "tests/character-inventory-combat.cases.ts",
+    "testMarker": "Shielded Recovery applies on treatment even if the check fails"
   }
 ]
