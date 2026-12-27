@@ -9,7 +9,7 @@ import {publishedReactionLabel} from './publishedReactions';
 import {WOUNDED_RAGE,woundedRageLabel} from './rage';
 import {INSTANT_BACKUP} from '../combat/loadedShot';
 import {FAKE_OUT} from './attackAid';
-import {SAVE_REROLLS,savePreparation} from './nativeSaveResponses';
+import {SAVE_REROLLS,saveAnswer,savePreparation} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'actions:iwB73FV58uphEdtt':'Surprising Anatomy',
@@ -98,6 +98,10 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  const reroll=SAVE_REROLLS.find(r=>choice.actionId==='fortune:save-reroll:'+r.id);
  const prepared=savePreparation(choice.actionId);
  if(prepared)return prepared.name+' — '+prepared.text;
+ const answer=saveAnswer(choice.actionId);
+ if(answer)return answer.name+' (reaction) — '+answer.text;
+ if(reroll?.counteracts)return reroll.name+' (reaction, once per hour) — attempt to counteract the effect (+'+reroll.counteracts.modifier+')';
+ if(reroll?.item)return reroll.name+' (reaction, once per day) — reroll the save, keep the better result';
  if(reroll?.plain)return reroll.name+(reroll.luck?' (spends your '+reroll.luck+')':' (reaction, once per day)')+' — your ally rerolls the save';
  if(reroll)return reroll.name+' (reaction) — reroll the save with +1'+(reroll.keepsHigher?', keep the higher result':'');
  const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId,state.find(c=>c.id===choice.reactorId))??talismanActivationLabel(choice.actionId)??choice.actionId;
