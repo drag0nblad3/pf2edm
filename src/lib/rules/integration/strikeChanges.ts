@@ -1,3 +1,4 @@
+import {useForgedWeapon} from './flashforge';
 import {LIVING_NEXUS} from './skillFeatIds';
 import {drainOverflow} from './livingNexus';
 import {usedByAttackRoll} from '../combat/attackMisfortune';
@@ -48,6 +49,7 @@ import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './gu
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {INTERPOSE_PAYMENT,applyInterposePayment} from './interpose';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
+import {markDeed} from './conditionResponses';
 import {markHostileAct,PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {payReactiveDismissal} from './eidolonActions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
@@ -366,6 +368,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
  }
  if(change.type==='strike.check'){
+   state=state.map(c=>c.id===change.entityId?useForgedWeapon(c,d.weaponId):c);
    if(typeof d.targetId==='string')state=markHostileAct(state,change.entityId,[d.targetId]);
    if(d.ranged!==true&&typeof d.targetId==='string')state=spendFlankingIllusion(state,d.targetId,change.entityId);
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
@@ -379,6 +382,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
+   if(attacker&&target&&d.hit===true&&d.degree==='criticalSuccess'&&attacker.side!==target.side)next=markDeed(next,'crits',attacker.id,target.id);
    if(attacker&&target)next=next.map(c=>c.id===attacker.id?tauntOffGuard(c,[target]):c.id===target.id?grantStumblingOpening(c,attacker,attacker.weapons.find(w=>w.id===d.weaponId),d.hit===true):c);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
    if(target?.side==='enemy'){

@@ -29,7 +29,7 @@ const S8_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_EIGHT: SessionModule = {
   id: 'session-08-escadar-signal',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 8,
   title: 'The Escadar Signal',
   subtitle: 'Act II Finale · Seawall Chase, Fortress Whodunit, Two-Day Assault & Extreme Semaphore Climax (Level 7 → 8)',

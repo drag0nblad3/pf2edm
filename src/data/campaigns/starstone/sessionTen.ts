@@ -20,7 +20,7 @@ const S10_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TEN: SessionModule = {
   id: 'session-10-smogstack-express',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 10,
   title: 'Midnight on the Smogstack Express',
   subtitle: 'Act III Side Story · Clockwork Rail Escort, Switchyard Routing & High-Bridge Showdown (Level 9 → 10)',
@@ -40,11 +40,26 @@ export const INITIAL_SESSION_TEN: SessionModule = {
       fromNodeId: 'node-s10-train-prep',
       defaultTargetId: 'node-s10-chasm-boarders-fight',
       targetNodeId: 'node-s10-boiler-car-fight',
+      requiresFlag: 's10_dead_magic_siding_taken',
+      label: 'Switch onto the Horologist’s dead-magic siding and pass beneath the chasm ambush',
+    },
+    {
+      fromNodeId: 'node-s10-train-prep',
+      defaultTargetId: 'node-s10-chasm-boarders-fight',
+      targetNodeId: 'node-s10-boiler-car-fight',
       requiresFlag: 's10_chasm_boarders_bypassed',
       label: 'Leave the tangled grapple-sleds behind and race to the water-tower siding',
     },
   ],
   reflectionQuestions: [
+    {
+      id: 'rq-s10-siding',
+      priority: 110,
+      requiresFlag: 's10_dead_magic_siding_taken',
+      question:
+        'Using the Horologist’s own siding codes sent the express under the chasm ambush without a shot fired. How did your character feel about beating him with his own timetable?',
+      dmNote: 'Pays off the Session 9 escapement safe.',
+    },
     {
       id: 'rq-s10-bypass',
       priority: 100,

@@ -145,7 +145,7 @@ export function settleBlastJunction(actor:Combatant,junction:SupportedJunction|u
 /** The air and water junctions move someone, so their owner is asked right after the impulse that opened them.
  * Until its next paid action or the end of its turn, a mark names whom the junction can move. */
 export const MOVEMENT_JUNCTION=IMPULSE_JUNCTION+':movement';
-export const AIR_JUNCTION_MOVE=IMPULSE_JUNCTION+':air',WATER_JUNCTION_MOVE=IMPULSE_JUNCTION+':water';
+export const AIR_JUNCTION_MOVE=IMPULSE_JUNCTION+':air',AIR_JUNCTION_FIRST=IMPULSE_JUNCTION+':air-first',WATER_JUNCTION_MOVE=IMPULSE_JUNCTION+':water';
 export function offerMovementJunction<T extends Combatant>(actor:T,element:'air'|'water',targetId:string,clock:AbilityClock):T{
  if(availableBlastJunction(actor,element,'',2,clock,undefined,element)!==element)return actor;
  return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,sourceId:MOVEMENT_JUNCTION,targetId,option:element},{kind:'turns',actorId:actor.id,boundary:'end',remaining:1})};
@@ -154,6 +154,12 @@ export function movementJunctionTargets(actor:Combatant,element:'air'|'water',cl
  if(!actor.sourceScopedEffects?.length||roundUseIssue(actor,IMPULSE_JUNCTION,clock))return [];
  return actor.sourceScopedEffects.filter(e=>e.ownerId===actor.id&&e.sourceId===MOVEMENT_JUNCTION&&e.option===element).map(e=>e.targetId);
 }
+/** Its owner moved before the air impulse, so that impulse is what it does next. */
+export const pledgeAirImpulse=(actor:Combatant,clock:AbilityClock):Combatant=>{
+ const spent=spendMovementJunction(actor,clock);
+ return {...spent,sourceScopedEffects:refreshScopedEffect(spent.sourceScopedEffects??[],{ownerId:actor.id,sourceId:MOVEMENT_JUNCTION,targetId:actor.id,option:'air-first'},{kind:'turns',actorId:actor.id,boundary:'end',remaining:1})};
+};
+export const airImpulsePledged=(actor:{id?:string;sourceScopedEffects?:Combatant['sourceScopedEffects']}):boolean=>!!actor.sourceScopedEffects?.some(e=>e.ownerId===actor.id&&e.sourceId===MOVEMENT_JUNCTION&&e.option==='air-first');
 export function closeMovementJunction<T extends Pick<Combatant,'id'|'sourceScopedEffects'>>(actor:T):T{
  return actor.sourceScopedEffects?.some(e=>e.sourceId===MOVEMENT_JUNCTION)?{...actor,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects,actor.id,MOVEMENT_JUNCTION)}:actor;
 }

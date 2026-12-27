@@ -146,7 +146,7 @@ export const nodes: Record<string, SessionNode> = {
         id: 'lead-s11-horologist-bunker',
         title: 'Secret Sector IV · The Horologist’s Granite Test-Bunker',
         location: 'Blind North Arroyo · Dead-Magic Vault',
-        category: 'Secret Vault',
+        category: 'Investigation',
         description:
           'Unlocked by your Alkenstar Horologist trail: slip into the cabal artificer’s abandoned granite bunker to claim an Azlanti Harmonic Tuning Fork for the final acts and pull clean mesa telemetry.',
         targetNodeId: 'node-s11-horologist-bunker',
@@ -437,7 +437,7 @@ export const nodes: Record<string, SessionNode> = {
         lootFound: {
           name: 'First Age Azlanti Harmonic Tuning Fork',
           gpValue: 450,
-          description: 'An impossibly pure orichalcum tuning fork that resonates with all five First Age Harmonic Echoes—vital for unlocking the Starstone Chord in the campaign finale (Session 26)!',
+          description: 'An impossibly pure orichalcum tuning fork that resonates with all five First Age Harmonic Echoes—it can stand in for one missing Echo when you sound the Starstone Chord in the campaign finale (Session 26)!',
         },
         outcomes: {
           criticalSuccess:
@@ -458,7 +458,7 @@ export const nodes: Record<string, SessionNode> = {
         setFlagOnSuccess: 's11_bearing_sinkhole',
         outcomes: {
           success:
-            'Jackpot! The Horologist’s sighting-bar confirms the exact Eastern mesa triangulation line (Bearing One locked) AND notes that the Starstone Chord requires five harmonic echoes spanning Absalom, Aroden’s Arch, Osirion, the Mwangi Expanse, and Axis!',
+            'Jackpot! The Horologist’s sighting-bar confirms the exact Eastern mesa triangulation line (Bearing One locked) AND notes that the Starstone Chord requires five harmonic echoes spanning Absalom, Aroden’s Arch, Osirion, Talmandor’s Wake, and Axis!',
           failure:
             'Static-blistered parchment obscures the fine angular markings, though the bunker confirms the mesa sits due northeast.',
         },

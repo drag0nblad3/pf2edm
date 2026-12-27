@@ -39,11 +39,11 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 12,
+  schemaVersion: 13,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,
-  alternateRoutes: [{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-canal-ledger-hijack","requiresFlag":"s3_canal_barge_manifest","label":"Spring Lira Korr’s Canal-Sluice Trap to Hijack Vexen’s Transfer Barge (120 XP)","xpReward":120},{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-vault-climax","requiresFlag":"s3_warehouse_bypassed","label":"Proceed to Vexen through the secured service route"}],
+  alternateRoutes: [{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-canal-ledger-hijack","requiresFlag":"s3_canal_barge_manifest","label":"Spring the Canal-Sluice Trap to Hijack Vexen’s Transfer Barge (120 XP)","xpReward":120},{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-vault-climax","requiresFlag":"s3_warehouse_bypassed","label":"Proceed to Vexen through the secured service route"}],
   title: 'The Alkenstar Ledger',
   subtitle: 'Timed Infiltration Heist · Absalom’s Puddles & Clockwork Quarter',
   golarionRegion: 'Absalom · The Puddles & Clockwork Quarter',

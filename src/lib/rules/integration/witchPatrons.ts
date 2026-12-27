@@ -5,7 +5,8 @@ export interface WitchPatron {
   name:string; tradition:WitchTradition; skill:SkillKey;
   hex:string; spell:string; familiarAbility:string;
 }
-// Player Core patrons. Summon Animal is the default Wilding Steward grant.
+// Common ORC patrons (Player Core, Howl of the Wild, Lost Omens Divine Mysteries).
+// Summon Animal is the default Wilding Steward grant; Dizzying Colors is the default Ripple in the Deep grant.
 export const WITCH_PATRONS:readonly WitchPatron[] = [
   {name:'Silence in Snow',tradition:'primal',skill:'nature',hex:'Clinging Ice',spell:'Gust of Wind',familiarAbility:'Familiar of Freezing Rime'},
   {name:'Spinner of Threads',tradition:'occult',skill:'occultism',hex:'Nudge Fate',spell:'Sure Strike',familiarAbility:'Familiar of Balanced Luck'},
@@ -14,6 +15,12 @@ export const WITCH_PATRONS:readonly WitchPatron[] = [
   {name:'The Inscribed One',tradition:'arcane',skill:'arcana',hex:'Discern Secrets',spell:'Runic Weapon',familiarAbility:'Familiar of Flowing Script'},
   {name:'The Resentment',tradition:'occult',skill:'occultism',hex:'Evil Eye',spell:'Enfeeble',familiarAbility:'Familiar of Ongoing Misery'},
   {name:'Wilding Steward',tradition:'primal',skill:'nature',hex:'Wilding Word',spell:'Summon Animal',familiarAbility:'Familiar of Keen Senses'},
+  {name:'Devourer of Decay',tradition:'primal',skill:'nature',hex:'Scrounger’s Glee',spell:'Enfeeble',familiarAbility:'Familiar of Parasitic Might'},
+  {name:'Ripple in the Deep',tradition:'primal',skill:'nature',hex:'Sting of the Sea',spell:'Dizzying Colors',familiarAbility:'Familiar of Overwhelming Tides'},
+  {name:'Whisper of Wings',tradition:'primal',skill:'nature',hex:'Murmuration',spell:'Gentle Landing',familiarAbility:'Familiar of Nimble Flight'},
+  {name:'Choir Politic',tradition:'divine',skill:'society',hex:'Share Vision',spell:'Share Lore',familiarAbility:'Familiar of Bolstering Aid'},
+  {name:'Paradox of Opposites',tradition:'divine',skill:'religion',hex:'Trade Death for Life',spell:'Sleep',familiarAbility:'Familiar of Paired Perplexity'},
+  {name:'The Unseen Broker',tradition:'occult',skill:'occultism',hex:'Pact Broker',spell:'Command',familiarAbility:'Familiar of Enticing Negotiation'},
 ];
 const normalize=(name:string)=>name.toLowerCase().replace(/[’']/g,'').replace(/\s*\([^)]*\)\s*$/,'').trim();
 export function witchPatron(name:string|undefined):WitchPatron|undefined {

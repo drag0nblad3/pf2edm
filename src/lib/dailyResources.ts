@@ -233,6 +233,11 @@ export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'lev
     out.push({ key: 'snares', label: 'Prepared snares', source: 'Snarecrafter Dedication', max: rank >= 8 ? 8 : rank >= 6 ? 6 : 4,
       note: 'Free quick-deploy snares from your formula book; snare DCs use your class DC if higher.' });
   }
+  if (pc.feats.some((f) => f.publishedFeatSourceId === 'feats:zUtdBd3IbM7UX0AD' || (!f.publishedFeatSourceId && normalizeRulesName(f.name) === 'cauldron'))) {
+    const batch = pc.level >= 19 ? 3 : pc.level >= 15 ? 2 : 1;
+    out.push({ key: 'cauldron-brew', label: 'Temporary oil or potion', source: 'Cauldron', max: batch,
+      note: 'Temporary oil or potion brewed from a known formula during daily preparations; becomes inert at next daily preparations.' });
+  }
   return out;
 }
 

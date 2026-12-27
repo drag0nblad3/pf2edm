@@ -33,6 +33,7 @@ export const ASHES_SESSION_9_CROSSING_ASH_MARK: SessionModule = {
     'Lead a consecrated supply column past the scorched border cairns across a 3-combat Gravelands border march: repel ash-cairn nightmare outriders, survive a withered milestone ambush, and overthrow the Cenotaph-Breaker Herexen.',
   continuityNotes:
     'Establishes Lantern Watch’s first forward foothold inside the Gravelands (`ashes_gravelands_foothold`).',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s9-cairn-muster',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -164,6 +165,7 @@ export const ASHES_SESSION_10_PESTILENT_FERRY: SessionModule = {
     'Force the fogbound Fangwood river crossing across a 3-combat relief run—unmasking dockside totenmaske impostors, repelling mid-current black-skiff boarders, and breaking the Leukodaemon blockade—to link Nirmathi rangers and unlock Level 9 Secondary Relics.',
   continuityNotes:
     'Clearing the ford grants `ashes_nirmathas_allied` and `ashes_relic_tier_l9` (unlocking Secondary Relic Aspect awakening when 2+ Consecration Sites are purified).',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s10-nirmathi-influence',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -240,6 +242,7 @@ export const ASHES_SESSION_11_SANGUINE_ARCHIVE: SessionModule = {
     'Delve through a buried Lastwall tactical vault across a 4-combat dungeon crawl—fighting ash-buried cloister sentries, nightmare map-stack shadows, inner cipher wardens, and the Vampire Mastermind archivist—to recover the Radiant Fire containment blueprints.',
   continuityNotes:
     'Recovering `ashes_containment_blueprints_found` equips Warden Mirela to decode Gallowspire’s Resonance Crucible; triangulating the coffer reveals Fivefold Seal-Chord Tone III (Ash) and the Third Sun-Lance evacuation roll.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s11-malrik-survivors',

@@ -108,7 +108,7 @@ export const nodes: Record<string, SessionNode> = {
           options: [
             {
               id: 'opt-s4-bonds-callback',
-              label: '“We looked out for your sister Lira in the Puddles—now let’s finish clearing this road together.”',
+              label: '“We looked out for your sister Lira—now let’s finish clearing this road together.”',
               tone: 'Loyal',
               requiresAnyFlag: ['s2_bonds_burned', 's2_bonds_split', 's2_lira_bond_voided', 's3_lira_freed_ally'],
               skill: 'diplomacy',

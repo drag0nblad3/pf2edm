@@ -1,3 +1,4 @@
+import {mudOn} from './impulseAftermath';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {fleeingFrom} from '../combat/compelledMovement';
 import {independentPassenger} from '../combat/mountedPair';
@@ -106,7 +107,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(balanceSurface&&jumping)return {route:'rejected',reason:'Landing on a Balance surface is not supported'};
   // The mount enters ground hazards. Its rider is carried by the same placement.
   const snareContact=contactsGroundDuringMove(actor,mode)&&points.slice(1).some((to,i)=>snaresSprung(state,encounter,tileMap,actor,points[i],to,mode,nowSeconds).length>0);
-  const groundConsequences=snareContact||terrainContact||balanceSurface||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
+  const groundConsequences=!!mudOn(actor,mode)||snareContact||terrainContact||balanceSurface||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
   if(attached&&groundConsequences)return {route:'rejected',reason:'Attachment terrain consequences require joint settlement'};
   const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
