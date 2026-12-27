@@ -15,6 +15,8 @@ import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/
 import { runicWeaponEligible } from '../lib/playerRules';
 import { previewCastExecution, planCastExecution } from '../lib/rules/integration/spellCastResources';
 import {CombatFeedToast} from './CombatFeedPanel';
+import type {ThreatRange} from '../lib/rules/combat/threatRange';
+import type {TurnReplay} from './useTurnReplay';
 import type {CombatFeedback} from './useCombatFeedback';
 import { SpellTargetPromptIcon } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';

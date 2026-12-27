@@ -1,10 +1,11 @@
 import {MAX_TILE_PX,MIN_TILE_PX} from './useTacticalCamera';
 import {useEffect,useState,type ReactNode} from 'react';
 import {isEnemyPace,readMapPreference,writeMapPreference,type EnemyPace} from '../lib/battleMapPreferences';
-import {Box,Eye,Flag,History,Layers,LocateFixed,Maximize,Minus,Plus,Sparkles,Timer,Wand2} from 'lucide-react';
+import {Box,Swords,Eye,Flag,History,Layers,LocateFixed,Maximize,Minus,Plus,Sparkles,Timer,Wand2} from 'lucide-react';
 import {CombatBoardObjectives,objectivesSummary} from './CombatBoardObjectives';
 import {CombatRecapPanel} from './CombatFeedPanel';
 import type {CombatFeedback} from './useCombatFeedback';
+import type {TurnReplay} from './useTurnReplay';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 
 export type MapPanel='recap'|'objectives'|'view';
@@ -13,8 +14,8 @@ const KEY='h-9 min-w-9 flex items-center justify-center rounded-md hover:bg-whit
 const ROW='w-full min-h-9 rounded px-2 flex items-center gap-2 cursor-pointer ';
 
 /** The map's own buttons, in one row under it so none of them cover a square. Each panel opens upward, one at a time. */
-export function CombatBoardMapBar({context,feedback,panel,setPanel,showEffects,toggleEffects,showSight,toggleSight,richVfx,toggleRichVfx}:{
- context:TacticalBoardViewContext;feedback:CombatFeedback;panel:MapPanel|null;setPanel:(panel:MapPanel|null)=>void;
+export function CombatBoardMapBar({context,feedback,replay,panel,setPanel,showEffects,toggleEffects,showSight,toggleSight,richVfx,toggleRichVfx}:{
+ context:TacticalBoardViewContext;feedback:CombatFeedback;replay:TurnReplay;panel:MapPanel|null;setPanel:(panel:MapPanel|null)=>void;
  showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void;richVfx:boolean;toggleRichVfx:()=>void;
 }){
  const {centerCameraOn,handleFitFullMat,activeCombatant,battleOutcome,mapPresentation}=context;
@@ -30,7 +31,7 @@ export function CombatBoardMapBar({context,feedback,panel,setPanel,showEffects,t
  const lit=(id:MapPanel)=>open===id?' bg-white/10':'';
  return <div className="relative shrink-0 mt-1 flex items-center gap-1 rounded-lg bg-[#1A1F2B] border border-white/10 px-1">
    {open&&<div className={'absolute bottom-full mb-1 z-50 max-h-[min(50dvh,340px)] overflow-y-auto overscroll-contain rounded-lg border border-white/20 bg-[#11141B]/97 shadow-xl text-xs '+(open==='view'?'right-0 w-[190px] p-1 space-y-0.5':'left-0 w-full max-w-[460px]')}>
-     {open==='recap'?<CombatRecapPanel context={context} feedback={feedback}/>:open==='objectives'?<CombatBoardObjectives context={context}/>
+     {open==='recap'?<CombatRecapPanel context={context} feedback={feedback} onReplay={()=>{setPanel(null);replay.start();}}/>:open==='objectives'?<CombatBoardObjectives context={context}/>
        :<ViewOptions context={context} {...{showEffects,toggleEffects,showSight,toggleSight,richVfx,toggleRichVfx}} pace={pace} nextPace={()=>setPace(p=>p==='quick'?'normal':p==='normal'?'slow':'quick')}/>}
    </div>}
    <button type="button" title="Show recent actions" disabled={!canOpen.recap} {...toggle('recap')} className={KEY+' px-2 gap-1.5 text-xs text-[#D1D5DB]'+lit('recap')}><History className="w-3.5 h-3.5 text-[#F5C563]"/>Recap</button>
@@ -49,7 +50,7 @@ export function CombatBoardMapBar({context,feedback,panel,setPanel,showEffects,t
 function ViewOptions({context,showEffects,toggleEffects,showSight,toggleSight,richVfx,toggleRichVfx,pace,nextPace}:{
  context:TacticalBoardViewContext;showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void;richVfx:boolean;toggleRichVfx:()=>void;pace:EnemyPace;nextPace:()=>void;
 }){
- const {tilePx,zoomBy,mapLayerMode,cycleMapLayerMode,tabletop,setTabletop}=context;
+ const {tilePx,zoomBy,mapLayerMode,cycleMapLayerMode,tabletop,setTabletop,showThreat,setShowThreat}=context;
  const layerLabel=mapLayerMode==='art_rules'?'Art + rules':mapLayerMode==='rules_high'?'High rules':'Clean art';
  const row=(on:boolean,flip:()=>void,icon:ReactNode,label:string,tone:string)=>
   <button type="button" aria-pressed={on} onClick={flip} className={ROW+(on?tone:'bg-white/5 text-white/60')}>{icon}{label} {on?'on':'off'}</button>;
@@ -60,6 +61,7 @@ function ViewOptions({context,showEffects,toggleEffects,showSight,toggleSight,ri
    {row(richVfx,toggleRichVfx,<Wand2 className="w-3 h-3"/>,'Rich VFX','bg-violet-500/25 text-violet-200')}
    {row(tabletop,()=>setTabletop(v=>!v),<Box className="w-3 h-3"/>,'Tabletop 3D','bg-amber-500/25 text-amber-200')}
    {row(showSight,toggleSight,<Eye className="w-3 h-3"/>,'Sight','bg-cyan-500/25 text-cyan-200')}
+   {row(showThreat,()=>setShowThreat(v=>!v),<Swords className="w-3 h-3"/>,'Enemy reach','bg-red-500/20 text-red-200')}
    <button type="button" title="How long enemy actions stay up before the next one" onClick={nextPace} className={ROW+'bg-white/5 text-[#F3F4F6]'}><Timer className="w-3 h-3"/>Enemy pace: {pace}</button>
  </>;
 }
