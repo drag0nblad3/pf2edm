@@ -957,7 +957,6 @@ import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { applyCombatConditionGrants } from '../src/lib/rules/integration/combatConditionGrants';
 import {
-  leechClipRequest,
   invigoratingMelodyRequest,
   planeSteppingDashRequest,
 } from '../src/lib/rules/integration/basicCombatActions';
@@ -1220,6 +1219,8 @@ import {
     heldWeaponHands: { flail: 1 },
   });
   const clipTarget = makeEnemy('clip-foe', 3, 2, { ac: 16, speedFt: 25 });
+  const { strikeVariantRequest, strikeVariantsOf } = await import('../src/lib/rules/integration/strikeVariants');
+  const leechClipRequest = (id: string, actor: string, target: string, weapon: string) => strikeVariantRequest(id, actor, 'feats:OZtoTusMmCJymObT', target, weapon);
   // Reject non-flail weapon
   const clipBadWpn = dispatchCombatAction(initialCombatantSnapshot([hobClip, clipTarget]), leechClipRequest('lc-bad', hobClip.id, clipTarget.id, 'sword'), 0, geometryFor(tiles, hobClip.id, false), seqRandom([d20Roll(12), dRoll(6, 4)]));
   assert.equal(clipBadWpn.route.route === 'resolver' && clipBadWpn.route.result.status, 'rejected');
@@ -1230,6 +1231,10 @@ import {
   assert.equal(clippedFoe.conditions.find((c) => c.name === 'Leech-Clip')?.value, 10);
   assert.equal(movementAllowanceFt(clippedFoe, clipHit.snapshot.state, 'stride'), 15);
   assert.equal(clipHit.snapshot.state.find((c) => c.id === hobClip.id)?.actionsRemaining, 1);
+  // The feat's own button plays it, and only against a creature in reach
+  assert.deepEqual(strikeVariantsOf(hobClip.feats!.find((f) => f.name === 'Leech-Clip')!).map((v) => v.id), ['feats:OZtoTusMmCJymObT']);
+  const clipFar = dispatchCombatAction(initialCombatantSnapshot([hobClip, { ...clipTarget, x: 5 }]), leechClipRequest('lc-far', hobClip.id, clipTarget.id, 'flail'), 0, geometryFor(tiles, hobClip.id, false), seqRandom([d20Roll(10), dRoll(6, 4)]));
+  assert.equal(clipFar.route.route === 'resolver' && clipFar.route.result.status, 'rejected');
   // Critical hit: -15 ft land Speed penalty
   const clipCrit = dispatchCombatAction(initialCombatantSnapshot([hobClip, clipTarget]), leechClipRequest('lc-crit', hobClip.id, clipTarget.id, 'flail'), 0, geometryFor(tiles, hobClip.id, false), seqRandom([d20Roll(20), dRoll(6, 4)]));
   assert.equal(clipCrit.snapshot.state.find((c) => c.id === clipTarget.id)?.conditions.find((c) => c.name === 'Leech-Clip')?.value, 15);
@@ -2341,13 +2346,6 @@ import {
   assert.deepEqual(pair.me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').map((c) => c.vsId).sort(), ['Near', 'Third']);
   assert.equal(use(dancer(4), crowd, { rolls: [d20Roll(12)], answers: ['Near', 'Go'] }).me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').length, 1, 'the player may stop early');
 
-  // Leech-Clip offers only flails, against creatures in reach.
-  const hob = makePc('hob', 'Hobgoblin', 'Elfbane Hobgoblin', ['Leech-Clip'], { weapons: [makeWeapon(), makeWeapon({ id: 'w-flail', name: 'Flail', group: 'flail' })], heldWeaponHands: { 'w-main': 1, 'w-flail': 1 }, freeHands: 0 });
-  const clipped = use(hob, [bandit('Close', 3), near], { rolls: [d20Roll(15), 0.5] });
-  assert.equal(clipped.asked.length, 0);
-  assert.equal(clipped.me.actionsRemaining, 1);
-  assert.ok(clipped.who('Close').currentHp < 30);
-  refused(click([hob, near], 'Leech-Clip', { target: 'Near' }), /target in reach/);
   // Inventive Offensive: any weapon and trait it could take; the trait goes once the weapon hurts someone, or leaves the hand.
   const gnome = makePc('gnome', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 4 } as Combatant['skillRanks'] });
   const rigged = use(gnome, [bandit('Close', 3)], { answers: ['Longsword: trip'] });

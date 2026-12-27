@@ -37,6 +37,47 @@
     }
    ]
   },
+  "feats:5FyvwI24mnROzh61": {
+   "name": "Combat Assessment",
+   "text": "You make a telegraphed attack to learn about your foe. Make a melee Strike. On a hit, you can immediately attempt a check to Recall Knowledge about the target. On a critical hit, you gain a +2 circumstance bonus to the check to Recall Knowledge. The target is temporarily immune to Combat Assessment for 1 day.",
+   "restates": [
+    "FlatModifier"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee"
+     }
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "success"
+     ],
+     "data": {}
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "bonus": 2
+     }
+    },
+    {
+     "type": "immunity.temporary",
+     "on": [
+      "success",
+      "criticalSuccess",
+      "failure",
+      "criticalFailure"
+     ],
+     "data": {}
+    }
+   ]
+  },
   "feats:6TlBZSPr18Y8WiNk": {
    "name": "Instructive Strike",
    "text": "You attack your foe and analyze how it reacts. Make a Strike. On a hit, you can immediately attempt a check to Recall Knowledge about the target. On a critical hit, you gain a +2 circumstance bonus to the check to Recall Knowledge. Effect: Instructive Strike",
@@ -108,6 +149,68 @@
      ],
      "data": {
       "how": "reposition"
+     }
+    }
+   ]
+  },
+  "feats:GFtNQvpzuqtsdOTG": {
+   "name": "Hunter's Aim",
+   "text": "When you focus on aiming, your attack becomes particularly accurate. Make a ranged weapon Strike against your hunted prey. On this Strike, you gain a +2 circumstance bonus to the attack roll and ignore your prey's Concealed condition and any lesser cover.",
+   "restates": [
+    "EphemeralEffect"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "ranged weapon",
+      "requires": [
+       "hunted-prey"
+      ],
+      "attackBonus": {
+       "type": "circumstance",
+       "value": 2
+      },
+      "ignores": [
+       "concealed",
+       "lesser-cover"
+      ]
+     }
+    }
+   ]
+  },
+  "feats:OZtoTusMmCJymObT": {
+   "name": "Leech-Clip",
+   "text": "You are trained to capture deserters, or \"leeches.\" Make a melee Strike with weapon from the flail group. On a hit, the target takes a –10-foot status penalty to its Speed (or a –15-foot status penalty on a critical hit). The penalty lasts for 1 round. It applies only if the target has a land Speed and depends on legs or other targetable appendages to use its land Speed. As with all penalties to Speed, this can't reduce a creature's Speed below 5 feet. Effect: Leech-Clip",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee flail"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Leech-Clip",
+      "value": 10,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Leech-Clip",
+      "value": 15,
+      "onLegs": true,
+      "until": "start-of-next-turn"
      }
     }
    ]
@@ -317,6 +420,28 @@
      ],
      "data": {
       "how": "pull"
+     }
+    }
+   ]
+  },
+  "feats:yYLVGhedXD7lFQMn": {
+   "name": "United Assault",
+   "text": "Through countless battles, you've learned you're stronger when working alongside your allies. Make a Strike. Your Strike gains a circumstance bonus to damage rolls equal to the number of other different creatures that damaged the target since the end of the target's last turn, to a maximum of a +4 circumstance bonus.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {}
+    },
+    {
+     "type": "damage.bonus",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "circumstance",
+      "per": "others-who-hurt-it-since-its-turn",
+      "max": 4
      }
     }
    ]
