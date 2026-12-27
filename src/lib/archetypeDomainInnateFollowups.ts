@@ -93,13 +93,12 @@ type ChosenFocusPairSpec = {
   readonly tradition: Tradition;
   readonly ability: AttributeKey;
   readonly maxPicks: number;
-  readonly incrementExisting: boolean;
 };
 
 const CHOSEN_FOCUS_PAIR_SPECS: readonly ChosenFocusPairSpec[] = [
-  { id: 'feats:lyJ3pPvZAr9nRco6', name: 'Hallowed Initiate', rootId: 'feats:63L2iSAxkHyq6qEt', rootName: 'Hallowed Necromancer Dedication', spells: ['Call of the Grave', "Death's Call"], tradition: 'divine', ability: 'wis', maxPicks: 2, incrementExisting: true },
-  { id: 'feats:AizxNcCJIEuXDj4a', name: 'Special Sentinel Technique', rootId: 'feats:Tqarg0W2YEUfgEsn', rootName: 'Starlit Sentinel Dedication', spells: ['Luminous Stardust Healing', 'Shining Starlight Attack'], tradition: 'arcane', ability: 'cha', maxPicks: 2, incrementExisting: false },
-  { id: 'feats:Fp2ITpUZMXrSg3YN', name: 'Wyldsinger', rootId: 'feats:pwiUuuUtifbAkaHl', rootName: 'Wylderheart Dedication', spells: ['Menacing Lament', 'Valiant Anthem'], tradition: 'primal', ability: 'wis', maxPicks: 2, incrementExisting: false },
+  { id: 'feats:lyJ3pPvZAr9nRco6', name: 'Hallowed Initiate', rootId: 'feats:63L2iSAxkHyq6qEt', rootName: 'Hallowed Necromancer Dedication', spells: ['Call of the Grave', "Death's Call"], tradition: 'divine', ability: 'wis', maxPicks: 2 },
+  { id: 'feats:AizxNcCJIEuXDj4a', name: 'Special Sentinel Technique', rootId: 'feats:Tqarg0W2YEUfgEsn', rootName: 'Starlit Sentinel Dedication', spells: ['Luminous Stardust Healing', 'Shining Starlight Attack'], tradition: 'arcane', ability: 'cha', maxPicks: 2 },
+  { id: 'feats:Fp2ITpUZMXrSg3YN', name: 'Wyldsinger', rootId: 'feats:pwiUuuUtifbAkaHl', rootName: 'Wylderheart Dedication', spells: ['Menacing Lament', 'Valiant Anthem'], tradition: 'primal', ability: 'wis', maxPicks: 2 },
 ];
 
 const CHOICE_FOLLOWUP_IDS = {
@@ -219,7 +218,6 @@ function appendFocusGrant(
   tradition: Tradition,
   ability: AttributeKey,
   spellName: string,
-  incrementExisting: boolean,
 ): CharacterSheet | undefined {
   const src = lookupCompendiumSpell(spellName);
   if (!src?.sourceId || !src.fo || isDniCompendiumSpell(src)) return;
@@ -250,7 +248,7 @@ function appendFocusGrant(
   }
   const max = pc.focusPointsMax;
   const current = pc.focusPointsCurrent;
-  const nextMax = incrementExisting ? Math.min(3, max + 1) : Math.max(1, max);
+  const nextMax = Math.min(3, max + 1);
   return {
     ...pc,
     spellcasters: pools,
@@ -735,7 +733,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
       const hasOccult = pc.spellcasters.some((sc) => sc.name.startsWith('Eldritch Researcher') && sc.tradition === 'occult');
       tradition = hasOccult ? 'occult' : 'arcane';
     }
-    let next = appendFocusGrant(pc, domainSpec.rootName + ' (Focus)', domainSpec.rootId, tradition, domainSpec.ability, spellName, false);
+    let next = appendFocusGrant(pc, domainSpec.rootName + ' (Focus)', domainSpec.rootId, tradition, domainSpec.ability, spellName);
     if (!next) return;
     if (domainSpec.sanctification && (!next.sanctification || next.sanctification === 'None')) {
       next = { ...next, sanctification: domainSpec.sanctification };
@@ -751,7 +749,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
 
   const pairSpec = CHOSEN_FOCUS_PAIR_SPECS.find((s) => s.id === feat.sourceId);
   if (pairSpec) {
-    return appendFocusGrant(pc, pairSpec.rootName + ' (Focus)', pairSpec.rootId, pairSpec.tradition, pairSpec.ability, record.extra, pairSpec.incrementExisting);
+    return appendFocusGrant(pc, pairSpec.rootName + ' (Focus)', pairSpec.rootId, pairSpec.tradition, pairSpec.ability, record.extra);
   }
 
   if (feat.sourceId === CHOICE_FOLLOWUP_IDS.elementalExistence) {
@@ -883,7 +881,7 @@ export function applyDomainInnateDirectFollowup(before: CharacterSheet, after: C
 
   if (feat.sourceId === DIRECT_FOLLOWUP_IDS.crystalWardSpells) {
     if (!ownsRoot(before, DEDICATION_DIRECT_ROWS['Crystal Keeper Dedication'].id, 'Crystal Keeper Dedication', 4)) return;
-    return appendFocusGrant(after, 'Crystal Keeper (Focus)', DEDICATION_DIRECT_ROWS['Crystal Keeper Dedication'].id, 'arcane', 'int', 'Electrified Crystal Ward', false);
+    return appendFocusGrant(after, 'Crystal Keeper (Focus)', DEDICATION_DIRECT_ROWS['Crystal Keeper Dedication'].id, 'arcane', 'int', 'Electrified Crystal Ward');
   }
 
   if (feat.sourceId === DIRECT_FOLLOWUP_IDS.pinTheSpears) {
@@ -891,7 +889,7 @@ export function applyDomainInnateDirectFollowup(before: CharacterSheet, after: C
     const baseCaster = before.spellcasters.find((sc) => sc.castingSource === 'class' || Object.values(sc.slotsMax).some(Boolean));
     const tradition = (baseCaster?.tradition === 'innate' || !baseCaster ? 'occult' : baseCaster.tradition) as Tradition;
     const ability = baseCaster?.ability ?? 'cha';
-    return appendFocusGrant(after, 'Midnight Illusionist (Focus)', 'feats:aObP7lhSmskzLhr6', tradition, ability, 'Pin the Spears in the Lamb', false);
+    return appendFocusGrant(after, 'Midnight Illusionist (Focus)', 'feats:aObP7lhSmskzLhr6', tradition, ability, 'Pin the Spears in the Lamb');
   }
 
   if (feat.sourceId === DIRECT_FOLLOWUP_IDS.wardingLight) {

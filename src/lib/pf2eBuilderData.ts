@@ -42,7 +42,7 @@ import { reviewedClassArmorRanks,archetypeArmorRanks } from './reviewedArmorRank
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
-import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
+import { witchPatron, witchBasicLesson, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunesFor } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
@@ -722,8 +722,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // A newly created class caster owns an explicit preparation ledger from day one.
     // This is not a migration or a refresh of an existing campaign character.
     spellcasters: spellcasters.map(sc=>sc.castingSource==='class'&&sc.castingType==='prepared'?ensurePreparedSlots(sc):sc),
-    focusPointsMax: cls.name === 'Psychic' ? (lvl>=5?3:2) : patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
-    focusPointsCurrent: cls.name === 'Psychic' ? (lvl>=5?3:2) : patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
+    focusPointsMax: focusPool,
+    focusPointsCurrent: focusPool,
     focusSpells,
     rituals: [],
     feats,

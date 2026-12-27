@@ -13,6 +13,8 @@ import {createClassDefaultDraft} from '../src/lib/classDefaultCharacters';
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {addInventoryItem,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {applyFixedArchetypeFocusGrant} from '../src/lib/rules/spellcasting/archetypeFocusGrants';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
 import type {CharacterSheet,CombatEncounterData} from '../src/types/pf2e';
@@ -115,5 +117,25 @@ const fights=(pc:CharacterSheet)=>initializeCombatants([pc],arena,[]).find(c=>c.
  const tail=acquireAdvancementFeat(open,{slotIndex:slot,sourceId:lookupCompendiumFeat('Strong Tail')!.sourceId!});
  assert.ok(tail.ok,tail.ok?'':tail.reason);
  assert.deepEqual([open.speedFt,applySheetChange(open,tail.character).speedFt],[5,15]);
+}
+{
+ // One Focus Point for each focus spell, up to 3, whatever gave it (Player Core 298).
+ const spell=(name:string)=>resolveSpellEntry(name,1,'focus',5,true),names=['Fire Ray','Cackle','Lay on Hands','Untamed Form'];
+ const cleric=withCalculatedStatistics({...make('Cleric',5),focusSpells:[],focusPointsMax:0,focusPointsCurrent:0});
+ const holds=(pc:CharacterSheet,n:number)=>applySheetChange(pc,{...pc,focusSpells:names.slice(0,n).map(spell)}).focusPointsMax;
+ assert.deepEqual([0,1,2,3,4].map(n=>holds(cleric,n)),[0,1,2,3,3]);
+ const two=applySheetChange(cleric,{...cleric,focusSpells:names.slice(0,2).map(spell)});
+ assert.equal(two.focusPointsCurrent,0,'a new point is gained empty');
+ const full={...two,focusPointsCurrent:2},one=applySheetChange(full,{...full,focusSpells:full.focusSpells.slice(1)});
+ assert.deepEqual([one.focusPointsMax,one.focusPointsCurrent],[1,1],'a lost spell takes its point');
+ const psychic=withCalculatedStatistics(make('Psychic',4));
+ assert.deepEqual([psychic.focusPointsMax,holds(psychic,1),holds(psychic,2)],[2,3,3],'the class pool is not lost');
+ const imported={...cleric,source:'pathbuilder' as const,focusPointsMax:2};
+ assert.deepEqual([withCalculatedStatistics(imported).focusPointsMax,holds(imported,1),holds(imported,3)],[2,3,3],'an import keeps what it states');
+ // A feat worded for heroes without a pool still adds its point to one who has a pool.
+ const emissary=lookupCompendiumFeat('Rivethun Emissary Dedication')!,record={...classifyImportedFeat(emissary.n,'Archetype',2),slot:'Free Archetype 2'};
+ const trained={...full,focusPointsMax:1,focusPointsCurrent:1,focusSpells:[spell('Fire Ray')],skills:Object.fromEntries(Object.entries(full.skills).map(([k,v])=>[k,{...v,profRank:4}])) as CharacterSheet['skills']};
+ const gained=applyFixedArchetypeFocusGrant(trained,{...trained,feats:[...trained.feats,record]},emissary);
+ assert.equal(gained?.focusPointsMax,2);
 }
 console.log('Character totals follow the sheet: every class, attributes, ranks, feats, imports, old saves and campaigns');
