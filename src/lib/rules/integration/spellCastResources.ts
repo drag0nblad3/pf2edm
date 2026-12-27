@@ -92,7 +92,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
-   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
+   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit||option.remaining<1)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
  }else if(option.kind==='item'&&itemSpellIsDaily(spell.itemActivation)){
    const used=actor.daily?.innateUsed?.[option.key]??0;

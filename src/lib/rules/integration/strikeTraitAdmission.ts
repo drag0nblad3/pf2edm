@@ -1,3 +1,4 @@
+import {ownDamageTypes,playsWholeWeapon} from '../effects/weaponDamage';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ownedFormStrike} from './battleFormState';
 import {prototypeProjectile} from './constructCompanion';
@@ -32,10 +33,10 @@ const strikeDescriptorTraits=new Set(['arcane','divine','occult','primal','commo
  * each typed packet already carries its own immunity and weakness. A trait
  * the printed damage does not explain stays closed. */
 const strikeDamageTypeTraits=new Set(['acid','cold','electricity','fire','sonic','force','vitality','void','poison']);
-export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'>,persistent=false):string[]|undefined{
+export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'|'equipmentSourceId'>,persistent=false):string[]|undefined{
  const parts=w.damageComponents?.length?w.damageComponents:undefined;
  if(parts?.some(p=>p.category&&!(persistent&&p.category==='persistent')||typeof p.type!=='string'))return undefined;
- const types=parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[];
+ const types=[...parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[],...ownDamageTypes(w.equipmentSourceId)];
  return types.length?[...new Set(types.map(t=>t.trim().toLowerCase()))]:undefined;
 }
 export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false,damageTypes?:readonly string[],verifiedReload=0):boolean{
@@ -77,6 +78,7 @@ export function exactPublishedPlacement(a:Combatant,w:WeaponAttack,encounter:Com
  * properties. Reload-free published attacks carry their own source context. */
 export function publishedRangedDamageContext(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
  if(ownedFormStrike(a,w))return w.isRanged&&plainStrikeDamageContextSupported(w);
+ if(a.side==='pc')return playsWholeWeapon(w.equipmentSourceId??'')&&(w.potency??0)>0&&plainStrikeDamageContextSupported(w)&&ownedPublishedRangedAuthority(a,w);
  return w.isRanged&&[0,1,2].includes(w.reload)&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['magical','holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter)&&ownsPublishedAbilities(a,encounter);
 }
 /** What makes a Strike magical may be one of the creature's own abilities. */

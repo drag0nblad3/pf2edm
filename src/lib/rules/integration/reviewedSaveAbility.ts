@@ -1,3 +1,6 @@
+import {spendWornSaveUse} from './wornUses';
+import {isMagic} from './livingNexus';
+import {markMagic} from './conditionResponses';
 import {putOffEffectOf} from '../combat/suppressedEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
@@ -416,7 +419,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.debit'){
       const debit=planCombatActionDebit(state,r.actorId,rootCost,0,requestedWeaponDelivery(r)?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
-      const paid=applyCombatActionDebit(state,debit);
+      const debited=applyCombatActionDebit(state,debit),paid=isEnemySaveSpell(d)||isMagic(d.traits)?[...markMagic(debited,r.actorId,isEnemySaveSpell(d)?d.nativeAbility.spell.publishedSpellSourceId:undefined)]:debited;
       // A creature's spell is its most recent action too, for what follows a cast.
       return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?empowerAfterHolyCast({...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}},d.nativeAbility.spell):c):paid;
     }
@@ -455,6 +458,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const actor=state.find(a=>a.id===r.actorId),spent=isOwnedSaveAbility(d)?d.consumeItem:undefined,item=actor?.consumables?.find(i=>i.id===spent?.itemId&&i.equipmentSourceId===spent.sourceId);
       if(!spent||!actor||!item||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(spent))||!heldConsumableLink(actor,item))throw Error('Unbound item use');
       return state.map(a=>a.id===actor.id?spendItemUse(releaseHeldConsumable(actor,item),item.id):a);
+    }
+    if(change.type==='ability.spend-use'){
+      const actor=state.find(a=>a.id===r.actorId),use=isOwnedSaveAbility(d)?d.spendUse:undefined,next=actor&&use&&spendWornSaveUse(actor,use.useId,use.itemId,g.nowSeconds);
+      if(!next||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(use)))throw Error('Unbound item use');
+      return state.map(a=>a.id===actor.id?next:a);
     }
     if(change.type==='ability.authored-use'){
       if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
@@ -500,6 +508,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(lingering)expiry.push({id:r.id+':'+LINGERING_AREA,entityId:r.actorId,type:LINGERING_AREA_CHANGE,source:d.source,data:{terrainGrant:json(lingering)}});
     if(!isOwnedSaveAbility(d))return expiry;
     if(d.consumeItem)return [...expiry,{id:r.id+':consume-item',entityId:r.actorId,type:'ability.consume-item',source:d.source,data:{...d.consumeItem}}];
+    if(d.spendUse)return [...expiry,{id:r.id+':spend-use',entityId:r.actorId,type:'ability.spend-use',source:d.source,data:{...d.spendUse}}];
     if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch'||d.traits.includes('air'))){
       const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[...expiry];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});

@@ -2,7 +2,7 @@ import type {Combatant,InventoryItemEntry,CharacterSheet} from '../../../types/p
 import {lookupEquipment} from '../../equipmentCompendium';
 import {resonantStone} from '../../aeonStoneSockets';
 import {armorSpellheart} from '../effects/spellhearts';
-import {wornDefense,wornMatches} from '../imports/wornCatalog';
+import {wornAttacks,wornDefense,wornMatches} from '../imports/wornCatalog';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 /** Worn passive equipment effects use the same physical link and source
@@ -30,8 +30,8 @@ const profiles:Readonly<Record<string,{healingAmplification?:true;persistentReco
 type Row=Partial<typeof profiles[string]>;
 function profile(id:string|undefined){
  if(!id)return;
- const defense=wornDefense(id);
- if(!Object.hasOwn(profiles,id))return defense?.invested||defense?.affixed?{source:{id,n:defense.name,d:''},row:{} as Row,resistances:defense.resistances}:undefined;
+ const defense=wornDefense(id),own=defense?.invested||defense?.affixed?defense:wornAttacks(id)?.invested?wornAttacks(id):undefined;
+ if(!Object.hasOwn(profiles,id))return own?{source:{id,n:own.name,d:''},row:{} as Row,resistances:defense?.resistances??[]}:undefined;
  const source=lookupEquipment(id),row:Row&{evidence:string}=profiles[id];
  if(source?.type!=='equipment'||!source.usage?.startsWith('worn')||!source.t.includes('invested')||!source.d.includes(row.evidence))return;
  return {source:{id:source.id,n:source.n,d:source.d},row:row as Row,resistances:defense?.resistances??[]};
@@ -58,6 +58,8 @@ function activePassives(actor:Owner){
   return p&&p.source.n===i.name&&!i.drawAllowed&&!i.borrowed&&!i.initialContainerId&&!actor.heldItemHands?.[i.id]&&items.filter(k=>k.id===i.id).length===1?[{...p,resistances:p.resistances.filter(r=>!r.madeFor||r.madeFor===i.wornPassiveMadeFor),resonant:i.wornPassiveResonant===true}]:[];
  });
 }
+/** The unarmed attacks of what the wearer has worn and invested. */
+export const wornStrikes=(actor:Owner)=>activePassives(actor).flatMap(p=>(wornAttacks(p.source.id)?.strikes??[]).map(strike=>({sourceId:p.source.id,strike})));
 type PassiveKey='repairScale'|'subsistMultiplier'|'trackRetryMinutes'|'fundamentalMirror'|'dimLightRadius';
 /** Shared worn effect authority across live combat and structured campaign inventory. */
 export function wornPassiveValue(owner:Owner|Pick<CharacterSheet,'inventory'>,key:PassiveKey):number{

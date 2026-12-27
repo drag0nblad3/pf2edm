@@ -2,8 +2,9 @@ import dni from '../../../data/compendium/content-dni.json';
 import type {CompiledEntry,Predicate,RuleContext} from '../core/contracts';
 import {matchesPredicate} from '../core/predicates';
 import {itemEntries} from './compiledEntries';
+import {wieldedUsage} from '../effects/weaponDamage';
 import {spellheartUsage} from './spellheartRules';
-import {givesWornBonus,ignoresSneakCover,isLoreSelector,resonantFact,wornBombAim,wornArmorSelectors,wornCheckSelectors,wornDexterityCap,wornResistances,wornRules,wornSaveSelectors,wornSpeeds,wornSpeedSelectors,type WornResistance,type WornBombAim,type WornRule,type WornSpeed} from './wornRules';
+import {givesWornBonus,ignoresSneakCover,isLoreSelector,resonantFact,wornBombAim,wornArmorSelectors,wornCheckSelectors,wornDexterityCap,wornResistances,wornRules,wornSaveSelectors,wornSpeeds,wornSpeedSelectors,wornStrikes,healSpellBonus,persistentRecovery,type WornStrike,type WornResistance,type WornBombAim,type WornRule,type WornSpeed} from './wornRules';
 
 /** Archive revision the compiled items come from; stamped on saved projections. */
 export const wornRevision=dni.archiveRevision;
@@ -28,8 +29,10 @@ function catalogItem(entry:CompiledEntry):WornCatalogItem{
 }
 /** A spellheart helps through the armor it is affixed to; nobody wears it. */
 const heart=(e:CompiledEntry)=>spellheartUsage(e.worn?.usage);
+/** Its bonuses last while its owner wields it, so no worn owner may take them. */
+const wielded=(e:CompiledEntry)=>e.worn?.usage===wieldedUsage;
 /** Every worn item whose constant bonuses play, by source ID. */
-export const wornCatalog:readonly WornCatalogItem[]=itemEntries.filter(e=>givesWornBonus(e)&&!heart(e)).filter(e=>!e.rules.every(r=>wornRules(e,[String(r.data.selector)]).some(m=>m.id===r.id&&resonant(m)))).map(catalogItem).sort((a,b)=>a.id<b.id?-1:1);
+export const wornCatalog:readonly WornCatalogItem[]=itemEntries.filter(e=>givesWornBonus(e)&&!heart(e)&&!wielded(e)).filter(e=>!e.rules.every(r=>wornRules(e,[String(r.data.selector)]).some(m=>m.id===r.id&&resonant(m)))).map(catalogItem).sort((a,b)=>a.id<b.id?-1:1);
 /** The same item by its saved ID, or a spellheart on worn armor. */
 export const wornItem:(id:string)=>WornCatalogItem|undefined=(byId=>id=>byId.get(id))(new Map([...wornCatalog,...itemEntries.filter(e=>heart(e)&&givesWornBonus(e)).map(catalogItem)].map(i=>[i.id,i])));
 /** What an aeon stone adds while it sits in the wearer's wayfinder. A source of
@@ -46,11 +49,27 @@ export const guardsWearer=(item:WornCatalogItem|undefined):boolean=>!!item&&item
 export const aidsWearer=(item:WornCatalogItem|undefined):boolean=>!!item&&item.modifiers.length+item.speedModifiers.length+item.speeds.length>0||!!item?.bombs;
 export interface WornDefense {readonly id:string;readonly name:string;readonly invested:boolean;/** It works while affixed to worn armor. */readonly affixed?:true;readonly resistances:readonly WornResistance[]}
 const defenses=new Map<string,WornDefense>(itemEntries.flatMap(e=>{
- const resistances=wornResistances(e);
+ const resistances=wielded(e)?[]:wornResistances(e);
  return resistances.length?[[e.sourceId,{id:e.sourceId,name:e.rules[0].source.name,invested:e.worn!.invested,...(heart(e)?{affixed:true as const}:{}),resistances}] as const]:[];
 }));
 /** The constant resistances a worn item grants, from its compiled entry. */
 export const wornDefense=(id:string):WornDefense|undefined=>defenses.get(id);
+const attacks=new Map<string,{readonly name:string;readonly invested:boolean;readonly strikes:readonly WornStrike[]}>(itemEntries.flatMap(e=>{
+ const strikes=wornStrikes(e);
+ return strikes.length?[[e.sourceId,{name:e.rules[0].source.name,invested:e.worn!.invested,strikes}] as const]:[];
+}));
+export interface WieldedItem extends WornCatalogItem {readonly resistances:readonly WornResistance[];
+ /** Item bonus to the Hit Points restored by Heal cast from the wielder's own slots or the staff's charges. */
+ readonly healSpellBonus:number;
+ readonly recovery?:{readonly damageType:string;readonly dc:number}}
+const wieldedItems=new Map<string,WieldedItem>(itemEntries.filter(e=>wielded(e)&&e.rules.length>0).map(e=>{
+ const heal=e.rules.find(r=>r.type===healSpellBonus)?.data.value,recovery=e.rules.find(r=>r.type===persistentRecovery)?.data;
+ return [e.sourceId,{...catalogItem(e),resistances:wornResistances(e),healSpellBonus:Number(heal??0),...(recovery?{recovery:{damageType:String(recovery.damageType),dc:Number(recovery.dc)}}:{})}];
+}));
+/** What a staff gives its wielder, from its compiled entry. */
+export const wieldedItem=(id:string|undefined):WieldedItem|undefined=>id===undefined?undefined:wieldedItems.get(id);
+/** The unarmed attacks an item gives its wearer, from its compiled entry. */
+export const wornAttacks=(id:string)=>attacks.get(id);
 
 const source={id:'worn',kind:'item',name:'Worn item'} as const;
 /** Missing facts are absent options: compiled worn rules never negate one. */

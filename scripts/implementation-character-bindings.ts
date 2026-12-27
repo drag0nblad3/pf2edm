@@ -6,7 +6,7 @@ import type {ImplementationBinding,BindingStage} from './implementation-coverage
 import {normalizeRulesName} from '../src/lib/pf2eRulesCompendium';
 import {legacyAncestryStrikeRows,legacyAncestryFamiliarityRows,ancestryTrainingRows,legacyAncestryBonusGrants} from '../src/lib/ancestryFeatEffects';
 import {legacyAncestryLoreRows,fixedAncestrySkillGrants,fixedAncestryBonusGrants,naturalAttackChoices} from '../src/lib/ancestryAcquisition';
-import {fixedAncestryCantrips,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
+import {fixedAncestryCantrips,chosenAncestrySpells,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
 import {fixedWeaponFamiliarity} from '../src/lib/ancestryWeaponFamiliarity';
 import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES,HERITAGE_PASSIVES} from '../src/data/characterBuilder/ancestryArchive';
 import ruleInventory from '../src/data/compendium/owned-rule-inventory.json';
@@ -54,6 +54,7 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  }
  for(const r of fixedAncestryCantrips)add(r.sourceId,'acquisition:innate-cantrip:'+normalizeRulesName(r.spell),'integrated');
  for(const r of [...chosenAncestryCantrips,...multiTraditionAncestryCantrips])add(r.sourceId,'acquisition:innate-cantrip-choice','integrated');
+ for(const r of chosenAncestrySpells)add(r.sourceId,'acquisition:innate-spell-choice','integrated');
  for(const r of rankedAncestryGrants)add(r.sourceId,'acquisition:innate-spell:'+r.spellId,'integrated');
  // Ancestry sheet facts, not a claim that every ancestry feature is executed.
  for(const r of ARCHIVE_ANCESTRIES){

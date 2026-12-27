@@ -19,7 +19,9 @@ import {battleFormBreath} from './battleForms';
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {itemUsesLeft} from '../resolution/itemUses';
 import {heldConsumableLink} from '../../combatCarriedItems';
-import {LENT_ACTIVITY} from './reviewedSaveAbilityDefinition';
+import {LENT_ACTIVITY,WORN_ACTIVITY} from './reviewedSaveAbilityDefinition';
+import {wornSaveUses} from './wornUses';
+import {lookupEquipment} from '../../equipmentCompendium';
 import {energyBurstPlan} from './energyMutagenRules';
 import {ancestryBreath,dragonbloodBreathSpec,canDragonbloodBreath} from './dragonbloodBreath';
 import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAuthority';
@@ -47,7 +49,7 @@ export function ambientDartModes(actor:Combatant):DartMode[]{
  if(!ownedArchetypeGrant(actor,'ostilli'))return [];
  return ownedArchetypeGrant(actor,'versatileMutation')?['piercing','slashing','bludgeoning']:['piercing'];
 }
-export type PlayerSaveChoice=TimberStrikeChoice|{kind:'timber-sentinel';aim:{x:number;y:number}}|ProduceChoice|{kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'lent-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'item-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'ancestry-breath';sourceId:string;aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
+export type PlayerSaveChoice=TimberStrikeChoice|{kind:'timber-sentinel';aim:{x:number;y:number}}|ProduceChoice|{kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'lent-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'item-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'worn-activity';useId:string;aim?:{x:number;y:number};targetId?:string}|{kind:'breath';aim:{x:number;y:number}}|{kind:'ancestry-breath';sourceId:string;aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** The drawn copy that a use of this activity spends. */
 export function heldActivityItem(actor:Combatant,sourceId:string):ConsumableItem|undefined{
@@ -58,6 +60,14 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
  const activity=itemSaveActivity(sourceId),item=heldActivityItem(actor,sourceId);
  return activity&&item?{...structuredClone(activity),owner:'player',consumeItem:{itemId:item.id,sourceId}}:undefined;
 }
+/** Save activities of worn and held items, each with whether its limit allows it now. */
+export function wornActivities(actor:Combatant,nowSeconds:number|undefined):{ready:boolean;limited:boolean;activity:OwnedSaveAbility}[]{
+ return wornSaveUses(actor,nowSeconds).map(({use,itemId,ready})=>{
+  const id=WORN_ACTIVITY+use.id,item=lookupEquipment(use.sourceId)!,magical=item.t.some(t=>['magical','arcane','divine','occult','primal'].includes(t));
+  return {ready,limited:use.every!==undefined,activity:{...structuredClone(use.save) as unknown as Pick<OwnedSaveAbility,'save'|'dc'|'target'|'damage'|'outcomes'>,owner:'player',id,source:{id,kind:'item',name:item.n,origin:use.sourceId},frequency:'unlimited',
+   actions:use.cost as 1|2|3,traits:[...new Set([...use.traits,...(magical?['magical']:[])])],magical,spendUse:{itemId,useId:use.id}}};
+ });
+}
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
 interface FeatBurst {label:string;actions:number;summary:string;rangeFt:number;sizeFt:number}
@@ -67,7 +77,7 @@ const FEAT_BURSTS:Readonly<Record<string,FeatBurst>>={
  [BILE_BURST]:{label:'Earth’s Bile',actions:0,summary:'A 10-foot burst within 30 ft: fire and bludgeoning damage, basic Reflex',rangeFt:30,sizeFt:10},
  'feats:pHBHQaqI77pYtaCU':{label:'Sanguivolent Roots',actions:3,summary:'A 15-foot burst within 120 ft: piercing damage, basic Fortitude, and living allies heal',rangeFt:120,sizeFt:15},
 };
-export type AreaAbility=CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility=CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:'worn-activity';useId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;targetId?:string;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
@@ -153,7 +163,7 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
  if(!d||d.target.kind!=='area')return;
  const around=d.target.shape==='emanation'&&!thrownEmanation(d.target),spot=around?undefined:at;
  const base={label:d.source.name,actions:d.actions,summary:flight?saveSummary({...d,target:undefined})+' · along a path of up to 30 ft':(split?'Two cones, each a ':'')+saveSummary(d),around,targetIds:[],
-  ...(d.consumeItem?{usesUp:'Uses it up'}:d.consumeDose?{usesUp:'Ends the dose'}:d.traits.includes('overflow')?{usesUp:'Ends your kinetic aura'}:{})};
+  ...(d.consumeItem?{usesUp:'Uses it up'}:d.consumeDose?{usesUp:'Ends the dose'}:d.spendUse&&wornActivities(actor,g.nowSeconds).some(w=>w.limited&&w.activity.id===d.id)?{usesUp:'Limited uses'}:d.traits.includes('overflow')?{usesUp:'Ends your kinetic aura'}:{})};
  if(split&&aimed.first&&!spot)return {...base,cells:saveAbilityArea(d.target,actor,aimed.first,g)?.cells,issue:'Aim the second cone'};
  if(!around&&!spot)return {...base,issue:flight?'Draw the path square by square':'Tap a square to aim'};
  const cells=new Set(flight?path!.map(p=>p.x+','+p.y):saveAbilityArea(d.target,actor,spot,g)?.cells);
@@ -214,6 +224,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
    return typeof breath==='string'?undefined:breath;
   }
   if(choice.kind==='item-activity')return heldItemActivity(a,choice.sourceId);
+  if(choice.kind==='worn-activity')return wornActivities(a,g.nowSeconds).find(w=>w.ready&&w.activity.spendUse!.useId===choice.useId)?.activity;
   if(choice.kind==='lent-activity'){
    const lent=lentActivities(a,g.nowSeconds).filter(l=>l.sourceId===choice.sourceId);
    if(lent.length!==1||lent[0].activity.target.kind!=='area')return;
@@ -244,7 +255,7 @@ export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:str
  if(choice.kind==='oceans-balm')return routeOceansBalm(snapshot,id,actorId,choice.targetId,g,random,decision);
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor,snapshot.state);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
- const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind==='lent-activity'||choice.kind==='item-activity'?{kind:'area',...(choice.aim?{aim:choice.aim}:{})}:'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
+ const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind==='lent-activity'||choice.kind==='item-activity'||choice.kind==='worn-activity'&&d.target.kind==='area'?{kind:'area',...(choice.aim?{aim:choice.aim}:{})}:'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId!,damageMode:'mode' in choice?choice.mode:undefined});
  if(decision){
   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
   if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Player ability request changed'};

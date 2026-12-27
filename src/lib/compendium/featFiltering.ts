@@ -10,7 +10,7 @@ import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '..
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { memoizeText } from '../textKeys';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
-import { classSourceFacts, classProficiencyFloor } from '../characterSourceFacts';
+import { classSourceFacts, classProficiencyFloor, heritageSourceFacts } from '../characterSourceFacts';
 
 const CLASS_SET = new Set<string>(CLASS_NAMES);
 
@@ -78,6 +78,14 @@ export interface CharacterFilterContext {
   perceptionRank?: ProficiencyRank;
   armorRanks?: Partial<Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>>;
   weaponRanks?: Partial<Record<'simple'|'martial'|'advanced'|'unarmed',ProficiencyRank>>;
+  size?: string;
+  hasVersatileHeritage?: boolean;
+  /** Names of the unarmed attacks the character always has. */
+  unarmedAttacks?: readonly string[];
+  /** Innate spells by the ancestry whose heritage or feat gave them, and their tradition. */
+  innateMagic?: readonly { ancestry: string; tradition: string }[];
+  castingTraditions?: ReadonlySet<string>;
+  focusTraditions?: ReadonlySet<string>;
 }
 
 const WING_ANCESTRIES = new Set(['strix', 'dragonet']);
@@ -155,7 +163,18 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     WING_ANCESTRIES.has((pc.ancestry ?? '').trim().toLowerCase()) ||
     /\bwinged\b/i.test(pc.heritage ?? '') ||
     (pc.feats ?? []).some((f) => f.level <= pc.level && !!f.publishedFeatSourceId && WING_FEAT_IDS.has(f.publishedFeatSourceId));
+  const innateMagic = (pc.spellcasters ?? []).filter((sc) => sc.castingType === 'innate' && sc.name.endsWith(' (Innate)')).flatMap((sc) => {
+    const from = sc.name.slice(0, -' (Innate)'.length).trim().toLowerCase(), ofFeat = (pc.feats ?? []).find((f) => f.category === 'Ancestry' && f.name.trim().toLowerCase() === from);
+    const ancestries = ofFeat ? (ofFeat.traits ?? lookupCompendiumFeat(ofFeat.name)?.t ?? []) : from === pc.heritage?.trim().toLowerCase() ? [pc.ancestry] : [];
+    return ancestries.map((a) => ({ ancestry: a.trim().toLowerCase(), tradition: sc.tradition }));
+  });
   return {
+    size: pc.size,
+    hasVersatileHeritage: heritageSourceFacts(pc.ancestry ?? '', pc.heritage ?? '')?.ancestry === null,
+    unarmedAttacks: (pc.weapons ?? []).filter((w) => w.weaponCategory === 'unarmed' && !w.requiresStance && !w.requiresBeastkinHybrid).map((w) => w.name.trim().toLowerCase()),
+    innateMagic,
+    castingTraditions: new Set((pc.spellcasters ?? []).map((sc) => sc.tradition)),
+    focusTraditions: new Set((pc.focusSpells ?? []).map((s) => s.tradition)),
     level: pc.level,
     constructProgression:{innovation:!!selectedConstructChoice(pc),stage:acquiredConstructStage(pc)},
     className: pc.className,
@@ -358,6 +377,35 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   if (lower === "you can't already use the rage action") return { met: ctx.className.trim().toLowerCase() !== 'barbarian' && !ctx.owned.has('rage'), label: c };
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
   if (lower === 'darkvision') return { met: ctx.vision === 'darkvision', label: c };
+
+  const innate = /^at least one innate spell from an? ([\w-]+) heritage or ancestry feat( that shares a tradition with at least one of your focus spells)?$/i.exec(c);
+  if (innate) {
+    const own = ctx.innateMagic?.filter((m) => m.ancestry === innate[1].toLowerCase());
+    return { met: own ? own.some((m) => !innate[2] || !!ctx.focusTraditions?.has(m.tradition)) : null, label: c };
+  }
+  if (/^you have a versatile heritage\.?$/i.test(c)) return { met: ctx.hasVersatileHeritage ?? null, label: c };
+  const sized = /^(tiny|small|medium|large) size$/i.exec(c);
+  if (sized) return { met: ctx.size ? ctx.size.toLowerCase() === sized[1].toLowerCase() : null, label: c };
+  // Every vishkanya has the Envenom action.
+  if (lower === 'envenom') return { met: ctx.ancestry.trim().toLowerCase() === 'vishkanya', label: c };
+  const attack = /^(\w+) unarmed attack$/i.exec(c);
+  if (attack && ctx.unarmedAttacks) return { met: ctx.unarmedAttacks.some((n) => n.split(/[^a-z]+/).some((w) => w.replace(/s$/, '') === attack[1].toLowerCase().replace(/s$/, ''))), label: c };
+  const armament = /^(.+) \((claws?|fangs?|tail)\)$/i.exec(c);
+  if (armament && ctx.unarmedAttacks) return { met: prereqClauseStatus(armament[1], ctx).met === true && prereqClauseStatus(armament[2] + ' unarmed attack', ctx).met === true, label: c };
+  const casts = /^the ability to cast an? (arcane|divine|occult|primal) or (arcane|divine|occult|primal) spell$/i.exec(c);
+  if (casts) return { met: ctx.castingTraditions ? [casts[1], casts[2]].some((t) => ctx.castingTraditions!.has(t.toLowerCase())) : null, label: c };
+  // A heritage named without the word: "windweb tripkee".
+  if (ctx.heritage && (lower === ctx.heritage.trim().toLowerCase() || lower === ctx.heritage.trim().toLowerCase() + ' heritage')) return { met: true, label: c };
+  // "Budding Speaker heritage or the ability to cast a divine or primal spell"
+  const eitherCasts = /^(.+? heritage) or (the ability to cast .+)$/i.exec(c);
+  if (eitherCasts) return { met: [prereqClauseStatus(eitherCasts[1], ctx).met, prereqClauseStatus(eitherCasts[2], ctx).met].includes(true) ? true : null, label: c };
+  // A list of feats: "Arcane Dragonblood, Divine Dragonblood, ..., or Primal Dragonblood".
+  if (/, or /i.test(c) && !/\s+and\s+/i.test(c)) {
+    const met = c.split(/,\s*(?:or\s+)?/i).map((p) => prereqClauseStatus(p, ctx).met);
+    return { met: met.includes(true) ? true : met.every((m) => m === false) ? false : null, label: c };
+  }
+  const skillFeat = /^(.+) (?:skill|general|class|ancestry) feat$/i.exec(c);
+  if (skillFeat && lookupCompendiumFeat(skillFeat[1])) return { ...prereqClauseStatus(skillFeat[1], ctx), label: c };
 
   // Explicit alternatives, including different feat names. Preserve unknown
   // alternatives for GM verification instead of incorrectly blocking the feat.

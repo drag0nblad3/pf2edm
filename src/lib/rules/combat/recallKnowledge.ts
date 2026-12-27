@@ -2,6 +2,7 @@ import {serpentineAdvice} from '../integration/sustainedGifts';
 import {dedicatedLore,relinquishedLoreBonus} from '../../animistPractices';
 import {strategistOffGuard} from '../integration/marshalFollowups';
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
+import {inspiredMemoryRecall} from '../integration/livingNexus';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
 import {investigationCheckModifier} from '../integration/investigatorLead';
@@ -108,6 +109,8 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
    ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
 }
 
+/** Diabolic Certitude, for the check it grants only. */
+const CERTAIN=[{source:'feats:WxL8NMW9JQ5igu0C',from:'success' as const,to:'criticalSuccess' as const},{source:'feats:WxL8NMW9JQ5igu0C',from:'criticalFailure' as const,to:'failure' as const}];
 const assuredKnowledge={source:'feats:c6CS97Zs0DPmInaI',name:'Assured Knowledge',className:'bard',level:6};
 const thoroughResearch={source:'feats:WjEwsu4kkexNvDcN',name:'Thorough Research',className:'investigator',level:6};
 
@@ -148,7 +151,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
+  const subjectModifiers=[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...recallSubjectCheckModifiers(actor,target.id),...inspiredMemoryRecall(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
   if(lift)subjectModifiers.push(lift);
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   if(actor.side==='pc'&&actor.className?.trim().toLowerCase()==='magus'&&actor.level>=1&&actor.conditions.some(c=>c.name==='Shield Raised')&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='raise a tome'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:JoxEspM0kbCop7og')))subjectModifiers.push({source:'Raise a Tome',type:'circumstance',value:1});
@@ -350,7 +353,7 @@ function resolveRecallKnowledgeInner(
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits)]).degree;
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...(actor.combatAssessmentOffer?.certain&&actor.combatAssessmentOffer.targetId===target.id?CERTAIN:[])]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

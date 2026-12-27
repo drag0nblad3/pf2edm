@@ -5,7 +5,7 @@ import {sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {cooperationModifiers} from '../imports/archetypeGrants';
 import {planPreparedAid} from './preparedAid';
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
-import {recallSubjectCheckModifiers} from './ancestryRecallRewards';
+import {recallRewardCondition,recallSubjectCheckModifiers} from './ancestryRecallRewards';
 import {computeMAP} from '../../pf2eRules';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {bestBamboozlingSkill} from './bardFeatures';
@@ -168,7 +168,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
       for(const tid of c.targetIds){
-        if(recallSubjectCheckModifiers(actor,tid).length)changes.push({id:i.occurrenceId+':recall-reward:'+tid,type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Puzzle Solver',targetId:tid}});
+        if(recallSubjectCheckModifiers(actor,tid).length)changes.push({id:i.occurrenceId+':recall-reward:'+tid,type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:recallRewardCondition(actor,tid),targetId:tid}});
         if(cooperationModifiers(actor,tid,task,policy.skill).some(mod=>mod.value===2))changes.push({id:i.occurrenceId+':cooperation:'+tid,type:'ancestry.consume-cooperation',entityId:actor.id,source,data:{targetId:tid,action:task,skill:policy.skill}});
       }
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
@@ -237,7 +237,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         if(self&&degree==='criticalFailure'){
           const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,...(self.rounds===null?{}:{durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start' as const})};
           if(!explicitConditionImmunity(actor,condition)){
-            changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
+            changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition),...(condition.name==='Prone'?{checkDC:dc}:{})}});
             events.push({...event('self-failure','condition.apply',{condition:condition.name,...(self.rounds===null?{}:{durationRounds:self.rounds})}),targetIds:[actor.id]});
           }
         }
