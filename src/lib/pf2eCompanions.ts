@@ -597,11 +597,13 @@ export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProf
  const skills=Object.fromEntries(ALL_SKILLS.map(({key,ability})=>{const rank=skillRanks[key]??0;return [key,mods[ability]+(rank?pc.level+rank:0)];})) as Combatant['skills'];
  const partner=owned(eidolonEvolutionRows[10]),feats=(partner?.extra?.split(' | ')??[]).map((name,i)=>({...classifyImportedFeat(name,'Skill',i?2:1),id:partner!.id+':'+(i+1),slot:'Skilled Partner'}));
  const magic=eidolonSpellcaster(preset,preset.subtype==='Fey Eidolon'?comp.eidolonBuild?.cantrips??[]:owned(eidolonEvolutionRows[11])?.extra?.split(' | ')??[],pc.spellcasters.find(sc=>sc.castingSource==='class'),pc.level);
+ const weaknesses=[...(core==='fire'?[{type:'cold',value:half},{type:'water',value:half}]:[]),...(preset.subtype==='Swarm Eidolon'?[{type:'area',value:pc.level}]:[])];
+ const immunities=[...(core==='air'?['fall-damage']:[]),...(preset.subtype==='Swarm Eidolon'?['grabbed','prone','restrained']:[])];
  return {speedFt,vision:expanded?'darkvision':base.vision,traits,skills,skillRanks,...(feats.length?{feats}:{}),...(magic?{spellcasters:[magic]}:{}),
   ...attacks,
-  ...(resistances.length?{resistances}:{}),...(core==='fire'?{weaknesses:[{type:'cold',value:half},{type:'water',value:half}]}:{}),
+  ...(resistances.length?{resistances}:{}),...(weaknesses.length?{weaknesses}:{}),
   ...(preset.subtype==='Undead Eidolon'?{voidHealing:true}:{}),
-  ...(core==='air'?{immunities:['fall-damage']}:{}),
+  ...(immunities.length?{immunities}:{}),
   ...(expanded||vibration?{senseRanges:{...(expanded?{scent:30}:{}),...(vibration?{tremorsense:30,...(amphibious?{wavesense:30}:{})}:{})}}:{}),
   ...(amphibious?{alternateSpeeds:{swim:water?25:Math.min(speedFt,25)},aquaticBreathing:'amphibious' as const}:{})};
 }

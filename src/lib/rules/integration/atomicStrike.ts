@@ -12,6 +12,7 @@ import {fakeOutMark} from './attackAid';
 import {activeClassStance,stanceCriticalConditions} from '../../earlyClassFeatures';
 import {swordAndPistolOpening} from './feintAttackEffects';
 import {nextAttackHelp,nextAttackModifiers} from '../combat/nextAttack';
+import {isDispersedSwarm} from '../combat/eidolonTether';
 import {ownedCriticalOn19} from '../imports/ownedStrikeRules';
 import {weaponCriticalOn19} from './propertyRuneRiders';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
@@ -240,6 +241,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  state=projectStrikeState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||((a.side==='enemy')===(t.side==='enemy'))!==(strikeVariant(actionId)?.snapsAllyOut===true))return ['Invalid hostile target or weapon'];
+ if(isDispersedSwarm(a))return ['A dispersed swarm eidolon cannot make Strikes'];
  if(npcPocketGrip(a)&&!weaponHeld(a,w))return ['Draw the owned weapon before Striking'];
  {const interior=internalStrikeIssue(a,t,w);if(interior)return [interior];}
  {const ward=attackWardIssue(state,a.id,t.id,attackWardTurnId(geometry.round,geometry.turnOwnerId),true);if(ward)return [ward];}
