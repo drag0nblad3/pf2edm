@@ -70,7 +70,7 @@ const actor = (overrides: Partial<Combatant>): Combatant =>
     ...overrides,
   }) as Combatant;
 
-// Verify exact ownership across all 49 core-finish specs + 48 core-rest specs (97 feats total)
+// Verify exact ownership across all 49 core-finish specs + 47 core-rest specs (96 feats total)
 for (const [key, spec] of Object.entries(CORE_FINISH_FEAT_SPECS)) {
   const pc = actor({ className: spec.classes[0], level: Math.max(4, spec.level), feats: [makeFeat(spec)] });
   assert.equal(ownsCoreFinishFeat(pc, key as keyof typeof CORE_FINISH_FEAT_SPECS), true, `Expected ownership for ${key}`);

@@ -424,6 +424,9 @@ for(const name of ['Warg','Giant Moray Eel']){
  assert.ok(grabbed.route.route==='resolver'&&grabbed.route.result.status==='completed');
  const state=grabbed.snapshot.state;
  assert.ok(planSwallowWhole(state,actor.id,target.id,g.strike),name);
+ const larger=state.map(c=>c.id===target.id?{...c,className:'Guardian',level:1,wornArmorCategory:'heavy' as const,feats:[{id:'feats:BrBDJxzIUFpmCG1V',publishedFeatSourceId:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',level:1,category:'Class' as const,summary:'',ruleStatus:'resolved' as const}]}:c);
+ assert.equal(planSwallowWhole(larger,actor.id,target.id,g.strike),undefined,'heavy-armored Guardian counts as one size larger when swallowed');
+
  assert.equal(planSwallowWhole(state.map(c=>c.id===target.id?{...c,size:'Medium'}:c),actor.id,target.id,g.strike),undefined);
  const before=state[1].currentHp;
  const failed=resolveSwallowWhole(state,actor.id,target.id,g.strike,()=>1)!;

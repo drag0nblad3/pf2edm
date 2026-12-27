@@ -1,3 +1,4 @@
+import {planHostileTargetHistory,observationalAssessmentBonus} from './classFeatsL4NonCoreMartial';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -42,7 +43,7 @@ import {heldItemAttackChange,applyHeldItemAttackChange} from './heldItemVulnerab
 import {internalStrikeIssue} from './internalContainment';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
-import {projectL4ClassWeapon,proudNailStrikeExtraDice,PROUD_NAIL_ACTION} from './l4WeaponProjections';
+import {projectL4ClassWeapon} from './l4WeaponProjections';
 import {stumblingSwingOffGuard} from './stumblingStance';
 import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
 import {getStrikeVisibilityState} from '../combat/visibility';
@@ -103,7 +104,8 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,car
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {bindStrikePhysicalDefense,concussiveContextIssue} from './strikePhysicalDefense';
 import {combatLightsForState} from './wispAbilities';
-import {creatureSizeRank,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {maneuverSizeRank} from '../combat/athleticsManeuvers';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {weaponTurnId,countsAsWeaponStrike,strikeDamageType} from './weaponHistory';
 import {hasActionGrant} from '../imports/actionGrants';
@@ -254,7 +256,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  {const variant=strikeVariantIssue(actionId,a,t,w,mode,geometry.turnOwnerId,cost===0);if(variant)return [variant];}
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
- if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];
+ if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w,{encounterId:geometry.encounter.id,nowSeconds:geometry.nowSeconds})||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];
  if(actionId===SLEEK_REPOSITION&&(mode!=='ordinary'||!sleekRepositionAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Sleek Reposition requires the acquired Press feat, a prior attack and a finesse melee weapon or polearm on your turn'];
  if((actionId===BRUTISH_SHOVE||actionId===DRAGGING_STRIKE)&&(mode!=='ordinary'||!fighterManeuverStrikeAvailable(a,w,actionId)||geometry.turnOwnerId!==a.id))return ['Requires acquired Press feat, prior attack and eligible melee weapon grip on own turn'];
  if(actionId===STAGGERING_FIRE&&(mode!=='ordinary'||!staggeringFireAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Staggering Fire requires acquired Archer feat and ranged bow or crossbow on own turn'];
@@ -467,6 +469,7 @@ export function resolvePilotStrike(
       if(variant?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
      if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
+     for(const history of planHostileTargetHistory(working,instance.id,attacker.id,[targetId],strikeSource)){working=applyStrikeChange(working,history,undefined,undefined,geometry);changes.push(history);}
      if(instance.actionId===SUPLEX){const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,'flatFailure');working=applyStrikeChange(working,release,undefined,undefined,geometry);changes.push(release);}
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
@@ -500,7 +503,7 @@ export function resolvePilotStrike(
     {source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},
     {source:"Hunter's Aim",type:'circumstance',value:aim?2:0},
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
-    ...nextAttackModifiers(target,attacker,state),
+    ...nextAttackModifiers(target,attacker,state,!weapon.isRanged),
     ...late
   ]}).bonus;
  const bonus=attackBonus(),guide=attacker.side==='pc'&&geometry.outcomeWindows&&mode!=='subordinate'?ampedGuidanceCasters(state,attacker.id,geometry.tileMap)[0]:undefined,statusLift=guide?attackBonus([ampedGuidanceBonus(guide)])-bonus:0;
@@ -514,7 +517,7 @@ export function resolvePilotStrike(
  const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,checkRoll,{fortune,misfortune,substitution,degreeAdjustments});
  if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
-  if(nextAttackHelp(target,attacker,state).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id});
+  if(nextAttackHelp(target,attacker,state,!weapon.isRanged).length)append('strike.next-attack-spent',targetId,{actorId:attacker.id,melee:!weapon.isRanged});
  const afterCast=mode==='ordinary'&&instance.actionId===STRIKE?afterCastStrike(attacker,geometry):undefined;
  if(afterCast){const c:StateChange={id:instance.id+':after-cast',type:'strike.turn-source-use',entityId:attacker.id,source:afterCast.source,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  const plan:PendingStrikeCheck={
@@ -595,8 +598,17 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
  const splashFollowup:StrikeSplashFollowup|undefined=splash?.recipients.length?{weaponId,primaryId:targetId,recipientIds:splash.recipients}:undefined;
   if(hit&&strikeVariant(instance.actionId)?.recalls)append('strike.recall-offer',attacker.id,{targetId,bonus:check.degree==='criticalSuccess'?2:0});
-  if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
+  if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?observationalAssessmentBonus(attacker,targetId,check.degree==='criticalSuccess'):-1});
   if(strikeVariant(instance.actionId)?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
+ const outcomeVariant=strikeVariant(instance.actionId);
+ for(const [index,{recipient,condition}] of (outcomeVariant?.outcomeConditions?.(attacker,target,check.degree)??[]).entries()){
+  const subject=recipient==='attacker'?attacker:target;
+  if(explicitConditionImmunity(subject,condition))continue;
+  const rider:StateChange={id:instance.id+':outcome:condition:'+index,type:'strike.condition',entityId:subject.id,source:outcomeVariant!.source,data:{condition:json(condition)}};
+  working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+  events.push({...event(instance,'condition.apply',subject.id,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
+ }
+
  // A finisher always ends panache and locks further attack actions this turn.
  if(finisherIds.includes(instance.actionId)){const c=finisherSpentChange(instance.id+':finisher-spent',attacker.id,instance.actionId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Retreating Finisher failure: the chosen free Step.
@@ -632,6 +644,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
+ for(const history of planHostileTargetHistory(working,instance.id,attacker.id,[targetId],strikeSource)){working=applyStrikeChange(working,history,undefined,undefined,geometry);changes.push(history);}
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,...(hit&&plan.offGuard?{offGuard:true}:{}),ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
  // The attack has actually been rolled, including a miss. Independent
@@ -672,7 +685,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
   if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE||instance.actionId===SLEEK_REPOSITION)&&
-     (check.degree==='failure'||(hit&&creatureSizeRank(target.size)<=creatureSizeRank(attacker.size)+(instance.actionId===BRUTISH_SHOVE?shoveSizeAllowance(attacker):0)))){
+     (check.degree==='failure'||(hit&&maneuverSizeRank(target,instance.actionId===BRUTISH_SHOVE?'shove':'reposition')<=maneuverSizeRank(attacker,instance.actionId===BRUTISH_SHOVE?'shove':'reposition')+(instance.actionId===BRUTISH_SHOVE?shoveSizeAllowance(attacker):0)))){
     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,fighterPressOffGuard:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'};
     if(!explicitConditionImmunity(target,condition)){
       const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':instance.actionId===SLEEK_REPOSITION?'Sleek Reposition':'Dragging Strike'},data:{condition:json(condition)}};
@@ -713,7 +726,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        unitedAssault:instance.actionId===UNITED_ASSAULT,
        gorillaPound:instance.actionId===GORILLA_POUND,
        ...(finisherIds.includes(instance.actionId)&&preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?{bonusPrecisionDice:finisherPrecisionDice(attacker)}:{}),
-       ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:instance.actionId===PROUD_NAIL_ACTION?{extraDice:proudNailStrikeExtraDice(attacker,target,instance.actionId)}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:shot?.extraDice?{extraDice:shot.extraDice}:{})
+       ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:shot?.extraDice?{extraDice:shot.extraDice}:{})
      },
      damageRoll
    );

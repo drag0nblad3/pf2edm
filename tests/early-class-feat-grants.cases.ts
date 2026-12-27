@@ -332,6 +332,8 @@ for(const [cls,feat,w] of [
  assert.equal(weaponParryAC({...defended,weapons:[{...w,traits:['parry']} ]})[0]?.value,2);
  assert.equal(weaponParryAC(reconcileWeaponParry({...defended,heldWeaponHands:{}})).length,0);
  assert.equal(wieldedParryWeapon({...actor,feats:[]},w.id),undefined);
+ assert.equal(wieldedParryWeapon({...actor,heldWeaponHands:{[w.id]:1}},w.id),undefined);
+ assert.equal(wieldedParryWeapon({...actor,weapons:[{...w,handsRequired:1}],heldWeaponHands:{[w.id]:1}},w.id),undefined);
 }
 const stone=passiveOwner('Druid','Steadying Stone',1,{playerSubclass:'Stone Order',saves:{fortitude:7,reflex:5,will:6}});
 assert.equal(classFeatGroundDefense(stone,'trip')[0]?.value,2);

@@ -1,9 +1,11 @@
+import {ownsAlchemistConcoctionFeat} from '../imports/reviewedClassFeatOwnership';
+import {NUMBING_SPICE,numbingSpiceGrant,reviewedInfusedFood} from './timedConsumableEffects';
 import {markDrink} from './conditionResponses';
 import {gearAbsorbed} from './battleFormState';
 import {isLiving,receivesVoidHealing} from '../../spellEffects';
 import {publishedNpcDoseStockValid} from './publishedNpcDoses';
 import {everflowingRevelry} from '../../ancestrySaveRules';
-import {conditionCounteractDose,planConditionCounteractDose,settleConditionCounteractDose} from './conditionCounteractDose';
+import {conditionCounteractDose,planConditionCounteractDose,settleConditionCounteractDose,invigoratingElixir,invigoratingImmune,INVIGORATING_ELIXIR} from './conditionCounteractDose';
 import {externalRemedy} from './externalRemedyDefinitions';
 import {externalRemedyIssue,settleExternalRemedy} from './externalConditionRemedy';
 import {storedEnergyChoice} from './energyMutagenRules';
@@ -35,7 +37,7 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
 import {actionDisruption} from '../effects/conditionChecks';
 import {withinCreatureReach,creatureDistanceFt} from '../combat/gridGeometry';
-import {isHealingBomb,HEALING_BOMB_RANGE_FT} from './alchemistActions';
+import {isHealingBomb,HEALING_BOMB_ADDITIVE,HEALING_BOMB_RANGE_FT} from './alchemistActions';
 import {checkCreatureLine} from '../combat/visibility';
 import {sharedHpPartner,settleLinkedVitality} from './dyingState';
 import {cannotAct,hasCondition} from '../../combatEngine';
@@ -70,18 +72,23 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(regeneration)return regeneration;
   if(!a||a.side!=='pc'&&!publishedNpcDoseStockValid(a)||a.id!==g.turnOwnerId||a.masterCombatantId||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid healing consumable owner or turn';
   const recipient=state.find(c=>c.id===recipientId);
-  if(!recipient||recipient.mergedFamiliar||recipient.defeated||(recipient.side==='enemy')!==(a.side==='enemy'))return 'Invalid allied drink recipient';
+  if(!recipient||recipient.mergedFamiliar||recipient.defeated)return 'Invalid drink recipient';
   const item=itemFor(a,itemId),thrown=isHealingBomb(item);
   if(!item)return 'Drink consumable unavailable or unsupported';
+  if(item.additive===HEALING_BOMB_ADDITIVE&&(!thrown||state.filter(c=>c.side==='pc'&&!c.masterCombatantId&&c.sourceCharacterId===item.alchemicalCreatorId&&ownsAlchemistConcoctionFeat(c,{source:HEALING_BOMB_ADDITIVE,name:'Healing Bomb',className:'alchemist',level:4})).length!==1))return 'Invalid owned Healing Bomb dose';
+  if(!thrown&&(recipient.side==='enemy')!==(a.side==='enemy'))return 'Invalid allied drink recipient';
   if(thrown?recipient.id!==a.id&&(creatureDistanceFt(a,recipient)>HEALING_BOMB_RANGE_FT||checkCreatureLine(a,recipient,g.tileMap).blocked):recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return thrown?'A Healing Bomb reaches a creature within 20 feet':'Healing recipient must be adjacent and reachable';
   if(needsResistance(item))return 'Record which damage type this potion resists in the roster first';
   const timed=preventiveDoseEffect(item);
+  if(reviewedInfusedFood(item)&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Food needs a supported timed effect';
+  if(item.additive===NUMBING_SPICE&&!numbingSpiceGrant(state,item,g.nowSeconds,id+':spice'))return 'Numbing Spice requires its owned alchemist and elapsed clock';
   if((timed?.retaliation||timed?.waterBreathing||timed?.flySpeed||timed?.stoneFist)&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Timed potion or elixir requires a trusted elapsed clock';
   const oil=isVoidHealingOilSource(item),remedy=externalRemedy(item);
   if(remedy){const reason=externalRemedyIssue(item,a,recipient,g.nowSeconds);if(reason)return reason;}
-  if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,recipient,state,counteractCondition);if(plan.issue)return plan.issue;}
+  if(item.additive===INVIGORATING_ELIXIR&&(!invigoratingElixir(item)||!conditionCounteractDose(item,state)||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Invigorating Elixir needs its owned creator and elapsed clock';
+  if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,recipient,state,counteractCondition,g.nowSeconds);if(plan.issue)return plan.issue;}
   else if(counteractCondition!==undefined)return 'This item does not counteract a chosen condition';
-  const permittedDrink=(item.category==='potion'||item.category==='elixir')&&everflowingRevelry(recipient)||!!conditionCounteractDose(item,state)?.chosen;
+  const permittedDrink=(item.category==='potion'||item.category==='elixir')&&everflowingRevelry(recipient)||!!conditionCounteractDose(item,state)?.chosen&&!invigoratingImmune(recipient,g.nowSeconds);
   if(!oil&&!remedy&&!thrown&&!permittedDrink&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   const choiceRule=mutagenSkillRule(item.equipmentSourceId);
   if(choiceRule){
@@ -99,8 +106,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(compiledMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(compiledMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
   if(compiledMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1))return 'Mutagen recipient requires reviewed polymorph authority';
-  if(item.healFormula&&recipient.immunities?.includes('healing'))return 'Recipient is immune to healing';
-  if(item.healFormula&&(oil?!receivesVoidHealing(recipient):recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
+  if(!thrown&&item.healFormula&&recipient.immunities?.includes('healing'))return 'Recipient is immune to healing';
+  if(!thrown&&item.healFormula&&(oil?!receivesVoidHealing(recipient):recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
    gearAbsorbed(a)||combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&!remedy&&!thrown&&!permittedDrink&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
@@ -121,7 +128,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const timed=preventiveDoseEffect(item);
   const mutagen=compiledMutagen(item.equipmentSourceId),remedy=externalRemedy(item);
   const remedyRoll=remedy?.kind==='recovery-save'?dice[cursor++]:undefined;
-  const counteractPlan=conditionCounteractDose(item,state)?planConditionCounteractDose(item,recipient,state,counteractCondition):undefined;
+  const counteractPlan=conditionCounteractDose(item,state)?planConditionCounteractDose(item,recipient,state,counteractCondition,g.nowSeconds):undefined;
   if(counteractPlan?.issue)throw Error(counteractPlan.issue);
   const counteractDice=counteractPlan?.groups?.map(()=>dice[cursor++])??[];
   if(remedy?.kind==='recovery-save'&&(!Number.isSafeInteger(remedyRoll)||remedyRoll!<1||remedyRoll!>20))throw Error('Invalid recovery save die');
@@ -139,10 +146,10 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
    return {...next,heldItemHands,freeHands:c.heldWeaponHands?availableHands({...next,heldItemHands}):availableHands(c)+link.hands,...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
-  const drunk=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'||isVoidHealingOilSource(item)}):{state:paid,restored:0};
+  const drunk=item.healFormula&&(!isHealingBomb(item)||isLiving(recipient))?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'||isVoidHealingOilSource(item)}):{state:paid,restored:0};
   // Healing Bomb: every living creature beside the target regains 1 HP per healing die, friend or foe.
   const splash=isHealingBomb(item)?countFormulaDice(item.healFormula!):0;
-  const healed={restored:drunk.restored,state:splash>0?state.filter(c=>c.id!==recipientId&&!c.defeated&&!c.mergedFamiliar&&isLiving(c)&&!c.immunities?.includes('healing')&&creatureDistanceFt(c,recipient)<=5).reduce((s,c)=>applyCombatHealing(s,c.id,splash).state,drunk.state):drunk.state};
+  const healed={restored:drunk.restored,state:splash>0?state.filter(c=>c.id!==recipientId&&!c.defeated&&!c.mergedFamiliar&&isLiving(c)&&!c.immunities?.includes('healing')&&creatureDistanceFt(c,recipient)<=5&&!checkCreatureLine(c,recipient,g.tileMap,5).blocked).reduce((s,c)=>applyCombatHealing(s,c.id,splash).state,drunk.state):drunk.state};
   const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId,prepareTemporaryMutagenGrant(item,recipient,mutagenSkill));
   const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
   // Activating a second lozenge consumes the dose but makes both inert.
@@ -161,7 +168,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    ownedGrant={...grant,unrecoverableHp:Math.max(0,before.currentHp-after.currentHp)};
   }
   const recovered=persistentRecovery?.success?withDrawback.map(c=>c.id===recipientId?{...c,conditions:removePersistentDamageType(c.conditions,persistentRecovery.type)}:c):withDrawback;
-  const effected=ownedGrant?settleCombatConditionGrants(recovered,recipientId,[ownedGrant]):recovered;
+  const spice=numbingSpiceGrant(state,item,g.nowSeconds,id+':spice');
+  const grants=[...(ownedGrant?[ownedGrant]:[]),...(spice?[spice]:[])];
+  const effected=grants.length?settleCombatConditionGrants(recovered,recipientId,grants):recovered;
   const withMutagen=grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected;
   const mutagenist=grant&&mutagen?mutagenistTempHp(recipient,g.nowSeconds):0;
   const withField=mutagenist>0?withMutagen.map(c=>{
@@ -171,7 +180,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   }):withMutagen;
   const temporary=chirurgeonDiscoveryTempHp(state,item);
   const withTemporary=temporary>0?withField.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):withField;
-  const treated=remedy?withTemporary.map(c=>c.id===recipientId?settleExternalRemedy(item,actor,c,g.nowSeconds,remedyRoll):c):counteractPlan?withTemporary.map(c=>c.id===recipientId?settleConditionCounteractDose(item,c,counteractDice,state,counteractCondition):c):withTemporary;
+  const treated=remedy?withTemporary.map(c=>c.id===recipientId?settleExternalRemedy(item,actor,c,g.nowSeconds,remedyRoll):c):counteractPlan?withTemporary.map(c=>c.id===recipientId?settleConditionCounteractDose(item,c,counteractDice,state,counteractCondition,g.nowSeconds):c):withTemporary;
   const next=reconcileCombatMutation(state,treated.map(c=>c.id===recipientId&&timed?.waterBreathing?reconcileAquaticBreath(c,g.tileMap):c));
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next:recipientId===actorId&&(item.category==='potion'||item.category==='elixir')?markDrink(next,actorId):next,amount,restored:healed.restored,counteract:replacement?.outcome,persistentRecovery};
@@ -228,7 +237,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const roll=dieRollerFromRandom(rng),dice:number[]=[];
    if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
    if(externalRemedy(item)?.kind==='recovery-save')dice.push(roll(20));
-   if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,state.find(c=>c.id===recipientId)!,state,counteractCondition);if(!plan.groups)throw Error(plan.issue);for(const _ of plan.groups)dice.push(roll(20));}
+   if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,state.find(c=>c.id===recipientId)!,state,counteractCondition,g.nowSeconds);if(!plan.groups)throw Error(plan.issue);for(const _ of plan.groups)dice.push(roll(20));}
    if(compiledMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
    if(drinkPersistentRecovery(state,item,state.find(c=>c.id===recipientId)!))dice.push(roll(20));
    const {amount,restored,counteract,persistentRecovery}=settle(state,dice);

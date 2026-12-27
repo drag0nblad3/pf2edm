@@ -1,4 +1,5 @@
-import type { Combatant, DegreeOfSuccess } from '../../../types/pf2e';
+import {proudNailStrikeExtraDice} from './l4WeaponProjections';
+import type { Combatant } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
@@ -8,7 +9,9 @@ import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { type AbilityClock } from './abilityResources';
 import { shieldIssues } from './basicCombatActionIssues';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
-import { settlePaidTaunt, tauntedEnemy, type tauntIssue } from './guardianActions';
+import { settlePaidTaunt, tauntedEnemy, tauntIssue, tauntTraits, TAUNT } from './guardianActions';
+import { projectCombatConditions, combatActionRestrictions } from './combatConditionProjection';
+import { actionDisruption } from '../effects/conditionChecks';
 
 type Geometry = NonNullable<Parameters<typeof tauntIssue>[4]>;
 
@@ -71,32 +74,6 @@ export function guardianTauntPenaltyForTargets(guardian: Combatant, targetIds: r
   return charge && targetIds.includes(charge) ? -2 : -1;
 }
 
-// --- Shoulder Check (L1, 1 action) ---
-export function canUseShoulderCheck(actor: Combatant): boolean {
-  return ownsGuardian(actor, GUARDIAN_FEAT_IDS.shoulderCheck, 'Shoulder Check', 1) && wearingMediumOrHeavy(actor);
-}
-
-export function settleShoulderCheck(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  degree: DegreeOfSuccess,
-): Combatant[] {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  if (!actor || !target || !canUseShoulderCheck(actor)) return [...state];
-  if (degree === 'criticalSuccess') {
-    return settleCombatConditionGrants([...state], targetId, [{ name: 'Off-Guard', durationRounds: 2, expiresAt: 'end', expiresOnId: actorId }], { sourceId: GUARDIAN_FEAT_IDS.shoulderCheck, applicationId: `shoulder-check:${actorId}:${targetId}` });
-  }
-  if (degree === 'success') {
-    return settleCombatConditionGrants([...state], targetId, [{ name: 'Off-Guard', durationRounds: 1, expiresAt: 'end', expiresOnId: actorId }], { sourceId: GUARDIAN_FEAT_IDS.shoulderCheck, applicationId: `shoulder-check:${actorId}:${targetId}` });
-  }
-  if (degree === 'criticalFailure') {
-    return settleCombatConditionGrants([...state], actorId, [{ name: 'Off-Guard', durationRounds: 2, expiresAt: 'end', expiresOnId: targetId }], { sourceId: GUARDIAN_FEAT_IDS.shoulderCheck, applicationId: `shoulder-check-cf:${actorId}:${targetId}` });
-  }
-  return [...state];
-}
-
 // --- Covering Stance (L2, stance; entered through the shared stance slot) ---
 export function isCoveringStanceActive(guardian: Combatant): boolean {
   return guardian.stanceState?.active?.id === COVERING_STANCE_SOURCE;
@@ -153,16 +130,29 @@ export function resolveShieldingTaunt(
   targetId: string,
   turnOwnerId: string,
   g: Geometry,
+  roll?: (sides: number) => number,
+  note?: (detail: string) => void,
 ): Combatant[] | undefined {
   const guardian = state.find((c) => c.id === guardianId);
-  if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.shieldingTaunt, 'Shielding Taunt', 2)) return undefined;
+  if (!guardian || guardian.flourishUsed || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.shieldingTaunt, 'Shielding Taunt', 2)) return undefined;
   if (shieldIssues(state, guardianId).some((i) => i.code !== 'already-raised')) return undefined;
+  const issue = tauntIssue(state, guardianId, targetId, turnOwnerId, g, 'auditory');
+  if (issue && issue !== 'The enemy cannot perceive that Taunt') return undefined;
+  const disruption = actionDisruption(projectCombatConditions(guardian), {id: TAUNT, traits: tauntTraits('auditory')});
+  if (disruption && !roll) return undefined;
   const debit = planCombatActionDebit(state, guardianId, 1);
   if (!debit) return undefined;
-  const paid = applyCombatActionDebit(state, debit);
-  const taunted = settlePaidTaunt(paid, guardianId, targetId, turnOwnerId, g, 'auditory');
-  if (!taunted) return undefined;
-  return settleCombatConditionGrants(taunted, guardianId, [{ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start', expiresOnId: guardianId }]);
+  const paid = applyCombatActionDebit(state, debit).map(c=>c.id===guardianId?{...c,flourishUsed:true}:c);
+  const raised = settleCombatConditionGrants(paid, guardianId, [{ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start', expiresOnId: guardianId }]);
+  // The Flourish is the parent activity; an auditory flat check disrupts
+  // only the subordinate Taunt, never the already completed Raise a Shield.
+  if (disruption) {
+    const natural=roll!(20);
+    note?.('Taunt flat check: '+natural+' vs DC '+disruption.dc);
+    if (natural<disruption.dc) return raised;
+  }
+  if (issue) { note?.(issue); return raised; }
+  return settlePaidTaunt(raised, guardianId, targetId, turnOwnerId, g, 'auditory')??raised;
 }
 
 // --- Taunting Strike (L2, 1 action; Strike resolved by caller, visual Taunt always applied) ---
@@ -186,22 +176,14 @@ export function resolveArmoredCourage(
 ): Combatant[] | undefined {
   const guardian = state.find((c) => c.id === guardianId);
   if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.armoredCourage, 'Armored Courage', 4) || !wearingMediumOrHeavy(guardian)) return undefined;
+  if(!Number.isSafeInteger(clock.nowSeconds)||clock.nowSeconds!<0||guardian.defeated||combatActionRestrictions(guardian,{id:GUARDIAN_FEAT_IDS.armoredCourage,traits:['guardian']}).length)return undefined;
   const cd = exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardianId, ARMORED_COURAGE_COOLDOWN);
-  if (cd) {
-    if (cd.duration.kind === 'elapsed' && clock.nowSeconds !== undefined && clock.nowSeconds >= cd.duration.expiresAtSeconds) {
-      // Cooldown elapsed
-    } else if (cd.duration.kind === 'encounter' && cd.duration.encounterId !== clock.encounterId) {
-      // New encounter fallback when no wall clock is tracked
-    } else {
-      return undefined;
-    }
-  }
-  const debit = planCombatActionDebit(state, guardianId, 1);
-  if (!debit) return undefined;
-  const duration =
-    clock.nowSeconds !== undefined
-      ? ({ kind: 'elapsed', expiresAtSeconds: clock.nowSeconds + 3600 } as const)
-      : ({ kind: 'encounter', encounterId: clock.encounterId } as const);
+  // A once-per-hour ability cannot recharge just because the next encounter
+  // starts. Require the same trusted elapsed campaign clock across encounters.
+  if(cd&&(cd.duration.kind!=='elapsed'||clock.nowSeconds!<cd.duration.expiresAtSeconds))return undefined;
+  const debit=planCombatActionDebit(state,guardianId,1);
+  if(!debit)return undefined;
+  const duration={kind:'elapsed',expiresAtSeconds:clock.nowSeconds!+3600} as const;
   return applyCombatActionDebit(state, debit).map((c) => {
     if (c.id !== guardianId) return c;
     const withHp = grantCombatTemporaryHp(c, c.level, 'Armored Courage', undefined, undefined, undefined, {
@@ -224,22 +206,10 @@ export function resolveArmoredCourage(
   });
 }
 
-// --- Not So Fast! (L4, reaction; requires Hampering Stance) ---
-export type NotSoFastOutcome = { disrupted: boolean; speedPenaltyFt: number };
-export function notSoFastOutcome(actor: Combatant, degree: DegreeOfSuccess): NotSoFastOutcome | undefined {
-  if (!ownsGuardian(actor, GUARDIAN_FEAT_IDS.notSoFast, 'Not So Fast!', 4) || !isHamperingStanceActive(actor)) return undefined;
-  if (degree === 'criticalSuccess') return { disrupted: true, speedPenaltyFt: 0 };
-  if (degree === 'success') return { disrupted: false, speedPenaltyFt: 10 };
-  if (degree === 'failure') return { disrupted: false, speedPenaltyFt: 5 };
-  return { disrupted: false, speedPenaltyFt: 0 };
-}
-
 // --- Proud Nail (L4, 1 action) ---
 /** Extra weapon damage dice when hitting the Guardian's taunted enemy while it is Off-Guard from violating Taunt. */
 export function proudNailExtraDice(guardian: Combatant, target: Combatant): number {
-  if (!ownsGuardian(guardian, GUARDIAN_FEAT_IDS.proudNail, 'Proud Nail', 4)) return 0;
-  if (tauntedEnemy(guardian) !== target.id || !hasCondition(target, 'Off-Guard')) return 0;
-  return guardian.level >= 18 ? 3 : guardian.level >= 10 ? 2 : 1;
+  return proudNailStrikeExtraDice(guardian,target,GUARDIAN_FEAT_IDS.proudNail);
 }
 
 // --- Shielded Attrition (L4, 1 action) ---
