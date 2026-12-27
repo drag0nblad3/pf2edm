@@ -28,6 +28,9 @@ import {afflictionStrikeEffects,publishedAffliction} from '../src/lib/rules/impo
 import {checkFlightEntry} from '../scripts/fuzz-flight-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
+import {checkStrikeProgram} from '../scripts/fuzz-strike-programs';
+import {authoredProgram} from '../scripts/entry-authored-program';
+import programFile from '../src/data/compendium/authored-programs.json';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import {checkSurvivalEntry,checkCreatureSurvival} from '../scripts/fuzz-survival-entries';
 import {checkSpellSaveEntry} from '../scripts/fuzz-spell-saves';
@@ -651,6 +654,37 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(run({value:7}).failures.length&&run({seconds:600}).failures.length,item.name+' strength and time');
   assert.ok(run({},{...item,system:{...item.system,description:{value:String(item.system.description.value).replace('acid, cold','poison, cold')}}}).failures.length,item.name+' types');
  }
+}
+// Hand-written Strike programs are held to the published text. Each edit makes
+// the text say something the program does not, so the play-through must notice.
+{
+ const playable=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='strike.resolve');
+ assert.deepEqual(playable.map(e=>e.sourceId).sort(),Object.keys(programFile.programs).sort(),'every program plays, and nothing else');
+ const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'],source=(id:string)=>docs.find(d=>d.id===id)!;
+ for(const e of playable)assert.deepEqual(checkStrikeProgram(e,source(e.sourceId)).failures,[]);
+ for(const [id,from,to,message] of [
+  [grab,'conditionitems.Item.Grabbed','conditionitems.Item.Prone',/left Grabbed/],
+  [grab,'the end of your next turn','the start of your next turn',/wrong time/],
+  [snag,'Make a Strike','Make a melee Strike',/allowed with a bow/],
+  [snag,'within reach of that hand','nearby',/refused beyond the free hand/],
+  [snag,'one hand free','a cloak',/refused without a free hand/],
+  [fear,'{Frightened 2}','{Frightened 3}',/on a criticalSuccess/],
+  [fear,'If you hit and deal damage','If you hit',/without damage/],
+  [instruct,'gain a +2 circumstance','gain a +1 circumstance',/wrong Recall Knowledge/],
+ ] as const){
+  const doc=structuredClone(source(id)),html=String(doc.system.description.value);
+  assert.ok(html.includes(from),id+' '+from);
+  doc.system.description.value=html.replaceAll(from,to);
+  const {failures}=checkStrikeProgram(entry(id),doc);
+  assert.ok(failures.some(f=>message.test(f)),id+' '+to+': '+failures.slice(0,3).join('; '));
+ }
+ // The compiler refuses changed text, and any step or value it does not know.
+ const program=programFile.programs[grab as 'feats:dF1HR6TqyMz03o6F'],compile=(p:object,text:string=program.text)=>()=>authoredProgram(source(grab),{...program,...p} as never,{id:grab,kind:'feat',name:'Combat Grab'},text);
+ assert.doesNotThrow(compile({}));
+ assert.throws(compile({},program.text+' And more.'),/not the one it was written from/);
+ assert.throws(compile({steps:[program.steps[0],{type:'creature.vanish',on:['success'],data:{}}]}),/unknown step/);
+ assert.throws(compile({steps:[{type:'strike.resolve',data:{weapon:'cheese'}}]}),/unknown strike.resolve weapon/);
+ assert.throws(compile({steps:[program.steps[0],{type:'condition.apply',data:{name:'Grabbed'}}]}),/does not say when/);
 }
 battleFormCases(runtime,docs,rng);
 publishedSpellRuleCases();

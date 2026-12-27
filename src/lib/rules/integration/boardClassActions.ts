@@ -62,7 +62,7 @@ import {directlyBehind} from './pairedActivities';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
-import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
+import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,assistingShotRequest,viciousSwingRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
@@ -411,12 +411,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         dispatchBoardTransaction(lungeStrikeRequest('board:lunge:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
       return;
     }
-    if(key==='snagging_strike'){
-      const weapon=target&&activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-      if(target&&weapon&&canPay(activeCombatant,1))
-        dispatchBoardTransaction(snaggingStrikeRequest('board:snagging:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-      return;
-    }
     if(key==='united_assault'){
        const weapon=target&&activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1)&&!activeCombatant.flourishUsed)
@@ -465,12 +459,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
        const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&(key!=='brutish_shove'||activeCombatant.heldWeaponHands?.[w.id]===2)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
          dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,key==='brutish_shove'?'brutish':'dragging'),boardStrikeGeometry());
-       return;
-     }
-     if(key==='combat_grab'){
-       const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
-         dispatchBoardTransaction(combatGrabRequest('board:combat-grab:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
        return;
      }
      if(key==='assisting_shot'){
@@ -582,7 +570,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
 
     const flourish=['hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -632,8 +620,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const go=(o:(typeof options)[number])=>dispatchBoardTransaction(strikeIntoManeuverRequest('board:slam-down:'+(++pilotSequence.current),activeCombatant.id,SLAM_DOWN,target.id,o.w.id,o.attempt),geometry);
       if(!setBoardChoice)go(options[0]);
       else setBoardChoice({title:'Slam Down',text:'The Trip uses the same multiple attack penalty as the Strike. A critical failure knocks you prone.',options:options.map(o=>({label:o.label})),onPick:n=>go(options[n])});
-    } else if (key === 'intimidating_strike' && canPay(activeCombatant,2) && meleeWpn) {
-      dispatchBoardTransaction(intimidatingStrikeRequest('board:intimidating:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
       if(activeCombatant.className?.trim().toLowerCase()!=='ranger'||!canPay(activeCombatant,1))return;
       if(hasCondition(activeCombatant,'Raging')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Hunt Prey',detail:'Concentrate actions require a valid exception while raging.'});return;}

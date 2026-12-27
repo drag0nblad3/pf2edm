@@ -44,13 +44,13 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
 
  // Combat Grab uses the same attack roll for damage and its hold; the source's
  // free hand is reserved until the exact hold ends.
- import {combatGrabRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
  import {availableHands as grabAvailableHands,equipWeapon as grabEquipWeapon} from '../src/lib/playerRules';
  const grabHero={...hero,level:2,attacksThisTurn:1,freeHands:1,heldWeaponHands:{sword:1},feats:[{...exactFeat,id:'combat-grab',name:'Combat Grab',level:2}]};
  for(const nat of [1,10,20]){
    const fixture=initialCombatantSnapshot([grabHero,exactEnemy]);
    let rolls=0;
-   const result=dispatchCombatAction(fixture,combatGrabRequest('combat-grab-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   const result=dispatchCombatAction(fixture,strikeVariantRequest('combat-grab-'+nat,'hero','feats:dF1HR6TqyMz03o6F','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
    assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
    assert.equal(result.snapshot.state[0].actionsRemaining,2);
    assert.equal(result.snapshot.state[0].attacksThisTurn,2);
@@ -72,7 +72,7 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
    assert.equal(grabAvailableHands(separated.state[0]),1);
  }
  for(const patch of [{attacksThisTurn:0},{feats:[]},{heldWeaponHands:{sword:2},freeHands:0}]){
-   const preview=previewBasicAction(initialCombatantSnapshot([{...grabHero,...patch},exactEnemy]),combatGrabRequest('grab-invalid','hero','enemy','sword'),geometry);
+   const preview=previewBasicAction(initialCombatantSnapshot([{...grabHero,...patch},exactEnemy]),strikeVariantRequest('grab-invalid','hero','feats:dF1HR6TqyMz03o6F','enemy','sword'),geometry);
    assert.ok(preview.route==='resolver'&&!preview.result.allowed);
  }
  console.log('Combat Grab: Press, one Strike, source hold, reserved hand, expiry and Escape cleanup.');

@@ -64,8 +64,10 @@ export interface StrikeVariant {
  version?:string;
  /** A condition of the attacker's own that a hit lowers by 1. */
  lowersOwn?:ConditionInstance['name'];
- /** A hit offers a free Recall Knowledge about the target, with +2 on a critical hit. */
- recalls?:true;
+ /** Conditions placed on the target by a hit that dealt it damage. */
+ onDamage?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
+ /** A hit offers a free Recall Knowledge about the target, with a bonus on a critical hit. */
+ recalls?:{criticalBonus:number};
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
  snapsAllyOut?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
@@ -96,6 +98,7 @@ import {isFavoredWeapon} from '../imports/ownedCheckFacts';
 import {LIVING_NEXUS,OVERFLOWING_BLADE} from './skillFeatIds';
 import {overflowingDice,ownsLivingNexus} from './livingNexus';
 import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
+import {STRIKE_PROGRAMS} from '../imports/strikePrograms';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
  // a hit makes it stupefied 1 (2 on a crit) and off-guard until the end of your next turn.
@@ -154,6 +157,7 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
   issue:(a,_t,w)=>!ownsLivingNexus(a)?'Acquired Living Nexus Dedication required':!hasCondition(a,'Overflowing')?'Absorb Magic first: you must be overflowing':w.isRanged?'Overflowing Blade is a melee Strike':undefined,
   damage:a=>({activatedDamage:[{category:'ordinary',damageType:'force',formula:overflowingDice(a.level)}]})},
  ...PUBLISHED_STRIKE_VARIANTS,
+ ...STRIKE_PROGRAMS,
  // The starting activity of two eidolon types.
  {id:FURIOUS_STRIKE,source:{id:FURIOUS_STRIKE,kind:'class',name:'Furious Strike'},cost:2,traits:['attack','eidolon'],attacks:2,
   issue:(a,_t,w)=>!ownsEidolonFeature(a,'class-features:IwkAP2FBiU63aUgb')?'Furious Strike belongs to an anger phantom':w.isRanged?'Furious Strike is a melee Strike':undefined,
@@ -178,7 +182,7 @@ export function variantFlatCheckDC(id:string,state:string,dc:number):number{
 export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.lesserCover===true;
 /** Every version of the Strike a feat's button offers. */
 export const strikeVariantsOf=(feat:{combatActionKey?:string;publishedFeatSourceId?:string})=>
- STRIKE_VARIANTS.filter(v=>v.boardKey?v.boardKey===feat.combatActionKey:v.source.id===feat.publishedFeatSourceId);
+ STRIKE_VARIANTS.filter(v=>v.boardKey!==undefined&&v.boardKey===feat.combatActionKey||v.source.id===feat.publishedFeatSourceId);
 export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;

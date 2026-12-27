@@ -1,0 +1,120 @@
+{
+ "schemaVersion": 1,
+ "programs": {
+  "feats:6TlBZSPr18Y8WiNk": {
+   "name": "Instructive Strike",
+   "text": "You attack your foe and analyze how it reacts. Make a Strike. On a hit, you can immediately attempt a check to Recall Knowledge about the target. On a critical hit, you gain a +2 circumstance bonus to the check to Recall Knowledge. Effect: Instructive Strike",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {}
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "success"
+     ],
+     "data": {}
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "bonus": 2
+     }
+    }
+   ]
+  },
+  "feats:dF1HR6TqyMz03o6F": {
+   "name": "Combat Grab",
+   "text": "Requirements You have one hand free, and your target is within reach of that hand. Using your prior attack to shift your opponent's guard, you take another swing and grab them. Make a melee Strike while keeping one hand free. If the Strike hits, you grab the target using your free hand. The creature remains Grabbed until the end of your next turn or until it Escapes, whichever comes first.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee",
+      "requires": [
+       "free-hand",
+       "target-in-hand-reach"
+      ]
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Grabbed",
+      "heldBy": "free-hand",
+      "until": "end-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:lkcM4V3VDAtjlR9P": {
+   "name": "Intimidating Strike",
+   "text": "Your blow not only wounds creatures but also shatters their confidence. Make a melee Strike. If you hit and deal damage, the target is Frightened 1, or Frightened 2 on a critical hit.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Frightened",
+      "value": 1,
+      "ifDamaged": true
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Frightened",
+      "value": 2,
+      "ifDamaged": true
+     }
+    }
+   ]
+  },
+  "feats:mWCiu9Hl1WxajSLa": {
+   "name": "Snagging Strike",
+   "text": "Requirements You have one hand free, and your target is within reach of that hand. You combine an attack with quick grappling moves to throw an enemy off balance as long as it stays in your reach. Make a Strike while keeping one hand free. If this Strike hits, the target is Off-Guard until the start of your next turn or until it's no longer within the reach of your hand, whichever comes first.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "requires": [
+       "free-hand",
+       "target-in-hand-reach"
+      ]
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Off-Guard",
+      "within": "hand-reach",
+      "until": "start-of-next-turn"
+     }
+    }
+   ]
+  }
+ }
+}

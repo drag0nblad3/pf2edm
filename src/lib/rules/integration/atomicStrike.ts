@@ -138,9 +138,7 @@ import {
   STRIKE,
   EXACTING_STRIKE,
   VICIOUS_SWING,
-  INTIMIDATING_STRIKE,
   LEECH_CLIP,
-  SNAGGING_STRIKE,
   COMBAT_ASSESSMENT,
   combatAssessmentAvailable,
   UNITED_ASSAULT,
@@ -150,14 +148,10 @@ import {
   fighterManeuverStrikeAvailable,
   SLEEK_REPOSITION,
   sleekRepositionAvailable,
-  COMBAT_GRAB,
-  combatGrabAvailable,
   ASSISTING_SHOT,
   assistingShotAvailable,
   LUNGE_STRIKE,
   lungeStrikeAvailable,
-  snaggingStrikeAvailable,
-  intimidatingStrikeAvailable,
   leechClipAvailable,
   viciousSwingAvailable,
   HUNTERS_AIM,
@@ -169,9 +163,7 @@ export {
   STRIKE,
   EXACTING_STRIKE,
   VICIOUS_SWING,
-  INTIMIDATING_STRIKE,
   LEECH_CLIP,
-  SNAGGING_STRIKE,
   COMBAT_ASSESSMENT,
   combatAssessmentAvailable,
   UNITED_ASSAULT,
@@ -181,14 +173,10 @@ export {
   fighterManeuverStrikeAvailable,
   SLEEK_REPOSITION,
   sleekRepositionAvailable,
-  COMBAT_GRAB,
-  combatGrabAvailable,
   ASSISTING_SHOT,
   assistingShotAvailable,
   LUNGE_STRIKE,
   lungeStrikeAvailable,
-  snaggingStrikeAvailable,
-  intimidatingStrikeAvailable,
   leechClipAvailable,
   viciousSwingAvailable,
   HUNTERS_AIM,
@@ -264,7 +252,6 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(actionId===STAGGERING_FIRE&&(mode!=='ordinary'||!staggeringFireAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Staggering Fire requires acquired Archer feat and ranged bow or crossbow on own turn'];
  if(actionId===ELBOW_BREAKER&&(mode!=='ordinary'||!elbowBreakerAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Elbow Breaker requires an owned feat, unarmed melee Strike, your held target and one supported enemy weapon'];
  if(actionId===SUPLEX&&(mode!=='ordinary'||!suplexAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Suplex requires an owned feat, unarmed melee Strike and your held target'];
- if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
  const retaliation=actionId===DUTIFUL_RETALIATION;
  if(retaliation&&(mode!=='reaction'||!dutifulRetaliationEligible(state,a,t,w,reactionPaid)))return ['Dutiful Retaliation unavailable'];
@@ -393,8 +380,6 @@ export function resolvePilotStrike(
  if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
  const vicious=instance.actionId===VICIOUS_SWING;
- if(instance.actionId===SNAGGING_STRIKE&&(mode!=='ordinary'||!snaggingStrikeAvailable(attacker,target)||geometry.turnOwnerId!==attacker.id))throw Error('Snagging Strike requires an acquired feat, free hand and target within hand reach');
- if(instance.actionId===INTIMIDATING_STRIKE&&(mode!=='ordinary'||!intimidatingStrikeAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Intimidating Strike requires an acquired feat and melee Strike on own turn');
  if(instance.actionId===LEECH_CLIP&&(mode!=='ordinary'||!leechClipAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');
  if(vicious&&(mode!=='ordinary'||!viciousSwingAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Vicious Swing requires an acquired feat, melee Strike and unused Flourish');
  const roll=dieRollerFromRandom(random);
@@ -601,7 +586,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
  const splashFollowup:StrikeSplashFollowup|undefined=splash?.recipients.length?{weaponId,primaryId:targetId,recipientIds:splash.recipients}:undefined;
-  if(hit&&strikeVariant(instance.actionId)?.recalls)append('strike.recall-offer',attacker.id,{targetId,bonus:check.degree==='criticalSuccess'?2:0});
+  {const recalls=strikeVariant(instance.actionId)?.recalls;if(hit&&recalls)append('strike.recall-offer',attacker.id,{targetId,bonus:check.degree==='criticalSuccess'?recalls.criticalBonus:0});}
   if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?observationalAssessmentBonus(attacker,targetId,check.degree==='criticalSuccess'):-1});
   if(strikeVariant(instance.actionId)?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
  const outcomeVariant=strikeVariant(instance.actionId);
@@ -766,28 +751,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,delta,undefined,undefined,geometry);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
    }
-   if(instance.actionId===COMBAT_GRAB){
-      const condition:ConditionInstance={name:'Grabbed',sourceId:attacker.id,combatGrabHold:true,endsOutsideSourceHandReach:true,durationRounds:2,expiresOnId:attacker.id,expiresAt:'end'};
-      if(!explicitConditionImmunity(target,condition)){
-        const rider:StateChange={id:instance.id+':combat-grab',type:'strike.condition',entityId:targetId,source:{id:COMBAT_GRAB,kind:'feat',name:'Combat Grab'},data:{condition:json(condition)}};
-        working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
-        events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:COMBAT_GRAB});
-      }
-    }
     if(instance.actionId===ASSISTING_SHOT){
       const condition:ConditionInstance={name:'Assisting Shot',value:critical?2:1,nextAttack:{bonus:critical?2:1},sourceId:attacker.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
       const rider:StateChange={id:instance.id+':assisting-shot',type:'strike.condition',entityId:targetId,source:{id:ASSISTING_SHOT,kind:'feat',name:'Assisting Shot'},data:{condition:json(condition)}};
       working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:ASSISTING_SHOT});
     }
-    if(instance.actionId===SNAGGING_STRIKE){
-     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,endsOutsideSourceHandReach:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
-     if(!explicitConditionImmunity(target,condition)){
-       const rider:StateChange={id:instance.id+':snagging-strike:off-guard',type:'strike.condition',entityId:targetId,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},data:{condition:json(condition)}};
-       working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
-       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:SNAGGING_STRIKE});
-     }
-   }
    for(const [index,condition] of (critical?stanceCriticalConditions(attacker,weapon):[]).entries()){
      if(explicitConditionImmunity(target,condition))continue;
      const rider:StateChange={id:instance.id+':stance:condition:'+index,type:'strike.condition',entityId:targetId,source:{id:attacker.stanceState!.active!.id,kind:'feat',name:activeClassStance(attacker)!},data:{condition:json(condition)}};

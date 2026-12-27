@@ -148,15 +148,10 @@ import {
   COMBAT_ASSESSMENT,
   BRUTISH_SHOVE,
   DRAGGING_STRIKE,
-  COMBAT_GRAB,
   ASSISTING_SHOT,
   VICIOUS_SWING,
-  INTIMIDATING_STRIKE,
   LEECH_CLIP,
-  SNAGGING_STRIKE,
   LUNGE_STRIKE,
-  snaggingStrikeAvailable,
-  intimidatingStrikeAvailable,
   leechClipAvailable,
   viciousSwingAvailable,
   exactingStrikeAvailable,
@@ -392,7 +387,7 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE||a.actionId===LEECH_CLIP)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===LEECH_CLIP)?2:1,false,a.actionId);
    if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
@@ -403,17 +398,9 @@ localEffects.register({
      const actor=actorFor(state,a.actorId);
      if(!actor||!viciousSwingAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Vicious Swing requires an acquired feat, melee weapon and unused Flourish on own turn');
    }
-   if(a.actionId===INTIMIDATING_STRIKE){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!intimidatingStrikeAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Intimidating Strike requires an acquired feat and melee weapon on own turn');
-   }
    if(a.actionId===LEECH_CLIP){
      const actor=actorFor(state,a.actorId);
      if(!actor||!leechClipAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');
-   }
-   if(a.actionId===SNAGGING_STRIKE){
-     const actor=actorFor(state,a.actorId),target=actorFor(state,a.targetIds[0]);
-     if(!actor||!snaggingStrikeAvailable(actor,target)||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Snagging Strike requires an acquired feat, free hand and target within hand reach on own turn');
    }
    if(a.actionId===HUNTERS_AIM){
      const actor=actorFor(state,a.actorId);
