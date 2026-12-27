@@ -93,6 +93,8 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
     mental: { con: 3, int: 0, wis: 1, cha: -1 }, vision: 'darkvision', forms: [{ name: 'Beak', type: 'piercing' }, CLAW, FIST, JAWS, ...WEAPON_SHAPES], primaryForm: 'Beak', secondaryForm: 'Claw', style: 'fatal', specialAbilities: own('Spirit Touch'), color: '#8794A6' },
   { subtype: 'Undead Eidolon', sourceId: 'class-features:wDSb9LGZhTa0FZB5', summonerSkills: ['intimidation', 'religion'], defaultName: 'Mortis', tradition: 'divine', traits: ['eidolon'], size: 'Medium', small: true, speedFt: 25,
     mental: { con: 3, int: -1, wis: 1, cha: 0 }, vision: 'darkvision', forms: [CLAW, FIST, JAWS], primaryForm: 'Jaws', secondaryForm: 'Claw', style: 'trip', specialAbilities: own('Void Essence'), color: '#5E6B5A' },
+  { subtype: 'Swarm Eidolon', sourceId: 'class-features:RyHp6642poxvehjy', summonerSkills: ['nature', 'survival'], defaultName: 'Murmur', tradition: 'primal', traits: ['animal', 'eidolon', 'swarm'], size: 'Medium', speedFt: 25,
+    mental: { con: 3, int: 0, wis: 0, cha: 0 }, dexArray: { wis: 1, cha: -1 }, vision: 'low-light', forms: [{ name: 'Beak', type: 'piercing' }, CLAW, JAWS, { name: 'Talon', type: 'slashing' }], primaryForm: 'Jaws', secondaryForm: 'Claw', style: 'trip', specialAbilities: own('Swarm Form'), color: '#6B7A4F' },
 ];
 /** Shared builder lookup; do not infer a tradition or skill from a partial name. */
 export function nativeEidolonPreset(subtype: string): EidolonPresetDef | undefined {

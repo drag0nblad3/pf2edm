@@ -4,7 +4,7 @@ import { SURPRISING_ANATOMY } from '../src/lib/rules/integration/dutifulRetaliat
 import { moveRequest, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { act, bonded, cast, creature, geometry, strike } from './support/castingBoard';
 import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
-import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON } from '../src/lib/rules/integration/eidolonActions';
+import { ACT_TOGETHER, DEFEND_SUMMONER, GLIDER_FORM, HAUNTING_VISAGE, MANIFEST_EIDOLON, MELD_INTO_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, SWARM_FORM, SWARMING_ASSAULT, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, hasGlidedThisTurn, isDispersedSwarm, isMeldedSummoner } from '../src/lib/rules/integration/eidolonActions';
 import { REACTIVE_DISMISSAL } from '../src/lib/rules/combat/eidolonTether';
 import { aimAreaAbility } from '../src/lib/rules/integration/playerSaveAbilities';
 import { computeReachableCells } from '../src/lib/rules/combat/reachability';
@@ -210,5 +210,91 @@ const use = (state: Parameters<typeof act>[0], actorId: string, id: string, mode
   assert.equal(sly.find((s) => s.name === 'Illusory Disguise')?.tradition, 'primal');
   const [, beast] = bonded(4, 'Beast Eidolon');
   assert.equal(beast.spellcasters, undefined);
+}
+{
+  // Glider Form: airborne eidolon glides 5 ft down and up to 25 ft forward, staying aloft while gliding.
+  const [me, eid] = bonded(1, 'Beast Eidolon', { selectedFeats: ['Glider Form'] });
+  const aloft = { ...eid, x: 5, y: 5, zFt: 15 };
+  const glided = use([me, aloft], eid.id, GLIDER_FORM, '10,5');
+  assert.deepEqual([glided.at(eid.id).x, glided.at(eid.id).y, glided.at(eid.id).zFt], [10, 5, 10]);
+  assert.equal(hasGlidedThisTurn(glided.at(eid.id)), true);
+  assert.equal(glided.at(me.id).actionsRemaining, 2);
+  // Touching down clears the airborne glide flag.
+  const landed = use([me, { ...eid, x: 5, y: 5, zFt: 5 }], eid.id, GLIDER_FORM, '8,5');
+  assert.equal(landed.at(eid.id).zFt, 0);
+  assert.equal(hasGlidedThisTurn(landed.at(eid.id)), false);
+  // Rejects ground level, >25 ft, or unacquired feat.
+  assert.throws(() => use([me, eid], eid.id, GLIDER_FORM, '8,5'), /in the air/);
+  assert.throws(() => use([me, aloft], eid.id, GLIDER_FORM, '11,5'), /25 feet/);
+  const [other, plain] = bonded(1, 'Beast Eidolon');
+  assert.throws(() => use([other, { ...plain, zFt: 15 }], plain.id, GLIDER_FORM, '8,5'), /not acquired/);
+}
+{
+  // Meld into Eidolon: merges into eidolon (manifesting or adjacent), grants Boosted, blocks summoner actions/targeting, unmelds on unmanifest or 0 HP.
+  const [me, eid] = bonded(4, 'Beast Eidolon', { selectedFeats: ['Meld into Eidolon', 'Tandem Movement'] });
+  const claw = { ...eid.weapons[0], id: 'claw', name: 'Claw', damageBonus: 90 };
+  const foe = creature({ x: 8, weapons: [claw] });
+  // Meld while eidolon is unmanifested: eidolon manifests at summoner's space with Boosted.
+  const gone = use([me, eid, foe], me.id, UNMANIFEST_EIDOLON).state.map((c) => (c.id === me.id ? { ...c, actionsRemaining: 3 } : c));
+  const melded = use(gone, me.id, MELD_INTO_EIDOLON);
+  assert.equal(isMeldedSummoner(melded.at(me.id)), true);
+  assert.equal(melded.at(me.id).mergedFamiliar, true);
+  assert.equal(melded.at(eid.id).defeated, false);
+  assert.deepEqual([melded.at(eid.id).x, melded.at(eid.id).y], [me.x, me.y]);
+  assert.ok(melded.at(eid.id).conditions.some((k) => k.name === 'Boosted'));
+  // Melded summoner cannot be targeted by Strikes and cannot use tandem actions.
+  assert.throws(() => strike(melded.state, 'foe', 'claw', me.id, 18));
+  assert.throws(() => use(melded.state.map((c) => (c.id === me.id ? { ...c, actionsRemaining: 3 } : c)), me.id, ACT_TOGETHER, 'eidolon'));
+  // Eidolon moving keeps melded summoner synced; unmanifesting from eidolon restores summoner at eidolon's new square and drops Boosted.
+  const moved = act(melded.state.map((c) => (c.id === me.id ? { ...c, actionsRemaining: 3 } : c)), moveRequest('meld-move', eid.id, 'stride', 9, 5));
+  const unmelded = use(moved.state.map((c) => (c.id === me.id ? { ...c, actionsRemaining: 3 } : c)), eid.id, UNMANIFEST_EIDOLON);
+  assert.equal(isMeldedSummoner(unmelded.at(me.id)), false);
+  assert.equal(unmelded.at(me.id).mergedFamiliar, false);
+  assert.deepEqual([unmelded.at(me.id).x, unmelded.at(me.id).y], [9, 5]);
+  assert.equal(unmelded.at(eid.id).defeated, true);
+  assert.equal(unmelded.at(eid.id).conditions.some((k) => k.name === 'Boosted'), false);
+  // Meld while eidolon is already manifested: requires adjacency.
+  assert.throws(() => use([me, { ...eid, x: 9, y: 5 }, foe], me.id, MELD_INTO_EIDOLON), /adjacent/);
+  const adjMelded = use([me, { ...eid, x: me.x + 1, y: me.y }, foe], me.id, MELD_INTO_EIDOLON);
+  assert.equal(isMeldedSummoner(adjMelded.at(me.id)), true);
+  // Reaching 0 HP while melded unmanifests eidolon and leaves summoner behind, Unconscious and Dying.
+  const ko = act(adjMelded.state.map((c) => (c.id === 'foe' ? { ...c, x: adjMelded.at(eid.id).x + 1, y: adjMelded.at(eid.id).y } : c)), strikeRequest('ko', 'foe', eid.id, 'claw'), { d20: 18 });
+  assert.equal(ko.at(eid.id).defeated, true);
+  assert.equal(isMeldedSummoner(ko.at(me.id)), false);
+  assert.equal(ko.at(me.id).mergedFamiliar, false);
+  assert.equal(ko.at(me.id).currentHp, 0);
+  assert.ok(ko.at(me.id).conditions.some((k) => k.name === 'Dying'));
+}
+{
+  // Swarm Eidolon: Swarm Form (Condensed <-> Dispersed), Haunting Visage, and Swarming Assault with 1d4 recharge.
+  const [me, eid] = bonded(4, 'Swarm Eidolon'), foe = creature({ x: 8, y: 5, currentHp: 40, maxHp: 40 });
+  assert.ok(eid.traits?.includes('swarm') && eid.traits?.includes('animal'));
+  assert.deepEqual(eid.immunities, ['grabbed', 'prone', 'restrained']);
+  assert.deepEqual(eid.weaknesses, [{ type: 'area', value: 4 }]);
+  // Condensed by default: can Strike, can use Haunting Visage within 15 ft (applies Frightened + Off-Guard on success), cannot use Swarming Assault.
+  assert.equal(isDispersedSwarm(eid), false);
+  assert.ok(strike([me, eid, foe], eid.id, eid.weapons[0].id, 'foe', 15).lost('foe') > 0);
+  assert.throws(() => use([me, eid, foe], eid.id, SWARMING_ASSAULT, 'piercing'), /Dispersed/);
+  const spooked = act([me, eid, foe], l4ClassFeatRequest('hv', eid.id, HAUNTING_VISAGE, ['foe']), { d20: 19 });
+  assert.ok(spooked.at('foe').conditions.some((k) => k.name === 'Frightened'));
+  assert.ok(spooked.at('foe').conditions.some((k) => k.name === 'Off-Guard'));
+  assert.throws(() => act([me, eid, { ...foe, x: 12 }], l4ClassFeatRequest('hv-far', eid.id, HAUNTING_VISAGE, ['foe']), { d20: 19 }), /15 feet/);
+  // Disperse: size becomes Large, cannot Strike, cannot use Haunting Visage, CAN share space and use Swarming Assault.
+  const dispersed = use([me, eid, foe], eid.id, SWARM_FORM);
+  assert.equal(isDispersedSwarm(dispersed.at(eid.id)), true);
+  assert.equal(dispersed.at(eid.id).size, 'Large');
+  assert.throws(() => strike(dispersed.state, eid.id, eid.weapons[0].id, 'foe', 15));
+  assert.throws(() => act(dispersed.state, l4ClassFeatRequest('hv-disp', eid.id, HAUNTING_VISAGE, ['foe']), { d20: 19 }), /Condensed/);
+  // Move dispersed swarm onto foe's space (allowed for dispersed swarm) and run Swarming Assault (2 actions, piercing, 1d4 recharge).
+  const onFoe = dispersed.state.map((c) => (c.id === eid.id ? { ...c, x: 7, y: 5 } : c.id === me.id ? { ...c, actionsRemaining: 3 } : c));
+  const swarmed = act(onFoe, l4ClassFeatRequest('sa', eid.id, SWARMING_ASSAULT, [], { mode: 'piercing' }), { d20: 5 });
+  assert.ok(swarmed.lost('foe') > 0);
+  assert.equal(swarmed.at(me.id).actionsRemaining, 1);
+  // Recharge prevents immediate reuse on the same round.
+  assert.throws(() => act(swarmed.state.map((c) => (c.id === me.id ? { ...c, actionsRemaining: 3 } : c)), l4ClassFeatRequest('sa2', eid.id, SWARMING_ASSAULT, [], { mode: 'slashing' }), { d20: 5 }));
+  // Unmanifesting while dispersed resets back to Condensed Medium form.
+  const reset = use(dispersed.state.map((c) => (c.id === me.id ? { ...c, actionsRemaining: 3 } : c)), me.id, UNMANIFEST_EIDOLON);
+  assert.equal(isDispersedSwarm(reset.at(eid.id)), false);
+  assert.equal(reset.at(eid.id).size, 'Medium');
 }
 console.log('Eidolon starting abilities in play');
