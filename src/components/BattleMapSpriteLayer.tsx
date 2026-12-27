@@ -17,9 +17,11 @@ import { spritePieceStain, tokenRimPx, tokenThicknessPx } from '../lib/tabletopV
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   placement,
   tilePx,
+  tiltDeg = 36,
 }: {
   placement: BattleMapSpritePlacement;
   tilePx: number;
+  tiltDeg?: number;
 }) {
   const { src, blendMode } = useBattleMapSprite(placement.spriteId);
   if (!src) return null;
@@ -42,9 +44,9 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
     const items = pieceStain === 'natural';
     return (
       <div aria-hidden="true" className="absolute pointer-events-none select-none" title={placement.label}
-        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: 'preserve-3d' }}>
+        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
         <WoodenTokenPiece src={src} name={placement.label ?? ''} stain={pieceStain} rim={tokenRimPx(tilePx) * (items ? 0.7 : 1)}
-          thickness={tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} isActive={false} isTarget={false} isDying={false}/>
+          thickness={tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} tiltDeg={tiltDeg} isActive={false} isTarget={false} isDying={false}/>
       </div>
     );
   }
@@ -170,19 +172,21 @@ export function useBattleMapSpritePlacements(
   ]);
 }
 
-export function BattleMapSpriteBand({
+export const BattleMapSpriteBand = memo(function BattleMapSpriteBand({
   placements,
   tilePx,
+  tiltDeg = 36,
 }: {
   placements: readonly BattleMapSpritePlacement[];
   tilePx: number;
+  tiltDeg?: number;
 }) {
   if (placements.length === 0) return null;
   return (
-    <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ transformStyle: 'preserve-3d' }}>
+    <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
       {placements.map((placement) => (
-        <BattleMapSpriteNode key={placement.key} placement={placement} tilePx={tilePx} />
+        <BattleMapSpriteNode key={placement.key} placement={placement} tilePx={tilePx} tiltDeg={tiltDeg} />
       ))}
     </div>
   );
-}
+});

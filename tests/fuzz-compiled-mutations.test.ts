@@ -578,8 +578,10 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
    reword('the choices',/<li>\s*<strong>\w+<\/strong>.*?<\/li>/s,'');
    for(const id of Object.keys(base.overlays))caught('damage of a choice',s=>{const p=Object.values(s.overlays[id].system.damage)[0] as {formula:string};p.formula=p.formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
   }
-  if(/as determined by the GM|if it can cast divine spells|increase the damage dice from this spell/.test(text))for(const [id,own] of Object.entries(base.overlays as Record<string,{system:SourceDoc['system']}>))for(const part of Object.keys(own.system.damage??{}))
+  if(/as determined by the GM|if it can cast divine spells|increase the damage dice from this spell/.test(text))for(const [id,own] of Object.entries((base.overlays??{}) as Record<string,{system:SourceDoc['system']}>))for(const part of Object.keys(own.system.damage??{}))
    caught('damage of a case',s=>{const p=s.overlays[id].system.damage[part];p.formula=p.formula.replace(/d\d+/,'d20');});
+  // A second damage type that only the text names has no overlay to change.
+  reword('the type it replaces',/(takes spirit damage instead of) fire damage/,'$1 cold damage');
   reword('no more divine spells',/, and can't cast divine spells for 1 round/,'');
   reword('who is stupefied',/if the target can cast divine spells, /,'');
   reword('persistent rise',/(persistent fire damage a creature takes on a critical failure increases by) 1d4/,'$1 2d4');
@@ -596,7 +598,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
      assert.ok(!reads(s=>{s.overlays[id].system.area.value=Number(own.system.area.value)+10;}),spell.name+' reads an area its text does not give');
     }
    }
-   if(base.heightening||/for each damage type/.test(text))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d(d\d+)(?!.*increases? by \dd)/,'$19$2');}),spell.name+' reads a rise its data does not give');
+   if(/(increases? by )\d(d\d+)/.test(text)&&(base.heightening||/for each damage type/.test(text)))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d(d\d+)(?!.*increases? by \dd)/,'$19$2');}),spell.name+' reads a rise its data does not give');
+   if(base.heightening?.area&&/increases? by \d+ feet/.test(text))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d+( feet)/,'$199$2');}),spell.name+' reads an area rise its data does not give');
    reword('push of one count',/pushed 10 feet away from you \(or 20/,'pushed 15 feet away from you (or 20');
    reword('worse condition',/\{Sickened 2\}/,'{Sickened 3}');
   }

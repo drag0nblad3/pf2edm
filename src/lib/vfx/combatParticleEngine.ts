@@ -704,21 +704,28 @@ export class CombatParticleSimulation {
     ctx.clearRect(0, 0, width, height);
 
     // 1. Light shafts (soft ascending healing/vitality radiance)
-    for (const sh of this.shafts) {
-      if (sh.delay > 0) continue;
-      const t = sh.age / sh.life;
-      const alpha = Math.sin(t * Math.PI) * 0.42;
-      if (alpha <= 0.01) continue;
+    if (this.shafts.length > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const yOffset = -t * sh.height * 0.28;
-      const grad = ctx.createLinearGradient(sh.x, sh.y + yOffset, sh.x, sh.y - sh.height + yOffset);
-      grad.addColorStop(0, 'rgba(255,255,255,0)');
-      grad.addColorStop(0.35, sh.color);
-      grad.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = grad;
-      ctx.fillRect(sh.x - sh.width * 0.5, sh.y - sh.height + yOffset, sh.width, sh.height);
+      for (const sh of this.shafts) {
+        if (sh.delay > 0) continue;
+        const t = sh.age / sh.life;
+        const alpha = Math.sin(t * Math.PI) * 0.42;
+        if (alpha <= 0.01) continue;
+        const yOffset = -t * sh.height * 0.28;
+        const sprite = getShaftSprite(sh.color);
+        ctx.globalAlpha = alpha;
+        if (sprite) {
+          ctx.drawImage(sprite, sh.x - sh.width * 0.5, sh.y - sh.height + yOffset, sh.width, sh.height);
+        } else {
+          const grad = ctx.createLinearGradient(sh.x, sh.y + yOffset, sh.x, sh.y - sh.height + yOffset);
+          grad.addColorStop(0, 'rgba(255,255,255,0)');
+          grad.addColorStop(0.35, sh.color);
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(sh.x - sh.width * 0.5, sh.y - sh.height + yOffset, sh.width, sh.height);
+        }
+      }
       ctx.restore();
     }
 
@@ -735,18 +742,23 @@ export class CombatParticleSimulation {
       ctx.translate(r.x, r.y);
       ctx.rotate(r.age * r.rotationSpeed);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = alpha;
 
-      // Soft painterly halo
-      const halo = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, radius * 1.15);
-      halo.addColorStop(0, 'rgba(255,255,255,0)');
-      halo.addColorStop(0.75, r.color);
-      halo.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = halo;
+      // Soft painterly halo (cached radial sprite)
+      const haloR = radius * 1.15;
+      const haloSprite = getRingHaloSprite(r.color);
       ctx.globalAlpha = alpha * 0.3;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * 1.15, 0, Math.PI * 2);
-      ctx.fill();
+      if (haloSprite) {
+        ctx.drawImage(haloSprite, -haloR, -haloR, haloR * 2, haloR * 2);
+      } else {
+        const halo = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, haloR);
+        halo.addColorStop(0, 'rgba(255,255,255,0)');
+        halo.addColorStop(0.75, r.color);
+        halo.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Outer rune circle
       ctx.globalAlpha = alpha;
@@ -770,58 +782,58 @@ export class CombatParticleSimulation {
         }
         ctx.stroke();
 
+        ctx.beginPath();
         for (let i = 0; i < r.spokes; i++) {
           const a = (i / r.spokes) * Math.PI * 2;
-          ctx.beginPath();
           ctx.moveTo(Math.cos(a) * radius * 0.84, Math.sin(a) * radius * 0.84);
           ctx.lineTo(Math.cos(a) * radius * 1.08, Math.sin(a) * radius * 1.08);
-          ctx.stroke();
         }
+        ctx.stroke();
       }
       ctx.restore();
     }
 
     // 3. Tapered martial slash & cleave smears
-    for (const s of this.slashes) {
-      if (s.delay > 0) continue;
-      const t = s.age / s.life;
-      const progress = Math.min(1, t * 2.1);
-      const fade = 1 - Math.pow(t, 1.5);
-      if (fade <= 0.01) continue;
-
-      const curEnd = s.startAngle + s.sweepAngle * progress;
-      const trailStart = s.startAngle + s.sweepAngle * Math.max(0, t * 0.7);
-      const ccw = s.sweepAngle < 0;
-
+    if (this.slashes.length > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
+      for (const s of this.slashes) {
+        if (s.delay > 0) continue;
+        const t = s.age / s.life;
+        const progress = Math.min(1, t * 2.1);
+        const fade = 1 - Math.pow(t, 1.5);
+        if (fade <= 0.01) continue;
 
-      // Outer glowing pigment wash
-      ctx.globalAlpha = fade * 0.65;
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = s.thickness * (1.25 - t * 0.45);
-      ctx.beginPath();
-      ctx.arc(s.cx, s.cy, s.radius, trailStart, curEnd, ccw);
-      ctx.stroke();
+        const curEnd = s.startAngle + s.sweepAngle * progress;
+        const trailStart = s.startAngle + s.sweepAngle * Math.max(0, t * 0.7);
+        const ccw = s.sweepAngle < 0;
 
-      // Razor bright inner blade glint
-      ctx.globalAlpha = fade * 0.95;
-      ctx.strokeStyle = s.coreColor;
-      ctx.lineWidth = Math.max(1.5, s.thickness * 0.36);
-      ctx.beginPath();
-      ctx.arc(s.cx, s.cy, s.radius * 1.02, trailStart, curEnd, ccw);
-      ctx.stroke();
+        // Outer glowing pigment wash
+        ctx.globalAlpha = fade * 0.65;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.thickness * (1.25 - t * 0.45);
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.radius, trailStart, curEnd, ccw);
+        ctx.stroke();
+
+        // Razor bright inner blade glint
+        ctx.globalAlpha = fade * 0.95;
+        ctx.strokeStyle = s.coreColor;
+        ctx.lineWidth = Math.max(1.5, s.thickness * 0.36);
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, s.radius * 1.02, trailStart, curEnd, ccw);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     // 4. Jagged lightning arcs
-    for (const a of this.arcs) {
-      if (a.delay > 0 || a.points.length < 2) continue;
-      const t = a.age / a.life;
-      const flicker = t < 0.35 ? 1 : (1 - t) * (0.75 + Math.sin(t * 48) * 0.25);
-      if (flicker <= 0.02) continue;
-
+    if (this.arcs.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       const strokePolyline = (pts: ReadonlyArray<{ x: number; y: number }>, widthPx: number, color: string, alpha: number) => {
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = color;
@@ -831,95 +843,185 @@ export class CombatParticleSimulation {
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
         ctx.stroke();
       };
+      for (const a of this.arcs) {
+        if (a.delay > 0 || a.points.length < 2) continue;
+        const t = a.age / a.life;
+        const flicker = t < 0.35 ? 1 : (1 - t) * (0.75 + Math.sin(t * 48) * 0.25);
+        if (flicker <= 0.02) continue;
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      strokePolyline(a.points, a.width * 3.1, a.color, flicker * 0.4);
-      strokePolyline(a.points, a.width * 1.5, a.color, flicker * 0.85);
-      strokePolyline(a.points, Math.max(1.2, a.width * 0.65), a.coreColor, flicker);
-      for (const b of a.branches) {
-        if (b.length < 2) continue;
-        strokePolyline(b, Math.max(1.5, a.width * 1.2), a.color, flicker * 0.55);
-        strokePolyline(b, Math.max(1, a.width * 0.45), a.coreColor, flicker * 0.85);
+        strokePolyline(a.points, a.width * 3.1, a.color, flicker * 0.4);
+        strokePolyline(a.points, a.width * 1.5, a.color, flicker * 0.85);
+        strokePolyline(a.points, Math.max(1.2, a.width * 0.65), a.coreColor, flicker);
+        for (const b of a.branches) {
+          if (b.length < 2) continue;
+          strokePolyline(b, Math.max(1.5, a.width * 1.2), a.color, flicker * 0.55);
+          strokePolyline(b, Math.max(1, a.width * 0.45), a.coreColor, flicker * 0.85);
+        }
       }
       ctx.restore();
     }
 
-    // 5. Elemental particles
-    for (const p of this.particles) {
-      if (p.delay > 0) continue;
-      const t = p.age / p.life;
-      const alpha = t < 0.15 ? t / 0.15 : Math.pow(1 - (t - 0.15) / 0.85, 1.35);
-      if (alpha <= 0.02) continue;
-      const radius = p.size * (p.shape === 'bubble' ? 0.6 + t * 0.55 : 1 - t * 0.45);
-
+    // 5. Elemental particles (batched state, cached radial glow sprites, minimal save/restore)
+    if (this.particles.length > 0) {
       ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.angle);
-      if (p.additive) ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = alpha * 0.9;
+      let currentAdditive = false;
+      ctx.globalCompositeOperation = 'source-over';
+      for (const p of this.particles) {
+        if (p.delay > 0) continue;
+        const t = p.age / p.life;
+        const alpha = t < 0.15 ? t / 0.15 : Math.pow(1 - (t - 0.15) / 0.85, 1.35);
+        if (alpha <= 0.02) continue;
+        const radius = p.size * (p.shape === 'bubble' ? 0.6 + t * 0.55 : 1 - t * 0.45);
 
-      if (p.shape === 'shard') {
-        // Crystalline 4-point frost diamond
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.moveTo(0, -radius * 1.45);
-        ctx.lineTo(radius * 0.65, 0);
-        ctx.lineTo(0, radius * 1.45);
-        ctx.lineTo(-radius * 0.65, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = p.coreColor;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.shape === 'spark') {
-        // Tapered glowing spark streak
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = Math.max(1.4, radius * 0.48);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-radius * 1.4, 0);
-        ctx.lineTo(radius * 1.4, 0);
-        ctx.stroke();
-        ctx.fillStyle = p.coreColor;
-        ctx.beginPath();
-        ctx.arc(radius * 0.5, 0, Math.max(1, radius * 0.34), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.shape === 'bubble') {
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = p.coreColor;
-        ctx.globalAlpha = alpha * 0.45;
-        ctx.beginPath();
-        ctx.arc(-radius * 0.3, -radius * 0.3, radius * 0.32, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.shape === 'tendril') {
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = Math.max(1.5, radius * 0.55);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-radius * 1.2, 0);
-        ctx.quadraticCurveTo(0, -radius * 0.9, radius * 1.2, 0);
-        ctx.stroke();
-      } else {
-        // Soft painterly radial ember / arcane mote
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.5);
-        grad.addColorStop(0, p.coreColor);
-        grad.addColorStop(0.45, p.color);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius * 1.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.additive !== currentAdditive) {
+          currentAdditive = p.additive;
+          ctx.globalCompositeOperation = currentAdditive ? 'lighter' : 'source-over';
+        }
+        ctx.globalAlpha = alpha * 0.9;
+
+        if (p.shape === 'orb' || p.shape === 'mote') {
+          const r = radius * 1.5;
+          const sprite = getOrbGlowSprite(p.coreColor, p.color);
+          if (sprite) {
+            ctx.drawImage(sprite, p.x - r, p.y - r, r * 2, r * 2);
+          } else {
+            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+            grad.addColorStop(0, p.coreColor);
+            grad.addColorStop(0.45, p.color);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          continue;
+        }
+
+        if (p.shape === 'bubble') {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = p.coreColor;
+          ctx.globalAlpha = alpha * 0.45;
+          ctx.beginPath();
+          ctx.arc(p.x - radius * 0.3, p.y - radius * 0.3, radius * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        if (p.shape === 'shard') {
+          // Crystalline 4-point frost diamond
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -radius * 1.45);
+          ctx.lineTo(radius * 0.65, 0);
+          ctx.lineTo(0, radius * 1.45);
+          ctx.lineTo(-radius * 0.65, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = p.coreColor;
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === 'spark') {
+          // Tapered glowing spark streak
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(1.4, radius * 0.48);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-radius * 1.4, 0);
+          ctx.lineTo(radius * 1.4, 0);
+          ctx.stroke();
+          ctx.fillStyle = p.coreColor;
+          ctx.beginPath();
+          ctx.arc(radius * 0.5, 0, Math.max(1, radius * 0.34), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(1.5, radius * 0.55);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-radius * 1.2, 0);
+          ctx.quadraticCurveTo(0, -radius * 0.9, radius * 1.2, 0);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-
       ctx.restore();
     }
   }
+}
+
+const orbGlowCache = new Map<string, HTMLCanvasElement>();
+const ringHaloCache = new Map<string, HTMLCanvasElement>();
+const shaftSpriteCache = new Map<string, HTMLCanvasElement>();
+
+function getOrbGlowSprite(coreColor: string, color: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${coreColor}|${color}`;
+  const cached = orbGlowCache.get(key);
+  if (cached) return cached;
+  const size = 32;
+  const half = size / 2;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const gctx = c.getContext('2d');
+  if (!gctx) return null;
+  const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, coreColor);
+  grad.addColorStop(0.45, color);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, size, size);
+  if (orbGlowCache.size >= 64) orbGlowCache.clear();
+  orbGlowCache.set(key, c);
+  return c;
+}
+
+function getRingHaloSprite(color: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = ringHaloCache.get(color);
+  if (cached) return cached;
+  const size = 64;
+  const half = size / 2;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const gctx = c.getContext('2d');
+  if (!gctx) return null;
+  const grad = gctx.createRadialGradient(half, half, half * (0.4 / 1.15), half, half, half);
+  grad.addColorStop(0, 'rgba(255,255,255,0)');
+  grad.addColorStop(0.75, color);
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, size, size);
+  if (ringHaloCache.size >= 32) ringHaloCache.clear();
+  ringHaloCache.set(color, c);
+  return c;
+}
+
+function getShaftSprite(color: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = shaftSpriteCache.get(color);
+  if (cached) return cached;
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 64;
+  const gctx = c.getContext('2d');
+  if (!gctx) return null;
+  const grad = gctx.createLinearGradient(0, 64, 0, 0);
+  grad.addColorStop(0, 'rgba(255,255,255,0)');
+  grad.addColorStop(0.35, color);
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, 4, 64);
+  if (shaftSpriteCache.size >= 32) shaftSpriteCache.clear();
+  shaftSpriteCache.set(color, c);
+  return c;
 }

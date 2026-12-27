@@ -99,6 +99,8 @@ export type ConditionName =
   | 'Cursebound'
   | 'Whispers of Weakness'
   | 'Whispers of Weakness Immunity'
+  | 'Foretell Harm'
+  | 'Foretell Harm Immunity'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'

@@ -15,8 +15,8 @@
  */
 import type { Combatant, SkillKey } from '../types/pf2e';
 
-export type OracleMysteryName = 'Ancestors' | 'Battle' | 'Bones' | 'Cosmos' | 'Flames' | 'Life' | 'Lore' | 'Tempest' | 'Ashes' | 'Blight';
-export type CurseboundFeat = 'Whispers of Weakness' | 'Oracular Warning' | 'Nudge the Scales' | 'Foretell Harm';
+export type OracleMysteryName = 'Ancestors' | 'Battle' | 'Bones' | 'Cosmos' | 'Flames' | 'Life' | 'Lore' | 'Tempest' | 'Ashes' | 'Blight' | 'Time';
+export type CurseboundFeat = 'Whispers of Weakness' | 'Oracular Warning' | 'Nudge the Scales' | 'Foretell Harm' | 'Trance of Celerity';
 
 export interface OracleMystery {
   sourceId: string;
@@ -50,6 +50,8 @@ export const ORACLE_MYSTERIES: Record<OracleMysteryName, OracleMystery> = {
     revelation: 'Ashen Wind', feat: 'Whispers of Weakness', curse: { name: 'Curse of Creeping Ashes', sourceId: 'class-features:2VclK5CWR1Vz1vqL' }, domains: ['destruction', 'dust', 'fire', 'nothingness'] },
   Blight: { sourceId: 'class-features:1PHDn7WJFtR3NgTr', skill: 'nature', granted: { 0: 'Caustic Blast', 1: 'Noxious Vapors', 2: 'Fungal Infestation', 5: 'Toxic Cloud' },
     revelation: 'Ulcerous Canker', feat: 'Whispers of Weakness', curse: { name: 'Curse of Inevitable Rot', sourceId: 'class-features:5QVUaQGT1FSkFOYP' }, domains: ['death', 'decay', 'disorientation', 'plague'] },
+  Time: { sourceId: 'class-features:EslxR2sbDK9XJaAl', skill: 'occultism', granted: { 0: 'Time Sense', 1: 'Déjà Vu', 3: 'Time Pocket', 7: 'Time Beacon' },
+    revelation: 'Temporal Distortion', feat: 'Trance of Celerity', curse: { name: 'Curse of Turbulent Moments', sourceId: 'class-features:X6GQ4ngqpjP8SpCq' }, domains: ['change', 'fate', 'nothingness', 'time'] },
 };
 export const ORACLE_MYSTERY_NAMES = Object.keys(ORACLE_MYSTERIES) as OracleMysteryName[];
 
@@ -147,9 +149,9 @@ export function oracleCurseConditions(c: CurseHolder): { name: 'clumsy' | 'enfee
 
 export interface CurseModifier { source: string; type: 'status' | 'circumstance'; value: number }
 /** Save penalties. `context.spell`: the save is against a spell; `forcedMovement`: against forced movement. */
-export function oracleCurseSaveModifiers(c: CurseHolder, save: 'fortitude' | 'reflex' | 'will', context: { spell?: boolean; forcedMovement?: boolean; effectTraits?: readonly string[] } = {}): CurseModifier[] {
+export function oracleCurseSaveModifiers(c: CurseHolder, save: 'fortitude' | 'reflex' | 'will', context: { spell?: boolean; forcedMovement?: boolean; effectTraits?: readonly string[]; inflicts?: readonly string[]; reactionOrFreeAction?: boolean } = {}): CurseModifier[] {
   const out: CurseModifier[] = [];
-  const bones = active(c, 'Bones'), battle = active(c, 'Battle'), lore = active(c, 'Lore'), sky = active(c, 'Cosmos');
+  const bones = active(c, 'Bones'), battle = active(c, 'Battle'), lore = active(c, 'Lore'), sky = active(c, 'Cosmos'), time = active(c, 'Time');
   if (save === 'fortitude' && bones >= 2) out.push({ source: 'Curse of the Living Death', type: 'status', value: bones >= 4 ? -2 : -1 });
   if (context.spell && battle >= 2) out.push({ source: 'Curse of the Mortal Warrior', type: 'status', value: battle >= 4 ? -2 : -1 });
   if (save === 'will' && lore) out.push({ source: 'Curse of Torrential Knowledge', type: 'status', value: -lore });
@@ -157,7 +159,14 @@ export function oracleCurseSaveModifiers(c: CurseHolder, save: 'fortitude' | 're
   const blight = active(c, 'Blight');
   if (blight >= 2 && context.effectTraits?.some(t => ['poison', 'disease'].includes(norm(t))))
     out.push({ source: 'Curse of Inevitable Rot', type: 'status', value: blight >= 4 ? -2 : -1 });
+  if (time && (context.reactionOrFreeAction || context.inflicts?.some(k => ['fatigued', 'slowed'].includes(norm(k))) || context.effectTraits?.some(t => ['fatigued', 'slowed'].includes(norm(t)))))
+    out.push({ source: 'Curse of Turbulent Moments', type: 'status', value: -time });
   return out;
+}
+/** Curse of Turbulent Moments: status penalty to AC equal to cursebound against attacks from reactions or free actions. */
+export function oracleCurseACModifiers(c: CurseHolder, reactionOrFreeAction = false): CurseModifier[] {
+  const time = active(c, 'Time');
+  return time && reactionOrFreeAction ? [{ source: 'Curse of Turbulent Moments', type: 'status', value: -time }] : [];
 }
 /** Patient-bound penalty for rolled Treat Disease, Poison or Wounds checks.
  * The check owner decides the action and Assurance; never penalize other skills. */

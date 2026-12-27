@@ -6,8 +6,9 @@ import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 import {DOMAIN_INITIAL_SPELLS,DOMAIN_ADVANCED_SPELLS} from '../progression/domainSpells';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {publishedDeityValueChoices} from '../imports/ownedValueChoices';
+import {ORACLE_MYSTERIES,oracleMysteryName} from '../../oracleClass';
 
-/** Class feats that give one spell of a domain of the character's deity. An
+/** Class feats that give one spell of a domain of the character's deity or mystery. An
  * advanced spell needs that domain's initial spell first. */
 const domainFeats=[
  {source:'feats:hT4INKGtly4QY8KN',name:'Domain Initiate',className:'Cleric',level:1,domains:'domains',gives:'initial'},
@@ -15,6 +16,7 @@ const domainFeats=[
  {source:'feats:yVC5pVZaWczYWGTa',name:'Syncretism',className:'Cleric',level:1,domains:'secondDeity',gives:'initial'},
  {source:'feats:uR44wELN9OlU68cL',name:'Advanced Domain',className:'Cleric',level:8,domains:'any',gives:'advanced'},
  {source:'feats:JHJBmiyILzWdFRJO',name:"Advanced Deity's Domain",className:'Champion',level:8,domains:'any',gives:'advanced'},
+ {source:'feats:qmFWCHOuubEl7VpX',name:'Domain Acumen',className:'Oracle',level:2,domains:'mystery',gives:'initial'},
 ] as const;
 export function domainFeat(feat:CompendiumFeat){
  return domainFeats.find(r=>r.source===feat.sourceId&&r.name===feat.n&&r.level===feat.l&&!isDniFeat(r.name,r.source));
@@ -33,10 +35,19 @@ function secondDeityDomains(pc:CharacterSheet,own:typeof inventory.deities[numbe
 export function domainFeatOptions(pc:CharacterSheet,feat:CompendiumFeat):{label:string;name:string;sourceId:string}[]{
  const row=domainFeat(feat);
  if(!row||pc.source!=='builder'||pc.className!==row.className||pc.level<row.level)return [];
+ const knows=(sourceId:string)=>pc.focusSpells.some(s=>s.publishedSpellSourceId===sourceId);
+ if(row.domains==='mystery'){
+  const mystery=oracleMysteryName(pc.subclass,...pc.specials);
+  if(!mystery)return [];
+  return ORACLE_MYSTERIES[mystery].domains.flatMap(domain=>{
+   const spell=DOMAIN_INITIAL_SPELLS[domain];
+   if(!spell||isDniSpell(spell.name,spell.sourceId)||knows(spell.sourceId))return [];
+   return [{label:domain[0].toUpperCase()+domain.slice(1)+': '+spell.name,...spell}];
+  });
+ }
  const deity=inventory.deities.find(d=>pc.specials.includes('Deity: '+d.name));
  if(!deity)return [];
  const held=heldDomains(pc,deity);
- const knows=(sourceId:string)=>pc.focusSpells.some(s=>s.publishedSpellSourceId===sourceId);
  const second=row.domains==='secondDeity'?pc.subclass==='Cloistered Cleric'?secondDeityDomains(pc,deity):new Map<string,string>():undefined;
  const domains:readonly string[]=second?[...second.keys()].sort():row.domains==='secondDeity'?[]:row.domains==='any'?[...held.domains,...held.alternateDomains]:row.domains==='domains'?(publishedDeityValueChoices(row.source,{flag:'domainInitiate'},deity.id,held.domains)??[]):held[row.domains];
  return domains.flatMap(domain=>{
@@ -53,8 +64,9 @@ export function acquireDomainFeat(pc:CharacterSheet,feat:CompendiumFeat,record:I
  if(!chosen)return;
  const spell=resolveSpellEntry(chosen.name,Math.ceil(pc.level/2),'divine',pc.level,true);
  if(spell.publishedSpellSourceId!==chosen.sourceId||!spell.isFocus||spell.ruleStatus==='custom')return;
- const focusPointsMax=Math.min(3,pc.focusPointsMax+1),deity=inventory.deities.find(d=>pc.specials.includes('Deity: '+d.name)),domain=chosen.label.split(':')[0].toLowerCase();
- const lower=!!deity&&domainFeat(feat)?.domains!=='secondDeity'&&splinteredDomain(pc,deity.id,domain);
+ const row=domainFeat(feat);
+ const focusPointsMax=Math.min(3,pc.focusPointsMax+1),deity=row?.domains==='mystery'?undefined:inventory.deities.find(d=>pc.specials.includes('Deity: '+d.name)),domain=chosen.label.split(':')[0].toLowerCase();
+ const lower=!!deity&&row?.domains!=='secondDeity'&&splinteredDomain(pc,deity.id,domain);
  return {...pc,focusSpells:[...pc.focusSpells,lower?{...spell,focusRankLower:1 as const}:spell],focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax)};
 }
 /** The domain feats a new cleric chose, once the deity is known. The choice is kept
