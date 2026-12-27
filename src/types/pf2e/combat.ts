@@ -238,6 +238,7 @@ export type ConditionName =
   | 'Invigorating Melody'
   | 'Plane-Stepping Dash'
   | 'Leech-Clip'
+  | 'Kneecap'
   | 'Pyrophilic Recovery'
   | 'Ambersoul Sap'
   | 'Elemental Assault'

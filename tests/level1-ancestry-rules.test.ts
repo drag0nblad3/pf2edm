@@ -1240,6 +1240,12 @@ import {
   assert.equal(clipCrit.snapshot.state.find((c) => c.id === clipTarget.id)?.conditions.find((c) => c.name === 'Leech-Clip')?.value, 15);
   assert.equal(movementAllowanceFt(clipCrit.snapshot.state.find((c) => c.id === clipTarget.id)!, clipCrit.snapshot.state, 'stride'), 10);
 
+  // Kneecap slows the same way; the two are status penalties, so only the worse one counts
+  const kneed = { ...clipTarget, conditions: [{ name: 'Kneecap' as const, value: 15 }] };
+  assert.equal(movementAllowanceFt(kneed, [kneed], 'stride'), 10);
+  const both = { ...clipTarget, conditions: [{ name: 'Kneecap' as const, value: 15 }, { name: 'Leech-Clip' as const, value: 10 }] };
+  assert.equal(movementAllowanceFt(both, [both], 'stride'), 10);
+
   // Invigorating Melody: +5 ft status Speed to self & allies within 60 ft, excludes enemies & untrained Performance, 1/encounter
   const faun = makePc('faun-mel', 'Faun', 'Fey-Touched Faun', ['Invigorating Melody'], { x: 2, y: 2, speedFt: 25, skillRanks: { performance: 2 } });
   const nearAlly = makePc('ally-near', 'Human', 'Skilled Human', [], { x: 6, y: 2, speedFt: 25 });

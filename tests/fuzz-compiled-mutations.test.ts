@@ -672,6 +672,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'];
  const [swing,exact,assist,shove,drag,sleek,lunge]=['feats:2xk4jdwcCfmasYfT','feats:8tS5NzytLmgbq5hF','feats:UiQbjeqBUFjUtgUR','feats:gt9pvIicabSOe6pB','feats:yAgFDUU8HfVK4KTy','feats:Bm8votckjbge54bl','feats:rTkr1EqpAN6YtnAh'],source=(id:string)=>docs.find(d=>d.id===id)!;
  const [assess,aim,clip,unite]=['feats:5FyvwI24mnROzh61','feats:GFtNQvpzuqtsdOTG','feats:OZtoTusMmCJymObT','feats:yYLVGhedXD7lFQMn'];
+ const [knee,blows,thorn]=['feats:1muxLx8Vacn2SLHc','feats:mhfD080t3EpF7iAv','feats:dHQovShiOg8CsuhJ'];
  for(const e of playable)assert.deepEqual(checkStrikeProgram(e,source(e.sourceId)).failures,[]);
  for(const [id,from,to,message] of [
   [grab,'conditionitems.Item.Grabbed','conditionitems.Item.Prone',/left Grabbed/],
@@ -707,6 +708,15 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   [clip,'and depends on legs','and wants legs',/left nothing/],
   [unite,'maximum of a +4','maximum of a +5',/dealt/],
   [unite,'Make a Strike','Make a melee Strike',/allowed with a bow/],
+  [knee,"doesn't deal damage",'hurts',/dealt 0/],
+  [knee,'(or a –15-foot','(or a –20-foot',/on a criticalSuccess/],
+  [blows,'additional 1d6','additional 1d8',/dealt/],
+  [blows,'to 2d6 at 10th','to 2d6 at 9th',/dealt/],
+  [blows,'counts as two attacks','counts as one attack',/2 attacks/],
+  [blows,'melee unarmed Strike','melee Strike',/refused with a plain weapon/],
+  [thorn,'You witnessed an enemy','An enemy',/refused against an enemy that hurt nobody it saw|was refused/],
+  [thorn,'{Enfeebled 2}','{Enfeebled 3}',/left Enfeebled 2/],
+  [thorn,'fortitude|','will|',/left /],
  ] as const){
   const doc=structuredClone(source(id)),html=String(doc.system.description.value);
   assert.ok(html.includes(from),id+' '+from);
@@ -741,6 +751,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  assert.throws(compile({steps:[program.steps[0],{type:'target.move',on:['success'],data:{}}]}),/does not say what/);
  assert.throws(compile({restates:['FlatModifier']}),/rules of its own/);
  {const {restates:_,...bare}=programFile.programs[aim as 'feats:GFtNQvpzuqtsdOTG'];assert.throws(()=>authoredProgram(source(aim),bare as never,{id:aim,kind:'feat',name:bare.name},bare.text),/rules of its own/);}
+ assert.throws(compile({steps:[{type:'strike.resolve',data:{...program.steps[0].data,everySeconds:600}},...program.steps.slice(1)]}),/frequency is not the printed one/);
  assert.throws(compile({elsewhere:{'It also explodes.':'package.json'}}),/nothing plays/);
 }
 battleFormCases(runtime,docs,rng);
