@@ -32,12 +32,12 @@ export function CombatBoardObjectives({context}:{context:TacticalBoardViewContex
                     return (
                       <div
                         key={obj.id}
-                        className={`rounded-lg backdrop-blur-md border px-2.5 py-1.5 flex items-center gap-2 text-[11px] shadow-lg ${
+                        className={`rounded-lg border px-2.5 py-1.5 flex items-center gap-2 text-[11px] shadow-lg ${
                           done
-                            ? 'bg-[#0F1E18]/92 border-[#62C38E]/55 text-[#D1FAE5]'
+                            ? 'bg-[#0F1E18]/96 border-[#62C38E]/55 text-[#D1FAE5]'
                             : expired
-                            ? 'bg-[#1F1518]/90 border-white/15 text-[#9CA3AF]'
-                            : 'bg-[#11141B]/92 border-[#D4A24C]/55 text-[#F3F4F6]'
+                            ? 'bg-[#1F1518]/95 border-white/15 text-[#9CA3AF]'
+                            : 'bg-[#11141B]/96 border-[#D4A24C]/55 text-[#F3F4F6]'
                         }`}
                         title={obj.description}
                       >

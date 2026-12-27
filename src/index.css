@@ -697,14 +697,8 @@
   animation: vfxOverlayPop 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes vfxZoneMarch {
-  to {
-    stroke-dashoffset: -17;
-  }
-}
-
 .vfx-zone-march {
-  animation: vfxZoneMarch 2.6s linear infinite;
+  /* Static dashed zone boundary (animating stroke-dashoffset forces main-thread SVG repaints). */
 }
 
 @keyframes vfxZoneBreathe {
@@ -879,7 +873,7 @@
     0 0 0 11px rgba(120,96,60,0.55),
     0 3px 0 11px #cbbd99,
     0 4px 0 11px rgba(70,50,30,0.6),
-    0 22px 44px 16px rgba(0,0,0,0.6);
+    0 12px 18px 4px rgba(0,0,0,0.45);
 }
 /* Lamp light over the table: warm pool in the middle, falling off to the edges. */
 .battle-lamp {
@@ -887,10 +881,7 @@
     radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255,226,170,0.16), transparent 70%),
     radial-gradient(ellipse 95% 85% at 50% 45%, transparent 55%, rgba(8,5,2,0.55) 100%);
 }
-/* Spell effects read on bright map art and linger a little longer on the tabletop. */
-.tabletop-vfx {
-  filter: drop-shadow(0 0 4px rgba(255,255,255,0.35)) saturate(1.25) brightness(1.08);
-}
+/* Spell effects linger a little longer on the tabletop without forcing a full-stage CSS filter pass. */
 
 .tabletop-vfx .vfx-banner-pop { animation-duration: 0.3s; }
 .tabletop-vfx .vfx-slash-arc { animation-duration: 0.7s; }
