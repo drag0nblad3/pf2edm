@@ -10,6 +10,7 @@ const key='wayfinder_chronicle_slots_v1';
 const name='Reviewed Initiative Browser Pilot';
 const documentId='feats:2kwXTUjYYhoAGySr';
 // Opens the Arena on a phone after changing roster heroes by name, such as a Perception high enough to act first.
+// Only an imported sheet's total stands as stated; the app works out a premade hero's Perception itself.
 async function phoneArena(heroes){
  const context=await browser.newContext({viewport:{width:360,height:640}});
  const page=await context.newPage();
@@ -23,7 +24,7 @@ async function phoneArena(heroes){
    const tx=open.result.transaction('records','readwrite'),store=tx.objectStore('records'),read=store.get(key);
    read.onsuccess=()=>{
     const saves=JSON.parse(read.result);
-    for(const campaign of saves.campaigns)for(const hero of campaign.roster)Object.assign(hero,heroes[hero.name]);
+    for(const campaign of saves.campaigns)for(const hero of campaign.roster)if(heroes[hero.name])Object.assign(hero,heroes[hero.name],{source:'import'});
     store.put(JSON.stringify(saves),key);
    };
    tx.oncomplete=()=>{open.result.close();resolve();};
