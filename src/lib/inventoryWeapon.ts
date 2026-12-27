@@ -5,6 +5,7 @@ import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, Shiel
 import type { WeaponCatalogItem } from '../data/characterBuilder/types';
 import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBaseWeapons';
+import {printedMagicWeapon,withPrintedRunes} from './specificMagicWeapon';
 import { getWeaponSpecializationBonus } from './pf2eClassProgression';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -85,12 +86,20 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
   if(!record||record.type!=='weapon'||record.n.toLowerCase()!==name.toLowerCase())return;
-  const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record);
+  const magic=acquiredPublishedBaseWeapon(record)?undefined:printedMagicWeapon(record);
+  const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record)??magic?.item;
   if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
   const input={...item,equipmentSourceId:record.id};
   const rank=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
-  return {...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief'),equipmentSourceId:record.id,sourceItemLevel:record.l};
+  const weapon={...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief'),equipmentSourceId:record.id,sourceItemLevel:record.l};
+  return magic?withPrintedRunes(weapon,magic):weapon;
+}
+/** What a found weapon or shield does that no Strike or block plays. */
+export function unplayedItemNote(record:EquipmentRecord|undefined):string|undefined{
+ const weapon=record&&!acquiredPublishedBaseWeapon(record)?printedMagicWeapon(record):undefined;
+ if(!weapon&&!(record&&printedMagicShield(record)))return;
+ return [weapon?.unplayed.length?'Not automated: the '+weapon.unplayed.join(' and ')+' rune'+(weapon.unplayed.length>1?'s.':'.'):'','Anything it does beyond its '+(weapon?'Strikes':'shield statistics')+' is not automated; see its description.'].filter(Boolean).join(' ');
 }
 export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined {
   const item=SHIELD_CATALOG.find(s=>s.name.toLowerCase()===name.toLowerCase()&&s.acBonus>0);
@@ -104,6 +113,17 @@ export function acquiredReviewedMagicShield(record:EquipmentRecord|undefined,nam
  const source=record&&lookupEquipment(record.id);
  if(!source||source.id!=='equipment:IxuDS3POB6EH8TVN'||source.type!=='shield'||source.n!==name||record?.n!==name)return;
  return {name:source.n,equipmentSourceId:source.id,acBonus:1,hardness:3,maxHp:6,currentHp:6};
+}
+/** A magic shield whose text prints its own Hardness, Hit Points and Broken Threshold. */
+export function printedMagicShield(record:EquipmentRecord):ShieldProfile|undefined{
+ const m=/\(Hardness (\d+), HP (\d+)(?:,(?: and)? BT (\d+))?\)/.exec(record.d),ac=record.stats.acBonus;
+ if(!m||record.type!=='shield'||!record.t.includes('magical')||ac!==1&&ac!==2)return;
+ const maxHp=Number(m[2]);
+ return {name:record.n,equipmentSourceId:record.id,acBonus:ac,hardness:Number(m[1]),maxHp,currentHp:maxHp,brokenThreshold:m[3]?Number(m[3]):Math.floor(maxHp/2)};
+}
+/** The shield this exact record is, whether or not its new owner already carries one. */
+export function acquiredShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
+ return acquiredMundaneShield(record,name)??acquiredSturdyShield(record,name)??acquiredReviewedMagicShield(record,name)??(record&&record.n===name?printedMagicShield(record):undefined);
 }
 /** Pinned Sturdy Shields are ordinary physical stock, not a name heuristic. */
 export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
@@ -119,7 +139,7 @@ export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCa
   if(!w.id.startsWith('wpn-inv-')||pc.source!=='builder')return;
   const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
   if(!record)return;
-  return WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group&&(!item.sourceId||item.sourceId===record.id))??acquiredPublishedBaseWeapon(record);
+  return WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group&&(!item.sourceId||item.sourceId===record.id))??acquiredPublishedBaseWeapon(record)??printedMagicWeapon(record)?.item;
 }
 
 /** A combination weapon's melee form for this character. A gunslinger uses

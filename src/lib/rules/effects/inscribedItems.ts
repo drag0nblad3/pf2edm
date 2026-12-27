@@ -35,6 +35,9 @@ export const spellCards=(sourceId:string|undefined):SpellCards|undefined=>source
 /** The blank scroll of each rank. */
 export const scrollOfRank=(rank:number):string|undefined=>[...inscriptions].find(([,i])=>!i.daily&&i.rank===rank)?.[0];
 
+/** The wand of each rank that records its own spell. */
+export const wandOfRank=(rank:number):string|undefined=>[...inscriptions].find(([,i])=>i.daily&&!i.spell&&!i.rider&&i.rank===rank)?.[0];
+
 /** The spell's program with what the wand adds to each failed save, or
  * undefined when the program has no such branch to add it to. */
 export function withInscriptionRider(steps:unknown,rider:NonNullable<Inscription['rider']>):unknown{

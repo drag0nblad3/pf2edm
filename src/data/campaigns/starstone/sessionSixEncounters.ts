@@ -428,19 +428,24 @@ const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: '+1 Striking Reef-Trident',
+      name: '+1 Striking Trident',
       gpValue: 100,
-      description: 'Salt-forged bronze trident etched with +1 Potency and Striking runes (2d8 piercing, thrown 20 ft).',
+      description: 'Salt-forged bronze reef trident etched with +1 Potency and Striking runes (2d8 piercing, thrown 20 ft).',
     },
     {
-      name: 'Waterproof Scrolls of Water Walk & Gust of Wind',
-      gpValue: 42,
-      description: 'Two primal scrolls sealed in waxed kelp-cylinders for reef extraction.',
+      name: 'Scroll of Water Walk (Rank 2)',
+      gpValue: 30,
+      description: 'Sealed in a waxed kelp-cylinder for reef extraction.',
     },
     {
       name: 'Coral-Inlaid Pearl Coffers (80 gp)',
       gpValue: 80,
       description: 'Plundered salvage coins and iridescent abalone shells collected by the sea-devils.',
+    },
+    {
+      name: 'Scroll of Gust of Wind (Rank 1)',
+      gpValue: 12,
+      description: 'Sealed in a waxed kelp-cylinder for reef extraction.',
     },
   ],
 };

@@ -16,7 +16,7 @@ import {
   SessionCompletionExtras,
 } from '../../types/pf2e';
 import { campaignRoadmap } from '../../data/campaigns/definitions';
-import { matchLootToConsumable } from '../../data/outfitterCatalog';
+import {vaultRewards} from './rewardIdentity';
 import { DEFAULT_STARTING_TREASURY_GP } from './stateMigration';
 
 /** Validate the live expedition boundary before the durable settlement transaction.
@@ -111,10 +111,9 @@ export function settleCompletedSession(
       const value=vaultRewardValue(drop);
       if(value===null)continue;
       if ([...existingVault,...newVaultItems].some((v) => v.id === drop.id)) continue;
-      const matchedConsumable = drop.equipmentSourceId ? null : matchLootToConsumable(drop.name, drop.id);
       const remainder=remainingLoot.get(drop.id);
       if(remainder?.quantity===0)continue;
-      newVaultItems.push({
+      newVaultItems.push(...vaultRewards({
         id: drop.id,
         name: drop.name,
         gpValue: remainder?Math.round(value*remainder.quantity/remainder.original*100)/100:value,
@@ -122,10 +121,10 @@ export function settleCompletedSession(
         description: drop.description,
         originSession: record.sessionNumber,
         assignedToPcId: drop.assignedToPcId || undefined,
-        isConsumable: Boolean(matchedConsumable),
+        isConsumable: false,
         equipmentSourceId: drop.equipmentSourceId,
         quantity:remainder?.quantity??drop.quantity,
-      });
+      }));
     }
   }
 

@@ -100,6 +100,16 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 ## Active Handoff Block
 
+**4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
+- At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.
+- `rewardIdentity.ts` reads a label only when it states the whole identity ("+1 Striking Returning Javelin", "Wand of Heal (Rank 1)"), and gives saved rewards their current names. Fourteen authored labels that promised working gear now name it. Published bombs match by name; "1,400 gp" pays 1,400.
+- Property, armor property and reinforcing runes had executors and no screen. The vault card now etches them (`VaultRuneEtching.tsx`), offering only what the executor accepts.
+- `specificMagicWeapon.ts`: a specific magic weapon Strikes as the base weapon, runes and material its text prints; a phrase with any other word is refused. 185 of 436 records. Magic shields with printed Hardness, HP and BT are usable. The entry names what is not automated.
+- One shield is in use and another keeps its own Hit Points in the pack (`spareShield`). Native Strikes accept "Thrown 10 ft" (acquired daggers, hatchets, tridents) and magic jousting weapons.
+- Not playable yet: Howler Pistol (scatter), Invisibility (Greater) and Sunweave (Greater) runes; activations of the items above.
+- Verification: `campaign-items.cases.ts` (in the merchant suite) claims every reward and Strikes with every weapon; full Strike, monster, inventory and campaign suites, lint and offline check passed.
+- **Next:** worn and activated campaign items without a compiled entry, by session: Ring of the Ram and Wand of Legerdemain (5), Clandestine Cloak (8), Backfire Mantle and Retrieval Belt (10).
+
 **4.4 – Oracle L1–4 feats and features completion** · `feat/oracle-l4-completion`, base `86819e8`.
 - Added the missing **Time** mystery (`class-features:EslxR2sbDK9XJaAl`) and **Curse of Turbulent Moments** (`class-features:X6GQ4ngqpjP8SpCq`) to `oracleClass.ts` and `armorClass.ts` (status penalty to AC vs reactions/free actions and saves vs Fatigued/Slowed equal to cursebound).
 - Implemented **Foretell Harm** (`feats:CuVvDrBaVP9nYJlt`, free action, once/round, cursebound) in `oracleActions.ts`, turn-start damage settlement in `nativeTurnBoundary.ts` (2 × spell rank matching spell damage type + 24-hour target immunity), and combat board controls (`AlchemistOracleActions.tsx`, `CombatBoardFeatTab.tsx`, `TacticalCombatBoard.tsx`).

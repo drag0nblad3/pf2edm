@@ -4,7 +4,7 @@ import { merchantStock, nextMerchantSession, merchantEquipmentLoot } from './mer
 import { addInventoryItem } from './inventoryState';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper, copperToWallet } from './characterWallet';
 import { lookupEquipment } from './equipmentCompendium';
-import { detectVaultFundamentalRunes } from './runeTransfer';
+import {claimedCondition,isLooseRune} from './vaultCarriers';
 import {merchantCopper,validMerchantPurchaseId,validMerchantPurchaseIds} from './campaigns/merchantAccounting';
 import {reviewedCraftConsumable} from './campaigns/craftConsumables';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
@@ -66,7 +66,8 @@ export function settleBargainMerchantPurchase(c:CampaignState,plan:import('./cam
  const bought=purchaseMerchantItem(settled.campaign,plan.offerId,plan.actorId,'treasury',plan.purchaseId,plan.timestamp,settled.discountCopper);
  return bought.ok?bought.campaign:c;
 }
-/** Claim a source-pinned vault lot once; do not turn rune carriers into mundane duplicates. */
+/** Claim a source-pinned vault lot once. The new owner gets the item as it is
+ * now: a weapon or suit keeps the runes still on it, never a mundane or a fresh copy. */
 export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Result{
  if(c.activeSessionId)return {ok:false,reason:'Finish the active expedition before claiming vault items.'};
  const pc=recipient(c,pcId),matches=(c.vaultItems??[]).filter(v=>v.id===id),item=matches.length===1&&!matches[0].sold&&!matches[0].claimedByPcId?matches[0]:undefined;
@@ -76,7 +77,8 @@ export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Re
  if(item.equipmentSourceId){
    const source=lookupEquipment(item.equipmentSourceId);
    const quantity=item.quantity??(source?.pricePer===1?1:source&&item.name===source.n+' (lot of '+source.pricePer+')'?source.pricePer:undefined);
-   if(!source||!quantity||!Number.isSafeInteger(quantity)||quantity<1||detectVaultFundamentalRunes(item).length||item.fundamentalRunes&&Object.values(item.fundamentalRunes).some(n=>n>0)||source.n!==item.name&&item.name!==source.n+' (lot of '+quantity+')')return {ok:false,reason:'This vault carrier or lot needs manual ownership review.'};
+   if(!source||!quantity||!Number.isSafeInteger(quantity)||quantity<1)return {ok:false,reason:'This vault lot needs manual ownership review.'};
+   if(isLooseRune(source))return {ok:false,reason:'Etch this rune onto a weapon, armor or shield instead of carrying it.'};
    const craftedDose=item.isConsumable?reviewedCraftConsumable(source,'vault-'+item.id):undefined;
    if(craftedDose){
     const remaining=item.remainingQuantity??quantity;
@@ -85,7 +87,9 @@ export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Re
    }else{
     const result=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,quantity,carryState:'stowed'});
     if(!result.ok)return result;
-    updated=result.sheet;
+    const owned=claimedCondition(pc,result.sheet,item);
+    if(!owned.ok)return owned;
+    updated=owned.sheet;
    }
  }else{
    const consumable=item.isConsumable?matchLootToConsumable(item.name,'vault-'+item.id):null;
