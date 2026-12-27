@@ -45,6 +45,6 @@ export function applyArchetypeGraveGrant(before:CharacterSheet,after:CharacterSh
  const max=before.focusPointsMax,current=before.focusPointsCurrent;
  if(!Number.isSafeInteger(max)||max<0||max>3||!Number.isSafeInteger(current)||current<0||current>max)return;
  // Necrotic Bomber explicitly creates a pool of one only if none exists.
- const nextMax=g.cantrip?max:Math.max(1,max);
+ const nextMax=g.cantrip?max:Math.min(3,max+1);
  return {...after,focusSpells:[...after.focusSpells,spell],focusPointsMax:nextMax,focusPointsCurrent:current+nextMax-max};
 }

@@ -37,6 +37,5 @@ export function acquireParagonChild(pc:CharacterSheet,root:ImportedFeat):Charact
  if(!paragonOptions(before).includes(root.extra))return;
  const child=classifyImportedFeat(root.extra,'Ancestry',root.level);
  if(!child.publishedFeatSourceId||!children.has(child.publishedFeatSourceId))return;
- return {...pc,feats:[...pc.feats,{...child,id:root.id+':grant:'+child.publishedFeatSourceId,slot:'Ancestral Paragon grant'}],
-  speedFt:pc.speedFt+(child.publishedFeatSourceId==='feats:kCO4r8NOm8E2T3eH'?5:0)};
+ return {...pc,feats:[...pc.feats,{...child,id:root.id+':grant:'+child.publishedFeatSourceId,slot:'Ancestral Paragon grant'}]};
 }

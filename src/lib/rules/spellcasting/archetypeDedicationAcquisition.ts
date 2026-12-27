@@ -1,4 +1,5 @@
 import {archetypeApparitionOptions,projectArchetypeApparitionSpells} from './archetypeAnimist';
+import {atRank} from '../../skillRank';
 import {standardPsiChoices} from './archetypePsychic';
 import type {AttributeKey,SpellEntry,CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey,SpellcasterProfile} from '../../../types/pf2e';
 import {findDedication,CLERIC_DEDICATION_DEITIES,type DedicationOption,type SpellTradition} from '../../../data/archetypes/dedications';
@@ -93,7 +94,7 @@ export function acquireCastingDedication(pc:CharacterSheet,feat:CompendiumFeat,r
  const skills={...pc.skills};
  for(const key of Object.keys(skills) as SkillKey[]){
   const prior=skills[key],next=resolved.skillRanks[key];
-  if(next>prior.profRank)skills[key]={...prior,profRank:next,modifier:prior.modifier+next-prior.profRank+(prior.profRank===0?pc.level:0)};
+  if(next>prior.profRank)skills[key]=atRank(prior,next,pc.level);
  }
  const companions=feat.n==='Witch Dedication'?[...(pc.companions??[]),{...createFamiliar(pc.level,pc.ac,'Familiar'),id:pc.id+':'+feat.sourceId+':familiar'}]:pc.companions;
  const deity=picked.sanctification?CLERIC_DEDICATION_DEITIES.find(d=>d.name===picked.option?.name):undefined;

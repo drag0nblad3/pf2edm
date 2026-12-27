@@ -1,4 +1,5 @@
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../types/pf2e';
+import {atRank} from '../skillRank';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
 import {ALL_SKILLS} from '../pf2eRules';
 
@@ -34,7 +35,7 @@ export function settleExemplarEpithet(pc:CharacterSheet,staged:CharacterSheet,fl
  if(row.skill){
   const prior=staged.skills[row.skill];
   if(prior.profRank!==0)return;
-  character={...staged,skills:{...staged.skills,[row.skill]:{...prior,profRank:2,modifier:prior.modifier+staged.level+2}}};
+  character={...staged,skills:{...staged.skills,[row.skill]:atRank(prior,2,staged.level)}};
  }
  const child:ImportedFeat={id:'exemplar-epithet:'+row.id,publishedFeatSourceId:'class-features:'+row.id,name:row.name,
   category:'Feature',level:staged.level,actions:'passive',sourceBook:'Pathfinder War of Immortals',ruleStatus:'resolved',
