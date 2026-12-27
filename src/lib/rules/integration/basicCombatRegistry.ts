@@ -120,7 +120,7 @@ import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
 import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
-import { STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, LEECH_CLIP, strikeSource } from './atomicStrike';
+import { STRIKE, strikeSource } from './atomicStrike';
 import {strikeVariantDefinitions} from './strikeVariants';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,confidentFinisherSource,unbalancingFinisherSource,retreatingFinisherSource} from './swashbucklerFinishers';
 import { type BoardMoveMode } from './groundMovement';
@@ -258,21 +258,11 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',traits:{action:[{id:'attack'}]},
   costs:[{id:'strike:action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
   effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
- registry.registerAction({id:UNITED_ASSAULT,source:{id:UNITED_ASSAULT,kind:'feat',name:'United Assault'},automation:'automated',traits:{action:[{id:'attack'},{id:'flourish'}]},
-  costs:[{id:UNITED_ASSAULT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:UNITED_ASSAULT+':resolve',type:'strike.resolve',data:{}}]});
-  registry.registerAction({id:COMBAT_ASSESSMENT,source:{id:COMBAT_ASSESSMENT,kind:'feat',name:'Combat Assessment'},automation:'automated',traits:{action:[{id:'attack'}]},
-  costs:[{id:COMBAT_ASSESSMENT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COMBAT_ASSESSMENT+':resolve',type:'strike.resolve',data:{}}]});
- registry.registerAction({id:LEECH_CLIP,source:{id:LEECH_CLIP,kind:'feat',name:'Leech-Clip'},automation:'automated',traits:{action:[{id:'attack'}]},
-  costs:[{id:LEECH_CLIP+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
-  effects:[{id:LEECH_CLIP+':resolve',type:'strike.resolve',data:{}}]});
  for(const definition of strikeVariantDefinitions)registry.registerAction(definition);
  for(const [id,source] of [[CONFIDENT_FINISHER,confidentFinisherSource],[UNBALANCING_FINISHER,unbalancingFinisherSource],[RETREATING_FINISHER,retreatingFinisherSource]] as const)
   registry.registerAction({id,source,automation:'automated',traits:{action:[{id:'attack'},{id:'finisher'},{id:'swashbuckler'}]},
    costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
    effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
- registry.registerAction({id:HUNTERS_AIM,source:{id:HUNTERS_AIM,kind:'feat',name:"Hunter's Aim"},automation:'automated',traits:{action:[{id:'concentrate'}]},
-  costs:[{id:HUNTERS_AIM+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
-  effects:[{id:HUNTERS_AIM+':resolve',type:'strike.resolve',data:{}}]});
  for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefinition(id));
  for(const definition of equipmentActionDefinitions)registry.registerAction(definition);
  registry.registerAction(exploitDefinition);
