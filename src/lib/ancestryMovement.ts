@@ -72,10 +72,11 @@ export function projectOwnedAncestrySize<T extends CharacterSheet['size']>(ances
  return baseline==='Tiny'&&ancestryIdentity(ancestry)==='dragonet'&&ownedFixedAncestrySource(feats,level,{feat:'Mighty Dragonet',sourceId:'feats:txVv3rZuYyp0miFz'},revision)?'Small':baseline;
 }
 
-/** Source-owned permanent base Speed override (Poppet Quadruped, Awakened Animal Land Legs). */
+/** Source-owned permanent base Speed override (Poppet Quadruped, Awakened Animal Land Legs, Merfolk Strong Tail). */
 export function projectOwnedAncestryBaseSpeed(ancestry:string,feats:readonly ImportedFeat[],level:number,baseline:number,heritage=''):number{
  const id=ancestryIdentity(ancestry);
  if(id==='poppet'&&ownedFixedAncestrySource(feats,level,{feat:'Quadruped',sourceId:'feats:ZDO7foRCMd9niGsK'},revision))return Math.max(baseline,30);
  if(id==='awakened animal'&&ancestryIdentity(heritage)==='swimming animal'&&ownedFixedAncestrySource(feats,level,{feat:'Land Legs',sourceId:'feats:PcFzyNEYnw3pqI9H'},revision))return Math.max(baseline,20);
+ if(id==='merfolk'&&level>=5&&ownedFixedAncestrySource(feats,level,{feat:'Strong Tail',sourceId:'feats:aSS0d0elPm9hDP7d'},revision))return Math.max(baseline,15);
  return baseline;
 }
