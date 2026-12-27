@@ -326,7 +326,8 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
 
 /**
  * ENCOUNTER 2 (Sea Cave — High Moderate 100 XP Raiding Pack for Level 6 Party, 5 foes)
- * L7 Elite Sedacthy Speaker (60 XP) + 4x L2 Sedacthy Scout (10 x 4 = 40 XP) = 100 XP
+ * L7 Elite Sedacthy Speaker (60 XP) + 3x L2 Sedacthy Scout + L2 Crocodile (10 x 4 = 40 XP) = 100 XP
+ * The speaker shelters behind the crocodile, swims with it and lets it take blows (Animal Shield, Swim Together, Speaker's Privilege).
  */
 const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s6-sea-devil-claim',
@@ -335,7 +336,7 @@ const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 100,
   description:
-    'A full raiding pack of fin-crested sedacthy crests the north surge channel, shrieking a harsh tide-claim over the wrecked Pathfinder survey sloop! Four darting reef scouts fan out across the wet rock ahead of their veteran trident-wielding speaker.',
+    'A full raiding pack of fin-crested sedacthy crests the north surge channel, shrieking a harsh tide-claim over the wrecked Pathfinder survey sloop! Three darting reef scouts fan out across the wet rock ahead of their veteran trident-wielding speaker, who swims close beside a scarred saltwater crocodile.',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -417,13 +418,14 @@ const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
       tokenColor: '#115e59',
     }),
     instantiateCreature({
-      compendiumId: 'pathfinder-monster-core:qRUezfNovWdrZtdt',
-      id: 's6-reef-scout-4',
-      name: 'Sedacthy Reef Scout (Vanguard Right)',
-      spawnX: 13,
-      spawnY: 15,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevil,
-      tokenColor: '#115e59',
+      compendiumId: 'pathfinder-monster-core:2rMLYkUR47ZCQMUg',
+      id: 's6-reef-crocodile',
+      name: "Reef-Speaker's Crocodile",
+      spawnX: 12,
+      spawnY: 10,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.riverDeinosuchus,
+      tokenColor: '#3f6212',
+      falseRecallFact: 'A crocodile trained by sedacthy lets go of its prey the moment it leaves the water.',
     }),
   ],
   lootDrops: [
