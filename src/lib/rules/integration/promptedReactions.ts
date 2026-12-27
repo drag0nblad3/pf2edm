@@ -65,6 +65,21 @@ const WHEN:Record<string,string>={
  'feats:13bMIkqXpKt9pxAm':'an ally within 30 feet fails a Will save against an incapacitation effect', // You're an Embarrassment!
  'feats:3aG0gkHulBIHqqGE':'you fail a saving throw', // Turn Back the Clock
  'feats:Un8aEKnVULYAzP5L':'you fail a saving throw', // All This Will Happen Again
+ 'feats:Z6SRAuZta7JlOKuy':'an ally within 30 feet critically fails a saving throw', // Astral Insight
+ 'feats:f5Vkk2rM6tCe2zQn':'an ally within 30 feet fails a saving throw and you have not used Halfling Luck today', // Shared Luck
+ 'feats:DP5VVZHERQlYuYTa':'you attempt a save and Nanite Surge is ready', // Protective Subroutine
+ 'feats:TvVqZHp7qvkPakKf':'you attempt a save against a mental effect', // Mistaken Identity
+ 'feats:s1swBWSqtfrXTJHK':'you attempt a save', // Guided by the Stars
+ 'feats:MFcsGkzPYaWxwW4d':'you become sickened', // Vomit Stomach
+ 'feats:TXWxuF8O44zNTUz8':'you Demoralize a creature', // Thousand-Year Grudge
+ 'feats:Rb3ndqSyDUa6KvOL':'you critically hit an enemy', // Hasty Celebration
+ 'feats:f3Aub1qXKPE5nV7o':'a creature critically hits you with a melee Strike', // Sickening Pollen
+ 'feats:GZrvQo5FcoP5qocX':'a creature damages you with a melee Strike', // Gaping Flesh
+ 'feats:47ZB8mYBtBt1C7zh':'a creature damages you with a melee Strike', // Histrionic Injury
+ 'feats:L2rDls7xxJjR9cXs':'a creature within 30 feet damages you', // Fey Flicker
+ 'feats:bKc8MMFEOpOJJihb':'fire would damage you', // Heat Wave
+ 'feats:IUVzB39pRVyBFOEx':'an enemy would deal cold, electricity or fire damage to you', // Elemental Bulwark
+ 'feats:hUVedLw6mkY4e24v':'you would take cold, electricity, fire, poison or sonic damage', // Withstand the Storm
  'feats:shp63QZvw9xvkVvC':'you critically fail a save against an emotion effect', // Know Oneself
  'feats:qT68NpouO667sUMA':'you succeed at a save against something that would dazzle or fascinate you', // Sudden Mindfulness
  'feats:TZQUhuEjSPSVe0oS':'you attempt a save against poison, disease or a mental effect', // Unbowed, Unbroken

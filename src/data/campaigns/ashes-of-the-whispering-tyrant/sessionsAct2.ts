@@ -84,7 +84,7 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
           willDC: 20,
           discoverySkills: [
             { skill: 'society', dc: 18, reveals: 'Dracov quietly lost a cousin at Vigil and hates seeing Ustalavic merchants profit from stolen crusader relics.' },
-            { skill: 'perception', dc: 19, reveals: 'She already drafted a sealed warrant inside her portfolio—she needs verifiable evidence to sign it safely.' },
+            { skill: 'deception', dc: 19, reveals: 'She already drafted a sealed warrant inside her portfolio—she needs verifiable evidence to sign it safely.' },
           ],
           influenceSkills: [
             { skill: 'diplomacy', dc: 20, note: 'Present Corvus’s ledger cleanly and frame the raid as protecting Ustalavic sovereignty.' },
@@ -252,6 +252,7 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
     'Fight through a 3-combat haunted industrial clear at an abandoned Caliphas silver-glass foundry—breaking slag-yard cinder hounds, annealing-vault phantoms, and a furious Poltergeist—to win silvered lenses for Lantern Watch.',
   continuityNotes:
     'Completing the kiln objective unlocks Lantern Watch’s `silvered-lanterns` Bastion Upgrade, bolstering wall morale.',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s6-tomas-briefing',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -537,6 +538,7 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
     'Descend beneath Carrion Hill for an intense 4-combat catacomb dungeon crawl—clearing sinking-shaft scavengers, bone-chute wraiths, the flesh-grafting guard room, and the Cabal Reliquary-Reaper’s manufactory—to free captive smiths and claim Consecration Site 2.',
   continuityNotes:
     'Claiming Consecration Site 2 (`ashes_consecration_site_2`) awakens Fivefold Seal-Chord Tone II (Iron), prepares the party for Level 8 entry into the Gravelands in Act III, and strengthens Gallowspire’s assault.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s8-malrik-rivet',

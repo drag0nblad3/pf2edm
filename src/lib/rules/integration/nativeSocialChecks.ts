@@ -31,6 +31,7 @@ import {tacticalSkillTrainingAllows} from '../exploration/skillTrainingFeats';
 import {canAttemptSkillAction} from '../exploration/skillActionAccess';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
+import {markDeed} from './conditionResponses';
 import {ancestryLuckOptions,payAncestryLuck,type AncestryLuckName} from '../../ancestryReactions';
 import {
  activeSkillStratagem,consumeSkillGuidance,demoralizeHasIntimidatingGlare,skillGuidanceBonus,outwitSkillBonus,
@@ -199,7 +200,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));
   next=settleCombatConditionGrants(next,target.id,[frightened,...grants],{sourceId:actor.id,applicationId});
-  next=applyAntagonize(next,actor.id,target.id);
+  next=markDeed(applyAntagonize(next,actor.id,target.id),'demoralizes',actor.id,target.id);
   return next.map(c=>c.id===actor.id?recordTerrifyingResistance(c,target,degree,nowSeconds):c);
  }
  const activation=plan.choice.raisedItemActivation?raisedSkillActivation(actor,kind):undefined;

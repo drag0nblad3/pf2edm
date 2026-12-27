@@ -35,12 +35,15 @@ export const AVENGE_IN_GLORY='feats:gKDRnsBPBdhJB0FI';
 export const LIFE_GIVING_MAGIC='feats:hSzNtRNwrma81Eeq';
 export const MAIDENS_MENDING='feats:Hmgy0GJKIawAiqHE';
 export const CARETAKERS_RESTORATION='feats:5lqVFVTA98M6E80o';
+export const VOMIT_STOMACH='feats:MFcsGkzPYaWxwW4d';
+export const THOUSAND_YEAR_GRUDGE='feats:TXWxuF8O44zNTUz8';
+export const HASTY_CELEBRATION='feats:Rb3ndqSyDUa6KvOL';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'toppled'|'lands'|'drinks'|'magic';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic';
  conditions?:readonly ConditionName[];
  free?:true;per?:'minute'|'hour'|'day';
  owns(actor:Combatant):boolean;
@@ -124,6 +127,14 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:THEORETICAL_ACUMEN,name:'Theoretical Acumen',on:'recalls',traits:['gnome'],free:true,per:'day',owns:ancestryFeat(THEORETICAL_ACUMEN),
   text:(_a,m,s)=>'You identified '+named(s,m.targetId)+'. Until the end of your next turn, use that skill (+'+m.option+') once in place of another number against it?',
   uses:()=>[{label:'Use it on my next Seek, Feint or Demoralize, or to defend',mode:'any'},{label:'Only to defend: a saving throw or AC',mode:'defense'}]},
+ {id:VOMIT_STOMACH,name:'Vomit Stomach',on:'gains',conditions:['Sickened'],traits:['tripkee'],per:'day',owns:ancestryFeat(VOMIT_STOMACH),
+  requires:a=>getConditionValue(a,'Sickened')>0,
+  text:a=>a.name+' became sickened '+getConditionValue(a,'Sickened')+'. Reduce it by 2? You are off-guard for 1 round.'},
+ {id:THOUSAND_YEAR_GRUDGE,name:'Thousand-Year Grudge',on:'demoralizes',traits:['occult','samsaran'],per:'day',owns:ancestryFeat(THOUSAND_YEAR_GRUDGE),
+  text:(_a,m,s)=>named(s,m.targetId)+' is demoralized. Make it sickened instead of frightened, with the same value?'},
+ {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
+  offer:(a,s)=>celebrants(a,s).length>0,
+  text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
  {id:COMICAL_RECOVERY,name:'Comical Recovery',on:'toppled',traits:['general','manipulate','skill'],owns:a=>ownsLowLevelSource(a,COMICAL_RECOVERY,1,'Skill'),
   requires:a=>hasCondition(a,'Prone'),
   text:(a,m)=>a.name+' is about to fall prone. Attempt a Performance check against DC '+m.option+' to stay standing?'},
@@ -138,6 +149,8 @@ const RESPONSES:readonly ConditionResponse[]=[
   requires:a=>!hasCondition(a,'Overflowing'),
   text:(a,m,s)=>named(s,m.targetId)+' used magic within 30 feet. '+a.name+' can absorb some of it: +'+(a.level>=15?2:1)+' to saves against magic for a minute, and one Overflowing Blade.'},
 ];
+/** Allies near enough to see the celebration. */
+export const celebrants=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=60&&!hasCondition(c,'Blinded'));
 /** A foe with an ability in play that needs a frightened target. */
 const preysOnFear=(foe:Combatant)=>ownsFeed(foe)||exploitsFrightened(foe);
 export const appearanceObservers=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&c.currentHp>0&&sees(c,actor));
@@ -194,6 +207,9 @@ export function markBrokenShield(actor:Combatant):Combatant{
 export function markRecall(actor:Combatant,targetId:string,modifier:number):Combatant{
  return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='recalls'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:String(modifier)}):next,actor);
 }
+/** Marks an owner who just demoralized this creature, or critically hit it. */
+export const markDeed=(state:readonly Combatant[],on:'demoralizes'|'crits',actorId:string,targetId:string):Combatant[]=>state.map(a=>a.id!==actorId||!mayAnswer(a)?a:
+ RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:on}):next,a));
 const markOne=(actor:Combatant,on:ConditionResponse['on'],mark:Mark):Combatant=>!mayAnswer(actor)?actor:
  RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r,mark)?marked(next,r,mark):next,actor);
 /** Marks a hero whom a skill check just knocked prone: `dc` is the check's own DC, or the skill DC of the enemy who made it. */

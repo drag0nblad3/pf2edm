@@ -70,7 +70,7 @@ export const nodes: Record<string, SessionNode> = {
           },
           {
             id: 'opt-s12-brief-venn-blackmail',
-            label: 'Corner Absalom moneylender Oszkar Venn on the tea terrace with his seized signet & Lira’s broken debt-ledger (Intimidation)',
+            label: 'Corner Absalom moneylender Oszkar Venn on the tea terrace with the proof you took from his Puddles business (Intimidation)',
             topicTag: 'Act I Debt-Ledger Payoff',
             requiresAnyFlag: ['s2_venn_ring_seized', 's3_venn_network_broken', 's3_lira_freed_ally'],
             stayOnTurn: true,
@@ -80,16 +80,17 @@ export const nodes: Record<string, SessionNode> = {
             choice: {
               id: 's12_venn_reckoning',
               value: 'blackmailed_oszkar_venn',
+              onSuccessOnly: true,
               scope: 'party',
               summary: 'Cornered Absalom debt-broker Oszkar Venn on Alkenstar’s Embassy Row using proof from Act I, forcing him to hand over Quantium’s private vault dumbwaiter key.',
               traits: ['cunning', 'relentless'],
-              dmHook: 'Unlocks the Embassy Backroom Folio Swap alternate route bypassing both the Backstage Ambush and Antiquities Vault fights for 140 XP!',
+              dmHook: 'Unlocks the Embassy Backroom Swap alternate route bypassing both the Backstage Ambush and Antiquities Vault fights for 140 XP!',
             },
             outcomes: {
               criticalSuccess:
-                'Oszkar Venn’s teacup shatters on the marble terrace the instant he sees his bronze Absalom signet in your palm! Pale and sweating, he slips you the brass dumbwaiter key to Quantium’s rear pantry AND Envoy Vaelor’s private folio swap-order: “Take the Scrolls-School folios from behind the vault—just keep my name off Kreighton Shaine’s warrant!”',
+                'Oszkar Venn’s teacup shatters on the marble terrace the instant he sees his own Puddles paper in your hand! Pale and sweating, he slips you the brass dumbwaiter key to Quantium’s rear pantry AND word of Envoy Vaelor’s escape: “He’s carrying the folios up to his sky-barge himself, and his mooring orders wait behind the vault—just keep my name off Kreighton Shaine’s warrant!”',
               success:
-                'Realizing his Absalom syndicate cover is blown sky-high, Oszkar Venn caves in hushed terror—sliding Quantium’s rear pantry dumbwaiter key under your napkin so you can pull a clean backroom folio swap!',
+                'Realizing his Absalom syndicate cover is blown sky-high, Oszkar Venn caves in hushed terror—sliding Quantium’s rear pantry dumbwaiter key under your napkin so you can slip behind the vault and get at Vaelor’s escape plans!',
               failure:
                 'Venn blusters furiously and slips behind two armed Nexian footmen before you can force the key from his pocket.',
             },

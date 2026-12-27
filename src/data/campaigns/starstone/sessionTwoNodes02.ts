@@ -78,7 +78,7 @@ export const nodes: Record<string, SessionNode> = {
           location: 'The Puddles · Shuttered Bronze-Ringed Pawnshop',
           category: 'Investigation',
           description:
-            'Trace bronze-ringed debt-broker Oszkar Venn’s back office before midnight to locate Dalen Korr’s sister Lira, void her rigged Aspis debt-bond, and seize Venn’s bronze signet ledger.',
+            'Trace bronze-ringed debt-broker Oszkar Venn’s back office before midnight to get Dalen Korr’s sister Lira out of his ledger-room, void the claim he still holds on her, and lift his bronze signet. (Venn has already sold her signed bond to an unnamed buyer.)',
           targetNodeId: 'node-s2-venn-counting-house',
           timeCostSegments: 1,
           optional: true,

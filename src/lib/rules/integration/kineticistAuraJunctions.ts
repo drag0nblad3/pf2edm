@@ -1,3 +1,4 @@
+import {createdArmor} from '../effects/createdArmor';
 import {safeFromAura} from './safeElements';
 import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -40,6 +41,8 @@ export function metalAuraWeapon(weapon:WeaponAttack):boolean{
 }
 function metalAuraArmor(target:Combatant):boolean{
  if(target.traits?.some(t=>materialKey(t)==='metal'))return true;
+ const made=createdArmor(target);
+ if(made)return !!made.metal;
  const armor=target.armorCheck?.sourceId?lookupEquipment(target.armorCheck.sourceId):undefined;
  if(!armor||armor.type!=='armor'||target.wearingArmor===false)return false;
  const material=armor.stats.material;
