@@ -9,7 +9,7 @@ import {publishedReactionLabel} from './publishedReactions';
 import {WOUNDED_RAGE,woundedRageLabel} from './rage';
 import {INSTANT_BACKUP} from '../combat/loadedShot';
 import {FAKE_OUT} from './attackAid';
-import {SAVE_REROLLS} from './nativeSaveResponses';
+import {SAVE_REROLLS,savePreparation} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'actions:iwB73FV58uphEdtt':'Surprising Anatomy',
@@ -94,6 +94,9 @@ const labels:Record<string,string>={
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const reroll=SAVE_REROLLS.find(r=>choice.actionId==='fortune:save-reroll:'+r.id);
+ const prepared=savePreparation(choice.actionId);
+ if(prepared)return prepared.name+' — '+prepared.text;
+ if(reroll?.plain)return reroll.name+(reroll.luck?' (spends your '+reroll.luck+')':' (reaction, once per day)')+' — your ally rerolls the save';
  if(reroll)return reroll.name+' (reaction) — reroll the save with +1'+(reroll.keepsHigher?', keep the higher result':'');
  const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId,state.find(c=>c.id===choice.reactorId))??talismanActivationLabel(choice.actionId)??choice.actionId;
  if(['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
