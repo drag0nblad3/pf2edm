@@ -68,6 +68,33 @@ export const nodes: Record<string, SessionNode> = {
             },
           },
           {
+            id: 'opt-s10-brief-horologist-codes',
+            label: 'Hand Master Bruga the Clockwork Horologist’s Spur-4 Dead-Magic Siding Codes (Society)',
+            topicTag: 'Horologist Payoff',
+            requiresAnyFlag: ['s9_rail_siding_codes', 's8_horologist_misled'],
+            stayOnTurn: true,
+            skill: 'society',
+            dc: 24,
+            setsFlag: 's10_dead_magic_siding_taken',
+            choice: {
+              id: 's10_horologist_siding',
+              value: 'used_dead_magic_siding',
+              onSuccessOnly: true,
+              scope: 'party',
+              summary: 'Used the Clockwork Horologist’s compromised siding schedule to route the Smogstack Express around the Chasm-Span boarders.',
+              traits: ['cunning', 'methodical'],
+              dmHook: 'Automatically bypasses the Chasm Boarders encounter on Span One and reveals the Horologist’s canyon bunker trail for Session 11.',
+            },
+            outcomes: {
+              criticalSuccess:
+                'Master Bruga’s jaw drops as he cross-checks your Spur-4 codes against the rail timetable! “Torag’s beard—this dead-magic service bypass cuts right under the grapple-sleds’ canyon ambush! We’ll blow past Span One without them ever catching our smoke!”',
+              success:
+                'Bruga pencils the Horologist’s siding switches straight onto the engineer’s slate—guaranteeing a clean bypass around the Chasm Boarders at Span One!',
+              failure:
+                'A smudged digit makes the timing too tight for the conductor to trust blind—you’ll have to shake the boarders the hard way on Span One.',
+            },
+          },
+          {
             id: 'opt-s10-brief-roleplay',
             label: '“A midnight train across a dead-magic gorge—how’s everyone feeling about riding shotgun?”',
             topicTag: 'Character Roleplay',
@@ -289,6 +316,12 @@ export const nodes: Record<string, SessionNode> = {
     restAvailability: 'short_only',
     maxShortRests: 1,
     restReason: 'Only ten minutes until the train hits Chasm Span One—make your tactical preparations fast!',
+    derivedFlags: [
+      {
+        requiresAll: ['s10_dead_magic_siding_taken'],
+        setsFlag: 's10_chasm_boarders_bypassed',
+      },
+    ],
     nextNodeId: 'node-s10-chasm-boarders-fight',
     nextLabel: 'Brace on the Flatcars as Chasm Span One Looms!',
     hotspots: [

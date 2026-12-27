@@ -5354,5 +5354,46 @@
     "integrationEvidence": [
       "What single impulses leave after a save: mud, grounding, chill on ice, glare immunity."
     ]
+  },
+  {
+    "id": "acquisition.published-context-value-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedValueChoices.ts",
+      "symbol": "publishedValueChoices"
+    },
+    "testCandidate": "tests/rules-restricted-spell-selection.test.tsx",
+    "integrationEvidence": [
+      "Cleric and champion native acquisition read literal ChoiceSet predicates and owner-bound primary domain paths; deity grant predicates and selection dependency validated, explicit saved choices remain authoritative. All 458 pinned deity records compared in the existing restricted spell suite."
+    ]
+  },
+  {
+    "id": "proficiency.published-subfeature-rank",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedRankUpgrades.ts",
+      "symbol": "publishedSubfeatureRank"
+    },
+    "testCandidate": "tests/integration-general-feat-acquisition.test.ts",
+    "integrationEvidence": [
+      "src/lib/generalProficiencyFeats.ts",
+      "src/lib/sourceClassProgression.ts",
+      "src/lib/reviewedArmorRanks.ts",
+      "src/lib/ancestryFeatEffects.ts"
+    ]
+  },
+  {
+    "id": "acquisition.published-skill-value-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedValueChoices.ts",
+      "symbol": "publishedSkillValueChoices"
+    },
+    "testCandidate": "tests/foundry-compat-ancestry-training.cases.ts",
+    "integrationEvidence": [
+      "src/lib/ancestryAcquisition.ts",
+      "src/lib/advancementFeatParameters.ts",
+      "src/lib/ancestryFeatEffects.ts"
+    ]
   }
 ]

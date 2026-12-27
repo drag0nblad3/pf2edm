@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "bells-of-the-seven-fold-seal",
+  "playerBuildNotes": {
+    "recurringEnemyFamilies": [
+      { "family": "Spirits, Fey & Eastern Undead", "frequency": "Primary in Acts I-III and VI", "buildTips": "Cold iron, ghost touch/spirit damage, Will saves, and Recall Knowledge (Nature/Occultism/Religion) pay huge dividends." },
+      { "family": "Dragons & Elemental Wyrms", "frequency": "Recurring rivals and patrons across Acts I-VII", "buildTips": "Elemental versatility and Reflex/Fortitude resilience matter—do not rely on a single damage type." },
+      { "family": "Oni Generals & Martial Sorcerers", "frequency": "Escalating from Act III (Level 8) through Act VI", "buildTips": "True Oni appear from Level 8 onward with regeneration, shapechanging, and brutal martial/spell hybrids; bring acid/fire/spirit coverage and Perception/Sense Motive." }
+    ],
+    "recommendedSkills": ["Nature", "Religion", "Diplomacy", "Occultism", "Athletics", "Performance"],
+    "usefulLanguagesAndLores": ["Tien", "Minkaian", "Fey", "Draconic", "Spirit Lore", "Tian Xia Lore", "Kami Lore"],
+    "partyHookPrompts": [
+      "You came to Mist-Cedar Harbor for the eclipse festival—as a monk, pilgrim, scholar, or deckhand—and heard the cracked bell call your name.",
+      "An ancestor or local shrine kami entrusted you with a family lacquer talisman that began humming three nights ago.",
+      "You are an exile or courier from Chu Ye who knows firsthand what happens when oni warlords break old wards.",
+      "You are a wandering artisan, diplomat, or duelist seeking a worthy road across Tian Xia."
+    ]
+  },
+  "coreCast": [
+    {
+      "id": "bells-npc-shrine-keeper-hana",
+      "name": "Shrine-Keeper Hana Morimoto",
+      "ancestryAndClassFlavor": "Human Minkaian shrine-priestess of Shizuru & Tsukiyo",
+      "role": "Session 0 Mentor & Keeper of the First Bell",
+      "faction": "Mist-Cedar Harbor Shrines",
+      "voiceAndPersonality": "Serene, quick with tea and sharp proverbs, deeply practical when bells start cracking.",
+      "arc": "Maintains the home-shrine gate anchor and decodes bell-inscriptions across Acts I-VII."
+    },
+    {
+      "id": "bells-npc-captain-ren",
+      "name": "Captain Renji 'Quiet-Oar' Sato",
+      "ancestryAndClassFlavor": "Tengu river-pilot and shrine-barge skipper",
+      "role": "Pilot of the Traveling Shrine-Barge 'Quiet Reed'",
+      "faction": "Minkai River Guilds",
+      "voiceAndPersonality": "Dry, superstitious about river taboos, fiercely loyal once the party respects his boat.",
+      "arc": "Steers the mobile river hub across Acts I-III and supplies mundane/level-appropriate provisions."
+    },
+    {
+      "id": "bells-npc-lady-yuki-kitsune",
+      "name": "Lady Tamamo of Nine Lanterns",
+      "ancestryAndClassFlavor": "Kitsune emissary of the Forest of Spirits",
+      "role": "Spirit-Court Liaison & Ambiguous Ally",
+      "faction": "Kami Courts of the Forest of Spirits",
+      "voiceAndPersonality": "Playful, formal, speaks in polite double-meanings; respects clever bargains over brute threats.",
+      "arc": "Tests the party's etiquette in Act I-II and vouches for them before the Forest Kami in Act III."
+    },
+    {
+      "id": "bells-npc-master-jirou",
+      "name": "Master Jirou of the Frost-Bridge",
+      "ancestryAndClassFlavor": "Human wandering blade-sage & reluctant rival",
+      "role": "Recurring Rival-Turned-Ally (Acts II-VI)",
+      "faction": "Wall of Heaven Monasteries",
+      "voiceAndPersonality": "Austere, courteous, obsessed with honorable oaths and spotless form.",
+      "arc": "Crosses swords with the party over a misunderstood oath in Act IV before fighting beside them in Chu Ye."
+    },
+    {
+      "id": "bells-npc-kurogane-oni",
+      "name": "Kurogane of the Iron Mountain",
+      "ancestryAndClassFlavor": "Mountain Oni vanguard general",
+      "role": "First Oni General & Act III Boss",
+      "faction": "The Bell-Breaker Coalition",
+      "voiceAndPersonality": "Booming, theatrical, treats breaking shrine bells like snapping toys.",
+      "arc": "Orchestrates the Blood-Scroll smugglers from afar in Acts I-II before clashing directly in Act III."
+    },
+    {
+      "id": "bells-npc-grandmaster-suien",
+      "name": "Grandmaster Suien of the Blood-Scroll",
+      "ancestryAndClassFlavor": "Mortal tempest-sorcerer (Tempest Incarnate)",
+      "role": "Mortal Architect of the Bell-Breaking Rite (Act VI Boss)",
+      "faction": "Blood-Scroll Sect",
+      "voiceAndPersonality": "Scholarly and resentful—believes mortal empires should never bow to spirit pacts.",
+      "arc": "Coordinates the four Oni Generals across Minkai and Chu Ye to unbind the Seventh Seal."
+    }
+  ],
+  "factions": [
+    { "id": "mist-cedar-shrines", "name": "Order of the Seven Bells", "agenda": "Preserve ancient bronze ward-bells and keep peace between mortal towns and local kami." },
+    { "id": "forest-kami-courts", "name": "Kami Courts of the Forest of Spirits", "agenda": "Guard primordial groves and demand strict respect for taboos from mortal interlopers." },
+    { "id": "imperial-dragons", "name": "Conclave of Tian Imperial Dragons", "agenda": "Watch celestial omens from afar—intervening only when mortals prove worthy stewards." },
+    { "id": "chu-ye-resistance", "name": "Lantern-Under-Ash Resistance (Chu Ye)", "agenda": "Shelter mortal villages under oni tyranny and smuggle bell-shards away from warlord forges." },
+    { "id": "bell-breaker-coalition", "name": "Blood-Scroll Sect & Oni Bell-Breakers", "agenda": "Shatter the six outer ward-bells to harvest the Seventh Seal's primordial calamity power." }
+  ]
+}

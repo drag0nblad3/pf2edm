@@ -83,7 +83,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 /** The save window's view of the triggering effect: for an enemy spell, its
  * casting tradition, whether it targets (not an area) and who cast it. */
 function saveResponseContext(d:SaveAbility,g:StrikeGeometry,state:readonly Combatant[],originId:string):SaveResponseContext{
- const base={save:d.save,traits:d.traits,magical:d.magical,spell:isEnemySaveSpell(d),turnOwnerId:g.turnOwnerId,originId,inflicts:movementSaveContext(d.outcomes).inflictedConditions};
+ const base={save:d.save,traits:d.traits,magical:d.magical,spell:isEnemySaveSpell(d),turnOwnerId:g.turnOwnerId,originId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),inflicts:movementSaveContext(d.outcomes).inflictedConditions};
  if(!isEnemySaveSpell(d))return base;
  const spell=d.nativeAbility.spell,origin=state.find(a=>a.id===originId);
  const root=origin&&ownedEnemyPlacement(origin,g.encounter)?.compendiumId,creature=root?lookupCreature(root):undefined;

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "bells-of-the-seven-fold-seal",
+  "relicSystem": {
+    "title": "Kami-Bound Relics (or Innate Soul Seeds)",
+    "fiction": "When Mist-Cedar Harbor's ward-bell cracks during the Session 0 eclipse, four displaced shrine kami bond with the party—either dwelling inside a cherished physical vessel (blade, lacquer fan, prayer-beads, bronze charm) or directly within the hero's spirit as a PF2e Soul Seed. Unlike dead artifacts, each kami has a distinct voice and grows alongside the hero as bells are restored.",
+    "pcAllocation": "1 personal Kami-Relic or Soul Seed per PC with 2 Aspects (primary chosen at Session 0 / Level 2, secondary awakened at Level 9).",
+    "eligibleAspects": [
+      { "aspect": "Wood / Plant", "themeFit": "Cedar groves, living blossoms, restorative sap, entangling roots" },
+      { "aspect": "Water", "themeFit": "Harbor tides, mountain waterfalls, cleansing mist, fluid mobility" },
+      { "aspect": "Air", "themeFit": "Monsoon gusts, bell-chime acoustics, mountain wind-stepping" },
+      { "aspect": "Fire", "themeFit": "Festival lanterns, hearth purification, volcanic forge-sparks" },
+      { "aspect": "Celestial", "themeFit": "Shizuru's dawn radiance, Tsukiyo's moonlight clarity, banishing corruption" },
+      { "aspect": "Soul", "themeFit": "Spirit-sight, incorporeal strike resonance, ancestral wards" },
+      { "aspect": "Beast", "themeFit": "Kitsune agility, crane poise, guardian lion-dog courage" }
+    ],
+    "progressionMilestones": [
+      { "level": 1, "tier": "Dormant", "unlockTrigger": "Session 0 eclipse kami bond", "mechanicalEffect": "Resident minor kami whispers seasonal omens and chimes faintly near corrupted shrines (story flavor only)." },
+      { "level": 2, "tier": "Minor Gift 1", "unlockTrigger": "Session 0 completion & Level 2 embarkation", "mechanicalEffect": "1 Minor Relic Gift from Primary Aspect." },
+      { "level": 5, "tier": "Minor Gift 2", "unlockTrigger": "Act II Second Ward-Bell / Imperial Road", "mechanicalEffect": "2nd Minor Relic Gift from Primary Aspect." },
+      { "level": 9, "tier": "Major Gift 1", "unlockTrigger": "Act III Forest of Spirits Kami Court", "mechanicalEffect": "Awaken Secondary Aspect + 1 Major Relic Gift." },
+      { "level": 13, "tier": "Major Gift 2", "unlockTrigger": "Act IV Wall of Heaven Fourth Bell", "mechanicalEffect": "2nd Major Relic Gift from either Aspect." },
+      { "level": 17, "tier": "Grand Gift", "unlockTrigger": "Act VI Sixth Bell Reclaimed", "mechanicalEffect": "1 Grand Relic Gift manifesting the kami's full sovereign aspect." },
+      { "level": 20, "tier": "Capstone Resonance", "unlockTrigger": "Act VII Seventh-Fold Resonance", "mechanicalEffect": "Once-per-day Harmonic Toll: amplify a Relic Gift to ring across a 30-foot emanation, clearing fear or disrupting calamity wards." }
+    ],
+    "engineComplianceNotes": [
+      "Supports both standard item-mounted Relics and slot-free Soul Seeds using identical underlying PF2e primitive actions/passives.",
+      "Avoids DNI free-form creation or wish-like narrative powers; every gift resolves cleanly through native saves, strikes, movement, resistances, or counteracts."
+    ]
+  },
+  "uniqueSubsystem": {
+    "id": "shrine-harmony-and-spirit-taboos",
+    "title": "Shrine Harmony & Spirit Taboos",
+    "purpose": "Rewards folkloric roleplay, observant preparation, and respectful negotiation with spirits—turning social etiquette and restored bells into tangible travel and encounter payoffs.",
+    "tracks": [
+      {
+        "id": "ward-bell-seals",
+        "label": "Restored Ward-Bells",
+        "range": [0, 6],
+        "startingValue": 0,
+        "howItAdvances": "Re-casting or purifying the six regional Ward-Bells across Acts I-VI.",
+        "tacticalPayoffs": [
+          "Each restored bell opens a linked Way-Shrine spirit gate for safe downtime return to Mist-Cedar Harbor's merchants and allies.",
+          "In Act VII, restoring 5-6 bells pacifies the optional Tor Linnorm guardian and weakens the Bikkhasura's calamity aura; restoring fewer keeps the full mythic gauntlet intact without soft-locking."
+        ]
+      },
+      {
+        "id": "spirit-etiquette-standing",
+        "label": "Spirit-Court Harmony",
+        "states": ["Strained", "Respectful", "Harmonious", "Revered"],
+        "howItShifts": "Observing local shrine taboos (removing boots at threshold stones, offering salt/tea, settling spirit grievances nonlethally, honoring wagers) raises Harmony; desecrating shrines or breaking sworn oaths lowers it.",
+        "tacticalPayoffs": [
+          "High Harmony unlocks peaceful parley routes with proud spirits, kappas, naiads, and imperial dragons.",
+          "Strained Harmony triggers folkloric omens and requires a purification rite during downtime before spirit-court NPCs cooperate."
+        ]
+      },
+      {
+        "id": "seasonal-taboos",
+        "label": "Active Shrine Taboo",
+        "effect": "Each Act introduces one crisp, clearly telegraphed regional taboo (e.g., 'Never strike a shrine bell in anger' or 'Never spill iron blood on living cedar roots'). Honoring it grants an accomplishment XP reward and ally favor; breaking it triggers a clearly forecast complication—never a hidden gotcha."
+      }
+    ]
+  }
+}

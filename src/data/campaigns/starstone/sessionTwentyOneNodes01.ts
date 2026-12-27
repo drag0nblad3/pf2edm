@@ -92,6 +92,33 @@ export const nodes: Record<string, SessionNode> = {
             },
           },
           {
+            id: 'opt-s21-unmask-maelis',
+            label: 'Present the “V.M.” Second-Ink ledger & Escadar testimony to Valsin: arrest Skyreach Clerk-Scrivener Veren Maelis on the spot! (Society)',
+            topicTag: 'Act I–II Grand Lodge Mole Payoff',
+            requiresAnyFlag: ['s8_kest_flipped_informant', 'starstone_mole_case_proven', 's3_mole_cipher_ledger'],
+            stayOnTurn: true,
+            skill: 'society',
+            dc: 32,
+            setsFlag: 's21_mole_purged_skyreach',
+            choice: {
+              id: 's21_skyreach_mole_verdict',
+              value: 'purged_veren_maelis',
+              onSuccessOnly: true,
+              scope: 'party',
+              summary: 'Unmasked and purged Skyreach Clerk-Scrivener Veren Maelis before Ambrus Valsin and the Three Deans, seizing his hidden reliquary clerk-passage and blocking the Oathbreaker Champion’s entry into the Vault of Keys.',
+              traits: ['perceptive', 'decisive', 'just'],
+              dmHook: 'Unlocks the Skyreach Mole Tribunal alternate route straight into the Vault of Keys (120 XP) AND strips the Oathbreaker Graveknight Champion from the Session 21 climax!',
+            },
+            outcomes: {
+              criticalSuccess:
+                'Ambrus Valsin’s eyes turn glacial the moment you lay down the blue-iron “V.M.” slips and Kest’s signed Escadar docket! Master Marcos’s initiates haul a pale, stuttering Clerk-Scrivener Veren Maelis straight out of the archive wing—seizing his private clerk-stair key straight to the Vault of Keys AND slamming the reliquary portcullis before Melisandre’s Oathbreaker Champion can enter the dome!',
+              success:
+                'Exposed before Valsin and all Three Deans, Veren Maelis breaks completely—surrendering his private clerk-passage key into the Vault of Keys and sealing out the Oathbreaker Graveknight Champion he was meant to admit!',
+              failure:
+                'Maelis tries to bolt through the smoke, yet Valsin’s guards still pin him down too late to seal his clerk-passage—you’ll have to fight down the standard route.',
+            },
+          },
+          {
             id: 'opt-s21-rally-charge-courtyard',
             label: 'Draw steel and charge into the burning Skyreach Courtyard!',
             concludesConversation: true,
@@ -262,5 +289,76 @@ export const nodes: Record<string, SessionNode> = {
     maxShortRests: 2,
     restReason: 'Take up to twenty minutes behind the massive bronze threshold doors to Treat Wounds, Refocus, and prepare your finest Level 17 spells for the Vault Climax!',
     nextNodeId: 'node-s21-vault-of-keys-climax',
+  },
+
+  // 5B. MAJOR ALTERNATE ROUTE: THE SKYREACH MOLE TRIBUNAL & CLERK-PASSAGE (Bypasses Tunnel & Steps · 120 XP!)
+  'node-s21-mole-tribunal': {
+    id: 'node-s21-mole-tribunal',
+    type: 'exploration',
+    title: 'Alternate Route: Veren Maelis’s Clerk-Passage & Skyreach Inquest',
+    location: 'Grand Lodge Deep Reliquary · Compromised Clerk-Scrivener’s Gallery',
+    backdropUrl: vaultOfKeysMap,
+    narration:
+      'While Dalen Korr and Master Marcos’s initiates pin down the Cabal’s outer siege wave, Clerk-Scrivener Veren Maelis’s confiscated blue-iron key opens a narrow vaulted clerk-gallery straight beneath the Reliquary Steps! Inside Maelis’s secret desk-alcove, Valsin’s Decemvirate inquisitors lock down the Oathbreaker Champion’s summoning gate—removing the Graveknight completely from the Vault of Keys climax—while giving you one brief moment to strip Maelis’s stolen reliquary gear before bursting straight onto Melisandre Vex’s flank!',
+    allowExplorationActivityPick: true,
+    restAvailability: 'short_only',
+    maxShortRests: 2,
+    restReason: 'Take up to twenty minutes behind Maelis’s locked iron door to Treat Wounds, Refocus, and prepare Level 17 spells before breaching the Vault of Keys!',
+    minHotspotsRequired: 1,
+    minHotspotsHint: 'Inspect Maelis’s secret desk-alcove or lock the Oathbreaker’s ward-gate before entering the Vault of Keys.',
+    hotspots: [
+      {
+        id: 'hs-s21-maelis-reliquary-cache',
+        label: 'Reclaim the Crown of Intellect & Burn Maelis’s Blue-Iron Drop-Ledger (Thievery)',
+        description: 'Crack Veren Maelis’s concealed strongbox inside the clerk-gallery to seize the reliquary artifacts he planned to hand Melisandre Vex. A clumsy hand will set off the ink trap in its lock.',
+        skill: 'thievery',
+        dc: 34,
+        alternateLore: { names: ['Pathfinder Society', 'Underworld'], dc: 32 },
+        setFlagOnSuccess: 's21_vault_wards_locked',
+        lootFound: {
+          name: 'Crown of Intellect',
+          gpValue: 15000,
+          description: 'Silver-and-sapphire reliquary circlet recovered directly from Veren Maelis’s intercepted drop-box.',
+          equipmentSourceId: 'equipment:1FKDq4Gfev5GObDT',
+        },
+        lootOnFailure: true,
+        failureTrap: {
+          name: 'Blue-Iron Ink Trap',
+          level: 17,
+          traits: ['mechanical', 'trap', 'poison'],
+          catches: 'opener',
+          save: 'fortitude',
+          dc: 36,
+          basicSave: true,
+          damage: [{ formula: '12d6', type: 'poison' }],
+          lasting: { name: 'ink-numbed hands (Clumsy 1)', minutes: 60, clumsy: 1 },
+        },
+        outcomes: {
+          criticalSuccess:
+            'You spring Maelis’s blue-iron cache clean—recovering the *Crown of Intellect* and restoring the Grand Lodge’s internal reliquary blessings (+1 Blessed in the Vault of Keys climax)!',
+          success:
+            'You reclaim the *Crown of Intellect* from Maelis’s drop-box and trip the inner blessing circuit (+1 Blessed in the Climax)!',
+          failure:
+            'Maelis’s ink trap bursts over your hands as you smash the latch. The *Crown of Intellect* is yours, at a price.',
+        },
+      },
+      {
+        id: 'hs-s21-seal-oathbreaker-gate',
+        label: 'Bar the Iron Reliquary Sluice Against the Oathbreaker Champion (Arcana)',
+        description: 'Reverse the sigils Veren Maelis inked along the side vestibule so Melisandre Vex’s Graveknight Champion stays permanently sealed outside the Key-Dome.',
+        skill: 'arcana',
+        dc: 34,
+        alternateLore: { names: ['Occultism', 'Azlanti'], dc: 32 },
+        setFlagOnSuccess: 's21_reliquary_flank_secured',
+        outcomes: {
+          success:
+            'Blue-gold Lodge wards slam across the iron sluice! Through the grate, you hear the Oathbreaker Graveknight’s furious gauntlet slam uselessly against ten feet of warded bronze—locked out of the Vault Climax for good!',
+          failure:
+            'Valsin’s vanguard reinforces your seal just in time to keep the Oathbreaker Champion locked outside the Vault Climax!',
+        },
+      },
+    ],
+    nextNodeId: 'node-s21-vault-of-keys-climax',
+    nextLabel: 'Burst Out of Maelis’s Clerk-Passage Into the Vault of Keys!',
   },
 };
