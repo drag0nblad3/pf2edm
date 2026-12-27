@@ -79,6 +79,8 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                               onImproviseAdmixture={handleImproviseAdmixture}
                               onNudgeTheScales={handleNudgeTheScales}
                               onWhispersOfWeakness={handleWhispersOfWeakness}
+                              onForetellHarm={context.handleForetellHarm}
+                              onTranceOfCelerity={context.handleTranceOfCelerity}
                               onMeddlingFutures={()=>dispatchBoardTransaction(meddlingFuturesRequest('board:meddling-futures:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry())}
                             />
                             <ArchetypeItemCounters

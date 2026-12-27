@@ -338,16 +338,6 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
       viewBox={`0 0 ${width} ${height}`}
       className="absolute inset-0 z-40 pointer-events-none overflow-visible"
     >
-      <defs>
-        <filter id="vfx-glow" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="2.5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
       {[...effects]
         .sort((a, b) => {
           const aOverlay = a.kind === 'save_badge' || a.kind === 'defense_badge' ? 1 : 0;
@@ -370,9 +360,9 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
             <g key={fx.id} className="vfx-area-flash">
               {/* The scale sits inside the animated group; the other way round, browsers clip it. */}
               <g transform={`scale(${tilePx})`}>
-                <path d={fill} fill={fx.color} fillOpacity={0.34} />
-                <path d={boundary} fill="none" stroke="#0B0E14" strokeOpacity={0.7} strokeWidth={5} vectorEffect="non-scaling-stroke" />
-                <path d={boundary} fill="none" stroke={fx.color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+                <path d={fill} fill={fx.color} fillOpacity={0.14} />
+                <path d={boundary} fill="none" stroke="#0B0E14" strokeOpacity={0.35} strokeWidth={3.5} vectorEffect="non-scaling-stroke" />
+                <path d={boundary} fill="none" stroke={fx.color} strokeOpacity={0.65} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
               </g>
             </g>
           );
@@ -514,7 +504,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
           const borderStrokeWidth = tier >= 5 ? 3 : tier >= 4 ? 2.5 : isCrit ? 2.3 : tier >= 3 ? 2 : 1.5;
 
           return (
-            <g key={fx.id} filter="url(#vfx-glow)">
+            <g key={fx.id}>
               {cells.map((cell, idx) => {
                 const cx = (cell.x + 0.5) * tilePx;
                 const cy = (cell.y + 0.5) * tilePx;
@@ -644,7 +634,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
           const isMiss = fx.kind === 'miss_slash';
           const arcR = rBase * (isCrit ? 1.15 : 0.9);
           return (
-            <g key={fx.id} transform={`translate(${x2}, ${y2}) rotate(${angleDeg})`} filter="url(#vfx-glow)">
+            <g key={fx.id} transform={`translate(${x2}, ${y2}) rotate(${angleDeg})`}>
               <path
                 d={`M ${-arcR * 0.55} ${-arcR * 0.78} Q ${arcR * 0.75} 0 ${-arcR * 0.55} ${arcR * 0.78}`}
                 fill="none"
@@ -685,7 +675,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
             ['--dy' as string]: `${y2 - y1}px`,
           } as React.CSSProperties;
           return (
-            <g key={fx.id} filter="url(#vfx-glow)">
+            <g key={fx.id}>
               <line
                 x1={x1}
                 y1={y1}
@@ -729,7 +719,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
         if (fx.kind === 'spell_burst' || fx.kind === 'shockwave') {
           const burstR = fx.radiusFt ? Math.max(tilePx * 0.9, (fx.radiusFt / 5) * tilePx) : rBase * 1.4;
           return (
-            <g key={fx.id} transform={`translate(${x2}, ${y2})`} filter="url(#vfx-glow)">
+            <g key={fx.id} transform={`translate(${x2}, ${y2})`}>
               <circle cx={0} cy={0} r={burstR} fill={fx.color} fillOpacity={0.22} className="vfx-ring-expand" />
               <circle cx={0} cy={0} r={burstR} fill="none" stroke={fx.color} strokeWidth={4} className="vfx-ring-expand" />
               <circle
@@ -756,7 +746,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
           const p2y = y1 + Math.sin(aimRad + half) * coneR;
           const wedgePath = `M ${x1} ${y1} L ${p1x} ${p1y} A ${coneR} ${coneR} 0 0 1 ${p2x} ${p2y} Z`;
           return (
-            <g key={fx.id} filter="url(#vfx-glow)" className="vfx-beam-flash">
+            <g key={fx.id} className="vfx-beam-flash">
               <path d={wedgePath} fill={fx.color} fillOpacity={0.28} stroke={fx.color} strokeWidth={3.5} />
               <path
                 d={wedgePath}
@@ -771,7 +761,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
 
         if (fx.kind === 'spell_line') {
           return (
-            <g key={fx.id} filter="url(#vfx-glow)" className="vfx-beam-flash">
+            <g key={fx.id} className="vfx-beam-flash">
               <line
                 x1={x1}
                 y1={y1}
@@ -798,7 +788,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
         if (fx.kind === 'heal_aura' || fx.kind === 'buff_aura') {
           const auraR = rBase * 0.92;
           return (
-            <g key={fx.id} transform={`translate(${x2}, ${y2})`} filter="url(#vfx-glow)">
+            <g key={fx.id} transform={`translate(${x2}, ${y2})`}>
               <circle cx={0} cy={0} r={auraR} fill={fx.color} fillOpacity={0.2} className="vfx-ring-expand" />
               <circle cx={0} cy={0} r={auraR} fill="none" stroke={fx.color} strokeWidth={3} className="vfx-ring-expand" />
               {fx.kind === 'heal_aura' && (
@@ -818,7 +808,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
         if (fx.kind === 'shield_ward') {
           const sR = rBase * 0.85;
           return (
-            <g key={fx.id} transform={`translate(${x2}, ${y2})`} filter="url(#vfx-glow)">
+            <g key={fx.id} transform={`translate(${x2}, ${y2})`}>
               <polygon
                 points={`0,${-sR} ${sR * 0.85},${-sR * 0.45} ${sR * 0.85},${sR * 0.45} 0,${sR} ${-sR * 0.85},${sR * 0.45} ${-sR * 0.85},${-sR * 0.45}`}
                 fill={fx.color}
@@ -833,7 +823,7 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
 
         // debuff_pulse
         return (
-          <g key={fx.id} transform={`translate(${x2}, ${y2})`} filter="url(#vfx-glow)">
+          <g key={fx.id} transform={`translate(${x2}, ${y2})`}>
             <circle cx={0} cy={0} r={rBase * 0.9} fill={fx.color} fillOpacity={0.25} className="vfx-ring-expand" />
             <circle
               cx={0}

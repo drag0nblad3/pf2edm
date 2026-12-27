@@ -51,6 +51,9 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   // flat plane coordinates; screen input is converted with screenToPlane.
   const [tabletop, setTabletop] = useState<boolean>(()=>readMapPreference('tabletop',true,(v):v is boolean=>typeof v==='boolean'));
   useEffect(()=>writeMapPreference('tabletop',tabletop),[tabletop]);
+  /** Whether planning a move marks where enemies could attack in melee. */
+  const [showThreat, setShowThreat] = useState<boolean>(()=>readMapPreference('threat',true,(v):v is boolean=>typeof v==='boolean'));
+  useEffect(()=>writeMapPreference('threat',showThreat),[showThreat]);
   const camera = tabletop ? TABLETOP_CAMERA : FLAT_CAMERA;
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
@@ -430,5 +433,5 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   };
 
   useEffect(() => () => { cancelCameraAnimation(true); window.clearTimeout(settleTimer.current); }, []);
-  return { viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
+  return { viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
 }

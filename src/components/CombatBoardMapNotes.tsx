@@ -1,12 +1,13 @@
 import {X} from 'lucide-react';
 import {tileKey} from '../lib/combatEngine';
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
-import {CombatFeedToast} from './CombatFeedPanel';
+import {CombatFeedToast,CombatReplayBar} from './CombatFeedPanel';
+import type {TurnReplay} from './useTurnReplay';
 import type {CombatFeedback} from './useCombatFeedback';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 
 /** The only text that sits on the map: what was just tapped, and what just happened. Questions go in the dock below. */
-export function CombatBoardMapNotes({context,effectAreas,feedback,recapOpen,openRecap}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback;recapOpen:boolean;openRecap:()=>void}) {
+export function CombatBoardMapNotes({context,effectAreas,feedback,replay,recapOpen,openRecap}: {replay:TurnReplay;context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback;recapOpen:boolean;openRecap:()=>void}) {
   const {inspect,inspectedTile,setInspectedTile,inspectTileDetail,mapPresentation}=context;
   return (
             <div
@@ -19,7 +20,7 @@ export function CombatBoardMapNotes({context,effectAreas,feedback,recapOpen,open
                 const detail = inspectTileDetail(inspectedTile.x, inspectedTile.y);
                 const areas=effectAreas.filter(a=>a.cells.includes(tileKey(inspectedTile.x,inspectedTile.y)));
                 return (
-                  <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/92 backdrop-blur-md border border-[#D4A24C]/50 px-2 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] shadow-lg">
+                  <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/96 border border-[#D4A24C]/50 px-2 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] shadow-lg">
                     <button
                       type="button"
                       onClick={() => inspect(detail)}
@@ -42,7 +43,7 @@ export function CombatBoardMapNotes({context,effectAreas,feedback,recapOpen,open
                 );
               })()}
 
-              {!recapOpen&&!context.mapChoice?.options.some(o=>o.square||o.targetId!==undefined)&&(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedToast context={context} feedback={feedback} openRecap={openRecap}/>}
+              {replay.position?<CombatReplayBar context={context} replay={replay}/>:!recapOpen&&!context.mapChoice?.options.some(o=>o.square||o.targetId!==undefined)&&(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedToast context={context} feedback={feedback} openRecap={openRecap}/>}
             </div>
   );
 }

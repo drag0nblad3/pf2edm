@@ -60,7 +60,21 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
   const from=actor&&at(actor);
   // Words sit in screen space, so they follow the map themselves, but only while there are any.
   const follow=!!event||floatingTexts.length>0;
-  useEffect(()=>follow?watchCamera(()=>refresh(n=>n+1)):undefined,[follow,watchCamera]);
+  useEffect(()=>{
+    if(!follow)return;
+    let raf:number|null=null;
+    const unsub=watchCamera(()=>{
+      if(raf!==null)return;
+      raf=window.requestAnimationFrame(()=>{
+        raf=null;
+        refresh(n=>n+1);
+      });
+    });
+    return ()=>{
+      unsub();
+      if(raf!==null)window.cancelAnimationFrame(raf);
+    };
+  },[follow,watchCamera]);
   const targets=event&&!event.move&&actor?event.targetIds.flatMap(id=>{const t=storedCombatants.find(c=>c.id===id);return t?[t]:[];}):[];
 
   // The callout takes its place first, so results step around it.
@@ -93,6 +107,8 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
       const zero=/^[-−+]0\b/.test(ft.text);
       if(zero&&zeros>2)return null;
       if(zero&&unit&&floatingTexts.some(o=>o.id!==ft.id&&!/^[-−+]0\b/.test(o.text)&&occupiesSquare(unit,Math.round(o.x),Math.round(o.y))))return null;
+      // Its save already says so.
+      if(unit&&/^resisted$/i.test(ft.text)&&floatingTexts.some(o=>/saved$/i.test(o.text)&&occupiesSquare(unit,Math.round(o.x),Math.round(o.y))))return null;
       // The callout above the actor already says it.
       if(unit&&unit.id===event?.actorId&&event.action.toLowerCase().includes(ft.text.toLowerCase().replace(/\W+$/,'')))return null;
       const acting=!!event?.action&&!!unit&&unit.id===event.actorId;
