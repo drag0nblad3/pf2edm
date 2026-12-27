@@ -525,6 +525,8 @@ export interface OptionalPuzzle {
   setsFlagOnSolve: string;
   noticesSeedId?: string;
   lootReward?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
+  /** Items hidden beside the reward. */
+  additionalLootReward?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   solveNarration: string;
   failNarration?: string;
 }

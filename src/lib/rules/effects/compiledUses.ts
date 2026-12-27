@@ -18,7 +18,10 @@ export interface CompiledUse {
  readonly id:string;readonly sourceId:string;readonly name:string;
  readonly kind:'action'|'reaction'|'free';readonly cost:number;readonly traits:readonly string[];
  /** How often each copy can be used; absent when it has no limit. */
- readonly every?:'day'|number;readonly invested:boolean;
+ readonly every?:'day'|number;
+ /** The limit this use shares with the item's other uses, when it does. */
+ readonly sharedLimit?:string;
+ readonly invested:boolean;
  /** Where the item is worn or held, as its entry prints it. */
  readonly usage:string;
  readonly heal?:string;readonly benefit?:ItemBenefit;readonly timed?:CompiledDose;readonly spell?:ItemSpell;
@@ -50,7 +53,7 @@ const uses=new Map<string,readonly CompiledUse[]>(itemEntries.filter(e=>e.worn||
  const limit=pool?.recovery;
  if(pool&&(pool.max!==1||limit?.kind!=='daily-preparations'&&limit?.kind!=='seconds'))throw Error('Unsupported compiled limit: '+a.id);
  return {id:a.id,sourceId:entry.sourceId,name:a.source.name,kind:spent?.resource==='reaction'?'reaction':trigger?'free':'action',cost:spent?.resource==='actions'?spent.amount:0,
-  traits:(a.traits.action??[]).map(t=>t.id),...(limit?{every:limit.kind==='seconds'?limit.seconds:'day' as const}:{}),invested:entry.worn?.invested??false,usage:entry.worn?.usage??wieldedUsage,...benefit(a.effects[0],a.id)};
+  traits:(a.traits.action??[]).map(t=>t.id),...(limit?{every:limit.kind==='seconds'?limit.seconds:'day' as const}:{}),...(pool&&entry.actions.filter(o=>o.costs.some(c=>c.resource===pool.id)).length>1?{sharedLimit:pool.id}:{}),invested:entry.worn?.invested??false,usage:entry.worn?.usage??wieldedUsage,...benefit(a.effects[0],a.id)};
 })] as const]:[]));
 /** Everything a worn item, shield or magic weapon does when activated, from its compiled entry. */
 export const compiledUses=(sourceId:string|undefined):readonly CompiledUse[]=>sourceId===undefined?[]:uses.get(sourceId)??[];

@@ -76,7 +76,7 @@ const wielded=(actor:Combatant,sourceId:string)=>actor.side==='pc'&&!actor.maste
 function link(actor:Combatant,sourceId:string):{readonly id:string}|undefined{const found=compiledUses(sourceId)[0]?.surge?wielded(actor,sourceId):links(actor,sourceId);return found.length===1?found[0]:undefined;}
 /** The actor's cooldown ledger persists across encounters and is cleared by
  * committed daily preparations. A key names one physical item and one use. */
-const useKey=(id:string,u:CompiledUse)=>'worn-item:'+JSON.stringify([id,u.id]);
+const useKey=(id:string,u:CompiledUse)=>'worn-item:'+JSON.stringify([id,u.sharedLimit??u.id]);
 const untilPreparations=Number.MAX_SAFE_INTEGER;
 export const WORN_USE_SPEND='resource.worn-item-use';
 function ready(actor:Combatant,u:CompiledUse,now:number|undefined){
