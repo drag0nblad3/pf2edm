@@ -4,10 +4,11 @@ import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMut
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
-import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
+import { purchaseInventoryItem } from '../lib/characterWallet';
 import { recordedCompendiumBulk, ensureCharacterInventory, inferCategoryFromRecord } from '../lib/inventorySynthesis';
 import { inventoryStorageOptions, ownsPackRat } from '../lib/inventoryContainers';
-import { addInventoryItem, setInventoryWornSource } from '../lib/inventoryState';
+import { addInventoryItem, setInventoryWornSource, type AddInventoryItemInput } from '../lib/inventoryState';
+import { formatGpAmount } from '../lib/campaigns/earnIncome';
 import { searchEquipment, lookupEquipment, lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
 import { eligibleEidolonWeapon, ownedEidolonHandwraps } from '../lib/rules/imports/eidolonWeaponLink';
@@ -21,6 +22,7 @@ import {
 
 interface AddGearFormProps {
   selected: CharacterSheet;
+  stores: PartyStores;
   onUpdateCharacter: (char: CharacterSheet) => void;
   onNotice: (msg: string | null) => void;
   onClose: () => void;
@@ -28,6 +30,7 @@ interface AddGearFormProps {
 
 export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   selected,
+  stores,
   onUpdateCharacter,
   onNotice,
   onClose,
@@ -40,7 +43,6 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   const energy=energyProfile(sourceId);
   const creationChoices=creationMutagenSkillChoices(sourceId);
   const [purchase,setPurchase]=useState(false);
-  const wallet=readRecordedWallet(selected.sheetDetails?.currency);
   const [newQty, setNewQty] = useState(1);
   const [newCarryState, setNewCarryState] = useState<ItemCarryState>('stowed');
   const [destination, setDestination] = useState('');
@@ -64,7 +66,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     const rawBulk = newBulk.trim().toUpperCase();
     const parsedBulk = rawBulk===''?undefined:recordedCompendiumBulk(rawBulk);
     if(rawBulk!==''&&(parsedBulk===undefined||!Number.isSafeInteger(parsedBulk*10))){onNotice('Enter physical Bulk: L, -, or a nonnegative number in tenths. Leave blank if unknown.');return;}
-    const result = (purchase?purchaseInventoryItem:addInventoryItem)(selected, {
+    const input: AddInventoryItemInput = {
       name: newName,
       equipmentSourceId:sourceId,
       ...(energy?{mutagenCreationEnergy:mutagenEnergy}:{}),
@@ -77,13 +79,17 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
       wornSlot: newWornSlot.trim() || undefined,
       bulk: parsedBulk,
       investable: newInvestable || undefined,
-    });
-    if (!result.ok) {
-      onNotice(result.reason);
+    };
+    const acquire = purchase ? purchaseInventoryItem : addInventoryItem;
+    let reason: string | undefined;
+    const run = (pc: CharacterSheet) => { const result = acquire(pc, input); if (result.ok) return result.sheet; reason = result.reason; return undefined; };
+    if (purchase) { const refused = stores.spend(run); reason = refused && (reason ?? refused); }
+    else { const sheet = run(selected); if (sheet) onUpdateCharacter(sheet); }
+    if (reason) {
+      onNotice(reason);
       return;
     }
     onNotice(null);
-    onUpdateCharacter(result.sheet);
     onClose();
   };
 
@@ -222,7 +228,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
         </label>
         <label className="inline-flex items-center gap-2 text-[#B4BAC6] pt-3">
           <input type="checkbox" checked={purchase} onChange={e=>setPurchase(e.target.checked)}/>
-          <span>Record purchase using personal funds ({wallet?((walletCopper(wallet)??0)/100)+' gp equivalent':'not recorded'})</span>
+          <span>Pay from the party’s gold ({formatGpAmount(stores.goldGp)})</span>
         </label>
         <div className="flex justify-end gap-2 pt-3">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded bg-white/5 text-[#B4BAC6] cursor-pointer">
@@ -338,20 +344,29 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
   );
 };
 
-/** Explicit campaign/GM currency correction; unknown balances start blank. */
-export function PersonalCurrencyEditor({selected,onUpdateCharacter,onNotice}:{selected:CharacterSheet;onUpdateCharacter:(pc:CharacterSheet)=>void;onNotice:(msg:string|null)=>void}){
-  const coins=Object.keys(COIN_VALUES) as (keyof typeof COIN_VALUES)[];
-  const [open,setOpen]=useState(false);
-  const [draft,setDraft]=useState<Record<string,string>>({});
-  const start=()=>{setDraft(Object.fromEntries(coins.map(c=>[c,selected.sheetDetails?.currency?.[c]?.toString()??''])));setOpen(true);};
-  const save=()=>{const value=readRecordedWallet(Object.fromEntries(coins.map(c=>[c,draft[c]?.trim()?Number(draft[c]):undefined])));if(!value){onNotice('Enter nonnegative whole coin amounts for every denomination.');return;}onUpdateCharacter({...selected,sheetDetails:{...selected.sheetDetails,currency:value}});onNotice(null);setOpen(false);};
+/** What a hero needs from the campaign beyond their own sheet: the party's one
+ * purse, the heroes to trade with and the vault. */
+export interface PartyStores {
+  goldGp:number;
+  /** Runs a purchase on the party's gold. Returns why not, if not. */
+  spend:(buy:(pc:CharacterSheet)=>CharacterSheet|undefined)=>string|undefined;
+  correctGold:(gp:number)=>void;
+  others:readonly Pick<CharacterSheet,'id'|'name'>[];
+  /** Both answer with what happened, or why it could not. */
+  give:(itemId:string,toId:string,quantity:number)=>string;
+  store?:(itemId:string)=>string;
+}
+
+/** GM correction of the party's gold. */
+export function PartyGoldEditor({stores,onNotice}:{stores:PartyStores;onNotice:(msg:string|null)=>void}){
+  const [draft,setDraft]=useState<string>();
+  const save=()=>{const copper=Math.round(Number(draft)*100);if(!draft?.trim()||!Number.isSafeInteger(copper)||copper<0||Math.abs(Number(draft)*100-copper)>1e-6){onNotice('Enter an amount of gold, down to the copper (for example 12.34).');return;}stores.correctGold(copper/100);onNotice(null);setDraft(undefined);};
   return <div className="text-xs">
-    {!open?<button type="button" onClick={start} className="px-2 py-1 rounded border border-white/15 text-[#E5B85C]">Record / correct personal currency</button>:
-      <div className="space-y-2 rounded border border-white/15 p-2">
-        <p className="text-[#9CA3AF]">GM correction only; does not move funds from the party treasury.</p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{coins.map(c=><label key={c}>{c.toUpperCase()}<input type="number" min="0" step="1" value={draft[c]??''} onChange={ev=>setDraft(old=>({...old,[c]:ev.target.value}))} className="w-full rounded bg-[#11141B] border border-white/15 p-1"/></label>)}</div>
-        <button type="button" className="px-3 py-1 rounded bg-[#D4A24C] text-[#11141B] mr-2" onClick={save}>Save balance</button>
-        <button type="button" onClick={()=>setOpen(false)}>Cancel</button>
+    {draft===undefined?<button type="button" onClick={()=>setDraft(String(stores.goldGp))} className="min-h-[36px] px-2 py-1 rounded border border-white/15 text-[#E5B85C]">Correct party gold</button>:
+      <div className="flex flex-wrap items-end gap-2 rounded border border-white/15 p-2">
+        <label>Party gold (gp)<input inputMode="decimal" value={draft} onChange={e=>setDraft(e.target.value)} className="block w-32 rounded bg-[#1A1F2B] border border-white/15 p-2"/></label>
+        <button type="button" className="min-h-[36px] px-3 py-1 rounded bg-[#D4A24C] text-[#11141B]" onClick={save}>Save</button>
+        <button type="button" className="min-h-[36px] px-2" onClick={()=>setDraft(undefined)}>Cancel</button>
       </div>}
   </div>;
 }
