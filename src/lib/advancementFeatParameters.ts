@@ -553,7 +553,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   const row=chosenAncestrySkillGrant(feat);
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   if(!row||!ownedFixedAncestrySource([record],pc.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')||!validateAdvancementParameter(before,feat,record.extra).ok)return;
-  const key=row.options.find(s=>s===record.extra),stat=key&&pc.skills[key];
+  const key=ALL_SKILLS.find(s=>s.key===record.extra)?.key,stat=key&&pc.skills[key];
   if(!key||!stat)return;
   return applyAncestryLevelUp(stat.profRank===0?{...pc,skills:{...pc.skills,[key]:{...stat,profRank:2,modifier:stat.modifier+pc.level+2}}}:pc,feat,record);
  }

@@ -3,6 +3,7 @@ import { FATIGUE_THRESHOLD_MINUTES, FATIGUE_WARNING_MINUTES } from '../lib/restT
 import { formatSessionLevelLabel } from '../lib/pf2eRules';
 import { DmModeRow, PlayBar, PlayMenuRow, PLAY_BAR_KEY } from './PlayBar';
 import { SessionIlluminationView } from './SessionIlluminationView';
+import { SessionPlannerView } from './SessionPlannerView';
 import { SessionOilsView } from './SessionOilsView';
 import { SessionTimePanel } from './SessionTimePanel';
 import type { SessionRunnerViewContext } from './SessionRunner';
@@ -54,7 +55,7 @@ export function SessionContextBar({context}: {context:SessionRunnerViewContext})
           />
         )}
         <SessionTimePanel context={context}/>
-        <SessionIlluminationView context={context}/>
+        <SessionIlluminationView context={context}/><SessionPlannerView context={context}/>
         <SessionOilsView context={context}/>
         <DmModeRow/>
         {confirmRestart ? (

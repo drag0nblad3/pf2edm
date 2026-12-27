@@ -10,6 +10,7 @@ import {ridingFeat} from '../integration/mountedCombat';
 import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {metalAuraACModifiers} from '../integration/kineticistAuraJunctions';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
+import {lavaShellAC} from '../integration/impulseActions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {actorVerifiedArmorClassBasis,coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
@@ -67,7 +68,7 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
-    ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
+    ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...lavaShellAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
     ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),

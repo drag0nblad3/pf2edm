@@ -1,3 +1,4 @@
+import {markLanding,markMagic} from './conditionResponses';
 import {isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {RIVER_BED,layRiverBed} from './riverBed';
 import {giftPaying,spendGift} from './sustainedGifts';
@@ -316,6 +317,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===WEAPON_STUCK)return applyWeaponStuck(state,change);
   if(change.type===SPELL_ANSWER){if(!geometry)throw Error('Missing clock for an answer to a spell');return applySpellAnswer(state,change,geometry);}
   if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type==='magic.nearby')return [...markMagic(state,change.entityId)];
+  if(change.type==='movement.landing'){if(typeof change.data.drop!=='number'||change.data.drop<5)throw Error('Invalid landing receipt');return markLanding(state,change.entityId,change.data.drop);}
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone'||change.type==='movement.boost-spent')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);

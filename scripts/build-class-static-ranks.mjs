@@ -29,6 +29,28 @@ function compile(classes,features,revision){
  return {revision,records};
 }
 const read=name=>readFileSync(new URL('../data/pf2e-source/'+name,import.meta.url),'utf8').trim().split('\n').map(JSON.parse);
-const output=JSON.stringify(compile(read('classes-001.jsonl'),read('class-features-001.jsonl'),'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'),null,2)+'\n';
+const manifest=JSON.parse(readFileSync(new URL('../data/pf2e-source/manifest.json',import.meta.url),'utf8'));
+const pack=name=>manifest.packs.find(p=>p.pack===name).source.files.flatMap(f=>read(f.file));
+const dni=JSON.parse(readFileSync(new URL('../src/data/compendium/content-dni.json',import.meta.url),'utf8'));
+const excluded=new Set(dni.entries.filter(e=>e.status==='DNI').map(e=>e.id));
+const allowed=new Set(dni.rareAllowed.map(e=>e.id));
+const features=pack('class-features');
+const data=compile(pack('classes'),features,manifest.revision);
+
+// Independent of system.rules. Many roots have only subfeatures and therefore
+// never occur in the owned rule inventory. A row is a fact, never a grant.
+const slots=new Set(['simple','martial','advanced','unarmed','unarmored','light','medium','heavy','fortitude','reflex','will','perception']);
+const subfeatures=[];
+for(const doc of [...features,...pack('feats')]){
+ if(doc.parentId||doc.type!=='feat'||!['ORC','OGL'].includes(doc.publication.license)||
+    excluded.has(doc.id)||doc.system.traits?.rarity==='rare'&&!allowed.has(doc.id))continue;
+ for(const [selector,value] of Object.entries(doc.system.subfeatures?.proficiencies??{})){
+  if(!slots.has(selector)||!value||value.attribute!=null||Object.keys(value).some(k=>k!=='attribute'&&k!=='rank')||
+     !Number.isInteger(value.rank)||value.rank<1||value.rank>4)continue;
+  subfeatures.push({sourceId:doc.id,selector,rank:value.rank*2});
+ }
+}
+subfeatures.sort((a,b)=>a.sourceId.localeCompare(b.sourceId)||a.selector.localeCompare(b.selector));
+const output=JSON.stringify({...data,subfeatures},null,2)+'\n';
 const target=new URL('../src/data/compendium/class-static-ranks.json',import.meta.url);
 if(process.argv.includes('--check')){if(readFileSync(target,'utf8')!==output)throw new Error('Class static rank data is stale');}else writeFileSync(target,output);

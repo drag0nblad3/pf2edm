@@ -1,3 +1,4 @@
+import {markToppled} from './conditionResponses';
 import type {Combatant} from '../../../types/pf2e';
 import type {StateChange,RandomSource,RuleEvent} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -61,7 +62,7 @@ export function applyClearPathShove(state:readonly Combatant[],change:StateChang
  const debit=planCombatActionDebit(state,change.entityId,0,1,'shove');
  if(!debit)throw Error('Shove MAP unavailable');
  const next=applyCombatActionDebit(state,debit);
- if(d.degree==='criticalFailure')return settleCombatConditionGrants(next,change.entityId,[{name:'Prone'}]);
+ if(d.degree==='criticalFailure')return markToppled(state,settleCombatConditionGrants(next,change.entityId,[{name:'Prone'}]),change.entityId,plan.dc);
  if(d.degree!=='success'&&d.degree!=='criticalSuccess')return next;
  return settleRadialForcedMovement(next,change.entityId,d.targetId,{direction:'away',feet:d.degree==='criticalSuccess'?10:5},g.encounter,g.tileMap).state;
 }

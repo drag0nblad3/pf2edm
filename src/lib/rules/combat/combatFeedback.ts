@@ -1,3 +1,4 @@
+import {isSurge,weaponSurge} from '../effects/weaponDamage';
 import type {Combatant,CombatLogEntry,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 
 /**
@@ -31,20 +32,24 @@ export const conditionIsShown=(name:string)=>HELPFUL.has(name)||HARMFUL.has(name
 
 const STATISTIC_NAMES:Record<string,string>={'ac':'AC','attack':'attacks','attack-roll':'attacks','strike-attack-roll':'attacks','strike-damage':'damage','damage':'damage','saving-throw':'saves','fortitude':'Fortitude','reflex':'Reflex','will':'Will','perception':'Perception','skill-check':'skills','all-speeds':'ft Speed','land-speed':'ft Speed'};
 /** Named spell and item effects running on a creature, such as Bless. */
-export function activeEffects(unit:Pick<Combatant,'compiledEffects'>):{name:string;helpful:boolean;detail:string}[]{
+export function activeEffects(unit:Pick<Combatant,'compiledEffects'>&Partial<Pick<Combatant,'conditions'|'weapons'>>):{name:string;helpful:boolean;detail:string}[]{
   const state=unit.compiledEffects;
-  if(!state)return [];
   const found=new Map<string,{helpful:boolean;details:Set<string>}>();
   const add=(name:string,helpful:boolean,detail='')=>{
     const shown=name.replace(/^(Spell )?Effect:\s*/i,''),entry=found.get(shown)??{helpful:true,details:new Set<string>()};
     entry.helpful&&=helpful;if(detail)entry.details.add(detail);found.set(shown,entry);
   };
-  for(const m of state.modifiers){
+  // A magic weapon its wielder has activated, such as Glacier Hammer.
+  for(const c of unit.conditions??[]){
+    const surge=isSurge(c)?weaponSurge(c.sourceId):undefined,weapon=unit.weapons?.find(w=>w.id===c.weaponId);
+    if(surge&&weapon)add(weapon.name,true,'+'+surge.formula+' '+surge.type+' damage');
+  }
+  for(const m of state?.modifiers??[]){
     // Only plain numeric statistics are worth a number; the rest are named rules.
     const stats=m.member.selectors.flatMap(s=>STATISTIC_NAMES[s]??[]);
     add(m.source.name,m.member.value>=0,stats.length?(m.member.value<0?'−':'+')+Math.abs(m.member.value)+' '+[...new Set(stats)].join(', '):'');
   }
-  for(const d of state.damageDefenses??[])add(d.source.name,true);
+  for(const d of state?.damageDefenses??[])add(d.source.name,true);
   return [...found].map(([name,{helpful,details}])=>({name,helpful,detail:[...details].join('; ')}));
 }
 

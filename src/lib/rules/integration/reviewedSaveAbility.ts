@@ -1,3 +1,6 @@
+import {spendWornSaveUse} from './wornUses';
+import {isMagic} from './livingNexus';
+import {markMagic} from './conditionResponses';
 import {putOffEffectOf} from '../combat/suppressedEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
@@ -16,7 +19,8 @@ import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {bindTemporaryTerrain,grantCombatTerrain,LINGERING_AREA,LINGERING_AREA_CHANGE,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt,occupiedSquareKeys,footprintWidth} from '../combat/gridGeometry';
-import {settleBlastJunction,availableBlastJunction,OVERFLOW_USE} from './kineticistJunctions';
+import {AERIAL_BOOMERANG,impulseColumnFt,withoutBoomerang} from './kineticistSaveImpulses';
+import {settleBlastJunction,availableBlastJunction,offerMovementJunction,OVERFLOW_USE} from './kineticistJunctions';
 import {reconcileExtractElement} from './kineticistExtractElement';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry} from './hostileConditionExpiry';
@@ -72,7 +76,7 @@ export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex,nowSeconds:g.nowSeconds});
 
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
-import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,saveAbilityKey,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
+import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,saveAbilityKey,saveAbilityMayMove,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 
 /** The save window's view of the triggering effect: for an enemy spell, its
@@ -110,6 +114,16 @@ function lingeringTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:Action
  const difficult=d.leaves.terrain==='difficult';
  return bindTemporaryTerrain({anchor:'cast-area',difficult,...(difficult?{}:{concealment:true as const}),duration:{value:rounds,unit:'round'}},{id:JSON.stringify([r.id,LINGERING_AREA]),sourceId:d.id},g.encounter,g.tileMap,cells,
   {originId:actor.id,recipientId:actor.id,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
+}
+/** The boomerang whirls in the last square of its line until the end of its owner's next turn. */
+function boomerangGround(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
+ const actor=state.find(a=>a.id===r.actorId&&!a.defeated),{aimX:x,aimY:y}=r.choices??{};
+ if(!actor||d.target.kind!=='area'||typeof x!=='number'||typeof y!=='number')return;
+ const last=[...saveAbilityArea(d.target,actor,{x,y},g)?.cells??[]].at(-1);
+ if(!last)return;
+ const [cx,cy]=last.split(',').map(Number);
+ return {id:JSON.stringify([r.id,'boomerang']),sourceId:d.id,originId:actor.id,encounterId:g.encounter.id,cells:[{x:cx,y:cy,elevationFt:getTileElevationFt(cx,cy,g.tileMap)}],difficult:false,
+  damage:{formula:d.damage[0].formula,type:d.damage[0].type,trigger:'end-turn',save:{statistic:'reflex',basic:true}},saveDC:d.dc,sourceTraits:d.traits,duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}};
 }
 /** Others of its kind it can draw the line to. */
 export const kinWithin=(state:readonly Combatant[],actor:Combatant,d:SaveAbility,g:SaveAbilityGeometry)=>d.target.kind!=='area'?[]:
@@ -178,12 +192,13 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  }
  let other:typeof area|undefined;
  if(split){const x2=r.choices?.aim2X,y2=r.choices?.aim2Y;if(typeof x2!=='number'||typeof y2!=='number'||!Number.isSafeInteger(x2)||!Number.isSafeInteger(y2))return;const second=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},actor,{x:x2,y:y2},15,g.encounter,g.tileMap);if(!second?.cells.size||[...second.cells].some(k=>area.cells.has(k)))return;other=second;}
- const column=isOwnedSaveAbility(d)&&d.id==='kineticist:scorching-column';
+ const columnFt=isOwnedSaveAbility(d)?impulseColumnFt(d.id):undefined,column=columnFt!==undefined;
  const columnFloor=column?getTileElevationFt(area.origin.x,area.origin.y,g.tileMap):0;
- if(column&&[...area.cells].some(k=>{const [x,y]=k.split(',').map(Number);return getTileElevationFt(x,y,g.tileMap)!==columnFloor;}))return;
+ // What stays on the ground afterwards needs level ground.
+ if(d.id==='kineticist:scorching-column'&&[...area.cells].some(k=>{const [x,y]=k.split(',').map(Number);return getTileElevationFt(x,y,g.tileMap)!==columnFloor;}))return;
  if(column)area.anyHeight=true;
  const origin=d.target.includeOrigin,caught=[...spellAreaTargets(area,state,actor.id,origin),...(other?spellAreaTargets(other,state,actor.id,origin):[])];
- return caught.filter((t,i)=>caught.indexOf(t)===i).filter(t=>(!column||t.zFt>=columnFloor&&t.zFt<columnFloor+30)&&d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&reaches(t)).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
+ return caught.filter((t,i)=>caught.indexOf(t)===i).filter(t=>(!column||t.zFt>=columnFloor&&t.zFt<columnFloor+columnFt)&&d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&reaches(t)).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
 /** Independent animal companions and familiars do not share their master's
@@ -193,6 +208,7 @@ const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a
  * ground is the board default; water, walls, other explicit materials and
  * authored non-open terrain without stone evidence are not converted. */
 function impulseTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
+ if(d.id===AERIAL_BOOMERANG)return boomerangGround(state,d,r,g);
  if(!isOwnedSaveAbility(d)||!['kineticist:tremor','kineticist:winters-clutch','kineticist:scorching-column'].includes(d.id))return;
  const snow=d.id==='kineticist:winters-clutch',column=d.id==='kineticist:scorching-column';
  const actor=state.find(a=>a.id===r.actorId&&!a.defeated);
@@ -277,7 +293,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(saveResponsePossible(target,responseContext(d,state,actor,target,g,r.id))&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
-   if(isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id)&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:5},g.encounter,g.tileMap).status==='manual')return 'Tidal Hands push requires supported forced movement';
+   if(isOwnedSaveAbility(d)&&saveAbilityMayMove(d)&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:5},g.encounter,g.tileMap).status==='manual')return d.source.name+' pushes a creature that cannot be moved here';
    if(d.exposure){
     const b=publishedAfflictionByItem(d.exposure.sourceItemId);
     if(!b||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(target.conditions,target.id)||!Number.isFinite(target.saves?.[b.save])||
@@ -403,7 +419,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.debit'){
       const debit=planCombatActionDebit(state,r.actorId,rootCost,0,requestedWeaponDelivery(r)?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
-      const paid=applyCombatActionDebit(state,debit);
+      const debited=applyCombatActionDebit(state,debit),paid=isEnemySaveSpell(d)||isMagic(d.traits)?[...markMagic(debited,r.actorId,isEnemySaveSpell(d)?d.nativeAbility.spell.publishedSpellSourceId:undefined)]:debited;
       // A creature's spell is its most recent action too, for what follows a cast.
       return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?empowerAfterHolyCast({...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}},d.nativeAbility.spell):c):paid;
     }
@@ -415,7 +431,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.impulse-terrain'||change.type===LINGERING_AREA_CHANGE){
       const grant=change.type===LINGERING_AREA_CHANGE?lingeringTerrainGrant(state,d,r,g):impulseTerrainGrant(state,d,r,g);
       if(!grant||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({terrainGrant:grant})))throw Error('Unbound lingering terrain');
-      return grantCombatTerrain(state,g.encounter,grant);
+      // Using an impulse again ends the one that is still there.
+      return grantCombatTerrain(d.id===AERIAL_BOOMERANG?withoutBoomerang(state,r.actorId):state,g.encounter,grant);
     }
     if(change.type==='ability.impulse-finish'){
       if(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null})))throw Error('Unbound impulse completion');
@@ -426,6 +443,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
        if(availableBlastJunction(a,d.impulseJunction,d.damage[0]?.type??'',2,clock,d.metalJunctionType)!==d.impulseJunction)throw Error('Impulse junction no longer available');
        next=settleBlastJunction(a,d.impulseJunction,clock,d.metalJunctionType);
       }
+      if(d.traits.includes('air')&&d.actions>1)next=offerMovementJunction(next,'air',next.id,clockFor(g));
       if(d.traits.includes('overflow'))next=reconcileExtractElement({...next,kineticAuraActive:false});
       return state.map(c=>c.id===a.id?next:c);
     }
@@ -440,6 +458,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const actor=state.find(a=>a.id===r.actorId),spent=isOwnedSaveAbility(d)?d.consumeItem:undefined,item=actor?.consumables?.find(i=>i.id===spent?.itemId&&i.equipmentSourceId===spent.sourceId);
       if(!spent||!actor||!item||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(spent))||!heldConsumableLink(actor,item))throw Error('Unbound item use');
       return state.map(a=>a.id===actor.id?spendItemUse(releaseHeldConsumable(actor,item),item.id):a);
+    }
+    if(change.type==='ability.spend-use'){
+      const actor=state.find(a=>a.id===r.actorId),use=isOwnedSaveAbility(d)?d.spendUse:undefined,next=actor&&use&&spendWornSaveUse(actor,use.useId,use.itemId,g.nowSeconds);
+      if(!next||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(use)))throw Error('Unbound item use');
+      return state.map(a=>a.id===actor.id?next:a);
     }
     if(change.type==='ability.authored-use'){
       if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
@@ -471,8 +494,10 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const branch=change.data.branch;
     if(d.randomOutcomes?typeof branch!=='number'||!Number.isInteger(branch)||branch<0||branch>=d.randomOutcomes.length:branch!==undefined)throw Error('Invalid random save outcome receipt');
     const effective=typeof branch==='number'?{...d,outcomes:d.randomOutcomes![branch]}:d;
-    return replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g,r.id),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
+    const settled=replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g,r.id),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
       settle(paid,effective,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
+    // The water junction can move a creature that the impulse affected.
+    return isOwnedSaveAbility(d)&&d.traits.includes('impulse')&&d.traits.includes('water')&&d.actions>1&&change.data.degree!=='criticalSuccess'?settled.map(c=>c.id===r.actorId?offerMovementJunction(c,'water',change.entityId,clockFor(g)):c):settled;
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed')return [];
@@ -483,7 +508,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(lingering)expiry.push({id:r.id+':'+LINGERING_AREA,entityId:r.actorId,type:LINGERING_AREA_CHANGE,source:d.source,data:{terrainGrant:json(lingering)}});
     if(!isOwnedSaveAbility(d))return expiry;
     if(d.consumeItem)return [...expiry,{id:r.id+':consume-item',entityId:r.actorId,type:'ability.consume-item',source:d.source,data:{...d.consumeItem}}];
-    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch')){
+    if(d.spendUse)return [...expiry,{id:r.id+':spend-use',entityId:r.actorId,type:'ability.spend-use',source:d.source,data:{...d.spendUse}}];
+    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch'||d.traits.includes('air'))){
       const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[...expiry];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});
       changes.push({id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null}});

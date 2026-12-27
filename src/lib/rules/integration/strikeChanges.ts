@@ -1,3 +1,5 @@
+import {LIVING_NEXUS} from './skillFeatIds';
+import {drainOverflow} from './livingNexus';
 import {usedByAttackRoll} from '../combat/attackMisfortune';
 import {spendWeaponInfusions} from '../combat/weaponInfusions';
 import {noteCast} from './recentCasts';
@@ -257,7 +259,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
-   return state.map(c=>c.id===a.id?{...c,turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
+   return state.map(c=>c.id===a.id?{...(change.source.id===LIVING_NEXUS?drainOverflow(c):c),turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
  }
  if(change.type==='strike.recharge-spellstrike')return state.map(c=>c.id===change.entityId?{...c,spellstrikeSpent:false}:c);
  if(change.type==='strike.flourish'){

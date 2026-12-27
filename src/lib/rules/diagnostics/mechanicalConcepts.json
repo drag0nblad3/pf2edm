@@ -5270,5 +5270,118 @@
       "reviewedClassArmorRanks, sentinelArmorRanks, cannyRankFloor, classSkillRankFloors and classFeatSkillRankFloors consume manifest-pinned rank rules; existing general, archetype and class construction/acquisition regressions exercise builds and advancement.",
       "generalMartialRankFloor and acquiredClassChoiceRanks read the pinned level-dependent upgrades; the published ChoiceSet walker uses rankUpgradeOperand for skill/save ranks, and saved Perfection's Path replays only the chosen save. Existing general, additional-class and published-choice suites cover boundaries, acquisition and rank preservation."
     ]
+  },
+  {
+    "id": "class.kineticist-impulse",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/impulseActions.ts",
+      "symbol": "finishImpulse"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "One finish for every impulse: gate junction, overflow, end of the aura."
+    ]
+  },
+  {
+    "id": "activity.area-save-blast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/activityBlast.ts",
+      "symbol": "settleActivityBlast"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "Basic-save damage to everyone an activity catches, returning each degree."
+    ]
+  },
+  {
+    "id": "equipment.specific-weapon-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/weaponDamage.ts",
+      "symbol": "weaponHitDamage"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "Extra damage a specific magic weapon's own text adds to a hit, its activated increase until end of turn, and critical-only damage against a target that cannot see the attacker."
+    ]
+  },
+  {
+    "id": "equipment.worn-unarmed-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornResistanceEquipment.ts",
+      "symbol": "wornStrikes"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "Unarmed attacks of worn, invested grafts are built with the wearer's own unarmed proficiency and handwraps."
+    ]
+  },
+  {
+    "id": "equipment.item-save-power",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornUses.ts",
+      "symbol": "wornSaveUses"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/playerSaveAbilities.ts: worn-activity runs the shared save ability and records the item's use"
+    ]
+  },
+  {
+    "id": "equipment.wielded-bonus",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wieldedItems.ts",
+      "symbol": "wieldedItems"
+    },
+    "testCandidate": "tests/rules-staff-casting.cases.ts",
+    "integrationEvidence": [
+      "src/lib/packetDefenseProjection.ts and src/lib/rules/combat/statistics.ts: resistances, skills and saves of the item in hand"
+    ]
+  },
+  {
+    "id": "acquisition.published-context-value-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedValueChoices.ts",
+      "symbol": "publishedValueChoices"
+    },
+    "testCandidate": "tests/rules-restricted-spell-selection.test.tsx",
+    "integrationEvidence": [
+      "Cleric and champion native acquisition read literal ChoiceSet predicates and owner-bound primary domain paths; deity grant predicates and selection dependency validated, explicit saved choices remain authoritative. All 458 pinned deity records compared in the existing restricted spell suite."
+    ]
+  },
+  {
+    "id": "proficiency.published-subfeature-rank",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedRankUpgrades.ts",
+      "symbol": "publishedSubfeatureRank"
+    },
+    "testCandidate": "tests/integration-general-feat-acquisition.test.ts",
+    "integrationEvidence": [
+      "src/lib/generalProficiencyFeats.ts",
+      "src/lib/sourceClassProgression.ts",
+      "src/lib/reviewedArmorRanks.ts",
+      "src/lib/ancestryFeatEffects.ts"
+    ]
+  },
+  {
+    "id": "acquisition.published-skill-value-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedValueChoices.ts",
+      "symbol": "publishedSkillValueChoices"
+    },
+    "testCandidate": "tests/foundry-compat-ancestry-training.cases.ts",
+    "integrationEvidence": [
+      "src/lib/ancestryAcquisition.ts",
+      "src/lib/advancementFeatParameters.ts",
+      "src/lib/ancestryFeatEffects.ts"
+    ]
   }
 ]

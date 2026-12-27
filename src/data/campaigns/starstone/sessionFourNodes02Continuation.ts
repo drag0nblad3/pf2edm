@@ -94,7 +94,7 @@ export const nodes: Record<string, SessionNode> = {
         failureHint: "The ruined tower’s sight-line runs due east.",
         setsFlagOnSolve: 's4_triangulation_cache_opened',
         noticesSeedId: 'seed-s4-diobel-prism',
-        solveNarration: "At the intersection, the survey plate releases the cairn cap, revealing the Horizon Hunters emergency satchel and etched Diobel bearing.",
+        solveNarration: "At the intersection, the survey plate releases the cairn cap, revealing the Horizon Hunters emergency satchel, etched Diobel bearing, and an ancient Azlanti tuning glyph: **Harmonic Echo I — Stone (The Cairnlands Ring)**.",
         lootReward: {
           name: 'Horizon Hunters Trail-Stow & Moderate Healing Potion',
           gpValue: 24,

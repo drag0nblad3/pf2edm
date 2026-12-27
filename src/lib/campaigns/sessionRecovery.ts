@@ -1,3 +1,4 @@
+import {mortalHealingDegree} from '../rules/integration/divineHealing';
 import {canPatchEquipment,settleEquipmentHp} from '../rules/resolution/equipmentDurability';
 import {ownsImprovisedRepair} from '../rules/integration/combatRepair';
 import {createFamiliarRecoveryActions} from './familiarRecoveryActions';
@@ -230,7 +231,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const results=targets.map(patient=>{
       const raw=treatWoundsDegree(mode,patientModifiers.get(patient.id)!,tier.dc,natural,fixed);
       const livePatient=liveParty.find(p=>p.id===patient.id);
-      const deg=skill==='medicine'&&livePatient?performerTreatmentDegree(practitioner,raw.degree,rank,effectiveExplorationSkillRank(practitioner,'performance')??0,()=>({modifier:challengeModifier(practitioner,'performance'),dc:challengePerceptionDC(livePatient,practitioner.id)}),()=>rollD20()):raw.degree;
+      const deg=mortalHealingDegree(practitioner,partyDaily[patient.id]??patient.daily,skill==='medicine'&&livePatient?performerTreatmentDegree(practitioner,raw.degree,rank,effectiveExplorationSkillRank(practitioner,'performance')??0,()=>({modifier:challengeModifier(practitioner,'performance'),dc:challengePerceptionDC(livePatient,practitioner.id)}),()=>rollD20()):raw.degree,campaignNowSeconds);
       const patientCheck={...raw,degree:deg};
       let heal=0;
       if(deg==='criticalSuccess'||deg==='success'){

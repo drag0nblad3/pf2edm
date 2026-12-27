@@ -56,6 +56,16 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Reactions to your own skill check, pressed just before it (skillSurge.ts)
   { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },
   { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
+  { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },
+  // Skill feats (skillFeatActions.ts)
+  { id: 'feats:RlFZ648UR0Q0YECL', name: 'Chromotherapy', target: 'creature', ally: true, self: true, traits: ['general', 'healing', 'manipulate', 'skill'], cost: 2 },
+  { id: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'creature', traits: ['general', 'manipulate', 'skill'] },
+  { id: 'feats:ZKNQfZkJAKTrrbnp:drink', feat: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:uR62fVC9FyQAMCO1', name: 'Trick Magic Item', target: 'self', traits: ['general', 'manipulate', 'skill'] },
+  { id: 'feats:P9dVBWB8nYZt4AFA', name: 'Sanctify Water', target: 'self', traits: ['general', 'skill'] },
+  { id: 'feats:S4emcZI9KsvCjSvF', name: 'Comical Recovery', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:bJ4tF95Byy7wCS65', name: 'Rolling Landing', target: 'self', traits: ['general', 'skill'], cost: 0, triggered: true },
+  { id: 'actions:hB8AWOWSyHCupV8T', feat: 'feats:lYiRilGM8JUPo6ws', name: 'Absorb Magic', target: 'self', traits: ['concentrate', 'magical'], cost: 0, triggered: true },
   // An ally's reaction to a jump; its button sits with the jumps.
   { id: 'feats:rR4uViPbbKRzf9TE', name: 'Bounce Boost', target: 'creature', ally: true, traits: ['tripkee'], cost: 0, triggered: true },
   // Investigator
@@ -117,6 +127,27 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:mHvkBdBN4gs6CH1g', name: 'Ravel of Thorns', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
   { id: 'feats:cZa6br5C3Iyzqqi9', name: 'Hardwood Armor', target: 'self', traits: ['impulse', 'kineticist', 'primal', 'wood'], keepUp: { aura: true, modes: [{ key: 'armor', label: 'Armor only' }, { key: 'shield', label: 'Armor and a wooden shield' }] } },
   { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:plEZoAyPwjAOdY4e', name: 'Armor in Earth', target: 'self', traits: ['earth', 'impulse', 'kineticist', 'primal'], keepUp: { aura: true } },
+  { id: 'feats:plEZoAyPwjAOdY4e:dismiss', feat: 'feats:plEZoAyPwjAOdY4e', name: 'Dismiss Armor in Earth', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:HbdOZ8YTtu8ykASc', name: 'Metal Carapace', target: 'self', traits: ['impulse', 'kineticist', 'metal', 'primal'], keepUp: { aura: true, modes: [{ key: 'armor', label: 'Armor only' }, { key: 'shield', label: 'Armor and a steel shield' }] } },
+  { id: 'feats:HbdOZ8YTtu8ykASc:dismiss', feat: 'feats:HbdOZ8YTtu8ykASc', name: 'Dismiss Metal Carapace', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:iySa8O4NaTdLPKQl', name: 'Four Winds', target: 'self', cost: 2, traits: ['air', 'impulse', 'kineticist', 'primal'] },
+  { id: 'feats:vS3GSv6ndGmh8FXz', name: 'Burning Jet', target: 'self', cost: 2, traits: ['fire', 'impulse', 'kineticist', 'primal'] },
+  { id: 'feats:IAo6UeLgWqG7KK1x', name: 'Magnetic Pinions', target: 'self', cost: 3, traits: ['attack', 'impulse', 'kineticist', 'metal', 'overflow', 'primal'] },
+  { id: 'feats:YRanyv890fLiyaOY', name: 'Geologic Attunement', target: 'self', traits: ['earth', 'impulse', 'kineticist', 'primal', 'stance'] },
+  // The boomerang comes back; its button sits with the impulses.
+  { id: 'feats:jSSN8WF65RqNcZhF:return', feat: 'feats:jSSN8WF65RqNcZhF', name: 'Return the boomerang', target: 'self', traits: ['concentrate'], triggered: true },
+  { id: 'feats:8GG4h6DbpAEGGETG', name: 'Lightning Dash', target: 'self', cost: 2, traits: ['air', 'electricity', 'impulse', 'kineticist', 'move', 'overflow', 'polymorph', 'primal'] },
+  { id: 'feats:OFCeTaAX99YbXOu0', name: 'Lava Leap', target: 'self', cost: 2, traits: ['earth', 'fire', 'impulse', 'kineticist', 'overflow', 'primal'] },
+  { id: 'feats:xn6EaAbQlAB5ZGe6', name: 'Winter Sleet', target: 'self', traits: ['cold', 'impulse', 'kineticist', 'primal', 'stance', 'water'] },
+  { id: 'feats:YJCAiNpFbX2MIc0G', name: 'Magnetic Field', target: 'self', traits: ['impulse', 'kineticist', 'metal', 'primal', 'stance'] },
+  { id: 'feats:YJCAiNpFbX2MIc0G:switch', feat: 'feats:YJCAiNpFbX2MIc0G', name: 'Switch the polarity', target: 'self', traits: [], cost: 0 },
+  { id: 'feats:ijsMs8iv9AsHQWrv', name: 'Torrent in the Blood', target: 'self', cost: 2, traits: ['healing', 'impulse', 'kineticist', 'manipulate', 'overflow', 'primal', 'vitality', 'water'] },
+  { id: 'feats:YUHSK1ivdT1nLJk3', name: 'Call the Hurricane', target: 'self', cost: 2, traits: ['impulse', 'kineticist', 'overflow', 'primal', 'water'] },
+  { id: 'feats:u9ZuPuXj0xA4dHxr', name: 'Cyclonic Ascent', target: 'self', cost: 2, traits: ['air', 'impulse', 'kineticist', 'primal'] },
+  // The movement of an air or water gate, offered right after the impulse that opened it.
+  { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:air', name: 'Air junction', target: 'self', traits: ['air', 'kineticist'], cost: 0, triggered: true },
+  { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:water', name: 'Water junction', target: 'creature', traits: ['kineticist', 'water'], cost: 0, triggered: true },
   // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
   { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },
   { id: 'feats:Gw8tjM91F6i3fOnR', name: 'Relinquish Control', target: 'self', traits: ['animist', 'apparition'], cost: 0 },

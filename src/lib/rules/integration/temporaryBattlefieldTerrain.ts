@@ -14,7 +14,7 @@ import {compiledTrails,trailFormulas} from '../imports/compiledCreatureStrikes';
 import {compiledSnare} from '../effects/compiledSnares';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
-import {RAVEL_OF_THORNS,hasStanceTerrain,stanceTerrain} from './auraStanceTerrain';
+import {RAVEL_OF_THORNS,WINTER_SLEET,hasStanceTerrain,stanceTerrain} from './auraStanceTerrain';
 
 /** 'sustain' fires only from the owner's Sustain action (terrainSustain.ts), never from movement or turn boundaries. */
 export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn'|'enter-square-or-start-turn'|'sustain';
@@ -82,6 +82,9 @@ export interface TemporaryTerrainGrant {
  readonly place?:TerrainPlace;
 }
 export interface TerrainPlace {readonly x:number;readonly y:number;readonly used?:true}
+const BOOMERANG='kineticist:aerial-boomerang';
+/** The action that brings an Aerial Boomerang back. */
+export const BOOMERANG_RETURN='feats:jSSN8WF65RqNcZhF:return';
 export const TERRAIN_SUSTAIN_CHANGE='terrain.sustain';
 /** An Interact that clears one square, of debris or of a spell's barriers. */
 export const DEBRIS_CLEAR_CHANGE='battlefield.clear-debris';
@@ -227,7 +230,8 @@ export function planTemporaryTerrainBalance(grants:readonly TemporaryTerrainGran
  for(const grant of grants){
   if(!grant.balance)continue;
   const now=contacts(grant,actor,tiles).map(c=>tileKey(c.x,c.y));
-  if(now.length&&!contacts(grant,previous,tiles).length)return {grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,dc:grant.saveDC!,cells:now,...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{})};
+  // Whoever is already on the ice of Winter Sleet still slips when it moves there.
+  if(now.length&&(grant.sourceId===WINTER_SLEET||!contacts(grant,previous,tiles).length))return {grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,dc:grant.saveDC!,cells:now,...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{})};
  }
 }
 /** Cells of every balance surface, for a successful Balance's difficult-terrain cost. */
@@ -364,6 +368,14 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     grant.id!==JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
    if(grant.place&&!same(grant.place,aim))throw Error('Invalid terrain cast history');
    active=layGround(active,grant);validateRoster(active,board);
+  }else if(change.type==='ability.impulse-terrain'&&receipt.request.actionId===BOOMERANG){
+   const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+   if(receipt.status!=='completed'||change.source.id!==BOOMERANG||change.source.kind!=='feat'||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':impulse-terrain'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,'boomerang'])||
+    grant.sourceId!==BOOMERANG||grant.originId!==change.entityId||grant.cells.length!==1||grant.difficult||grant.damage?.trigger!=='end-turn'||grant.damage.type!=='slashing'||grant.damage.save?.statistic!=='reflex'||grant.balance||grant.contact||grant.concealment||grant.sustain||
+    grant.duration.actorId!==grant.originId||grant.duration.boundary!=='end'||grant.duration.remaining!==2)throw Error('Invalid boomerang history');
+   active=[...active.filter(g=>g.sourceId!==BOOMERANG||g.originId!==grant.originId),grant];validateRoster(active,board);
+  }else if(change.data.actionId===BOOMERANG_RETURN){
+   active=active.filter(g=>g.sourceId!==BOOMERANG||g.originId!==change.entityId);
   }else if(change.type==='ability.impulse-terrain'){
    const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
    const snow=receipt.request.actionId==='kineticist:winters-clutch',column=receipt.request.actionId==='kineticist:scorching-column';
@@ -374,7 +386,7 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type===LINGERING_AREA_CHANGE){
    const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
-   if(receipt.status!=='completed'||change.source.kind!==(receipt.request.actionId.startsWith(ITEM_ACTIVITY)?'item':'creature')||change.source.id!==receipt.request.actionId||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':'+LINGERING_AREA||
+   if(receipt.status!=='completed'||change.source.kind!==(receipt.request.actionId.startsWith(ITEM_ACTIVITY)?'item':receipt.request.actionId.startsWith('kineticist:')?'feat':'creature')||change.source.id!==receipt.request.actionId||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':'+LINGERING_AREA||
     !isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,LINGERING_AREA])||grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===(grant.concealment===true)||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
     grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining>(change.source.kind==='item'?600:10))throw Error('Invalid lingering area history');
    active=[...active,grant];validateRoster(active,board);
@@ -432,7 +444,8 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
   }else if(Object.hasOwn(change.data,'terrainAfter'))throw Error('Foreign terrain boundary evidence');
  }
  // Any fire may have burned igniting ground away since the last turn ended; nothing brings it back.
- const left=(now:readonly Combatant[])=>{const roster=combatTerrainRoster(now,board);return same(sorted(active.filter(g=>!g.ignites||roster.some(z=>z.id===g.id))),sorted(roster));};
+ // What a stance keeps around its owner is derived, never laid, so no receipt records it.
+ const left=(now:readonly Combatant[])=>{const roster=laidTerrainRoster(now,board);return same(sorted(active.filter(g=>!g.ignites||roster.some(z=>z.id===g.id))),sorted(roster));};
  const sorted=(g:readonly TemporaryTerrainGrant[])=>[...g].sort((a,b)=>a.id.localeCompare(b.id));
  if(!left(state)||pending&&!left(pending))throw Error('Terrain snapshot differs from committed history');
 }
@@ -459,7 +472,10 @@ export function clearBarriers(state:readonly Combatant[],x:number,y:number):Comb
 /** The spell or ability that made a zone, from its owner's own lists. */
 export function terrainName(owner:Combatant|undefined,zone:{readonly sourceId:string}):string|undefined{
  if(zone.sourceId==='kineticist:scorching-column')return 'Scorching Column';
+ if(zone.sourceId.startsWith('kineticist:driving-rain'))return 'Driving Rain';
+ if(zone.sourceId===BOOMERANG)return 'Aerial Boomerang';
  if(zone.sourceId===RAVEL_OF_THORNS)return 'Ravel of Thorns';
+ if(zone.sourceId===WINTER_SLEET)return 'Winter Sleet';
  const trail=[...compiledTrails.values()].find(t=>t.sourceId===zone.sourceId);
  if(trail)return trail.name;
  return [...(owner?.spellcasters??[]).flatMap(c=>c.spells),...(owner?.focusSpells??[])].find(s=>s.publishedSpellSourceId===zone.sourceId.split('#')[0]||s.id===zone.sourceId)?.name;

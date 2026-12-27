@@ -29,7 +29,7 @@ const S7_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_SEVEN: SessionModule = {
   id: 'session-07-sunken-beacon',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 7,
   title: 'The Sunken Beacon of Aroden’s Arch',
   subtitle: 'Act II, Chapter 3 · Slack-Tide Dungeon Delve, First Age Clockworks & Vault Climax (Level 6.5 → 7)',

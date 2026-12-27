@@ -15,6 +15,7 @@ import {SupportDot} from './SupportMark';
 import {useStatePerKey} from './useStatePerKey';
 import {MakeshiftStaffFields} from './MakeshiftStaffFields';
 import {MAKESHIFT_STAFF} from '../lib/rules/spellcasting/dailySlotUses';
+import {canPrepareStaff} from '../lib/rules/spellcasting/staffEquipment';
 import {ownsMakeshiftStaff,validMakeshiftSpells,type MakeshiftSpells} from '../lib/rules/spellcasting/makeshiftStaff';
 import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/pf2eRulesCompendium';
 import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
@@ -129,7 +130,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
         const currentStaff = current ? lookupStaff(current.name) : undefined;
         const q = staffSearch.trim().toLowerCase();
         const matches = q
-          ? ALL_STAVES.filter((s) => s.n.toLowerCase().includes(q)).slice(0, 24)
+          ? ALL_STAVES.filter((s) => s.n.toLowerCase().includes(q) && canPrepareStaff(pc, s)).slice(0, 24)
           : [];
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
