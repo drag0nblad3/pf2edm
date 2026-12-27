@@ -129,7 +129,10 @@ const frequencyAgrees=(text:string,max:number,per:string)=>
 const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
  ['equipment','armor','weapon','shield'].includes(d.type));
 /** Where an owned item must be for its owner to activate it. */
+/** Weapons that no character can yet Strike with, so nobody could wield their powers (specificMagicWeapon.ts). */
+const withoutStrike=new Set(['equipment:BzVwQ0Go1GFp9R0U','equipment:H23XWSdTgBV1UhBq','equipment:nz1v5aetUZVLBlvg','equipment:wIAmDPFsRIjKQl1A']);
 function usedFrom(d:SourceDoc):string|undefined{
+ if(withoutStrike.has(d.id))return;
  const usage=String(d.system.usage?.value??'');
  return d.type==='weapon'?wieldedUsage:d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|implanted$|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
 }
