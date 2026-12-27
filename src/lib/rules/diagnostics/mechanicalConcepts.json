@@ -1237,6 +1237,18 @@
     ]
   },
   {
+    "id": "equipment.printed-magic-weapon",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/specificMagicWeapon.ts",
+      "symbol": "printedMagicWeapon"
+    },
+    "testCandidate": "tests/campaign-items.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryWeapon.ts: acquisition and advancement of specific magic weapons from their printed base weapon, runes and material"
+    ]
+  },
+  {
     "id": "equipment.weapon-property-runes",
     "stage": "integrated",
     "implementation": {

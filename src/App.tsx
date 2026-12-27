@@ -57,11 +57,8 @@ import {
   settleCompletedSession,
 } from './lib/campaignEngine';
 import { prepareSessionAndPartyTokens } from './lib/sessionPrep';
-import {
-  executeFundamentalRuneTransfer,
-  RuneTransferRequest,
-  RuneTransferResult,
-} from './lib/runeTransfer';
+import type {RuneTransferResult} from './lib/runeTransfer';
+import {executeAnyRuneTransfer,type AnyRuneTransferRequest} from './lib/vaultCarriers';
 import {
   buildRoadmapSessionModule,
   findNextRoadmapSessionInfo,
@@ -667,9 +664,9 @@ export default function App() {
     if(!result.ok)return result.reason;
     updateActiveCampaign(prev=>{const next=run(prev);return next.ok?next.campaign:prev;});
   };
-  const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
+  const handleTransferRune = (req: AnyRuneTransferRequest): RuneTransferResult => {
     if(campaign.activeSessionId)return {ok:false,error:'Finish the active expedition before transferring runes.'};
-    const result = executeFundamentalRuneTransfer(campaign, req);
+    const result = executeAnyRuneTransfer(campaign, req);
     if (result.ok && result.updatedCampaign) {
       updateActiveCampaign(() => result.updatedCampaign!);
     }

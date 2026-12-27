@@ -94,6 +94,10 @@ export interface CampaignVaultItem {
   /** Structured carrier classification for custom or migrated vault items. */
   runeCarrier?: 'weapon' | 'armor' | 'shield' | 'runestone';
   equipmentSourceId?: string;
+  /** The spell of a wand, or the form a worn item was made in. */
+  madeFor?: string;
+  /** What an ordinary weapon is made of, when that matters to its Strikes. */
+  material?: 'silver';
   id: string;
   name: string;
   gpValue: number;

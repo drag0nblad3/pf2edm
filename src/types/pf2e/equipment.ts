@@ -133,6 +133,8 @@ export interface InventoryItemEntry {
   bulkVerified?:boolean;
   /** True when this entry represents CharacterSheet.shield. */
   linkedShield?: boolean;
+  /** A second shield, not in use now, with its own Hit Points. */
+  spareShield?: import('./characters').ShieldProfile;
   /** Fundamental and property runes etched on this specific armor instance; missing means unknown. */
   armorRunes?: {potency:0|1|2|3;resilient:0|1|2|3;property?:string[]};
   /** Weapon runes etched on a worn rune carrier such as Handwraps of Mighty Blows. */
