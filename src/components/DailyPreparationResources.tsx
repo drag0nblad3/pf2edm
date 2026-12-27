@@ -273,6 +273,18 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
           </span>
         </label>
       )}
+      {(pc.feats ?? []).some(f => f.name.trim().toLowerCase() === 'nudge the scales') && (
+        <label className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs">
+          <span>
+            <span className="font-semibold text-[#E5B85C]">Nudge the Scales — daily alignment</span>
+            <span className="block text-[10px] text-[#9CA3AF]">Align with life (vitality healing) or death (void healing) during daily preparations.</span>
+          </span>
+          <select aria-label="Nudge the Scales alignment" value={daily.nudgeScalesAlignment ?? 'life'} onChange={(e) => updateDaily((d) => ({ ...d, nudgeScalesAlignment: e.target.value === 'death' ? 'death' : 'life' }))} className="rounded border border-white/15 bg-[#0B0D12] px-2 py-1 text-xs text-[#F3F4F6]">
+            <option value="life">Life (vitality)</option>
+            <option value="death">Death (void healing)</option>
+          </select>
+        </label>
+      )}
 
       {/* Archetype daily items */}
       {!!daily.archetypeItems?.length && (

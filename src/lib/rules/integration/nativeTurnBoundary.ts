@@ -249,7 +249,18 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   return working;
  }, (state,nextId,startIds,nowSeconds)=>{
   working=state;
-  for(const id of startIds){terrain(id,'turn-start',nextId,nowSeconds);auras(id,'start',nextId,nowSeconds===encounterRoundSeconds(g.encounterStartSeconds,g.round)?g.round:g.round+1,nowSeconds);}
+  for(const id of startIds){
+   const target=working.find(c=>c.id===id);
+   const foretold=target&&!target.defeated?target.conditions.filter(k=>k.name==='Foretell Harm'):[];
+   if(foretold.length){
+    working=working.map(c=>c.id===id?{...c,conditions:c.conditions.filter(k=>k.name!=='Foretell Harm')}:c);
+    for(const fh of foretold){
+     if((fh.value??0)>0)damage(id,{targetId:id,rawDamage:fh.value!,damageType:fh.damageType??'force',extra:{attackerId:fh.sourceId,magical:true}},'Foretell Harm',nextId,nowSeconds);
+    }
+   }
+   terrain(id,'turn-start',nextId,nowSeconds);
+   auras(id,'start',nextId,nowSeconds===encounterRoundSeconds(g.encounterStartSeconds,g.round)?g.round:g.round+1,nowSeconds);
+  }
   return working;
  });
  windows.finish();
