@@ -2,10 +2,10 @@ import {StoryText} from './StoryText';
 import {detectMagicExplorationRank} from '../lib/rules/exploration/utilitySpellAccess';
 import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
-import {formatDuration} from '../lib/restTracking';
 import { EXPLORATION_TIME, hotspotMinutes } from '../lib/campaigns/explorationTime';
 import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { NextStepBar } from './NextStepBar';
+import { keptUpBy, standingEffectsFor } from '../lib/rules/exploration/standingEffects';
 import { ExplorationActivity } from '../types/pf2e';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { squeezeEligibility } from '../lib/rules/exploration/squeeze';
@@ -19,7 +19,7 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, liveParty, comebackPlace, recordComeback, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter , openOutfitter } = context;
+  const { session, party, liveParty, comebackPlace, recordComeback, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, trapRetryNotes, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, shownCost, setGearPcId, canAccessOutfitter , openOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -42,7 +42,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
-                onAdvanceTime={advanceExplorationTime}
+                onAdvanceTime={advanceExplorationTime} shownCost={shownCost}
                 comebackPlace={comebackPlace}
                 onComeback={recordComeback}
                 hotspots={currentNode.hotspots}
@@ -141,6 +141,10 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                     <div className="text-[10px] text-[#9CA3AF] leading-snug">
                       {EXPLORATION_ACTIVITY_HINTS[pc.explorationActivity]}
                     </div>
+                    <button type="button" onClick={() => setGearPcId(pc.id)} className="w-full min-h-[40px] rounded border border-white/15 px-2 py-1 text-left text-xs text-[#F3F4F6] cursor-pointer">
+                      <span className="font-semibold">Gear</span>
+                      {standingEffectsFor(pc,party).filter((e) => keptUpBy(pc,party)[e.id]).map((e) => <span key={e.id} className="block text-[11px] text-[#86EFAC]">{e.name} on</span>)}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -219,6 +223,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
                   const minutes=hotspotMinutes(hs,check?.actor,check?.actionSkill);
+                  const cost=shownCost(minutes);
                   const freeInspection=!!check&&freeExplorationInspection(check.actor,hs.checkAction,minutes);
                   return (
                     <div
@@ -238,7 +243,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">· {freeInspection?'Expeditious Inspection · Free':formatDuration(minutes)}</span></div>
+                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal whitespace-nowrap text-[#E5B85C]">{cost&&(freeInspection?'· Expeditious Inspection · Free':'· '+cost)}</span></div>
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (
@@ -321,7 +326,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
             const travel = previewTravel(currentNode.nextNodeId);
             return (
               <NextStepBar
-                label={(routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')) + (travel&&travel.minutes>0 ? ' · '+formatDuration(travel.minutes) : '')}
+                label={(routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')) + (travel&&shownCost(travel.minutes) ? ' · '+shownCost(travel.minutes) : '')}
                 lockedHint={explorationLock(currentNode, hotspotResults, squeezeProgress)
                   ? currentNode.minHotspotsHint || `Look into ${Math.max(1, required - resolved)} more ${required - resolved > 1 ? 'places' : 'place'} first (${resolved}/${required}).`
                   : null}

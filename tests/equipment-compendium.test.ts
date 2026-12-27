@@ -798,6 +798,30 @@ import {projectWornFundamentalMirror} from '../src/lib/rules/integration/handwra
  assert.equal(projectWornFundamentalMirror({...actor,heldWeaponHands:{primary:1}}).weapons[1],secondary);
 }
 
+// Weapons above level 0 with ordinary traits, and magic staves, are Strikes like any other.
+import {isSpecificMagicWeapon} from '../src/lib/runeTransfer';
+import {weaponTraitProfile} from '../src/lib/rules/traits/weaponProfile';
+for(const [name,die] of [['Aldori Dueling Sword',8],['Boarding Pike',10],['Combat Grapnel',6],['Dueling Pistol',6],['Jezail',8],['Sukgung',8],['Exquisite Sword Cane',6],...searchEquipment({type:'weapon',maxLevel:4}).filter(e=>e.t.includes('staff')&&e.ra!=='unique').map(e=>[e.n,4] as const)] as const){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const w=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},source,source.n,'wpn-inv-dearer')!;
+ assert.ok(w,name);
+ assert.equal(w.damageDie,die,name);
+ assert.equal(w.potency??0,(source.stats?.runes as {potency?:number}|undefined)?.potency??0,name);
+ const a={id:'dearer',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.ok(weaponCanHoldFundamentalRunes(w),name);
+ assert.equal(isSpecificMagicWeapon(w),source.t.includes('magical'),name);
+}
+for(const name of ['Jezail','Sukgung']){
+ const w=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},lookupEquipmentByName(name)!,name,'wpn-inv-aim')!;
+ const facts={mode:'ranged',weaponId:w.id,weaponTypeId:w.id,actorId:'a',targetId:'b',turnId:'t',onOwnTurn:true,baseDamageType:'piercing',baseDie:8,rangeIncrementFeet:w.rangeIncrementFt} as const;
+ assert.equal(weaponTraitProfile(w.traits,{...facts,grip:'one-hand'},[]).fatalDie,undefined,name);
+ assert.equal(weaponTraitProfile(w.traits,{...facts,grip:'two-hand'},[]).fatalDie,12,name);
+ assert.ok(changeWeaponGrip({heldWeaponHands:{[w.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant,w,2),name);
+}
+for(const name of ['Switchscythe','Phalanx Piercer'])assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
+
 import {projectOwnedLengthMode} from '../src/lib/weaponEquipmentFacts';
 {
  const source=lookupEquipmentByName("Fighter's Fork")!;

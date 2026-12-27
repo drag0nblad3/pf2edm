@@ -1,11 +1,11 @@
 import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
-import {exclusiveScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {sizeEffect} from '../combat/sizeEffects';
-import type {AbilityClock} from './abilityResources';
+import {roundUseIssue,type AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {bestialRageActive} from './bestialRage';
 import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
@@ -14,11 +14,15 @@ import {THEORETICAL_ACUMEN} from './theoreticalAcumen';
 import {ownsFeed} from './wispAbilities';
 import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
+import {nearMagic,ownsLivingNexus} from './livingNexus';
+import {ABSORB_MAGIC,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
 /** Reactions and free actions whose trigger is something that just happened:
  * the owner gained a condition, gave one to another creature, saw an ally get
- * one or fall, cast a spell, had a shield break, or identified a creature. The shared settlement
+ * one or fall, cast a spell, had a shield break, identified a creature, was knocked down by a
+ * skill check, landed unhurt, drank something or stood near magic. The shared settlement
  * of conditions, damage and casts leaves a mark on an
  * owner who can answer; the board then asks the player, and the answer is an
  * ordinary action row. */
@@ -31,10 +35,15 @@ export const AVENGE_IN_GLORY='feats:gKDRnsBPBdhJB0FI';
 export const LIFE_GIVING_MAGIC='feats:hSzNtRNwrma81Eeq';
 export const MAIDENS_MENDING='feats:Hmgy0GJKIawAiqHE';
 export const CARETAKERS_RESTORATION='feats:5lqVFVTA98M6E80o';
+export const VOMIT_STOMACH='feats:MFcsGkzPYaWxwW4d';
+export const THOUSAND_YEAR_GRUDGE='feats:TXWxuF8O44zNTUz8';
+export const HASTY_CELEBRATION='feats:Rb3ndqSyDUa6KvOL';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls';
+ /** The feat that gives it, when the action has an id of its own. */
+ feat?:string;
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic';
  conditions?:readonly ConditionName[];
  free?:true;per?:'minute'|'hour'|'day';
  owns(actor:Combatant):boolean;
@@ -51,11 +60,13 @@ interface ConditionResponse {
  immunity?:true;
  text(actor:Combatant,mark:Mark,state:readonly Combatant[]):string;
  /** Whether anyone here makes it worth asking. */
- offer?(actor:Combatant,state:readonly Combatant[]):boolean;
+ offer?(actor:Combatant,state:readonly Combatant[],clock?:AbilityClock):boolean;
  /** What an earlier use left, which a new trigger ends. */
  leaves?:string;
  /** The ways to use it, when there is more than yes or no. */
  uses?(actor:Combatant,state:readonly Combatant[]):readonly {label:string;mode:string}[];
+ /** The ways to use it are squares of the map, which the action itself lists. */
+ squares?:true;
 }
 /** A battle form, Bestial Rage (which gains the morph trait) or a changed size. */
 export const underShapeEffect=(actor:Combatant)=>!!actor.battleForm||bestialRageActive(actor)||!!sizeEffect(actor);
@@ -75,6 +86,9 @@ function innateFrom(actor:Combatant,trait:string,caster:SpellcasterProfile|undef
 /** You or an ally within 30 feet, the fallen one included. */
 export const partyGoingRecipients=(actor:Combatant,state:readonly Combatant[])=>
  state.filter(c=>c.side===actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=30);
+/** Whom Spit-Take could reach now. */
+export const spitTargets=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=5&&
+ !hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:c.id,sourceId:SPIT_TAKE,option:'immune'}));
 const RESPONSES:readonly ConditionResponse[]=[
  {id:CREATURE_COMFORTS,name:'Creature Comforts',on:'gains',conditions:['Frightened'],traits:['barbarian','druid'],
   owns:a=>['barbarian','druid'].some(className=>ownsReviewedClassFeat(a,{source:CREATURE_COMFORTS,name:'Creature Comforts',className,level:4},true)),
@@ -113,7 +127,30 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:THEORETICAL_ACUMEN,name:'Theoretical Acumen',on:'recalls',traits:['gnome'],free:true,per:'day',owns:ancestryFeat(THEORETICAL_ACUMEN),
   text:(_a,m,s)=>'You identified '+named(s,m.targetId)+'. Until the end of your next turn, use that skill (+'+m.option+') once in place of another number against it?',
   uses:()=>[{label:'Use it on my next Seek, Feint or Demoralize, or to defend',mode:'any'},{label:'Only to defend: a saving throw or AC',mode:'defense'}]},
+ {id:VOMIT_STOMACH,name:'Vomit Stomach',on:'gains',conditions:['Sickened'],traits:['tripkee'],per:'day',owns:ancestryFeat(VOMIT_STOMACH),
+  requires:a=>getConditionValue(a,'Sickened')>0,
+  text:a=>a.name+' became sickened '+getConditionValue(a,'Sickened')+'. Reduce it by 2? You are off-guard for 1 round.'},
+ {id:THOUSAND_YEAR_GRUDGE,name:'Thousand-Year Grudge',on:'demoralizes',traits:['occult','samsaran'],per:'day',owns:ancestryFeat(THOUSAND_YEAR_GRUDGE),
+  text:(_a,m,s)=>named(s,m.targetId)+' is demoralized. Make it sickened instead of frightened, with the same value?'},
+ {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
+  offer:(a,s)=>celebrants(a,s).length>0,
+  text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
+ {id:COMICAL_RECOVERY,name:'Comical Recovery',on:'toppled',traits:['general','manipulate','skill'],owns:a=>ownsLowLevelSource(a,COMICAL_RECOVERY,1,'Skill'),
+  requires:a=>hasCondition(a,'Prone'),
+  text:(a,m)=>a.name+' is about to fall prone. Attempt a Performance check against DC '+m.option+' to stay standing?'},
+ {id:ROLLING_LANDING,name:'Rolling Landing',on:'lands',traits:['general','skill'],owns:a=>ownsLowLevelSource(a,ROLLING_LANDING,2,'Skill'),squares:true,
+  requires:a=>!hasCondition(a,'Prone'),
+  text:(a,m)=>a.name+' landed unhurt from '+m.option+' feet. Use the reaction to roll on?'},
+ {id:SPIT_TAKE_DRINK,feat:SPIT_TAKE,name:'Spit-Take',on:'drinks',traits:['general','manipulate','skill'],free:true,owns:a=>ownsLowLevelSource(a,SPIT_TAKE,2,'Skill'),
+  offer:(a,s,clock)=>spitTargets(a,s).length>0&&(!clock||!roundUseIssue(a,SPIT_TAKE,clock)),
+  text:a=>a.name+' just drank. Spit the last of it at an adjacent creature? Performance against its Fortitude DC.',
+  uses:(a,s)=>spitTargets(a,s).map(c=>({label:'Spit it at '+c.name,mode:c.id}))},
+ {id:ABSORB_MAGIC,feat:LIVING_NEXUS,name:'Absorb Magic',on:'magic',traits:['concentrate','magical'],owns:a=>ownsLivingNexus(a),
+  requires:a=>!hasCondition(a,'Overflowing'),
+  text:(a,m,s)=>named(s,m.targetId)+' used magic within 30 feet. '+a.name+' can absorb some of it: +'+(a.level>=15?2:1)+' to saves against magic for a minute, and one Overflowing Blade.'},
 ];
+/** Allies near enough to see the celebration. */
+export const celebrants=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=60&&!hasCondition(c,'Blinded'));
 /** A foe with an ability in play that needs a frightened target. */
 const preysOnFear=(foe:Combatant)=>ownsFeed(foe)||exploitsFrightened(foe);
 export const appearanceObservers=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&c.currentHp>0&&sees(c,actor));
@@ -123,7 +160,7 @@ const frequencyReady=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock)=>
  (r.per==='day'?!actor.daily?.classFeatureDailyUses?.includes(r.id):!clock||timedActionReady(actor,r.id,clock,PERIOD[r.per]));
 const spendFrequency=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock):Combatant=>!r.per?actor:
  r.per==='day'?{...actor,daily:{...actor.daily,classFeatureDailyUses:[...actor.daily?.classFeatureDailyUses??[],r.id]}}:spendTimedAction(actor,r.id,clock!,PERIOD[r.per]);
-const ids=new Set(RESPONSES.map(r=>r.id));
+const ids=new Set(RESPONSES.map(r=>r.feat??r.id));
 const mayAnswer=(c:Combatant)=>c.side==='pc'&&!c.defeated&&!!c.feats?.some(f=>ids.has(f.publishedFeatSourceId??''));
 const action=(r:ConditionResponse)=>({id:r.id,traits:[...r.traits]});
 const able=(actor:Combatant,r:ConditionResponse,mark?:Mark)=>!actor.defeated&&actor.currentHp>0&&
@@ -170,6 +207,24 @@ export function markBrokenShield(actor:Combatant):Combatant{
 export function markRecall(actor:Combatant,targetId:string,modifier:number):Combatant{
  return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='recalls'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:String(modifier)}):next,actor);
 }
+/** Marks an owner who just demoralized this creature, or critically hit it. */
+export const markDeed=(state:readonly Combatant[],on:'demoralizes'|'crits',actorId:string,targetId:string):Combatant[]=>state.map(a=>a.id!==actorId||!mayAnswer(a)?a:
+ RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:on}):next,a));
+const markOne=(actor:Combatant,on:ConditionResponse['on'],mark:Mark):Combatant=>!mayAnswer(actor)?actor:
+ RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r,mark)?marked(next,r,mark):next,actor);
+/** Marks a hero whom a skill check just knocked prone: `dc` is the check's own DC, or the skill DC of the enemy who made it. */
+export const markToppled=(before:readonly Combatant[],after:readonly Combatant[],id:string,dc:number):Combatant[]=>
+ after.map(c=>c.id===id&&hasCondition(c,'Prone')&&!before.some(o=>o.id===id&&hasCondition(o,'Prone'))?markOne(c,'toppled',{targetId:id,option:String(dc)}):c);
+/** Whether landing unhurt from this fall is worth recording. */
+export const landsRolling=(actor:Combatant|undefined,dropFt:number)=>!!actor&&dropFt>5&&actor.side==='pc'&&ownsLowLevelSource(actor,ROLLING_LANDING,2,'Skill');
+export const markLanding=(state:readonly Combatant[],id:string,dropFt:number):Combatant[]=>state.map(c=>c.id===id&&landsRolling(c,dropFt)?markOne(c,'lands',{targetId:id,option:String(dropFt)}):c);
+export const markDrink=(state:readonly Combatant[],id:string):Combatant[]=>state.map(c=>c.id===id?markOne(c,'drinks',{targetId:id,option:'drink'}):c);
+/** Marks owners who can breathe in the magic this creature just used. */
+export function markMagic<S extends readonly Combatant[]>(state:S,originId:string,spellId?:string):S|Combatant[]{
+ const origin=state.find(c=>c.id===originId);
+ return !origin?state:answerers(state,'magic',owner=>nearMagic(owner,origin)?{targetId:originId,option:spellId??'magic'}:undefined);
+}
+export const magicNoticed=(state:readonly Combatant[],originId:string)=>markMagic(state,originId)!==state;
 /** Marks owners who just saw an ally reduced to 0 Hit Points. */
 export function markFallenAllies<S extends readonly Combatant[]>(before:readonly Combatant[],after:S):S|Combatant[]{
  return answerers(after,'ally-falls',(owner,r)=>{
@@ -186,13 +241,13 @@ function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse[
  return next.some((c,i)=>c!==state[i])?next:state;
 }
 /** Answers waiting for the player. */
-export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;uses:readonly {label:string;mode:string}[]}[]{
+export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;squares?:true;uses:readonly {label:string;mode:string}[]}[]{
  return state.flatMap(actor=>!actor.sourceScopedEffects?.length?[]:RESPONSES.flatMap(r=>{
   const mark=markOf(actor,r);
-  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state)===false)return [];
+  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state,clock)===false)return [];
   const other=r.immunity&&state.find(c=>c.id===mark.targetId);
   if(r.immunity&&(!other||sourceImmunityBlocks(other,r.id,actor.id,clock&&combatImmunityClock({encounter:{id:clock.encounterId},...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}))))return [];
-  return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),uses:r.uses?.(actor,state)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
+  return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),...(r.squares?{squares:true as const}:{}),uses:r.uses?.(actor,state)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
  }));
 }
 /** Clears the mark and, when accepted, pays; undefined when the trigger has passed. */

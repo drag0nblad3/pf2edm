@@ -136,3 +136,30 @@ const next=(pc:CharacterSheet,name:string,...answers:string[])=>advancementParam
  for(const bad of ['match()','match(1)','match(when(1,2))','btwn(1,2,3)'])assert.throws(()=>compileFoundryFormula(bad),bad);
 }
 console.log('Published feat choices: options in turn, nested grants, no automatic picks, no double ranks and live effects passed');
+
+// Every fixed master floor uses the same candidate, settlement and replay paths.
+import rankFacts from '../src/data/compendium/class-static-ranks.json';
+assert.equal(rankFacts.archetypeRanks.length,8);
+for(const row of rankFacts.archetypeRanks){
+ const key=row.selector as 'will'|'fortitude'|'reflex'|'perception';
+ for(const parent of row.parents){
+  const root=owned(parent.name,'Archetype',parent.level);
+  const base=sheet({level:row.level,feats:[root]});
+  const withRank=(rank:2|4|6)=>({...base,sheetDetails:{...base.sheetDetails!,proficiencies:{
+   ...base.sheetDetails!.proficiencies!,perception:rank,saves:{fortitude:rank,reflex:rank,will:rank}}}});
+  const before=withRank(4),stat=(pc:CharacterSheet)=>key==='perception'?pc.perception:pc.saves[key];
+  assert.equal(candidate(before,row.name,'class')?.status,'eligible',row.name);
+  assert.equal(candidate(withRank(2),row.name,'class'),undefined);
+  assert.equal(candidate({...before,feats:[{...root,publishedFeatSourceId:row.id}]},row.name,'class'),undefined);
+  const done=taken(before,row.name,'class');
+  assert.equal(stat(done),stat(before)+2);
+  assert.equal(cannyRankFloor(done.feats,row.level,key),6);
+  assert.equal(cannyRankFloor(done.feats.filter(f=>f.name!==parent.name),row.level,key),0);
+  const missingSlot=done.feats.map(f=>f.publishedFeatSourceId===row.id?{...f,slot:undefined}:f);
+  assert.equal(cannyRankFloor(missingSlot,row.level,key),0);
+  assert.equal(cannyRankFloor(done.feats,row.level-1,key),0);
+  assert.equal(candidate(done,row.name,'free-archetype'),undefined);
+  assert.equal(cannyRankDelta(done.feats,row.level,row.level+1,key,4,6,2),0);
+  assert.equal(stat(taken(withRank(6),row.name,'free-archetype')),stat(before));
+ }
+}

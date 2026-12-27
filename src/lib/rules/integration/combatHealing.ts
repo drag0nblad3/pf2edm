@@ -11,8 +11,9 @@ import {healingVitalityConditions,combatVitality,sharedHpPartner,sharedEffective
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
 import {hasCondition} from '../../combatEngine';
+import {notedHealing} from './divineHealing';
 
-export interface CombatHealingOptions {magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void';nowSeconds?:number}
+export interface CombatHealingOptions {magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void';nowSeconds?:number;/** A divine spell gives it. */divine?:boolean}
 export interface CombatHealingTransition {
  state:Combatant[];
  restored:number;
@@ -48,7 +49,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
    return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp}));
  });
  const healed=next.find(c=>c.id===targetId)!;
- return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
+ return {state:opts.divine&&healed.currentHp>target.currentHp?notedHealing(next,targetId,opts.nowSeconds):next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};
 }
 
 /** A reviewed recurring healing family supplies the exact eligible sources

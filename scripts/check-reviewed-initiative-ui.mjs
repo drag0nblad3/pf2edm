@@ -64,7 +64,9 @@ async function checkFiltersStayWithTheirCharacter(){
 async function checkPhoneDeckScroll(){
  const {context,page,deck}=await phoneArena({Valeros:{className:'Kineticist',subclass:'Single Gate: Wood',specials:['Wood Gate'],perception:60}});
  await deck.getByRole('button',{name:'Spells',exact:true}).click();
- await deck.getByRole('button',{name:'Channel 1◆',exact:true}).click();
+ // The aura is kept up while exploring, so the fight opens with it and nobody spends an action.
+ await deck.getByRole('button',{name:'Dismiss',exact:true}).waitFor();
+ assert.equal(await deck.getByRole('button',{name:/^Channel/}).count(),0,'the kinetic aura is already up');
  const last=deck.getByRole('button',{name:'2◆',exact:true});
  const onScreen=locator=>locator.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===e||e.contains(hit);});
  await last.waitFor();

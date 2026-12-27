@@ -131,4 +131,18 @@ export const ACT_SEVEN_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     summary: 'Expended the Crown’s millennia of stored radiance in one transcendent wave across Golarion, mending Earthfall’s scars and sealing every planar tear.',
     rippleEffect: 'Blossoms new golden reefs across Azlant and quiets every rift from Absalom to Osirion in living legend.',
   },
+  s26_starstone_chord_mastered: {
+    flag: 's26_starstone_chord_mastered',
+    title: 'Mastered the Five-Echo Starstone Concordance',
+    category: 'relic',
+    summary: 'Sounded all five First-Age Harmonic Echoes (Stone, Tide, Sun, Glass, and Law) as one chord inside the Nexus.',
+    rippleEffect: 'Unlocks the Harmonic Concordance route bypassing the Starlight Gallery and Mastermind Sanctum, thins the Grand Finale Echo Swarm, and unlocks the Secret Fourth Ending!',
+  },
+  s26_open_road_accord_ending: {
+    flag: 's26_open_road_accord_ending',
+    title: 'Secret Epilogue Ending · The Open Road Accord',
+    category: 'alliance',
+    summary: 'Retuned the Crown of the First Age into a shared mortal beacon—uniting Absalom, Alkenstar, Osirion, and the Pathfinder Society so no single empire or cabal can ever monopolize the Starstone’s song.',
+    rippleEffect: 'Transforms the First-Age relay network into a permanent civic sanctuary for travelers and scholars across Golarion.',
+  },
 };

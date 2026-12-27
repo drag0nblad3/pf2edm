@@ -1,3 +1,5 @@
+import {isSurge,surgeMarker} from '../effects/weaponDamage';
+import {weaponReady} from '../../playerEquipmentRules';
 import {gearAbsorbed} from './battleFormState';
 import type {Combatant,InventoryItemEntry} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,EffectDefinition,RuleSource,StateChange} from '../core/contracts';
@@ -30,7 +32,7 @@ import {visualOriginVisible} from './visualAreaRecipients';
  * itemSpellActivation.ts. */
 type Row=Pick<StrikeGeometry,'turnOwnerId'>&Partial<StrikeGeometry>;
 export const WORN_TIMED_GRANT='worn.timed-grant';
-const combatUse=(u:CompiledUse)=>u.kind==='action'&&!u.spell;
+const combatUse=(u:CompiledUse)=>u.kind==='action'&&!u.spell&&!u.save;
 const uses:readonly CompiledUse[]=allCompiledUses.filter(combatUse),byId=new Map(uses.map(u=>[u.id,u]));
 export const wornUseActionIds:readonly string[]=uses.map(u=>u.id);
 const named=uses.filter(u=>!u.benefit),bySource=new Map(named.map(u=>[u.sourceId,u.id]));
@@ -41,7 +43,7 @@ const itemName=(u:CompiledUse)=>lookupEquipment(u.sourceId)?.n;
 function useEffects(u:CompiledUse):EffectDefinition[]{
  const steps=u.traits.includes('manipulate')?[manipulateSequenceEffect(u.id+':touch',['interact'])]:[];
  if(u.heal)return [...steps,{id:u.id+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:u.heal,magical:true,healingPolarity:'vitality'}}];
- if(u.timed||u.benefit)return [...steps,{id:u.id+':grant',type:WORN_TIMED_GRANT,scope:'target',data:{}}];
+ if(u.timed||u.benefit||u.surge)return [...steps,{id:u.id+':grant',type:WORN_TIMED_GRANT,scope:'target',data:{}}];
  const {value,againstFear,seconds}=u.checkBonus!,bonus=(id:string,selectors:string[],amount:number,effectTrait:string|null):EffectDefinition=>
   ({id:u.id+':'+id,type:'primitive.native-timed-modifier',scope:'target',data:{recipient:'recipient',selectors,value:amount,type:'status',rounds:seconds/6,effectTrait}});
  return [...steps,bonus('bonus',['attack','fortitude','reflex','will','perception',...ALL_SKILLS.map(s=>s.key)],value,null),...(againstFear?[bonus('fear',['fortitude','reflex','will'],againstFear,'fear')]:[])];
@@ -60,7 +62,7 @@ export function wornModifierSource(action:ActionDefinition,effect:EffectDefiniti
 /** The item, when it is where an encounter can activate it: worn, or a held
  * item that its owner carries. */
 export function wornUseSource(item:InventoryItemEntry):{sourceId:string;inHand:boolean}|undefined{
- const all=compiledUses(item.equipmentSourceId).filter(u=>!u.spell&&!u.feint),source=lookupEquipment(item.equipmentSourceId??'');
+ const all=compiledUses(item.equipmentSourceId).filter(u=>!u.spell&&!u.feint&&!u.surge),source=lookupEquipment(item.equipmentSourceId??'');
  return all.length&&item.name===source?.n&&item.quantity===1&&carriedForUse(item,all[0].usage)&&(item.invested||!all[0].invested)&&!item.containerId&&!item.linkedWeaponId&&!item.linkedShield&&!item.linkedConsumableId?{sourceId:item.equipmentSourceId!,inHand:usedInHand(all[0].usage)}:undefined;
 }
 function links(actor:Combatant,sourceId:string){
@@ -68,8 +70,10 @@ function links(actor:Combatant,sourceId:string){
  const items=actor.carriedItems??[],name=lookupEquipment(sourceId)?.n;
  return items.filter(i=>i.wornUseSourceId===sourceId&&i.name===name&&!i.borrowed&&!i.initialContainerId&&(i.usedInHand?!!actor.heldItemHands?.[i.id]:!i.drawAllowed&&!actor.heldItemHands?.[i.id])&&items.filter(k=>k.id===i.id).length===1);
 }
+/** The wielded weapon that is this item. */
+const wielded=(actor:Combatant,sourceId:string)=>actor.side==='pc'&&!actor.masterCombatantId?actor.weapons.filter(w=>w.equipmentSourceId===sourceId&&weaponReady(actor,w)):[];
 /** One matching item. Two worn copies are ambiguous, so neither is offered. */
-function link(actor:Combatant,sourceId:string){const found=links(actor,sourceId);return found.length===1?found[0]:undefined;}
+function link(actor:Combatant,sourceId:string):{readonly id:string}|undefined{const found=compiledUses(sourceId)[0]?.surge?wielded(actor,sourceId):links(actor,sourceId);return found.length===1?found[0]:undefined;}
 /** The actor's cooldown ledger persists across encounters and is cleared by
  * committed daily preparations. A key names one physical item and one use. */
 const useKey=(id:string,u:CompiledUse)=>'worn-item:'+JSON.stringify([id,u.id]);
@@ -100,14 +104,26 @@ export function wornUseEligible(state:readonly Combatant[],originId:string,targe
  const u=byId.get(actionId),a=state.find(c=>c.id===originId),t=state.find(c=>c.id===targetId);
  if(!u||!a||!t||g&&g.turnOwnerId!==a.id||!link(a,u.sourceId)||cannotAct(a)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||gearAbsorbed(a)||combatActionRestrictions(a,{id:u.id,traits:useTraits(u)}).length)return false;
  if(u.benefit)return a.id===t.id&&(!g?.encounter||!g.tileMap||benefiting(state,a,u,g as StrikeGeometry).length>0);
+ if(u.surge)return a.id===t.id;
  if(u.timed)return a.id===t.id&&!!wornItemGrant(u.sourceId,g?.nowSeconds,a.id);
  if(t.side==='enemy'||t.defeated||t.mergedFamiliar||!withinCreatureReach(a,t,5)||a.id!==t.id&&!!g?.tileMap&&checkCreatureLine(a,t,g.tileMap,5,true).blocked)return false;
  return u.heal?!t.immunities?.includes('healing')&&vitalityEffectMode('vitality',t,true)==='heal':!t.masterCombatantId&&!t.immunities?.some(i=>u.traits.includes(i.toLowerCase()));
 }
 export function wornUseIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,g?:StrikeGeometry):string|undefined{
  const a=state.find(c=>c.id===actorId),u=byId.get(actionId);
- if(!a||!g||!u||!ready(a,u,g.nowSeconds))return 'Requires an unused worn item on your turn';
- if(!wornUseEligible(state,actorId,targetId,actionId,g))return u.benefit?'Requires someone who can benefit, on your turn':u.timed?'Requires the wearer as target on your turn':u.heal?'Requires a willing living adjacent ally on your turn':'Requires a willing creature within reach on your turn';
+ if(!a||!g||!u||!ready(a,u,g.nowSeconds))return u?.surge?'Requires the wielded weapon, ready to activate, on your turn':'Requires an unused worn item on your turn';
+ if(!wornUseEligible(state,actorId,targetId,actionId,g))return u.surge?'Requires the wielder on their turn':u.benefit?'Requires someone who can benefit, on your turn':u.timed?'Requires the wearer as target on your turn':u.heal?'Requires a willing living adjacent ally on your turn':'Requires a willing creature within reach on your turn';
+}
+const saves=new Map(allCompiledUses.filter(u=>u.kind==='action'&&u.save).map(u=>[u.id,u]));
+/** The save activities of what the actor wears or holds. */
+export function wornSaveUses(actor:Combatant,now:number|undefined):{use:CompiledUse;itemId:string;ready:boolean}[]{
+ if(gearAbsorbed(actor))return [];
+ return [...saves.values()].flatMap(use=>{const item=link(actor,use.sourceId);return item?[{use,itemId:item.id,ready:!!ready(actor,use,now)}]:[];});
+}
+/** The actor after such a use, or nothing when it is no longer theirs to use. */
+export function spendWornSaveUse(actor:Combatant,useId:string,itemId:string,now:number|undefined):Combatant|undefined{
+ const use=saves.get(useId);
+ return use&&ready(actor,use,now)?.id===itemId?spent(actor,use,itemId,now):undefined;
 }
 export function wornUsePayment(actor:Combatant,definition:ActionDefinition,transactionId:string,now?:number):StateChange{
  const u=byId.get(definition.id),item=u&&ready(actor,u,now);
@@ -120,10 +136,12 @@ export function applyWornUseSpend(state:readonly Combatant[],change:StateChange,
   change.data.itemId!==item.id||typeof change.data.transactionId!=='string'||change.id!==change.data.transactionId+':item-use')throw Error('Unbound worn item use');
  return state.map(c=>c.id===a.id?spent(a,u,item.id,g.nowSeconds):c);
 }
+/** It changes only the user, or whoever the user's own area reaches. */
+const ofTheUser=(u:CompiledUse|undefined)=>!!(u?.timed??u?.benefit??u?.surge);
 /** The user's own timed grant, such as a Speed bonus or darkvision, or a
  * timed benefit for the user or allies. */
 export function createWornTimedGrantHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const bound=(state:readonly Combatant[],actorId:string,targetId:string|undefined,actionId:string)=>targetId===actorId&&!!(byId.get(actionId)?.timed??byId.get(actionId)?.benefit)&&wornUseEligible(state,actorId,actorId,actionId,g);
+ const bound=(state:readonly Combatant[],actorId:string,targetId:string|undefined,actionId:string)=>targetId===actorId&&ofTheUser(byId.get(actionId))&&wornUseEligible(state,actorId,actorId,actionId,g);
  return {type:WORN_TIMED_GRANT,targetScoped:true,
   validate(state,i){return bound(state,i.action.context.actorId,i.targetId,i.action.definition.id)?[]:[{code:'worn-grant-unavailable',ruleId:i.effect.id,message:'Requires the wearer on their turn'}];},
   begin(state,i){
@@ -134,7 +152,11 @@ export function createWornTimedGrantHandler(g:StrikeGeometry):EffectHandler<Comb
 }
 export function applyWornTimedGrant(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
  const actionId=String(change.data.actionId),u=byId.get(actionId);
- if(!g||!u?.timed&&!u?.benefit||change.source.id!==u.sourceId||!wornUseEligible(state,change.entityId,change.entityId,actionId,g))throw Error('Unbound worn item grant');
+ if(!g||!u||!ofTheUser(u)||change.source.id!==u.sourceId||!wornUseEligible(state,change.entityId,change.entityId,actionId,g))throw Error('Unbound worn item grant');
+ if(u.surge){
+  const actor=state.find(c=>c.id===change.entityId)!,weapon=wielded(actor,u.sourceId)[0];
+  return state.map(c=>c!==actor?c:{...c,conditions:[...c.conditions.filter(k=>!(isSurge(k)&&k.weaponId===weapon.id)),surgeMarker(c.id,weapon)]});
+ }
  if(u.benefit){
   const {seconds,grants}=u.benefit,duration=seconds===undefined?{kind:'next-turn-boundary' as const,subject:'origin' as const,boundary:'end' as const}:{kind:'origin-start-or-elapsed' as const,seconds,rounds:seconds/6};
   // Each activation is a source of its own, so using it again renews it.
@@ -146,7 +168,7 @@ export function applyWornTimedGrant(state:readonly Combatant[],change:StateChang
  return timed.waterBreathing?next.map(c=>c.id===change.entityId?reconcileAquaticBreath(c,g.tileMap):c):next;
 }
 export function wornUseOptions(actor:Combatant,now?:number){
- return uses.flatMap(u=>{const item=link(actor,u.sourceId);return item?[{id:u.id,name:itemName(u)??u.name,activationName:u.name,selfOnly:!!(u.timed??u.benefit),itemId:item.id,cost:u.cost as 1|2|3,ready:!!ready(actor,u,now),sourceId:u.sourceId}]:[];});
+ return uses.flatMap(u=>{const item=link(actor,u.sourceId);return item?[{id:u.id,name:itemName(u)??u.name,activationName:u.name,selfOnly:ofTheUser(u),itemId:item.id,cost:u.cost as 1|2|3,ready:!!ready(actor,u,now),sourceId:u.sourceId}]:[];});
 }
 export function wornUseRequest(id:string,actorId:string,targetId:string,activationId:string):ActionRequest{
  return {id,actorId,actionId:activationId,targetIds:[targetId]};

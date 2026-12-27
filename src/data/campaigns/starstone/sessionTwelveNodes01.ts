@@ -69,6 +69,33 @@ export const nodes: Record<string, SessionNode> = {
             },
           },
           {
+            id: 'opt-s12-brief-venn-blackmail',
+            label: 'Corner Absalom moneylender Oszkar Venn on the tea terrace with the proof you took from his Puddles business (Intimidation)',
+            topicTag: 'Act I Debt-Ledger Payoff',
+            requiresAnyFlag: ['s2_venn_ring_seized', 's3_venn_network_broken', 's3_lira_freed_ally'],
+            stayOnTurn: true,
+            skill: 'intimidation',
+            dc: 26,
+            setsFlag: 's12_venn_blackmailed',
+            choice: {
+              id: 's12_venn_reckoning',
+              value: 'blackmailed_oszkar_venn',
+              onSuccessOnly: true,
+              scope: 'party',
+              summary: 'Cornered Absalom debt-broker Oszkar Venn on Alkenstar’s Embassy Row using proof from Act I, forcing him to hand over Quantium’s private vault dumbwaiter key.',
+              traits: ['cunning', 'relentless'],
+              dmHook: 'Unlocks the Embassy Backroom Swap alternate route bypassing both the Backstage Ambush and Antiquities Vault fights for 140 XP!',
+            },
+            outcomes: {
+              criticalSuccess:
+                'Oszkar Venn’s teacup shatters on the marble terrace the instant he sees his own Puddles paper in your hand! Pale and sweating, he slips you the brass dumbwaiter key to Quantium’s rear pantry AND word of Envoy Vaelor’s escape: “He’s carrying the folios up to his sky-barge himself, and his mooring orders wait behind the vault—just keep my name off Kreighton Shaine’s warrant!”',
+              success:
+                'Realizing his Absalom syndicate cover is blown sky-high, Oszkar Venn caves in hushed terror—sliding Quantium’s rear pantry dumbwaiter key under your napkin so you can slip behind the vault and get at Vaelor’s escape plans!',
+              failure:
+                'Venn blusters furiously and slips behind two armed Nexian footmen before you can force the key from his pocket.',
+            },
+          },
+          {
             id: 'opt-s12-brief-rp',
             label: '“From Absalom’s dusty cellars to Alkenstar’s finest high-society gala—ready to close out Act III in style?”',
             topicTag: 'Character Roleplay',

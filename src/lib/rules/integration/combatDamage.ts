@@ -1,6 +1,8 @@
+import {shatterCreatedArmor} from '../effects/createdArmor';
 import {closeVessels} from './emptyVessel';
 import {markFallenAllies} from './conditionResponses';
 import {noteDealtDamage} from '../combat/dealtDamage';
+import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
 import {answerWeakness} from './weaknessAnswer';
@@ -131,7 +133,9 @@ function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTrans
  const settled=answerWeakness(args[0],args[1],markSplit(args[0],args[1],settleDamagePacket(...args))),id=args[1].targetId;
  const spent=settled.wardSpent,struck=settled.state.find(c=>c.id===id),worn=struck&&wearAway(struck,args[1],settled);
  const result=spent||worn!==struck?{...settled,state:settled.state.map(c=>c!==struck?c:spent?{...worn!,conditions:endCoatingWard(worn!.conditions)}:worn!)}:settled;
- return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
+ if(!(result.damage>0))return result;
+ const shattered=args[1].isCrit&&args[1].extra?.criticalAttack===true;
+ return {...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(shattered?shatterCreatedArmor(c):c,args[2]):c)};
 }
 // A transferred amount already includes the original recipient's defenses.
 function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>,unmitigatedTransfer=false):DamageTransition{
@@ -341,6 +345,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     const before=prev.find(b=>b.id===after.id);
     return !!before&&before.currentHp>0&&after.currentHp===0;
   });
+  if(remDmg>0)updatedList=invokeVengeanceOaths(updatedList,target,source);
   if(fellToZero.length){
     const SURGING_FOCUS_ID='feats:MRxQDZFNPpUKC0CL';
     updatedList=updatedList.map(c=>{

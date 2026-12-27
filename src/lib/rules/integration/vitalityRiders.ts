@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import {isLiving,vitalityEffectMode} from '../../spellEffects';
+import {isLiving,vitalityEffectMode,type Castigation} from '../../spellEffects';
 import {applyCombatHealing} from './combatHealing';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {vitalSpellDice} from '../../spellEffects';
@@ -54,9 +54,14 @@ export function castigationKind(caster:Pick<Combatant,'side'|'className'|'level'
  return t.includes('holy')&&!t.includes('unholy')?'holy':t.includes('unholy')&&!t.includes('holy')?'unholy':undefined;
 }
 const spiritSteps=(x:unknown):unknown=>Array.isArray(x)?x.map(spiritSteps):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,k==='type'&&(v==='vitality'||v==='void')?'spirit':spiritSteps(v)])):x;
-export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';castigation?:'holy'|'unholy'};row:{traits:readonly string[]};steps:unknown}>(profile:P,kind:'holy'|'unholy'):P{
+export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';castigation?:Castigation};row:{traits:readonly string[]};steps:unknown}>(profile:P,kind:'holy'|'unholy'):P{
  if(!profile.vitality)return profile;
  return {...profile,vitality:{...profile.vitality,castigation:kind},row:{...profile.row,traits:[...new Set([...profile.row.traits,kind])]},steps:spiritSteps(profile.steps)};
+}
+/** Lay on Hands against a creature the champion swore vengeance on: it takes the damage as spirit. */
+export function withVengeanceOath<P extends {vitality?:{energy:'vitality'|'void';castigation?:Castigation};row:{traits:readonly string[]};steps:unknown}>(profile:P,oath:{adds:readonly string[];drops:readonly string[]}):P{
+ if(!profile.vitality)return profile;
+ return {...profile,vitality:{...profile.vitality,castigation:'sworn'},row:{...profile.row,traits:[...new Set([...profile.row.traits.filter(t=>!oath.drops.includes(t)),...oath.adds])]},steps:spiritSteps(profile.steps)};
 }
 /** Channel Smite (cleric 4): a melee Strike that spends a prepared Heal or Harm.
  * The slot goes hit or miss. On a hit the target takes the 1-action spell as if

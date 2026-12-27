@@ -19,12 +19,13 @@ export function surgeChoices(owner:Combatant){
  if(owner.daily?.innateSurgeUsed||!owner.daily?.innateUsed)return [];
  const grants=rankedAncestryInnateCasters(owner.feats??[],owner.level,0,2);
  return (owner.spellcasters??[]).flatMap((pool,index)=>{
-  const spell=pool.spells[0];
-  if(pool.castingType!=='innate'||pool.spells.length!==1||!spell?.isInnate||spell.innateUsesPerDay!==1||
-   !grants.some(g=>g.name===pool.name&&g.tradition===pool.tradition&&g.spells[0].rank===spell.rank&&
-    g.spells[0].publishedSpellSourceId===spell.publishedSpellSourceId))return [];
-  const key=innateResourceKey(index,spell.id);
-  return owner.daily!.innateUsed![key]===1?[{key,name:spell.name}]:[];
+  if(pool.castingType!=='innate')return [];
+  return pool.spells.flatMap(spell=>{
+   if(!spell.isInnate||spell.innateUsesPerDay!==1||!grants.some(g=>g.name===pool.name&&g.tradition===pool.tradition&&
+    g.spells.some(s=>s.rank===spell.rank&&s.publishedSpellSourceId===spell.publishedSpellSourceId)))return [];
+   const key=innateResourceKey(index,spell.id);
+   return owner.daily!.innateUsed![key]===1?[{key,name:spell.name}]:[];
+  });
  });
 }
 export function itemPlan(state:readonly Combatant[],id:string,actorId:string,targetId:string,g:StrikeGeometry,key:unknown){

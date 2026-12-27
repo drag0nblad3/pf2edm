@@ -161,6 +161,7 @@ for(const [name,sourceId,spellName,cost] of [
 }
 
 import {authoredUtilitySpellOptions} from '../src/lib/rules/exploration/utilitySpellAccess';
+import {itemActivationDC} from '../src/lib/rules/spellcasting/itemSpellActivation';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 for(const [name,id,spell,rank,daily] of [
  ["Charlatan's Gloves",'equipment:LKdgj4UVmOvUwkZu','Telekinetic Hand',2,false],
@@ -197,3 +198,20 @@ for(const [name,id,spell,rank,daily] of [
  assert.ok(light);assert.equal(light.brightRadiusFt,0);assert.equal(light.dimRadiusFt,20);
  assert.deepEqual([light.x,light.y],[4,5]);assert.equal(light.attachedToCombatantId,actor.id);
 }
+// Held or worn items that cast one spell a day use its ordinary cast, at the printed DC and rank.
+for(const [name,id,spell,held,dc] of [
+ ["Marshal's Baton",'equipment:jBj8aKoQlS8ZCjXi','Command',true,18],
+] as const){
+ const added=addInventoryItem(buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),name}),{name,equipmentSourceId:id,carryState:held?'stowed':'worn'});assert.ok(added.ok);
+ const base=project(added.sheet),link=base.carriedItems!.find(l=>computeInventorySummary(added.sheet).items.some(i=>i.id===l.id&&i.equipmentSourceId===id))!;
+ assert.ok(link,name);
+ assert.equal(buildCastOptions({...base,heldItemHands:{}}).some(o=>o.activationItemId===link.id&&o.usable),false,name+' works only in hand');
+ const user={...base,x:0,y:0,actionsRemaining:3,conditions:[],heldWeaponHands:{},shieldHeld:false,freeHands:1,heldItemHands:{[link.id]:1}} as Combatant;
+ const option=buildCastOptions(user).find(o=>o.activationItemId===link.id);
+ assert.ok(option?.usable,name);
+ assert.equal(option.spell.name,spell);assert.equal(option.remaining,1);
+ if(dc)assert.equal(itemActivationDC(option.spell.itemActivation!),dc);
+ assert.equal(planCastResources(user,{actorId:user.id,optionKey:option.key,rank:option.defaultRank!}).ok,true,name);
+ assert.ok(primitiveSpellRow(option.spell,user,2),name);
+}
+console.log('Item spells: in hand only, one use a day, printed DC');

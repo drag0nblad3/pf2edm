@@ -29,7 +29,7 @@ export function recordWeaponAttempt(actor:Combatant,attempt:TurnWeaponAttempt):T
 export function ownedTwinType(actor:Combatant,w:WeaponAttack):string|undefined{
  if(actor.side!=='pc'||w.isRanged||!w.equipmentSourceId)return;
  const source=lookupEquipment(w.equipmentSourceId),owned=actor.weapons.filter(v=>v.id===w.id);
- if(!source||source.type!=='weapon'||source.l!==0||!source.baseItem||!source.t.includes('twin')||source.usage!=='held-in-one-hand'||source.group!==w.group||source.category!==w.weaponCategory||owned.length!==1)return;
+ if(!source||source.type!=='weapon'||!source.baseItem||!source.t.includes('twin')||source.usage!=='held-in-one-hand'||source.group!==w.group||source.category!==w.weaponCategory||owned.length!==1)return;
  const matches=(v:WeaponAttack)=>{
   const t=normalizeTraits(v.traits,'weapon');
   return v.equipmentSourceId===source.id&&!v.isRanged&&v.group===source.group&&v.weaponCategory===source.category&&v.reload===0&&v.handsRequired===1&&v.attackHands===1&&

@@ -3,6 +3,7 @@ import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {canReceiveVitalDamage} from '../../spellEffects';
 import {strategicReposeChosen} from '../combat/classFeatPassives';
 import {crackShotPrecision} from '../combat/loadedShot';
+import {weaponHitDamage} from '../effects/weaponDamage';
 import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
@@ -31,6 +32,7 @@ import {powderPunchDamage,arcaneCascadeStrikeDamage,floodedRiverAttack} from '..
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
 import {championStrikeSpiritDamage} from '../progression/champion';
+import {oathOfTheSlayerDamage} from '../combat/championOaths';
 import {implementsEmpowerment} from './thaumaturge';
 import {constantStrikeDice} from '../imports/creatureConstants';
 import {sizeMeleeDamageBonus} from '../combat/sizeEffects';
@@ -40,7 +42,7 @@ import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestr
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
 import {kinHunterDamageModifiers} from './ancestryRecallRewards';
-import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,celebrationModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
 import {collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision} from '../imports/strikeDamageRiders';
 import {inheritedStrikeDamage} from '../imports/strikeFeatModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -91,6 +93,8 @@ export interface StrikeDamageOptions {
  /** The current owner at the actual damage roll, after check-triggered reactions.
   * Earlier check snapshots still own other pre-roll modifiers. */
  damageRollOwner?:Combatant;
+ /** The target can't see the attacker, as this Strike was made. */
+ attackerUnseen?:boolean;
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -159,6 +163,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...avengeInGloryDamageModifiers(attacker),
+      ...celebrationModifiers(attacker),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
@@ -340,6 +345,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
+    const oathSpirit=oathOfTheSlayerDamage(attacker,target);
+    if(oathSpirit){extraPackets.push({amount:oathSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Oath of the Slayer');}
     for(const d of supportedAdditionalDamage([...weapon.damageDice===0?[{formula:'0',type:weapon.damageType}]:[],...weapon.damageComponents??[]])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
@@ -351,6 +358,13 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
       if(!d.category)weaponComponentPackets++;
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
+    }
+    for(const d of weaponHitDamage(attacker,weapon,{critical:isCrit,unseen:options?.attackerUnseen===true})){
+      if(d.doubles)baseDiceCount+=countFormulaDice(d.formula);else critExtraDiceCount+=countFormulaDice(d.formula);
+      const amount=formula(d.formula).total*(d.doubles?immediateMultiplier:1);
+      if(d.type===weapon.damageType)baseDmg+=amount;
+      else{extraPackets.push({amount,type:d.type});weaponComponentPackets++;}
+      runeNotes.push(`+${amount} ${d.type} (${weapon.name})`);
     }
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
     let propertyRunePackets = 0;

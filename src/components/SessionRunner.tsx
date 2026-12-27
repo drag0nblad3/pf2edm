@@ -5,7 +5,7 @@ import {explorationInspectionAvailable,spendExplorationInspection} from '../lib/
 import {createSessionSpiritActions} from './sessionSpiritActions';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 import {useSessionAfflictionBoundary} from './useSessionAfflictionBoundary';
-import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
+import {choiceRecorded,dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {companionVitality,type CompanionHpByOwner} from '../lib/campaigns/companionVitality';
 import {useRestAutosave} from './useRestAutosave';
 import {useSessionHazardInteraction,SessionHazardGate} from './useSessionHazardInteraction';
@@ -55,20 +55,19 @@ import {
 } from '../types/pf2e';
 import {
   RestClock,
-  formatDuration,
 } from '../lib/restTracking';
 import { authoredUtilitySpellOptions } from '../lib/rules/exploration/utilitySpellAccess';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import {describeSprungTrap,sceneTrapXp,springSceneTrap,trapAttemptOutcome} from '../lib/campaigns/sceneTraps';
+import {describeSprungTrap,sceneTrapXp,springSceneTrap,springFailureTrap,trapAttemptOutcome} from '../lib/campaigns/sceneTraps';
 import {dieRollerFromRandom} from '../lib/rules/resolution/checks';
 import {lockShots} from '../lib/campaigns/lockShots';
 import {checkPlace,spendComeback,type CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import {sceneSettlement} from '../data/campaigns/sceneSettlements';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import {exactConsumableUse} from '../lib/campaigns/sessionConsumables';
-import { revealedScene, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveKnowledgeFollowUp, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
+import { hotspotYieldsLoot, revealedScene, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveKnowledgeFollowUp, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import {
@@ -90,6 +89,9 @@ import {
   selectReflectionQuestion,
 } from '../lib/storyChoices';
 import { DowntimeProgress } from './DowntimeSceneView';
+import {canChangeGear,planGearChange,type GearChange,type GearPlan} from '../lib/campaigns/sessionGear';
+import {exploringParty,keepUp} from '../lib/rules/exploration/standingEffects';
+import {TIME_THAT_MATTERS,costWorthShowing,firstExpiryMinutes,roughDuration} from '../lib/campaigns/shownTime';
 
 
 const STARTING_STIPEND_GP = 24;
@@ -394,7 +396,7 @@ function useSessionRunnerController({
       };
   const explorationEffects=projectPortableExplorationEffects(partyCompiledEffects,party,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}));
   const sessionEffectClock={sessionStartSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:{totalMinutes:0}})};
-  const effectParty=party.map(pc=>({...pc,sessionEffectClock,explorationCompiledEffects:explorationEffects[pc.id]}));
+  const effectParty=exploringParty(party).map(pc=>({...pc,sessionEffectClock,explorationCompiledEffects:explorationEffects[pc.id]}));
   const hazard=useSessionHazardInteraction(campaign.id,session,effectParty,session.nodes[currentNodeId],autosavePayload,progress=>{
     setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});setPartyCompiledEffects(progress.partyCompiledEffects??{});
     adoptEncounters(progress);setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
@@ -536,10 +538,10 @@ function useSessionRunnerController({
     awardSessionMilestoneXp(session,currentNodeId,currentNode,targetId,target,awardXp);
 
     const travel=sceneTravel(currentNode,target,visitedNodes.includes(targetId),false,liveParty);
-    if(travel.minutes>0)advanceClockWithFatigue(travel.minutes,`Travel to ${target.title} (${formatDuration(travel.minutes)}; ${travel.basis==='authored'?'authored':'estimated'}${travel.hustleMinutes?'; Hustle '+formatDuration(travel.hustleMinutes):''}).`);
+    if(travel.minutes>0)advanceClockWithFatigue(travel.minutes,travel.minutes>=TIME_THAT_MATTERS?`Travel to ${target.title} (${roughDuration(travel.minutes)}${travel.hustleMinutes?', Hustling for '+roughDuration(travel.hustleMinutes):''}).`:undefined);
     if(activeLeadTime&&(target.id===activeLeadTime.hubId||target.type==='hub'||target.type==='debrief')){
       const remaining=remainingLeadMinutes(activeLeadTime,clockNow());
-      if(remaining>0)advanceExplorationTime(remaining,'Complete reserved lead time');
+      if(remaining>0)advanceExplorationTime(remaining,'Finish the lead');
       setActiveLeadTime(null);
     }
     setCurrentNodeId(targetId);
@@ -547,6 +549,7 @@ function useSessionRunnerController({
     setShowRecoveryBar(false);
     setConfirmDailyRest(false);
     setShowOutfitter(false);
+    setGearPcId(null);
     if (target.type === 'conversation') {
       setConvTurnId(target.startTurnId);
       setConvTranscript(buildInitialConvLog(target));
@@ -651,7 +654,37 @@ function useSessionRunnerController({
     return plan.extraMinutes;
   };
   const advanceExplorationTime=(minutes:number,label:string)=>{
-    if(minutes>0)advanceClockWithFatigue(minutes,`${label} (+${formatDuration(minutes)}).`);
+    // Every second counts on the clock; only what took a while is worth a line in the log.
+    if(minutes>0)advanceClockWithFatigue(minutes,minutes>=TIME_THAT_MATTERS?`${label} (${roughDuration(minutes)}).`:undefined);
+  };
+  const shownCost=(minutes:number)=>{
+    const now=inspectionNow();
+    return costWorthShowing(minutes,{
+      ...(activeLeadTime?{leadMinutesLeft:remainingLeadMinutes(activeLeadTime,clockNow())}:{}),
+      effectMinutesLeft:firstExpiryMinutes(now,[
+        ...Object.values(explorationEffects).flatMap(e=>e.state.groups.map(g=>g.duration.kind==='elapsed'?g.duration.expiresAtSeconds:undefined)),
+        ...Object.values(partyConditions).flatMap(cs=>cs.map(c=>c.expiresAtSeconds)),
+      ]),
+    });
+  };
+  const [gearPcId,setGearPcId]=useState<string|null>(null);
+  const canChangeGearHere=!!currentNode&&!!onUpdateCharacter&&canChangeGear(currentNode,showRecoveryBar);
+  const handleGearChange=(pcId:string,itemId:string,change:GearChange):GearPlan=>{
+    const pc=party.find(p=>p.id===pcId);
+    if(!pc||!onUpdateCharacter||!canChangeGearHere||nodeNow.current!==currentNodeId||settling||hazard.hazardBusy)return {ok:false,reason:'There is no time to change gear here.'};
+    const plan=planGearChange({...pc,daily:partyDaily[pcId]??pc.daily},itemId,change);
+    if(!plan.ok)return plan;
+    const investmentsUsed=plan.sheet.daily?.investmentsUsed;
+    onUpdateCharacter({...plan.sheet,daily:investmentsUsed===undefined?pc.daily:{...pc.daily,investmentsUsed}});
+    if(investmentsUsed!==undefined)setPartyDaily(prev=>({...prev,[pcId]:{...(prev[pcId]??pc.daily),investmentsUsed}}));
+    // Taking off an item that raised maximum Hit Points cannot leave more than the new maximum.
+    setPartyHp(prev=>({...prev,[pcId]:Math.min(prev[pcId]??pc.currentHp,plan.sheet.maxHp)}));
+    advanceExplorationTime(plan.minutes,plan.note);
+    return plan;
+  };
+  const handleKeepUp=(pcId:string,effectId:string,mode:string|undefined)=>{
+    const pc=party.find(p=>p.id===pcId);
+    if(pc&&canChangeGearHere)onUpdateCharacter?.(keepUp(pc,effectId,mode));
   };
   const {handleSpiritBond,handleSpiritSeverance}=createSessionSpiritActions({party:liveParty,sessionId:session.id,scene:currentNode,availability:currentRestRules.availability,clock:restClock,nowSeconds:()=>campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}),blocked:()=>nodeNow.current!==currentNodeId||settling||hazard.hazardBusy||!!pendingHazardIssue(simpleHazardStates)||!restrictedAuthority.ok||!!afflictionBoundary.pending||!!afflictionBoundary.error,clockNow,advanceClockWithFatigue,setPartyDaily});
   const previewTravel=(targetId:string)=>{
@@ -712,13 +745,15 @@ function useSessionRunnerController({
     }
     const sprung=trapOutcome==='sprung'?springSceneTrap(scene,autosavePayload,effectParty,actor.id,dieRollerFromRandom({next:Math.random}),hazard.askHazardReaction):undefined;
     if(sprung)resultText+=' '+describeSprungTrap(scene.trap!,sprung);
+    const backlash=springFailureTrap(scene.id,hs,result.check?.degree,autosavePayload,effectParty,actor.id,dieRollerFromRandom({next:Math.random}),hazard.askHazardReaction);
+    if(backlash)resultText+=' '+describeSprungTrap(hs.failureTrap!,backlash);
     const follow=resolveKnowledgeFollowUp(hs,check,result.check?.degree,rollD20);
     if(follow)resultText+=' '+follow.narrative;
     if(!claimHotspot(scene,hsId,resultText))return;
     if(result.comeback)recordComeback(actor.id,result.comeback);
-    if(sprung){
-      setPartyHp(prev=>({...prev,...sprung.hp}));
-      setPartyConditions(prev=>({...prev,...sprung.conditions}));
+    for(const hurt of [sprung,backlash])if(hurt){
+      setPartyHp(prev=>({...prev,...hurt.hp}));
+      setPartyConditions(prev=>({...prev,...hurt.conditions}));
     }
     if(trapOutcome){
       const xp=sceneTrapXp(scene.trap!,Math.max(...party.map(p=>p.level),1));
@@ -739,6 +774,7 @@ function useSessionRunnerController({
       grantHotspotLoot(hs, actor.id);
     } else {
       if(!hs.isSecret)playSfx('miss');
+      if(hotspotYieldsLoot(hs,succeeded,!!sprung))grantHotspotLoot(hs, actor.id);
     }
 
     const minutes=blast?0.1:result.attemptMinutes??hotspotMinutes(hs,check?.actor,check?.actionSkill);
@@ -825,7 +861,7 @@ function useSessionRunnerController({
     if(outcome.comeback)recordComeback(actor.id,outcome.comeback);
     const {text,succeeded,secret,gmDetail}=outcome;
 
-    if (opt.choice) {
+    if (opt.choice && choiceRecorded(opt.choice, succeeded)) {
 
       const voicedBy =
         (opt.choice.scope ?? 'party') === 'party' && isAutoBest && !opt.skill ? undefined : actor;
@@ -910,7 +946,7 @@ function useSessionRunnerController({
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
   const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
-  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, comebackPlace, recordComeback, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, openOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, setConvTranscript, convCompleted, askedOptionIds, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
+  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, comebackPlace, recordComeback, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, openOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, setConvTranscript, convCompleted, askedOptionIds, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, shownCost, gearPcId, setGearPcId, canChangeGearHere, handleGearChange, handleKeepUp, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];
@@ -921,6 +957,7 @@ import { SessionGiftNotice } from './SessionGiftNotice';
 import { SessionXpLedger } from './SessionXpLedger';
 import { SessionOutfitterView } from './SessionOutfitterView';
 import { SessionRecoveryView } from './SessionRecoveryView';
+import { SessionGearSheet } from './SessionGearSheet';
 import { SessionExplorationView } from './SessionExplorationView';
 import { SessionHubView } from './SessionHubView';
 import { SessionConversationView } from './SessionConversationView';
@@ -956,6 +993,8 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
       <SessionXpLedger context={context}/>
 
       <SessionOutfitterView context={context}/>
+
+      <SessionGearSheet context={context}/>
 
       <SessionRecoveryView context={context}/>
 

@@ -17,7 +17,7 @@ import {raiseSymbolIssue,raiseSymbolRequest} from './raiseSymbol';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
-import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseKind} from './kineticistSaveImpulses';
+import {saveImpulseActions,saveImpulseKinds,saveImpulseDefinition,type SaveImpulseKind} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
@@ -174,10 +174,10 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     }
     const impulseKinds=saveImpulseKinds(feat);
     if(impulseKinds.length){
-      if(!canPay(activeCombatant,impulseKinds.includes('scorching-column')?3:2)||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
+      if(!canPay(activeCombatant,saveImpulseActions(impulseKinds[0]))||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
       const clock={encounterId:encounter.id,round},labels:Partial<Record<SaveImpulseKind,string>>={'tidal-hands':'One 30-foot cone','tidal-hands-split':'Two separate 15-foot cones','shard-strike-shards':'A 15-foot cone of shards','shard-strike-spines':'A 30-foot line of spines','tumbling-lumber':'Second row of logs to the right','tumbling-lumber-left':'Second row of logs to the left'};
       const aimWith=(kind:SaveImpulseKind)=>{
-        const metals=kind.startsWith('shard-strike-')?(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType})):[];
+        const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));
         if(!metals.length||!setBoardChoice){startAreaAim({kind});return;}
         setBoardChoice({title:'Retaliate with metal?',options:[...metals.map(m=>({label:'Yes, '+m+' damage'})),{label:'No'}],onPick:i=>startAreaAim({kind,...(metals[i]?{metalType:metals[i]}:{})})});
       };

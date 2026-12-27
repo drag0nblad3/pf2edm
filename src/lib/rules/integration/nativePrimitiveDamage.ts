@@ -1,8 +1,10 @@
+import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {dealtDamageThisTurn} from '../combat/dealtDamage';
 import {shatterMirrors} from './vesselDefenses';
 import type {AutomaticShieldGeometry} from './automaticShieldBlock';
 import type {ContainmentGeometry} from './internalContainment';
 import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
+import {oathOfTheSlayerSpellDamage} from '../combat/championOaths';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {withPrimitiveDeathResponse} from './primitiveDeathResponse';
 import type {DeathPlacementGeometry} from './ownedDeathReaction';
@@ -109,7 +111,7 @@ function groupedPolicy(v:unknown){
 }
 type SharedPersistentPacket=EarnedPersistent&{recipientAnyTraits?:string[]};
 const traitSet=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(v).size===v.length;
-const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>persistentPacket(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
+const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>validPersistent(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
 const sharedPersistent=(v:unknown):v is SharedPersistentPacket[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(sharedPersistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
 /** Match reviewed traits before settlement and strip predicate metadata. */
 export function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant,origin?:Combatant):PersistentDamageComponent[]{
@@ -204,7 +206,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(unplacedBonus(rolled,bonus))throw Error('Mixed damage requires a selected status bonus type');
   const previous=bonus?addSpellStatusDamage(rolled,bonus.amount,origin,bonus.rank,bonus.type):rolled;
   const includedStatus=bonus?Math.max(bonus.amount,burnItSpellBonus(origin,bonus.rank,rolled)):0;
-  const base=action.source.kind==='hazard'?previous:applyTargetScopedDamageModifiers(previous,origin,recipientId,includedStatus);
+  const oath=action.source.kind==='spell'&&rolled.length?oathOfTheSlayerSpellDamage(origin,recipient,action.source.id):0;
+  const base=[...(action.source.kind==='hazard'?previous:applyTargetScopedDamageModifiers(previous,origin,recipientId,includedStatus)),...(oath?[{type:'spirit',amount:oath}]:[])];
   const packets=data.rounding?scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),data.multiplier,data.rounding).components.map(({type,amount,tags})=>({type,amount,...(tags?.length?{tags}:{})})).filter(p=>p.amount>0):data.degree===null?scaleSpellDamagePackets(base,data.multiplier):scaleBasicPackets(base,data.degree);
   for(const extra of data.unscaled??[]){const same=packets.find(p=>p.type===extra.type&&!p.tags?.length);if(same)same.amount+=extra.amount;else packets.push({...extra});}
   const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
@@ -217,7 +220,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:import('../effects/survivalReaction').Lethality,spells?:import('./reactionSpells').ReactionSpellOffer)=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality,spells&&{...spells,...(action.source.kind==='spell'?{spell:true}:{}),ground:{...spells.ground,...(deathGeometry?{grid:deathGeometry.encounter}:{})}})}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',...(action.source.kind==='spell'?{spellSourceId:action.source.id}:{}),
-   damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials?data.shared?{}:{materials:data.materials,explicitMaterialDamage:true as const}:action.source.kind==='spell'&&ordinarySpellMaterial(action.source.id)?{materials:[]}:{}),...(data.bypass?{resistanceBypass:data.bypass}:{})}},recorded);
+   damageSource:{magical:data.magical,ghostTouch:false,...traitDamageSource(traits),...(data.materials?data.shared?{}:{materials:data.materials,explicitMaterialDamage:true as const}:action.source.kind==='spell'&&ordinarySpellMaterial(action.source.id)?{materials:[]}:{}),...(data.bypass?{resistanceBypass:data.bypass}:{})}},recorded);
   const after=result.state.find(a=>a.id===recipientId);
   if(!after)throw Error('Missing native damage recipient after settlement');
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);

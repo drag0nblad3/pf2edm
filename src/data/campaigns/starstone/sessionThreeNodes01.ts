@@ -182,6 +182,36 @@ export const nodes: Record<string, SessionNode> = {
               },
             },
             {
+              id: 'opt-s3-lira-canal-manifest',
+              label: 'Cross-check Lira Korr’s sluice timetable (or Korvyn’s berth tag) against Transfer House Four’s canal lock',
+              topicTag: 'Secret Route',
+              requiresAnyFlag: ['s2_lira_bond_voided', 'choice:s1_korvyn_fate:released'],
+              stayOnTurn: true,
+              setsFlag: 's3_canal_barge_manifest',
+              outcomes: {
+                success:
+                  'Tessa’s eyes widen as you overlay the hidden Puddles sluice timings onto Valsin’s wharf chart. “If Lira—or your canal tip—drops the midnight tide-gate behind Transfer House Four, Vexen’s escape barge gets boxed into the lock! You can hijack the ledger barge directly instead of fighting through the main warehouse floor!”',
+              },
+            },
+            {
+              id: 'opt-s3-second-ink-audit',
+              label: 'Show Valsin the blue-iron “V.M.” counter-initial and demand the Skyreach night-clerk roster (Society)',
+              topicTag: 'Mole Hunt',
+              requiresAnyFlag: ['starstone_lodge_mole_suspected', 's2_second_ink_dispatch'],
+              skill: 'society',
+              dc: 18,
+              stayOnTurn: true,
+              setsFlag: 's3_mole_cipher_ledger',
+              outcomes: {
+                criticalSuccess:
+                  'Valsin’s knuckles whiten around his pen as you match the blue-iron flourishes to a single Skyreach dispatch clerk: **Veren Maelis**—currently on courier rotation to Escadar’s naval semaphore office! “Say nothing in the hallways,” Valsin murmurs. “Get me hard proof from Vexen or Escadar, and we end this leak forever.”',
+                success:
+                  'Comparing the blue-iron counter-initial against Skyreach’s clerical rolls narrows the Lodge leak to **Clerk-Scrivener Veren Maelis**—who stamped your Confirmation writ and recently requested transfer papers near Escadar.',
+                failure:
+                  'Several Skyreach clerks share the surname initial “M.”—you’ll need to check Tessa’s Archive cipher desk or Vexen’s vault ledger to nail down the full name.',
+              },
+            },
+            {
               id: 'opt-s3-valsin-diplomacy',
               label: 'Press Valsin for a Harbor Watch contingency warrant anyway',
               topicTag: 'Tactics',

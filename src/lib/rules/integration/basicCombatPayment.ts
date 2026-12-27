@@ -1,3 +1,5 @@
+import {isMagic} from './livingNexus';
+import {magicNoticed} from './conditionResponses';
 import {LANDING_POUNCE} from './landingStrike';
 import {RELEASE_ITEM} from './unattendedItemIdentity';
 import {BURROW} from './burrowMovement';
@@ -99,6 +101,7 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
     return [
       { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
       { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { ...(paid.warped?{warped:true}:{}),...(paid.gift?{gift:paid.gift}:{}),tandem: paid.tandem,quickened:paid.quickened,paid:paid.tandem||paid.quickened||paid.regular<actorFor(state,paid.ownerId)!.actionsRemaining } },
+      ...(isMagic(action.definition.traits.action?.map(t=>t.id))&&magicNoticed(state,actor.id)?[{id:id+':magic',type:'magic.nearby',entityId:actor.id,source,data:{}}]:[]),
       ...(wornUseActionIds.includes(action.definition.id)?[wornUsePayment(actor,action.definition,id,nowSeconds)]:[]),
       ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
     ];

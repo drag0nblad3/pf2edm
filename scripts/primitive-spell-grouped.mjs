@@ -149,7 +149,7 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
 }
 
 export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow,balanceSurfaceAreaRow} from './primitive-spell-area-programs.mjs';
-export { weaponRuneProgramRow } from './primitive-spell-weapon-runes.mjs';
+export { weaponRuneProgramRow, weaponInfusionProgramRow } from './primitive-spell-weapon-runes.mjs';
 
 /** Source-owned independent riders, outside attack degree gates. */
 export function appendGroupedRiders(steps,review,sys,effects,requireThat){

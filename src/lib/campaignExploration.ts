@@ -49,8 +49,8 @@ const validElementalContext=(h:ExplorationHotspot)=>{
  return mindlessElemental(h)&&h.skill==='diplomacy'&&!h.alternateLore&&!h.animalEmpathy&&!h.undeadEmpathy&&!h.squeeze&&!h.utilitySpell&&
   (h.checkAction==='make-impression'||h.checkAction==='request'&&h.elementalEmpathy.simpleRequest===true);
 };
-// Exploration has no persistent kinetic aura. Channel Elements as the
-// explicit, at-will preparation for this authored interaction only.
+// Channel Elements is at will: a kineticist who keeps no aura up still
+// channels for this authored interaction.
 const elementalCommunication=(actor:CharacterSheet,h:ExplorationHotspot)=>!h.elementalEmpathy||voiceAllowsMindlessSocial({...actor,side:'pc',playerSpecials:actor.specials,kineticAuraActive:true},h.targetTraits,h.checkAction,h.elementalEmpathy.simpleRequest===true);
 const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validElementalContext(h)&&
  (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)
@@ -333,6 +333,8 @@ export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:Explora
  return hotspot.checkAction==='recall-knowledge-forensic'?resolveKnowledgeFollowUp(hotspot,check,degree,roll):undefined;
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
+/** A sprung trap yields nothing; otherwise a failure pays out only where the scene says it does. */
+export function hotspotYieldsLoot(hs:Pick<ExplorationHotspot,'lootOnFailure'>,succeeded:boolean,sprung:boolean){ return !sprung&&(succeeded||!!hs.lootOnFailure); }
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
 export function explorationLock(scene: ExplorationScene, results: Record<string,string>, squeezeProgress:Record<string,SqueezeProgress>={}) {
   if(scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return 'Free the stuck Pathfinder before leaving this scene.';

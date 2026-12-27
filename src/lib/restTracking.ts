@@ -268,10 +268,6 @@ export function formatDuration(minutes: number): string {
   return [h?`${h} h`:'',m?`${m} min`:'',s?`${s} sec`:''].filter(Boolean).join(' ')||'0 min';
 }
 
-export function formatClock(clock: RestClock): string {
-  return `Day ${clock.day} · ${formatDuration(clock.minutesSinceDailyPrep)} since daily preparations`;
-}
-
 type HillockPatient = Pick<CharacterSheet,'level'> & Partial<Pick<CharacterSheet,'ancestry'|'heritage'>>;
  /** Pinned Hillock Halfling heritage Mj7uHxxVkRUlOFwJ. Exact pairing only. */
 export function hillockHealingBonus(pc:HillockPatient):number {

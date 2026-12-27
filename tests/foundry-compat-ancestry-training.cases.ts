@@ -40,3 +40,19 @@ for(const [name,ancestry,heritage,source,primary] of [
  assert.equal(selection([primary],primary).complete,false,name);
  assert.equal(selection([],primary,{...root,level:1}).chosen.length,0,name);
 }
+
+// Published literal/path-form skill choices and acquisition-time rank predicates.
+import {ancestrySkillGrantOptions,chosenAncestrySkillGrants} from '../src/lib/ancestryAcquisition';
+const sourceOptions=(name:string,trained:readonly SkillKey[]=[])=>{
+ const row=chosenAncestrySkillGrants.find(r=>r.feat===name)!;
+ return ancestrySkillGrantOptions(row,skill=>trained.includes(skill));
+};
+assert.deepEqual(sourceOptions('Learn by Watching'),['crafting','medicine','performance']);
+assert.deepEqual(sourceOptions('Elemental Lore'),['arcana','nature']);
+assert.deepEqual(sourceOptions('Gildedsoul',['diplomacy']),['society']);
+assert.deepEqual(sourceOptions('Nephilim Lore',['intimidation']),['diplomacy']);
+assert.deepEqual(sourceOptions('Molten Wit',['deception']),['diplomacy']);
+assert.ok(sourceOptions('Molten Wit',['deception','diplomacy']).includes('stealth'));
+assert.ok(!sourceOptions('Wisdom from Another Life',['stealth']).includes('stealth'));
+const molten=chosenAncestrySkillGrants.find(row=>row.feat==='Molten Wit')!;
+assert.deepEqual(ancestrySkillGrantOptions({...molten,sourceId:'feats:forged'},()=>true),[],'unknown source is not a valid empty choice eligible for fallback');
