@@ -127,7 +127,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
   if(id===PICKUP_ITEM&&manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>!geometry.strike||strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike,'reaction',0).length))return {route:'rejected',reason:'Unsupported Manipulate reaction'};
   return {route:'resolver',...loose};
  }
- if(id===RETRIEVE_ITEM)return canRetrieve(actor,requested as {kind:string})?planEquipmentAction(state,actorId,'basic:draw',requested,geometry):{route:'rejected',reason:'Nothing in an invested retrieval belt can be retrieved now'};
+ if(id===RETRIEVE_ITEM)return canRetrieve(actor,requested as {kind:string})||requested.kind==='item'&&npcPocketDraw(actor,requested.itemId)?planEquipmentAction(state,actorId,'basic:draw',requested,geometry):{route:'rejected',reason:'Nothing in an invested retrieval belt or hidden pocket can be retrieved now'};
  const hood=id===HOOD_ACTION&&requested.kind==='item'?wornHood(actor):undefined;
  if(id===HOOD_ACTION&&(!hood||requested.kind!=='item'||requested.itemId!==hood.id))return {route:'rejected',reason:'Requires a worn item with a hood'};
  if(requested.kind==='ground-item')return {route:'rejected',reason:'Unattended item requires Pick Up or Release'};
@@ -220,8 +220,9 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
  if(id===RETRIEVE_ITEM){
-   if(!canRetrieve(actor,change.data as {kind:string}))throw Error('Nothing to retrieve from the belt');
-   return applyEquipmentChange(state,{...change,data:{...change.data,actionId:'basic:draw'}}).map(c=>c.id===actor.id?beltSpent(c):c);
+   const belt=canRetrieve(actor,change.data as {kind:string});
+   if(!belt&&!npcPocketDraw(actor,change.data.itemId))throw Error('Nothing to retrieve from the belt or a pocket');
+   return applyEquipmentChange(state,{...change,data:{...change.data,actionId:'basic:draw'}}).map(c=>c.id===actor.id&&belt?beltSpent(c):c);
  }
  if(id===HOOD_ACTION){
    if(change.data.itemId!==wornHood(actor)?.id)throw Error('No hood to pull up or down');
