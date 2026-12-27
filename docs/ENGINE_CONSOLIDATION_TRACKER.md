@@ -118,7 +118,8 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - Verification: `character-statistics.cases.ts` (in the level advancement suite). One-off sweeps, not kept: all classes built at nine levels and levelled 1–7, premades to 10, and 1,563 feat acquisitions, with no disagreement with the builder and level-up code.
 - Cleanup (`refactor/remove-total-patches`): `skillRank.ts` replaces 24 copies of the rank arithmetic, and `withFeatTotals` the separate Hit Point and Speed patches for gained feats. 835 heroes compared before and after (built, premade, imported and imported without ranks, levelled up): no difference.
 - The arithmetic in `characterAdvancement.ts` stays: imported heroes with no recorded ranks rise by it alone.
-- **Next:** Focus Point maximum is not calculated yet.
+- Focus Points (`fix/focus-point-maximum`): `focusPool.ts` is the one rule, a point for each focus spell from any source up to 3 (Player Core 298), used by the builder, advancement and the shared calculation. It replaces older feat texts that give a point only to a hero without a pool (Rivethun Emissary, Cultivator, Dance of the Guiding Lights, archetype domains, grave spells). Exceptions: a psychic's class pool adds to it, and Circle of Spirits may count apparitions.
+- **Next:** nothing left in this slice; every total on the sheet is calculated.
 
 **4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
 - At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.
