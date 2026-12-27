@@ -79,6 +79,7 @@ export const nodes: Record<string, SessionNode> = {
             choice: {
               id: 's10_horologist_siding',
               value: 'used_dead_magic_siding',
+              onSuccessOnly: true,
               scope: 'party',
               summary: 'Used the Clockwork Horologist’s compromised siding schedule to route the Smogstack Express around the Chasm-Span boarders.',
               traits: ['cunning', 'methodical'],

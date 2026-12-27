@@ -35,6 +35,7 @@ export const ASHES_SESSION_20_ADORAK_SEAL: SessionModule = {
     'Push across the ash-choked outskirts of Adorak in a 3-combat advance—breaking the Ash-Gate sentries, the monolith shrine choir, and the Dread-Fog Phasmadaemon—to claim Consecration Site 5 and unlock Grand Relics.',
   continuityNotes:
     'Claiming Consecration Site 5 (`ashes_consecration_site_5`) unlocks Level 17 Grand Relic Gifts (`ashes_relic_tier_l17`) and establishes the Grand Consecration Camp right outside Gallowspire.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s20-seventh-lantern-payoff',
@@ -163,6 +164,7 @@ export const ASHES_SESSION_21_SKULLTAKER_GALLERY: SessionModule = {
     'Execute a tight, surgical 2-combat strike into Gallowspire’s outer trophy hall—cracking the obsidian door-wardens and defeating the Skulltaker—to reclaim stolen hero-reliquaries and strip a Level 20 Warden from the finale.',
   continuityNotes:
     'Setting `ashes_stolen_reliquaries_returned` removes the Level 20 Nasurgeth Crucible Ash-Warden from Session 24’s finale via native `conditionalFlag`!',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s21-gallery-ward',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -268,6 +270,7 @@ export const ASHES_SESSION_22_ECLIPSE_RAMPARTS: SessionModule = {
     'Endure a monumental 5-combat Act VI Assault Gauntlet up Gallowspire’s terraced ramparts—breaching the outer causeway, curtain-wall crossfire, conduit alcove, and ancient cinder-wyrm court without a long rest—before shattering the Eclipse-Engine.',
   continuityNotes:
     'Taking the ramparts (`ashes_ramparts_taken`) advances the party to Level 20 for Act VII’s two-part Sub-Sanctum climax.',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s22-assault-briefing',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -413,6 +416,7 @@ export const ASHES_SESSION_23_ASH_VAULT: SessionModule = {
     'Descend beneath Gallowspire at full Level 20 power across a 3-combat vault plunge—breaking the threshold choir, the chained reliquary gauntlet, and the twin draconic guardians Vaelorix and Kharaz-Nul.',
   continuityNotes:
     'Defeating both draconic guardians (`ashes_vault_guardians_slain`) opens the Resonance Crucible directly ahead.',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s23-vault-approach',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -489,6 +493,7 @@ export const ASHES_SESSION_24_SECOND_FIRE_FINALE: SessionModule = {
     'Push through a 4-combat Level 20 Final Crucible Ascent—breaking the lower spiral honor guard, the abyssal conduit bridge, and the Pale Choir antechamber—before confronting the Pale Regent over the chained emerald crystal to snuff the Second Radiant Fire.',
   continuityNotes:
     'Completing the finale sets `ashes_second_fire_quenched` and `ashes_campaign_complete`. Reclaiming Vigil’s reliquaries in Session 21 removes the Nasurgeth Crucible Warden from the battle; solving the Fivefold Seal-Chord Master Puzzle unlocks the Harmonic Breach alternate route past the Pale Choir and the Secret Fivefold Inversion Ending.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s24-fivefold-inversion',

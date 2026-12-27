@@ -314,12 +314,12 @@ export const ISLANDANDGUNWORKS_WORLD_FLAGS: Record<string, WorldFlagMetadata> = 
     flag: 'starstone_mole_case_proven',
     title: 'Proved the Second Ink Mole Case Against Veren Maelis',
     category: 'intel',
-    summary: 'Cross-referenced the Lodge dispatch strip, Vexen’s cipher ledger, and Escadar’s trace to expose Decemvirate clerk Veren Maelis.',
+    summary: 'Cross-referenced the Lodge dispatch strip, the Skyreach ink rolls, and Escadar’s trace to expose Skyreach Clerk-Scrivener Veren Maelis.',
     rippleEffect: 'Unlocks the Counter-Signal Gambit to flip Commodore Kest in Session 8 and the Skyreach Mole Tribunal in Session 21.',
   },
   s8_kest_flipped_informant: {
     flag: 's8_kest_flipped_informant',
-    title: 'Flipped Commodore Harlan Kest Against the Horologist',
+    title: 'Flipped Commodore Harlan Kest Against the Lodge Mole',
     category: 'alliance',
     summary: 'Convinced cornered Commodore Kest that Veren Maelis marked him for disposal, turning him into a reluctant counter-signal informant.',
     rippleEffect: 'Unlocks the Escadar Counter-Signal Trap climax route bypassing the standard Semaphore Crown battle.',
@@ -329,7 +329,7 @@ export const ISLANDANDGUNWORKS_WORLD_FLAGS: Record<string, WorldFlagMetadata> = 
     title: 'Fed False Harmonic Bearings to the Clockwork Horologist',
     category: 'intel',
     summary: 'Broadcast a doctored Azlanti bearing through Escadar’s tower, luring the Alkenstar Horologist’s agents off-balance.',
-    rippleEffect: 'Opens the Foundry Quench Ambush route in Session 9 and weakens the Horologist’s Act III timetable.',
+    rippleEffect: 'Forces the Horologist back onto his default settings, a clue to his escapement safe in Session 9.',
   },
   s9_horologist_ledger_cracked: {
     flag: 's9_horologist_ledger_cracked',

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {SUNBOUGH_TRAP_SCENES} from '../src/data/campaigns/sunbough/trapScenes';
 import {resolveExplorationCheck,revealedScene} from '../src/lib/campaignExploration';
-import {describeSprungTrap,isTrapAttempt,sceneTrapXp,springSceneTrap,trapAttemptOutcome} from '../src/lib/campaigns/sceneTraps';
+import {describeSprungTrap,isTrapAttempt,sceneTrapXp,springFailureTrap,springSceneTrap,trapAttemptOutcome} from '../src/lib/campaigns/sceneTraps';
 import {quarryObstacle,settleChaseCheck,type ChaseProgress} from '../src/lib/campaigns/socialChallengeProgress';
 import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
 import {projectPacketDefenses} from '../src/lib/packetDefenseProjection';
@@ -78,3 +78,18 @@ run=settleChaseCheck(chase,run,'b',['a','b'],0)!;assert.equal(run.round,2);
 for(const id of ['a','b','a','b','a'])run=settleChaseCheck(chase,run,id,['a','b'],0)!;
 assert.equal(run.outcome,'active');
 assert.equal(settleChaseCheck(chase,run,'b',['a','b'],0)!.outcome,'lost');
+
+// A failed check can carry a price without the option becoming a trap to disable.
+{const nodes=createCampaignState().sessions.flatMap(s=>Object.values(s.nodes)) as ExplorationScene[];
+ const priced=nodes.filter(n=>n.type==='exploration').flatMap(n=>n.hotspots.filter(h=>h.failureTrap).map(h=>[n,h] as const));
+ assert.equal(priced.length,2);
+ for(const [scene,hs] of priced){
+  assert.ok(hs.lootOnFailure&&hs.lootFound);
+  assert.equal(isTrapAttempt(scene,hs),false);
+  const spring=(degree:'success'|'failure')=>springFailureTrap(scene.id,hs,degree,progress,party,'a',sides=>sides===20?10:1);
+  assert.equal(spring('success'),undefined);
+  const hit=spring('failure')!;
+  assert.deepEqual(Object.keys(hit.hp),['a'],'only the one who tried');
+  assert.ok(hit.hp.a<200);
+  assert.ok(hit.conditions.a.some(c=>c.name==='Clumsy'&&c.value===1&&c.persistsAcrossEncounters));
+ }}

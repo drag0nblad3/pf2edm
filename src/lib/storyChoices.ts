@@ -72,6 +72,11 @@ export function isChoiceDecided(
   );
 }
 
+/** Whether an attempted option goes in the chronicle. */
+export function choiceRecorded(spec: Pick<StoryChoiceSpec, 'onSuccessOnly'>, succeeded: boolean): boolean {
+  return succeeded || !spec.onSuccessOnly;
+}
+
 export function fillPcName(template: string, pc?: Pick<CharacterSheet, 'name'>): string {
   return template.replace(/\{pc\}/g, pc?.name ?? 'The squad');
 }
