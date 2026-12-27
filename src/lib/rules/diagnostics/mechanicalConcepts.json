@@ -5272,6 +5272,30 @@
     ]
   },
   {
+    "id": "class.kineticist-impulse",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/impulseActions.ts",
+      "symbol": "finishImpulse"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "One finish for every impulse: gate junction, overflow, end of the aura."
+    ]
+  },
+  {
+    "id": "activity.area-save-blast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/activityBlast.ts",
+      "symbol": "settleActivityBlast"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "Basic-save damage to everyone an activity catches, returning each degree."
+    ]
+  },
+  {
     "id": "equipment.specific-weapon-damage",
     "stage": "integrated",
     "implementation": {
