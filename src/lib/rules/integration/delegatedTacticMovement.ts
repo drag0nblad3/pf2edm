@@ -1,3 +1,5 @@
+import {PASSAGE_OF_LINES,GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT} from './commanderTacticIds';
+export {PASSAGE_OF_LINES,GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT} from './commanderTacticIds';
 import type {Combatant} from '../../../types/pf2e';
 import {computeReachableCells,getTileElevationFt} from '../../combatEngine';
 import {canPlaceFootprint,creatureDistanceFt,footprintWidth,footprintStepFits,occupiedSquareKeys} from '../combat/gridGeometry';
@@ -12,11 +14,6 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 import {clingingFollowers} from './clingingAttachment';
 
-export const PASSAGE_OF_LINES='actions:BfC5pWAns8PNewW3';
-export const GATHER_TO_ME='actions:URxnrN8ji84AoVup';
-export const GATHER_STRIDE='basic:stride';
-export const PINCER_STEP='basic:step';
-export const DEFENSIVE_RETREAT='actions:UJi0VYnhVSdnl9II';
 type Route=Extract<GroundPlan,{route:'resolver'}>;
 /** Ordinary safe delegated ground movement, not a new movement engine.
  * Threatened, mounted, hidden and consequential paths need the native

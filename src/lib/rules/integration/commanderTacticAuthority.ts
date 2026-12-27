@@ -1,3 +1,5 @@
+import {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
+export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
 import {COMMANDERS_COMPANION_SOURCE,ownsCommandersCompanion} from '../../pf2eCompanions';
 import {expandedCommanderTacticGranted} from '../../commanderTactics';
 import type {Combatant,CharacterSheet} from '../../../types/pf2e';
@@ -5,7 +7,6 @@ import {classLevelFeatureRequirements,characterSourceRevision} from '../../chara
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {isValidScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 
-export const PINCER_ATTACK='actions:zLFfwNmmPTND6OMO';
 type TacticOwner=Pick<Combatant,'className'|'level'|'feats'>;
 function hasTacticGrant(a:TacticOwner,id:string,cost:number){
  if(a.className!=='Commander'||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return false;
@@ -66,8 +67,6 @@ export function pincerCheckpointIssue(state:readonly Combatant[],owner:Combatant
  }
 }
 
-export const NAVAL_TRAINING='actions:zuTNF3UEr0ZNleqR';
-export const MOUNTAINEERING_TRAINING='actions:bAXkEXAlnBx78S7t';
 export const trainingTactic=(id:string)=>id===NAVAL_TRAINING||id===MOUNTAINEERING_TRAINING;
 export const trainingTacticName=(id:string)=>id===NAVAL_TRAINING?'Naval Training':'Mountaineering Training';
 function validTrainingMark(actor:Combatant,e:NonNullable<Combatant['sourceScopedEffects']>[number]){
