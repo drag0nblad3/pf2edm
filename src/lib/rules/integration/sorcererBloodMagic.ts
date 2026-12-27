@@ -11,8 +11,10 @@ import { reactionStepPlans } from './publishedScuttle';
 import { projectGroundMove } from './groundMovement';
 import { settleRadialForcedMovement } from '../combat/legacyBoardMovement';
 import { tileKey } from '../combat/gridGeometry';
+import { grantCombatTemporaryHp } from './combatTemporaryHp';
+import { applyCombatDamage } from './combatDamage';
 
-export interface BloodMagicChoice { id:string; label:string; recipient:'self'|'target'|'anointed'; selectors:readonly string[]; value:number; movement?:'step'|'move-target' }
+export interface BloodMagicChoice { id:string; label:string; recipient:'self'|'target'|'anointed'; selectors:readonly string[]; value:number; movement?:'step'|'move-target'; tempHpPerRank?:number; damagePerRank?:{type:string;perRank:number} }
 /** Propelling Sorcery (PC2): a free Step to a chosen square, or the target
  * moved 5 feet in a chosen grid direction. Chosen with the cast. */
 export type BloodMove={x:number;y:number}|{vector:readonly [number,number]};
@@ -32,8 +34,8 @@ const propelling=[{id:'propelling-step',label:'Propelling Sorcery: Step (free)',
 export const ANOINTED_SUFFIX='@anointed';
 const choice=(id:string,label:string,recipient:BloodMagicChoice['recipient'],selectors:readonly string[],value:number):BloodMagicChoice=>({id,label,recipient,selectors,value});
 const saves=['fortitude','reflex','will'];
-/** PC2 blood magic, bounded numeric effects. Non-numeric alternatives remain
- * manual, not silently substituted with these choices. */
+/** PC2 & Battlecry! blood magic, bounded numeric, temp HP, and damage effects.
+ * Non-numeric alternatives remain manual, not silently substituted with these choices. */
 const effects:Record<string,readonly BloodMagicChoice[]>={
  Imperial:[choice('imperial-ac','Self: +1 AC','self',['ac'],1),choice('imperial-saves','Self: +1 saves','self',saves,1)],
  Draconic:[choice('draconic-self','Self: +1 AC','self',['ac'],1),choice('draconic-target','Target: +1 AC','target',['ac'],1)],
@@ -43,15 +45,32 @@ const effects:Record<string,readonly BloodMagicChoice[]>={
  Diabolic:[choice('diabolic-self','Self: +2 Deception','self',['deception'],2)],
  Elemental:[choice('elemental-self','Self: +2 Intimidation','self',['intimidation'],2)],
  Fey:[choice('fey-self','Self: +2 Performance','self',['performance'],2)],
+ Undead:[{id:'undead-self',label:'Self: temp HP equal to spell rank',recipient:'self',selectors:[],value:0,tempHpPerRank:1},{id:'undead-target',label:'Target: 1 void damage per spell rank',recipient:'target',selectors:[],value:0,damagePerRank:{type:'void',perRank:1}}],
+ Aesir:[choice('aesir-self','Self: +2 Reflex','self',['reflex'],2),{id:'aesir-target',label:'Target: 1 electricity damage per spell rank',recipient:'target',selectors:[],value:0,damagePerRank:{type:'electricity',perRank:1}}],
 };
 export interface BloodMagicCast {spell:SpellEntry;castKind:CastKind;casterIndex:number}
-type Owner=Pick<Combatant,'side'|'className'|'playerSubclass'|'level'|'spellcasters'|'focusSpells'|'feats'>;
+type Owner=Pick<Combatant,'side'|'className'|'playerSubclass'|'level'|'spellcasters'|'focusSpells'|'feats'>&Partial<Pick<Combatant,'playerHeritage'>>;
+/** Ancestral Blood Magic (APG, feats:avCmIwmwJH7d7gri): a non-cantrip innate
+ * spell gained from an owned ancestry feat or heritage triggers blood magic. */
+function ancestralInnateEligible(actor:Owner,cast:BloodMagicCast):boolean{
+ if(cast.castKind!=='innate'||!cast.spell.isInnate||cast.spell.isCantrip||cast.spell.rank<1)return false;
+ if(!acquiredClassFeat(actor,'sorcerer','ancestral blood magic',1))return false;
+ const pool=actor.spellcasters?.[cast.casterIndex];
+ if(!pool||pool.castingType!=='innate')return false;
+ const spellName=normalizeRulesName(cast.spell.name);
+ if(!pool.spells.some(s=>s.isInnate&&!s.isCantrip&&s.rank>=1&&normalizeRulesName(s.name)===spellName))return false;
+ const baseName=pool.name.endsWith(' (Innate)')?normalizeRulesName(pool.name.slice(0,-' (Innate)'.length)):normalizeRulesName(pool.name);
+ if(actor.playerHeritage&&normalizeRulesName(actor.playerHeritage)===baseName)return true;
+ return Boolean(actor.feats?.some(f=>f.category==='Ancestry'&&
+  ((pool.grantedByFeatSourceId&&f.publishedFeatSourceId===pool.grantedByFeatSourceId)||normalizeRulesName(f.name)===baseName)));
+}
 /** Only a resolved cast plan may supply castKind/index. This guards ownership
  * before choices are shown; a paid cast still needs a resolution outcome. */
 export function bloodMagicEligible(actor:Owner,cast:BloodMagicCast):boolean{
  const b=sorcererBloodline(actor.className??'',actor.playerSubclass??'');
  const sp=cast.spell;
- if(actor.side!=='pc'||!b||actor.level<1||sp.isCantrip||sp.isInnate||sp.rank<1||sp.rank>Math.ceil(actor.level/2))return false;
+ if(actor.side!=='pc'||!b||actor.level<1||sp.isCantrip||sp.rank<1||sp.rank>Math.ceil(actor.level/2))return false;
+ if(sp.isInnate)return ancestralInnateEligible(actor,cast);
  const name=normalizeRulesName(sp.name);
  if(cast.castKind==='focus')return sp.isFocus===true&&name===normalizeRulesName(b.focus)&&Boolean(actor.focusSpells?.some(s=>s.isFocus&&normalizeRulesName(s.name)===name));
  if(cast.castKind!=='spontaneous'||sp.isFocus)return false;
@@ -96,6 +115,15 @@ export function settleBloodMagicModifier(state:readonly Combatant[],originId:str
  // The cast is the sorcerer's most recent action; record whether it granted them blood magic (Bleed Out).
  const recorded=recordBloodMagicCast(state,origin,cast,recipient.id===origin.id);
  if(selected.movement)return board?settleBloodMove(recorded,origin,recipient,selected.movement,bloodMoveChoice(board.move),board):recorded;
+ const spellRank=Math.max(1,Math.min(cast.spell.rank,Math.ceil(origin.level/2)));
+ if(selected.tempHpPerRank){
+  const amount=spellRank*selected.tempHpPerRank;
+  return recorded.map(c=>c.id===recipient.id?grantCombatTemporaryHp(c,amount,'Blood Magic',amount>c.tempHp,undefined,origin.id):c);
+ }
+ if(selected.damagePerRank){
+  const rawDamage=spellRank*selected.damagePerRank.perRank;
+  return applyCombatDamage(recorded,{targetId:recipient.id,rawDamage,damageType:selected.damagePerRank.type,extra:{attackerId:origin.id,spell:true,magical:true}},clock.turnOwnerId,()=>10).state;
+ }
  const sourceId='sorcerer:blood-magic:'+originId;
  const definition:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:'Blood Magic',origin:'Player Core 2'},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[{id:sourceId+'/rule:'+selected.id,kind:'modifier',selectors:selected.selectors,type:'status',value:selected.value,predicate:{all:[]},requiresEffectTraits:false}]};
  const refreshed=recorded.map(c=>{
@@ -147,7 +175,7 @@ function recordBloodMagicCast(state:readonly Combatant[],origin:Combatant,cast:B
 export function bloodRisingChoices(actor:Owner&Pick<Combatant,'feats'>,tradition:string|undefined):readonly BloodMagicChoice[]{
  const b=sorcererBloodline(actor.className??'',actor.playerSubclass??'');
  if(actor.side!=='pc'||!b||!tradition||b.tradition!==tradition||!acquiredClassFeat(actor,'sorcerer','blood rising',1))return [];
- return effects[b.label.split(/[ (—]/)[0]]??[];
+ return (effects[b.label.split(/[ (—]/)[0]]??[]).filter(c=>c.selectors.length>0);
 }
 export function settleBloodRising(state:readonly Combatant[],sorcererId:string,choiceId:string,tradition:string|undefined,triggerOriginId:string|undefined,clock:{encounterId:string;turnOwnerId:string;applicationId:string}):Combatant[]{
  const origin=state.find(c=>c.id===sorcererId);
