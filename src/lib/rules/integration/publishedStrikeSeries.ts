@@ -3,7 +3,7 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {FOCUSED_STRIKE,LONG_STRIKE,longStrikeRule} from './strikeVariants';
+import {FOCUSED_STRIKE,HELD_STRIKE,LONG_STRIKE,heldStrikeRule,longStrikeRule} from './strikeVariants';
 import {compiledAfterCast,compiledFocusedStrikes,compiledLandings,type Landing,compiledStrideStrikes,compiledStrikeSeries,type StrikeSeries} from '../imports/compiledCreatureStrikes';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
@@ -86,6 +86,13 @@ export function chooseFocusedStrike(actor:Combatant,state:readonly Combatant[],g
  if(!own||actor.actionsRemaining<2||actor.attacksThisTurn!==0)return;
  const target=state.find(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected'&&!strikePilotIssues(state,actor.id,t.id,own.weapon.id,g,'ordinary',2,false,FOCUSED_STRIKE).length);
  return target&&{targetId:target.id,weaponId:own.weapon.id};
+}
+/** Worth it while the creature it holds still stands, before a second attack makes letting go likely. A last action renews a lapsing grip instead. */
+export function chooseHeldStrike(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):{targetId:string;weaponId:string}|undefined{
+ const rule=heldStrikeRule(actor),weapon=rule&&actor.weapons.find(w=>w.name===rule.weapon&&!w.isRanged);
+ if(!rule||!weapon||actor.actionsRemaining<1||actor.attacksThisTurn>=2)return;
+ const target=state.find(t=>t.side==='pc'&&!t.defeated&&!t.conditions.some(c=>c.name==='Prone'||actor.actionsRemaining<2&&c.sourceId===actor.id&&rule.holds.includes(c.name)&&c.durationRounds===1)&&!strikePilotIssues(state,actor.id,t.id,weapon.id,g,'ordinary',1,false,HELD_STRIKE).length);
+ return target&&{targetId:target.id,weaponId:weapon.id};
 }
 /** What an ally on the way adds to a long Strike. */
 export function longStrikeDamage(attacker:Combatant,target:Combatant,state:readonly Combatant[]){
