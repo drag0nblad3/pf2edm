@@ -6,7 +6,7 @@ import {isCompiledAllySpell} from '../../compendium/compiledSpells';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {resonantStone,wayfinderInterference} from '../../aeonStoneSockets';
 import {getLevelDC} from '../../pf2eRules';
-import {carriedForUse,usedInHand} from '../effects/usedItems';
+import {carriedForUse,usedInHand,wieldedForUse} from '../effects/usedItems';
 import {weaponReady} from '../../playerEquipmentRules';
 import {armorSpellheart,weaponSpellheart} from '../effects/spellhearts';
 import {compiledUses,type CompiledUse} from '../effects/compiledUses';
@@ -88,7 +88,10 @@ const heartReady=(pc:CasterLike,itemId:string)=>{
  return on===undefined||!!weapon&&weaponReady(pc,weapon);
 };
 /** A held item's spell needs the item in hand. */
-const inHand=(pc:CasterLike,itemId:string,use:ItemSpellActivation)=>!usedInHand(use.usage)||!!pc.heldItemHands?.[itemId];
+const inHand=(pc:CasterLike,itemId:string,use:ItemSpellActivation)=>{
+ const wielded=wieldedForUse(use.usage),on=pc.carriedItems?.find(i=>i.id===itemId)?.wieldedWeaponId,weapon=on===undefined?undefined:pc.weapons?.find(w=>w.id===on&&w.equipmentSourceId===use.equipmentId);
+ return wielded==='weapon'?!!weapon&&weaponReady(pc,weapon):wielded==='shield'?pc.shieldHeld===true:!usedInHand(use.usage)||!!pc.heldItemHands?.[itemId];
+};
 /** The first use keeps the item's own key; another use of the same item adds its name. */
 export const itemSpellKey=(itemId:string,index:number,use:ItemSpellActivation)=>'item:'+itemId+(index?':'+use.useId.split('/use:')[1]:'');
 /** One option per spell of each worn item. The spell keeps its published
@@ -101,7 +104,7 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
  // Outside combat a sheet carries no battlefield links, so it offers every use.
  const inventory=pc.inventory??[],worn=inventory.filter(item=>{
   const [first]=itemSpellActivations(item.equipmentSourceId),source=first&&lookupEquipment(first.equipmentId);
-  return !!first&&(first.resonant?resonantStone(inventory)?.id===item.id:!item.aeonSocketId)&&!wayfinderInterference(inventory,item.id)&&source?.n===item.name&&item.quantity===1&&first.mode!=='spellheart'&&carriedForUse(item,first.usage)&&(!first.invested||item.invested)&&!item.containerId&&!item.linkedWeaponId&&!item.linkedConsumableId&&!item.linkedShield&&inventory.filter(i=>i.id===item.id).length===1;
+  return !!first&&(first.resonant?resonantStone(inventory)?.id===item.id:!item.aeonSocketId)&&!wayfinderInterference(inventory,item.id)&&(source?.n===item.name||!!wieldedForUse(first.usage)&&!!item.linkedWeaponId)&&item.quantity===1&&first.mode!=='spellheart'&&carriedForUse(item,first.usage)&&(!first.invested||item.invested)&&!item.containerId&&!!item.linkedWeaponId===(wieldedForUse(first.usage)==='weapon')&&!item.linkedConsumableId&&!!item.linkedShield===(wieldedForUse(first.usage)==='shield')&&inventory.filter(i=>i.id===item.id).length===1;
  });
  const hearts=inventory.filter(i=>armorSpellheart(inventory)===i||!!i.affixedToWeaponId&&weaponSpellheart(inventory,i.affixedToWeaponId)===i);
  const links=[...(pc.carriedItems??[]).flatMap(i=>i.spellActivation?[{id:i.id,equipmentId:i.spellActivation.equipmentId,madeFor:i.spellActivation.madeFor,utility:false}]:[]),...[...worn,...hearts].map(i=>({id:i.id,equipmentId:i.equipmentSourceId!,madeFor:i.madeFor,utility:true}))];

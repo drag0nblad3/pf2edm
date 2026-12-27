@@ -147,7 +147,7 @@ export function setInventoryItemCarryState(
     }
   }
 
-  const keepInvested = nextState === 'worn' || isAeonStone(target)&&nextState!=='dropped' ? Boolean(target.invested) : false;
+  const keepInvested = nextState === 'worn' || (isAeonStone(target)||!!target.linkedWeaponId)&&nextState!=='dropped' ? Boolean(target.invested) : false;
   const nextItems = items.map((i) =>
     i.id === itemId
       ? { ...i, carryState: nextState, containerId:nextState==='stowed'||nextState==='held'&&drink&&target.quantity>1?i.containerId:undefined, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
@@ -191,7 +191,7 @@ export function setInventoryItemInvested(
     if (target.carryState === 'dropped') {
       return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
     }
-    const alreadyInvested = Boolean(target.invested && (target.carryState === 'worn'||isAeonStone(target)));
+    const alreadyInvested = Boolean(target.invested && (target.carryState === 'worn'||isAeonStone(target)||!!target.linkedWeaponId));
     if (!alreadyInvested && summary.investmentsUsed >= MAX_INVESTED_ITEMS) {
       return {
         ok: false,
@@ -221,9 +221,10 @@ export function setInventoryItemInvested(
           ...i,
           invested,
           investable: invested ? true : i.investable,
-          carryState: invested ? ('worn' as ItemCarryState) : i.carryState,
+          // A weapon is invested where it is carried, and works while wielded.
+          carryState: invested && !i.linkedWeaponId ? ('worn' as ItemCarryState) : i.carryState,
           containerId:invested?undefined:i.containerId,
-          wornSlot: invested && !i.wornSlot ? 'worn' : i.wornSlot,
+          wornSlot: invested && !i.wornSlot && !i.linkedWeaponId ? 'worn' : i.wornSlot,
         }
       : i
   );
