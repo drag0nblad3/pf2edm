@@ -481,6 +481,7 @@ import {advancedAlchemyCapacity} from '../src/lib/alchemistClass';
  const alchemist={...doseCrafter,className:'Alchemist',level:4,attributes:{...doseCrafter.attributes,int:4},feats:[...doseCrafter.feats,efficient]} as CharacterSheet;
  const c={...batchCampaign,roster:[alchemist]};
  assert.equal(advancedAlchemyCapacity(alchemist),10);
+ assert.equal(advancedAlchemyCapacity({...alchemist,feats:doseCrafter.feats}),8);
  assert.equal(craftBatchLimit(life,alchemist),8);
  assert.equal(craftBatchLimit(potion,alchemist),4);
  assert.equal(craftBatchLimit(rope,alchemist),1);
@@ -489,6 +490,8 @@ import {advancedAlchemyCapacity} from '../src/lib/alchemistClass';
  const done=settleCraftingProject(c,plan);
  assert.equal(done.vaultItems?.[0].quantity,8);
  assert.equal(done.treasuryGp,1000-life.priceGp!*8);
+ const single=prepareCraftingProject(c,alchemist.id,life.id,2,()=>20,'2026-12-25',1)!;
+ assert.equal(getDowntimeBudget(done,alchemist).remaining,getDowntimeBudget(settleCraftingProject(c,single),alchemist).remaining);
  for(const invalid of [{...alchemist,level:3},{...alchemist,className:'Fighter'},{...alchemist,feats:[{...efficient,publishedFeatSourceId:'feats:wrong'}]}]){
   assert.equal(craftBatchLimit(life,invalid),4);
   assert.equal(prepareCraftingProject({...c,roster:[invalid]},invalid.id,life.id,2,()=>{throw Error('illegal batch rolled')},'2026-12-25',8),undefined);

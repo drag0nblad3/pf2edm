@@ -65,10 +65,10 @@ import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutag
 {
  const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
  const item:ConsumableItem={id:'bestial-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
- const rank=getClassWeaponRank('Fighter',5,'unarmed','brawling',undefined),str=3;
- const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:str+5+rank+2,potency:2,striking:3,damageDice:4,damageDie:4,damageBonus:str+getWeaponSpecializationBonus('Fighter',5,rank),damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
+ const rank=getClassWeaponRank('Alchemist',5,'unarmed','brawling',undefined),str=3;
+ const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:str+5+rank+2,potency:2,striking:3,damageDice:4,damageDie:4,damageBonus:str+getWeaponSpecializationBonus('Alchemist',5,rank),damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
  const feat={id:'feats:2rJP5TqvfazNeNmY',name:'Revivifying Mutagen',level:2,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
- const owner:Combatant={...hero,level:5,className:'Fighter',size:'Medium',playerAttributes:{str,dex:2,con:1,int:0,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},currentHp:10,maxHp:60,feats:[feat],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const owner:Combatant={...hero,level:5,className:'Alchemist',size:'Medium',playerAttributes:{str,dex:2,con:1,int:0,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},currentHp:10,maxHp:60,feats:[feat],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
  const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
  const applied=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bestial:revivify',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
  if(applied.kind!=='native'||applied.result.status!=='completed')throw Error('Mutagen activation failed '+JSON.stringify(applied).slice(0,600));
@@ -86,6 +86,15 @@ import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutag
  assert.equal(again.snapshot.revision,0,'no active mutagen: refused');
  const noFeat=dispatchCombatAction(initialCombatantSnapshot([{...mutated,feats:[]}]),revivifyingMutagenRequest('revivify-3',owner.id),0,fixture,{next:()=>0.5});
  assert.equal(noFeat.snapshot.revision,0,'without the feat: refused');
+ const forged=dispatchCombatAction(initialCombatantSnapshot([{...mutated,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]}]),revivifyingMutagenRequest('revivify-forged',owner.id),0,fixture,{next:()=>.5});
+ assert.equal(forged.snapshot.revision,0,'wrong source: refused');
+ const other=dispatchCombatAction(initialCombatantSnapshot([{...mutated,className:'Fighter'}]),revivifyingMutagenRequest('revivify-wrong-class',owner.id),0,fixture,{next:()=>.5});
+ assert.equal(other.snapshot.revision,0,'ungranted other-class feat: refused');
+ const grabbed=dispatchCombatAction(initialCombatantSnapshot([{...mutated,conditions:[...mutated.conditions,{name:'Grabbed'}]}]),revivifyingMutagenRequest('revivify-grabbed',owner.id),0,fixture,{next:()=>0});
+ assert.equal(grabbed.snapshot.state[0].currentHp,12,'two d6 of 1; concentrate is not manipulate');
+ assert.equal(activeReviewedMutagens(grabbed.snapshot.state[0].conditions).length,0);
+
+
 }
 console.log('Revivifying Mutagen: heals 1d6 per 2 levels, ends the mutagen, refused without a mutagen or the feat');
 // Regurgitate Mutagen: 1d6 acid per 2 levels, basic Reflex vs class DC, Sickened on failure, the mutagen ends.
@@ -143,7 +152,7 @@ console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with clas
 {
  // Invigorating Elixir: additive on a healing elixir; drinkable while sickened;
  // counteracts one effect imposing the imbiber's chosen condition.
- const {INVIGORATING_ELIXIR,counteractDoseChoices}=await import('../src/lib/rules/integration/conditionCounteractDose');
+ const {INVIGORATING_ELIXIR,counteractDoseChoices,invigoratingImmune}=await import('../src/lib/rules/integration/conditionCounteractDose');
  const {availableAdditives,additiveKind}=await import('../src/lib/rules/integration/alchemistActions');
  const {alchemicalItemByName}=await import('../src/lib/alchemistClass');
  const medicine=alchemicalItemByName('Elixir of Life (Minor)')!;
@@ -164,6 +173,19 @@ console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with clas
  assert.ok(after.currentHp>5,'healed');
  assert.ok(!after.conditions.some(c=>c.name==='Enfeebled'),'chosen condition counteracted (rank 2, +11 vs DC 12)');
  assert.ok(after.conditions.some(c=>c.name==='Sickened'),'only the chosen condition');
+ assert.equal(invigoratingImmune(after,719),true);assert.equal(invigoratingImmune(after,720),false);
+ assert.deepEqual(counteractDoseChoices(dose,after,[after],121),[],'immunity applies to every creator dose');
+ const curses={...alchemist,conditions:alchemist.conditions.map(c=>c.name==='Enfeebled'?{...c,effectTraits:['curse']}:c)};
+ assert.deepEqual(counteractDoseChoices(dose,curses,[curses],120),['Sickened'],'curses and diseases cannot be counteracted by this additive');
+ const multi:Combatant={...alchemist,conditions:[...alchemist.conditions,{name:'Enfeebled',value:2,sourceId:'other-effect',applicationId:'a3',counteractTarget:{kind:'nonspell',level:1,dc:12}}]};
+ const effectChoices=counteractDoseChoices(dose,multi,[multi],120);
+ const selected=effectChoices.find(k=>k.includes('other-effect'));assert.ok(selected,'multiple distinct same-condition effects are explicit choices');
+ const selectedUse=routeNativeHealingConsumable(initialCombatantSnapshot([multi]),'invig-specific',multi.id,dose.id,g,{next:()=>0.9},undefined,multi.id,undefined,selected);
+ assert.ok(selectedUse.kind==='native'&&selectedUse.result.status==='completed');
+ assert.ok(selectedUse.result.snapshot.state[0].conditions.some(c=>c.sourceId==='curse'));
+ assert.ok(!selectedUse.result.snapshot.state[0].conditions.some(c=>c.sourceId==='other-effect'));
+
+
  assert.equal(drink('Frightened').kind,'unsupported','not one of the listed conditions');
  const plain=routeNativeHealingConsumable(initialCombatantSnapshot([{...alchemist,consumables:[{...dose,additive:undefined}]}]),'plain-sick',alchemist.id,dose.id,g,{next:()=>0.9});
  assert.equal(plain.kind,'unsupported','a plain elixir cannot be drunk while sickened');
@@ -173,7 +195,7 @@ console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with clas
  assert.deepEqual(availableAdditives(bomber,'healing-elixir',medicine.name).map(x=>x.sourceId),[HEALING_BOMB_ADDITIVE]);
  assert.deepEqual(availableAdditives(bomber,'healing-elixir','Soothing Tonic (Minor)'),[],'only an elixir of life');
  const at=(id:string,dx:number,over:Partial<Combatant>={})=>({...bomber,id,sourceCharacterId:id,x:bomber.x+dx,consumables:[],carriedItems:[],heldItemHands:{},...over});
- const far=at('bomb-target',4),beside=at('bomb-beside',5),dead=at('bomb-undead',3,{traits:['undead'],voidHealing:true}),away=at('bomb-away',7);
+ const far=at('bomb-target',4),beside=at('bomb-beside',5,{side:'enemy'}),dead=at('bomb-undead',3,{traits:['undead'],voidHealing:true}),away=at('bomb-away',7);
  const lob=(actor:Combatant,target:string)=>routeNativeHealingConsumable(initialCombatantSnapshot([actor,far,beside,dead,away]),'lob-'+target,actor.id,dose.id,{...g,encounter:{...g.encounter,gridWidth:30}},{next:()=>0.9},undefined,target);
  const lobbed=lob(bomber,far.id);
  if(lobbed.kind!=='native'||lobbed.result.status!=='completed')throw Error('Healing Bomb refused: '+JSON.stringify(lobbed));
@@ -181,6 +203,9 @@ console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with clas
  const dice=Number(/^(\d+)d/.exec(medicine.healFormula!)![1]);
  assert.ok(hpOf(far.id)>5);assert.deepEqual([hpOf(beside.id),hpOf(dead.id),hpOf(away.id)],[5+dice,5,5]);
  assert.equal(lob(bomber,away.id).kind,'unsupported','beyond 20 feet');
+ const hostile=routeNativeHealingConsumable(initialCombatantSnapshot([bomber,{...far,side:'enemy'},beside,dead,away]),'lob-enemy',bomber.id,dose.id,{...g,encounter:{...g.encounter,gridWidth:30}},{next:()=>0.9},undefined,far.id);
+ assert.ok(hostile.kind==='native'&&hostile.result.status==='completed','Healing Bomb may target any creature');
+ const invalid=lob({...bomber,feats:[]},far.id);assert.equal(invalid.kind,'unsupported','creator must actually own Healing Bomb');
  assert.equal(lob({...bomber,consumables:[{...dose,additive:undefined}]},far.id).kind,'unsupported','a plain elixir is not thrown');
  console.log('Invigorating Elixir: drink while sickened, counteract the chosen condition');
 }

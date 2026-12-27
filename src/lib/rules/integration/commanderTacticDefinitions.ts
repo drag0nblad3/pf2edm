@@ -1,6 +1,6 @@
 import type {ActionDefinition} from '../core/contracts';
-import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,PASSAGE_OF_LINES} from './delegatedTacticMovement';
-import {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,trainingTacticName} from './commanderTacticAuthority';
+import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,PASSAGE_OF_LINES,PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
+import {trainingTacticName} from './commanderTacticAuthority';
 import {STRIKE} from './atomicStrike';
 
 export const COORDINATING_MANEUVERS='actions:Kp325Qf0qpF6RCDE';

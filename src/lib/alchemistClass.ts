@@ -1,3 +1,4 @@
+import {reviewedAlchemicalFood} from './rules/integration/timedConsumableEffects';
 import {reviewedPreventiveTincture,reviewedLightTincture} from './rules/integration/tinctureStock';
 import {isDniFeat} from './compendium/contentDni';
 import {characterSourceRevision} from './characterSourceFacts';
@@ -165,6 +166,7 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
       effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
     };
   }
+  if(reviewedAlchemicalFood(r.id))return {equipmentSourceId:r.id,name:r.n,category:'other',itemLevel:r.l,traits:r.t,effectNote:'Eat the reviewed alchemical food (1◆).'};
   // Reviewed injury poisons: applied to a weapon, delivered by its next Strike.
   if (r.t.includes('injury') && isPlayerInjuryPoison(r.id)) {
     return { equipmentSourceId:r.id, name: r.n, category: 'other', itemLevel: r.l, traits: r.t, effectNote: 'Injury poison: Apply Poison (2◆) to a held weapon; its next Strike that deals piercing or slashing damage exposes the target.' };
@@ -203,7 +205,7 @@ export function alchemicalItemByName(name: string): AlchemicalItem | undefined {
 /** Common alchemical consumables of the given kind, lowest level first. */
 export function commonFormulas(kind: FieldFormulaKind | 'any', maxLevel: number): EquipmentRecord[] {
   return searchEquipment({ maxLevel, commonOnly: true }).filter(r => r.t.includes('alchemical') && r.t.includes('consumable') && !r.t.includes('infused') &&
-    (kind === 'any' ? ['bomb', 'elixir', 'mutagen', 'poison'].some(t => r.t.includes(t))
+    (kind === 'any' ? (['bomb', 'elixir', 'mutagen', 'poison'].some(t => r.t.includes(t))||reviewedAlchemicalFood(r.id))
       : kind === 'healing-elixir' ? r.t.includes('elixir') && r.t.includes('healing') : r.t.includes(kind)))
     .sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
 }

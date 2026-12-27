@@ -1,3 +1,4 @@
+import {longshanksStepOptions} from '../lib/rules/integration/nativeBomb';
 import {FanDancerFeintControls} from './FanDancerFeintControls';
 import {SupportDot} from './SupportMark';
 import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
@@ -64,6 +65,16 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                               hasTarget={Boolean(selectedTarget && !selectedTarget.defeated)}
                               onQuickAlchemy={handleQuickAlchemy}
                               onQuickBomber={handleQuickBomber}
+                              onLongshanks={(choice,combine)=>{
+                                const g=boardStrikeGeometry().strike;
+                                if(!selectedTarget||!g)return;
+                                const targetId=selectedTarget.id;
+                                const steps=combine?longshanksStepOptions(combatantSnapshot.state,activeCombatant,selectedTarget,g):[];
+                                const run=(step?:{x:number;y:number})=>{if(!context.tryNativeBomb({kind:'quick',choice,longshanks:{combine,...(step?{step}:{})}},targetId))pushLog({actorName:activeCombatant.name,side:'pc',action:'Longshanks Slam',detail:'Requires a supported bomb, adjacent larger foe and sufficient actions. No actions spent.'});};
+                                if(steps.length)context.setBoardChoice({title:'Longshanks Slam — optional Step after the Strike',options:[{label:'No Step'},...steps.map(p=>({label:'Step to '+(p.x+1)+', '+(p.y+1),square:{x:p.x,y:p.y,group:'Longshanks Slam'}}))],onPick:i=>run(i?{x:steps[i-1].x,y:steps[i-1].y}:undefined)});
+                                else run();
+                              }}
+                              onDrawBomb={itemId=>{if(selectedTarget&&!context.tryNativeBomb({kind:'draw',itemId},selectedTarget.id))pushLog({actorName:activeCombatant.name,side:'pc',action:'Quick Bomber',detail:'Draw and throw unavailable in this context; no actions spent.'});}}
                               onVialHeal={handleVialHeal}
                               onImproviseAdmixture={handleImproviseAdmixture}
                               onNudgeTheScales={handleNudgeTheScales}
