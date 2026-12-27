@@ -7,7 +7,7 @@ import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 type SenseSource={id:string;senses?:{type:string;range?:number;acuity?:string}[];abilities?:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[]};
 const sources=new Map((raw as unknown as SenseSource[]).map(c=>[c.id,c]));
 export const publishedSenseSource=(id:string)=>sources.get(id);
-export function ownedSenseSource(actor:Combatant):SenseSource|undefined{
+export function ownedSenseSource(actor:Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>):SenseSource|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;
  return publishedSenseSource(root.parentId);
