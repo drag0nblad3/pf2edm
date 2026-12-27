@@ -1,3 +1,5 @@
+import {airImpulsePledged} from './kineticistJunctions';
+import {L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActionSpecs';
 import {relinquishedActionIssue} from '../../animistPractices';
 import {battleFormRestriction} from './battleFormState';
 import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
@@ -14,7 +16,9 @@ import { conditionRestrictions, effectiveConditions, type ConditionAction, type 
 
 type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'compiledEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'|'feats'|'skillRanks'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
-type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'battleForm'|'currentHp'|'burrowDepthFt'>>;
+type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'battleForm'|'currentHp'|'burrowDepthFt'|'sourceScopedEffects'|'id'>>;
+/** An air impulse of two or more actions. Elemental Blast has its own way to move first. */
+const isAirImpulse=(action:ConditionAction)=>action.traits.includes('impulse')&&action.traits.includes('air')&&(action.id.startsWith('kineticist:')||(L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===action.id)?.cost??1)>1);
 
 /** Read-only bridge: the legacy list remains the persistence owner. The
  * synthetic IDs are local to this projection, not durable effect identities.
@@ -59,6 +63,7 @@ export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAct
 }
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
  if(actor.burrowDepthFt&&action.id!=='basic:burrow'&&action.id!=='enemy-turn')return [{condition:'underground',reason:'Surface before other actions'}];
+ if(!action.reaction&&airImpulsePledged(actor)&&!isAirImpulse(action))return [{condition:'air-junction',reason:'You moved with the air junction: next comes an air impulse of two or more actions'}];
  if(action.traits?.some(t=>t.toLowerCase()==='teleportation')&&actor.conditions.some(c=>c.name==='Teleport Blocked'))return [{condition:'teleport-blocked',reason:'Teleportation effects cannot affect this creature'}];
  if(actor.conditions.some(c=>c.name==='Collapsed')&&!['basic:stand','stand','enemy-turn'].includes(action.id))return [{condition:'collapsed',reason:'Collapsed into bones: Stand to re-form first'}];
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];

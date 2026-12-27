@@ -1,7 +1,10 @@
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionOption} from '../core/actionDecision';
 import type {StrikeGeometry} from './atomicStrike';
-import type {L4ActionSpec} from './l4ClassFeatActionSpecs';
+import {L4_CLASS_FEAT_ACTION_SPECS,type L4ActionSpec} from './l4ClassFeatActionSpecs';
+import {ETERNAL_TORCH,illuminationCondition} from './illumination';
+import {FLASHFORGE,forgeWeapon,forgeableWeapons} from './flashforge';
+import {chillOnIce} from './impulseAftermath';
 import {isLiving} from '../../spellEffects';
 import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -29,9 +32,9 @@ import {safeDelegatedMove} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {metalClad} from './kineticistAuraJunctions';
 import {extractedImpulseDefense,reconcileExtractElement} from './kineticistExtractElement';
-import {AIR_JUNCTION_MOVE,OVERFLOW_USE,WATER_JUNCTION_MOVE,availableBlastJunction,blastJunctionDie,metalJunctionTypes,movementJunctionTargets,offerMovementJunction,settleBlastJunction,spendMovementJunction} from './kineticistJunctions';
+import {AIR_JUNCTION_FIRST,airImpulsePledged,pledgeAirImpulse,AIR_JUNCTION_MOVE,OVERFLOW_USE,WATER_JUNCTION_MOVE,availableBlastJunction,blastJunctionDie,metalJunctionTypes,movementJunctionTargets,offerMovementJunction,settleBlastJunction,spendMovementJunction} from './kineticistJunctions';
 import {airJunctionPlan,applyAirJunction,applyWaterJunction,waterJunctionPaths,type MovementJunctionChoice} from './kineticistMovementJunctions';
-import {flyingBoomerang,withoutBoomerang} from './kineticistSaveImpulses';
+import {flyingBoomerang,saveImpulseActions,saveImpulseDefinition,saveImpulseKinds,withoutBoomerang} from './kineticistSaveImpulses';
 import {enteredHazardTiles} from './movementEntryConsequences';
 import {snaresSprung} from './snares';
 import {validateSpellPoint} from './spellTargeting';
@@ -40,7 +43,7 @@ import {BOOMERANG_RETURN,combatTerrainRoster,hasCombatTerrain,planTemporaryTerra
 
 /** Impulses that are more than an area and a save, played through the shared table of class feat actions. */
 export const FOUR_WINDS='feats:iySa8O4NaTdLPKQl',BURNING_JET='feats:vS3GSv6ndGmh8FXz',MAGNETIC_PINIONS='feats:IAo6UeLgWqG7KK1x',LIGHTNING_DASH='feats:8GG4h6DbpAEGGETG',LAVA_LEAP='feats:OFCeTaAX99YbXOu0',
- TORRENT_IN_THE_BLOOD='feats:ijsMs8iv9AsHQWrv',CALL_THE_HURRICANE='feats:YUHSK1ivdT1nLJk3';
+ TORRENT_IN_THE_BLOOD='feats:ijsMs8iv9AsHQWrv',CALL_THE_HURRICANE='feats:YUHSK1ivdT1nLJk3',WHISPER_ON_THE_WIND='feats:apKvJtD1Qpvt3O9f';
 
 /** What an action of the shared table hands over to run. */
 interface Run {
@@ -246,6 +249,7 @@ function callTheHurricane(r:Run):Outcome{
  const caught=hurricaneReaches(r.actor,r.state,r.g);
  const hit=impulseBlast(r,[...r.state],caught,{save:'reflex',packets:[{type:'bludgeoning',amount:dice(r,grown(r,6,8,2),8)}]});
  let state=hit.state;
+ for(const [id,degree] of hit.degrees)if(degree==='criticalFailure')state=chillOnIce(r.state,state,r.actor.id,id,r.g);
  // The farthest go first, so nobody is pushed into someone who is about to move.
  for(const c of [...caught].sort((a,b)=>creatureDistanceFt(r.actor,b)-creatureDistanceFt(r.actor,a))){
   const degree=hit.degrees.get(c.id);
@@ -307,6 +311,62 @@ function airStep(r:Run):Outcome|string{
  r.note({detail:choice.mode==='step'?'Steps':'Strides up to half its Speed'});
  return {state:patch(state,r.actor.id,c=>spendMovementJunction(c,clock))};
 }
+/** Air impulses of two or more actions this creature could use right now. */
+function readyAirImpulses(actor:Combatant,g:StrikeGeometry):string[]{
+ const clock=clockOf(g),saves=(actor.feats??[]).flatMap(f=>saveImpulseKinds(f)).filter(kind=>actor.actionsRemaining>=saveImpulseActions(kind)&&!!saveImpulseDefinition(actor,clock,{kind})?.traits.includes('air'));
+ const others=L4_CLASS_FEAT_ACTION_SPECS.filter(s=>s.traits.includes('air')&&s.traits.includes('impulse')&&(s.cost??1)>1&&actor.actionsRemaining>=s.cost!&&ownsPublishedFeat(actor,s.id,['Class','Archetype'])&&!impulseIssue(actor,s,g));
+ return [...saves,...others.map(s=>s.id)];
+}
+export const canMoveBeforeAirImpulse=(actor:Combatant,g:StrikeGeometry):boolean=>!airImpulsePledged(actor)&&availableBlastJunction(actor,'air','',2,clockOf(g),undefined,'air')==='air'&&readyAirImpulses(actor,g).length>0;
+/** The junction may come before the impulse. What follows is then settled: an air impulse of two or more actions. */
+function airStepFirst(r:Run):Outcome|string{
+ const at=squareOf(r.mode);
+ if(!canMoveBeforeAirImpulse(r.actor,r.g))return 'You need the air junction and an air impulse of two or more actions to follow it';
+ if(!at)return 'Choose where you go';
+ const choice=(['step','stride'] as const).map((mode):Extract<MovementJunctionChoice,{kind:'air'}>=>({kind:'air',mode,timing:'before',destination:at})).find(c=>airJunctionPlan(r.state,r.actor,c,r.g));
+ const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g);
+ if(!state)return 'You cannot safely Step or Stride half your Speed there';
+ r.note({detail:(choice.mode==='step'?'Steps':'Strides up to half its Speed')+' before an air impulse'});
+ return {state:patch(state,r.actor.id,c=>pledgeAirImpulse(c,clockOf(r.g)))};
+}
+// ---- light, words and a tool
+const torchLight=(owner:Combatant)=>owner.level>=8?60:20;
+const torchesOf=(state:readonly Combatant[],ownerId:string)=>state.flatMap(c=>c.conditions.filter(k=>k.illumination?.sourceId===ETERNAL_TORCH&&k.illumination.ownerId===ownerId).map(k=>({bearerId:c.id,applicationId:k.applicationId!})));
+function eternalTorch(r:Run):Outcome|string{
+ const t=r.target,most=Math.max(1,r.actor.conMod??0),lit=torchesOf(r.state,r.actor.id);
+ if(!t||t.side!==r.actor.side||t.defeated)return 'Choose yourself or a willing ally';
+ if(t.id!==r.actor.id&&(creatureDistanceFt(r.actor,t)>120||!inLine(r.actor,t,r.g)))return 'The flame must appear within 120 feet';
+ if(lit.some(l=>l.bearerId===t.id))return t.name+' already has one of your torches';
+ if(lit.length>=most)return `You can have ${most} Eternal Torch${most===1?'':'es'} at once: Dismiss one first`;
+ const bright=torchLight(r.actor);
+ r.note({detail:`A flame orbits ${t.name}: bright light for ${bright} feet, dim for ${2*bright}`,targetId:t.id});
+ return {state:patch(r.state,t.id,c=>({...c,conditions:[...c.conditions,illuminationCondition({sourceId:ETERNAL_TORCH,ownerId:r.actor.id,brightRadiusFt:bright,dimRadiusFt:2*bright,magical:true,untilDailyPreparations:true},JSON.stringify([ETERNAL_TORCH,r.actor.id,t.id]))]}))};
+}
+function dismissTorch(r:Run):Outcome|string{
+ const t=r.target;
+ if(!t||!torchesOf(r.state,r.actor.id).some(l=>l.bearerId===t.id))return 'None of your torches is there';
+ return {state:patch(r.state,t.id,c=>({...c,conditions:c.conditions.filter(k=>!(k.illumination?.sourceId===ETERNAL_TORCH&&k.illumination.ownerId===r.actor.id))}))};
+}
+function whisper(r:Run):Outcome|string{
+ const t=r.target,reach=r.actor.level>=4?5280:500;
+ if(!t||t.id===r.actor.id||t.side!==r.actor.side||t.defeated)return 'Choose an ally';
+ if(hasCondition(t,'Deafened')||hasCondition(t,'Unconscious'))return t.name+' cannot hear you';
+ if(waterFootprint(t,r.g.tileMap)||t.burrowDepthFt||creatureDistanceFt(r.actor,t)>reach)return t.name+' is out of reach of your words';
+ r.note({detail:`${t.name} alone hears the whisper, even out of sight, and can whisper an answer back as a reaction`,targetId:t.id});
+ return {state:[...r.state]};
+}
+function flashforge(r:Run):Outcome|string{
+ const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||creatureDistanceFt(r.actor,c)<=30&&inLine(r.actor,c,r.g))&&forgeableWeapons(c).length>0);
+ if(!near.length)return 'Nobody within 30 feet has the free hands and training for a forged weapon';
+ const who=near.length===1?near[0].id:r.ask('hands',near.map(c=>({key:c.id,label:c.name,value:c.id,targetId:c.id}))),holder=near.find(c=>c.id===who)!;
+ const pick=r.ask('weapon',forgeableWeapons(holder).slice(0,60).map(w=>({key:w.id,label:`${w.name} (1d${w.die} ${w.damageType}${w.hands===2?', two hands':''})`,value:w.id})));
+ // A flat check follows every use. They are rolled now and kept secret, which changes no odds.
+ let uses=1;while(uses<30&&r.roll(20)>=5)uses++;
+ const made=forgeWeapon(holder,pick,`${r.actor.id}:${holder.id}:${r.g.round??0}:${holder.weapons.length}`,uses,r.g.nowSeconds);
+ if(!made)return 'That weapon cannot be formed';
+ r.note({detail:`${made.weapons.at(-1)!.name} forms in ${holder.name}'s hands for 10 minutes. After each use, a failed DC 5 flat check destroys it`,targetId:holder.id});
+ return {state:patch(r.state,holder.id,()=>made)};
+}
 function waterPush(r:Run):Outcome|string{
  const at=squareOf(r.mode),clock=clockOf(r.g),t=r.target;
  if(!t||!movementJunctionTargets(r.actor,'water',clock).includes(t.id))return 'The water junction moves a creature your impulse just affected, once per round';
@@ -333,7 +393,8 @@ export const impulseActions=():Readonly<Record<string,ImpulseAction>>=>table??={
  [TORRENT_IN_THE_BLOOD]:{run:torrentInTheBlood,square:true},[CALL_THE_HURRICANE]:{run:callTheHurricane},[BOOMERANG_RETURN]:{run:boomerangReturn,follows:true},
  [ARMOR_IN_EARTH]:armor(ARMOR_IN_EARTH),[METAL_CARAPACE]:armor(METAL_CARAPACE),
  [ARMOR_IN_EARTH+':dismiss']:dismissArmor(ARMOR_IN_EARTH,'Armor in Earth'),[METAL_CARAPACE+':dismiss']:dismissArmor(METAL_CARAPACE,'Metal Carapace'),
- [AIR_JUNCTION_MOVE]:{run:airStep,square:true,follows:true},[WATER_JUNCTION_MOVE]:{run:waterPush,square:true,follows:true},
+ [ETERNAL_TORCH]:{run:eternalTorch},[ETERNAL_TORCH+':dismiss']:{run:dismissTorch,follows:true},[WHISPER_ON_THE_WIND]:{run:whisper},[FLASHFORGE]:{run:flashforge},
+ [AIR_JUNCTION_FIRST]:{run:airStepFirst,square:true,follows:true},[AIR_JUNCTION_MOVE]:{run:airStep,square:true,follows:true},[WATER_JUNCTION_MOVE]:{run:waterPush,square:true,follows:true},
 };
 /** Ownership, what every impulse needs, the impulse itself and what its gate adds. */
 export function runImpulse(action:ImpulseAction,r:Run):Combatant[]|string{
