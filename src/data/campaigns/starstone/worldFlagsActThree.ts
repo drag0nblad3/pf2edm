@@ -212,13 +212,13 @@ export const ACT_THREE_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     title: 'Claimed the First-Age Orichalcum Tuning Fork',
     category: 'relic',
     summary: 'Recovered the Clockwork Horologist’s master First-Age tuning fork from his hidden Mana Wastes bunker.',
-    rippleEffect: 'Provides the resonant keystone for the Five Harmonic Echoes puzzle and Secret Fourth Ending in Session 26.',
+    rippleEffect: 'Stands in for one missing Harmonic Echo when you sound the Starstone Chord in Session 26.',
   },
   s12_venn_blackmailed: {
     flag: 's12_venn_blackmailed',
-    title: 'Blackmailed Envoy Vaelor With Oszkar Venn’s Pyrite Ring',
+    title: 'Blackmailed Oszkar Venn at the Brass Auction',
     category: 'faction',
-    summary: 'Cornered Quantium’s Envoy with Oszkar Venn’s seized Absalom signet and Nexian credit vouchers, forcing a quiet backroom handover.',
+    summary: 'Cornered Absalom moneylender Oszkar Venn with proof from Act I until he gave up his key to the embassy’s rear pantry.',
     rippleEffect: 'Unlocks the Envoy Backroom Swap route in Session 12, bypassing both the Backstage Ambush and Antiquities Vault.',
   },
 };

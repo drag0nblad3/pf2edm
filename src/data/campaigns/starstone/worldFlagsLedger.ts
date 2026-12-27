@@ -132,16 +132,16 @@ export const LEDGER_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
   },
   s3_canal_barge_manifest: {
     flag: 's3_canal_barge_manifest',
-    title: 'Secured Lira Korr’s Midnight Sluice Schedule',
+    title: 'Secured the Midnight Sluice Schedule',
     category: 'intel',
-    summary: 'Obtained the Puddles canal-sluice timetable and barge manifest from Lira Korr’s dockside crew.',
-    rippleEffect: 'Unlocks the Midnight Canal-Sluice Trap alternate route bypassing the Smuggler Pier and Warehouse in Session 3.',
+    summary: 'Matched a Puddles canal contact’s sluice timings to Transfer House Four’s escape barge.',
+    rippleEffect: 'Unlocks the Midnight Canal-Sluice Trap alternate route bypassing the warehouse floor in Session 3.',
   },
   s3_mole_cipher_ledger: {
     flag: 's3_mole_cipher_ledger',
-    title: 'Matched the Second Ink Cipher in Vexen’s Ledger',
+    title: 'Put a Name to the Second Ink',
     category: 'intel',
-    summary: 'Matched the marginal hand in Overseer Vexen’s Transfer House ledger to a high-clearance Grand Lodge clerk.',
+    summary: 'Matched the blue-iron “V.M.” initials to Skyreach Clerk-Scrivener Veren Maelis.',
     rippleEffect: 'Completes the pre-Escadar evidence chain needed to prove the Grand Lodge Mole case in Session 8.',
   },
   s3_lira_freed_ally: {

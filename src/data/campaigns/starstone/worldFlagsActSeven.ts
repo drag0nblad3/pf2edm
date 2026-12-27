@@ -135,7 +135,7 @@ export const ACT_SEVEN_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     flag: 's26_starstone_chord_mastered',
     title: 'Mastered the Five-Echo Starstone Concordance',
     category: 'relic',
-    summary: 'Unified all five First-Age Harmonic Echoes (Stone, Tide, Sun, Glass, and Law) with the Horologist’s Orichalcum Tuning Fork inside the Nexus.',
+    summary: 'Sounded all five First-Age Harmonic Echoes (Stone, Tide, Sun, Glass, and Law) as one chord inside the Nexus.',
     rippleEffect: 'Unlocks the Harmonic Concordance route bypassing the Starlight Gallery and Mastermind Sanctum, thins the Grand Finale Echo Swarm, and unlocks the Secret Fourth Ending!',
   },
   s26_open_road_accord_ending: {

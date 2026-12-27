@@ -25,7 +25,7 @@ const S26_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWENTY_SIX: SessionModule = {
   id: 'session-26-crown-of-the-first-age',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 26,
   title: 'Crown of the First Age',
   subtitle: 'Act VII Grand Campaign Finale · First Age Harmonic Nexus & Level 23 Awakened Echo (Level 20 Capstone)',

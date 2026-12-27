@@ -333,6 +333,8 @@ export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:Explora
  return hotspot.checkAction==='recall-knowledge-forensic'?resolveKnowledgeFollowUp(hotspot,check,degree,roll):undefined;
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
+/** A sprung trap yields nothing; otherwise a failure pays out only where the scene says it does. */
+export function hotspotYieldsLoot(hs:Pick<ExplorationHotspot,'lootOnFailure'>,succeeded:boolean,sprung:boolean){ return !sprung&&(succeeded||!!hs.lootOnFailure); }
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
 export function explorationLock(scene: ExplorationScene, results: Record<string,string>, squeezeProgress:Record<string,SqueezeProgress>={}) {
   if(scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return 'Free the stuck Pathfinder before leaving this scene.';

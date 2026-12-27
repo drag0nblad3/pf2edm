@@ -42,6 +42,7 @@ export const ASHES_SESSION_13_BROKEN_BANNERS: SessionModule = {
     'Push into Vigil’s shattered outer wards across a 3-combat urban patrol—breaking barricade dragon-scouts, graveknight square patrols, and the parade street phalanx.',
   continuityNotes:
     'Holding the outer gate (`ashes_vigil_outer_wall_held`) opens the inner ruins toward the cathedral belfry and Magister Vorath’s undercroft. Carrying Sir Malrik’s redeemed banner unlocks the hidden Third Bridge Remnant lead and Underground Sluice Flank straight behind Parade Street.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s13-third-bridge-salute',
@@ -185,6 +186,7 @@ export const ASHES_SESSION_14_UNQUIET_BELL_TOWER: SessionModule = {
     'Ascend Vigil’s besieged cathedral bell-tower across a 3-combat vertical climb—clearing the cloister steps, the ringing loft, and the Meladaemon crown siege—to rescue trapped Pharasmin archivists.',
   continuityNotes:
     'Restoring the soul-bell (`ashes_vigil_bell_restored`) gives clear intelligence on Magister Vorath’s phylactery vault beneath the plaza.',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s14-base-combat',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -262,6 +264,7 @@ export const ASHES_SESSION_15_VORATH_VAULT: SessionModule = {
     'Delve deep into Magister Vorath’s subterranean Lich sanctum across a 4-combat dungeon push—breaching the rune gallery, soul-furnace stables, scrying antechamber, and Vorath’s phylactery vault.',
   continuityNotes:
     'Destroying Magister Vorath (`ashes_vorath_destroyed`) forces the Pale Regent to shift the master conduit onto Lake Encarthan and the Isle of Terror. Calling in Countess Evelina’s Act II shadow-debt triggers the Phylactery Collapse ritual and removes Vorath’s Phylactery Choir from combat.',
+  foreshadowingSeeds: [],
   reflectionQuestions: [
     {
       id: 'refl-s15-evelina-debt',
@@ -415,6 +418,7 @@ export const ASHES_SESSION_16_WALL_BREAKER: SessionModule = {
     'Endure a brutal 5-combat Act IV Siege Gauntlet holding the Vigil bridgehead—sealing a Planar Rift, repelling the dawn breach wave, east-wall flankers, cinder-ramp sappers, and the Titan’s vanguard without a long rest—before felling the Wall-Breaker Colossus.',
   continuityNotes:
     'Felling the Titan (`ashes_titan_felled`) unlocks Act V’s Lake Encarthan crossing and confirms Level 13 Major Relic power (`ashes_relic_tier_l13`).',
+  foreshadowingSeeds: [],
   startNodeId: 'ashes-s16-rift-check',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',

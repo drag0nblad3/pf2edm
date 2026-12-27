@@ -84,7 +84,7 @@ export const ACT_SIX_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     flag: 's21_mole_purged_skyreach',
     title: 'Purged the Second Ink Mole Before Skyreach’s Siege',
     category: 'faction',
-    summary: 'Unmasked Senior Clerk Veren Maelis before the Decemvirate and seized his counter-sigils before the Split-Astrolabe could spring the inner gates.',
+    summary: 'Unmasked Clerk-Scrivener Veren Maelis before the Decemvirate and seized his counter-sigils before the Split-Astrolabe could spring the inner gates.',
     rippleEffect: 'Bypasses the Siphon-Tunnel and Reliquary Steps waves, removes the Oathbreaker Vault-Champion from the Session 21 Climax, and echoes in the Grand Epilogue.',
   },
 
