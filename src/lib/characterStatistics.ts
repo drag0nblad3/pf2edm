@@ -16,6 +16,7 @@ import {ALL_SKILLS} from './pf2eRules';
 import {explicitRuneTier} from './rules/imports/equipmentProvenance';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {nativeBuilderSpeedBonus} from './rules/integration/reviewedDerivedSpeed';
+import {sourceClassRankFloor} from './sourceClassProgression';
 import {esotericLore} from './rules/integration/thaumaturge';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
 
@@ -34,7 +35,7 @@ const calculable=(pc:CharacterSheet)=>Number.isSafeInteger(pc.level)&&pc.level>=
 const proficiency=(level:number,rank:number)=>rank?level+rank:0;
 
 export interface CalculatedStatistics {
- maxHp?:number;ac?:number;speedFt?:number;perception?:number;classDC?:number;
+ maxHp?:number;ac?:number;speedFt?:number;perception?:number;classDC?:number;classDCRank?:ProficiencyRank;
  saves:Partial<Record<SaveKey,number>>;
  ranks:Partial<Record<CannyStatistic,ProficiencyRank>>;
  skills:Partial<Record<SkillKey,{modifier:number;profRank:ProficiencyRank}>>;
@@ -43,15 +44,19 @@ export interface CalculatedStatistics {
 export function calculateStatistics(pc:CharacterSheet):CalculatedStatistics|undefined{
  if(!calculable(pc))return;
  const {level,attributes:mods}=pc,recorded=pc.sheetDetails?.proficiencies,feats=pc.feats??[];
- const rank=(key:CannyStatistic,stated:ProficiencyRank|undefined)=>stated===undefined?undefined:Math.max(stated,cannyRankFloor(feats,level,key)) as ProficiencyRank;
- const ranks:CalculatedStatistics['ranks']={},saves:CalculatedStatistics['saves']={},resilient=explicitRuneTier(pc.armorResilient??0);
- const perception=rank('perception',recorded?.perception);
+ const own=explained(pc),classRanks=own?sourceClassRankFloor(pc.className,level,pc.subclass):undefined,resilient=explicitRuneTier(pc.armorResilient??0);
+ // A premade hero may record no rank, but a total made here leaves only one possible.
+ const implied=(total:number,parts:number)=>own&&[2,4,6,8].includes(total-parts-level)?total-parts-level as ProficiencyRank:undefined;
+ const rank=(key:CannyStatistic,stated:ProficiencyRank|undefined)=>stated===undefined?undefined:Math.max(stated,cannyRankFloor(feats,level,key),classRanks?.[key]??0) as ProficiencyRank;
+ const ranks:CalculatedStatistics['ranks']={},saves:CalculatedStatistics['saves']={};
+ const perception=rank('perception',recorded?.perception??implied(pc.perception,mods.wis));
+ const classDC=recorded?.classDC??implied(pc.classDC,10+mods[pc.keyAbility]);
  if(perception!==undefined)ranks.perception=perception;
  for(const [save,attribute] of SAVES){
-  const own=rank(save,recorded?.saves?.[save]);
-  if(own===undefined)continue;
-  ranks[save]=own;
-  if(resilient!==undefined)saves[save]=mods[attribute]+proficiency(level,own)+resilient;
+  const trained=rank(save,recorded?.saves?.[save]??implied(pc.saves[save],mods[attribute]+(resilient??0)));
+  if(trained===undefined)continue;
+  ranks[save]=trained;
+  if(resilient!==undefined)saves[save]=mods[attribute]+proficiency(level,trained)+resilient;
  }
  const skills=Object.fromEntries(ALL_SKILLS.flatMap(({key,ability})=>{
   const entry=pc.skills[key];
@@ -62,9 +67,9 @@ export function calculateStatistics(pc:CharacterSheet):CalculatedStatistics|unde
  const ancestry=BUILDER_ANCESTRIES.find(a=>ancestryIdentity(a.name)===ancestryIdentity(pc.ancestry));
  const heritage=ancestry?.heritages.find(h=>norm(h.name)===norm(pc.heritage));
  return {
-  ranks,saves,skills,ac:calculatedArmorClass(pc),
+  ranks,saves,skills,...(classDC===undefined?{}:{classDCRank:classDC}),ac:calculatedArmorClass(pc),
   ...(perception===undefined?{}:{perception:mods.wis+proficiency(level,perception)}),
-  ...(recorded?.classDC===undefined?{}:{classDC:10+proficiency(level,recorded.classDC)+mods[pc.keyAbility]}),
+  ...(classDC===undefined?{}:{classDC:10+proficiency(level,classDC)+mods[pc.keyAbility]}),
   ...(ancestry?{
    maxHp:Math.max(10,heritageAncestryHp(ancestry.name,pc.heritage,ancestry.hp+(heritage?.hpBonus??0))+(getClassHpPerLevel(pc.className)+mods.con)*level+
     ownedMaximumHpBonus(pc,true))+(pc.wornEquipmentHpBonus??0),
@@ -101,7 +106,7 @@ export function withCalculatedStatistics(pc:CharacterSheet,itemBonuses=true):Cha
  const abilities=Object.fromEntries(ABILITIES.filter(k=>owns(pc,k)).map(k=>[k,true]));
  const calculated=explained(pc)?calculateStatistics(pc):undefined;
  if(!calculated)return patched(pc,abilities);
- const {ranks,saves,skills,maxHp,...totals}=calculated;
+ const {ranks,saves,skills,maxHp,classDCRank,...totals}=calculated;
  const recorded=pc.sheetDetails?.proficiencies,whole=SAVES.every(([save])=>saves[save]!==undefined);
  const next=patched(pc,{
   ...abilities,
@@ -114,9 +119,9 @@ export function withCalculatedStatistics(pc:CharacterSheet,itemBonuses=true):Cha
    const attackBonus=pc.attributes[sc.ability]+proficiency(pc.level,sc.proficiencyRank);
    return {...sc,attackBonus,spellDC:10+attackBonus};
   }),
-  ...(recorded?{sheetDetails:{...pc.sheetDetails,proficiencies:{...recorded,
-   ...(ranks.perception===undefined?{}:{perception:ranks.perception}),
-   ...(recorded.saves?{saves:{...recorded.saves,...Object.fromEntries(SAVES.flatMap(([save])=>ranks[save]===undefined?[]:[[save,ranks[save]]]))}}:{})}}}:{}),
+  sheetDetails:{...pc.sheetDetails,proficiencies:{...recorded,
+   ...(ranks.perception===undefined?{}:{perception:ranks.perception}),...(classDCRank===undefined?{}:{classDC:classDCRank}),
+   saves:{...recorded?.saves,...Object.fromEntries(SAVES.flatMap(([save])=>ranks[save]===undefined?[]:[[save,ranks[save]]]))}}},
   ...(itemBonuses&&totals.perception!==undefined?{passiveItemBase:'pathbuilder-skill-perception-v1' as const,...(whole?{passiveSaveBase:'pathbuilder-resilient-v1' as const}:{})}:{}),
  });
  return maxHp===undefined?next:withMaximumHp(next,maxHp);

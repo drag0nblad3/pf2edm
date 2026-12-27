@@ -4,6 +4,10 @@ import {createInitialCampaignState} from '../src/data/campaigns/starstone/initia
 import {BUILDER_CLASSES} from '../src/data/characterBuilder/classes';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {applySheetChange,calculateCampaigns,calculateRoster,withCalculatedStatistics} from '../src/lib/characterStatistics';
+import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
+import {cannyRankFloor} from '../src/lib/generalProficiencyFeats';
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+import {sourceClassRankFloor} from '../src/lib/sourceClassProgression';
 import {createClassDefaultDraft} from '../src/lib/classDefaultCharacters';
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -86,5 +90,20 @@ const fights=(pc:CharacterSheet)=>initializeCombatants([pc],arena,[]).find(c=>c.
  const worn=setInventoryItemInvested(added.sheet,added.sheet.inventory!.find(i=>i.name==='Bands of Force')!.id,true);
  assert.ok(worn.ok);
  assert.deepEqual(fights(worn.sheet).wornSaveState?.sourceIds,['equipment:02q8s6sSicMkhs1l']);
+}
+{
+ // Premade heroes rise by the published class table, and one saved without ranks still has them.
+ for(const premade of createStarterRoster(1)){
+  let pc=withCalculatedStatistics(premade);
+  while(pc.level<10){
+   const {level}=pc;pc=applyPf2eLevelUp(pc);
+   if(pc.level===level)break;
+   const floor=sourceClassRankFloor(pc.className,pc.level,pc.subclass)!;
+   assert.deepEqual(totals(withCalculatedStatistics(pc)),totals(pc),pc.name+' '+pc.level);
+   for(const [save,attribute] of [['fortitude','con'],['reflex','dex'],['will','wis']] as const)
+    assert.equal(pc.saves[save]-pc.attributes[attribute]-pc.level,Math.max(floor[save]!,cannyRankFloor(pc.feats,pc.level,save)),pc.name+' '+pc.level+' '+save);
+  }
+  assert.equal(pc.passiveSaveBase,'pathbuilder-resilient-v1',premade.name);
+ }
 }
 console.log('Character totals follow the sheet: every class, attributes, ranks, feats, imports, old saves and campaigns');
