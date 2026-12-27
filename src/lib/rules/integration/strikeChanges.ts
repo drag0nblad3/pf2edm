@@ -350,7 +350,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     return state.map(c=>c.id===change.entityId?recordSwordAndPistol(c,targetId,opening):c);
   }
   if(change.type==='strike.consume'){
-   return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
+   return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(d.clearEnemyHit===true&&c.side==='enemy'?{lastStrikeHit:undefined}:{}),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
      conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,

@@ -415,7 +415,9 @@ export function resolvePilotStrike(
  const carriedThrow=weaponRuneGrants(weapon,'returning')?undefined:carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
  if(carriedThrow)append(carriedThrow.type,attacker.id,carriedThrow.data);
  const stock=authoredNpcStockReceipt(attacker,weapon,geometry);if(stock)append(AUTHORED_NPC_STOCK,attacker.id,stock);
- append('strike.consume',attacker.id,{devised:devisedForStrike(attacker,targetId,weapon)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
+ // Each non-reaction Strike attempt replaces the previous hit, including
+ // subordinate Strikes that fail their visibility check before rolling to hit.
+ append('strike.consume',attacker.id,{...(mode!=='reaction'&&attacker.side==='enemy'?{clearEnemyHit:true}:{}),devised:devisedForStrike(attacker,targetId,weapon)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
  const taunt=guardianTauntContributions(state,attacker.id,[targetId],true);
  if(taunt.guardians.length)append('strike.taunt',attacker.id,{targetId});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
