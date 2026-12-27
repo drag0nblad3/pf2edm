@@ -6,7 +6,7 @@ import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRide
 import {strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoManeuver';
 import {SLAM_DOWN} from './ordinaryAthleticsActions';
 import {promptedReactionNote} from './promptedReactions';
-import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest,variantExtraReachFt} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
 import {applicablePoisons,applyPoisonIssue,applyPoisonRequest,poisonableWeapons,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft} from './injuryPoison';
@@ -59,10 +59,9 @@ import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
 import {finisherRequest,reboundingTossRequest,twoTargetStrikesRequest} from './basicCombatActions';
 import {directlyBehind} from './pairedActivities';
-import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
-import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,assistingShotRequest,viciousSwingRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
+import {pairedActivityRequest,duelingParryRequest,twinParryRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
@@ -213,7 +212,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     const variants=strikeVariantsOf(feat).filter(v=>v.id!==RESTORATIVE_STRIKE||hasCondition(activeCombatant,'Restorative Strike'));
     if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
-      const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false).allowed):[];
+      const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w)).allowed):[];
       const go=(w:WeaponAttack,ally?:string,slot?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot),boardStrikeGeometry());};
       const strike=(w:WeaponAttack)=>{
         if(variant.id===CHANNEL_SMITE){
@@ -405,12 +404,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       }
       return;
     }
-    if(key==='lunge_strike'){
-      const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&!w.traits.some(t=>t.toLowerCase()==='unarmed')&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false,5).allowed);
-      if(target&&weapon&&canPay(activeCombatant,1))
-        dispatchBoardTransaction(lungeStrikeRequest('board:lunge:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-      return;
-    }
     if(key==='united_assault'){
        const weapon=target&&activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1)&&!activeCombatant.flourishUsed)
@@ -447,32 +440,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
        dispatchBoardTransaction(reboundingTossRequest('board:rebounding-toss:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
        return;
      }
-     if(key==='sleek_reposition'){
-       const weapon=target&&activeCombatant.weapons.find(w=>sleekRepositionAvailable(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-       if(target&&weapon&&canPay(activeCombatant,1)){
-         // The Reposition square is asked after the hit.
-         dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,'sleek'),boardStrikeGeometry());
-       }
-       return;
-     }
-     if(key==='brutish_shove'||key==='dragging_strike'){
-       const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&(key!=='brutish_shove'||activeCombatant.heldWeaponHands?.[w.id]===2)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
-         dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,key==='brutish_shove'?'brutish':'dragging'),boardStrikeGeometry());
-       return;
-     }
-     if(key==='assisting_shot'){
-       const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-       if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
-         dispatchBoardTransaction(assistingShotRequest('board:assisting:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-       return;
-     }
-     if(key==='exacting_strike'){
-      const weapon=meleeWpn??activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w));
-      if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
-        dispatchBoardTransaction(exactingStrikeRequest('board:exacting:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-      return;
-    }
     if (key === 'sudden_charge') {
       if (!canPay(activeCombatant,2)||activeCombatant.flourishUsed||!hasActionGrant(activeCombatant,SUDDEN_CHARGE)||!boardStrikeGeometry().strike) return;
       setChargeDraft({actorId:activeCombatant.id});
@@ -568,9 +535,9 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       return;
     }
 
-    const flourish=['hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
+    const flourish=['hunted_shot','flurry_of_blows','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['double_slice','slam_down','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -596,9 +563,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       if(label!=='Double Slice')markFlourish();
       return true;
     };
-    if (key === 'vicious_swing' && canPay(activeCombatant,2) && meleeWpn) {
-      dispatchBoardTransaction(viciousSwingRequest('board:vicious:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
-    } else if (key === 'twin_feint') {
+    if (key === 'twin_feint') {
       if(!canPay(activeCombatant,2))return;
       const weapons=heldMeleePair(activeCombatant);
       const geometry=boardStrikeGeometry();

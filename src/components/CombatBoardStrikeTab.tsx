@@ -29,8 +29,8 @@ import {reloadingStrikeWeapons,reloadingStrikeIssues,reloadingStrikeRequest} fro
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
 import {spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
 import {ownedBluntShot} from '../lib/rules/integration/inventorInnovation';
-import {lungeStrikeAvailable} from '../lib/rules/integration/strikeFeatEligibility';
-import {lungeStrikeRequest} from '../lib/rules/integration/basicCombatActions';
+import {LUNGE,strikeProgramReady} from '../lib/rules/imports/strikePrograms';
+import {strikeVariantRequest} from '../lib/rules/integration/strikeVariants';
 import {lungeManeuvers,lungeManeuverRequest,lungeManeuverAvailable,ordinaryAthleticsRequest,ordinaryAthleticsAvailable} from '../lib/rules/integration/ordinaryAthleticsActions';
 import { CLEAR_PATH,hasClearPath,planEquipmentAction, RACONTEUR_DEMORALIZE,hasRaconteurReload,COVERED_RELOAD,hasCoveredReload,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,hasCrossbowAce } from '../lib/rules/integration/equipmentActions';
 import {
@@ -114,9 +114,9 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{freeGrip?'1H → 2H (free)':grip===1?'1H → 2H (1◆)':(gripTraits.fatalAim||gripTraits.lengthMode)?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
                                   {held&&ownedModularWeapon(activeCombatant,w)&&modularPhysicalDamageTypes.filter(type=>type!==w.damageType).map(type=><button key={type} type="button" className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchEquipment(activeCombatant,`basic:modular-${type}`,{kind:'weapon',weaponId:w.id})}>Switch to {type} (1◆)</button>)}
                                   <ArchetypeStrikeControls context={context} w={w}/>
-                                  {held&&lungeStrikeAvailable(activeCombatant,w)&&(
+                                  {held&&strikeProgramReady(LUNGE,activeCombatant,selectedTarget??activeCombatant,w)&&(
                                     <>
-                                      <button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||(()=>{const p=previewBasicAction(combatantSnapshot,lungeStrikeRequest('preview:lunge',activeCombatant.id,selectedTarget!.id,w.id),boardStrikeGeometry());return p.route!=='resolver'||!p.result.allowed;})()} onClick={()=>selectedTarget&&dispatchBoardTransaction(lungeStrikeRequest('board:lunge:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),boardStrikeGeometry())}>Lunge (1◆)</button>
+                                      <button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||(()=>{const p=previewBasicAction(combatantSnapshot,strikeVariantRequest('preview:lunge',activeCombatant.id,LUNGE,selectedTarget!.id,w.id),boardStrikeGeometry());return p.route!=='resolver'||!p.result.allowed;})()} onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeVariantRequest('board:lunge:'+(++pilotSequence.current),activeCombatant.id,LUNGE,selectedTarget.id,w.id),boardStrikeGeometry())}>Lunge (1◆)</button>
                                       {lungeManeuvers.filter(kind=>w.traits.some(t=>t.trim().toLowerCase()===kind)).map(kind=><button key={kind} type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!selectedTarget||!canPay(activeCombatant,1)||!lungeManeuverAvailable(storedCombatants,activeCombatant.id,selectedTarget.id,kind,boardStrikeGeometry().strike,w.id)} onClick={()=>selectedTarget&&dispatchBoardTransaction(lungeManeuverRequest('board:lunge-'+kind+':'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,kind,w.id),boardStrikeGeometry())}>Lunge: {kind} (1◆)</button>)}
                                     </>
                                   )}

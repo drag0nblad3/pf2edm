@@ -6,10 +6,12 @@ import {unstableReady} from './inventorUnstable';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
+import type {StrikeMove} from './strikeFeatEligibility';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {strikeRangeIncrement} from '../../playerRules';
 import {farThrowPenalty} from '../combat/levelSixClassFeats';
 import {normalizeTraits} from '../traits/traitRegistry';
@@ -33,6 +35,10 @@ export interface StrikeVariant {
  issue(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
  attackModifiers?(attacker:Combatant,target:Combatant,weapon:WeaponAttack):NumericModifier[];
  damage?(attacker:Combatant,weapon:WeaponAttack,target:Combatant):StrikeDamageContributions;
+ /** On a failure, though not a critical one, it does not count toward the multiple attack penalty. */
+ uncountedOnFailure?:true;
+ /** A hit moves a target of the attacker's size or smaller (strikePressMovement). */
+ moves?:StrikeMove;
  /** How many attacks it counts as for the multiple attack penalty. */
  attacks?:2;
  /** What the aim ignores. `hiddenDC` replaces the flat check against a hidden target. */
@@ -65,7 +71,7 @@ export interface StrikeVariant {
  /** A condition of the attacker's own that a hit lowers by 1. */
  lowersOwn?:ConditionInstance['name'];
  /** Conditions placed on the target by a hit that dealt it damage. */
- onDamage?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
+ onDamage?(attacker:Combatant,critical:boolean):ConditionInstance[];
  /** A hit offers a free Recall Knowledge about the target, with a bonus on a critical hit. */
  recalls?:{criticalBonus:number};
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
@@ -98,7 +104,7 @@ import {isFavoredWeapon} from '../imports/ownedCheckFacts';
 import {LIVING_NEXUS,OVERFLOWING_BLADE} from './skillFeatIds';
 import {overflowingDice,ownsLivingNexus} from './livingNexus';
 import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
-import {STRIKE_PROGRAMS} from '../imports/strikePrograms';
+import {programOfOldFeat,STRIKE_PROGRAMS} from '../imports/strikePrograms';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
  // a hit makes it stupefied 1 (2 on a crit) and off-guard until the end of your next turn.
@@ -179,10 +185,12 @@ export function variantFlatCheckDC(id:string,state:string,dc:number):number{
  const ignores=strikeVariant(id)?.ignores;
  return state==='concealed'&&ignores?.concealed?0:state==='hidden'&&dc>5&&ignores?.hiddenDC?ignores.hiddenDC:dc;
 }
+/** Reach beyond the weapon's own for this Strike. */
+export const variantExtraReachFt=(id:string,attacker:Combatant,weapon:WeaponAttack)=>{const v=strikeVariant(id);return Math.max(v?.extraReachFt??0,v?.reachFt?v.reachFt-meleeReachFt(attacker,weapon):0);};
 export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.lesserCover===true;
 /** Every version of the Strike a feat's button offers. */
-export const strikeVariantsOf=(feat:{combatActionKey?:string;publishedFeatSourceId?:string})=>
- STRIKE_VARIANTS.filter(v=>v.boardKey!==undefined&&v.boardKey===feat.combatActionKey||v.source.id===feat.publishedFeatSourceId);
+export const strikeVariantsOf=(feat:{name:string;combatActionKey?:string;publishedFeatSourceId?:string})=>
+ STRIKE_VARIANTS.filter(v=>v.boardKey!==undefined&&v.boardKey===feat.combatActionKey||v.source.id===(feat.publishedFeatSourceId??programOfOldFeat(feat.name)));
 export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;

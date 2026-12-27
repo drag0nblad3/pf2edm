@@ -5,25 +5,38 @@ import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/in
 import {strikeVariant,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
-import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,weapon,type ReactionResult} from './fuzz-reaction-entries';
 
-interface Published {
- cost:number;press:boolean;flourish:boolean;melee:boolean;freeHand:boolean;handReach:boolean;ifDamaged:boolean;
- conditions:Record<'success'|'criticalSuccess',{name:string;value?:number}|undefined>;ends?:'start'|'end';
- recall:boolean;recallBonus:number;
-}
-export function publishedStrikeProgram(doc:SourceDoc):Published{
- const html=String(doc.system.description.value),text=html.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1').replace(/@UUID\[[^\]]*\.Item\.([^\]]*)\]/g,'$1').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),traits:string[]=doc.system.traits.value;
- const links=[...html.matchAll(/conditionitems\.Item\.([\w-]+)\](?:\{[^}]*?(\d+)?\})?/g)].map(m=>({name:m[1],...(m[2]?{value:Number(m[2])}:{})})),first=links[0];
- return {cost:doc.system.actions.value,press:traits.includes('press'),flourish:traits.includes('flourish'),melee:/Make a melee Strike/.test(text),
-  freeHand:/one hand free/.test(text),handReach:/within reach of that hand/.test(text),ifDamaged:/hit and deal damage/.test(text),
-  conditions:{success:first,criticalSuccess:/on a critical hit/i.test(text)&&links.length>1?links[links.length-1]:first},
-  ends:(/until the (start|end) of your next turn/.exec(text)?.[1]) as Published['ends'],
+const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
+type Degree=typeof degrees[number];
+interface Left {name:string;value?:number;ends?:'start'|'end';rounds?:number;nextAttack?:number}
+export function publishedStrikeProgram(doc:SourceDoc){
+ const html=String(doc.system.description.value),traits:string[]=doc.system.traits.value;
+ const read=(h:string)=>h.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1').replace(/@UUID\[[^\]]*\.Item\.([^\]]*)\]/g,'$1').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+ // The failure effect has a paragraph of its own; everything before it is what a hit does.
+ const [body,failed='']=html.split(/<strong>Failure<\/strong>/),text=read(body),failure=read(failed);
+ const lasts=(t:string):Pick<Left,'ends'|'rounds'>=>/until the end of your current turn/.test(t)?{ends:'end',rounds:1}:/until the end of your next turn/.test(t)?{ends:'end',rounds:2}:/until the start of your next turn/.test(t)?{ends:'start',rounds:1}:{};
+ const links=[...body.matchAll(/conditionitems\.Item\.([\w-]+)\](?:\{[^}]*?(\d+)?\})?/g)].map((m):Left=>({name:m[1],...(m[2]?{value:Number(m[2])}:{}),...lasts(text)}));
+ const help=/the next creature other than you to attack the same target before the start of your next turn gains a \+(\d) circumstance bonus to their roll, or a \+(\d) circumstance bonus if your Strike was a critical hit/.exec(text);
+ const helped=(i:1|2):Left[]=>[{name:doc.name,value:Number(help![i]),nextAttack:Number(help![i]),ends:'start',rounds:1}];
+ const left:Record<Degree,Left[]>={
+  success:help?helped(1):links.slice(0,1),criticalSuccess:help?helped(2):/on a critical hit/i.test(text)&&links.length>1?links.slice(-1):links.slice(0,1),
+  failure:/becomes off-guard/i.test(failure)?[{name:'Off-Guard',...lasts(failure)}]:[],criticalFailure:[]};
+ const words:Record<string,number>={two:2,three:3},more=[...text.matchAll(/at least (\d+)th level, increase (?:this|it) to (\w+) extra dice/g)];
+ return {cost:doc.system.actions.value as number,press:traits.includes('press'),flourish:traits.includes('flourish'),left,
+  ranged:/Strike with a ranged weapon/.test(text),twoHanded:/Strike with a two-handed melee weapon/.test(text),deft:/Strike with a finesse weapon or polearm/.test(text),
+  weaponOnly:/Strike with a melee weapon/.test(text),melee:/Make a melee Strike/.test(text)||/Strike with a (?:two-handed )?melee weapon/.test(text),
+  freeHand:/one hand free/.test(text),handReach:/within reach of that hand/.test(text),reach:Number(/increasing your reach by (\d+) feet/.exec(text)?.[1]??0),
+  ifDamaged:/hit and deal damage/.test(text),sized:/your size or smaller/.test(text),
+  attacks:/counts as two attacks/.test(text)?2:1,uncounted:/doesn't count toward your multiple attack penalty/.test(failure),
+  dice:(level:number)=>/you deal an extra die of weapon damage/.test(text)?more.reduce((n,m)=>level>=Number(m[1])?words[m[2]]:n,1):0,
+  // Both sides of every level the text names.
+  levels:more.length?more.flatMap(m=>[Number(m[1])-1,Number(m[1])]):[4],
+  move:/automatically Shove/.test(text)?'shove':/move it 5 feet toward you/.test(text)?'pull':/automatically Reposition/.test(text)?'reposition':undefined,
   recall:/On a hit, you can immediately attempt a check to Recall Knowledge/.test(text),recallBonus:Number(/On a critical hit, you gain a \+(\d+) circumstance bonus to the check/.exec(text)?.[1]??0)};
 }
-const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 export function checkStrikeProgram(entry:CompiledEntry,doc:SourceDoc,trials=96):ReactionResult{
  const id=entry.sourceId,want=publishedStrikeProgram(doc),failures:string[]=[],seen=new Set<string>();
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
@@ -31,39 +44,63 @@ export function checkStrikeProgram(entry:CompiledEntry,doc:SourceDoc,trials=96):
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap:GroundGeometry['tileMap']=new Map();
  const geometry=(turnOwnerId='hero')=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId,defensiveWindows:true,outcomeWindows:true}}) as GroundGeometry;
  const feat={id,publishedFeatSourceId:id,name:doc.name,level:1,actions:want.cost,category:'Class',summary:'',ruleStatus:'automated'};
- const arm=weapon({id:'arm',name:'Longsword',group:'sword',weaponCategory:'martial',damageType:'slashing',damageDie:8}),bow=weapon({id:'bow',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,loaded:true,damageType:'piercing'}),long=weapon({...arm,id:'long',reachFt:10});
- const hero=(over:Partial<Combatant>={})=>person({id:'hero',side:'pc',x:1,y:1,attacksThisTurn:1,heldWeaponHands:{arm:1},freeHands:1,weapons:[arm],feats:[feat] as unknown as Combatant['feats'],...over});
- const foe=(over:Partial<Combatant>={})=>person({id:'foe',side:'enemy',x:2,y:1,...over});
+ const blade=(over:Partial<WeaponAttack>={})=>weapon({id:'arm',name:'Longsword',group:'sword',weaponCategory:'martial',damageType:'slashing',damageDie:8,...over});
+ const bow=weapon({id:'arm',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,loaded:true,damageType:'piercing',damageDie:6}),fist=weapon({id:'arm',name:'Fist',weaponCategory:'unarmed',traits:['unarmed'],handsRequired:0,attackHands:0});
+ // A weapon the text accepts, held the way it asks for.
+ const own=want.ranged?bow:blade(want.deft?{traits:['finesse']}:{}),hands=want.twoHanded?2:1;
+ const holding=(w:WeaponAttack,n=hands):Partial<Combatant>=>({weapons:[w],heldWeaponHands:n?{[w.id]:n}:{},freeHands:2-n});
+ const hero=(over:Partial<Combatant>={})=>person({id:'hero',side:'pc',size:'Medium',x:4,y:4,attacksThisTurn:1,...holding(own),feats:[feat] as unknown as Combatant['feats'],...over});
+ const foe=(over:Partial<Combatant>={})=>person({id:'foe',side:'enemy',size:'Medium',x:5,y:4,...over});
  let ran=0,accepted=0;
- const play=(a:Combatant,t:Combatant,share:number,w='arm',owner='hero')=>dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeVariantRequest('program-'+ran++,'hero',id,'foe',w),0,geometry(owner),{next:()=>share});
+ const play=(a:Combatant,t:Combatant,owner='hero',pressMove?:object)=>{
+  const request=strikeVariantRequest('program-'+ran++,'hero',id,'foe','arm');
+  return dispatchCombatAction(initialCombatantSnapshot([a,t]),pressMove?{...request,choices:{...request.choices,pressMove}} as typeof request:request,0,geometry(owner),{next:()=>.5});
+ };
  const settled=(r:ReturnType<typeof play>)=>r.route.route==='resolver'&&r.route.result.status==='completed';
+ const still=want.move?{feet:0}:undefined;
  const refused:[string,boolean,()=>ReturnType<typeof play>][]=[
-  ['without the feat',true,()=>play(hero({feats:[]}),foe(),.5)],
-  ['on another turn',true,()=>play(hero(),foe(),.5,'arm','foe')],
-  ['without the actions',true,()=>play(hero({actionsRemaining:want.cost-1}),foe(),.5)],
-  ['after a finisher',true,()=>play(hero({finisherUsed:true}),foe(),.5)],
-  ['without an earlier attack',want.press,()=>play(hero({attacksThisTurn:0}),foe(),.5)],
-  ['after another flourish',want.flourish,()=>play(hero({flourishUsed:true}),foe(),.5)],
-  ['with a bow',want.melee,()=>play(hero({weapons:[bow],heldWeaponHands:{bow:1}}),foe(),.5,'bow')],
-  ['without a free hand',want.freeHand,()=>play(hero({heldWeaponHands:{arm:2},freeHands:0}),foe(),.5)],
-  ['beyond the free hand',want.handReach,()=>play(hero({weapons:[long],heldWeaponHands:{long:1}}),foe({x:3}),.5,'long')],
+  ['without the feat',true,()=>play(hero({feats:[]}),foe(),'hero',still)],
+  ['on another turn',true,()=>play(hero(),foe(),'foe',still)],
+  ['without the actions',true,()=>play(hero({actionsRemaining:want.cost-1}),foe(),'hero',still)],
+  ['after a finisher',true,()=>play(hero({finisherUsed:true}),foe(),'hero',still)],
+  ['without an earlier attack',want.press,()=>play(hero({attacksThisTurn:0}),foe(),'hero',still)],
+  ['after another flourish',want.flourish,()=>play(hero({flourishUsed:true}),foe(),'hero',still)],
+  ['with a bow',want.melee,()=>play(hero(holding(bow,1)),foe(),'hero',still)],
+  ...(want.twoHanded||want.deft||want.ranged||want.freeHand?[]:[['with a fist',want.weaponOnly,()=>play(hero(holding(fist,0)),foe(),'hero',still)] as [string,boolean,()=>ReturnType<typeof play>]]),
+  ['with a weapon in one hand',want.twoHanded||want.ranged,()=>play(hero(holding(blade(want.deft?{traits:['finesse']}:{}),1)),foe(),'hero',still)],
+  ['with a plain weapon',want.deft||want.ranged,()=>play(hero(holding(blade())),foe(),'hero',still)],
+  ['without a free hand',want.freeHand,()=>play(hero({heldWeaponHands:{arm:2},freeHands:0}),foe(),'hero',still)],
+  ...(want.ranged?[]:[['5 feet beyond the weapon',want.reach<5,()=>play(hero(),foe({x:6}),'hero',still)],['10 feet beyond the weapon',want.reach<10,()=>play(hero(),foe({x:7}),'hero',still)],
+   ['beyond the free hand',want.handReach,()=>play(hero(holding({...own,reachFt:10})),foe({x:6}),'hero',still)]] as [string,boolean,()=>ReturnType<typeof play>][]),
  ];
  for(const [when,must,run] of refused)if(settled(run())===must)failures.push(id+': was '+(must?'allowed ':'refused ')+when);
- for(let trial=0;trial<Math.max(8,Math.ceil(trials/8));trial++){
-  const degree=degrees[trial%4],unhurt=trial%8>=4,hit=degree==='success'||degree==='criticalSuccess';
+ const levels=want.levels,rounds=Math.max(16*levels.length,trials);
+ for(let trial=0;trial<rounds;trial++){
+  const degree=degrees[trial%4],unhurt=Math.floor(trial/4)%2===1,large=Math.floor(trial/8)%2===1,level=levels[Math.floor(trial/16)%levels.length],hit=degree==='success'||degree==='criticalSuccess',critical=degree==='criticalSuccess';
   try{
    // The die is fixed, so the target's AC picks the degree.
-   const share=.5,total=11+arm.attackBonus-(want.press?5:0),ac=degree==='criticalSuccess'?total-10:degree==='success'?total:degree==='failure'?total+1:total+10;
-   const run=play(hero({attacksThisTurn:want.press?1:0}),foe({ac,...(unhurt?{immunities:['slashing']}:{})}),share);
+   const total=11+own.attackBonus-(want.press?5:0),ac=critical?total-10:degree==='success'?total:degree==='failure'?total+1:total+10;
+   // A Reposition has to end within reach; the others go straight along the line.
+   const choice=want.move==='shove'?{feet:critical?10:5,follow:false}:want.move==='pull'?{feet:5,follow:true}:want.move==='reposition'?{square:{x:5,y:5}}:undefined;
+   const run=play(hero({level,attacksThisTurn:want.press?1:0}),foe({ac,...(large?{size:'Large'}:{}),...(unhurt?{immunities:[own.damageType]}:{})}),'hero',choice);
    if(!settled(run))throw Error('was refused: '+JSON.stringify('result' in run.route&&'issues' in run.route.result?run.route.result.issues:run.route.route));
    const target=run.snapshot.state.find(c=>c.id==='foe')!,actor=run.snapshot.state.find(c=>c.id==='hero')!,rolled=run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.check')?.data.degree;
    if(rolled!==degree)throw Error('was a '+rolled+', set up as '+degree);
-   if((target.currentHp<999)!==(hit&&!unhurt))throw Error('dealt '+(999-target.currentHp));
-   if(actor.actionsRemaining!==3-want.cost||actor.attacksThisTurn!==(want.press?2:1))throw Error('left '+actor.actionsRemaining+' actions and '+actor.attacksThisTurn+' attacks');
-   const expected=hit&&!(want.ifDamaged&&unhurt)?want.conditions[degree]:undefined,got=target.conditions;
-   if(got.length!==(expected?1:0)||expected&&(got[0].name!==expected.name||(got[0].value??0)!==(expected.value??0)))throw Error('left '+(got.map(c=>c.name+' '+(c.value??'')).join(', ')||'nothing')+' on a '+degree+(unhurt?' without damage':''));
-   if(expected&&(got[0].expiresAt!==want.ends||!!want.ends&&(got[0].expiresOnId!=='hero'||got[0].durationRounds!==(want.ends==='end'?2:1))))throw Error('lasts the wrong time');
-   if(!!actor.combatAssessmentOffer!==(want.recall&&hit)||want.recall&&hit&&actor.combatAssessmentOffer!.bonus!==(degree==='criticalSuccess'?want.recallBonus:0))throw Error('offers the wrong Recall Knowledge on a '+degree);
+   const face=Math.floor(.5*own.damageDie)+1,dealt=hit&&!unhurt?(face*(1+want.dice(level))+own.damageBonus)*(critical?2:1):0;
+   if(999-target.currentHp!==dealt)throw Error('dealt '+(999-target.currentHp)+', by the text '+dealt+' at level '+level);
+   const counted=want.uncounted&&degree==='failure'?0:want.attacks;
+   if(actor.actionsRemaining!==3-want.cost||actor.attacksThisTurn!==(want.press?1:0)+counted)throw Error('left '+actor.actionsRemaining+' actions and '+actor.attacksThisTurn+' attacks');
+   if(!!actor.flourishUsed!==want.flourish)throw Error('used the flourish wrongly');
+   const fits=!(want.sized&&large),expected=hit&&(want.ifDamaged&&unhurt||!fits)?[]:want.left[degree],got=target.conditions;
+   const say=(xs:readonly {name:string;value?:number}[])=>xs.map(c=>c.name+' '+(c.value??'')).join(', ')||'nothing';
+   if(got.length!==expected.length||expected.some((e,i)=>got[i].name!==e.name||(got[i].value??0)!==(e.value??0)))throw Error('left '+say(got)+' on a '+degree+(unhurt?' without damage':'')+(large?' on a larger target':''));
+   for(const [i,e] of expected.entries()){
+    if(got[i].expiresAt!==e.ends||e.ends&&(got[i].expiresOnId!=='hero'||got[i].durationRounds!==e.rounds))throw Error('lasts the wrong time');
+    if((got[i].nextAttack?.bonus??0)!==(e.nextAttack??0))throw Error('helps the next attack by '+(got[i].nextAttack?.bonus??0));
+   }
+   const moved=hit&&fits&&!!want.move,at=[target.x,target.y,actor.x,actor.y].join(),to=!moved?'5,4,4,4':want.move==='shove'?(critical?7:6)+',4,4,4':want.move==='pull'?'4,4,3,4':'5,5,4,4';
+   if(at!==to)throw Error('moved to '+at+', by the text '+to+' on a '+degree+(large?' on a larger target':''));
+   if(!!actor.combatAssessmentOffer!==(want.recall&&hit)||want.recall&&hit&&actor.combatAssessmentOffer!.bonus!==(critical?want.recallBonus:0))throw Error('offers the wrong Recall Knowledge on a '+degree);
    seen.add(degree);accepted++;
   }catch(error){failures.push(id+' #'+trial+': '+(error instanceof Error?error.message:String(error)));}
  }

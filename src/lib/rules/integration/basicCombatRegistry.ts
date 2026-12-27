@@ -120,7 +120,7 @@ import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
 import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, ASSISTING_SHOT, VICIOUS_SWING, LEECH_CLIP, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import { STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, LEECH_CLIP, strikeSource } from './atomicStrike';
 import {strikeVariantDefinitions} from './strikeVariants';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,confidentFinisherSource,unbalancingFinisherSource,retreatingFinisherSource} from './swashbucklerFinishers';
 import { type BoardMoveMode } from './groundMovement';
@@ -258,22 +258,10 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',traits:{action:[{id:'attack'}]},
   costs:[{id:'strike:action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
   effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
- registry.registerAction({id:EXACTING_STRIKE,source:{id:EXACTING_STRIKE,kind:'feat',name:'Exacting Strike'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
-  costs:[{id:EXACTING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
-  effects:[{id:EXACTING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:UNITED_ASSAULT,source:{id:UNITED_ASSAULT,kind:'feat',name:'United Assault'},automation:'automated',traits:{action:[{id:'attack'},{id:'flourish'}]},
   costs:[{id:UNITED_ASSAULT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:UNITED_ASSAULT+':resolve',type:'strike.resolve',data:{}}]});
   registry.registerAction({id:COMBAT_ASSESSMENT,source:{id:COMBAT_ASSESSMENT,kind:'feat',name:'Combat Assessment'},automation:'automated',traits:{action:[{id:'attack'}]},
   costs:[{id:COMBAT_ASSESSMENT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COMBAT_ASSESSMENT+':resolve',type:'strike.resolve',data:{}}]});
-  for(const [id,name] of [[BRUTISH_SHOVE,'Brutish Shove'],[DRAGGING_STRIKE,'Dragging Strike'],[SLEEK_REPOSITION,'Sleek Reposition']] as const)
-   registry.registerAction({id,source:{id,kind:'feat',name},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
-    costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
-  registry.registerAction({id:ASSISTING_SHOT,source:{id:ASSISTING_SHOT,kind:'feat',name:'Assisting Shot'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
-  costs:[{id:ASSISTING_SHOT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
-  effects:[{id:ASSISTING_SHOT+':resolve',type:'strike.resolve',data:{}}]});
-  registry.registerAction({id:VICIOUS_SWING,source:{id:VICIOUS_SWING,kind:'feat',name:'Vicious Swing'},automation:'automated',traits:{action:[{id:'attack'},{id:'flourish'}]},
-  costs:[{id:VICIOUS_SWING+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
-  effects:[{id:VICIOUS_SWING+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:LEECH_CLIP,source:{id:LEECH_CLIP,kind:'feat',name:'Leech-Clip'},automation:'automated',traits:{action:[{id:'attack'}]},
   costs:[{id:LEECH_CLIP+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
   effects:[{id:LEECH_CLIP+':resolve',type:'strike.resolve',data:{}}]});
@@ -282,9 +270,6 @@ export function getBasicCombatRegistry():RuleRegistry{
   registry.registerAction({id,source,automation:'automated',traits:{action:[{id:'attack'},{id:'finisher'},{id:'swashbuckler'}]},
    costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
    effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
- registry.registerAction({id:LUNGE_STRIKE,source:{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge (Strike)'},automation:'automated',traits:{action:[{id:'attack'}]},
-  costs:[{id:LUNGE_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
-  effects:[{id:LUNGE_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:HUNTERS_AIM,source:{id:HUNTERS_AIM,kind:'feat',name:"Hunter's Aim"},automation:'automated',traits:{action:[{id:'concentrate'}]},
   costs:[{id:HUNTERS_AIM+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
   effects:[{id:HUNTERS_AIM+':resolve',type:'strike.resolve',data:{}}]});
