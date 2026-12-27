@@ -1,5 +1,6 @@
 import type { Combatant, GridTile } from '../../../types/pf2e';
-import { occupiedSquareKeys } from './gridGeometry';
+import { occupiedSquareKeys, creatureDistanceFt, getTileElevationFt } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
 
 const HAMPERING_STANCE_SOURCE = 'feats:UKXaMhb9qlPYw1HD';
 
@@ -23,8 +24,11 @@ export function hamperingStanceDifficultKeys(
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
           if (dx === 0 && dy === 0) continue;
-          const k = `${gx + dx},${gy + dy}`;
-          if (!ownSet.has(k) && tiles.has(k)) keys.add(k);
+          const x=gx+dx,y=gy+dy,k=`${x},${y}`;
+          if (ownSet.has(k)||keys.has(k)||!tiles.has(k))continue;
+          const origin={...guardian,zFt:guardian.zFt??getTileElevationFt(guardian.x,guardian.y,tiles)};
+          const square={x,y,zFt:getTileElevationFt(x,y,tiles)};
+          if (creatureDistanceFt(origin,square)<=5&&!checkCreatureLine(origin,square,tiles,5).blocked)keys.add(k);
         }
       }
     }

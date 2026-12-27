@@ -1,6 +1,9 @@
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import {canParticipate} from './challengeChecks';
 import {scoutSpeedStatus} from '../rules/imports/archetypeGrants';
+import {nativeArmorSpeed} from '../armorCheckRules';
+import {ownsArmoredRegimentTraining} from '../inventoryArmor';
+import {inventoryEncumbrance} from '../inventoryEncumbrance';
 import {ownsActionSource,baseAuthoredSkillAction,unassumingLaborerEligible} from '../rules/exploration/authoredSkillActions';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
@@ -132,9 +135,18 @@ export function sceneTravel(from:SessionNode|undefined,to:SessionNode,visited:bo
 }
 /** Exploration-map travel uses the slowest member's travel Speed, not
  * the fastest scout's Speed. Authored scene time overrides are unaffected. */
-export function explorationPartyTravelSpeed(party:readonly Pick<CharacterSheet,'speedFt'|'level'|'feats'|'source'>[]):number{
- return Math.min(...party.map(pc=>pc.speedFt>0&&Number.isFinite(pc.speedFt)?
-   pc.speedFt+(pc.source==='builder'?scoutSpeedStatus({...pc,side:'pc'},true):0):0).filter(n=>n>0));
+export function explorationPartyTravelSpeed(party:readonly CharacterSheet[]):number{
+ const regiment=party.some(ownsArmoredRegimentTraining);
+ return Math.min(...party.map(pc=>{
+  if(!Number.isFinite(pc.speedFt)||pc.speedFt<=0)return 0;
+  // Native sheets store the unpenalized Speed baseline. Do not apply the
+  // armor penalty twice to imported totals with unknown provenance.
+  const speed=regiment?pc.speedFt:nativeArmorSpeed(pc);
+  const scout=pc.source==='builder'?scoutSpeedStatus({...pc,side:'pc'},true):0;
+  // Armor relief is not relief from the separate Encumbered condition.
+  const encumbered=pc.source==='builder'&&(inventoryEncumbrance(pc)||pc.persistentConditions?.some(c=>c.name==='Encumbered'));
+  return Math.max(5,speed+scout-(encumbered?10:0));
+ }).filter(n=>n>0));
 }
 type Point={x:number;y:number};
 /** Travel at exploration pace (half a movement Speed per round), rounding

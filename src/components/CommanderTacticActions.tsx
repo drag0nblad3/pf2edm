@@ -2,6 +2,7 @@ import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {commanderPrepared,commanderSignalRecipients,commanderTacticIssue,commanderTacticRequest,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,gatherStrideOptions,PINCER_ATTACK,pincerStepOptions,DEFENSIVE_RETREAT,defensiveRetreatOptions,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,COORDINATING_MANEUVERS,PASSAGE_OF_LINES,projectAdjacentSwap} from '../lib/rules/integration/commanderTactics';
 import {commanderBannerReady} from '../lib/rules/integration/commanderBanner';
+import {plantedBannerCorner} from '../lib/rules/integration/classFeatsL4NonCoreMartial';
 import {wieldedParryWeapon} from '../lib/rules/traits/weaponParry';
 export function CommanderTacticActions({context}: {context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,selectedTarget,canPay,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence}=context;
@@ -52,6 +53,6 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
    const selection={commanderId:a.id,actionId:id,recipients,bannerConfirmed:true};
    return <button key={id} type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,selection,g)} onClick={()=>run(id,recipients)}>{id===NAVAL_TRAINING?'Naval Training · Swim':'Mountaineering Training · Climb'} 20 ft (1◆)</button>;
   })}
-  <p className="text-[#9CA3AF]">{commanderBannerReady(a)?'Banner present. Brandish requires it held.':'No visible owned banner; draw or wear your banner before using tactics.'} Shield cantrip responses remain manual.</p>
+  <p className="text-[#9CA3AF]">{plantedBannerCorner(a)?'Banner planted: auditory signals only; Brandish unavailable.':commanderBannerReady(a,false,storedCombatants)?'Banner present. Brandish requires it held.':'No visible owned banner; draw or wear your banner before using tactics.'} Shield cantrip responses remain manual.</p>
  </div>;
 }

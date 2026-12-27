@@ -73,9 +73,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },
-  { id: 'feats:UKXaMhb9qlPYw1HD', name: 'Hampering Stance', target: 'self', traits: ['guardian', 'stance'] },
-  { id: 'feats:qD5At83TIxznCwPg', name: 'Shielding Taunt', target: 'creature', traits: ['auditory', 'concentrate', 'guardian'] },
-  { id: 'feats:eje2BkIpxCrf39E9', name: 'Armored Courage', target: 'self', traits: ['concentrate', 'guardian'] },
+  { id: 'feats:UKXaMhb9qlPYw1HD', name: 'Hampering Stance', target: 'self', traits: ['aura', 'guardian', 'stance'] },
+  { id: 'feats:qD5At83TIxznCwPg', name: 'Shielding Taunt', target: 'creature', traits: ['flourish', 'guardian'] },
+  { id: 'feats:eje2BkIpxCrf39E9', name: 'Armored Courage', target: 'self', traits: ['guardian'] },
   // Magus
   { id: 'feats:X9AkydrMdFwg7qIn', name: 'Spell Parry', target: 'self', traits: ['magus'] },
   { id: 'feats:0yPbPVEESwB6Bdfw', name: "Magus's Analysis", target: 'creature', traits: ['concentrate', 'magus'] },
@@ -120,7 +120,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:BtZJJClWCpc31Ven', name: 'Push Back the Dead!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
   // Commander (#1138)
   { id: 'feats:xEeCaJsQeDtRAVk1', name: 'Plant Banner', target: 'self', traits: ['commander', 'manipulate'] },
-  { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['brandish', 'commander', 'emotion', 'flourish', 'mental', 'visual'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
   { id: 'feats:6dpBiQ9lhgrAQzCd', name: 'Born to the Trees', target: 'creature', ally: true, self: true, cost: 2, traits: ['impulse', 'kineticist', 'morph', 'primal', 'wood'], keepUp: { aura: true, party: true } },

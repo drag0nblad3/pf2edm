@@ -14,7 +14,9 @@ import { ALL_SKILLS } from './pf2eRules';
 import { swashbucklerStyleSkill } from './playerRules';
 import { auditClassFeatSlots, druidOrder } from './classFeatSlots';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
-import { listCompendiumSpells } from './pf2eRulesCompendium';
+import { COMMANDERS_COMPANION_SOURCE } from "./pf2eCompanions";
+import {isDniFeat} from "./compendium/contentDni";
+import { lookupCompendiumFeat, listCompendiumSpells } from './pf2eRulesCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { validAncestryBoosts } from './ancestryFeatSlots';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
@@ -134,9 +136,14 @@ export function championFaithfulSteedGranted(draft:CharacterBuilderDraft):boolea
  const assigned=auditClassFeatSlots(draft).assigned;
  return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='faithful steed');
 }
-/** A class feat (Ranger Animal Companion, Champion Faithful Steed) grants the animal companion. */
+export function commanderAnimalCompanionGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Commander'||isDniFeat("Commander's Companion",COMMANDERS_COMPANION_SOURCE))return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&lookupCompendiumFeat(name)?.sourceId===COMMANDERS_COMPANION_SOURCE);
+}
+/** A class feat grants the animal companion. */
 export function classAnimalCompanionGranted(draft:CharacterBuilderDraft):boolean{
- return rangerAnimalCompanionGranted(draft)||championFaithfulSteedGranted(draft);
+ return rangerAnimalCompanionGranted(draft)||championFaithfulSteedGranted(draft)||commanderAnimalCompanionGranted(draft);
 }
 export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean{
  if(draft.className!=='Ranger'||draft.level<2)return false;

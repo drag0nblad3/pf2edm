@@ -991,3 +991,28 @@ for(const [rank,maxBursts,dice] of [[3,2,5],[5,3,8],[7,4,11],[9,5,14]] as const)
   assert.equal(result.snapshot.state[2].currentHp,500-(aims.length===2?2*dice:0));
  }
 }
+
+// The compiled area spell's registered geometry, not the target count,
+// activates the existing Guardian's circumstance contribution.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const ally:Combatant={...saveEnemy,id:'fb-area-ally',name:'Ally',side:'pc',x:5,y:5,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:0,saves:{fortitude:0,reflex:18,will:0}};
+ const guard:Combatant={...ally,id:'fb-area-guardian',x:5,y:6,className:'Guardian',level:4,wornArmorCategory:'medium',feats:[{id:'feats:hzJl9iJzKvPcvZcI',publishedFeatSourceId:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',category:'Class',level:4,summary:'',ruleStatus:'automated'}]};
+ const g={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const run=(owner:Combatant,reflex:number)=>{
+   const initial=initialCombatantSnapshot([caster,{...ally,saves:{...ally.saves!,reflex}},owner]);
+   const request=compiledAreaSpellRequest('fb-area-armor',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,g)!;
+   const cast=executeCompiledEffectSpell(initial,request,0,g,{next:()=>.51});
+   assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+   return cast.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(ally.id))?.data.degree;
+ };
+ assert.equal(run(guard,18),'success');
+ assert.equal(run({...guard,feats:[]},18),'failure');
+ assert.equal(run({...guard,x:7},18),'failure');
+ const master:Combatant={...guard,level:15,armorClassBasis:{ownerId:guard.id,level:15,rank:6,dexterity:1,armorSource:'armor:fixture',armorItemBonus:4,potency:0,dexterityCap:1}};
+ assert.equal(run(guard,17),'failure');
+ assert.equal(run(master,17),'success');
+ console.log('Area Armor applies to compiled Fireball including master armor proficiency');
+}
