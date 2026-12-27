@@ -1,4 +1,5 @@
-import type {Combatant,CombatEncounterData,DamagePacket,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,DamagePacket,DegreeOfSuccess,GridTile,WeaponAttack} from '../../../types/pf2e';
+import {splashRecipients} from '../combat/splashTargets';
 import {ammunitionSplash} from '../effects/compiledAmmunition';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {exactPublishedRangedPlacement,supportedStrikeTraits} from './strikeTraitAdmission';
@@ -6,8 +7,19 @@ import {canonicalDamageType} from '../../damagePackets';
 import {authoredNpcAttackStock,npcExpendableAttack,validNpcThrownRange} from './npcAttackStock';
 
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
+/** Scatter (Player Core, weapon traits): on a hit, the target and every other
+ * creature within the listed radius take 1 splash damage per weapon damage die. */
+export function scatterFt(w:WeaponAttack):number|undefined{
+ const radius=w.traits.flatMap(t=>/^scatter[- ](\d+)(?: ?(?:ft|feet)\.?)?$/i.exec(t.trim())?.[1]??[])[0];
+ return radius===undefined?undefined:Number(radius);
+}
+/** Whom a Strike's splash reaches. A bomb splashes on a failure; pellets do not. */
+export function strikeSplashRecipients(actors:readonly Combatant[],a:Combatant,target:Combatant,w:WeaponAttack,degree:DegreeOfSuccess,tiles?:Map<string,GridTile>):Combatant[]{
+ const radius=a.side==='pc'&&!ammunitionSplash(a,w.id)?scatterFt(w):undefined;
+ return radius===undefined?splashRecipients(actors,target,degree,false,tiles):degree==='success'||degree==='criticalSuccess'?splashRecipients(actors,target,degree,false,tiles,radius):[];
+}
 export function hasStrikeSplash(w:WeaponAttack):boolean{
- return normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='splash')||
+ return scatterFt(w)!==undefined||normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='splash')||
   !!w.damageComponents?.some(p=>p.category?.trim().toLowerCase()==='splash');
 }
 /** The current supported projection is fixed typed splash, from a unique
@@ -15,7 +27,7 @@ export function hasStrikeSplash(w:WeaponAttack):boolean{
  * damage dice. Published placements must match their pinned source too. */
 export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounterData):{packets:DamagePacket[]}|{issue:string}{
  const fail=(issue:string)=>({issue});
- if(a.side==='pc'){const splash=ammunitionSplash(a,w.id);return splash?{packets:[{...splash}]}:fail('Splash requires activated ammunition');}
+ if(a.side==='pc'){const splash=ammunitionSplash(a,w.id);if(splash)return {packets:[{...splash}]};return scatterFt(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1?{packets:[{type:canonicalDamageType(w.damageType),amount:w.damageDice}]}:fail('Splash requires activated ammunition');}
  if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return fail('Splash requires an owned ranged enemy Strike');
  const placements=enc.enemies.filter(e=>e.id===a.sourceEnemyId);
  if(placements.length!==1||a.id!=='comb-en-'+placements[0].id+'-'+enc.enemies.indexOf(placements[0]))return fail('Splash placement authority unavailable');

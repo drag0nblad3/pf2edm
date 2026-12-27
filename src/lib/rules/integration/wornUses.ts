@@ -1,5 +1,5 @@
-import {isSurge,surgeMarker} from '../effects/weaponDamage';
-import {weaponReady} from '../../playerEquipmentRules';
+import {isSurge,surgeMarker,wieldedUsage} from '../effects/weaponDamage';
+import {availableHands,weaponReady} from '../../playerEquipmentRules';
 import {gearAbsorbed} from './battleFormState';
 import type {Combatant,InventoryItemEntry} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,EffectDefinition,RuleSource,StateChange} from '../core/contracts';
@@ -73,19 +73,33 @@ function links(actor:Combatant,sourceId:string){
 /** The wielded weapon that is this item. */
 const wielded=(actor:Combatant,sourceId:string)=>actor.side==='pc'&&!actor.masterCombatantId?actor.weapons.filter(w=>w.equipmentSourceId===sourceId&&weaponReady(actor,w)):[];
 /** One matching item. Two worn copies are ambiguous, so neither is offered. */
-function link(actor:Combatant,sourceId:string):{readonly id:string}|undefined{const found=compiledUses(sourceId)[0]?.surge?wielded(actor,sourceId):links(actor,sourceId);return found.length===1?found[0]:undefined;}
+function link(actor:Combatant,sourceId:string):{readonly id:string}|undefined{
+ const usage=compiledUses(sourceId)[0]?.usage;
+ if(usage==='held shield')return heldShield(actor,sourceId)?{id:'shield:'+sourceId}:undefined;
+ const found=usage===wieldedUsage?wielded(actor,sourceId):links(actor,sourceId);
+ return found.length===1?found[0]:undefined;
+}
+/** The shield this is, in hand and unbroken. */
+function heldShield(actor:Combatant,sourceId:string):boolean{
+ const s=actor.shield;
+ return actor.side==='pc'&&!actor.masterCombatantId&&s?.equipmentSourceId===sourceId&&s.name===lookupEquipment(sourceId)?.n&&actor.shieldHeld===true&&s.currentHp>(s.brokenThreshold??Math.floor(s.maxHp/2));
+}
+/** An empty hand, or a loaded gun, when the use calls for one. */
+const prepared=(actor:Combatant,u:CompiledUse)=>u.requires===undefined||(u.requires==='self:free-hand'?availableHands(actor)>0:wielded(actor,u.sourceId).some(w=>w.loaded!==false));
 /** The actor's cooldown ledger persists across encounters and is cleared by
  * committed daily preparations. A key names one physical item and one use. */
 const useKey=(id:string,u:CompiledUse)=>'worn-item:'+JSON.stringify([id,u.sharedLimit??u.id]);
 const untilPreparations=Number.MAX_SAFE_INTEGER;
 export const WORN_USE_SPEND='resource.worn-item-use';
 function ready(actor:Combatant,u:CompiledUse,now:number|undefined){
- const item=link(actor,u.sourceId);
+ const item=prepared(actor,u)?link(actor,u.sourceId):undefined;
  if(!item||u.every===undefined)return item;
  const key=useKey(item.id,u);
  return (u.every==='day'?actor.daily?.actionReadyAt?.[key]===undefined:absoluteActionReady(actor.daily,key,now,u.every,true))?item:undefined;
 }
-function spent(actor:Combatant,u:CompiledUse,itemId:string,now:number|undefined):Combatant{
+function spent(before:Combatant,u:CompiledUse,itemId:string,now:number|undefined):Combatant{
+ // The shot leaves the gun empty.
+ const actor=u.requires==='item:loaded'?{...before,weapons:before.weapons.map(w=>w.id===itemId&&w.reload>0?{...w,loaded:false}:w)}:before;
  // Without a clock a timed use waits for daily preparations rather than renew early.
  return u.every===undefined?actor:{...actor,daily:{...actor.daily,actionReadyAt:{...actor.daily?.actionReadyAt,[useKey(itemId,u)]:u.every==='day'||now===undefined?untilPreparations:now+u.every}}};
 }

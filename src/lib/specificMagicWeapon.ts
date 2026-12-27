@@ -63,8 +63,10 @@ function read(record:EquipmentRecord):PrintedWeapon|undefined{
   rest.splice(0,n);
  }
  if(new Set(runes.map(r=>r.key)).size!==runes.length)return;
+ // "... and doesn't have the concussive trait."
+ const without=/doesn['’]t have the ([a-z]+) trait/i.exec(text)?.[1].toLowerCase();
  const swapped=/deals ([a-z]+) damage instead of/i.exec(text)?.[1].toLowerCase();
- return {item:{...base,name:record.n,sourceId:record.id,itemLevel:record.l,...(swapped?{damageType:swapped}:{})},potency,striking,runes,materials,unplayed};
+ return {item:{...base,name:record.n,sourceId:record.id,itemLevel:record.l,...(swapped?{damageType:swapped}:{}),...(without?{traits:base.traits.filter(t=>t.toLowerCase()!==without)}:{})},potency,striking,runes,materials,unplayed};
 }
 /** The Strike of an ordinary weapon with these printed runes and material. */
 export function withPrintedRunes(weapon:WeaponAttack,p:PrintedWeapon):WeaponAttack{

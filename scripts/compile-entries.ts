@@ -131,7 +131,7 @@ const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||
 /** Where an owned item must be for its owner to activate it. */
 function usedFrom(d:SourceDoc):string|undefined{
  const usage=String(d.system.usage?.value??'');
- return d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|implanted$|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
+ return d.type==='weapon'?wieldedUsage:d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|implanted$|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
 }
 /** Worn, or a graft that is part of its owner's body. */
 export const isWorn=(d:SourceDoc)=>d.type==='equipment'&&/^(?:worn|implanted$)/.test(String(d.system.usage?.value));
@@ -560,9 +560,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Worn items and shields do one more thing: what their owner activates. The
  // text above stays listed, because only the uses read here are played.
- const carry=root||actions.length?undefined:usedFrom(d),activated=carry?itemUses(d,source,effectNamed):undefined;
+ const carry=root||actions.length?undefined:usedFrom(d),activated=carry&&!rules.some(r=>r.type===WEAPON_DAMAGE)?itemUses(d,source,effectNamed):undefined;
  // Only a worn item's constant rules have a live owner.
- if(activated?.actions.length&&!isWorn(d))for(const r of rules.splice(0))unresolved.push('Rule '+/\/rule:(\d+)/.exec(r.id)?.[1]+' not compiled: '+r.type);
+ if(activated?.actions.length&&!hasOwnBonuses(d))for(const r of rules.splice(0))unresolved.push('Rule '+/\/rule:(\d+)/.exec(r.id)?.[1]+' not compiled: '+r.type);
  if(heart){
   for(const s of heart.spells){
    const id=d.id+'/use:'+s.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -589,18 +589,18 @@ function itemUses(d:SourceDoc,source:RuleSource,effects:(name:string)=>SourceDoc
  };
  const magical=(d.system.traits?.value??[]).some((t:string)=>['magical','arcane','divine','occult','primal'].includes(t));
  const saves=(_name:string,html:string,cost:{amount:number;traits:string[]})=>{
-  const data=readUseActivity(d.name,html,cost.amount,cost.traits,magical);
+  const data=readUseActivity(d.name,html,cost.amount,cost.traits,magical,Number(d.system.range)||undefined);
   return data?{effects:[{id:'save',type:'save.activity',data}]}:undefined;
  };
  for(const use of parseUses(String(d.system.description?.value??''),plain,linked,saves)){
-  const id=d.id+'/use:'+use.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),events=use.trigger?parseTrigger(use.trigger) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:[],needs=use.requirements?parseRequirement(use.requirements):undefined;
+  const id=d.id+'/use:'+use.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),events=use.trigger?parseTrigger(use.trigger) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:[],own=use.kind==='action'&&use.requirements?ownRequirement(use.requirements):undefined,needs=use.requirements&&!own?parseRequirement(use.requirements):undefined;
   // A cast's limit is kept by daily preparations alone.
   if(use.per&&use.per!=='day'&&use.effects[0].type==='item.spell')continue;
-  if(actions.some(a=>a.id===id)||!events||(use.kind==='action')!==!events.length||use.requirements&&(!needs||!events.length))continue;
+  if(actions.some(a=>a.id===id)||!events||(use.kind==='action')!==!events.length||use.requirements&&!own&&(!needs||!events.length))continue;
   // Activations printed under one Frequency spend the same use.
   const limit=use.per&&(use.shared?d.id+'/use:'+use.shared:id)+'/frequency';
   if(limit&&!resources.some(r=>r.id===limit))resources.push({id:limit,scope:'source',max:1,recovery:recovery[use.per!]});
-  actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',
+  actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',...(own?{requirements:[{option:own}]}:{}),
    costs:[...(use.kind==='free'||!use.amount&&use.kind==='action'?[]:[{id:id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),...(limit?[{id:id+'/frequency-cost',resource:limit,amount:1}]:[])],
    target:use.effects[0].type==='save.activity'?{min:0,max:use.effects[0].data.target.kind==='area'?0:1,kind:use.effects[0].data.target.kind}:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:use.effects.some(e=>e.data.target==='allies')?'allies':'wearer'},
    effects:use.effects.map(e=>({...e,id:id+'/'+e.id}))});
@@ -609,6 +609,11 @@ function itemUses(d:SourceDoc,source:RuleSource,effects:(name:string)=>SourceDoc
  }
  return {actions,triggers,resources,unplayed};
 }
+/** What an owner must have ready to activate an item on their turn. */
+const ownRequirement=(text:string):import('../src/lib/rules/effects/compiledUses').ItemRequirement|undefined=>{
+ const line=text.toLowerCase().replace(/\s+/g,' ').replace(/[.;]$/,'');
+ return line==='you have a free hand'?'self:free-hand':/^the [a-z ]+ is loaded$/.test(line)?'item:loaded':undefined;
+};
 /** "Is reduced to 0 HP" with "avoids being knocked out" replaces the fall, so
  * both the trigger and a printed Wounded limit are settled before the damage. */
 /** A timed use whose linked effect and text agree in full. */

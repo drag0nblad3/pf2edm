@@ -83,6 +83,7 @@ export function saveLines(m:Data):string[]{
   m.drowns&&'Drowning: it holds its breath, and all it can do is save again (1 action) to bring the water up; on a critical failure it is already suffocating',
   m.escapeDC&&'All of it until the target Escapes (DC '+m.escapeDC+')',
   m.onlyAgainst&&'A failure also makes '+m.onlyAgainst.trait+' creatures '+list(m.onlyAgainst.conditions.map(condition))+' ('+list(m.onlyAgainst.traits)+')',
+  m.kindDamage&&upper(m.kindDamage.trait)+'s take '+damage(m.kindDamage.damage)+' instead',
   m.exposure&&(m.exposure.anyResult?'Then its own affliction, whatever the save':'A failed save also brings its own affliction')+((name?:string)=>name?': '+name:'')(findCompiledEntry(m.exposure.sourceItemId)?.actions[0]?.source.name),
   m.reducedSizeFt&&m.reducedSizeFt+' ft while it has lost segments',
   ...(m.damageByActions??[]).map((ds:Data,i:number)=>plural(i+1,'action')+': '+damage(ds)),

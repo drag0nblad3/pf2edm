@@ -1,4 +1,4 @@
-import type {EffectDefinition,Json} from '../core/contracts';
+import type {ActionDefinition,EffectDefinition,Json} from '../core/contracts';
 import type {TimedGrant} from '../../compendium/compiledSpells';
 import {itemEntries} from '../imports/compiledEntries';
 import {WEAPON_SURGE,wieldedUsage,type WeaponSurge} from './weaponDamage';
@@ -13,10 +13,13 @@ export interface ItemBenefit {readonly recipients:{readonly to:'self'}|{readonly
 export interface ItemSpell {readonly spell:string;readonly rank?:number;readonly on:'wearer'|'choice';readonly dc?:number;readonly attack?:number;readonly seconds?:number;readonly innate?:true;readonly tradition?:'arcane'|'divine'|'occult'|'primal';readonly resonant?:true;
  /** Activated with the Cast a Spell activity, by a spellcaster only. */
  readonly spellheart?:true}
+/** What its owner must have ready: an empty hand, or the weapon loaded. */
+export type ItemRequirement='self:free-hand'|'item:loaded';
 /** One thing an owned item does when its owner activates it. */
 export interface CompiledUse {
  readonly id:string;readonly sourceId:string;readonly name:string;
  readonly kind:'action'|'reaction'|'free';readonly cost:number;readonly traits:readonly string[];
+ readonly requires?:ItemRequirement;
  /** How often each copy can be used; absent when it has no limit. */
  readonly every?:'day'|number;
  /** The limit this use shares with the item's other uses, when it does. */
@@ -47,13 +50,18 @@ function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'tim
  }
  throw Error('Unsupported compiled use: '+id);
 }
+const requirement=(needs:NonNullable<ActionDefinition['requirements']>,id:string):ItemRequirement=>{
+ const [only]=needs,option=only&&'option' in only?only.option:undefined;
+ if(needs.length!==1||option!=='self:free-hand'&&option!=='item:loaded')throw Error('Unsupported compiled requirement: '+id);
+ return option;
+};
 const uses=new Map<string,readonly CompiledUse[]>(itemEntries.filter(e=>e.worn||e.actions[0]?.effects[0]?.type===WEAPON_SURGE).flatMap(entry=>entry.actions.length?[[entry.sourceId,entry.actions.map((a):CompiledUse=>{
  if(a.effects.length!==1)throw Error('Unsupported compiled use: '+a.id);
  const spent=a.costs.find(c=>c.resource==='actions'||c.resource==='reaction'),pool=entry.resources.find(r=>a.costs.some(c=>c.resource===r.id)),trigger=entry.triggers.find(t=>t.actionId===a.id);
  const limit=pool?.recovery;
  if(pool&&(pool.max!==1||limit?.kind!=='daily-preparations'&&limit?.kind!=='seconds'))throw Error('Unsupported compiled limit: '+a.id);
  return {id:a.id,sourceId:entry.sourceId,name:a.source.name,kind:spent?.resource==='reaction'?'reaction':trigger?'free':'action',cost:spent?.resource==='actions'?spent.amount:0,
-  traits:(a.traits.action??[]).map(t=>t.id),...(limit?{every:limit.kind==='seconds'?limit.seconds:'day' as const}:{}),...(pool&&entry.actions.filter(o=>o.costs.some(c=>c.resource===pool.id)).length>1?{sharedLimit:pool.id}:{}),invested:entry.worn?.invested??false,usage:entry.worn?.usage??wieldedUsage,...benefit(a.effects[0],a.id)};
+  traits:(a.traits.action??[]).map(t=>t.id),...(a.requirements?{requires:requirement(a.requirements,a.id)}:{}),...(limit?{every:limit.kind==='seconds'?limit.seconds:'day' as const}:{}),...(pool&&entry.actions.filter(o=>o.costs.some(c=>c.resource===pool.id)).length>1?{sharedLimit:pool.id}:{}),invested:entry.worn?.invested??false,usage:entry.worn?.usage??wieldedUsage,...benefit(a.effects[0],a.id)};
 })] as const]:[]));
 /** Everything a worn item, shield or magic weapon does when activated, from its compiled entry. */
 export const compiledUses=(sourceId:string|undefined):readonly CompiledUse[]=>sourceId===undefined?[]:uses.get(sourceId)??[];

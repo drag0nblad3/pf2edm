@@ -91,8 +91,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
   if(a.side==='pc'&&!('issue' in splash)){
-   // The splash is the ammunition's; everything else about the weapon still counts.
-   const plain=(v:WeaponAttack)=>v.id===w.id?{...v,traits:v.traits.filter(t=>t!=='splash')}:v;
+   // The splash is settled on its own; everything else about the weapon still counts.
+   const plain=(v:WeaponAttack)=>v.id===w.id?{...v,traits:v.traits.filter(t=>t!=='splash'&&!/^scatter\b/i.test(t))}:v;
    return strikeWeaponTraitIssue({...a,weapons:a.weapons.map(plain)},plain(w),encounter,finiteRuntime);
   }
   return 'issue' in splash?splash.issue:strikeSplashAdmissionIssue(w,splash.packets);
