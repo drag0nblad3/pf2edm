@@ -7,7 +7,7 @@
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import fs from 'node:fs';
 import path from 'node:path';
-import {OVERCHARGE,inscriptionEffect,OFF_BOARD,readInscription,readSpellCards} from './entry-inscription';
+import {OVERCHARGE,SPOTLIGHT,inscriptionEffect,OFF_BOARD,readInscription,readSpellCards} from './entry-inscription';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
 import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Json,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
@@ -219,8 +219,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
  const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
  if(held){
-  const daily=system.category==='wand',pool:CompiledResource={id:d.id+(daily?'/frequency':'/uses'),scope:'source',max:1,recovery:{kind:daily?'daily-preparations':'never'}};
-  return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(daily?[notPlayed+OVERCHARGE]:[])],resources:[pool],
+  const daily=system.category==='wand'||held.spotlight===true,pool:CompiledResource={id:d.id+(daily?'/frequency':'/uses'),scope:'source',max:1,recovery:{kind:daily?'daily-preparations':'never'}};
+  return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(daily?[notPlayed+OVERCHARGE]:[]),...(held.spotlight?[notPlayed+SPOTLIGHT]:[])],resources:[pool],
    actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/spell',type:'item.inscribed-spell',data:inscriptionEffect(held)}],automation:'automated'}]};
  }
  // A specific magic weapon that only deals more damage: the whole text is read.

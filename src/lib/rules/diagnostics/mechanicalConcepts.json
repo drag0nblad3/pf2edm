@@ -5419,6 +5419,54 @@
     ]
   },
   {
+    "id": "equipment.item-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reactionItems.ts",
+      "symbol": "ownsReactionItem"
+    },
+    "testCandidate": "tests/item-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedReactions.ts and src/lib/rules/integration/nativeSaveResponses.ts: worn, held and raised items join the shared reaction prompts"
+    ]
+  },
+  {
+    "id": "equipment.hood",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wornItemModifiers.ts",
+      "symbol": "withHood"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: an Interact action raises or lowers a worn hood"
+    ]
+  },
+  {
+    "id": "equipment.retrieval-belt",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/retrievalBelt.ts",
+      "symbol": "retrievableItems"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: a stored item is drawn as a free action"
+    ]
+  },
+  {
+    "id": "effect.out-of-time",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timeShield.ts",
+      "symbol": "leaveTime"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: rounds pass and the creature returns on its own turn"
+    ]
+  },
+  {
     "id": "equipment.wielded-bonus",
     "stage": "integrated",
     "implementation": {
