@@ -3,7 +3,7 @@ import {freeArchetypeRestriction,type FreeArchetypeRule} from './rules/core/camp
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
 import {grantPilgrimToken,PILGRIM_TOKEN_SOURCE} from './rules/exploration/pilgrimToken';
 import {applyStrongTailAcquisition,projectOwnedAncestrySize} from './ancestryMovement';
-import {generalRankSources} from './generalProficiencyFeats';
+import {generalRankSources,archetypeRankCandidate,applyCannyAcumen} from './generalProficiencyFeats';
 import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {projectClassFeatLores} from './rules/exploration/skillTrainingFeats';
@@ -168,9 +168,11 @@ export function advancementFeatCandidates(
       const familiar=applyArchetypeFamiliarAcquisition(pc,{...pc,feats:[...pc.feats,preview]},feat);
       if(!familiar||!applyArchetypeMaturity(pc,familiar,feat))return [];
     }
+    const fixedRank=archetypeRankCandidate(pc,feat.sourceId,feat.n);
+    if(fixedRank===false)return [];
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
-    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:advancementEligibilityFeat(feat),eligibilityContext,{slotLevel:pc.level,...(slot.kind==='free-archetype'?{freeArchetype}:{})});
+    const result=checkFeatEligibility(fixedRank?{...feat,pre:fixedRank.dedication}:parameterPre?{...feat,pre:undefined}:advancementEligibilityFeat(feat),eligibilityContext,{slotLevel:pc.level,...(slot.kind==='free-archetype'?{freeArchetype}:{})});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
@@ -289,7 +291,9 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
     if(acquiredCharacter.source==='builder')acquiredCharacter={...acquiredCharacter,lores:projectClassFeatLores(acquiredCharacter.lores,acquiredCharacter.feats,acquiredCharacter.level,acquiredCharacter.attributes.int,acquiredCharacter.className)};
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
-    const socialProjected=initial&&applySocialArchetypeAcquisition(character,initial,feat);
+    const fixedRank=archetypeRankCandidate(character,feat.sourceId,feat.n);
+    const ranked=initial&&(fixedRank?applyCannyAcumen(initial,fixedRank.key):initial);
+    const socialProjected=ranked&&applySocialArchetypeAcquisition(character,ranked,feat);
     const bountyProjected=socialProjected&&applyBountyHunterAcquisition(character,socialProjected,feat);
     const utilityProjected=bountyProjected&&applyDirectUtilityDedication(character,bountyProjected,feat);
     const specialistProjected=utilityProjected&&applyDirectSpecialistDedication(character,utilityProjected,feat);
