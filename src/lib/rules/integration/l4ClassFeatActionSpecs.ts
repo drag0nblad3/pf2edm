@@ -145,6 +145,11 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:ijsMs8iv9AsHQWrv', name: 'Torrent in the Blood', target: 'self', cost: 2, traits: ['healing', 'impulse', 'kineticist', 'manipulate', 'overflow', 'primal', 'vitality', 'water'] },
   { id: 'feats:YUHSK1ivdT1nLJk3', name: 'Call the Hurricane', target: 'self', cost: 2, traits: ['impulse', 'kineticist', 'overflow', 'primal', 'water'] },
   { id: 'feats:u9ZuPuXj0xA4dHxr', name: 'Cyclonic Ascent', target: 'self', cost: 2, traits: ['air', 'impulse', 'kineticist', 'primal'] },
+  { id: 'feats:MRT8BGiIiVYfVcXh', name: 'Eternal Torch', target: 'creature', ally: true, self: true, traits: ['fire', 'impulse', 'kineticist', 'light', 'manipulate', 'primal'], keepUp: { aura: true, party: true } },
+  { id: 'feats:MRT8BGiIiVYfVcXh:dismiss', feat: 'feats:MRT8BGiIiVYfVcXh', name: 'Dismiss Eternal Torch', target: 'creature', ally: true, self: true, traits: ['concentrate'] },
+  { id: 'feats:apKvJtD1Qpvt3O9f', name: 'Whisper on the Wind', target: 'creature', ally: true, traits: ['air', 'auditory', 'illusion', 'impulse', 'kineticist', 'linguistic', 'primal'] },
+  { id: 'feats:S3NFO9meH9b08oiN', name: 'Flashforge', target: 'self', cost: 2, traits: ['impulse', 'kineticist', 'metal', 'primal'] },
+  { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:air-first', name: 'Air junction', target: 'self', traits: ['air', 'kineticist'], cost: 0, triggered: true },
   // The movement of an air or water gate, offered right after the impulse that opened it.
   { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:air', name: 'Air junction', target: 'self', traits: ['air', 'kineticist'], cost: 0, triggered: true },
   { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:water', name: 'Water junction', target: 'creature', traits: ['kineticist', 'water'], cost: 0, triggered: true },

@@ -1,3 +1,4 @@
+import {useForgedWeapon} from './flashforge';
 import {LIVING_NEXUS} from './skillFeatIds';
 import {drainOverflow} from './livingNexus';
 import {usedByAttackRoll} from '../combat/attackMisfortune';
@@ -367,6 +368,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
  }
  if(change.type==='strike.check'){
+   state=state.map(c=>c.id===change.entityId?useForgedWeapon(c,d.weaponId):c);
    if(typeof d.targetId==='string')state=markHostileAct(state,change.entityId,[d.targetId]);
    if(d.ranged!==true&&typeof d.targetId==='string')state=spendFlankingIllusion(state,d.targetId,change.entityId);
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;

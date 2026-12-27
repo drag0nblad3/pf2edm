@@ -1,5 +1,13 @@
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
+import {projectPacketDefenses} from '../src/lib/packetDefenseProjection';
+import {weaponReady} from '../src/lib/playerEquipmentRules';
+import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
+import {settleCombatConditionList} from '../src/lib/rules/integration/combatConditionGrants';
+import {FLASHFORGE,forgeableWeapons,reconcileForgedWeapons} from '../src/lib/rules/integration/flashforge';
+import {ETERNAL_TORCH,carriedIlluminationLights} from '../src/lib/rules/integration/illumination';
+import {impulseSaveModifiers} from '../src/lib/rules/integration/impulseAftermath';
+import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
 import type {CombatEncounterData,Combatant,GridTile} from '../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -8,16 +16,16 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {createdArmor,freeForImpulses} from '../src/lib/rules/effects/createdArmor';
-import {dispatchCombatAction,moveRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
-import {BURNING_JET,CALL_THE_HURRICANE,FOUR_WINDS,LAVA_LEAP,LIGHTNING_DASH,MAGNETIC_PINIONS,TORRENT_IN_THE_BLOOD} from '../src/lib/rules/integration/impulseActions';
+import {BURNING_JET,CALL_THE_HURRICANE,FOUR_WINDS,LAVA_LEAP,LIGHTNING_DASH,MAGNETIC_PINIONS,TORRENT_IN_THE_BLOOD,WHISPER_ON_THE_WIND,canMoveBeforeAirImpulse} from '../src/lib/rules/integration/impulseActions';
 import {GEOLOGIC_ATTUNEMENT,MAGNETIC_FIELD,polarityOf} from '../src/lib/rules/integration/kineticistAuraJunctions';
-import {AIR_JUNCTION_MOVE,IMPULSE_JUNCTION,OVERFLOW_USE,WATER_JUNCTION_MOVE,earthJunctionAC,metalJunctionDamage,movementJunctionTargets} from '../src/lib/rules/integration/kineticistJunctions';
-import {flyingBoomerang} from '../src/lib/rules/integration/kineticistSaveImpulses';
+import {AIR_JUNCTION_FIRST,airImpulsePledged,AIR_JUNCTION_MOVE,IMPULSE_JUNCTION,OVERFLOW_USE,WATER_JUNCTION_MOVE,earthJunctionAC,metalJunctionDamage,movementJunctionTargets} from '../src/lib/rules/integration/kineticistJunctions';
+import {flyingBoomerang,saveImpulseDefinition} from '../src/lib/rules/integration/kineticistSaveImpulses';
 import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
 import {WINTER_SLEET} from '../src/lib/rules/integration/auraStanceTerrain';
 import {l4ActionIssue,l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
@@ -225,5 +233,89 @@ const spot=(c:Combatant)=>c.x+','+c.y;
 {
  const pc=kineticist('Air',8,'Cyclonic Ascent'),up=play([pc],pc,'feats:u9ZuPuXj0xA4dHxr');
  assert.ok(up.ok,up.why);assert.deepEqual(movementJunctionTargets(up.of(pc.id),'air',clock),[pc.id]);
+}
+// ---- The air junction before an impulse: what follows is settled.
+{
+ const pc=kineticist('Air',4,'Four Winds','Whisper on the Wind'),ally=other(pc,'ally',4,6,{side:'pc'}),foe=other(pc,'foe',4,3);
+ const first=play([pc,ally,foe],pc,AIR_JUNCTION_FIRST,{mode:'3,3'});assert.ok(first.ok,first.why);
+ const moved=first.of(pc.id);assert.equal(spot(moved),'3,3');assert.equal(moved.actionsRemaining,3);assert.ok(airImpulsePledged(moved));
+ const stride=dispatchCombatAction(initialCombatantSnapshot(first.state),moveRequest('nope',pc.id,'stride',3,4,['3,3','3,4']),0,at(pc.id),{next:()=>.5});
+ assert.equal(stride.snapshot.state.find(c=>c.id===pc.id)!.actionsRemaining,3,'nothing else comes between');
+ assert.equal(play(first.state,moved,WHISPER_ON_THE_WIND,{target:'ally'}).ok,false,'a one-action impulse does not count');
+ assert.equal(play(first.state,moved,AIR_JUNCTION_FIRST,{mode:'3,2'}).ok,false,'once');
+ const winds=play(first.state,moved,FOUR_WINDS,{picks:['ally','Stride to 5, 9','Nobody else']});assert.ok(winds.ok,winds.why);
+ assert.deepEqual([airImpulsePledged(winds.of(pc.id)),movementJunctionTargets(winds.of(pc.id),'air',clock)],[false,[]],'and it is spent');
+ assert.equal(canMoveBeforeAirImpulse({...pc,actionsRemaining:1},at(pc.id).strike!),false);
+ assert.equal(canMoveBeforeAirImpulse({...pc,playerSubclass:'Dual Gate (Air, Fire)'},at(pc.id).strike!),false);
+ // Whisper on the Wind reaches an ally 500 feet away, unless it cannot hear.
+ assert.ok(play([pc,ally],pc,WHISPER_ON_THE_WIND,{target:'ally'}).ok);
+ assert.equal(play([pc,{...ally,conditions:[{name:'Deafened'}]}],pc,WHISPER_ON_THE_WIND,{target:'ally'}).ok,false);
+}
+// ---- What a failed save leaves behind.
+{
+ const mudder=kineticist('Water',8,'Roiling Mudslide'),pc={...mudder,playerSubclass:'Dual Gate (Earth, Water)'},foe=other(pc,'foe',5,5);
+ const slid=cast([pc,foe],pc,{kind:'roiling-mudslide',aim:{x:5,y:5}}),muddy=slid.of('foe');
+ assert.equal(muddy.conditions.find(c=>c.name==='Coated in Mud')?.spellDC,pc.classDC);
+ const go=(mode:'stride'|'step',c:Combatant,face:number)=>dispatchCombatAction(initialCombatantSnapshot([slid.of(pc.id),{...c,actionsRemaining:3}]),moveRequest('mud'+(++n),'foe',mode,c.x+1,c.y,[spot(c),(c.x+1)+','+c.y]),0,at('foe'),{next:()=>face}).snapshot.state.find(c=>c.id==='foe')!;
+ const down=(c:Combatant)=>c.conditions.some(k=>k.name==='Prone');
+ const fell=go('stride',muddy,0);assert.deepEqual([fell.x,down(fell),fell.actionsRemaining],[muddy.x+1,true,2],'it falls at the end and keeps its turn');
+ assert.equal(down(go('step',muddy,0)),false,'a Step is safe');
+ const steady=go('stride',{...muddy,saves:{...muddy.saves,reflex:40}},.5);assert.deepEqual([steady.x,down(steady)],[muddy.x+1,false]);
+ // Weight of Stone drives a flyer down and keeps it there.
+ const stone=kineticist('Earth',6,'Weight of Stone'),bird=other(stone,'bird',7,5,{zFt:30,conditions:[{name:'Flying'}],alternateSpeeds:{fly:40}});
+ const landed=cast([stone,bird],stone,{kind:'weight-of-stone',aim:{x:7,y:5}}).of('bird');
+ assert.deepEqual([landed.zFt,landed.conditions.map(c=>c.name),reviewedFlySpeed(landed)],[0,['Grounded'],undefined]);
+ const walker=cast([stone,other(stone,'walker',7,5)],stone,{kind:'weight-of-stone',aim:{x:7,y:5}}).of('walker');assert.equal(walker.conditions.length,0);
+ // Retch Rust eats metal; Storm Spiral finds it.
+ const smith=kineticist('Metal',8,'Retch Rust'),golem=other(smith,'golem',5,5,{traits:['metal','construct']}),man=other(smith,'man',5,4);
+ const rust=cast([smith,golem,man],smith,{kind:'retch-rust',aim:{x:5,y:5}});
+ const bleeds=(c:Combatant)=>c.conditions.filter(k=>k.name==='Persistent Damage').length;
+ assert.deepEqual([bleeds(rust.of('golem')),bleeds(rust.of('man'))],[1,0]);
+ const storm=saveImpulseDefinition(kineticist('Air',8,'Storm Spiral'),clock,{kind:'storm-spiral'})!;
+ assert.deepEqual([impulseSaveModifiers(storm,golem).map(m=>m.value),impulseSaveModifiers(storm,man).length],[[-1],0]);
+ // Solar Detonation blinds nobody twice in 10 minutes, and still burns.
+ const sun=kineticist('Fire',8,'Solar Detonation'),eyes=other(sun,'eyes',7,5,{currentHp:900,maxHp:900}),once=cast([sun,eyes],sun,{kind:'solar-detonation',aim:{x:7,y:5}});
+ assert.ok(once.of('eyes').conditions.some(c=>c.name==='Blinded'));
+ const fresh={...sun},seen={...once.of('eyes'),conditions:[]},twice=cast([fresh,seen],fresh,{kind:'solar-detonation',aim:{x:7,y:5}}).of('eyes');
+ assert.deepEqual([twice.conditions.length,twice.currentHp<seen.currentHp],[0,true]);
+}
+// ---- Winter Sleet slows whoever a water impulse crushes on its ice.
+{
+ const pc=kineticist('Water',8,'Winter Sleet','Call the Hurricane','Driving Rain'),near=other(pc,'near',5,5),far=other(pc,'far',7,5);
+ const ice=play([pc,near,far],pc,WINTER_SLEET),ready=ice.state.map(c=>c.id===pc.id?{...c,actionsRemaining:3}:c),slow=(c:Combatant)=>c.conditions.find(k=>k.name==='Slowed')?.value;
+ const storm=play(ready,ready.find(c=>c.id===pc.id)!,CALL_THE_HURRICANE,{face:.05});assert.ok(storm.ok,storm.why);
+ assert.deepEqual([slow(storm.of('near')),slow(storm.of('far'))],[1,undefined]);
+ const rain=cast(ready,ready.find(c=>c.id===pc.id)!,{kind:'driving-rain',aim:{x:6,y:5}});
+ assert.deepEqual([slow(rain.of('near')),slow(rain.of('far'))],[1,undefined]);
+ const blast=routeNativeBlast(initialCombatantSnapshot(ready),'blast',pc.id,'near',{element:'water',damageType:'bludgeoning',mode:'ranged',cost:1,channel:false},at(pc.id).strike!,{next:()=>.999});
+ assert.ok(blast.kind==='native');assert.equal(slow((blast as {result:{snapshot:{state:Combatant[]}}}).result.snapshot.state.find(c=>c.id==='near')!),1,'a critical hit too');
+}
+// ---- Armor in Earth is plate: 1 against slashing, 2 once it is heavy, and the worn suit's potency.
+{
+ const slash=(level:number)=>{const pc=kineticist('Earth',level,'Armor in Earth'),free={...pc,freeHands:2},on=play([free],free,'feats:plEZoAyPwjAOdY4e');assert.ok(on.ok,on.why);return [free,on.of(pc.id)].map(c=>projectPacketDefenses(c).resistances.find(r=>r.type==='slashing')?.value??0);};
+ assert.deepEqual([slash(1),slash(4)],[[0,1],[0,2+(kineticist('Earth',4,'Armor in Earth').armorClassBasis?.potency??0)]]);
+}
+// ---- Eternal Torch and Flashforge
+{
+ const pc=kineticist('Fire',4,'Eternal Torch'),most=Math.max(1,pc.conMod??0),allies=Array.from({length:most+1},(_,i)=>other(pc,'ally'+i,4+i,7,{side:'pc'}));
+ let state:Combatant[]=[pc,...allies];
+ for(let i=0;i<most;i++){const lit=play(state,pc,ETERNAL_TORCH,{target:'ally'+i});assert.ok(lit.ok,lit.why);state=lit.state.map(c=>c.id===pc.id?{...c,actionsRemaining:3}:c);}
+ const lights=carriedIlluminationLights(state);assert.deepEqual([lights.length,lights[0].brightRadiusFt,lights[0].dimRadiusFt],[most,20,40]);
+ assert.equal(play(state,pc,ETERNAL_TORCH,{target:'ally'+most}).ok,false,'as many as its Constitution');
+ const out=play(state,pc,ETERNAL_TORCH+':dismiss',{target:'ally0'});assert.ok(out.ok,out.why);assert.equal(carriedIlluminationLights(out.state).length,most-1);
+ const elder=kineticist('Fire',8,'Eternal Torch');assert.equal(carriedIlluminationLights(play([elder],elder,ETERNAL_TORCH,{target:elder.id}).state)[0].brightRadiusFt,60);
+
+ const base=kineticist('Metal',4,'Flashforge'),smith={...base,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,shield:undefined,freeHands:2,ammo:undefined} as Combatant,foe=other(smith,'foe',4,5,{ac:1});
+ const choices=forgeableWeapons(smith).map(w=>w.name);assert.ok(choices.length>1&&choices.includes('Mace')&&!choices.includes('Longsword'),choices.join());
+ // Every flat check fails: the mace holds for one Strike.
+ const made=play([smith,foe],smith,FLASHFORGE,{picks:['Mace','No junction'],face:0});assert.ok(made.ok,made.why);
+ const armed=made.of(smith.id),mace=armed.weapons.at(-1)!;assert.equal(mace.name,'Flashforged Mace');assert.equal(armed.freeHands,1);assert.ok(weaponReady(armed,mace));
+ const hit=dispatchCombatAction(initialCombatantSnapshot(made.state),strikeRequest('forged',smith.id,'foe',mace.id),0,at(smith.id),{next:()=>.6}).snapshot;
+ assert.equal(hit.receipts.at(-1)?.status,'completed');assert.ok(hit.state.find(c=>c.id==='foe')!.currentHp<100);
+ const spent=hit.state.find(c=>c.id===smith.id)!;assert.equal(weaponReady(spent,mace),false);
+ const after=reconcileForgedWeapons(spent);assert.deepEqual([after.weapons.some(w=>w.id===mace.id),after.freeHands],[false,2]);
+ const lasting=play([smith,foe],smith,FLASHFORGE,{picks:['Mace','No junction'],face:.99}).of(smith.id);
+ assert.equal(reconcileForgedWeapons(lasting),lasting);
+ assert.equal(settleCombatConditionList(lasting,lasting.conditions.filter(c=>c.name!=='Flashforged Item')).weapons.length,smith.weapons.length,'and it goes when its time is up');
 }
 console.log('Impulses that move, attack, heal and grow armor play, with the junction of every gate.');

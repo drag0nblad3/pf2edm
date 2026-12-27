@@ -5344,6 +5344,18 @@
     ]
   },
   {
+    "id": "class.kineticist-impulse-aftermath",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/impulseAftermath.ts",
+      "symbol": "settleImpulseAftermath"
+    },
+    "testCandidate": "tests/early-class-kineticist-impulses.cases.ts",
+    "integrationEvidence": [
+      "What single impulses leave after a save: mud, grounding, chill on ice, glare immunity."
+    ]
+  },
+  {
     "id": "acquisition.published-context-value-choice",
     "stage": "integrated",
     "implementation": {

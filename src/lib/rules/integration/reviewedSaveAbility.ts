@@ -1,3 +1,4 @@
+import {settleImpulseAftermath} from './impulseAftermath';
 import {spendWornSaveUse} from './wornUses';
 import {isMagic} from './livingNexus';
 import {markMagic} from './conditionResponses';
@@ -496,8 +497,9 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const effective=typeof branch==='number'?{...d,outcomes:d.randomOutcomes![branch]}:d;
     const settled=replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g,r.id),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
       settle(paid,effective,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
+    const after=settleImpulseAftermath(state,settled,d,r.actorId,change.entityId,change.data.degree as DegreeOfSuccess,g);
     // The water junction can move a creature that the impulse affected.
-    return isOwnedSaveAbility(d)&&d.traits.includes('impulse')&&d.traits.includes('water')&&d.actions>1&&change.data.degree!=='criticalSuccess'?settled.map(c=>c.id===r.actorId?offerMovementJunction(c,'water',change.entityId,clockFor(g)):c):settled;
+    return isOwnedSaveAbility(d)&&d.traits.includes('impulse')&&d.traits.includes('water')&&d.actions>1&&change.data.degree!=='criticalSuccess'?after.map(c=>c.id===r.actorId?offerMovementJunction(c,'water',change.entityId,clockFor(g)):c):after;
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed')return [];

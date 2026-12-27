@@ -2,7 +2,7 @@ import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
 import {BURNING_JET,LAVA_LEAP,LIGHTNING_DASH,TORRENT_IN_THE_BLOOD,impulsePreview,surroundsUser} from './impulseActions';
-import {AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE} from './kineticistJunctions';
+import {AIR_JUNCTION_FIRST,AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE} from './kineticistJunctions';
 import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
@@ -107,6 +107,7 @@ const placedAction=(actionId:string)=>(({
  [LIGHTNING_DASH]:{label:'Lightning Dash',actions:2,summary:'Electricity damage in a line, basic Reflex; you appear at its end',ask:'Tap where the lightning goes',usesUp:'Ends your kinetic aura'},
  [LAVA_LEAP]:{label:'Lava Leap',actions:2,summary:'Leap up to your Speed; bludgeoning and fire damage within 10 ft, basic Reflex; +2 AC',ask:'Tap where you land',usesUp:'Ends your kinetic aura'},
  [TORRENT_IN_THE_BLOOD]:{label:'Torrent in the Blood',actions:2,summary:'Heals every living creature in a 30-ft cone',ask:'Tap where the wave goes',usesUp:'Ends your kinetic aura'},
+ [AIR_JUNCTION_FIRST]:{label:'Air junction, before an impulse',actions:0,summary:'Step, or Stride up to half your Speed. Your next action must then be an air impulse of two or more actions',ask:'Tap where you go'},
  [AIR_JUNCTION_MOVE]:{label:'Air junction',actions:0,summary:'Step, or Stride up to half your Speed',ask:'Tap where you go'},
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
