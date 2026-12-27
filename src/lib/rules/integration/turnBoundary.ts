@@ -1,3 +1,4 @@
+import {reconcileForgedWeapons} from './flashforge';
 import {releasePutOff} from '../combat/suppressedRelease';
 import {forgetCasts} from './recentCasts';
 import {settleRottingRage} from './rage';
@@ -245,7 +246,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       if(sizeGeometry)contactState=renewPlantedBannerTempHp(contactState,startIds,sizeGeometry);
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantTurnReactions(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
-        c=reconcileCreatedShield(c);
+        c=reconcileForgedWeapons(reconcileCreatedShield(c));
         // Whoever acts next deals with the nearer image, foe or friend.
         const image=c.id===nextActor.id?undefined:mirrorSpace(c);
         if(image&&creatureDistanceFt(nextActor,{...c,...image})<creatureDistanceFt(nextActor,c))c=actFromReflection(c);

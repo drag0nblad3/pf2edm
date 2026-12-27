@@ -1,3 +1,4 @@
+import {armorSpecializationResistance} from '../progression/armorSpecialization';
 import type {Combatant,ConditionInstance,ShieldProfile} from '../../../types/pf2e';
 import type {ArmorCheckProfile} from '../../armorCheckRules';
 import type {ArmorClassBasis} from '../resolution/armorClass';
@@ -8,6 +9,8 @@ interface CreatedArmorRule {
  readonly name:string; readonly acBonus:number; readonly dexterityCap:number;
  readonly checkPenalty:number; readonly speedPenalty:number; readonly strength:number;
  readonly noisy?:true; readonly bulwark?:true;
+ /** The impulse grants its armor specialization effect. */
+ readonly specialized?:'plate';readonly metal?:true;
  /** It is gone once a critical hit damages its wearer. */
  readonly brittle?:true;
  /** From this level on it is heavier armor. */
@@ -18,9 +21,9 @@ export const HARDWOOD_ARMOR='feats:cZa6br5C3Iyzqqi9',METAL_CARAPACE='feats:HbdOZ
 const RULES:Readonly<Record<string,CreatedArmorRule>>={
  [HARDWOOD_ARMOR]:{name:'Hardwood Armor',acBonus:3,dexterityCap:2,checkPenalty:-2,speedPenalty:-5,strength:2,
   shield:{name:'Hardwood Shield',equipmentSourceId:'equipment:ezVp13Uw8cWW08Da',acBonus:2,hardness:3,hp:12}},
- [METAL_CARAPACE]:{name:'Metal Carapace',acBonus:3,dexterityCap:2,checkPenalty:-2,speedPenalty:-5,strength:2,noisy:true,brittle:true,
+ [METAL_CARAPACE]:{name:'Metal Carapace',acBonus:3,dexterityCap:2,checkPenalty:-2,speedPenalty:-5,strength:2,noisy:true,brittle:true,metal:true,
   shield:{name:'Rusty Steel Shield',equipmentSourceId:'equipment:Yr9yCuJiAlFh3QEB',acBonus:2,hardness:5,hp:20}},
- [ARMOR_IN_EARTH]:{name:'Armor in Earth',acBonus:4,dexterityCap:1,checkPenalty:-2,speedPenalty:-10,strength:3,grown:{level:3,acBonus:5,bulwark:true}},
+ [ARMOR_IN_EARTH]:{name:'Armor in Earth',acBonus:4,dexterityCap:1,checkPenalty:-2,speedPenalty:-10,strength:3,specialized:'plate',grown:{level:3,acBonus:5,bulwark:true}},
 };
 export const CREATED_ARMOR_IDS:readonly string[]=Object.keys(RULES);
 export const CREATED_ARMOR_SECONDS=600;
@@ -30,6 +33,11 @@ const isCreated=(c:ConditionInstance)=>c.name==='Created Armor'&&!!c.sourceId&&O
 export function createdArmor(actor:Wearer){
  const worn=actor.conditions.find(isCreated),rule=worn&&RULES[worn.sourceId!];
  return rule?{sourceId:worn.sourceId!,...rule,...(worn.value&&rule.grown?{acBonus:rule.grown.acBonus,bulwark:rule.grown.bulwark}:{})}:undefined;
+}
+/** Plate turns blades: 1 against slashing as medium armor, 2 as heavy, and more for the worn suit's potency. */
+export function createdArmorResistances(actor:Partial<Pick<Combatant,'conditions'|'armorClassBasis'>>):{type:string;value:number}[]{
+ const armor=actor.conditions?createdArmor({conditions:actor.conditions}):undefined;
+ return armor?.specialized?armorSpecializationResistance(armor.specialized,armor.bulwark?'heavy':'medium',actor.armorClassBasis?.potency??0):[];
 }
 /** The armor class parts while the created armor is on: its own bonus and cap,
  * the best of the known armor proficiencies, and the worn suit's potency. */

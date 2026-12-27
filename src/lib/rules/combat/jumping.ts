@@ -84,7 +84,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
  const result=new Map<string,ReachableCell>();
  if(mode==='leap'&&actor.leapDistanceFt&&tiles.get(tileKey(actor.x,actor.y))?.terrain==='water')return result;
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
-  ['Prone','Flying','Blinded','Confused','Fleeing'].some(c=>actor.conditions.some(e=>e.name===c))||
+  ['Prone','Flying','Blinded','Confused','Fleeing','Grounded'].some(c=>actor.conditions.some(e=>e.name===c))||
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
