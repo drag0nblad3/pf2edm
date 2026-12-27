@@ -28,8 +28,8 @@ import type {ReactionResult} from './fuzz-reaction-entries';
 
 /** What the item prints, by patterns that share nothing with the compiler. */
 export function printedInscription(doc:SourceDoc){
- const html=String(doc.system.description.value),level=Number(doc.system.level.value),wand=/Magic Wand|^Wand/.test(doc.name),named=/spells-srd\.Item\.([^\]]+)\] at (\d+)\w\w-rank/.exec(html),burn=/fails its save takes @Damage\[(\d+)d(\d+)\[persistent,(\w+)\]\]/.exec(html);
- return {rank:named?Number(named[2]):Math.floor((level+(wand?0:1))/2),daily:/once per day/.test(html),...(named?{spell:named[1]}:{}),...(burn?{burn:burn[1]+'d'+burn[2]+' '+burn[3]}:{})};
+ const html=String(doc.system.description.value),level=Number(doc.system.level.value),legerdemain=/^Wand of Legerdemain \((\d+)/.exec(doc.name),wand=/Magic Wand|^Wand/.test(doc.name),named=/spells-srd\.Item\.([^\]]+)\] at (\d+)\w\w-rank/.exec(html),burn=/fails its save takes @Damage\[(\d+)d(\d+)\[persistent,(\w+)\]\]/.exec(html);
+ return {rank:legerdemain?Number(legerdemain[1]):named?Number(named[2]):Math.floor((level+(wand?0:1))/2),daily:/once per day/.test(html),...(named?{spell:named[1]}:{}),...(burn?{burn:burn[1]+'d'+burn[2]+' '+burn[3]}:{})};
 }
 const dc=30,health=5000,show=(v:unknown)=>JSON.stringify(v);
 const encounter={id:'fuzz',name:'Fuzz',gridWidth:60,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[{x:5,y:20}],terrainTiles:[]} as unknown as CombatEncounterData;

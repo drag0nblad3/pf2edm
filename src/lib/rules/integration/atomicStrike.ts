@@ -298,6 +298,8 @@ export interface PendingStrikeCheck {
  circumstanceAC?:number;
  /** A reaction made the result one degree worse. */
  lowered?:true;
+ /** A reaction turned the hit, even a critical one, into a failure. */
+ missed?:true;
  /** A reaction left a critical hit with only a hit's damage. */
  undoubled?:true;
  /** The attack rolls against this DC instead of AC. */
@@ -516,13 +518,13 @@ export function resolvePilotStrike(
 }
 
 /** Reuse scoped contributions when re-evaluating AC or a roll. */
-export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'|'lowered'>,softened=false){
+export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'|'lowered'|'missed'>,softened=false){
  const total=plan.natural+plan.bonus;
  const rawDegree=evaluateCheckDegree(plan.natural,total,plan.ac);
  const adjusted=applyDegreeAdjustments(rawDegree,plan.degreeAdjustments);
  const sharp=plan.criticalOn19&&plan.natural===19&&adjusted.degree==='success';
  const made=sharp?'criticalSuccess' as const:adjusted.degree;
- const degree=!plan.lowered?made:made==='criticalSuccess'?'success' as const:made==='success'?'failure' as const:'criticalFailure' as const;
+ const degree=plan.missed?made==='criticalFailure'?made:'failure' as const:!plan.lowered?made:made==='criticalSuccess'?'success' as const:made==='success'?'failure' as const:'criticalFailure' as const;
  return {nat:plan.natural,total,rawDegree,...adjusted,degree:softened&&degree==='criticalSuccess'?'success' as const:degree};
 }
 

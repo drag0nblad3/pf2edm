@@ -45,6 +45,7 @@ import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
 import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import {expireHymnTurnGrants} from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
+import {passOutOfTime} from './timeShield';
 import { forgetTrickedItems } from '../spellcasting/itemActivators';
 
 export interface TurnBoundaryGeometry {
@@ -57,6 +58,7 @@ export interface TurnBoundaryGeometry {
  * and recovery have settled; no UI writes or random draws. */
 export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[],nowSeconds?:number)=>Combatant[]){
  combatants=reconcileApproachGrants(combatants,sizeGeometry?.tileMap);
+ combatants=passOutOfTime(combatants,combatants.findIndex(c=>c.id===turnOwnerId),sizeGeometry);
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const terrainBoundary=(state:Combatant[],ids:readonly string[],phase:'start'|'end')=>{

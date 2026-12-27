@@ -67,7 +67,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
   chooseSaveAfterRoll:postCheck,
   /** A reaction, the target's or an ally's, that rerolls or lifts this save. Each creature takes one per transaction. */
   chooseSaveReroll(reactor:Combatant,target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionId:string){
-   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:')&&actionId!==AMPED_GUIDANCE&&actionId!==PUT_OFF_CHOICE)return false;
+   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:')&&!actionId.startsWith('reaction:save-answer:')&&actionId!==AMPED_GUIDANCE&&actionId!==PUT_OFF_CHOICE)return false;
    const taken=offer('save',reactor.id,actionId,target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
    if(taken)rerolled.add(reactor.id);
    return taken;

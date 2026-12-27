@@ -59,8 +59,8 @@ function strikes(pc:CharacterSheet,name:string){
  return weapon;
 }
 
-// Not playable yet: scatter firearms, and two runes that are activated.
-const waiting=new Set(['Howler Pistol','Invisibility (Greater)','Sunweave (Greater)']);
+// Not playable yet: two runes that are activated.
+const waiting=new Set(['Invisibility (Greater)','Sunweave (Greater)']);
 const plusThree={...party,roster:party.roster.map(p=>({...p,weapons:p.weapons.map(w=>w.weaponCategory==='unarmed'?w:{...w,potency:3 as const})}))};
 let claimed=0,etched=0,struck=0;
 for(const drop of drops.values()){

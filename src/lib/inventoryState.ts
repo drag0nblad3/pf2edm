@@ -147,7 +147,7 @@ export function setInventoryItemCarryState(
     }
   }
 
-  const keepInvested = nextState === 'worn' || isAeonStone(target)&&nextState!=='dropped' ? Boolean(target.invested) : false;
+  const keepInvested = nextState === 'worn' || (isAeonStone(target)||!!target.linkedWeaponId)&&nextState!=='dropped' ? Boolean(target.invested) : false;
   const nextItems = items.map((i) =>
     i.id === itemId
       ? { ...i, carryState: nextState, containerId:nextState==='stowed'||nextState==='held'&&drink&&target.quantity>1?i.containerId:undefined, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
@@ -157,7 +157,7 @@ export function setInventoryItemCarryState(
   const capacityIssue=target.category==='container'?containerReservedCapacityIssue(nextItems,target.id,ownsPackRat(sheet)):target.containerId&&nextState==='stowed'?containerCapacityIssue(nextItems,target.containerId,ownsPackRat(sheet)):undefined;
   if(capacityIssue)return {ok:false,reason:capacityIssue};
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
-  if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
+  if (target.wornRuleSourceId) {
     if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
     else if (!target.investable||keepInvested) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true, false);
   }
@@ -182,7 +182,7 @@ export function setInventoryItemInvested(
     if(invested&&!was&&summary.investmentsUsed>=MAX_INVESTED_ITEMS)return {ok:false,reason:'Daily investment limit reached.'};
     const nextItems=summary.items.map(i=>i.id===pair.host.id||i.id===pair.stone.id?{...i,invested}:i);
     let next={...sheet,inventory:nextItems};
-    if(pair.stone.wornRuleSourceId&&sheet.passiveItemBase==='pathbuilder-skill-perception-v1')next={...setWornItemRule(next,pair.stone.wornRuleSourceId,invested,false),inventory:nextItems};
+    if(pair.stone.wornRuleSourceId)next={...setWornItemRule(next,pair.stone.wornRuleSourceId,invested,false),inventory:nextItems};
     return {ok:true,sheet:recordInvestmentSpend(sheet,next,Number(invested&&!was),summary.investedCount)};
   }
   if(target.aeonSocketId||summary.items.some(i=>i.aeonSocketId===itemId))return {ok:false,reason:'Resolve invalid socket relationship before investing.'};
@@ -191,7 +191,7 @@ export function setInventoryItemInvested(
     if (target.carryState === 'dropped') {
       return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
     }
-    const alreadyInvested = Boolean(target.invested && (target.carryState === 'worn'||isAeonStone(target)));
+    const alreadyInvested = Boolean(target.invested && (target.carryState === 'worn'||isAeonStone(target)||!!target.linkedWeaponId));
     if (!alreadyInvested && summary.investmentsUsed >= MAX_INVESTED_ITEMS) {
       return {
         ok: false,
@@ -221,15 +221,16 @@ export function setInventoryItemInvested(
           ...i,
           invested,
           investable: invested ? true : i.investable,
-          carryState: invested ? ('worn' as ItemCarryState) : i.carryState,
+          // A weapon is invested where it is carried, and works while wielded.
+          carryState: invested && !i.linkedWeaponId ? ('worn' as ItemCarryState) : i.carryState,
           containerId:invested?undefined:i.containerId,
-          wornSlot: invested && !i.wornSlot ? 'worn' : i.wornSlot,
+          wornSlot: invested && !i.wornSlot && !i.linkedWeaponId ? 'worn' : i.wornSlot,
         }
       : i
   );
 
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
-  if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
+  if (target.wornRuleSourceId) {
     const synced = setWornItemRule(nextSheet, target.wornRuleSourceId, invested, false);
     nextSheet = { ...synced, inventory: nextItems };
   }

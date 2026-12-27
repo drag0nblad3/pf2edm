@@ -45,6 +45,11 @@ const rows=[
   ([,value])=>({effects:[{id:'bonus',type:'item.check-bonus',data:{target:'touched',seconds:60,type:'status',value:Number(value),checks:['attack','perception','save','skill']}}]})],
  ['you gain an? \\+([1-9]) circumstance bonus to ac against the triggering attack',([,value])=>({effects:[{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type:'circumstance',value:Number(value),scope:'triggering-check'}}]})],
  ['on a successful feint, the target is dazzled for 1 round',()=>({effects:[{id:'feint',type:'item.feint',data:{condition:'dazzled',rounds:1}}]})],
+ [`you become concealed for ${time}, but you can't use this concealment to hide or sneak`,([,n,unit])=>timed(span(n,unit),{kind:'concealed',hide:false})],
+ [`for the next ${time}, you aren't off-guard to melee attacks from creatures flanking you`,([,n,unit])=>timed(span(n,unit),{kind:'unflanked'})],
+ ['you regain @damage\\[\\(([1-9][0-9]*d(?:4|6|8|10|12)(?:\\+[1-9][0-9]*)?)\\)\\[healing\\]\\] hit points',([,formula])=>({effects:[{id:'restore',type:'item.restore',data:{target:'wearer',formula,eases:[]}}]})],
+ // "You raise the staff and choose an ally within 10 feet. ... granting them ..."
+ ['a [a-z-]+ plane of force appears like a shield near the ally, granting them an? \\+([1-9]) circumstance bonus to ac until the start of your next turn',([,value])=>({effects:[{id:'benefit',type:'item.timed-benefit',data:{target:'ally',recipients:{to:'ally',rangeFt:10},until:'start-of-next-turn',grants:[{kind:'modifier',selectors:['ac'],type:'circumstance',value:Number(value)}]}}]})],
  // Spells the item casts, or whose effects it gives.
  [`${lead}(?:you|the [a-z]+|it) casts? ${rank}${spell}(?: spell)?`,m=>casting(m,'choice')],
  [`${lead}(?:you|the [a-z]+|it) casts? ${rank}${spell}(?: spell)? on (?:you|yourself)`,m=>casting(m,'wearer')],
@@ -53,6 +58,7 @@ const rows=[
  [`${lead}(?:you )?gain the effects of ${rank}${spell}(?: spell)?`,m=>casting(m,'wearer')],
  [`${lead}(?:you )?gain the effects of ${rank}${spell}(?: spell)? for ${time}`,m=>casting(m,'wearer',{seconds:span(m[3],m[4])})],
  [`${lead}(?:you )?gain the effects of ${rank}${spell}(?: spell)?, with the spell's normal duration or ${hood}`,m=>({...casting(m,'wearer'),unplayed:['The wearer can end it early by pulling the hood back down.']})],
+ [`${lead}gain the benefits of ${rank}${spell} for ${time} or ${hood}`,m=>({...casting(m,'wearer',{seconds:span(m[3],m[4])}),unplayed:['The wearer can end it early by pulling the hood back down.']})],
  [`the wayfinder is targeted by ${rank}${spell} spell`,m=>casting(m,'wearer')],
  [`${lead}with the effects of ${rank}${spell} spell \\(@check\\[perception\\|dc:([1-9][0-9])\\]\\)`,m=>casting(m,'choice',{dc:Number(m[3])})],
 ].map(([source,build])=>[new RegExp('^'+source+'$','i'),build]);
@@ -62,13 +68,16 @@ const riders=[
  ['during this time, you have a swim speed equal to your land speed',e=>e.type==='item.timed-effect'&&!!e.data.grants.push({kind:'speed',movement:'swim',feet:'land-speed'})],
  ['the status bonus is doubled for saving throws made against fear effects',e=>e.type==='item.check-bonus'&&(e.data.againstFear=2*e.data.value)],
  ['(?:the spell|its) dc is ([1-9][0-9])',(e,[,dc])=>e.type==='item.spell'&&e.data.dc===undefined&&!!(e.data.dc=Number(dc))],
+ ['if you have the clumsy, drained, enfeebled, or stupefied condition, the value of each of these conditions is reduced by 1',e=>e.type==='item.restore'&&!!(e.data.eases=['Clumsy','Drained','Enfeebled','Stupefied'])],
+ // The bonus sits on one ally at a time.
+ ['if you use this action again, any creature you previously granted this bonus to loses it',e=>e.type==='item.timed-benefit'&&e.data.recipients.to==='ally'&&!!(e.data.replaces=true)],
  // A miss is exactly what a failed attack is.
  ['if this would cause the attack to be a failure, the attack misses you',e=>e.type==='reaction.check-modifier'],
 ].map(([source,apply])=>[new RegExp('^(?:'+source+')$','i'),apply]);
 /** Sentences with no mechanics of their own. */
-const flavor=/^(?:the bracers send the missile off-course|as you feint, the glamorous buckler sparkles mightily|you cinch the harness to prepare for mischief|you readjust your cloak, straightening the collar and brushing out any wrinkles)$/i;
+const flavor=/^(?:the [a-z ]+aeon stone (?:draws you slightly out of sync with the flow of time, causing you to flicker in and out of existence|pulls you from the flow of time completely, placing you in temporary stasis while you heal, then returning you to reality at the moment you left)|you wave the [a-z]+ around your head to create illusory distortions around you, making it difficult for opponents to judge your true position|you raise the staff and choose an ally within 10 feet|the bracers send the missile off-course|as you feint, the glamorous buckler sparkles mightily|you cinch the harness to prepare for mischief|you readjust your cloak, straightening the collar and brushing out any wrinkles)$/i;
 /** Sentences about what no fight calls for. They stay listed as not played. */
-const asides=/^(?:if this casting is directed toward the sail of a vessel, it instead fills it with swirling air|the vessel gains an? \+[0-9]+-foot circumstance bonus to its speed for [0-9]+ hours|if you so choose, the disguise obscures any aeon stones orbiting your head, rendering them invisible until the activation ends|this spell affects troops and swarms as if they were a single creature)$/i;
+const asides=/^(?:the resonant power grants you an? \+[1-4] circumstance bonus to initiative rolls|if this casting is directed toward the sail of a vessel, it instead fills it with swirling air|the vessel gains an? \+[0-9]+-foot circumstance bonus to its speed for [0-9]+ hours|if you so choose, the disguise obscures any aeon stones orbiting your head, rendering them invisible until the activation ends|this spell affects troops and swarms as if they were a single creature)$/i;
 const tidy=s=>s.replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const marked=html=>html.replace(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]*)\](?:\{[^}]*\})?/g,'{{$1}}');
 const sentences=text=>text.split(/(?<=\.)\s+/).map(tidy).filter(Boolean);
