@@ -239,6 +239,17 @@ for(const name of ['Stalker Automaton','Brimorak']){
  assert.equal(after.x,20);assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,0);
  assert.ok(moved.snapshot.receipts.at(-1)?.changes.some(c=>c.type===TELEPORT_EFFECT));
  assert.ok(!moved.snapshot.receipts.at(-1)?.events.some(e=>e.type==='movement.leave'));
+ // Elevation is a property of the whole landing footprint and shares the
+ // same range/visibility/paid action checks as an ordinary translocation.
+ const raisedTiles=buildTileMap([{x:6,y:1,terrain:'open',elevationFt:10},{x:7,y:1,terrain:'open',elevationFt:130}]);
+ const raisedG={...g,tileMap:raisedTiles,strike:{...g.strike,tileMap:raisedTiles}};
+ const elevated=dispatchCombatAction(start,req('elevated-cast',6,1),0,raisedG,{next:()=>{throw Error('Unexpected elevation roll');}});
+ assert.equal(elevated.route.route,'resolver');
+ assert.equal(elevated.snapshot.state[0].x,6,JSON.stringify(elevated.route));
+ assert.equal(elevated.snapshot.state[0].zFt,10);
+ assert.equal(elevated.snapshot.state[0].actionsRemaining,1);
+ const tooHigh=dispatchCombatAction(start,req('too-high',7,1),0,raisedG,{next:()=>{throw Error('Invalid landing rolled');}});
+ assert.equal(tooHigh.snapshot.revision,0);
  const refreshed=initialCombatantSnapshot([{...after,actionsRemaining:3},target]);
  const again=run(refreshed,req('repeat',18,1));
  if(owned.frequency==='unlimited'){assert.equal(again.snapshot.state[0].x,18);assert.equal(after.abilityResources,undefined);}
@@ -250,7 +261,7 @@ import {innateTeleportGreenlightIssues} from '../src/lib/rules/integration/limit
 const campaignStalker=initializeCombatants([],RAW_FOUNDRY_RAID_ENCOUNTER,[]).find(c=>c.name.includes('Stalker Automaton'))!;
 const campaignTeleport=ownedInnateTeleport(campaignStalker);
 assert.ok(campaignTeleport,'Actual session-three weak Stalker owns the same innate spell');
-assert.match(innateTeleportGreenlightIssues(campaignStalker,campaignTeleport.row,RAW_FOUNDRY_RAID_ENCOUNTER)?.[0]??'',/ordinary teleport verified/);
+assert.match(innateTeleportGreenlightIssues(campaignStalker,campaignTeleport.row,RAW_FOUNDRY_RAID_ENCOUNTER)?.[0]??'',/ground and elevated teleport verified/);
 console.log('Actual session-three weak Stalker native rank-four teleport probe passed.');
 // The real weak campaign placement may attempt the at-will cast while
 // threatened or stupefied. Both share the ordinary paid spell start.

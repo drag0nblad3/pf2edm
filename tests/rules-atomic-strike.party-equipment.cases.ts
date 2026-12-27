@@ -79,6 +79,10 @@ console.log('Torch: expedition ignition, held emitter and one-hour expiry for ea
  assert.equal(w.reload,2);
  const actor={...owner,weapons:[w],shield:undefined,shieldHeld:false,heldWeaponHands:{[w.id]:2 as const}};
  assert.deepEqual(reloadModeIssues(actor,w,arena),[]);
+ const piercer=acquiredMundaneWeapon({...sheet,source:'builder',feats:[]},lookupEquipmentByName('Phalanx Piercer'),'Phalanx Piercer','wpn-inv-piercer')!;
+ assert.ok(piercer&&piercer.reload===1);
+ const bow={...owner,weapons:[piercer],shield:undefined,shieldHeld:false,heldWeaponHands:{[piercer.id]:piercer.handsRequired===2?2 as const:1 as const}};
+ assert.deepEqual(reloadModeIssues(bow,piercer,arena),[]);
 }
 
 // A published Tearing weapon applies its persistent bleed rider on an

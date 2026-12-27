@@ -13,7 +13,15 @@ export function withinTether(actor: Combatant, at: { x: number; y: number; zFt?:
 }
 
 export const REACTIVE_DISMISSAL = 'feats:3EtlXNK4vc44R3Gm';
+export const MELD_INTO_EIDOLON = 'feats:s97nKj9Uye1KXr7A';
+export const SWARM_EIDOLON = 'class-features:RyHp6642poxvehjy';
 const key = (c: Combatant) => ({ ownerId: c.id, targetId: c.id, sourceId: REACTIVE_DISMISSAL, option: 'dismissing' });
 /** The eidolon takes this one blow, lessened, and is gone. */
 export const isDismissing = (c: Combatant): boolean => c.companionKind === 'eidolon' && hasScopedEffect(c.sourceScopedEffects ?? [], key(c));
 export const markDismissing = (c: Combatant): Combatant => ({ ...c, sourceScopedEffects: refreshScopedEffect(c.sourceScopedEffects ?? [], key(c), { kind: 'until-removed' }) });
+/** Whether this summoner is currently melded into their eidolon. */
+export const isMeldedSummoner = (c: Pick<Combatant, 'id' | 'sourceScopedEffects'>): boolean =>
+  c.sourceScopedEffects?.some((e) => e.ownerId === c.id && e.sourceId === MELD_INTO_EIDOLON && e.option === 'melded') === true;
+/** Whether this Swarm Eidolon is currently in its Dispersed Form. */
+export const isDispersedSwarm = (c: Pick<Combatant, 'id' | 'sourceScopedEffects'>): boolean =>
+  c.sourceScopedEffects?.some((e) => e.ownerId === c.id && e.sourceId === SWARM_EIDOLON && e.option.startsWith('dispersed:')) === true;

@@ -335,3 +335,19 @@ for(const template of ['weak','elite'] as const){
  }
 }
 console.log('Weak/Elite native poison Strike, persistent source DC/level/stage damage, repeat dose, malformed template and swarm binding.');
+
+import {authoredDefenseGreenlight} from '../src/lib/rules/integration/enemyDefenseGreenlight';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+{
+ const rat={...campaignRat,currentHp:100,maxHp:100,tempHp:0,conditions:[]};
+ const source={...rat,id:'area-source',side:'pc' as const,monsterSaveRoot:undefined};
+ const effect=(area:boolean)=>settleSaveOutcome([source,rat],{packets:[{type:'fire',amount:10}],persistent:[],conditions:[]},{originId:source.id,targetId:rat.id,area,dealsDamage:true,turnOwnerId:source.id,criticalDamage:false,magical:false,fallbackDamageType:'fire'},()=>1);
+ assert.equal(effect(false).damage,10);
+ assert.equal(effect(true).damage,13);
+ assert.equal(effect(true).state.find(a=>a.id===rat.id)?.currentHp,87);
+ const hits=authoredDefenseGreenlight(ratPlacement,rat);
+ assert.ok(hits.some(h=>h.occurrence==='archive:resistances:0'&&h.value===6),JSON.stringify(hits));
+ assert.ok(hits.some(h=>h.type==='precision'),JSON.stringify(hits));
+ assert.ok(hits.some(h=>h.type==='area-damage'&&h.value===3),JSON.stringify(hits));
+ assert.ok(hits.some(h=>h.type==='splash-damage'&&h.value===3),JSON.stringify(hits));
+}

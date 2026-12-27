@@ -61,7 +61,7 @@ import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
 import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
 import { validateSpellPoint } from './spellTargeting';
-import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, actTogether, actTogetherModes, defendSummoner, eidolonOf, endShrink, manifestEidolon, shrinkDown, shrinkSizes, tandemMovement, unmanifest } from './eidolonActions';
+import { ACT_TOGETHER, DEFEND_SUMMONER, GLIDER_FORM, HAUNTING_VISAGE, MANIFEST_EIDOLON, MELD_INTO_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, SWARM_FORM, SWARMING_ASSAULT, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, actTogether, actTogetherModes, defendSummoner, eidolonOf, endShrink, gliderForm, hauntingVisage, isMeldedSummoner, manifestEidolon, meldIntoEidolon, shrinkDown, shrinkSizes, swarmingAssault, tandemMovement, toggleSwarmForm, unmanifest } from './eidolonActions';
 import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
 import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
 import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
@@ -1061,8 +1061,12 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [MANIFEST_EIDOLON]: { freeMode: true, run: (r) => settled(manifestEidolon(r.state, r.actor, r.mode, r.g)) },
   [UNMANIFEST_EIDOLON]: {
     run(r) {
-      const eidolon = eidolonOf(r.state, r.actor.id);
+      const eidolon = r.actor.companionKind === 'eidolon' ? r.actor : eidolonOf(r.state, r.actor.id);
       need(eidolon && !eidolon.defeated, 'Your eidolon is not manifested');
+      if (r.actor.companionKind === 'eidolon') {
+        const summoner = r.state.find((c) => c.id === eidolon!.masterCombatantId);
+        need(summoner && isMeldedSummoner(summoner), 'Only your summoner can unmanifest your eidolon unless melded');
+      }
       return unmanifest(r.state, eidolon!.id);
     },
   },
@@ -1070,6 +1074,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g)) },
   [SHRINK_DOWN]: { modes: (r) => shrinkSizes(r.actor), run: (r) => settled(shrinkDown(r.state, r.actor, r.mode)) },
   [SHRINK_DISMISS]: { run: (r) => settled(endShrink(r.state, r.actor, r.g)) },
+  [GLIDER_FORM]: { freeMode: true, run: (r) => settled(gliderForm(r.state, r.actor, r.mode, r.g)) },
+  [MELD_INTO_EIDOLON]: { run: (r) => settled(meldIntoEidolon(r.state, r.actor, r.g)) },
+  [SWARM_FORM]: { run: (r) => settled(toggleSwarmForm(r.state, r.actor, r.g)) },
+  [HAUNTING_VISAGE]: { run: (r) => settled(hauntingVisage(r.state, r.actor, r.target?.id, r.roll, r.g)) },
+  [SWARMING_ASSAULT]: {
+    modes: () => [{ key: 'piercing', label: 'Piercing damage' }, { key: 'slashing', label: 'Slashing damage' }],
+    run: (r) => settled(swarmingAssault(r.state, r.actor, r.mode, r.roll, r.g)),
+  },
   [HARDWOOD_ARMOR]: {
     modes: (r) => [...(canCreateShield(r.actor, HARDWOOD_ARMOR) ? [{ key: 'shield', label: 'Armor and a wooden shield' }] : []), { key: 'armor', label: 'Armor only' }],
     run(r) {

@@ -50,7 +50,7 @@ function plan(state:readonly Combatant[],r:ActionRequest,itemId:string,g:StrikeG
  const burn=burnItSpellBonus(a,0,[{type,amount:1}]);
  const base=hit?rollFormula(item.damageFormula!,roll).total+burn:0;
  const persistent=hit&&item.persistentDamage?{...item.persistentDamage,formula:burn&&item.persistentDamage.type.toLowerCase()==='fire'?item.persistentDamage.formula+'+1':item.persistentDamage.formula}:undefined;
- const damage:PlannedAttackOutcome['damage'][number][]=hit?[{targetId,type,amount:base*(isCrit?2:1)+splash,isCrit,persistent}]:degree==='failure'&&splash>0?[{targetId,type,amount:splash,isCrit:false,splash:true}]:[];
+ const damage:PlannedAttackOutcome['damage'][number][]=hit?[{targetId,type,amount:base*(isCrit?2:1)+splash,isCrit,persistent,...(splash?{splashAmount:splash}:{})}]:degree==='failure'&&splash>0?[{targetId,type,amount:splash,isCrit:false,splash:true}]:[];
  if(splash>0)for(const victim of splashRecipients(state,target,degree,false,g.tileMap)){
   if(victim.id!==targetId)damage.push({targetId:victim.id,type,amount:splash,isCrit:false,splash:true});
  }

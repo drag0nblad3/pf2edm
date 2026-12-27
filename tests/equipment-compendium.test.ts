@@ -820,7 +820,20 @@ for(const name of ['Jezail','Sukgung']){
  assert.equal(weaponTraitProfile(w.traits,{...facts,grip:'two-hand'},[]).fatalDie,12,name);
  assert.ok(changeWeaponGrip({heldWeaponHands:{[w.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant,w,2),name);
 }
-for(const name of ['Switchscythe','Phalanx Piercer'])assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Switchscythe')!),undefined);
+for(const name of ['Phalanx Piercer','Frying Pan','Tekko-Kagi']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ const w=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-profile')!;
+ assert.ok(item&&w,name);
+ const a={id:'profile-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ if(name==='Phalanx Piercer'){
+  assert.equal(w.reload,1);assert.equal(w.rangeIncrementFt,80);assert.equal(razingObjectDamage(a,w),2);
+  assert.equal(razingShieldDamage(a,w,12,5),9);
+  assert.equal(razingObjectDamage(a,{...w,isRanged:false}),0);
+ }
+}
 
 import {projectOwnedLengthMode} from '../src/lib/weaponEquipmentFacts';
 {
