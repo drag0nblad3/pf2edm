@@ -859,7 +859,7 @@ import {domainFeatOptions,acquireDomainFeat} from '../src/lib/rules/spellcasting
  const remainingOpts=domainFeatOptions(withCreatedAcumen,domainFeatRec);
  assert.ok(!remainingOpts.some(o=>o.label===firstOpt.label),'already-owned domain excluded');
  const secondOpt=remainingOpts[0]!;
- const secondRecord={id:'feat-da-2',name:'Domain Acumen',category:'Class' as const,level:4,slot:'Class Feat (L4)',publishedFeatSourceId:domainFeatRec.sourceId,extra:secondOpt.label};
+ const secondRecord={id:'feat-da-2',name:'Domain Acumen',category:'Class' as const,level:4,slot:'Class Feat (L4)',publishedFeatSourceId:domainFeatRec.sourceId,extra:secondOpt.label,summary:'',ruleStatus:'automated' as const};
  const afterSecond=acquireDomainFeat({...withCreatedAcumen,level:4,feats:[...withCreatedAcumen.feats,secondRecord]},domainFeatRec,secondRecord);
  assert.ok(afterSecond&&afterSecond.focusSpells.some(s=>s.publishedSpellSourceId===secondOpt.sourceId),'repeatable Domain Acumen grants second domain spell');
  assert.equal(afterSecond!.focusPointsMax,3,'focus pool grows up to 3');
