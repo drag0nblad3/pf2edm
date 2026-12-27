@@ -93,12 +93,14 @@ export function published(doc:SourceDoc,rank:number,level?:number):PublishedRank
    return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),drawn:0,penalties:penaltiesIn(said,length,rise)};
   }
   const raw=section(label)??'',own=words(raw),whole=(said:string):string=>{const like=/^As (?:a )?(success|failure)\b/i.exec(said)?.[1]??(longest&&/It then takes the effects of a (failure)/.exec(said)?.[1]);return (like?whole(words(section(like[0].toUpperCase()+like.slice(1))??''))+' ':'')+said;},said=whole(own).replace(/@Damage\S+/g,''),half=/half (?:the initial |the persistent \w+ )?damage/.test(said)?1:/double (?:initial |the persistent \w+ )?damage/.test(said)?4:/full (?:persistent \w+ )?damage/.test(said)||damage.some(([formula,type])=>raw.replace(/@Damage\[(\w+)\[(\w+)\]\]/,'$1 $2').includes('takes '+formula+' '+type+' damage.'))?2:0;
-  // Told to last as long as the spell, or only how they end early.
-  const whileCast=length!=='no stated end'&&/for the spell['’]s duration|until (?:it|they) Interact|Escape DC equal to your spell DC/.test(said),told=conditionsIn(said);
+  // Told to last as long as the spell, or only how they end early, or inheriting the spell's own duration (excluding intrinsic-recovery conditions).
+  const whileCast=length!=='no stated end'&&(/for the spell['’]s duration|until (?:it|they) Interact|Escape DC equal to your spell DC/.test(said)||/^The (?:target|creature) (?:is|becomes) (?!Stunned|Frightened|Sickened|Drained|Doomed|Fatigued|Prone)[A-Za-z-]+(?: \d+)?\.$/.test(said.trim())),told=conditionsIn(said);
   return {half,conditions:{...(longest?sustainedIn(said):whileCast?Object.fromEntries(Object.entries(told).map(([n,v])=>[n,v.endsWith('/')?v+length:v])):told),...(/can['’]t cast divine spells for 1 round/.test(said)?{'No Divine Spells':'/1'}:{}),...(/attack roll or skill check, it must roll twice and use the worse result/.test(said)?{'Ill Omen':(/Every time/.test(said)?2:1)+'/'+length}:{})},persistent:[...(/no persistent/.test(said)?[]:left(half)),...(always?[]:inline(raw)).map(p=>scale(p.formula,p.fixed?grows?.[2]:undefined,grows?Math.floor((rank-base)/Number(grows[1])):0)+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),drawn:Number(/(?:moves|drawn) (\d+) feet toward the center/.exec(said)?.[1]??(/drawn to the center/.test(said)?system.area.value:0)),penalties:penaltiesIn(said,length,rise,level).map(p=>/the weakness is doubled/.test(said)?p.replace(/^(weakness \w+ )(\d+)/,(_,to,n)=>to+2*Number(n)):p),...(/until (?:it|they) (?:Interacts?|uses? an Interact action)\b/.test(said)?{cleared:['Immobilized','Dazzled'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{}),...(/ or until (?:it|they) (?:Escapes?\b|\[\[\/act escape)|with an Escape DC equal to your spell DC/i.test(said)?{held:['Immobilized','Grabbed','Restrained'].filter(n=>new RegExp('\\b'+n+'\\b','i').test(said))}:{})};
  });
- let targets=1;
+ const baseTarget=/^(?:(\d+)|up to (\d+)) (?:living )?(?:creatures?|enem(?:y|ies))/.exec(String(system.target?.value??'').trim());
+ let targets=Number(baseTarget?.[1]??baseTarget?.[2]??1);
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
+ for(const [,every,n] of words(html).matchAll(/Heightened \(\+(\d+)\) You can target (\w+) additional creatures?/g))targets+=Math.floor((rank-base)/Number(every))*(Number(n)||counts.indexOf(n)+1);
  return {damage,...(own?{more:{who:added![1]??added![5]??added![7],packet:[own.formula,kind(own)] as const}}:{}),...(silver?{silver}:{}),...(longest?{sustained:longest}:{}),degrees,targets,...(always?{always}:{})};
 }
 export const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -231,6 +233,10 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
  // An effect that says it is of a kind the spell itself is not; what the caster gains from it.
  const also=/ is a (\w+) effect\./.exec(text)?.[1],drain=/You gain temporary Hit Points equal to the (\w+) damage the target takes/.exec(text)?.[1],sap=/You gain (\d+)d(\d+) temporary Hit Points for every living creature in/.exec(text);
  const lasting=/temporary Hit Points (?:after|last for) (\d+) (minute|round)s?\./.exec(text),feeds=lasting?Number(lasting[1])*(lasting[2]==='minute'?10:1):undefined;
+ const tempImmuneMatch=/temporarily immune (?:to [^.]*? )?for (\d+) (round|minute|hour|day)s?/i.exec(text);
+ const tempImmuneSeconds=tempImmuneMatch?Number(tempImmuneMatch[1])*({round:6,minute:60,hour:3600,day:86400}[tempImmuneMatch[2].toLowerCase()]??0):undefined;
+ // Immunity after every save. One printed inside a single result (Lift Nature's Caul: only a critical success) is not played yet, so it is not asked for.
+ const everySave=![...String(doc.system.description?.value??'').matchAll(/<strong>(Critical Success|Success|Failure|Critical Failure)<\/strong>(.*?)<\/p>/gs)].some(m=>/temporarily immune/i.test(m[2]));
  const failures:string[]=[],seen=new Set<string>(),open10=focus||cantrip||base===10;
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
@@ -303,6 +309,7 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
     if(caught&&now.conditions.filter(c=>c.conditionFloor).length!==(caught.bleed&&sickness!.bleedHolds?1:0))throw Error(labels[degree]+' left sickened able to end while bleeding, or not');
     const shields=now.sourceScopedEffects??[],lasting=degree===3?sickness?.immuneSeconds:undefined;
     if(sickness&&(shields.length!==(lasting?1:0)||lasting&&!(shields[0].duration.kind==='elapsed'&&shields[0].duration.expiresAtSeconds===600+lasting)))throw Error(labels[degree]+' left the wrong immunity');
+    if(!sickness&&everySave&&tempImmuneSeconds&&(shields.length!==1||!(shields[0].duration.kind==='turns'&&shields[0].duration.remaining===tempImmuneSeconds/6)))throw Error(labels[degree]+' left the wrong immunity');
     const owes={...table.conditions,...(caught?Object.fromEntries([...Object.entries(caught.conditions),...Object.entries(caught.lasting)].map(([n,v])=>[n,(v||'')+'/'+(n==='Blinded'&&'Blinded' in caught.lasting?10:'')])):{})};
     const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&c.name!=='Affliction'&&!c.conditionFloor&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:c.sustainClock?'sustained':lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(owes))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(owes));

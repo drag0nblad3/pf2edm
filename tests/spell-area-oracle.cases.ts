@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 
 export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
- assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Circle of Weakness','Conjured Clockwork','Diamond Dust','Discomfiting Whispers','Dust Storm','Entangling Flora','Fiendish Rift','Freezing Rain','Frozen Fog','Grasping Earth','Howling Blizzard','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger','Whirlpool']);
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Circle of Weakness','Conjured Clockwork','Diamond Dust','Discomfiting Whispers','Dust Storm','Entangling Flora','Fiendish Rift','Freezing Rain','Frozen Fog','Grasping Earth','Howling Blizzard','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud',"Songbird's Call",'Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger','Whirlpool']);
  // Certification has already played each spell unchanged.
  const run=(name:string,edit:(d:SourceDoc)=>void,trials=16)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);

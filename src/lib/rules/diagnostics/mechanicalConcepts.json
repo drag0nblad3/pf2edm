@@ -5115,6 +5115,45 @@
     ]
   },
   {
+    "id": "escape.granted-reaction",
+    "name": "Granted reaction Escape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeGrantedEscape"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts"
+    ]
+  },
+  {
+    "id": "condition.by-highest-attribute",
+    "name": "Highest-attribute condition curse",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeHighestAttributeCurse"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts"
+    ]
+  },
+  {
+    "id": "knowledge.recall-burst",
+    "name": "Subordinate Recall Knowledge burst",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTacticalLeaves.ts",
+      "symbol": "nativeRecallBurst"
+    },
+    "test": "tests/rules-atomic-strike.occult-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts"
+    ]
+  },
+  {
     "id": "movement.reaction-speed-limiter",
     "stage": "integrated",
     "implementation": {
