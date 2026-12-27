@@ -13,7 +13,7 @@ const phrases=Object.entries({
  speed:{selectors:['land-speed']},'land speed':{selectors:['land-speed']},speeds:{selectors:['all-speeds']},'climb or swim speeds you have':{selectors:['climb-speed','swim-speed']},
  'skill checks':{selectors:skills},'skill check':{selectors:skills},
  ...Object.fromEntries(['climb','swim','grapple','reposition','escape','force open','high jump','long jump','leap','balance','maneuver in flight','tumble through','disable a device','pick a lock','make an impression','request','make a request','coerce','demoralize','lie','feint','impersonate','bon mot','create a diversion','palm an object','conceal an object','steal','craft','repair','earn income','recall knowledge','decipher writing','identify magic','sense direction','track','subsist','seek','sense motive','hide','sneak','shove','trip','disarm','gather information','treat wounds','treat disease','treat poison','administer first aid','squeeze','learn a spell','perform'].map(a=>[a,act({request:'request','make a request':'request'}[a]??a.replace(/ /g,'-'))])),
- 'lift a heavy object':act('lift-heavy-object'),'lift heavy objects':act('lift-heavy-object'),"tumble through an enemy's space":act('tumble-through'),
+ 'trip you':act('trip'), 'lift a heavy object':act('lift-heavy-object'),'lift heavy objects':act('lift-heavy-object'),"tumble through an enemy's space":act('tumble-through'),
  dance:act('perform:dance'),acting:act('perform:acting'),orating:act('perform:orating'),'performing comedy':act('perform:comedy'),singing:act('perform:singing'),sing:act('perform:singing'),
  visual:trait('visual'),'involving sight':trait('visual'),'that involve sight':trait('visual'),'based on sight':trait('visual'),
  auditory:trait('auditory'),'involving sound':trait('auditory'),'with the auditory trait':trait('auditory'),olfactory:trait('olfactory'),light:trait('light'),
@@ -24,13 +24,13 @@ const phrases=Object.entries({
  'make you confused':only('inflicts:confused'),controlled:only('inflicts:controlled'),frightened:only('inflicts:frightened'),stupefied:only('inflicts:stupefied'),
  undead:only('target:trait:undead'),dwarves:only('target:trait:dwarf'),humans:only('target:trait:human'),giants:only('target:trait:giant'),orcs:only('target:trait:orc'),
  'alchemical items':only('item:trait:alchemical'),
- ...Object.fromEntries(['checks','check','skill','dcs','your','all','any','the','made','to','for','on','against','while','when','attempting','effects','creatures','that','would','with','from','of',"regardless of the skill",'trait','traits'].map(w=>[w,none])),
+ ...Object.fromEntries(['attempts','checks','check','skill','dcs','your','all','any','the','made','to','for','on','against','while','when','attempting','effects','creatures','that','would','with','from','of',"regardless of the skill",'trait','traits'].map(w=>[w,none])),
 }).sort(([a],[b])=>b.length-a.length);
 /** What may follow the last target without narrowing it. */
 const harmless=/^(?:while (?:wearing|you wear|the stone is invested)|as the \w+|, (?:such as|which)\b)/;
 /** Phrases that only say the item is worn. Any other condition is a
  * circumstance this grammar does not read. */
-const worn=/\b(?:while|when|as long as) (?:wearing|worn|invested|using this|you wear|you are wearing|you have|these|fastened|your (?:cloak|eye))/g;
+const worn=/\b(?:while|when|as long as) (?:wearing|worn|invested|using this|you wear|you are wearing|you have|these|fastened|your (?:cloak|eye)|wielding (?:the|this|a) staff(?: of [a-z]+)?)/g;
 const conditional=/\b(?:if|while|when|whenever|once|until|unless|during|after|in areas?|as long as|resonant|each ally|eidolon|companion)\b/;
 
 /** Clauses of "bonus to ...": each names statistics, circumstances or both. A
@@ -95,9 +95,20 @@ export function statesSpeed(text,{selector,landFraction}){
   return !!m&&!conditional.test(m.groups.before.replace(worn,''))&&m.groups.mode===selector&&landFraction===(m.groups.half?.5:1);
  });
 }
+/** "You gain a claw unarmed attack that deals 1d4 slashing damage. These claws
+ * are in the brawling group and have the agile and finesse traits."
+ * @param {string} text @param {any} rule */
+export function statesUnarmedAttack(text,{slug,damage:{base},traits}){
+ const lines=passiveSentences(text),at=lines.indexOf(`you gain a ${slug} unarmed attack that deals ${base.dice}${base.die} ${base.damageType} damage.`);
+ const group=/^th(?:is|ese) [a-z]+ (?:is|are) in the brawling group(?: and ha(?:s|ve) the ([a-z]+(?: and [a-z]+)*) traits?)?\.$/.exec(lines[at+1]??'');
+ return at>=0&&!!group&&same(new Set([...(group[1]?.split(' and ')??[]),'unarmed']),new Set(traits));
+}
 /** "When making Strikes with alchemical bombs, you ignore lesser cover." */
 export const statesBombCover=text=>passiveSentences(text).includes('when making strikes with alchemical bombs, you ignore lesser cover.');
 export const statesBombSplash=(text,value)=>passiveSentences(text).includes("if your strike with an alchemical bomb fails (but doesn't critically fail), you gain a +"+value+' item bonus to the splash damage the target of the strike takes.');
+export const statesHealSpellBonus=(text,value)=>passiveSentences(text).some(s=>s.endsWith(' grants a +'+value+' item bonus to the hit points you restore anytime you cast the heal spell using your own spell slots or charges from the staff.'));
+/** @param {string} text @param {{damageType?:unknown,dc?:unknown}} rule */
+export const statesPersistentRecovery=(text,{damageType,dc})=>passiveSentences(text).some(s=>s.endsWith(' you reduce the dc of your flat checks to overcome persistent '+damageType+' damage from 15 to '+dc+'.'));
 /** The same bonus, but only while the stone sits in a wayfinder.
  * @param {string} text @param {object} rule */
 export const statesResonance=(text,rule)=>passiveSentences(text).some(s=>s.startsWith('the resonant power grants you ')&&statesRule(s.replace('the resonant power','it'),rule));

@@ -91,6 +91,8 @@ import {OVERSIZED_THROW} from './classFeatAttacks';
 import {availableHands} from '../../playerEquipmentRules';
 import {creatureCanBeHealedBy} from './vitalityRiders';
 import {isFavoredWeapon} from '../imports/ownedCheckFacts';
+import {LIVING_NEXUS,OVERFLOWING_BLADE} from './skillFeatIds';
+import {overflowingDice,ownsLivingNexus} from './livingNexus';
 import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
@@ -145,6 +147,10 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
   hitDamage:(a,w)=>{const rule=focusedRule(a);return rule?[{category:'ordinary',damageType:rule.type??w.damageType,formula:rule.formula}]:[];}},
  {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
   issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
+ // Overflowing Blade (Living Nexus Dedication): the magic stored by Absorb Magic goes into one melee Strike, hit or miss.
+ {id:OVERFLOWING_BLADE,source:{id:LIVING_NEXUS,kind:'feat',name:'Overflowing Blade'},cost:1,traits:['attack','concentrate','force','magical'],oncePerTurn:true,
+  issue:(a,_t,w)=>!ownsLivingNexus(a)?'Acquired Living Nexus Dedication required':!hasCondition(a,'Overflowing')?'Absorb Magic first: you must be overflowing':w.isRanged?'Overflowing Blade is a melee Strike':undefined,
+  damage:a=>({activatedDamage:[{category:'ordinary',damageType:'force',formula:overflowingDice(a.level)}]})},
  ...PUBLISHED_STRIKE_VARIANTS,
  // The starting activity of two eidolon types.
  {id:FURIOUS_STRIKE,source:{id:FURIOUS_STRIKE,kind:'class',name:'Furious Strike'},cost:2,traits:['attack','eidolon'],attacks:2,

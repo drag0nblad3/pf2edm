@@ -22,7 +22,7 @@ export function SessionVitalityGate({context:c}:{context:SessionRunnerViewContex
  const constructOptions=constructEmergencyOptions(live,c.partyCompanionHp);
  const constructActions=constructAid.filter(a=>constructOptions.some(o=>JSON.stringify(o.action)===JSON.stringify(a)));
  const patients=dying(c);
- const state={party:c.party,hp:c.partyHp,conditions:c.partyConditions,heroPoints:c.partyHeroPoints,used:c.consumablesUsedByPc,casters:c.partyCasters,daily:c.partyDaily};
+ const state={party:c.party,hp:c.partyHp,conditions:c.partyConditions,heroPoints:c.partyHeroPoints,used:c.consumablesUsedByPc,casters:c.partyCasters,daily:c.partyDaily,nowSeconds:campaignElapsedSeconds(c.campaign,{sessionId:c.session.id,clock:c.restClock})};
  const options=emergencyOptions(state);
  const actions=aid.filter(a=>options.some(o=>JSON.stringify(o.action)===JSON.stringify(a)));
  const selected=heroic.filter(id=>patients.some(pc=>pc.id===id)&&(c.partyHeroPoints[id]??0)>0&&!actions.some(a=>a.targetId===id));

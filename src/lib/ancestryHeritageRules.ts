@@ -109,7 +109,7 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
   const magic=resolveHeritageMagic(ancestry,heritage,choice);
   if(!magic.required||!magic.complete)return undefined;
   const attackBonus=level+Math.max(2,rank)+cha;
-  return {name:heritage+' (Innate)',tradition:magic.tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,
+  return {name:heritage+' (Innate)',tradition:magic.tradition,castingType:'innate',ability:'cha',proficiencyRank:Math.max(2,rank) as ProficiencyRank,attackBonus,spellDC:10+attackBonus,
     slotsMax:{},slotsUsed:{},spells:[magic.name,...(heritageMagicSpec(ancestry,heritage)?.additionalFixed??[])].map(name=>resolveSpellEntry(name,0,magic.tradition,level,false,true))};
 }
 

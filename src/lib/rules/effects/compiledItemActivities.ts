@@ -12,7 +12,8 @@ const magic=['arcane','divine','occult','primal','magical'];
 type ItemActivity=Omit<OwnedSaveAbility,'owner'|'consumeItem'>;
 function activityOf(entry:CompiledEntry):[string,ItemActivity][]{
  const action=entry.actions.find(a=>a.automation==='automated'),effect=action?.effects[0];
- if(!action||effect?.type!=='save.activity')return [];
+ // A lasting item's power is one of its uses (wornUses.ts), not the item spent.
+ if(!action||effect?.type!=='save.activity'||action.id!==entry.sourceId+'/action')return [];
  const id=ITEM_ACTIVITY+entry.sourceId,traits=(action.traits.action??[]).map(t=>t.id).filter(t=>!makings.has(t));
  return [[entry.sourceId,{id,source:{id,kind:'item',name:action.source.name,origin:entry.sourceId},
   actions:action.costs.find(c=>c.resource==='actions')!.amount as 1|2|3,traits,magical:traits.some(t=>magic.includes(t)),

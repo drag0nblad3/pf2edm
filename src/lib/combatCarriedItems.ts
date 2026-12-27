@@ -29,7 +29,7 @@ import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBas
 import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,ownsPackRat,containerRule,containerCapacityIssue} from './inventoryContainers';
 import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
-import {projectCombatToolkit} from './rules/integration/combatToolkits';
+import {projectCombatToolkit,projectCrystals} from './rules/integration/combatToolkits';
 import {carriedForUse,usedInHand} from './rules/effects/usedItems';
 import {itemSpellActivations} from './rules/spellcasting/itemSpellActivation';
 import {wandInscription} from './rules/spellcasting/scrollCasting';
@@ -110,6 +110,8 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
   if(existing)existing.toolkit=toolkit;
   else if(toolkit.worn)physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,toolkit});
  }
+ const crystals=projectCrystals(pc,inventory);
+ if(crystals)physical.push({id:'healing-crystals',name:'Healing crystals',hands:1,drawAllowed:false,toolkit:crystals});
  // A worn item with a reviewed spell activation carries that authority into
  // the encounter, but only while invested when its source requires it.
  for(const item of inventory){

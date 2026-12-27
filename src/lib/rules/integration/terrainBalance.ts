@@ -1,3 +1,4 @@
+import {markToppled} from './conditionResponses';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {skatingBonus} from '../effects/compiledCoatings';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -66,11 +67,12 @@ export function beforeTerrainBalance(state:readonly Combatant[],i:EffectInvocati
  const id=i.occurrenceId+':balance:'+index,instance=i.action.context.instance!;
  const event:RuleEvent={id:id+':event',type:'check.degree',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,
   data:{kind:'movement-skill',label:'Balance',skill:useSkill?'acrobatics':'reflex',degree,total,dc:contact.dc,natural,square:to.x+','+to.y,sourceId:contact.sourceId,...(degree==='failure'?{failureChoice:fall?'fall':'stop'}:{})}};
- const changes:StateChange[]=fall?[{id,type:BALANCE_FALL,entityId:actor.id,source:i.action.definition.source,data:{sourceId:contact.sourceId}}]:[];
+ const changes:StateChange[]=fall?[{id,type:BALANCE_FALL,entityId:actor.id,source:i.action.definition.source,data:{sourceId:contact.sourceId,...(useSkill&&degree==='criticalFailure'?{checkDC:contact.dc}:{})}}]:[];
  const ok=degree==='success'||degree==='criticalSuccess';
  return {status:ok?'continue' as const:'disrupted' as const,changes,events:[event],trace:[],...(ok?{balanceDegree:degree as 'success'|'criticalSuccess'}:{})};
 }
 /** A fall leaves the creature prone and ends its turn: no actions remain. */
 export function applyBalanceFall(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
- return settleCombatConditionGrants(state,change.entityId,[{name:'Prone'}],undefined,false,nowSeconds).map(c=>c.id===change.entityId?{...c,actionsRemaining:0}:c);
+ const fallen=settleCombatConditionGrants(state,change.entityId,[{name:'Prone'}],undefined,false,nowSeconds),dc=change.data.checkDC;
+ return (typeof dc==='number'?markToppled(state,fallen,change.entityId,dc):fallen).map(c=>c.id===change.entityId?{...c,actionsRemaining:0}:c);
 }

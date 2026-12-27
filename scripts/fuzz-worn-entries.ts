@@ -11,10 +11,13 @@ import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {wornSaveModifiers} from '../src/lib/rules/imports/wornSaveModifiers';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {wornContextualResistances,wornPassiveSource,wornPersistentResistance} from '../src/lib/rules/integration/wornResistanceEquipment';
+import {wieldedHealSpellBonus,wieldedRecoveryDC,wieldedSaveModifiers,wieldedSkillModifiers} from '../src/lib/rules/imports/wieldedItems';
 import {wornSpeedModifiers} from '../src/lib/rules/imports/wornMovement';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {ignoresSneakCover} from '../src/lib/rules/imports/wornRules';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import type {SourceDoc} from './compile-entries';
 import type {WornCorrection} from './entry-worn-rules';
 import {sourcePredicate} from './fuzz-passive-rules';
@@ -52,7 +55,8 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  const played=published.flatMap((r,index)=>r.key==='FlatModifier'&&compiled.has(index)&&!resonates(r)?[{...r,type:r.type as string|undefined,index}]:[]);
  const live=(r:Raw)=>r.key==='FlatModifier'&&[...skills,'perception','perception-dc',...saves,...saves.map(s=>s+'-dc')].some(s=>covers(r,s))||r.key==='FlatModifier'&&[r.selector].flat().some(s=>s==='ac'||/^(?:all|land|climb|swim)-speeds?$/.test(String(s)))||['BaseSpeed','DexterityModifierCap'].includes(String(r.key))||[r.selector].flat().some(s=>String(s).endsWith('-lore')||s==='alchemical-bomb-base-damage')||r.selectors==='alchemical-bomb-base-attack-roll';
  published.forEach((r,i)=>{if((live(r)||r.key==='Resistance')&&!compiled.has(i)&&!entry.unresolvedClauses.some(c=>c.startsWith('Rule '+i+' ')))fail('rule '+i+' is neither played nor listed');});
- if(entry.worn?.usage!==doc.system.usage?.value||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested')||entry.worn?.publication!==doc.publication?.title)fail('worn use differs from the source');
+ const wielded=doc.type==='weapon';
+ if(entry.worn?.usage!==(wielded?'wielded weapon':doc.system.usage?.value)||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested')||entry.worn?.publication!==doc.publication?.title)fail('worn use differs from the source');
 
  const bare={id:'wearer',name:'Wearer',className:'Fighter',level:5,equipment:[doc.name],inventory:[],companions:[],wornItemRules:[],perception:10,
   passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,
@@ -60,7 +64,10 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  const worn=setWornItemRule(bare,entry.sourceId,true);
  const place=(pc:CharacterSheet)=>({id:'comb-pc-wearer',sourceCharacterId:'wearer',side:'pc',conditions:[],perception:10,wornSkillState:projectWornSkillState(pc),
   wornSaveState:projectWornSaveState(pc),wornSaveAcquisition:expectedWornSaveAcquisitions([pc]).get('comb-pc-wearer')}) as unknown as Combatant;
- const wearer=place(worn),others=[place(bare),place({...worn,equipment:[]}),...(entry.worn?.invested?[place({...worn,wornItemRules:[{sourceId:entry.sourceId,invested:false}]})]:[])];
+ /** A staff in someone's hand; it counts for nobody who merely owns it. */
+ const wield=(changes:object={})=>({id:'comb-pc-wearer',sourceCharacterId:'wearer',side:'pc',conditions:[],perception:10,weapons:[{id:'staff',name:doc.name,equipmentSourceId:doc.id,traits:[]}],heldWeaponHands:{staff:1},heldItemHands:{},carriedItems:[],daily:{staff:{name:doc.name}},...changes}) as unknown as Combatant;
+ const idle=[{heldWeaponHands:{}},{weapons:[]},{masterCombatantId:'x'},{side:'enemy'}].map(wield);
+ const wearer=wielded?wield():place(worn),others=wielded?idle:[place(bare),place({...worn,equipment:[]}),...(entry.worn?.invested?[place({...worn,wornItemRules:[{sourceId:entry.sourceId,invested:false}]})]:[])];
  let cases=0,bonuses=0;
  const compare=(what:string,expected:readonly {type?:string;value?:number;index:number}[],got:(c:Combatant)=>readonly {source:string;type:string;value:number}[])=>{
   cases++;
@@ -82,7 +89,7 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
    const context:WornCheckContext={action,visual:present.some(o=>traitOf(o)==='visual'),auditory:present.some(o=>traitOf(o)==='auditory'),
     itemTraits:present.filter(o=>o.startsWith('item:trait:')).map(traitOf),target:{traits,state:states[0],distanceFt:distance}};
    const label=statistic+' '+[action,...present,distance].join(',');
-   compare(label,rules.filter(r=>covers(r,statistic)&&holds(r,on,distance)),c=>wornSkillModifiers(c,statistic as SkillKey|'perception',context)?.candidates??[]);
+   compare(label,rules.filter(r=>covers(r,statistic)&&holds(r,on,distance)),c=>wielded?wieldedSkillModifiers(c,statistic as SkillKey|'perception',context):wornSkillModifiers(c,statistic as SkillKey|'perception',context)?.candidates??[]);
   }
  }
  function owned(changes:Partial<InventoryItemEntry>={}):InventoryItemEntry{
@@ -156,6 +163,29 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
   }
   if(degrees.size<4)fail('not every degree of success was thrown: '+[...degrees].join());
  }
+ /** An unarmed attack of its own: in the list of a character who wears and
+  * invested it, with their own attack bonus, damage bonus and handwraps. */
+ function checkStrikes(){
+  const given=published.flatMap((r,i)=>r.key==='Strike'&&compiled.has(i)?[r as unknown as {slug:string;traits:string[];damage:{base:{dice:number;die:string;damageType:string}}}]:[]);
+  if(!given.length)return;
+  const mods={str:4,dex:2,con:1,int:0,wis:0,cha:0},handwraps={id:'wraps',name:'+1 Striking Handwraps of Mighty Blows',equipmentSourceId:'equipment:FNDq4NFSN0g2HKWO',quantity:1,carryState:'worn',invested:true} as unknown as InventoryItemEntry;
+  for(const dex of [2,5])for(const wraps of [false,true])for(const [label,item,on] of [['worn and invested',owned(),true],['not invested',owned({invested:false}),false],['stowed',owned({carryState:'stowed'}),false],['another item',owned({name:'Another item'}),false]] as [string,InventoryItemEntry,boolean][]){
+   const attributes={...mods,dex},base={...buildCharacterSheetFromDraft(createRecommendedDraft('Rogue',4)),attributes};
+   const actor=initializeCombatants([{...base,inventory:[item,...(wraps?[handwraps]:[])],weapons:[]}],{id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,enemies:[],pcSpawns:[{x:1,y:1}],terrainTiles:[]} as never,[]).find(c=>c.side==='pc')!;
+   const mine=actor.weapons.filter(w=>w.id.startsWith('worn-strike:'));
+   cases++;
+   if(!on){if(mine.length)fail(label+': it still gives an attack');continue;}
+   bonuses++;
+   if(mine.length!==given.length)fail(label+': expected '+given.length+' attacks, got '+mine.length);
+   for(const g of given){
+    const w=mine.find(m=>m.name.toLowerCase()===g.slug),b=g.damage.base,finesse=g.traits.includes('finesse'),fist=actor.playerAttributes!,attribute=finesse&&dex>fist.str?dex:fist.str;
+    // Trained or better in unarmed attacks at 4th level, plus the handwraps' +1.
+    const got=w&&[w.damageDice,'d'+w.damageDie,w.damageType,[...w.traits].sort().join(),w.group,w.attackBonus,w.isRanged,w.reachFt,w.handsRequired].join(' ');
+    const want=[b.dice+(wraps?1:0),b.die,b.damageType,[...new Set([...g.traits,'unarmed'])].sort().join(),'brawling',attribute+4+2+(wraps?1:0),false,5,0].join(' ');
+    if(got!==want)fail(label+(wraps?' with handwraps':'')+': expected '+want+', got '+got);
+   }
+  }
+ }
  // Hide and Sneak roll against the wearer's Perception DC.
  const mark=corrections.some(c=>(c.rule as Raw|undefined)?.option===ignoresSneakCover);
  for(const action of ['hide','sneak'] as const){
@@ -168,11 +198,12 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
   const options=[...new Set(rules.flatMap(r=>[...names(r.predicate)]))].filter(o=>!toggles.has(o));
   for(const present of subsets(options)){
    const has=(o:string)=>present.includes(o),named=(prefix:string)=>present.filter(o=>o.startsWith(prefix)).map(o=>o.slice(prefix.length));
-   const outcome=/^(?:origin:|inflicts:|forced-movement$|item:magical$|initial-disease-exposure$)/;
+   if(named('action:').length>1)continue; // a creature defends against one action at a time
+   const outcome=/^(?:origin:|action:|inflicts:|forced-movement$|item:magical$|initial-disease-exposure$)/;
    const effect=present.filter(o=>!outcome.test(o)).map(traitOf),both=options.filter(o=>!outcome.test(o)&&effect.includes(traitOf(o)));
    compare((dc?'DC ':'')+save+' '+present.join(','),rules.filter(r=>holds(r,new Set([...present,...both]))),
-    c=>wornSaveModifiers(c,save,effect,{defenseDC:dc,forcedMovement:has('forced-movement'),inflictsProne:has('inflicts:prone'),magical:has('item:magical'),initialDiseaseExposure:has('initial-disease-exposure'),
-     inflictedConditions:named('inflicts:').filter(c=>c!=='prone').map(c=>c[0].toUpperCase()+c.slice(1))},named('origin:trait:')).candidates);
+    c=>(wielded?wieldedSaveModifiers:(...given:Parameters<typeof wornSaveModifiers>)=>wornSaveModifiers(...given).candidates)(c,save,effect,{defenseDC:dc,action:named('action:')[0],forcedMovement:has('forced-movement'),inflictsProne:has('inflicts:prone'),magical:has('item:magical'),initialDiseaseExposure:has('initial-disease-exposure'),
+     inflictedConditions:named('inflicts:').filter(c=>c!=='prone').map(c=>c[0].toUpperCase()+c.slice(1))},named('origin:trait:')));
   }
  }
  // Best bonus of each type, as printed; a worn item never stacks with itself.
@@ -224,7 +255,7 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
    const item={id:'worn-item',name:doc.name,equipmentSourceId:doc.id,quantity:1,carryState:'worn',invested:true,madeFor} as unknown as InventoryItemEntry;
    const carrier=(row:InventoryItemEntry)=>{const link=wornPassiveSource(row,[row]);return {id:'wearer',side:'pc',level:5,conditions:[],
     carriedItems:[{id:row.id,name:row.name,hands:1,drawAllowed:false,...(link?{wornPassiveSourceId:link.id,wornPassiveMadeFor:link.madeFor}:{})}],heldItemHands:{}} as unknown as Combatant;};
-   const owner=carrier(item),without=[carrier({...item,invested:false}),carrier({...item,carryState:'stowed'}),carrier({...item,name:'Another item'}),{...owner,masterCombatantId:'x'} as Combatant];
+   const owner=wielded?wearer:carrier(item),without=wielded?others.filter(c=>c.side==='pc'):[carrier({...item,invested:false}),carrier({...item,carryState:'stowed'}),carrier({...item,name:'Another item'}),{...owner,masterCombatantId:'x'} as Combatant];
    const physical=['bludgeoning','piercing','slashing','bleed'];
    for(const swarm of [false,true])for(const type of [...physical,'acid','cold','electricity','fire','force','mental','poison','sonic','spirit','vitality','void']){
     cases++;
@@ -240,7 +271,16 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
    if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
   }
  }
- checkLore();checkResonance();checkBombs();
+ /** Hit Points a staff adds to its wielder's own Heal, and the flat check it makes easier, by the text alone. */
+ function checkWielded(){
+  const adds=Number(/grants a \+(\d) item bonus to the Hit Points you restore anytime you cast the heal spell using your own spell slots or charges from the staff/i.exec(text.replace(/\s+/g,' '))?.[1]??0);
+  const [,type,dc]=/reduce the DC of your flat checks to overcome persistent (\w+) damage from 15 to (\d+)/.exec(text)??[];
+  for(const kind of ['prepared','spontaneous','staff','scroll','innate','item'] as const)check('Heal, '+kind,adds&&['prepared','spontaneous','staff'].includes(kind)?adds:0,0,c=>wieldedHealSpellBonus(c,kind));
+  if(adds)check('Heal from another staff',0,0,c=>wieldedHealSpellBonus({...c,daily:{staff:{name:'Another staff'}}} as unknown as Combatant,'staff'));
+  for(const lasting of ['poison','acid','fire','bleed'])check('persistent '+lasting,type===lasting?Number(dc):0,0,c=>wieldedRecoveryDC(c,lasting)??0);
+ }
+ if(wielded)checkWielded();
+ checkLore();checkResonance();checkBombs();checkStrikes();
  if(!bonuses)fail('no situation grants a bonus');
  return {cases,bonuses,failures};
 }

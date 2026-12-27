@@ -5,7 +5,7 @@ import {parseActivation} from './entry-activation-grammar.mjs';
 import {saysMechanics} from './entry-linked-effect.ts';
 const time='([1-9][0-9]*) (minute|hour)s?',units={minute:60,hour:3600},span=(n,unit)=>Number(n)*units[unit];
 /** Traits an activation may add to those a consumable prints. */
-const itemTraits=['air','arcane','aura','cold','detection','divine','earth','electricity','emotion','fear','fire','force','healing','illusion','light','linguistic','mental','occult','olfactory','plant','polymorph','primal','teleportation','visual','vitality','water','wood'];
+const itemTraits=['air','arcane','aura','cold','detection','divine','earth','electricity','emotion','fear','fire','force','healing','illusion','light','linguistic','mental','occult','olfactory','plant','polymorph','poison','primal','sonic','teleportation','visual','vitality','void','water','wood'];
 const frequencies={'once per day':'day','once per hour':'PT1H','once per minute':'PT1M','once every 10 minutes':'PT10M','any number of times per day':undefined};
 /** Words before the effect that only describe it. None may set a condition. */
 const lead="(?:[a-z][a-z', -]*?(?:,| and) )?",hedge=/\b(?:if|unless|when|while|until|instead|except|but|only|can't|cannot|must)\b/;
@@ -26,7 +26,7 @@ function readCast(line){
  rest=take(rest,/\bwith an? spell attack (?:modifier|roll|bonus) of \+(\d+)/gi,'attack');
  rest=take(rest,/,? ?\b(?:heightened to|at) (\d+)(?:st|nd|rd|th)[- ]rank/gi,'rank');
  rest=take(rest,/\bas an? (\d+)(?:st|nd|rd|th)[- ]rank (?:arcane |divine |occult |primal )?spell/gi,'rank');
- rest=rest.replace(/\b(?:to your specifications|centered on you)\b/gi,' ').replace(/\(\W*\)/g,' ').replace(/\s+/g,' ').replace(/[ ,]+$/,'');
+ rest=rest.replace(/\bwhile gesturing with the [a-z' ]+?(?= and cast\b)|\b(?:to your specifications|centered on you)\b/gi,' ').replace(/\(\W*\)/g,' ').replace(/\s+/g,' ').replace(/[ ,]+$/,'');
  const m=cast.exec(rest),rank=m?.[1]?Number(m[1]):found.rank;
  if(!m||twice||m[1]&&found.rank!==undefined||choosing.test(rest.slice(0,rest.indexOf('{{'))))return;
  return {effects:[{id:'spell',type:'item.spell',data:{spell:m[2],...(rank?{rank}:{}),on:m[3]?'wearer':'choice',...(found.dc?{dc:found.dc}:{}),...(found.attack?{attack:found.attack}:{})}}]};
@@ -67,6 +67,8 @@ const riders=[
 ].map(([source,apply])=>[new RegExp('^(?:'+source+')$','i'),apply]);
 /** Sentences with no mechanics of their own. */
 const flavor=/^(?:the bracers send the missile off-course|as you feint, the glamorous buckler sparkles mightily|you cinch the harness to prepare for mischief|you readjust your cloak, straightening the collar and brushing out any wrinkles)$/i;
+/** Sentences about what no fight calls for. They stay listed as not played. */
+const asides=/^(?:if this casting is directed toward the sail of a vessel, it instead fills it with swirling air|the vessel gains an? \+[0-9]+-foot circumstance bonus to its speed for [0-9]+ hours|if you so choose, the disguise obscures any aeon stones orbiting your head, rendering them invisible until the activation ends|this spell affects troops and swarms as if they were a single creature)$/i;
 const tidy=s=>s.replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const marked=html=>html.replace(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]*)\](?:\{[^}]*\})?/g,'{{$1}}');
 const sentences=text=>text.split(/(?<=\.)\s+/).map(tidy).filter(Boolean);
@@ -75,6 +77,7 @@ function readEffect(text){
  let out;
  for(const line of sentences(text)){
   if(flavor.test(line))continue;
+  if(out&&asides.test(line)){out.unplayed=[...out.unplayed??[],line+'.'];continue;}
   if(out){
    const rider=riders.find(([p])=>p.test(line));
    if(!rider||!rider[1](out.effects[0],rider[0].exec(line)))return;
@@ -92,20 +95,24 @@ function readEffect(text){
 /** @typedef {{name:string,kind:'action'|'reaction'|'free',amount:number,traits:string[],per?:string,trigger?:string,requirements?:string,effects:any[],unplayed:string[]}} ItemUse */
 /** @param {string} html @param {(html:string)=>string} plain
  * @param {(block:string,text:string)=>{effects:any[],unplayed:string[]}|undefined} [linked] reads a block that links an effect item
+ * @param {(name:string,html:string,cost:{amount:number,traits:string[]})=>{effects:any[]}|undefined} [saves] reads an Effect, with any results by degree, that is one saving throw
  * @returns {ItemUse[]} */
-export function parseUses(html,plain,linked){
+export function parseUses(html,plain,linked,saves){
  const [passive,...blocks]=marked(html).split(/(?=<p>\s*<strong>\s*Activat)/),uses=[];
  for(const block of blocks){
   const head=/^<p>\s*<strong>\s*Activate(?:[—–-]([^<]*))?\s*<\/strong>([\s\S]*?)<\/p>/.exec(block);
   if(!head)continue;
   const parts=new Map();let rest=block.slice(head[0].length).replace(/<table[\s\S]*?<\/table>/g,'').replace(/<p>\s*<strong>\s*Craft Requirements\s*<\/strong>[\s\S]*$/,'').replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\]\s*<\/p>/g,'');
-  const labels=[...rest.matchAll(/<strong>\s*([A-Z][A-Za-z ]*?)\s*<\/strong>/g)];
+  const labelled=[...rest.matchAll(/<strong>\s*([A-Z][A-Za-z ]*?)\s*<\/strong>/g)],ends=labelled.findIndex(m=>m[1]==='Effect')+1;
+  // Results by degree belong to the Effect they follow.
+  const byDegree=ends>0&&ends<labelled.length&&labelled.slice(ends).every(m=>/^(?:Critical )?(?:Success|Failure)$/.test(m[1])),labels=byDegree?labelled.slice(0,ends):labelled;
   labels.forEach((m,i)=>parts.set(m[1],plain(rest.slice(m.index+m[0].length,labels[i+1]?.index))));
   if(plain(rest.slice(0,labels[0]?.index))||[...parts.keys()].some(k=>!['Frequency','Trigger','Requirements','Effect'].includes(k))||parts.size!==labels.length||!parts.get('Effect'))continue;
   const cost=parseActivation(plain(head[2]).replace(/^([123]|[adt])$/i,'$1 ()'),itemTraits),often=parts.get('Frequency'),line=often&&often.toLowerCase().replace(/[.;]$/,'');
   if(!cost||line!==undefined&&!Object.hasOwn(frequencies,line))continue;
-  const found=readEffect(parts.get('Effect'))??(cost.kind==='action'?linked?.(block,parts.get('Effect')):undefined);
-  if(found)uses.push({name:tidy(head[1]??'Activate'),...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:found.effects,unplayed:found.unplayed??[]});
+  const found=byDegree?undefined:readEffect(parts.get('Effect'))??(cost.kind==='action'?linked?.(block,parts.get('Effect')):undefined),name=tidy(head[1]??'Activate');
+  const save=!found&&cost.kind==='action'&&/@Check\[(?:fortitude|reflex|will)\b/.test(rest)?saves?.(name,rest.slice(labels.at(-1).index+labels.at(-1)[0].length),cost):undefined;
+  if(found??save)uses.push({name,...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:(found??save).effects,unplayed:found?.unplayed??[]});
  }
  const cantrip=innateCantrip(plain(passive));
  return cantrip?[cantrip,...uses]:uses;
