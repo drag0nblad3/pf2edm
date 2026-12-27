@@ -161,6 +161,7 @@ const grants={
  scoutSpeed:{root:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2},feat:{id:'feats:elbj75qsUerbM725',name:"Scout's Speed",level:6}},
  contortionist:{root:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2},feat:{id:'feats:JO3mcFvxjRp1V8XK',name:'Contortionist',level:4}},
  acrobat:{feat:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2}},
+ gracefulLeaper:{root:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2},feat:{id:'feats:63sSYk5yqiAyZGb9',name:'Graceful Leaper',level:7}},
  doctorsVisitation:{root:{id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2},feat:{id:'feats:1fBHZpM3Z3MQtzvi',name:"Doctor's Visitation",level:4}},
  archerWeapons:{feat:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2}},
  quickShot:{root:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2},feat:{id:'feats:xRTlbvvBzURgC6M2',name:'Quick Shot',level:4}},

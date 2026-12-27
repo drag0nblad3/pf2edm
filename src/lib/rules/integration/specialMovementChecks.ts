@@ -110,13 +110,15 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
+ const selected=fixed?{skill:'athletics',total:0}:bestCombatSkillStatistic(actor,'long-jump','athletics',skill=>
+   resolveCombatSkillCheck(actor,skill,[{source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},...(skill==='athletics'?staffAcrobatJumpModifiers(actor):[]),{source:BOUNCE_BOOST,type:'circumstance',value:bounceBoost(actor)}],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total);
+ const total=fixed?.total??natural+selected.total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const now=geometry.strike?.nowSeconds??geometry.nowSeconds,requested=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now).get(tileKey(to.x,to.y));
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,now,movementPenaltyFt);
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,now,movementPenaltyFt)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
- const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
+ const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',skill:selected.skill,degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
  // The boost stays until the landing is settled: it is what lets the jump reach that far.
  const after=[...prone,...(bounceBoost(actor)?[mutation(i,'jump-boost','movement.boost-spent',{})]:[])];
