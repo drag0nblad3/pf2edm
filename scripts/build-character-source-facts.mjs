@@ -1,9 +1,21 @@
 import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url);
 const read=(path)=>readFileSync(new URL(path,root),'utf8');
-const rows=(pack)=>read('data/pf2e-source/'+pack+'-001.jsonl').trim().split('\n').map(JSON.parse);
+const manifest=JSON.parse(read('data/pf2e-source/manifest.json'));
+const rows=(pack)=>{
+ const entry=manifest.packs.find(p=>p.pack===pack);
+ if(!entry)throw Error('Missing pinned source pack '+pack);
+ return entry.source.files.flatMap(shard=>{
+  const bytes=readFileSync(new URL('data/pf2e-source/'+shard.file,root));
+  if(bytes.length!==shard.bytes||createHash('sha256').update(bytes).digest('hex')!==shard.sha256)throw Error('Archive fingerprint mismatch '+shard.file);
+  const lines=bytes.toString('utf8').trim().split('\n');
+  if(lines.length!==shard.records)throw Error('Archive record count mismatch '+shard.file);
+  return lines.map(JSON.parse);
+ });
+};
 const byId=(a,b)=>a.id.localeCompare(b.id);
-const revision=JSON.parse(read('data/pf2e-source/manifest.json')).revision;
+const revision=manifest.revision;
 const ancestries=rows('ancestries').map(r=>({id:r.id,name:r.name,size:r.system.size,hp:r.system.hp,speed:r.system.speed,reach:r.system.reach,vision:r.system.vision,traits:r.system.traits?.value??[],languages:r.system.languages?.value??[],additionalLanguages:r.system.additionalLanguages?.value??[],additionalLanguageCount:r.system.additionalLanguages?.count??0})).sort(byId);
 const featureRows=rows('class-features');
 // Resolve the published class grant reference, not a guessed feature name.
@@ -15,6 +27,21 @@ const criticalGrants=(g)=>{
  return (source.system.rules??[]).filter(r=>r.key==='CriticalSpecialization').map(r=>({sourceId:source.id,predicate:r.predicate??[]}));
 };
 const rankRows=(source)=>Object.entries(source?.system.subfeatures?.proficiencies??{}).flatMap(([selector,p])=>p&&Number.isInteger(p.rank)&&p.rank>=0&&p.rank<=4&&Object.keys(p).every(k=>k==='rank'||k==='attribute')?[{selector,rank:p.rank*2}]:[]).sort((a,b)=>a.selector.localeCompare(b.selector));
+// Fixed native rank slots from standalone acquired sources, including ones
+// with no rule elements. Attribute-changing class DC/spellcasting grants are
+// deliberately outside this projection. This is evidence, not admission.
+const rankPaths=new Map([
+ ...['simple','martial','advanced','unarmed'].map(k=>[k,'system.proficiencies.attacks.'+k+'.rank']),
+ ...['unarmored','light','medium','heavy'].map(k=>[k,'system.proficiencies.defenses.'+k+'.rank']),
+ ...['fortitude','reflex','will'].map(k=>[k,'system.saves.'+k+'.rank']),
+ ['perception','system.perception.rank'],
+]);
+const rankSubfeatures=Object.fromEntries([...featureRows,...rows('feats'),...rows('ancestry-features'),...rows('heritages')]
+ .filter(d=>d.parentId===null&&['feat','heritage'].includes(d.type)&&['ORC','OGL'].includes(d.publication?.license))
+ .sort(byId).flatMap(d=>{
+  const ranks=rankRows(d).filter(({selector})=>rankPaths.has(selector)&&d.system.subfeatures.proficiencies[selector].attribute==null);
+  return ranks.length?[[d.id,Object.fromEntries(ranks.map(({selector,rank})=>[rankPaths.get(selector),rank]))]]:[];
+ }));
 const acquisition=(g)=>{
  const matches=featureRows.filter(x=>g.uuid==='Compendium.pf2e.classfeatures.Item.'+x.sourceId||g.uuid==='Compendium.pf2e.classfeatures.Item.'+x.name);
  if(matches.length!==1)return null;
@@ -59,7 +86,7 @@ const literalActionGrants=featureRows.flatMap(parent=>(parent.system.rules??[]).
  return [{parentId:parent.id,ruleIndex:index,uuid:rule.uuid,childId:target.id,childName:target.name,childBook:target.publication.title,
   actions:cost,traits:target.system.traits?.value??[]}];
 })).sort((a,b)=>a.parentId.localeCompare(b.parentId)||a.ruleIndex-b.ruleIndex);
-const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags,literalActionGrants},null,2)+'\n';
+const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags,literalActionGrants,rankSubfeatures},null,2)+'\n';
 const path='src/data/compendium/character-source-facts.json';
 if(process.argv.includes('--check')){
  if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');

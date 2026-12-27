@@ -1,5 +1,5 @@
 import {TACTICAL_EXPANSION,commanderExpansionOptions} from './commanderTactics';
-import {ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
+import {ACCLIMATED_MOUNT,acclimatedTerrains,ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
 import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -235,6 +235,7 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
  {source:'feats:oVSlTmdmho8ZQo2k',name:'Ranged Combatant',level:2,className:'summoner',options:RANGED_COMBATANT_TYPES},
  {source:'feats:kFpVgcqREAfDmjXp',name:'Advanced Weaponry',level:1,className:'summoner',options:ADVANCED_WEAPONRY_OPTIONS},
  {source:VARIABLE_CORE,name:'Variable Core',level:1,className:'inventor',options:VARIABLE_CORE_TYPES},
+ {source:ACCLIMATED_MOUNT.sourceId,name:ACCLIMATED_MOUNT.feat,level:4,className:'champion',options:acclimatedTerrains},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
 function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}

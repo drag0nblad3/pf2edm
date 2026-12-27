@@ -1,8 +1,10 @@
+import {INSPIRED_MEMORY} from '../rules/integration/skillFeatIds';
+import {inspiredMemoryLearns} from '../rules/integration/livingNexus';
+import {campaignElapsedSeconds} from './campaignElapsedTime';
+import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import {getLevelDC} from '../pf2eRules';
 import {earnIncomeDailyGp,resolveEarnIncomeTask} from '../rules/exploration/earnIncome';
 import {checkedDie} from '../rules/resolution/checks';
-import {campaignElapsedSeconds} from './campaignElapsedTime';
-import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import {dragonArcanaAccess,resolveDragonArcanaSpell} from '../rules/spellcasting/dragonArcana';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,SkillKey,SpellcasterProfile} from '../../types/pf2e';
 import {listCompendiumSpells,normalizeRulesName} from '../pf2eRulesCompendium';
@@ -99,7 +101,7 @@ function context(c:CampaignState,pcId:string,sourceId:string,discountDays?:numbe
  const budget=getDowntimeBudget(c,pc),balance=merchantCopper(c.treasuryGp??24);
  if(!budget.sessionNumber||budget.remaining<1||balance===undefined)return;
  if(discountDays===undefined?balance<option.priceCopper:discountDays>budget.remaining||!shorthandDiscountAffordable(pc,option.priceCopper,discountDays,balance))return;
- const modifier=challengeModifier(pc,b.skill);if(!Number.isSafeInteger(modifier))return;
+ const modifier=challengeModifier(pc,b.skill)+(ownsLowLevelSource(pc,INSPIRED_MEMORY,3,'Skill')&&inspiredMemoryLearns(pc.daily,sourceId,campaignElapsedSeconds(c))?1:0);if(!Number.isSafeInteger(modifier))return;
  const spell=resolveDragonArcanaSpell(pc,b.caster,option.name,option.rank)??resolveSpellEntry(option.name,option.rank,b.caster.tradition,pc.level);
  if(spell.publishedSpellSourceId!==sourceId)return;
  return {pc,b,option,budget,balance,modifier,spell};

@@ -1,6 +1,6 @@
 import {spendItemUse} from '../resolution/itemUses';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
-import {projectWornFundamentalMirror} from './handwrapsRunes';
+import {projectHandwraps,projectWornFundamentalMirror} from './handwrapsRunes';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -132,7 +132,7 @@ export const affixedDamageModifiers=(actor:Pick<Combatant,'conditions'>&Partial<
 export function projectAffixedWeaponRunes(state:readonly Combatant[]):Combatant[]{
  return state.map(raw=>{
   if(!raw.weapons?.length)return raw;
-  const a=projectWeaponCoatings(raw);
+  const a=projectHandwraps(projectWeaponCoatings(raw));
   const effects=a.conditions.filter(c=>c.weaponId&&activeAffixedMarker(a,c));
   if(!effects.length){
    const weapons=a.weapons.map(w=>projectOwnedLengthMode(a,w));

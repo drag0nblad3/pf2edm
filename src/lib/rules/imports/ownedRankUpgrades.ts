@@ -6,6 +6,8 @@ import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import {ownedRecord} from './ownedChoiceGrants';
 import type {SourceRecord} from './runtimeModifiers';
+import characterFacts from '../../../data/compendium/character-source-facts.json';
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
 type Ranks=Readonly<Record<DefenseRankCategory,ProficiencyRank>>;
 const categories=['unarmored','light','medium','heavy'] as const;
@@ -14,6 +16,14 @@ const active=(r:SourceRecord)=>r.system.rules.filter(rule=>rule.ignored!==true);
 const source=(id:string)=>{const r=ownedRecord(id);return r&&!r.parentId&&['ORC','OGL'].includes(r.publication.license)?r:undefined;};
 const choiceFlag=(r:SourceRecord,rule:Record<string,unknown>)=>typeof rule.flag==='string'?rule.flag:r.name.replace(/[^a-zA-Z0-9 ]/g,'').split(/ +/).filter(Boolean).map((w,i)=>i?w[0].toUpperCase()+w.slice(1):w.toLowerCase()).join('');
 const rankPath=(path:string)=>reviewedDerivedSlot(path)?.startsWith('rank:');
+const subfeatureRanks:Readonly<Record<string,Readonly<Record<string,number>>>>=characterFacts.rankSubfeatures;
+/** Base rank encoded by an acquired source's subfeatures. No ownership is
+ * inferred and no rules need lie about coverage to expose rank-only roots. */
+export function publishedSubfeatureRankFloor(id:string,path:string):ProficiencyRank|undefined{
+ if(characterFacts.revision!==inventory.revision||!rankPath(path)||!Object.hasOwn(subfeatureRanks,id))return;
+ const ranks=subfeatureRanks[id],rank=Object.hasOwn(ranks,path)?ranks[path]:undefined;
+ return validRank(rank)?rank:undefined;
+}
 function rankContext(r:SourceRecord,level:number,defenses?:Ranks,selection?:string){
  if(!Number.isSafeInteger(level)||level<1||level>20||defenses&&!categories.every(k=>validRank(defenses[k])))return;
  const options=new Map<string,string>(),held:string[]=[];

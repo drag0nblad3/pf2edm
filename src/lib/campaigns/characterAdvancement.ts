@@ -1,3 +1,4 @@
+import {offeredSkillKits,ownsSkillKit,pickedSkillKits,withSkillKits} from '../skillKits';
 import {type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import {reconcileArcaneSense} from '../rules/spellcasting/arcaneSense';
 import {classAdvancementPools} from '../rules/spellcasting/advancementPools';
@@ -390,7 +391,9 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   // Existing current balances are preserved; this is not daily preparation.
   if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)
     projected.daily=reconcileDailyOwnedResources(projected,projected.daily??{});
-  const updated = {...withFormulaChoices(projected,draft?.formulaChoices),currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
+  const kits=pickedSkillKits(offeredSkillKits(projected,pc),draft?.skillKits).filter(kit=>!ownsSkillKit(projected,kit));
+  if(kits.length)highlights.push('Gear: '+kits.map(kit=>kit.name).join(', '));
+  const updated = {...withSkillKits(withFormulaChoices(projected,draft?.formulaChoices),kits),currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
     focusPointsCurrent:Math.max(0,Math.min(projected.focusPointsMax,pc.focusPointsCurrent))};
 
   const formulas=openFormulaChoices(updated);

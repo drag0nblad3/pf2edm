@@ -68,8 +68,10 @@ export interface CharacterBuilderDraft {
   /** Ordered attuned apparition IDs; the first is primary. */
   animistApparitions?: string[];
   taggedClassChoices?: import('./taggedClassChoices').TaggedClassChoice[];
-  /** Explicit Empiricism methodology training; Arcana is the recommended default. */
-  investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
+  /** Methodology training: Empiricism (Arcana by default) or Palatine Detective (Occultism by default). */
+  investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society'|'religion';
+  /** Palatine Detective: its divine and its occult cantrip. */
+  palatineCantrips?: import('./palatineDetective').PalatineCantrips;
   wizardThesis?: WizardThesis;
   wizardExperimentalFeat?: string;
   /** Staff Nexus: the two spellbook spells in the makeshift staff. */
@@ -135,6 +137,8 @@ export interface CharacterBuilderDraft {
   additionalWeaponIds?: string[];
   /** Authored or otherwise explicitly supplied starting stock, not class-derived stats. */
   startingKit?: {equipment:string[];consumables:ConsumableItem[]};
+  /** Kits taken or declined for the trained skills that use them (skillKits.ts); absent means the default. */
+  skillKits?: import('./skillKits').SkillKitChoices;
   bondedItemName?:string;
   armorId: string;
   shieldId: string;

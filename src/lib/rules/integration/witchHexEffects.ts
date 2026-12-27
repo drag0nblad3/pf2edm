@@ -1,3 +1,4 @@
+import {noteCast} from './recentCasts';
 import type {StateChange} from '../core/contracts';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
@@ -89,7 +90,7 @@ export function planPhaseFamiliar(state:Combatant[],targetId:string,reactorId:st
  const candidate=phaseFamiliarCandidate(state,targetId);
  if(!candidate||candidate.caster.id!==reactorId||!Number.isInteger(natural)||natural<1||natural>20)return null;
  const disrupted=!rollSpellDisruption(candidate.caster,candidate.spell,()=>natural).success;
- return {state:state.map(c=>c.id===reactorId?{...spendCombatReaction(c),focusPointsCurrent:(c.focusPointsCurrent??0)-1,hexCastThisTurn:true}:c),resistance:disrupted?0:candidate.resistance,disrupted};
+ return {state:noteCast(state.map(c=>c.id===reactorId?{...spendCombatReaction(c),focusPointsCurrent:(c.focusPointsCurrent??0)-1,hexCastThisTurn:true}:c),reactorId),resistance:disrupted?0:candidate.resistance,disrupted};
 }
 
 /** Reuse the existing paid response in transaction preview and replay. */

@@ -189,7 +189,7 @@ assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,[repeated.feats.find(f
 import {canAcquireGeneralMartialTraining,applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {generalMartialRankFloor} from '../src/lib/generalProficiencyFeats';
-import {rankUpgradeOperand} from '../src/lib/rules/imports/ownedRankUpgrades';
+import {rankUpgradeOperand,publishedSubfeatureRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {classifyImportedFeat as generalRankFeat} from '../src/lib/pf2eCompendium';
 const weaponFeat=lookupCompendiumFeat('Weapon Proficiency')!;
 const weaponGrant={...generalRankFeat('Weapon Proficiency','General',3),slot:'General Feat 3'};
@@ -197,6 +197,21 @@ assert.equal(canAcquireGeneralMartialTraining(baseRankSheet),true);
 assert.equal(canAcquireGeneralMartialTraining({...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]}),false);
 assert.ok(applyArchetypeWeaponAcquisition(baseRankSheet,{...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]},weaponFeat));
 const martialPath='system.proficiencies.attacks.martial.rank';
+assert.equal(publishedSubfeatureRankFloor(generalRankSources.weapon,martialPath),2);
+assert.equal(publishedSubfeatureRankFloor('class-features:u9U4ySRgjX77gwsq','system.proficiencies.defenses.medium.rank'),2);
+assert.equal(publishedSubfeatureRankFloor('class-features:0H2LxtiZTJ275pSD',martialPath),8,'a rank-only root needs no synthetic rule element');
+assert.equal(publishedRankFloor('class-features:0H2LxtiZTJ275pSD',martialPath,20),undefined,'rank evidence is not rule-element admission');
+assert.equal(publishedSubfeatureRankFloor(generalRankSources.weapon,'system.proficiencies.attacks.advanced.rank'),undefined);
+assert.equal(publishedSubfeatureRankFloor(generalRankSources.weapon,'system.attributes.hp.max'),undefined);
+assert.equal(publishedSubfeatureRankFloor('forged',martialPath),undefined);
+const longsword={name:'Longsword',category:'martial',group:'sword',traits:[]} as const;
+for(const [name,id] of [['Fighter Dedication','feats:mvNa9KfQooHYEXoA'],['Exemplar Dedication','feats:qvWmW5JWpVBDyGqe']]){
+ const acquired={...generalRankFeat(name,'Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(publishedSubfeatureRankFloor(id,martialPath),2);
+ assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,[acquired]),2);
+ assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,[{...acquired,publishedFeatSourceId:'forged'}]),0);
+ assert.equal(nativeAncestryWeaponRank('Wizard',1,longsword,[acquired]),0);
+}
 assert.equal(publishedRankFloor(generalRankSources.weapon,martialPath,10),0);
 assert.equal(publishedRankFloor(generalRankSources.weapon,martialPath,11),4);
 assert.equal(generalMartialRankFloor([weaponGrant],10),2);

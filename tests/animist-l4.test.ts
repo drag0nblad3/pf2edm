@@ -1,3 +1,4 @@
+import {consumeTurnStartTrigger} from '../src/lib/rules/integration/turnStartTriggers';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -97,7 +98,8 @@ function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2
 // Relinquish Control: offered as the turn begins, then limits actions and guards the will.
 {
  const b=setup('Medium'),request=l4ClassFeatRequest('relinquish',b.caster.id,RELINQUISH_CONTROL);
- assert.equal(play(b,b.state,request),undefined,'only as the turn begins');
+ assert.ok(play(b,b.state,request),'the turn of whoever acts first begins with the fight');
+ assert.equal(play(b,b.state.map(c=>consumeTurnStartTrigger(c,RELINQUISH_CONTROL)),request),undefined,'only as the turn begins');
  assert.equal(b.caster.feats!.find(f=>f.name==='Relinquish Control')!.combatActionKey,'custom_active','the practice puts it among the feats to use');
  const begin=(state:Combatant[])=>settleTurnBoundary(state,b.foe.id,1,new Set([b.foe.id]),{sizeGeometry:{encounter,tileMap:new Map()}}).state;
  const begun=begin(b.state).map(c=>c.id===b.caster.id?{...c,actionsRemaining:3}:c);

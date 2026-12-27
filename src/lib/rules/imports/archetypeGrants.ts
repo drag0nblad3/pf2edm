@@ -119,6 +119,7 @@ const grants={
  wingedWarrior:{feat:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2}},
  gustingSpell:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:riQ8sn3Gpbr3LdtR',name:'Gusting Spell',level:4}},
  wingBounce:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:HXjDDIannDMNxMIz',name:'Wing Bounce',level:4}},
+ palatineDetective:{feat:{id:'feats:LlTIbv1py77nACkI',name:'Palatine Detective Dedication',level:2}},
  dragonDisciple:{feat:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2}},
  dragonArcana:{root:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2},feat:{id:'feats:gMPnLWLlHoNU9Lqv',name:'Dragon Arcana',level:4}},
  kaijuOath:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:9MbeKaIV8Xa7H4Of',name:'Kaiju Defense Oath',level:4}},
@@ -247,7 +248,8 @@ type CheckRules={ [K in keyof CheckEvidence]:readonly {
  type:NumericModifier['type'];value:number;
 }[] };
 const checkRules:CheckRules={
- 'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1},
+ 'effect-save':[{grant:'palatineDetective',any:{effect:['mental']},type:'status',value:1},
+ {grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1},
  {grant:'lastwallNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
  {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
  {grant:'ardentArmiger',any:{inflicts:['controlled','frightened']},type:'circumstance',value:1},

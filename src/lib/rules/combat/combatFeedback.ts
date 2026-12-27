@@ -1,3 +1,4 @@
+import {isSurge,weaponSurge} from '../effects/weaponDamage';
 import type {Combatant,CombatLogEntry,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 
 /**
@@ -20,9 +21,9 @@ export interface UnitCue {
 export type FeedbackUnit=Pick<Combatant,'id'|'name'|'side'|'currentHp'|'tempHp'|'defeated'|'conditions'|'compiledEffects'>;
 
 /** Conditions that help the creature that has them. Everything else shown is a setback. */
-const HELPFUL=new Set<string>(['Shielded Recovery','Mental Balm','Flanking Illusion','Detected Magic','Psychic Rapport','Concealed','Hidden','Invisible','Undetected','Unnoticed','Quickened','Blessed','Courageous','Song of Strength','Hymn of Healing','Sure Strike','Panache','Raging','Flying','Shield Raised','Taking Cover','Boosted','Aided','Guidance','Runic Weapon','Magic Shield','Layered Shield','Warp Step','Warped Strides','Shields of the Spirit','Spirit Shield','Dueling Parry','Twin Parry','Raise Symbol','Extravagant Parry','Anointed','Unimpeded','Soothe','Bless Aura','Marshal Aura','Inspiring Marshal Aura','Movement Speed Bonus','Uplifting Overture','Devoted Guardian','Sanctuary']);
+const HELPFUL=new Set<string>(['Quick Footed','Infused Weapon','Shielded Recovery','Mental Balm','Flanking Illusion','Detected Magic','Psychic Rapport','Concealed','Hidden','Invisible','Undetected','Unnoticed','Quickened','Blessed','Courageous','Song of Strength','Hymn of Healing','Sure Strike','Panache','Raging','Flying','Shield Raised','Taking Cover','Boosted','Aided','Guidance','Runic Weapon','Magic Shield','Layered Shield','Warp Step','Warped Strides','Shields of the Spirit','Spirit Shield','Dueling Parry','Twin Parry','Raise Symbol','Extravagant Parry','Anointed','Unimpeded','Soothe','Bless Aura','Marshal Aura','Inspiring Marshal Aura','Movement Speed Bonus','Uplifting Overture','Devoted Guardian','Sanctuary']);
 /** Conditions announced on the board. Lockouts, clocks and other bookkeeping stay in the inspector. */
-const HARMFUL=new Set<string>(['Stuck Weapon','No Divine Spells','Charming Push','Appeal to Authority','Rend Magic','Forbidden Thought','Teleport Blocked','Homing Beacon','Forbidden Thought (Amp)','Off-Guard','Frightened','Prone','Grabbed','Restrained','Sickened','Slowed','Stunned','Clumsy','Enfeebled','Dazzled','Dying','Wounded','Immobilized','Disarmed','Blinded','Confused','Controlled','Deafened','Doomed','Drained','Fascinated','Fatigued','Fleeing','Paralyzed','Petrified','Stupefied','Charmed','Unconscious','Encumbered','Taunted','Antagonized','Baned','Persistent Damage','Impaled','Dread Marshal Aura','Frost Vial','Speed Penalty','No Reactions','Recovery Penalty','Item Effect','Clinging Powder']);
+const HARMFUL=new Set<string>(['Stuck Weapon','Ill Omen','No Divine Spells','Charming Push','Appeal to Authority','Rend Magic','Forbidden Thought','Teleport Blocked','Homing Beacon','Forbidden Thought (Amp)','Off-Guard','Frightened','Prone','Grabbed','Restrained','Sickened','Slowed','Stunned','Clumsy','Enfeebled','Dazzled','Dying','Wounded','Immobilized','Disarmed','Blinded','Confused','Controlled','Deafened','Doomed','Drained','Fascinated','Fatigued','Fleeing','Paralyzed','Petrified','Stupefied','Charmed','Unconscious','Encumbered','Taunted','Antagonized','Baned','Persistent Damage','Impaled','Dread Marshal Aura','Frost Vial','Speed Penalty','No Reactions','Recovery Penalty','Item Effect','Clinging Powder']);
 
 /** Conditions that come with being knocked out. */
 export const PART_OF_DYING:ReadonlySet<string>=new Set(['Unconscious','Prone','Blinded','Off-Guard']);
@@ -31,20 +32,24 @@ export const conditionIsShown=(name:string)=>HELPFUL.has(name)||HARMFUL.has(name
 
 const STATISTIC_NAMES:Record<string,string>={'ac':'AC','attack':'attacks','attack-roll':'attacks','strike-attack-roll':'attacks','strike-damage':'damage','damage':'damage','saving-throw':'saves','fortitude':'Fortitude','reflex':'Reflex','will':'Will','perception':'Perception','skill-check':'skills','all-speeds':'ft Speed','land-speed':'ft Speed'};
 /** Named spell and item effects running on a creature, such as Bless. */
-export function activeEffects(unit:Pick<Combatant,'compiledEffects'>):{name:string;helpful:boolean;detail:string}[]{
+export function activeEffects(unit:Pick<Combatant,'compiledEffects'>&Partial<Pick<Combatant,'conditions'|'weapons'>>):{name:string;helpful:boolean;detail:string}[]{
   const state=unit.compiledEffects;
-  if(!state)return [];
   const found=new Map<string,{helpful:boolean;details:Set<string>}>();
   const add=(name:string,helpful:boolean,detail='')=>{
     const shown=name.replace(/^(Spell )?Effect:\s*/i,''),entry=found.get(shown)??{helpful:true,details:new Set<string>()};
     entry.helpful&&=helpful;if(detail)entry.details.add(detail);found.set(shown,entry);
   };
-  for(const m of state.modifiers){
+  // A magic weapon its wielder has activated, such as Glacier Hammer.
+  for(const c of unit.conditions??[]){
+    const surge=isSurge(c)?weaponSurge(c.sourceId):undefined,weapon=unit.weapons?.find(w=>w.id===c.weaponId);
+    if(surge&&weapon)add(weapon.name,true,'+'+surge.formula+' '+surge.type+' damage');
+  }
+  for(const m of state?.modifiers??[]){
     // Only plain numeric statistics are worth a number; the rest are named rules.
     const stats=m.member.selectors.flatMap(s=>STATISTIC_NAMES[s]??[]);
     add(m.source.name,m.member.value>=0,stats.length?(m.member.value<0?'−':'+')+Math.abs(m.member.value)+' '+[...new Set(stats)].join(', '):'');
   }
-  for(const d of state.damageDefenses??[])add(d.source.name,true);
+  for(const d of state?.damageDefenses??[])add(d.source.name,true);
   return [...found].map(([name,{helpful,details}])=>({name,helpful,detail:[...details].join('; ')}));
 }
 

@@ -1,9 +1,10 @@
 import {memoizeText} from '../../textKeys';
 import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSockets';
-import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
+import type { CharacterSheet,Combatant,InventoryItemEntry,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import {targetDistanceFact} from './wornRules';
-import {activeWornSource,aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornResonance,wornRevision,type WornCatalogItem} from './wornCatalog';
+import {staffEquipmentSource} from '../spellcasting/staffEquipment';
+import {wieldedItem,type WieldedItem,activeWornSource,aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornResonance,wornRevision,type WornCatalogItem} from './wornCatalog';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {eidolonBaseStatistics} from '../../eidolonPresets';
 import {armorSpellheart} from '../effects/spellhearts';
@@ -87,7 +88,7 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
 }
 /** What the check supplies, in the names compiled worn rules use. Registered
  * combat actions and authored Recall Knowledge variants name the ordinary action. */
-function checkFacts(context:WornCheckContext){
+export function checkFacts(context:WornCheckContext){
  const slug=context.action?.replace(/^(?:basic|action|skill|activity|feat):/,'').replace(/^(recall-knowledge)-.+$/,'$1');
  const {traits,state,distanceFt}=context.target??{},lower=(t:string)=>t.trim().toLowerCase();
  return {options:[...(slug?['action:'+slug]:[]),...(context.itemTraits??[]).map(t=>'item:trait:'+lower(t)),
@@ -96,16 +97,19 @@ function checkFacts(context:WornCheckContext){
   // An unknown distance is never within a published range.
   facts:{[targetDistanceFact]:typeof distanceFt==='number'&&Number.isFinite(distanceFt)&&distanceFt>=0?distanceFt:Number.MAX_SAFE_INTEGER}};
 }
-function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
+export function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
  const {options,facts}=checkFacts(context);
  // A DC takes the statistic's constant bonuses and whatever is stated for the DC itself.
  return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&!(context.defense&&m.predicate)||context.defense===true&&m.selector===selector+'-dc')
   .filter(m=>wornMatches(m.predicate,options,facts)).map(m=>({source:item.id+'/rule:'+m.index,type:m.type,value:m.value})));
 }
+/** Out of combat, a staff counts while the character sheet shows it in hand. */
+export const wieldedSheetItems=(inventory:readonly InventoryItemEntry[]|undefined):WieldedItem[]=>
+ (inventory??[]).flatMap(i=>i.carryState==='held'&&staffEquipmentSource(i.equipmentSourceId)?wieldedItem(i.equipmentSourceId)??[]:[]);
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};
  const {active,issues}=activeWornItems(pc);
- const candidates=wornCandidates(active,selector,context);
+ const candidates=wornCandidates([...active,...wieldedSheetItems(pc.inventory)],selector,context);
  const stacked=stackModifiers([...existing,...candidates]);
  return {total:base+stacked.total,trace:stacked.trace,issues};
 }

@@ -3,6 +3,8 @@ import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
 import { rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS } from '../lib/pf2eBuilderData';
 import { skillIncreaseCap, skillIncreaseRanks } from '../lib/builderSkillIncreases';
 import { BuilderLanguagePicker } from './BuilderLanguagePicker';
+import { SkillKitOffers } from './SkillKitOffers';
+import { offeredSkillKits } from '../lib/skillKits';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 const RANKS=['untrained','trained','expert','master','legendary'];
@@ -92,6 +94,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                   </label>;
                 })}</div>
               </div>}
+              {!context.editing?.gearChanged&&<SkillKitOffers kits={offeredSkillKits(livePreview)} choices={draft.skillKits} paid={draft.level===1&&draft.startingGearFunding==='personal-15-gp'} onChange={skillKits=>setDraft(prev=>({...prev,skillKits}))}/>}
               <div className="pt-3 border-t border-white/10">
                 <BuilderLanguagePicker context={context}/>
               </div>

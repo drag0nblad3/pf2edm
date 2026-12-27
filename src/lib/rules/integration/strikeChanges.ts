@@ -1,3 +1,8 @@
+import {LIVING_NEXUS} from './skillFeatIds';
+import {drainOverflow} from './livingNexus';
+import {usedByAttackRoll} from '../combat/attackMisfortune';
+import {spendWeaponInfusions} from '../combat/weaponInfusions';
+import {noteCast} from './recentCasts';
 import {brokenAt,markBrokenShield} from './conditionResponses';
 import {strikeVariant} from './strikeVariants';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -253,7 +258,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
-   return state.map(c=>c.id===a.id?{...c,turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
+   return state.map(c=>c.id===a.id?{...(change.source.id===LIVING_NEXUS?drainOverflow(c):c),turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
  }
  if(change.type==='strike.recharge-spellstrike')return state.map(c=>c.id===change.entityId?{...c,spellstrikeSpent:false}:c);
  if(change.type==='strike.flourish'){
@@ -266,7 +271,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const focus=actor&&typeof d.weaponId==='string'&&typeof d.spellId==='string'&&typeof d.eventId==='string'&&change.source.id==='basic:strike'?ownedStrikeFocusReroll(actor,d.weaponId,d.spellId):undefined;
    if(!actor||!focus)throw Error('Strike focus reroll unavailable');
    const paid=spendCombatReaction(actor,{id:focus.sourceId,traits:focus.spell.traits??['concentrate']});
-   return state.map(c=>c.id===actor.id?{...paid,focusPointsCurrent:(actor.focusPointsCurrent??0)-1}:c);
+   return noteCast(state.map(c=>c.id===actor.id?{...paid,focusPointsCurrent:(actor.focusPointsCurrent??0)-1}:c),actor.id);
  }
  if(change.type==='strike.hero'){
    const actor=state.find(c=>c.id===change.entityId);
@@ -333,7 +338,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
-     conditions:consumeWhispersOfWeakness(((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!k.attackMisfortune),String(d.targetId)),
+     conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:c.weapons.map(w=>{if(w.id!==d.weaponId||d.reload!==true&&!w.bombMix)return w;const {bombMix:_fired,...rest}=w;return d.reload===true?{...rest,loaded:false}:rest;}),

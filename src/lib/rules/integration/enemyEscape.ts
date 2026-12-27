@@ -1,3 +1,4 @@
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -38,7 +39,7 @@ export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combata
  return {type:ENEMY_ESCAPE,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'escape-unavailable',ruleId:ENEMY_ESCAPE,message:'Requires source-backed restraint and eligible acting turn',source}];},
  begin(state,i,random){
   const row=read(state,i.action.context.actorId);if(!row)throw Error('Escape unavailable');
-  const {a,choice}=row,natural=dieRollerFromRandom(random)(20),{total,degree}=resultFor(a,choice.dc,natural,g.nowSeconds);
+  const {a,choice}=row,natural=rollSkillDie(a,dieRollerFromRandom(random)),{total,degree}=resultFor(a,choice.dc,natural,g.nowSeconds);
   return {status:'continue',changes:[{id:i.occurrenceId,type:'enemy.escape',entityId:a.id,source,data:{condition:JSON.stringify(choice.condition),dc:choice.dc,natural,total,degree}}],
    events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:ENEMY_ESCAPE,targetIds:[],data:{degree,natural,total,dc:choice.dc,mayStride:degree==='criticalSuccess'}}],
    trace:[{phase:'effect',ruleId:ENEMY_ESCAPE,outcome:'applied',detail:'Escape against source-backed restraint with MAP',source}]};
@@ -51,5 +52,5 @@ export function applyEnemyEscapeChange(state:readonly Combatant[],change:StateCh
  if(d.total!==total||d.degree!==degree)throw Error('Escape outcome differs from live check');
  const context={skill,creatureId:state.find(t=>t.id===row.choice.condition.sourceId&&!t.defeated)?.id};
  const settled=geometry?settleEscapeState([...state],row.a.id,row.choice.condition,degree,geometry,context):state.map(c=>c.id===row.a.id?settleEscapeConditions(c,row.choice.condition,degree,context):c);
- return settled.map(c=>c.id===row.a.id?{...c,attacksThisTurn:c.attacksThisTurn+1}:c);
+ return settled.map(c=>c.id===row.a.id?spendCheckMisfortune({...c,attacksThisTurn:c.attacksThisTurn+1}):c);
 }

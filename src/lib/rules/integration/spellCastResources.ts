@@ -92,7 +92,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
-   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
+   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit||option.remaining<1)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
  }else if(option.kind==='item'&&itemSpellIsDaily(spell.itemActivation)){
    const used=actor.daily?.innateUsed?.[option.key]??0;
@@ -129,6 +129,14 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  const requires=requiresPrimitiveCastChoice(variant.spell);
  if(requires?!(selection.programChoice===undefined&&primitiveCastChoiceOptional(variant.spell))&&!primitiveCastChoices(variant.spell,actor.level)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
  return {...plan,spell:variant.spell};
+}
+
+/** What the player is shown while aiming: the weapon a spell changes is asked for only once they confirm. */
+export function previewCastExecution(actor:Actor,selection:CastExecutionSelection):ReturnType<typeof planCastExecution>{
+ const plan=planCastExecution(actor,selection);
+ if(plan.ok||selection.programChoice!==undefined)return plan;
+ const paid=planCastResources(actor,selection),variant=paid.ok&&resolveCastVariant(paid.spell,selection.actionCost,actor.level);
+ return paid.ok&&variant&&variant.ok&&requiresPrimitiveWeaponChoice(variant.spell)?{...paid,spell:variant.spell}:plan;
 }
 
 /** Presentation derives from the same authoritative plan as the cast debit. */

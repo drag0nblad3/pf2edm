@@ -5163,6 +5163,42 @@
     ]
   },
   {
+    "id": "damage.weapon-infusion",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/weaponInfusions.ts",
+      "symbol": "weaponInfusions"
+    },
+    "testCandidate": "tests/domain-spells.cases.ts",
+    "integrationEvidence": [
+      "A spell adds typed dice to one named weapon, for one Strike or for its duration"
+    ]
+  },
+  {
+    "id": "save.put-off-effect",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/suppressedRelease.ts",
+      "symbol": "releasePutOff"
+    },
+    "testCandidate": "tests/put-off-saves.cases.ts",
+    "integrationEvidence": [
+      "What a failed save leaves waits until the holder's next turn starts, and is gone if its source no longer reaches"
+    ]
+  },
+  {
+    "id": "check.misfortune-condition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/attackMisfortune.ts",
+      "symbol": "rollSkillDie"
+    },
+    "testCandidate": "tests/check-misfortune.cases.ts",
+    "integrationEvidence": [
+      "Attack rolls and skill checks rolled twice for the worse result, once or each time"
+    ]
+  },
+  {
     "id": "activity.landing-strike",
     "stage": "implemented",
     "implementation": {
@@ -5211,6 +5247,18 @@
     ]
   },
   {
+    "id": "spellcasting.cast-since-turn",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/recentCasts.ts",
+      "symbol": "noteCast"
+    },
+    "testCandidate": "tests/monster-rules.landings-and-tar.cases.ts",
+    "integrationEvidence": [
+      "A creature whose text asks knows who cast a spell since its last turn"
+    ]
+  },
+  {
     "id": "proficiency.published-rank-upgrade",
     "stage": "integrated",
     "implementation": {
@@ -5224,6 +5272,54 @@
     ]
   },
   {
+    "id": "equipment.specific-weapon-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/weaponDamage.ts",
+      "symbol": "weaponHitDamage"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "Extra damage a specific magic weapon's own text adds to a hit, its activated increase until end of turn, and critical-only damage against a target that cannot see the attacker."
+    ]
+  },
+  {
+    "id": "equipment.worn-unarmed-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornResistanceEquipment.ts",
+      "symbol": "wornStrikes"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "Unarmed attacks of worn, invested grafts are built with the wearer's own unarmed proficiency and handwraps."
+    ]
+  },
+  {
+    "id": "equipment.item-save-power",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornUses.ts",
+      "symbol": "wornSaveUses"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/playerSaveAbilities.ts: worn-activity runs the shared save ability and records the item's use"
+    ]
+  },
+  {
+    "id": "equipment.wielded-bonus",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wieldedItems.ts",
+      "symbol": "wieldedItems"
+    },
+    "testCandidate": "tests/rules-staff-casting.cases.ts",
+    "integrationEvidence": [
+      "src/lib/packetDefenseProjection.ts and src/lib/rules/combat/statistics.ts: resistances, skills and saves of the item in hand"
+    ]
+  },
+  {
     "id": "acquisition.published-context-value-choice",
     "stage": "integrated",
     "implementation": {
@@ -5233,6 +5329,20 @@
     "testCandidate": "tests/rules-restricted-spell-selection.test.tsx",
     "integrationEvidence": [
       "Cleric and champion native acquisition read literal ChoiceSet predicates and owner-bound primary domain paths; deity grant predicates and selection dependency validated, explicit saved choices remain authoritative. All 458 pinned deity records compared in the existing restricted spell suite."
+    ]
+  },
+  {
+    "id": "proficiency.published-subfeature-rank",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedRankUpgrades.ts",
+      "symbol": "publishedSubfeatureRankFloor"
+    },
+    "testCandidate": "tests/integration-general-feat-acquisition.test.ts",
+    "integrationEvidence": [
+      "src/lib/generalProficiencyFeats.ts",
+      "src/lib/sourceClassProgression.ts",
+      "src/lib/ancestryFeatEffects.ts"
     ]
   }
 ]
