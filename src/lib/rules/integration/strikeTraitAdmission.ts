@@ -8,6 +8,7 @@ import { projectEnemyTemplate, applySubtierTemplate, templateForCreature } from 
 import {templateStrike} from '../core/creatureTemplate';
 import { normalizeTraits, weaponAncestryTags } from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
 import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './strikeDamageSource';
 import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 
@@ -137,10 +138,12 @@ export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolea
  * Only remove them from the Strike capability gate when exact source identity
  * and tag membership are independently established. */
 export function ancestryWeaponAdmissionTraits(a:Combatant,w:WeaponAttack,raw:readonly string[]):readonly string[]{
- if(a.side!=='pc'||!w.equipmentSourceId||a.weapons.filter(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId).length!==1||
+ if(a.side!=='pc'||a.weapons.filter(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId).length!==1||
     a.weapons.filter(v=>v.id===w.id).length!==1)return raw;
- const source=lookupEquipment(w.equipmentSourceId);
- if(source?.type!=='weapon'||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||
+ // A weapon the builder starts a hero with has no source ID: the builder's own row stands for it.
+ const start=w.equipmentSourceId?undefined:WEAPON_CATALOG.find(x=>x.name===w.name),found=w.equipmentSourceId?lookupEquipment(w.equipmentSourceId):undefined;
+ const source=start?{n:start.name,group:start.group,category:start.category,t:start.traits}:found?.type==='weapon'?found:undefined;
+ if(!source||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||
     source.group!==w.group||source.category!==w.weaponCategory)return raw;
  const tags=(values:readonly string[])=>normalizeTraits(values,'weapon').inputs.filter(t=>weaponAncestryTags.has(t.id));
  const published=tags(source.t),owned=tags(w.traits),stored=tags(a.weapons.find(v=>v.id===w.id)!.traits);

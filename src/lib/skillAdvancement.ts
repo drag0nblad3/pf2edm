@@ -1,4 +1,5 @@
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../types/pf2e';
+import {atRank} from './skillRank';
 import { classAdvancementEntitlements,classSourceFacts } from './characterSourceFacts';
 import { swashbucklerStyleSkill } from './generalFeatSlots';
 import { advanceAdditionalLores, additionalLoreChoice, loreIdentity } from './rules/exploration/skillTrainingFeats';
@@ -171,7 +172,7 @@ export function trainIntelligenceSkill(pc:CharacterSheet,choice:SkillAdvancement
     if(!ALL_SKILLS.some(s=>s.key===skill)||pc.skills[skill]?.profRank!==0)
       return {ok:false,reason:'Intelligence training requires an untrained skill'};
     const value=pc.skills[skill];
-    return {ok:true,character:{...pc,skills:{...pc.skills,[skill]:{...value,profRank:2,modifier:value.modifier+pc.level+2}}},
+    return {ok:true,character:{...pc,skills:{...pc.skills,[skill]:atRank(value,2,pc.level)}},
       trained:{skill,fromRank:0,toRank:2}};
   }
   if(choice.kind!=='lore')return {ok:false,reason:'Invalid Intelligence skill choice'};
