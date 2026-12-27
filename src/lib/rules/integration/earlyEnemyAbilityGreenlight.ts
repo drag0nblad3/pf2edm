@@ -29,7 +29,16 @@ import {movementAllowanceFt} from '../combat/reachability';
 import {unseenStateFor} from '../combat/conditionState';
 import {buildTileMap,footprintWidth} from '../combat/gridGeometry';
 import {monsterAbilityRuleKey} from '../../monsterRules';
-import {lookupCreature} from '../../bestiary';
+import {instantiateCreature,lookupCreature} from '../../bestiary';
+import {decideEnemyAction,type EnemyDecision} from '../combat/enemyAI';
+import {initializeCombatants} from '../combat/encounterInitialization';
+import {removeCondition} from '../combat/conditionState';
+import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
+import {immediateNativeFollowupHit} from './basicCombatActions';
+import {animalShieldCover} from './animalShield';
+import {embeddedTooth} from './embeddedInjury';
+import {pharyngealJawsBonus} from './monsterGrab';
+import {illuminationCondition,TORCH_SOURCE} from './illumination';
 
 const maxRandom:RandomSource={next:()=>0.999999};
 const minRandom:RandomSource={next:()=>0};
@@ -416,4 +425,60 @@ export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,
   return [];
 
  }catch(e){return ['Early ordinary action probe failed: '+String(e).slice(0,120)];}
+}
+
+type PlayedState={before:Combatant;after:Combatant;prey:Combatant;preyBefore:Combatant;ally?:Combatant;state:Combatant[]};
+interface PlayedAbility {
+ /** What its own turn must decide, after a Strike that sets the ability up when it needs one. */
+ readonly decision:EnemyDecision['type'];readonly strikeFirst?:true;readonly cost:number;
+ readonly heldPrey?:true;readonly animalAlly?:true;readonly water?:true;
+ readonly self?:Partial<Combatant>;readonly prey?:(prey:Combatant)=>Partial<Combatant>;
+ played(s:PlayedState):boolean;
+ /** A printed clause the engine still does not play. */
+ readonly open?:string;
+}
+const has=(c:Combatant,name:string)=>c.conditions.some(x=>x.name===name);
+/** Abilities of placed enemies that the enemy's own turn must choose and the
+ * live registry must settle, by published name. */
+const playedAbilities:Readonly<Record<string,PlayedAbility>>={
+ 'Blood Drain':{decision:'blood-drain',cost:1,heldPrey:true,prey:()=>({className:'Sorcerer'}),played:s=>s.prey.currentHp<s.preyBefore.currentHp&&has(s.prey,'Drained')&&s.after.tempHp>0},
+ 'Pharyngeal Jaws':{decision:'moray-jaws',cost:2,heldPrey:true,played:s=>s.prey.currentHp<s.preyBefore.currentHp&&pharyngealJawsBonus(s.after,s.prey)===2},
+ 'Poison Tooth':{decision:'poison-tooth',cost:1,strikeFirst:true,played:s=>s.prey.conditions.some(embeddedTooth)&&has(s.prey,'Persistent Damage')&&removeCondition(s.prey.conditions,'Drained').some(c=>c.name==='Drained')},
+ 'Push or Pull 5 feet':{decision:'radial-followup',cost:1,strikeFirst:true,self:{actionsRemaining:2},/* A critical success doubles the distance. */played:s=>[1,2].includes(Math.max(Math.abs(s.prey.x-s.preyBefore.x),Math.abs(s.prey.y-s.preyBefore.y)))},
+ 'Animal Shield':{decision:'animal-shield',cost:1,animalAlly:true,self:{actionsRemaining:1},prey:p=>({x:p.x+2}),played:s=>animalShieldCover(s.after,s.state)===2},
+ 'Swim Together':{decision:'swim-together',cost:2,animalAlly:true,water:true,prey:p=>({x:p.x+8}),played:s=>s.after.x!==s.before.x&&!!s.ally&&Math.max(Math.abs(s.after.x-s.ally.x),Math.abs(s.after.y-s.ally.y))<=footprintWidth(s.ally)},
+ 'Hidden Pockets':{decision:'draw',cost:0,self:{currentHp:20},played:s=>Object.keys(s.after.heldItemHands??{}).length===1,open:'Elixir and smoke ball drawn free, once a round; Arsenic and the tools are not carried'},
+ 'Drench':{decision:'drench',cost:1,self:{actionsRemaining:1,attacksThisTurn:2},prey:p=>({conditions:[illuminationCondition({sourceId:TORCH_SOURCE,ownerId:p.id,brightRadiusFt:20,dimRadiusFt:40,magical:false,heldHands:1},'played:torch',500)]}),
+  played:s=>!s.prey.conditions.some(c=>c.sourceId===TORCH_SOURCE),open:'Ordinary fires go out; magical fire is not counteracted'},
+};
+export function playedAbilityIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const row=Object.hasOwn(playedAbilities,ability.name)?playedAbilities[ability.name]:undefined;
+ if(!row)return;
+ const tiles:GridTile[]=row.water?Array.from({length:256},(_,i)=>({x:i%16,y:Math.floor(i/16),terrain:'water'} as GridTile)):[];
+ // A stand-in animal for a creature whose own encounter places none beside it.
+ const placement=row.animalAlly?instantiateCreature({compendiumId:'pathfinder-monster-core:WamGnH8v0QHz8NFr',id:'played-animal',spawnX:1,spawnY:1}):undefined;
+ const g=arena(placement?{...encounter,enemies:[...encounter.enemies,placement]}:encounter,tiles);g.strike.turnOwnerId=actor.id;g.strike.defensiveWindows=false;g.strike.outcomeWindows=false;
+ const a:Combatant={...actor,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,...row.self};
+ const base=probePc(a,a.x+footprintWidth(a),a.y);
+ const prey:Combatant={...base,ac:5,saves:{fortitude:0,reflex:0,will:0},...(row.heldPrey?{conditions:[{name:'Grabbed',sourceId:a.id,expiresOnId:a.id,expiresAt:'end' as const,durationRounds:2}]}:{}),...row.prey?.(base)};
+ const spawned=placement&&initializeCombatants([],{...g.encounter,enemies:[placement]},[])[0];
+ const ally=spawned&&{...spawned,x:4,y:4+footprintWidth(a),zFt:0,conditions:[],reactionAvailable:false};
+ try{
+  let snapshot=initialCombatantSnapshot([a,prey,...(ally?[ally]:[])]);
+  const find=(id:string)=>snapshot.state.find(c=>c.id===id)!;
+  for(let n=0;n<(row.strikeFirst?2:1);n++){
+   const before=find(a.id),preyBefore=find(prey.id),strike={...g.strike,immediateFollowupHit:immediateNativeFollowupHit(snapshot)},geometry={...g,strike};
+   const decision=decideEnemyAction(before,[...snapshot.state],g.encounter,g.tileMap,1,[],[],geometry,()=>.5),want=row.strikeFirst&&!n?'strike':row.decision;
+   if(decision.type!==want)return [ability.name+': its turn chose '+decision.type+', expected '+want];
+   const request=nativeEnemyDecisionRequest('played:'+n,before,decision);
+   const run=request&&dispatchCombatAction(snapshot,request,snapshot.revision,geometry,midRandom);
+   if(run?.route.route!=='resolver'||run.route.result.status!=='completed')return [ability.name+': '+want+' did not settle'];
+   snapshot=run.snapshot;
+   if(want==='strike')continue;
+   const after=find(a.id);
+   if(before.actionsRemaining-after.actionsRemaining!==row.cost)return [ability.name+': cost '+(before.actionsRemaining-after.actionsRemaining)+' actions, printed '+row.cost];
+   if(!row.played({before,after,prey:find(prey.id),preyBefore,ally:ally&&find(ally.id),state:[...snapshot.state]}))return [ability.name+': the printed result did not settle'];
+  }
+  return row.open?[row.open]:[];
+ }catch(e){return [ability.name+' probe failed: '+String(e).slice(0,120)];}
 }

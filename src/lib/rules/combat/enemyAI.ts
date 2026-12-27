@@ -228,13 +228,13 @@ export function decideEnemyAction(
 
   const dose=chooseNpcHealingDose(enemy);
   const pocket=dose&&enemy.carriedItems?.find(i=>i.consumableId===dose.id);
-  if(pocket&&enemy.actionsRemaining>=2&&!enemy.heldItemHands?.[pocket.id]&&nativeGeometry&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:pocket.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:pocket.id};
+  if(pocket&&enemy.actionsRemaining>=1&&!enemy.heldItemHands?.[pocket.id]&&nativeGeometry&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:pocket.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:pocket.id};
   if(nativeGeometry?.strike&&publishedNpcDoseStockValid(enemy)&&enemy.heldWeaponHands){
     const smoke=enemy.consumables?.find(i=>smokeBallRadius(i.equipmentSourceId)&&i.usedThisSession<i.quantity),link=enemy.carriedItems?.find(i=>i.consumableId===smoke?.id);
     if(smoke&&link&&enemy.currentHp*2<=enemy.maxHp){
      if(enemy.heldItemHands?.[link.id]===2)return {type:'terrain-consumable',terrainItemId:smoke.id};
-     if(enemy.actionsRemaining>=2&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:link.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:link.id};
-     if(enemy.actionsRemaining>=3&&!(dose&&pocket&&enemy.heldItemHands?.[pocket.id])){
+     if(planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:link.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:link.id};
+     if(enemy.actionsRemaining>=2&&!(dose&&pocket&&enemy.heldItemHands?.[pocket.id])){
       const w=enemy.weapons.find(w=>weaponHands(w)>0&&weaponHeld(enemy,w)&&planEquipmentAction(allCombatants,enemy.id,'basic:stow',{kind:'weapon',weaponId:w.id},nativeGeometry).route==='resolver');
       if(w)return {type:'stow',weapon:w};
      }
