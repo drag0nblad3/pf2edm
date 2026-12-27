@@ -4,51 +4,43 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import raw from '../../../data/compendium/creatures.json';
 import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
 import dni from '../../../data/compendium/content-dni.json';
-/** The six Monster Core glossary abilities a Strike can carry. Only the
- * reference, action cost and printed ability name differ between them. */
-export type ManeuverEffect='grab'|'improved-grab'|'knockdown'|'improved-knockdown'|'push'|'improved-push';
-const glossary:Record<ManeuverEffect,{name:RegExp;reference:string;free?:true}>={
- grab:{name:/^Grab$/,reference:'Grab'},'improved-grab':{name:/^Improved Grab$/,reference:'ImprovedGrab',free:true},
- knockdown:{name:/^Knockdown$/,reference:'Knockdown'},'improved-knockdown':{name:/^Improved Knockdown$/,reference:'ImprovedKnockdown',free:true},
- push:{name:/^Push(?: (\d+) feet)?$/i,reference:'Push'},'improved-push':{name:/^Improved Push(?: (\d+) feet)?$/i,reference:'ImprovedPush',free:true},
-};
-const effects=Object.keys(glossary) as ManeuverEffect[];
+import {embeddedEntries} from '../imports/compiledEntries';
+import {maneuverAbility,type ManeuverEffect} from '../imports/maneuverAbility';
 type ManeuverSource={
- parentId:string;weaponId:string;effect:ManeuverEffect;abilityName:string;distanceFt?:number;name:string;reachFt:number;attackBonus:number;
+ parentId:string;weaponId:string;effect:ManeuverEffect;abilityName:string;free:boolean;distanceFt?:number;name:string;reachFt:number;attackBonus:number;
  damageDice:number;damageDie:number;damageBonus:number;damageType:string;traits:readonly string[];
  packets:readonly {formula:string;type:string;category?:string}[];attackEffects:readonly string[];
 };
 type CompactSource={id:string;level:number;skills:Partial<Record<string,number>>;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
  strikes:readonly (Pick<WeaponAttack,'id'|'name'|'isRanged'|'reload'|'reachFt'|'attackBonus'|'damageDice'|'damageDie'|'damageBonus'|'damageType'|'traits'|'attackEffects'|'damageComponents'>)[]};
-/** Every ability here is the pinned glossary text with nothing added, so its
- * rule is the same for any creature. The carrying Strike keeps its own trait
- * and damage admission; this owner only proves which Strikes carry it. */
+/** The compiled entries say what each ability does and costs. This owner proves
+ * which Strikes carry it; the Strike keeps its own trait and damage admission. */
 function deriveManeuverSources():ManeuverSource[]{
  const result:ManeuverSource[]=[];
- for(const c of raw as unknown as readonly CompactSource[])for(const effect of effects){
-  const strikes=c.strikes.filter(w=>w.attackEffects?.includes(effect));
-  if(!strikes.length)continue;
-  const rule=glossary[effect],abilities=c.abilities.filter(a=>rule.name.test(a.name)||a.slug===effect),ability=abilities[0];
-  const named=ability&&rule.name.exec(ability.name);
-  if(abilities.length!==1||!named||ability.action!==(rule.free?'free':'action')||ability.actions!==(rule.free?null:1)||
-     ability.traits.length||ability.text!=='[Reference: '+rule.reference+']'||
-     dni.entries.some(e=>e.status==='DNI'&&(e.id===c.id||('root' in e&&e.root===c.id&&'ability' in e&&e.ability===ability.name))))continue;
+ for(const c of raw as unknown as readonly CompactSource[]){
+  const abilities=(embeddedEntries.get(c.id)??[]).flatMap(e=>maneuverAbility(e)??[]);
+  const effects=abilities.map(a=>a.effect);
+  for(const ability of abilities){
+  const {effect}=ability,strikes=c.strikes.filter(w=>w.attackEffects?.includes(effect));
+  if(!strikes.length||effects.filter(e=>e===effect).length!==1)continue;
   // Acid that spares some materials is not its printed damage type alone.
   if(c.abilities.some(a=>a.name==='Weak Acid'))continue;
-  // A grabbing Strike may also carry one of the creature's own staged poisons. One
+  // A Strike may list several maneuvers; using one spends the hit. A grabbing
+  // Strike may also carry one of the creature's own staged poisons. One
   // without a live delivery still blocks the Strike (publishedMixedManeuver).
   const venoms=c.abilities.filter(a=>a.action==='passive'&&a.traits.length===1&&a.traits[0]==='poison'&&/\bStage 1\b/.test(a.text)).map(a=>a.slug??a.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-'));
   const rows=strikes.flatMap(w=>{
    const packets=w.damageComponents??[],primary=packets[0],own=w.attackEffects??[];
-   const mixed=effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
-   if(w.isRanged||w.reload!==0||!Number.isInteger(w.reachFt)||own.length!==1&&!mixed||!primary||primary.category||
+   const mixed=own.every(x=>(effects as string[]).includes(x))||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
+   if(w.isRanged||w.reload!==0||!Number.isInteger(w.reachFt)||!mixed||!primary||primary.category||
       primary.type!==w.damageType||primary.formula.replace(/\s+/g,'')!==w.damageDice+'d'+w.damageDie+(w.damageBonus?(w.damageBonus>0?'+':'')+w.damageBonus:''))return [];
-   return [{parentId:c.id,weaponId:w.id,effect,abilityName:ability.name,...(rule.reference.endsWith('Push')?{distanceFt:Number(named[1]??5)}:{}),
+   return [{parentId:c.id,weaponId:w.id,effect,abilityName:ability.name,free:ability.free,...(ability.distanceFt===undefined?{}:{distanceFt:ability.distanceFt}),
     name:w.name,reachFt:w.reachFt!,attackBonus:w.attackBonus,damageDice:w.damageDice,damageDie:w.damageDie,damageBonus:w.damageBonus,damageType:w.damageType,
     traits:w.traits,packets,attackEffects:own}];
   });
   // Do not admit a partial or ambiguous limb census.
   if(rows.length===strikes.length&&new Set(rows.map(r=>r.name)).size===rows.length&&new Set(rows.map(r=>r.weaponId)).size===rows.length)result.push(...rows);
+  }
  }
  return result;
 }
@@ -70,9 +62,9 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Maneuv
  const root=a.monsterSaveRoot;
  if(a.side!=='enemy'||!root||root.revision!==revision||root.actorId!==a.id||root.placementId!==a.sourceEnemyId||!root.placementId)return false;
  const p=byKey.get(key(root.parentId,w.id,effect));if(!p)return false;
- const rule=glossary[effect],ability=a.abilities?.filter(v=>rule.name.test(v.name)||v.ruleSlug===effect)??[];
- if(ability.length!==1||ability[0].name!==p.abilityName||ability[0].type!=='manual'||ability[0].actions!==(rule.free?'free':1)||ability[0].traits?.length!==0||
-    ability[0].description!=='Published rule (manual unless separately automated): [Reference: '+rule.reference+']')return false;
+ // The stat block must still list the ability as published.
+ const ability=a.abilities?.filter(v=>v.name===p.abilityName)??[];
+ if(ability.length!==1||ability[0].type!=='manual'||ability[0].actions!==(p.free?'free':1)||ability[0].traits?.length!==0)return false;
  const delta=w.attackBonus-p.attackBonus,packets=w.damageComponents;
  const cohort=records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
  return a.weapons.filter(v=>v.id===w.id).length===1&&owned.length===cohort.length&&cohort.every(r=>owned.filter(v=>v.id===r.weaponId).length===1)&&
@@ -90,11 +82,11 @@ export function publishedPushDistance(a:Combatant,w:WeaponAttack,effect:'push'|'
 
 /** A Strike whose only on-hit effect is a published maneuver. Every maneuver
  * is a later action with its own owner, so the hit itself needs nothing more. */
-export const publishedManeuverStrike=(a:Combatant,w:WeaponAttack):boolean=>effects.some(effect=>w.attackEffects?.includes(effect)&&publishedManeuverWeapon(a,w,effect));
+export const publishedManeuverStrike=(a:Combatant,w:WeaponAttack):boolean=>publishedManeuverRecords(a.monsterSaveRoot?.parentId??'').some(r=>r.weaponId===w.id&&publishedManeuverWeapon(a,w,r.effect));
 
-/** A mixed maneuver profile does not itself authorize the remaining hit effects. */
+/** A hit effect that is not one of this Strike's maneuvers needs its own owner. */
 export function publishedMixedManeuver(a:Combatant,w:WeaponAttack):boolean{
- return (w.attackEffects?.length??0)>1&&effects.some(effect=>publishedManeuverWeapon(a,w,effect));
+ return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x));
 }
 
 /** Monster Core: unlisted skills are untrained; use the corresponding

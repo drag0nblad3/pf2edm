@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "ashes-of-the-whispering-tyrant",
+  "relicSystem": {
+    "title": "Reforged Crusader Relics",
+    "fiction": "Each hero inherits a cracked Lastwall keepsake salvaged from fallen defenders—a sword pommel, lantern-charm, phylactery-locket, silvered shield-boss, or Pharasmin censer. Rather than growing automatically by level alone, each Relic awakens new PF2e Relic Gifts when consecrated at story milestones alongside party level progression.",
+    "pcAllocation": "1 personal Relic per PC with 2 chosen Aspects (primary chosen at Session 0 / Level 2, secondary awakened at Level 9).",
+    "eligibleAspects": [
+      { "aspect": "Life", "themeFit": "Vitality healing, disease/drain wards, Lastwall field medicine" },
+      { "aspect": "Soul", "themeFit": "Ghost-touch resonance, spirit warding, resisting possession and death effects" },
+      { "aspect": "Light", "themeFit": "Lantern radiance piercing gothic fog, dazzling undead, purging shadow" },
+      { "aspect": "Shadow", "themeFit": "Ustalavic stealth, turning darkness against stalkers, hiding survivors" },
+      { "aspect": "Death", "themeFit": "Pharasmin psychopomp judgment, funerary wards, turning necromancy back on the undead" },
+      { "aspect": "Metal", "themeFit": "Cold-iron and silvered crusader steel, armor reinforcement, breaking curses" }
+    ],
+    "progressionMilestones": [
+      { "level": 1, "tier": "Dormant", "unlockTrigger": "Session 0 keepsake inheritance", "mechanicalEffect": "Story-bound item identity; sheds faint lantern glow near unquiet undead (no combat math bonus yet)." },
+      { "level": 2, "tier": "Minor Gift 1", "unlockTrigger": "Session 0 completion & Level 2 muster", "mechanicalEffect": "1 Minor Relic Gift from Primary Aspect (bounded once/hour or once/day native activation or passive resistance/modifier)." },
+      { "level": 5, "tier": "Minor Gift 2", "unlockTrigger": "Act II Consecration Milestone (Lepidstadt / Sallowfield)", "mechanicalEffect": "2nd Minor Relic Gift from Primary Aspect." },
+      { "level": 9, "tier": "Major Gift 1", "unlockTrigger": "Act III Crossing the Ash-Mark (Gravelands)", "mechanicalEffect": "Awaken Secondary Aspect + 1 Major Relic Gift." },
+      { "level": 13, "tier": "Major Gift 2", "unlockTrigger": "Act IV Securing Vigil's Outer Wall", "mechanicalEffect": "2nd Major Relic Gift from either Aspect." },
+      { "level": 17, "tier": "Grand Gift", "unlockTrigger": "Act VI Breaching Gallowspire's Outer Ring", "mechanicalEffect": "1 Grand Relic Gift (high-impact daily or encounter-shaping power)." },
+      { "level": 20, "tier": "Capstone Resonance", "unlockTrigger": "Act VII Vault of the Second Fire", "mechanicalEffect": "Once-per-day Consecrated Flare: amplify one Relic activation with sanctuary/vitality rider tied to consecrated sites secured." }
+    ],
+    "engineComplianceNotes": [
+      "Every Relic Gift maps to reusable PF2e rules primitives (FlatModifier, Resistance, Vitality/Spirit DamageDice, Save Activity, Sustained Aura, or Counteract)—zero free-form DNI creation gifts.",
+      "Relics respect ordinary PF2e item/investiture budgets and never substitute for fundamental weapon/armor runes."
+    ]
+  },
+  "uniqueSubsystem": {
+    "id": "bastion-vigilance-and-consecration",
+    "title": "Bastion Vigilance & Consecration",
+    "purpose": "Captures the gothic frontier tension of holding Lantern Watch against creeping Whispering Way pressure without tedious weekly economy bookkeeping.",
+    "tracks": [
+      {
+        "id": "vigilance-pressure",
+        "label": "Ash-Line Pressure",
+        "range": [0, 6],
+        "startingValue": 2,
+        "howItRises": "Leaving Whispering Way bone-markers intact, failing to warn endangered parishes, or retreating without collapsing a cabal outpost (+1 pressure).",
+        "howItFalls": "Consecrating a fallen shrine, escorting refugees safely to Lantern Watch, or destroying a cabal relay (-1 to -2 pressure).",
+        "thresholds": [
+          { "value": "0-1", "state": "Clear Watch", "effect": "Safe travel between Ustalav hubs; Lantern Watch merchants stock full level-appropriate silver/vitality consumables." },
+          { "value": "2-3", "state": "Shrouded Border", "effect": "Default frontier tension; patrols report mist-skirmishes and parish suspicion raises social DCs by +1 unless proven." },
+          { "value": "4-5", "state": "Besieged Perimeter", "effect": "Triggers an optional Lantern Watch wall-defense vignette; refugee morale dips until a raid is broken." },
+          { "value": "6", "state": "Ash-Storm Breach", "effect": "Forces a dramatic defense encounter at Lantern Watch before resuming the offensive; surviving drops Pressure back to 3 (never permanently soft-locks)." }
+        ]
+      },
+      {
+        "id": "consecration-sites",
+        "label": "Consecrated Reliquary Sites",
+        "range": [0, 5],
+        "startingValue": 0,
+        "howItAdvances": "Purifying Sallowfield Crypt (Act I), Carrion Hill Ossuary (Act II), Malrik's Bridge Chapel (Act III), Isle Sea-Beacon (Act V), and Adorak Seal-Stones (Act VI).",
+        "tacticalPayoffs": [
+          "Each consecrated site weakens one specific ward or necrotic hazard in the Act VI-VII Gallowspire assault.",
+          "Unlocks Refuge Rest checkpoints deeper inside the Gravelands so the party can Treat Wounds, Refocus, and prepare spells without hiking back to Ustalav."
+        ]
+      },
+      {
+        "id": "bastion-morale",
+        "label": "Lantern Watch Morale",
+        "states": ["Strained", "Steadfast", "Defiant"],
+        "effect": "Governs NPC ally assistance (scout intelligence, forged silver arrows, emergency Pharasmin clerics curing disease/drain during downtime). Never grants passive numeric combat bonuses."
+      }
+    ]
+  }
+}

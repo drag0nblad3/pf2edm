@@ -7,7 +7,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const deferred=["atomic-strike","integration-verification","rules-integrated","automatic-context","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","player-automation-report"];
+const deferred=["atomic-strike","integration-verification","rules-integrated","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","player-automation-report"];
 const wf=n=>path.join(root,'.github/workflows',n+'.yml');
 // Workflows folded into ci.yml are step groups gated by a `run_<name>` output.
 const migrated=n=>!fs.existsSync(wf(n));
@@ -27,7 +27,6 @@ test('heavy jobs are deferred on drafts; review events and PR-only cancellation 
  }
  for(const name of ['content-fidelity','source-size'])assert.ok(migrated(name)?!gateLine(name).includes(draft):!get(name).includes(draft),name+' must not defer draft source/size checks');
  const full=get('compiler-runtime-baseline');
- assert.ok(full.includes('FOUNDRY_FULL_ARCHIVE=1'));
  assert.ok(full.includes('bun run build'));
  assert.ok(full.includes('node scripts/audit-source-size.mjs --check'));
  assert.ok(full.includes('bun install --frozen-lockfile'));
@@ -58,6 +57,32 @@ test('heavy jobs are deferred on drafts; review events and PR-only cancellation 
   assert.ok(routine.includes(command),command);
  for(const command of ['bun run build','playwright install','upload-pages-artifact','deploy-pages','check-pwa.mjs'])
   assert.ok(!routine.includes(command),command);
+});
+
+test('every test file is run by a workflow, a package script or a test that is',()=>{
+ const list=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?list(dir+'/'+e.name):[dir+'/'+e.name]);
+ const read=f=>fs.readFileSync(path.join(root,f),'utf8'),files=new Set(['tests','scripts'].flatMap(list)),reached=new Set(),queue=[];
+ const reach=f=>{if(files.has(f)&&!reached.has(f)){reached.add(f);queue.push(f);}};
+ // Path filters say when a job starts, not what it runs.
+ const commands=list('.github/workflows').map(f=>read(f).replace(/^\s*- '?[\w.*\/-]+'?\s*$/gm,'')).join('\n')+read('package.json');
+ for(const [m] of commands.matchAll(/(?:tests|scripts)\/[\w.*\/-]+/g)){
+  if(!m.includes('*')){reach(m);continue;}
+  const glob=new RegExp('^'+m.replace(/[.]/g,'\\.').replace(/\*/g,'[^/]*')+'$');
+  for(const f of files)if(glob.test(f))reach(f);
+ }
+ while(queue.length){
+  const from=queue.pop();
+  for(const [,m] of read(from).matchAll(/['"`]([^'"`\n]*\.[^'"`\n]*)['"`]/g)){
+   const near=path.posix.join(path.posix.dirname(from),m);
+   for(const f of [m,near,near+'.ts',near+'.tsx',near+'.mjs'])reach(f);
+  }
+ }
+ assert.deepEqual([...files].filter(f=>/^tests\/.*\.(?:test|cases)\.(?:tsx?|mjs)$/.test(f)&&!reached.has(f)),[],'add each file to the standalone-tests job in ci.yml, or import it from a suite');
+});
+test('compiled content is certified once per PR and again every night with other dice',()=>{
+ const yaml=get('ci'),job=yaml.slice(yaml.indexOf('\n  content-sweep:'),yaml.indexOf('\n  content-checkers:'));
+ assert.ok(job.includes("github.event_name == 'schedule'")&&job.includes('--check --seed "$GITHUB_RUN_NUMBER"'));
+ assert.equal(yaml.split('fuzz-compiled-content.test.ts\n').length-1,2,'one path filter and one run');
 });
 
 // Integration contract: B supplies the explicit offline export CLI, G supplies

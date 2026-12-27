@@ -3,6 +3,7 @@
 // Pure and read-only. A selection comes only from what the player saved on
 // the sheet; nothing here picks an option, even when only one is legal.
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {wizardSchoolFeature} from '../spellcasting/wizardSchoolFocus';
 import type {RuleIssue} from '../core/contracts';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 
@@ -39,7 +40,7 @@ type SavedFeat=NonNullable<SavedChoiceOwner['feats']>[number];
  * fields hold the chosen option's name (the builder's rogue labels add
  * " Racket"); `slot` names the builder slot that holds the chosen feat. */
 const SAVED_CHOICES:readonly {sourceId:string;flag:string;labels?:(o:SavedChoiceOwner)=>(string|undefined)[];suffix?:string;slot?:string}[]=[
- {sourceId:'class-features:7nbKDBGvwSx9T27G',flag:'arcaneSchool',labels:o=>[o.subclass??o.playerSubclass]},
+ {sourceId:'class-features:7nbKDBGvwSx9T27G',flag:'arcaneSchool',labels:o=>[wizardSchoolFeature(o.subclass??o.playerSubclass)]},
  {sourceId:'class-features:tyrBwBTzo5t9Zho7',flag:'doctrine',labels:o=>[o.subclass??o.playerSubclass]},
  {sourceId:'class-features:uGuCGQvUmioFV2Bd',flag:'roguesRacket',labels:o=>[o.subclass??o.playerSubclass],suffix:' racket'},
  {sourceId:'class-features:M89l9FOnjHe63wD7',flag:'arcaneThesis',labels:o=>o.wizardThesis?[o.wizardThesis]:[...(o.specials??o.playerSpecials??[])]},
@@ -138,3 +139,35 @@ export function resolveOwnerDependentRules(owner:SavedChoiceOwner,source:SourceR
  return {edges,issues};
 }
 export const ownedRecord=(id:string)=>records.get(id);
+
+/** What one owned copy of a source saved for its literal choices. */
+export interface SavedCopyChoices {
+ /** The rule with each saved value written in; undefined when one is missing. */
+ written(rule:Record<string,unknown>):Record<string,unknown>|undefined;
+ /** Whether a rule reads any of the choices. */
+ reads(rule:Record<string,unknown>):boolean;
+ /** Truth of a roll option that one of the choices sets. */
+ states(option:string):boolean|undefined;
+}
+const camel=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+(.)?/g,(_,c?:string)=>c?c.toUpperCase():'');
+/** Reads the answers one copy of a feat saved, in the order the source asks.
+ * An answer counts only while the source still offers it. Never picked for
+ * the player: a choice nobody saved stays unknown. */
+export function savedCopyChoices(source:SourceRecord,extra:string|undefined,recorded:Readonly<Record<string,string>>={}):SavedCopyChoices|undefined{
+ const sets=source.system.rules.filter(r=>r.key==='ChoiceSet'&&r.ignored!==true);
+ if(!sets.length)return undefined;
+ const answers=extra?.split(' | ')??[],values=new Map<string,string>(Object.entries(recorded)),options=new Map<string,string|undefined>();
+ for(const [i,set] of sets.entries()){
+  const answer=answers[i]??(typeof set.flag==='string'?recorded[set.flag]:undefined),offered=Array.isArray(set.choices)&&set.choices.some(c=>(c as {value?:unknown}).value===answer);
+  if(answer!==undefined&&offered)values.set(typeof set.flag==='string'?set.flag:camel(source.name),answer);
+  if(typeof set.rollOption==='string')options.set(set.rollOption,offered?answer:undefined);
+ }
+ return {
+  written:rule=>{
+   const text=JSON.stringify(rule).replace(/\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9.]+)\}/g,(all,flag:string)=>values.get(flag)??all);
+   return text.includes('rulesSelections.')?undefined:JSON.parse(text);
+  },
+  reads:rule=>{const text=JSON.stringify(rule);return text.includes('rulesSelections.')||[...options.keys()].some(o=>text.includes(JSON.stringify(o).slice(0,-1)+':'));},
+  states:option=>{const at=option.lastIndexOf(':'),saved=options.get(option.slice(0,at));return saved===undefined?undefined:saved===option.slice(at+1);},
+ };
+}

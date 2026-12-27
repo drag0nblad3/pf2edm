@@ -1,4 +1,5 @@
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
+import { WIZARD_SCHOOLS } from '../../lib/rules/spellcasting/wizardSchoolFocus';
 import type { ClassOption } from './types';
 import { ADDITIONAL_CLASS_OPTIONS } from './additionalClasses';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
@@ -66,7 +67,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     castingType: 'prepared',
     autoFeats: ['Shield Block'],
     recommendedFeats: ['Healing Hands', 'Battle Medicine', 'Reach Spell', 'Toughness', 'Familiar'],
-    defaultWeaponId: 'scimitar',
+    defaultWeaponId: 'mace',
     defaultArmorId: 'breastplate',
     defaultShieldId: 'steel_shield',
     portraitColor: '#D8AD5C',
@@ -96,7 +97,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Wizard',
     hpPerLevel: 6,
     keyAbilities: ['int'],
-    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Civic Wizardry', 'School of Mentalism', 'School of Protean Form', 'School of the Boundary', 'School of Unified Magical Theory'],
+    subclasses: [...WIZARD_SCHOOLS],
     perceptionRank: 2,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -138,7 +139,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Barbarian',
     hpPerLevel: 12,
     keyAbilities: ['str'],
-    subclasses: ["Fury Instinct","Dragon Instinct (Adamantine)","Dragon Instinct (Barrage)","Dragon Instinct (Bog)","Dragon Instinct (Brine)","Dragon Instinct (Cinder)","Dragon Instinct (Cloud)","Dragon Instinct (Crystal)","Dragon Instinct (Conspirator)","Dragon Instinct (Coral)","Dragon Instinct (Delight)","Dragon Instinct (Despair)","Dragon Instinct (Diabolic)","Dragon Instinct (Empyreal)","Dragon Instinct (Executor)","Dragon Instinct (Forest)","Dragon Instinct (Fortune)","Dragon Instinct (Horned)","Dragon Instinct (Magma)","Dragon Instinct (Mirage)","Dragon Instinct (Mocking)","Dragon Instinct (Oath)","Dragon Instinct (Omen)","Dragon Instinct (Phase)","Dragon Instinct (Requiem)","Dragon Instinct (Resurrection)","Dragon Instinct (Rime)","Dragon Instinct (Rune)","Dragon Instinct (Sage)","Dragon Instinct (Stormcrown)","Dragon Instinct (Time)","Dragon Instinct (Sea)","Dragon Instinct (Sky)","Dragon Instinct (Sovereign)","Dragon Instinct (Umbral)","Dragon Instinct (Underworld)","Dragon Instinct (Vizier)","Dragon Instinct (Vorpal)","Dragon Instinct (Wailing)","Dragon Instinct (Whisper)","Dragon Instinct (Wish)","Dragon Instinct (Black)","Dragon Instinct (Blue)","Dragon Instinct (Brass)","Dragon Instinct (Bronze)","Dragon Instinct (Copper)","Dragon Instinct (Gold)","Dragon Instinct (Green)","Dragon Instinct (Silver)","Dragon Instinct (Red)","Dragon Instinct (White)","Giant Instinct","Spirit Instinct","Elemental Instinct (Air, Electricity)","Elemental Instinct (Air, Slashing)","Elemental Instinct (Earth, Bludgeoning)","Elemental Instinct (Earth, Piercing)","Elemental Instinct (Fire, Fire)","Elemental Instinct (Metal, Piercing)","Elemental Instinct (Metal, Slashing)","Elemental Instinct (Water, Bludgeoning)","Elemental Instinct (Water, Cold)","Elemental Instinct (Wood, Bludgeoning)","Elemental Instinct (Wood, Piercing)","Animal Instinct (Ankylosaurus)","Animal Instinct (Ant)","Animal Instinct (Ape)","Animal Instinct (Bat)","Animal Instinct (Bear)","Animal Instinct (Bird)","Animal Instinct (Brontosaurus)","Animal Instinct (Bull)","Animal Instinct (Cat)","Animal Instinct (Crab)","Animal Instinct (Crocodile)","Animal Instinct (Deer)","Animal Instinct (Frog)","Animal Instinct (Orca)","Animal Instinct (Scorpion)","Animal Instinct (Seal)","Animal Instinct (Shark)","Animal Instinct (Snake)","Animal Instinct (Spider)","Animal Instinct (Tyrannosaurus)","Animal Instinct (Wasp)","Animal Instinct (Wolf)","Superstition Instinct"],
+    subclasses: ["Fury Instinct","Dragon Instinct (Adamantine)","Dragon Instinct (Barrage)","Dragon Instinct (Bog)","Dragon Instinct (Brine)","Dragon Instinct (Cinder)","Dragon Instinct (Cloud)","Dragon Instinct (Crystal)","Dragon Instinct (Conspirator)","Dragon Instinct (Coral)","Dragon Instinct (Delight)","Dragon Instinct (Despair)","Dragon Instinct (Diabolic)","Dragon Instinct (Empyreal)","Dragon Instinct (Executor)","Dragon Instinct (Forest)","Dragon Instinct (Fortune)","Dragon Instinct (Horned)","Dragon Instinct (Magma)","Dragon Instinct (Mirage)","Dragon Instinct (Mocking)","Dragon Instinct (Oath)","Dragon Instinct (Omen)","Dragon Instinct (Phase)","Dragon Instinct (Requiem)","Dragon Instinct (Resurrection)","Dragon Instinct (Rime)","Dragon Instinct (Rune)","Dragon Instinct (Sage)","Dragon Instinct (Stormcrown)","Dragon Instinct (Time)","Dragon Instinct (Sea)","Dragon Instinct (Sky)","Dragon Instinct (Sovereign)","Dragon Instinct (Umbral)","Dragon Instinct (Underworld)","Dragon Instinct (Vizier)","Dragon Instinct (Vorpal)","Dragon Instinct (Wailing)","Dragon Instinct (Whisper)","Dragon Instinct (Wish)","Dragon Instinct (Black)","Dragon Instinct (Blue)","Dragon Instinct (Brass)","Dragon Instinct (Bronze)","Dragon Instinct (Copper)","Dragon Instinct (Gold)","Dragon Instinct (Green)","Dragon Instinct (Silver)","Dragon Instinct (Red)","Dragon Instinct (White)","Giant Instinct","Spirit Instinct","Elemental Instinct (Air, Electricity)","Elemental Instinct (Air, Slashing)","Elemental Instinct (Earth, Bludgeoning)","Elemental Instinct (Earth, Piercing)","Elemental Instinct (Fire, Fire)","Elemental Instinct (Metal, Piercing)","Elemental Instinct (Metal, Slashing)","Elemental Instinct (Water, Bludgeoning)","Elemental Instinct (Water, Cold)","Elemental Instinct (Wood, Bludgeoning)","Elemental Instinct (Wood, Piercing)","Animal Instinct (Ankylosaurus)","Animal Instinct (Ant)","Animal Instinct (Ape)","Animal Instinct (Bat)","Animal Instinct (Bear)","Animal Instinct (Bird)","Animal Instinct (Brontosaurus)","Animal Instinct (Bull)","Animal Instinct (Cat)","Animal Instinct (Crab)","Animal Instinct (Crocodile)","Animal Instinct (Deer)","Animal Instinct (Frog)","Animal Instinct (Orca)","Animal Instinct (Scorpion)","Animal Instinct (Seal)","Animal Instinct (Shark)","Animal Instinct (Snake)","Animal Instinct (Spider)","Animal Instinct (Tyrannosaurus)","Animal Instinct (Wasp)","Animal Instinct (Wolf)","Superstition Instinct","Ligneous Instinct","Decay Instinct"],
     perceptionRank: 4,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -180,7 +181,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Champion',
     hpPerLevel: 10,
     keyAbilities: ['str', 'dex'],
-    subclasses: ['Justice Cause', 'Redemption Cause', 'Liberation Cause', 'Grandeur Cause', 'Obedience Cause'],
+    subclasses: ['Justice Cause', 'Redemption Cause', 'Liberation Cause', 'Grandeur Cause', 'Obedience Cause', 'Desecration Cause', 'Iniquity Cause'],
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
@@ -264,7 +265,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Summoner',
     hpPerLevel: 10,
     keyAbilities: ['cha'],
-    subclasses: ['Dragon Eidolon', 'Beast Eidolon', 'Angel Eidolon', 'Devotion Phantom', 'Construct Eidolon'],
+    subclasses: ['Dragon Eidolon', 'Beast Eidolon', 'Angel Eidolon', 'Devotion Phantom', 'Construct Eidolon', 'Aberrant Eidolon', 'Anger Phantom', 'Demon Eidolon', 'Elemental Eidolon', 'Fey Eidolon', 'Ooze Eidolon', 'Plant Eidolon', 'Psychopomp Eidolon', 'Undead Eidolon'],
     subclassLabel: 'Eidolon',
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 2, will: 4 },
@@ -333,7 +334,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Investigator',
     hpPerLevel: 8,
     keyAbilities: ['int'],
-    subclasses: ['Empiricism', 'Forensic Medicine', 'Alchemical Sciences', 'Interrogation'],
+    subclasses: ['Empiricism', 'Forensic Medicine', 'Alchemical Sciences', 'Interrogation', 'Palatine Detective'],
     perceptionRank: 4,
     saves: { fortitude: 2, reflex: 4, will: 4 },
     weaponProfLvl1: 2,

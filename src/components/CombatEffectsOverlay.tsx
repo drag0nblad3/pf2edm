@@ -8,14 +8,15 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
  * left browsers sorting the effects behind them, or not painting them at all.
  */
 export function CombatEffectsOverlay({context,richVfx}: {context:TacticalBoardViewContext;richVfx:boolean}) {
-  const { encounter, tilePx, pan, camera, vfxEvents, enemyBarks } = context;
+  const { encounter, tilePx, boardLayerRef, camera, vfxEvents, enemyBarks } = context;
   const displayedCombatants = context.combatantSnapshot.pending?.workingState ?? context.combatants;
   return (
     <div className="absolute inset-0 z-[6] overflow-hidden pointer-events-none" style={{perspective:camera.tiltDeg?camera.perspectivePx:undefined,perspectiveOrigin:'50% 50%'}}>
       <div className="absolute inset-0" style={{transformStyle:'preserve-3d',transformOrigin:'50% 50%',transform:camera.tiltDeg?`rotateX(${camera.tiltDeg}deg)`:undefined}}>
         <div
-          className={`absolute left-0 top-0 ${camera.tiltDeg?'tabletop-vfx':''}`}
-          style={{width:encounter.gridWidth*tilePx,height:encounter.gridHeight*tilePx,transform:`translate3d(${pan.x}px, ${pan.y}px, 0)`}}
+          ref={boardLayerRef}
+          className={`absolute left-0 top-0 origin-top-left ${camera.tiltDeg?'tabletop-vfx':''}`}
+          style={{width:encounter.gridWidth*tilePx,height:encounter.gridHeight*tilePx}}
         >
           {/* Painterly canvas particle, rune, lightning and slash layer */}
           <CombatParticleCanvas

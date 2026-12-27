@@ -1,0 +1,202 @@
+import {hasCondition,reduceLiveCondition} from '../combat/conditionState';
+import type {AttributeKey,Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
+import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {resolveSpellDC,resolveSpellSave} from './spellChecks';
+import type {ActionRequest,Json,RandomSource,RuleEvent,StateChange} from '../core/contracts';
+import {vitalityEffectMode} from '../../spellEffects';
+import {weaponReady} from '../../playerRules';
+import {isAirborne} from '../combat/groundContact';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
+import {applyLiveCompiledEffect} from './liveCompiledEffects';
+import {membersOf} from '../../compendium/compiledSpells';
+import {applyCombatConditionGrants} from './combatConditionGrants';
+import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
+import {isEidolonBoost} from './eidolonFeatures';
+import {isLengthening,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import type {StrikeGeometry} from './atomicStrike';
+import {lingerComposition} from './bardComposition';
+import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
+import {equalJson,isJson} from '../core/predicates';
+
+/** What a spellshape adds once its spell has resolved. Both casting routes
+ * (saves, and spells run from their effects) settle the same riders. */
+export const SPELLSHAPE_RIDER='spell.spellshape-rider';
+const IN_TUNE_RANGE_FT=60;
+const alive=(state:readonly Combatant[],id:string|undefined)=>state.find(a=>a.id===id&&!a.defeated&&!a.mergedFamiliar);
+/** The ally In Tune's emanation spreads from. */
+export function inTuneOrigin(state:readonly Combatant[],caster:Combatant,choice:unknown):Combatant|undefined{
+ const ally=spellshapeKind(choice)==='in-tune'?alive(state,spellshapeCreatureId(choice)):undefined;
+ return ally&&ally.id!==caster.id&&ally.side===caster.side&&creatureDistanceFt(caster,ally)<=IN_TUNE_RANGE_FT?ally:undefined;
+}
+export const inTuneAllies=(state:readonly Combatant[],caster:Combatant)=>state.filter(a=>inTuneOrigin(state,caster,'in-tune:'+a.id));
+/** Creatures of the cast Snowdrift Spell can bury in snow: on the ground, not in the air. */
+export const snowdriftTargets=(state:readonly Combatant[],targetIds:readonly string[])=>state.filter(a=>targetIds.includes(a.id)&&!a.defeated&&!isAirborne(a));
+const healed=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefined,targetIds:readonly string[])=>{
+ const caster=alive(state,casterId),target=targetIds.length===1?alive(state,targetIds[0]):undefined;
+ const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
+ return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='heal'?{target,polarity}:undefined;
+};
+const damaged=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefined,targetIds:readonly string[])=>{
+ const caster=alive(state,casterId),target=targetIds.length===1?alive(state,targetIds[0]):undefined;
+ const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
+ return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='damage'?{target,polarity}:undefined;
+};
+const frightened=(state:readonly Combatant[],id:string|undefined)=>{const a=id===undefined?undefined:alive(state,id);return !!a&&hasCondition(a,'Frightened');};
+/** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
+const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&creatureDistanceFt(caster,t)<=Math.max(5,w.reachFt??5)));
+/** Why this cast's creatures don't suit the shape. */
+export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry):string|undefined{
+ const choice=request.choices?.spellshape,kind=spellshapeKind(choice),caster=alive(state,request.actorId);
+ if(kind==='divine-infusion')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Divine Infusion needs a Heal or Harm that restores Hit Points to a single creature';
+ if(kind==='cast-down')return damaged(state,request.actorId,spell,request.targetIds)?undefined:'Cast Down needs a Heal or Harm that damages a single creature';
+ if(kind==='heroic-recovery')return healed(state,request.actorId,spell,request.targetIds)?.polarity==='vitality'?undefined:'Heroic Recovery needs a Heal that restores Hit Points to a single living creature';
+ if(kind==='defensive-recovery')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Defensive Recovery needs a Heal or Harm that restores Hit Points to a single creature';
+ if(kind==='restorative-strike'){
+  if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
+  return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
+ }
+ if(kind==='tender-ministrations')return request.targetIds.length===1&&frightened(state,request.targetIds[0])?undefined:'Tender Ministrations needs a spell on a single frightened creature';
+ if(kind==='grasping-spirits')return request.targetIds.length===1&&request.targetIds[0]!==request.actorId?undefined:'Grasping Spirits Spell needs a spell on one other creature';
+ if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
+ if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
+}
+function snow(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry):TemporaryTerrainGrant|undefined{
+ const target=snowdriftTargets(state,request.targetIds).find(a=>a.id===spellshapeCreatureId(request.choices?.spellshape));
+ return target&&bindTemporaryTerrain({anchor:'target-and-adjacent',difficult:true,duration:{boundary:'start',owner:'origin',turn:'next'}},{id:JSON.stringify([request.id,SPELLSHAPE_RIDER]),sourceId:spellshapeSource('snowdrift').id},
+  g.encounter,g.tileMap,adjacentTerrainCells(target,g.encounter,g.tileMap),{originId:request.actorId,recipientId:request.actorId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
+}
+/** A miss, a failed targeting check, an immunity or a critical success on the save leaves the creature untouched. */
+const affected=(events:readonly RuleEvent[],id:string)=>{
+ const mine=events.filter(e=>e.targetIds.includes(id));
+ // A rerolled attack or save leaves its first result in the record.
+ const attack=mine.findLast(e=>e.type==='check.after'&&e.data.kind==='attack'),save=mine.findLast(e=>e.type==='check.degree');
+ return !(attack&&['failure','criticalFailure'].includes(String(attack.data.degree)))&&save?.data.degree!=='criticalSuccess'&&
+  !mine.some(e=>e.data.immune===true||e.id.includes(':target-flat')&&e.data.success===false);
+};
+/** `before` is the state the spell was cast in, so a creature the spell dropped still counts as affected. */
+export function planSpellshapeRiders(before:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,events:readonly RuleEvent[],g:StrikeGeometry,changes:readonly StateChange[]=[]):StateChange[]{
+ const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
+ if(!kind)return [];
+ const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
+ if(isLengthening(kind)){
+  const check=events.find(e=>e.id===request.id+':lingering');
+  return check?[change(request.actorId,{kind,rounds:check.data.rounds,refund:check.data.refund})]:[];
+ }
+ if(kind==='divine-infusion'){
+  const done=healed(before,request.actorId,spell,request.targetIds);
+  return done?[change(done.target.id,{kind,dice:rank>=8?3:rank>=5?2:1,damageType:done.polarity})]:[];
+ }
+ if(kind==='cast-down'){
+  const done=damaged(before,request.actorId,spell,request.targetIds);
+  if(!done)return [];
+  const tookDamage=events.some(e=>e.type==='damage.after'&&e.actorId===request.actorId&&e.targetIds.includes(done.target.id)&&typeof e.data.amount==='number'&&e.data.amount>0);
+  if(!tookDamage)return [];
+  const save=events.filter(e=>e.targetIds.includes(done.target.id)).findLast(e=>e.type==='check.degree');
+  return [change(done.target.id,{kind,critFail:save?.data.degree==='criticalFailure'})];
+ }
+ if(kind==='heroic-recovery'||kind==='defensive-recovery'){
+  const done=healed(before,request.actorId,spell,request.targetIds);
+  if(!done||(kind==='heroic-recovery'&&done.polarity!=='vitality'))return [];
+  const amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===done.target.id)?.data.amount;
+  return typeof amount==='number'&&amount>0?[change(done.target.id,{kind})]:[];
+ }
+ if(kind==='restorative-strike'){
+  const done=healed(before,request.actorId,spell,request.targetIds),amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===request.actorId)?.data.amount;
+  return done&&typeof amount==='number'&&amount>0?[change(request.actorId,{kind,amount,damageType:done.polarity})]:[];
+ }
+ if(kind==='tender-ministrations')return frightened(before,request.targetIds[0])?[change(request.targetIds[0],{kind})]:[];
+ if(kind==='snowdrift'){
+  const grant=affected(events,spellshapeCreatureId(choice)!)?snow(before,request,g):undefined;
+  return grant?[change(request.actorId,{kind,terrainGrant:JSON.parse(JSON.stringify(grant)) as Json})]:[];
+ }
+ if(kind==='vampiric-spell'){
+  // Half the initial damage the most damaged creature took.
+  const taken=new Map<string,number>();
+  for(const e of events)if(e.type==='damage.after'&&e.actorId===request.actorId&&e.actionId===request.actionId&&typeof e.data.amount==='number')for(const id of e.targetIds)if(id!==request.actorId)taken.set(id,(taken.get(id)??0)+e.data.amount);
+  const amount=Math.floor(Math.max(0,...taken.values())/2);
+  return amount>0?[{...change(request.actorId,{amount}),id:request.id+':vampiric-temp-hp',type:VAMPIRIC_SPELL_TEMP_HP}]:[];
+ }
+ return [];
+}
+/** Grasping Spirits Spell: after the spell's own effects the target attempts a
+ * Fortitude save against the spell DC, or the apparitions drag it toward the caster. */
+export function planGraspingSpirits(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,statistic:{spellDC:number;ability?:AttributeKey}|undefined,random:RandomSource):{changes:StateChange[];events:RuleEvent[]}{
+ const feet=graspingFeet(request.choices?.spellshape),caster=alive(state,request.actorId),target=alive(state,request.targetIds[0]);
+ if(!feet||!caster||!target||!statistic)return {changes:[],events:[]};
+ const pull:SpellEntry={...spell,traits:spellshapeAction('grasping-spirits').traits,damageFormula:undefined,damageComponents:undefined,persistentDamage:undefined,saveOutcomes:undefined,saveModifiers:undefined};
+ const dc=resolveSpellDC(caster,statistic.spellDC,statistic.ability,[],true).total,natural=dieRollerFromRandom(random)(20),save=resolveSpellSave(caster,target,pull,'fortitude',natural,dc);
+ const pulled=save.degree==='failure'||save.degree==='criticalFailure',source=spellshapeSource('grasping-spirits');
+ return {events:[{id:request.id+':grasping-spirits',type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[target.id],data:{kind:'spellshape-save',name:source.name,save:'fortitude',natural,total:save.rollTotal,dc,degree:save.degree}}],
+  changes:pulled?[{id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId:target.id,source,data:{kind:'grasping-spirits',feet}}]:[]};
+}
+/** The pull, as far as the ground allows: a hazard or a drop on the way ends it early. */
+function dragged(state:readonly Combatant[],casterId:string,targetId:string,feet:number,g:StrikeGeometry):Combatant[]{
+ for(let ft=feet;ft>0;ft-=5){
+  const moved=settleRadialForcedMovement(state,casterId,targetId,{direction:'toward',feet:ft},g.encounter,g.tileMap);
+  if(moved.status!=='manual')return moved.state;
+ }
+ return [...state];
+}
+export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
+ const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
+ if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
+ if(isLengthening(kind)){
+  if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid '+kind+' duration');
+  const rounds=Number(data.rounds),lasting=kind==='lingering'?lingerComposition(state,request.actorId,request.id,rounds):state.map(a=>request.targetIds.includes(a.id)?{...a,conditions:a.conditions.map(c=>isEidolonBoost(c.name)?{...c,durationRounds:rounds}:c)}:a);
+  return data.refund?lasting.map(a=>a.id===request.actorId?{...a,focusPointsCurrent:Math.min(a.focusPointsMax??1,(a.focusPointsCurrent??0)+1)}:a):lasting;
+ }
+ if(kind==='grasping-spirits'){
+  if(!request.targetIds.includes(change.entityId)||data.feet!==graspingFeet(request.choices?.spellshape))throw Error('Invalid Grasping Spirits Spell');
+  return dragged(state,request.actorId,change.entityId,Number(data.feet),g);
+ }
+ if(kind==='snowdrift'){
+  const grant=data.terrainGrant as unknown as TemporaryTerrainGrant;
+  if(change.entityId!==request.actorId||!grant||grant.originId!==request.actorId)throw Error('Invalid Snowdrift Spell snow');
+  return grantCombatTerrain(state,g.encounter,grant);
+ }
+ if(kind==='restorative-strike'){
+  if(change.entityId!==request.actorId||typeof data.amount!=='number'||!['vitality','void'].includes(String(data.damageType)))throw Error('Invalid Restorative Strike');
+  const ready:ConditionInstance={name:'Restorative Strike',value:data.amount,damageType:String(data.damageType),sourceId:request.actorId,applicationId:change.id,firstActionWindow:{phase:'active',condition:'Restorative Strike'}};
+  return state.map(a=>a.id!==request.actorId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Restorative Strike'),ready]});
+ }
+ if(kind==='tender-ministrations'){
+  if(!request.targetIds.includes(change.entityId))throw Error('Invalid Tender Ministrations');
+  return state.map(a=>a.id===change.entityId?{...a,conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:a);
+ }
+ if(kind==='cast-down'){
+  if(!request.targetIds.includes(change.entityId)||typeof data.critFail!=='boolean')throw Error('Invalid Cast Down');
+  const speedPenalty:ConditionInstance|undefined=data.critFail?{name:'Item Effect',sourceId:change.source.id,applicationId:change.id,conditionSpeedPenaltyFt:-10,durationRounds:10,expiresOnId:request.actorId,expiresAt:'start'}:undefined;
+  return state.map(a=>a.id!==change.entityId?a:applyCombatConditionGrants(a,[{name:'Prone'},...(speedPenalty?[speedPenalty]:[])]));
+ }
+ if(kind==='heroic-recovery'){
+  if(!request.targetIds.includes(change.entityId))throw Error('Invalid Heroic Recovery');
+  const stood=state.map(a=>a.id!==change.entityId?a:{...a,conditions:a.conditions.filter(c=>c.name!=='Prone')});
+  const grants=[{kind:'modifier' as const,selectors:['attack','damage'],type:'status' as const,value:1},{kind:'modifier' as const,selectors:['all-speeds'],type:'status' as const,value:5}];
+  const definition={source:{id:change.source.id,kind:'feat' as const,name:'Heroic Recovery',origin:'feat'},duration:{kind:'origin-start-or-elapsed' as const,seconds:6,rounds:1},members:grants.flatMap((grant,i)=>membersOf(change.source.id,grant,i))};
+  return applyLiveCompiledEffect(stood,definition,{id:change.id,originId:request.actorId,recipientId:change.entityId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId??request.actorId,nowSeconds:g.nowSeconds});
+ }
+ if(kind==='defensive-recovery'){
+  if(!request.targetIds.includes(change.entityId))throw Error('Invalid Defensive Recovery');
+  const grant={kind:'modifier' as const,selectors:['ac','fortitude','reflex','will'],type:'status' as const,value:2};
+  const definition={source:{id:change.source.id,kind:'feat' as const,name:'Defensive Recovery',origin:'feat'},duration:{kind:'origin-start-or-elapsed' as const,seconds:6,rounds:1},members:membersOf(change.source.id,grant,0)};
+  return applyLiveCompiledEffect(state,definition,{id:change.id,originId:request.actorId,recipientId:change.entityId,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId??request.actorId,nowSeconds:g.nowSeconds});
+ }
+ if(kind!=='divine-infusion'||!request.targetIds.includes(change.entityId)||![1,2,3].includes(Number(data.dice))||typeof data.damageType!=='string')throw Error('Invalid spellshape rider');
+ const mark:ConditionInstance={name:'Divine Infusion',value:Number(data.dice),damageType:data.damageType,sourceId:request.actorId,durationRounds:g.turnOwnerId===change.entityId?2:1,expiresAt:'end',expiresOnId:change.entityId};
+ return state.map(a=>a.id!==change.entityId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Divine Infusion'),mark]});
+}
+/** The snow a completed Snowdrift Spell leaves, for terrain history. */
+export function snowdriftGrant(request:ActionRequest,change:StateChange,completed:boolean):TemporaryTerrainGrant{
+ const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+ if(!completed||spellshapeKind(request.choices?.spellshape)!=='snowdrift'||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource('snowdrift').id||change.entityId!==request.actorId||!grant||
+  !isJson(grant.id)||!equalJson(grant.id,JSON.stringify([request.id,SPELLSHAPE_RIDER]))||grant.sourceId!==change.source.id||grant.originId!==request.actorId||!grant.difficult||grant.damage!==undefined||grant.contact!==undefined||grant.sustain!==undefined||
+  grant.duration.actorId!==request.actorId||grant.duration.boundary!=='start'||grant.duration.remaining!==1)throw Error('Invalid Snowdrift Spell history');
+ return grant;
+}
+/** Divine Infusion's extra dice on the subject's melee weapons and unarmed attacks. */
+export function divineInfusionDamage(attacker:Combatant,weapon:WeaponAttack):ActivatedStrikeDamage[]{
+ if(weapon.isRanged)return [];
+ return attacker.conditions.filter(c=>c.name==='Divine Infusion'&&c.damageType&&c.value).map(c=>({category:'ordinary' as const,formula:c.value+'d6',damageType:c.damageType!}));
+}

@@ -1,3 +1,4 @@
+import type { FreeArchetypeRule } from './rules/core/campaignArchetypePolicy';
 import {type VersatileChoices} from './versatileHeritageChoices';
 import {
   AttributeKey,
@@ -28,6 +29,8 @@ export interface CharacterBuilderDraft {
   heritageName: string;
   heritageMagic?: HeritageMagicChoice;
   versatileChoices?: VersatileChoices;
+  /** Answers so far to each ancestry feat's choice, keyed by its source. */
+  ancestryFeatAnswers?: Record<string,string>;
   ancestryMagicChoices?: AncestryMagicChoices;
   generalTrainingChoice?: string;
   gnomeObsessionLore?: string;
@@ -54,17 +57,25 @@ export interface CharacterBuilderDraft {
   backgroundFreeBoost: AttributeKey;
   className: string;
   subclassName: string;
+  /** Kineticist: the Gate's Threshold choice for each level (5, 9, 13, 17) already reached. */
+  kineticistThresholds?: Record<number,string>;
+  eidolonBuild?: import('./eidolonPresets').EidolonBuild;
   dragonBreathChoice?: import('./rules/integration/eidolonBreathChoice').DragonBreathChoice;
   /** Ordered five initial tactic IDs, then two at level 7. */
   commanderTacticIds?: string[];
+  commanderExpansionChoice?: string;
   /** Explicit pinned class-feature choices, distinct from elective class feats. */
   /** Ordered attuned apparition IDs; the first is primary. */
   animistApparitions?: string[];
   taggedClassChoices?: import('./taggedClassChoices').TaggedClassChoice[];
-  /** Explicit Empiricism methodology training; Arcana is the recommended default. */
-  investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';
+  /** Methodology training: Empiricism (Arcana by default) or Palatine Detective (Occultism by default). */
+  investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society'|'religion';
+  /** Palatine Detective: its divine and its occult cantrip. */
+  palatineCantrips?: import('./palatineDetective').PalatineCantrips;
   wizardThesis?: WizardThesis;
   wizardExperimentalFeat?: string;
+  /** Staff Nexus: the two spellbook spells in the makeshift staff. */
+  makeshiftStaff?: {cantrip?:string;spell?:string};
   psychicSubconscious?: PsychicSubconscious;
   psychicSignatures?: Record<number,string>;
   keyAbility: AttributeKey;
@@ -78,6 +89,9 @@ export interface CharacterBuilderDraft {
   rogueMastermindSkill?: 'arcana'|'nature'|'occultism'|'religion';
   /** Index zero is the level 2 skill increase; blank means not selected. */
   rogueSkillIncreases?: (SkillKey|'')[];
+  /** Skill increases by slot (see builderSkillIncreases). Rogues keep rogueSkillIncreases. Absent on older drafts,
+   * which keep their automatic increase; an empty record means none chosen yet. */
+  skillIncreases?: Record<string,SkillKey>;
   witchInitialHex?: 'Phase Familiar' | 'Patron’s Puppet';
   witchLesson?: string;
   witchArmament?: WitchArmament;
@@ -95,6 +109,8 @@ export interface CharacterBuilderDraft {
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
+  /** The campaign's Free Archetype entitlement; absent means unrestricted. */
+  freeArchetypeRule?: FreeArchetypeRule;
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
   fighterWeaponGroup?: WeaponGroup;
   championBlessingChoice?: 'shield'|'armament'|'swiftness';
@@ -121,6 +137,8 @@ export interface CharacterBuilderDraft {
   additionalWeaponIds?: string[];
   /** Authored or otherwise explicitly supplied starting stock, not class-derived stats. */
   startingKit?: {equipment:string[];consumables:ConsumableItem[]};
+  /** Kits taken or declined for the trained skills that use them (skillKits.ts); absent means the default. */
+  skillKits?: import('./skillKits').SkillKitChoices;
   bondedItemName?:string;
   armorId: string;
   shieldId: string;
@@ -133,6 +151,8 @@ export interface CharacterBuilderDraft {
   oracleLore?: string;
   /** Alchemist: formulas chosen for the formula book (beyond the research field's two). */
   alchemistFormulas?: string[];
+  /** Formulas chosen from feat and class feature grants, by grant. */
+  grantedFormulas?: Record<string, string[]>;
   bardSignatureChoices?: Record<number,string>;
   /** One additional muse for the level-2 Multifarious Muse selection. */
   bardAdditionalMuse?:string;

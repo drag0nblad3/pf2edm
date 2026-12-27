@@ -1,3 +1,4 @@
+import {combinationMeleeItem,isCombinationWeapon,withMeleeForm} from './rules/traits/combinationWeapons';
 import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import {sturdyShieldTier} from './rules/progression/champion';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, ShieldProfile, WeaponGroup } from '../types/pf2e';
@@ -83,7 +84,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
 /** Only reviewed, mundane catalog weapons with a reproducible class baseline.
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
-  if(!record||record.type!=='weapon'||record.l>3||record.n.toLowerCase()!==name.toLowerCase())return;
+  if(!record||record.type!=='weapon'||record.n.toLowerCase()!==name.toLowerCase())return;
   const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record);
   if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
@@ -119,6 +120,19 @@ export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCa
   const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
   if(!record)return;
   return WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group&&(!item.sourceId||item.sourceId===record.id))??acquiredPublishedBaseWeapon(record);
+}
+
+/** A combination weapon's melee form for this character. A gunslinger uses
+ * firearm and crossbow proficiency for it (Slinger's Precision). */
+export function withCombinationForm(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
+ if(w.otherForm||!w.isRanged||!isCombinationWeapon(w.equipmentSourceId))return w;
+ const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon'),item=record&&acquiredPublishedBaseWeapon(record),blade=item&&combinationMeleeItem(item);
+ if(!item||!blade)return w;
+ const rank=(i:WeaponCatalogItem)=>nativeAncestryWeaponRank(pc.className,pc.level,{...i,equipmentSourceId:record.id},pc.feats,pc.fighterWeaponGroup,pc.subclass);
+ const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief',ranged=rank(item);
+ const shared=pc.className==='Gunslinger'&&['firearm','crossbow'].includes(item.group);
+ const profile=(i:WeaponCatalogItem,r:ProficiencyRank)=>mundaneWeaponProfile(i,w.id,pc.className,pc.level,pc.attributes,r,thief);
+ return withMeleeForm(w,profile(item,ranged),profile(blade,shared?ranged:rank(blade)));
 }
 
 /** Recompute only the mundane base delta, retaining owned potency, dice, runes and identity. */

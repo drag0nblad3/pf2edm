@@ -1,3 +1,4 @@
+import {oiledLockDegrees,oiledLockModifiers} from '../effects/compiledUtilityOils';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
@@ -18,7 +19,8 @@ import links from '../../../data/compendium/feats-source-links.json';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DegreeAdjustment} from '../resolution/checks';
 import {terrainExpertiseChoice,loreIdentity} from './skillTrainingFeats';
-import {skillOutcomeContributions} from './skillOutcomeRules';
+import {skillOutcomeContributions,skillOutcomeRuleBindings} from './skillOutcomeRules';
+import {withOwnedDegrees} from '../imports/ownedCheckRules';
 
 export const authoredSkillSources={"numericalWriting":"feats:0N8TtGSk5enoLBZ8","terrainExpertise":"feats:4tTkRyOQ0VuRBac3","trackFullSpeed":"feats:urQZwmzg2kS53vd5","faithTenets":"feats:x7EMZNMavris2aHY","identifyDegree":"feats:XmF4q4rzKWg55vG4"} as const;
 
@@ -98,6 +100,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[tricksterRequest,{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
  'sense-motive':{skills:[],minimumRank:0,label:'Sense Motive'},
+ seek:{skills:[],minimumRank:0,label:'Seek'},
  'detect-shapechanged-disguise':{skills:[],minimumRank:0,label:'Seek'},
  lie:{skills:['deception'],minimumRank:0,label:'Lie',substitutions:[{skill:'diplomacy',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'deception',rank:4}]}]},
  perform:{skills:['performance'],minimumRank:0,label:'Perform',substitutions:[{skill:'acrobatics',minimumRank:2,source:'feats:f0faBEUPtspdutKx'}]},
@@ -195,7 +198,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const laborer=unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,skill);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...oiledLockModifiers(actor,h.id,h.checkAction,skill),...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -245,7 +248,6 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
   return [{source:cityScavenger.sourceId,type:'circumstance',value:actor.heritage.trim().toLowerCase()==='irongut goblin'?2:1}];
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
- const trail:NumericModifier[]=skill==='survival'&&['sense-direction','reorient'].includes(h.checkAction??'')&&matchesAncestryFeat(['surki'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Chemical Trail',sourceId:'feats:QHmODlkNgCvcXqPz'},links.revision)?.level??0)>=5?[{source:'feats:QHmODlkNgCvcXqPz',type:'circumstance',value:1}]:[];
  const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},authoredSkillSources.terrainExpertise)&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:authoredSkillSources.terrainExpertise,type:'circumstance',value:1}]:[];
  if(h.checkAction==='track-full-speed'&&!urbanTrack(h,actor)&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
   return [...terrain,{source:authoredSkillSources.trackFullSpeed,type:'untyped',value:-5}];
@@ -261,15 +263,21 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
  if(oath.length)return [...terrain,...oath];
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
  return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
-  ?[...terrain,{source:courtly.source,type:'circumstance',value:1},...trail]:[...terrain,...trail];
+  ?[...terrain,{source:courtly.source,type:'circumstance',value:1}]:terrain;
 }
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
+const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree]);
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
+ return withOwnedDegrees({...actor,side:'pc'},{kind:'skill',statistic:skill,action:baseAuthoredSkillAction(h.checkAction),targetTraits:h.targetTraits,targetLevel:h.targetLevel,
+  rank:effectiveExplorationSkillRank(actor,skill)},nativeDegreeAdjustments(h,actor,skill),nativeDegreeSources);
+}
+function nativeDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):DegreeAdjustment[]{
+ if(!h.checkAction)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
- const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
+ const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments,...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
  if(['sense-direction','subsist','cover-tracks'].includes(h.checkAction)&&skill==='survival'&&h.terrain==='forest'&&h.inSettlement!==true&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});

@@ -23,6 +23,7 @@ import {
 } from '../lib/campaignEngine';
 import { createStarterRoster } from '../lib/pathbuilderParser';
 import { useInspect } from './InspectOverlay';
+import type { DeviceBackupControls } from './DeviceBackup';
 import { RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 
@@ -40,6 +41,8 @@ export interface NewCampaignSlotOptions {
 }
 
 interface CampaignHubProps {
+  /** Saves and restores every playthrough on this device. */
+  backup: DeviceBackupControls;
   campaign: CampaignState;
   allCampaigns: CampaignState[];
   activeParty: CharacterSheet[];
@@ -66,6 +69,10 @@ interface CampaignHubProps {
   onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
   onRestoreCampaignBackup: (restored: CampaignState) => void;
   onSyncBlueprintsToLevel?: (targetLevel: number) => void;
+  onDispatchApAction?: (
+    subsystemId: string,
+    action: { readonly type: string; readonly [key: string]: unknown },
+  ) => { readonly ok: boolean; readonly message: string };
 }
 
 function useCampaignHubController({
@@ -140,8 +147,10 @@ function useCampaignHubController({
 
   // Collapsible UI Sections
   const [showHandoffSection, setShowHandoffSection] = useState(false);
-  const [showLedgerSection, setShowLedgerSection] = useState(true);
-  const [showFactionsSection, setShowFactionsSection] = useState(true);
+  // Desktops have a side column for these; phones start them closed below the next session.
+  const [roomy] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  const [showLedgerSection, setShowLedgerSection] = useState(roomy);
+  const [showFactionsSection, setShowFactionsSection] = useState(roomy);
   const [showContactsSection, setShowContactsSection] = useState(false);
   const { longPressProps } = useInspect();
 
@@ -300,20 +309,33 @@ function useCampaignHubController({
 }
 
 export type CampaignHubViewContext = ReturnType<typeof useCampaignHubController>;
-import { CampaignHubBanner } from './CampaignHubBanner';
-import { CampaignHubLibrary } from './CampaignHubLibrary';
+import { CampaignHubHeader } from './CampaignHubHeader';
 import { CampaignHubWorkspace } from './CampaignHubWorkspace';
+import { SunboughCampusHub } from './ap/SunboughCampusHub';
+import { getAdventurePathModule } from '../lib/campaigns/apFramework/registry';
 
 export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
   const context = useCampaignHubController(props);
-  const {  } = context;
+  const apModule = getAdventurePathModule(props.campaign.campaignDefinitionId);
+  const usesCampusHub = Boolean(
+    apModule?.customModes?.some((m) => m.id === 'campus-hub' && m.replacesDefaultHub),
+  );
+
   return (
-    <div className="max-w-[1440px] mx-auto px-3 md:px-5 py-3 pb-16 md:pb-8 space-y-4">
-          <CampaignHubBanner context={context}/>
+    <div className="max-w-[1440px] mx-auto px-2.5 md:px-5 py-2.5 md:py-3 pb-20 md:pb-8 space-y-3 md:space-y-4">
+          <CampaignHubHeader context={context} backup={props.backup}/>
 
-          <CampaignHubLibrary context={context}/>
-
-          <CampaignHubWorkspace context={context}/>
+          {usesCampusHub && props.onDispatchApAction ? (
+            <SunboughCampusHub
+              campaign={props.campaign}
+              activeParty={props.activeParty}
+              onGoToRoster={props.onGoToRoster}
+              onStartSession={props.onStartSession}
+              onDispatchApAction={props.onDispatchApAction}
+            />
+          ) : (
+            <CampaignHubWorkspace context={context} backup={props.backup}/>
+          )}
     </div>
   );
 };

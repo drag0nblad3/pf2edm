@@ -18,7 +18,7 @@ import {persistentAfflictionIssue} from './afflictionConditions';
 import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
 import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
-import {ownedMonsterBurrowSpeed} from './publishedMonsterSpeeds';
+import {reviewedBurrowSpeed} from './burrowMovement';
 import {containmentCheckpointIssue} from './publishedSwallowWhole';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
@@ -32,7 +32,7 @@ import {eidolonArmorAuthorityIssue,type EidolonArmorAuthority} from '../imports/
 import {sharedEidolonSkillIssue,ordinaryWornSkillIssue,type EncounterWornSkillAuthority} from '../imports/wornItemModifiers';
 import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {validateLiveCompiledEffects} from './liveCompiledEffects';
+import {validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
 import {validateReviewedAuraRoster,type ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {deriveIntrinsicAuraCheckpointAuthority,type IntrinsicAuraCheckpointAuthority} from './reviewedIntrinsicAuras';
 import {derivePaidAuraCheckpointAuthority,type PaidAuraCheckpointAuthority} from './reviewedPaidAuraCheckpoint';
@@ -62,7 +62,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(!object(c)||!string(c.id)||ids.has(c.id)||!string(c.name)||!['pc','enemy','ally'].includes(String(c.side))||
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
-   if(c.burrowDepthFt!==undefined&&(c.burrowDepthFt!==5||!ownedMonsterBurrowSpeed(c as unknown as Combatant)))throw Error('Invalid source-owned burrow layer');
+   if(c.burrowDepthFt!==undefined&&(c.burrowDepthFt!==5||!reviewedBurrowSpeed(c as unknown as Combatant)))throw Error('Invalid source-owned burrow layer');
    if(c.effectiveCreatureTemplate!==undefined&&(c.side!=='enemy'||!string(c.sourceEnemyId)||!validCreatureTemplate(c.effectiveCreatureTemplate)))throw Error('Malformed effective creature template');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
    const conditions=c.conditions;
@@ -138,8 +138,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;
      // Only the independently validated aura roster may authorize these children.
-     const auraIds=allowReviewedAuras?new Set(state.groups.filter((g:import('../effects/compiledEffects').CompiledEffectGroup)=>g.auraParent).map((g:import('../effects/compiledEffects').CompiledEffectGroup)=>g.id)):new Set<string>();
-     const ordinary=auraIds.size?{...state,groups:state.groups.filter((g:import('../effects/compiledEffects').CompiledEffectGroup)=>!auraIds.has(g.id)),modifiers:state.modifiers.filter((m:{groupId:string})=>!auraIds.has(m.groupId))}:state;
+     const ordinary=allowReviewedAuras?withoutAuraChildren(state):state;
      const issue=validateLiveCompiledEffects(ordinary,c.id,ids);if(issue)throw Error(issue);
    }
  }

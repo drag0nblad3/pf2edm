@@ -12,7 +12,7 @@ import {wrigglingRushDefinition} from './wrigglingRush';
 import {animalShieldDefinition} from './animalShield';
 import {drenchDefinition} from './areaFireExtinguish';
 import {stealShadowDefinition} from './stealShadow';
-import {wornDailyDefinitions} from './wornDailyActivations';
+import {wornUseDefinitions} from './wornUses';
 import {monkStrikeDefinitions} from './monkStrikeActions';
 import {monkDefenseDefinitions} from './monkDefenseActions';
 import {wingBounceDefinition} from './wingBounce';
@@ -47,6 +47,7 @@ import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentMode
 import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import {sustainTerrainDefinition} from './terrainSustain';
+import {deathBlastDefinition} from './deathBlast';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition, ancestryDefenseDefinitions, invigoratingMelodyDefinition, planeSteppingDashDefinition, elementalAssaultDefinition, howlingAspectDefinition, warpedReflectionDefinition, oniFormDefinition, radiantCircuitryDefinition, crystalLuminescenceDefinition, emitDefensiveOdorDefinition, suddenTerrorDefinition, terrifyingCroakDefinition, playDeadDefinition, decomposeDefinition, askTheBonesDefinition, danceOfTheMousedeerDefinition } from './ancestryActions';
 import { batchAncestryActionDefinitions } from './ancestryActionsBatch';
 import {finalSurgeDefinition} from './ownedDoseActivity';
@@ -55,13 +56,22 @@ import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
 import {underhandedAssaultDefinition} from './underhandedAssault';
-import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
-import { runningReloadDefinition } from './runningReload';
+import {trailStrideDefinition} from './trailStride';
+import {engulfDefinition} from './engulf';
+import {rushDefinition} from './rush';
+import {dustFormDefinition} from './dustForm';
+import {landingPounceDefinition,landingStrikeDefinition} from './landingStrike';
+import {creatureCloudDefinition} from './creatureCloud';
+import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, authoredScurryDefinition, defensiveAdvanceDefinition } from './suddenCharge';
+import { runningReloadDefinition, touchAndGoDefinition } from './runningReload';
 import { partingShotDefinition } from './partingShot';
-import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
+import { maneuverFlurryDefinition } from './maneuverFlurry';
+import { strikeIntoManeuverDefinitions } from './strikeIntoManeuver';
+import { moveActivityDefinitions } from './moveActivities';
+import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition,riskyReloadDefinition,alchemicalShotDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
 import { evenTheOddsDefinition } from './evenTheOdds';
-import { bespellStrikesDefinition } from './bespellStrikes';
+import { bespellStrikesDefinitions } from './bespellStrikes';
 import { raiseSymbolDefinition } from './raiseSymbol';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
@@ -77,7 +87,7 @@ import {containmentActionDefinitions} from './internalContainmentActions';
 import {enemyEscapeDefinition} from './enemyEscape';
 import {enemyRetchDefinition} from './enemyRetch';
 import { morayJawsDefinition } from './morayJaws';
-import { bloodDrainDefinition, wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict';
+import { bloodDrainDefinition, wolfWorryDefinition } from './monsterConstrict';
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
 import {combatRepairDefinitions} from './combatRepair';
 import {resuscitateDefinition} from './nativeResuscitate';
@@ -100,8 +110,12 @@ import { guardReloadDefinition } from './guardWeapons';
 import { publishedReloadDefinitions } from './publishedReloadStock';
 import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
-import { applyPoisonDefinition } from './injuryPoison';
-import { applyCoatingDefinition } from './itemCoating';
+import { applyPoisonDefinition, poisonWeaponDefinition } from './injuryPoison';
+import {snareDefinitions} from './snares';
+import {surmountDefinition} from './forbiddenThoughtLock';
+import {activateAffixedDefinition} from './affixedArmorActivation';
+import { applyCoatingDefinitions } from './itemCoating';
+import { activateAmmunitionDefinitions } from './ammunitionActivation';
 import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
@@ -174,7 +188,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  if(basicRegistry)return basicRegistry;
  const registry=new RuleRegistry();
  registry.registerAction(definition);
- for(const d of wornDailyDefinitions)registry.registerAction(d);
+ for(const d of wornUseDefinitions)registry.registerAction(d);
  registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUNNEL_WALL,name:'Tunnel Wall'},
   costs:[{id:TUNNEL_WALL+':cost',resource:'actions',amount:1}],
   effects:[conditionTransition(TUNNEL_WALL+':shield',{operation:'apply',name:'Shield Raised',rounds:1})]});
@@ -232,7 +246,7 @@ export function getBasicCombatRegistry():RuleRegistry{
    id: STAND, source: standSource, automation: 'automated', traits: { action: [{id:'move'}] },
    costs: [{id:'stand:action',resource:'actions',amount:1}],
    target: {min:0,max:0,kind:'self'},
-   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']}),{id:'stand:reactions',type:'action.stationary-move-window',data:{}}],
+   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover','Collapsed']}),{id:'stand:reactions',type:'action.stationary-move-window',data:{}}],
  });
  registry.registerAction({id:KIP_UP,source:kipUpSource,automation:'automated',traits:{action:[{id:'move'}]},
   costs:[],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(KIP_UP+':benefit',{operation:'remove',names:['Prone','Taking Cover']})]});
@@ -289,11 +303,13 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(flingMagicDefinition);
  registry.registerAction(drinkChaliceDefinition);
  registry.registerAction(quickDrawDefinition);
+ registry.registerAction(riskyReloadDefinition);
+ registry.registerAction(alchemicalShotDefinition);
  registry.registerAction(quickShotDefinition);
  registry.registerAction(brandishingDrawDefinition);
  registry.registerAction(desperatePrayerDefinition);
  registry.registerAction(evenTheOddsDefinition);
- registry.registerAction(bespellStrikesDefinition);
+ for(const d of bespellStrikesDefinitions)registry.registerAction(d);
  registry.registerAction(raiseSymbolDefinition);
  registry.registerAction(reloadingStrikeDefinition);
  registry.registerAction(circleOfSpiritsDefinition);
@@ -306,9 +322,21 @@ export function getBasicCombatRegistry():RuleRegistry{
  for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
  for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
  registry.registerAction(runningReloadDefinition);
+ registry.registerAction(touchAndGoDefinition);
  registry.registerAction(partingShotDefinition);
+ registry.registerAction(maneuverFlurryDefinition);
+ for(const definition of strikeIntoManeuverDefinitions)registry.registerAction(definition);
+ for(const definition of moveActivityDefinitions)registry.registerAction(definition);
  registry.registerAction(suddenChargeDefinition);
  registry.registerAction(authoredChargeDefinition);
+ registry.registerAction(authoredScurryDefinition);
+ registry.registerAction(trailStrideDefinition);
+ registry.registerAction(engulfDefinition);
+ registry.registerAction(rushDefinition);
+ registry.registerAction(dustFormDefinition);
+ registry.registerAction(landingStrikeDefinition);
+ registry.registerAction(landingPounceDefinition);
+ registry.registerAction(creatureCloudDefinition);
  registry.registerAction(defensiveAdvanceDefinition);
  registry.registerAction(beastChargeDefinition);
  registry.registerAction(scoutsChargeDefinition);
@@ -329,7 +357,10 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(animalShieldDefinition);
  registry.registerAction(dockhandSwigDefinition);
  registry.registerAction(applyPoisonDefinition);
- registry.registerAction(applyCoatingDefinition);
+ registry.registerAction(poisonWeaponDefinition);
+ for(const d of applyCoatingDefinitions)registry.registerAction(d);
+ for(const definition of activateAmmunitionDefinitions)registry.registerAction(definition);
+ registry.registerAction(activateAffixedDefinition);
  registry.registerAction(meddlingFuturesDefinition);
  registry.registerAction(personOfInterestDefinition);
  registry.registerAction(dockhandLooseSwigDefinition);
@@ -351,7 +382,6 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(stealShadowDefinition);
  for(const d of radialFollowupDefinitions)registry.registerAction(d);
  registry.registerAction(improvedGrabDefinition);
- registry.registerAction(mistConstrictDefinition);
  registry.registerAction(bloodDrainDefinition);
  registry.registerAction(bloodNourishmentDefinition);
  registry.registerAction(wolfWorryDefinition);
@@ -400,10 +430,13 @@ export function getBasicCombatRegistry():RuleRegistry{
  for(const definition of ancestryDefenseDefinitions)registry.registerAction(definition);
  for(const definition of batchAncestryActionDefinitions)registry.registerAction(definition);
  registry.registerAction(sustainTerrainDefinition);
+ registry.registerAction(deathBlastDefinition);
 
  registry.registerAction(drenchDefinition);
 
  registry.registerAction(terrainConsumableDefinition);
+ for(const d of snareDefinitions)registry.registerAction(d);
+ registry.registerAction(surmountDefinition);
  for(const def of l4ClassFeatActionDefinitions)registry.registerAction(def);
  basicRegistry=registry;
  return registry;

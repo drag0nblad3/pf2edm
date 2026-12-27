@@ -8,6 +8,7 @@ const comparisons = new Map<string, Test['operator']>([
 ]);
 const functions = new Set(comparisons.values());
 const abilities = /^@actor\.abilities\.(str|dex|con|int|wis|cha)\.mod$/;
+const defenseRank = /^@actor\.system\.proficiencies\.defenses\.(unarmored|light|medium|heavy)\.rank$/;
 const skillRank = /^@actor\.system\.skills\.([a-z]+)\.rank$/;
 const skillNames = new Set(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine',
   'nature','occultism','performance','religion','society','stealth','survival','thievery']);
@@ -20,6 +21,8 @@ function factName(path: string): string {
     case '@item.rank': case 'item|rank': return 'item:rank';
   }
   if (path === '@actor.system.perception.rank') return 'self:perception:rank';
+  const defense = defenseRank.exec(path);
+  if (defense) return 'self:defense:' + defense[1] + ':rank';
   const skill = skillRank.exec(path);
   if (skill && skillNames.has(skill[1])) return 'self:skill:' + skill[1] + ':rank';
   const ability = abilities.exec(path);
@@ -72,6 +75,22 @@ export function compileFoundryFormula(input: string | number): Expression {
   function expect(t: string) {
     if (!take(t)) throw Error('invalid-formula-syntax');
   }
+  function condition(): Test[] {
+    const name = tokens[pos++];
+    if (name !== 'btwn' && !functions.has(name as Test['operator'])) throw Error('unsupported-comparison');
+    expect('(');
+    const left = expression();
+    expect(',');
+    const right = expression();
+    if (name !== 'btwn') {
+      expect(')');
+      return [{operator:name as Test['operator'],args:[left,right]}];
+    }
+    expect(',');
+    const high = expression();
+    expect(')');
+    return [{operator:'gte',args:[left,right]},{operator:'lte',args:[left,high]}];
+  }
   function atom(): Expression {
     if (take('-')) return {op:'negate',args:[atom()]};
     if (take('+')) return atom();
@@ -103,6 +122,28 @@ export function compileFoundryFormula(input: string | number): Expression {
       const no = expression();
       expect(')');
       return {op:'ternary',test:{operator,args:[left,right]},args:[yes,no]};
+    }
+    if (name === 'match') {
+      // The first case that holds gives the value; a last plain value is the
+      // default. With no default and no match the formula adds nothing.
+      const cases: {tests:Test[];value:Expression}[] = [];
+      let fallback: Expression = {constant:0};
+      do {
+        if (tokens[pos] !== 'when') {
+          fallback = expression();
+          break;
+        }
+        pos++;
+        expect('(');
+        const tests = condition();
+        expect(',');
+        cases.push({tests,value:expression()});
+        expect(')');
+      } while (take(','));
+      expect(')');
+      if (!cases.length) throw Error('invalid-formula-syntax');
+      return cases.reduceRight<Expression>((rest,c)=>
+        c.tests.reduceRight<Expression>((yes,test)=>({op:'ternary',test,args:[yes,rest]}),c.value),fallback);
     }
     const first = expression();
     if (name === 'floor' || name === 'ceil' || name === 'abs') {

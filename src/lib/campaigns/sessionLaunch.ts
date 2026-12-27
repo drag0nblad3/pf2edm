@@ -1,3 +1,4 @@
+import {freeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import type {CampaignState,SessionModule,CharacterSheet} from '../../types/pf2e';
 import {campaignRoadmap} from '../../data/campaigns/definitions';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
@@ -40,7 +41,7 @@ export function advanceCustomSessionCharacter(
 ):CharacterSheet{
  if(usesMilestoneAdvancement(campaign)||!Number.isSafeInteger(targetLevel)||
    targetLevel>20||targetLevel<=pc.level||pc.levelAdvancementDraft||restrictedAdvancementIssue(campaign,pc))return pc;
- const freeArchetype=!!campaign.variantRules?.freeArchetype;
+ const freeArchetype=freeArchetypeRule(campaign.variantRules);
  let current=pc;
  while(current.level<targetLevel){
   let next:CharacterSheet;
@@ -78,7 +79,7 @@ export function syncCampaignBlueprintToLevel(campaign:CampaignState,pc:Character
    if(!result.ok)return pc;
    current=result.character;
   }else{
-   const result=settleSavedPlanLevel(current,!!campaign.variantRules?.freeArchetype);
+   const result=settleSavedPlanLevel(current,freeArchetypeRule(campaign.variantRules));
    if(!result.ok)return pc;
    const next=result.character;
    if(restrictedAdvancementIssue(campaign,next))return pc;

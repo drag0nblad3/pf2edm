@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import type {Combatant,DegreeOfSuccess} from '../src/types/pf2e';
+import {heritageAthleticsModifiers,heritageAthleticsDegree,heritageManeuverDefense} from './support/heritageChecks';
+import type {Combatant} from '../src/types/pf2e';
 import {resolveRolledEffectSave,maneuverDefenseDC,resolveAthleticsDefenseDC} from '../src/lib/rules/combat/statistics';
-import {ancestryFallingDamage,heritageAthleticsDegree,heritageAthleticsModifiers,heritageManeuverDefense} from '../src/lib/ancestryHeritageRules';
+import {ancestryFallingDamage} from '../src/lib/ancestryHeritageRules';
 const pc=(playerAncestry:string,playerHeritage:string)=>({id:'pc',sourceCharacterId:'pc',side:'pc',playerAncestry,playerHeritage,level:1,feats:[],conditions:[],saves:{fortitude:5,reflex:5,will:5},skills:{},skillRanks:{},freeHands:1,hasCatFall:false} as unknown as Combatant);
 const rows=[["Bugbear","Koblak Bugbear","H16ph8CHJG0fpyqA",["emotion"],"success","criticalSuccess"],["Fleshwarp","Discarded Fleshwarp","OtqOC3ElpF444qMe",["transmutation"],"success","criticalSuccess"],["Sprite","Dijiang","TXBsQbzDg1AjJnop",["emotion"],"failure","success"],["Fetchling","Resolute Fetchling","VAo6NnrCEAAOUSkc",["emotion"],"success","criticalSuccess"],["Fleshwarp","Technological Fleshwarp","n2DKA0OQQcfvZRly",["emotion"],"success","criticalSuccess"],["Tengu","Jinxed Tengu","g4FRxyuHndZu4KTo",["curse","misfortune"],"success","criticalSuccess"],["Poppet","Wishborn Poppet","w5801ArZQCU8IXnU",["emotion","fear"],"success","criticalSuccess"]] as const;
 for(const [ancestry,heritage,sourceId,traits,from,to] of rows){

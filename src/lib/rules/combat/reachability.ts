@@ -1,17 +1,27 @@
+import {stridesUnimpeded} from '../integration/sustainedGifts';
+import {warpStepSpeed} from './warpStep';
+import {withinTether} from './eidolonTether';
+import {ownedRuleSpeedModifiers} from '../imports/ownedSpeedRules';
+import {isAirborne} from './groundContact';
+import {knownSnareKeys} from '../integration/snares';
+import {coatingSpeedModifiers,skatingAt,skatingBonus} from '../effects/compiledCoatings';
 import {independentPassenger} from './mountedPair';
 import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
 import {meddlingSpeed} from '../integration/meddlingFutures';
+import {stanceTerrainSpeedModifiers} from '../integration/auraStanceTerrain';
 import {kineticAirAuraSpeedModifiers} from '../integration/kineticistAuraJunctions';
 import {l4StatusSpeedModifiers} from './l4StatusSpeedModifiers';
 import {ancestryAllSpeedModifiers,ancestryLandSpeedModifiers} from '../../ancestryCombatPassives';
 import {nimbleCrawlRank,ownsLowLevelSource,lowLevelSkillSources} from '../exploration/lowLevelSkillFeats';
 import {clingingFollowers,clingingStepFits,clingingSpeedModifiers} from '../integration/clingingAttachment';
 import {waterSprintRank,waterSprintSurfaceStep} from './waterSprint';
-import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
+import {derivedSpeedFraction} from './derivedSpeeds';
+import {wornSpeedModifiers} from '../imports/wornMovement';
 import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
 import {hasDwarfFeat} from '../../ancestryFeatEffects';
 import {armorAdjustedBaseSpeed} from '../../armorCheckRules';
+import {coveringArmor,createdArmorSpeedChange} from '../effects/createdArmor';
 import {thrallOccupants} from '../integration/thrallLifecycle';
 import {staggeringFireSpeedModifiers} from '../integration/staggeringFire';
 import {ownedArchetypeGrant,scoutSpeedStatus} from '../imports/archetypeGrants';
@@ -19,7 +29,7 @@ import {timedConsumableFlySpeed,timedConsumableSpeedModifiers,timedConsumableSwi
 import {constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
-import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
+import {liveGrantedSpeed,liveSpeedEqualsLand,liveSpeedShareCap,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {timedConsumableWaterBreathing} from '../integration/timedConsumableEffects';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -39,15 +49,16 @@ import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
+import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant,nowSeconds?:number):number|undefined{
+  if(actor.conditions.some(c=>c.name==='Grounded'))return undefined;
   const base=ownedMonsterFlySpeed(actor)??(hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed);
-  const granted=liveCompiledModifiers(actor,'base-fly-speed',undefined,{nowSeconds}).filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
-  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,...granted);
+  const best=Math.max(base??0,actor.conditions.find(c=>c.name==='Dust Form')?.value??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,liveGrantedSpeed(actor,'fly',nowSeconds)??0,ownedRuleSpeed(actor,'fly')??0,liveSpeedEqualsLand(actor,'fly',nowSeconds)?actor.speedFt:0);
   return best>0?best:undefined;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
@@ -130,30 +141,31 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const effects=projectCombatConditions(actor);
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?reviewedClimbSpeed(actor):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
-  // The derived Swim Speed already includes live land modifiers; do not apply them twice.
-  const athlete=(mode==='climb'||mode==='swim')?classFeatAthleteSpeedFraction(actor):undefined;
-  const fraction=mode==='swim'&&(timedConsumableSwimEqualsLand(actor.conditions)||classFeatSwimEqualsLand(actor))?1:athlete;
-  const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction);
+  // A derived Speed already includes live land modifiers; do not apply them twice.
+  const fraction=mode==='climb'||mode==='swim'||mode==='fly'?derivedSpeedFraction(actor,mode):undefined;
+  const derivedSpeed=fraction===undefined?undefined:Math.min(Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction),mode!=='climb'&&mode!=='swim'&&mode!=='fly'||!liveSpeedEqualsLand(actor,mode,nowSeconds)?Infinity:liveSpeedShareCap(actor,mode,nowSeconds));
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
   // that relief, preserving independent armor exceptions and alternate speeds.
-  const profile=actor.armorCheck;
+  const profile=coveringArmor(actor);
   const relief=profile&&tenaciousActive(actor)&&actor.playerAttributes!.str>=profile.strength&&!hasDwarfFeat(actor,'Unburdened Iron')
     ?Math.min(5,-profile.speedPenalty):0;
-  const baseSpeed = alternate===undefined?Math.max(0,actor.speedFt-relief):armorAdjustedBaseSpeed(alternate,profile,actor.playerAttributes?.str,hasDwarfFeat(actor,'Unburdened Iron'),tenaciousActive(actor));
+  const baseSpeed = alternate===undefined?Math.max(0,actor.speedFt+createdArmorSpeedChange(actor)-relief):armorAdjustedBaseSpeed(alternate,profile,actor.playerAttributes?.str,hasDwarfFeat(actor,'Unburdened Iron'),tenaciousActive(actor));
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds',undefined,{nowSeconds}),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed',undefined,{nowSeconds}),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
   const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,meddlingSpeed(actor),actor.side!=='enemy'&&hasCondition(actor,'Scamper')?5:0,
+    alternate===undefined&&!isFlying?getConditionValue(actor,'Quick Footed'):0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...l4StatusSpeedModifiers(actor),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...wornSpeedModifiers(actor,isFlying?'fly':alternate!==undefined&&(mode==='climb'||mode==='swim')?mode:'land'),...(alternate===undefined&&!isFlying?coatingSpeedModifiers(actor.conditions):[]),...l4StatusSpeedModifiers(actor),...warpStepSpeed(actor.conditions),...ownedRuleSpeedModifiers(actor,alternate===undefined&&!isFlying),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...stanceTerrainSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(alternate===undefined&&!isFlying&&actor.rageDamageMode==='wooden'&&hasCondition(actor,'Raging')?[{source:'class-features:qVAeSFTI1dq64bB8',type:'untyped' as const,value:-10}]:[]),...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
-  const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
+  const unimpeded=stridesUnimpeded(actor,mode);
+  const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0&&!(unimpeded&&(t.modifier.type==='status'||t.modifier.type==='circumstance'))).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
     +(activeClassStance(actor)==='Mountain Stance'||alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,...(alternate===undefined&&!isFlying?[-heldShieldSpeedPenalty(actor)]:[]),Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,...(alternate===undefined&&!isFlying?[-heldShieldSpeedPenalty(actor)]:[]),unimpeded?0:Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSpeed??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
@@ -168,6 +180,26 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   return Math.max(maxCost,derivedSpeed??0);
 }
 
+const skatingModes=new Set<ReachableMovementMode>(['stride','sneak','tumble','crawl']);
+const isSkatingRoute=(c:Combatant['conditions'][number])=>c.name==='Item Coating'&&c.value!==undefined&&skatingBonus([c])>0;
+function descends(path:readonly string[],tileMap:Map<string,GridTile>):boolean{
+  const heights=path.map(k=>tileMap.get(k)?.elevationFt??0);
+  return heights.some((h,i)=>i>0&&h<heights[i-1]);
+}
+/** The same actor with the skating bonus this exact route earns. */
+export function skateForPath(actor:Combatant,path:readonly string[]|undefined,mode:ReachableMovementMode,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>):Combatant{
+  const skate=skatingBonus(actor.conditions);
+  if(!skate||!path?.length||!skatingModes.has(mode))return actor;
+  const profile=movementTraversalProfile(actor,mode,state,encounter,tileMap),smooth=skatingAt(actor,skate);
+  const point=(k:string)=>{const [x,y]=k.split(',').map(Number);return {x,y};};
+  let diagonals=diagonalSteps(actor);
+  for(let i=1;i<path.length;i++){
+    const step=movementTraversalStep(smooth,point(path[i-1]),point(path[i]),tileMap,profile,diagonals,false,false);
+    if(!step)return skatingAt(actor,0);
+    diagonals=step.diagonalCount;
+  }
+  return skatingAt(actor,descends(path,tileMap)?2*skate:skate);
+}
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
@@ -181,6 +213,15 @@ export function computeReachableCells(
   stepDistanceFt=5,
   nowSeconds?:number
 ): Map<string, ReachableCell> {
+  // Skating is fast only on a route without difficult ground, and fastest downhill.
+  const skate=skatingBonus(actor.conditions);
+  if(skate&&skatingModes.has(mode)&&!hasCondition(actor,'Flying')&&!actor.conditions.some(isSkatingRoute)){
+    const reach=(value:number)=>computeReachableCells(skatingAt(actor,value),encounter,tileMap,allCombatants.map(c=>c.id===actor.id?skatingAt(c,value):c),mode,customSpeedFt,horizontalFlightOnly,exactPath,stepDistanceFt,nowSeconds);
+    const merged=reach(0);
+    for(const [value,cells] of [[skate,reach(skate)],[2*skate,reach(2*skate)]] as const)for(const [key,cell] of cells)
+      if(cell.cost<(merged.get(key)?.cost??Infinity)&&(value===skate||descends(cell.path,tileMap)))merged.set(key,cell);
+    return merged;
+  }
   // Use the same inherited movement permission as the transactional planner.
   if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
@@ -219,7 +260,7 @@ export function computeReachableCells(
   }
 
   // The unused terrain allowance is part of path state, not a persistent resource.
-  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false)=>key+'|'+diag%2+'|'+ruggedUsed+'|'+(enemy??'');
+  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false,lensUsed=false)=>key+'|'+diag%2+'|'+ruggedUsed+'|'+lensUsed+'|'+(enemy??'');
   const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
@@ -232,8 +273,12 @@ export function computeReachableCells(
   visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false },
+  // A route the player did not draw never runs through a snare their side set.
+  // They may still choose that square, or draw a route across it.
+  const avoid=exactPath||mode==='fly'||flightSneak||isAirborne(actor)?undefined:knownSnareKeys(allCombatants,encounter.id,actor);
+
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean; lensUsed:boolean }> = [
+    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false, lensUsed:false },
   ];
 
   const dirs = [
@@ -244,7 +289,8 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
-    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
+    if(curr.path.length>1&&avoid?.size&&profile.footprint.keysAt(curr.x,curr.y).some(k=>avoid.has(k)))continue;
+    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed,curr.lensUsed)))continue;
 
     for (const [dx, dy] of dirs) {
       const nx = curr.x + dx;
@@ -260,7 +306,7 @@ export function computeReachableCells(
       if(followerIds.size&&!clingingStepFits(actor,{x:curr.x,y:curr.y,zFt:getTileElevationFt(curr.x,curr.y,tileMap)},{x:nx,y:ny,zFt:nextElev},allCombatants,encounter,tileMap))continue;
       if((horizontalFlightOnly||flightSneak)&&((mode!=='fly'&&!flightSneak)||!horizontalFlightStepFits(actor,nx,ny,tileMap)))continue;
       const sprintSurface=sprintRank>=6&&(sprintRank===8||!!exactPath)&&waterSprintSurfaceStep(actor,tileMap,exactPath??[...curr.path,nk],curr.path.length,maxCost,initialDiagonalCount);
-      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor));
+      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor),curr.lensUsed);
       if(!step)continue;
       // Check each traversed footprint so a safe final anchor cannot conceal
       // a route through an obvious hazard or a falling edge.
@@ -269,17 +315,17 @@ export function computeReachableCells(
         return (tile?.terrain==='hazard'&&tile.hazardKind!=='trap')||
           (approach.compelledApproach!.avoidWater&&tile?.terrain==='water'&&!['none','amphibious','water'].includes(actor.aquaticBreathing??'air')&&!timedConsumableWaterBreathing(actor.conditions));
       })))continue;
-      const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
+      const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed,lensUsed}=step;
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
       const carryEnemy=curr.enemyPassed??enemyIdAtNext;
-      const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed);
+      const key=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed,lensUsed);
       if(nextCost>=(visited.get(key)??Infinity))continue;
       visited.set(key,nextCost);
       const dropFt=Math.max(curr.dropFt,step.dropFt);
       const path=[...curr.path,nk];
-      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed});
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt,ruggedUsed,lensUsed});
       if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){
         bestCost.set(nk,nextCost);passedEnemy.set(nk,carryEnemy);
         if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);
@@ -293,7 +339,7 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    if(!canShareFootprint({...actor,x,y},occupants))continue;
+    if(!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });

@@ -1,3 +1,7 @@
+import {justUnleashed} from './psychicPsyche';
+import {MANEUVER_FLURRY} from './maneuverFlurry';
+import {strikeIntoManeuver} from './strikeIntoManeuver';
+import {wornUseActionIds} from './wornUses';
 import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {DIVERSION_THEN_SNEAK} from './diversionThenSneak';
 import {looseConsumableTag} from './unattendedItems';
@@ -28,13 +32,14 @@ import {actsOnOwnerTurn} from './constructCompanion';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
+import {unstableBinding} from './inventorUnstable';
 import {TAUNT} from './guardianActions';
 import {CIRCLE_OF_SPIRITS} from './animistCircle';
 import {commanderTacticIds, commanderPrepared, commanderTacticBannerReady} from './commanderTactics';
 import {hasRagingIntimidation} from '../../playerBarbarianRules';
 import {ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {WEAPON_PARRY} from '../traits/weaponParry';
-import {projectCombatReadState} from './combatReadProjection';
+import {projectSpellAuras} from './combatReadProjection';
 import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {FLING_MAGIC, DRINK_CHALICE} from './thaumaturgeActions';
 import {combatStanceActionIds, combatStancePlan} from './classStanceActions';
@@ -45,17 +50,27 @@ import {GOBLIN_SONG, SCAMPER, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTA
 import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './ancestryActionsBatch';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {SUSTAIN_TERRAIN} from './terrainSustain';
-import {APPLY_POISON} from './injuryPoison';
-import {APPLY_COATING} from './itemCoating';
+import {isApplyPoison} from './injuryPoison';
+import {snareFacts} from './snares';
+import {SURMOUNT} from '../spellcasting/forbiddenThought';
+import {ACTIVATE_AFFIXED} from './affixedArmorActivation';
+import {isApplyCoating} from './itemCoating';
+import {isAmmunitionActivation} from './ammunitionActivation';
 import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
 import {UNDERHANDED_ASSAULT} from './underhandedAssault';
-import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE } from './suddenCharge';
-import {RUNNING_RELOAD} from './runningReload';
+import {TRAIL_STRIDE} from './trailStride';
+import {ENGULF} from './engulf';
+import {RUSH} from './rush';
+import {LANDING_POUNCE,LANDING_STRIKE} from './landingStrike';
+import {CREATURE_CLOUD} from './temporaryBattlefieldTerrain';
+import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, AUTHORED_SCURRY, DEFENSIVE_ADVANCE } from './suddenCharge';
+import { RUNNING_RELOAD, reloadActivityIds } from './runningReload';
 import {PARTING_SHOT} from './partingShot';
-import {QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW} from './quickDraw';
+import {moveActivity} from './moveActivities';
+import {BRANDISHING_DRAW,interactStrikeIds} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
 import {SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, CAPTIVATING_CHARM, CRASH_AGAINST_ME, exemplarSparkIssue} from './exemplarSpark';
 import {LIGHTNING_SWAP, equipmentActionIds} from './equipmentActions';
@@ -73,8 +88,9 @@ import {WISP_FEED} from './wispAbilities';
 import {WISP_DARK} from './wispVisibility';
 import {pairedActivityIds, pairedActionId} from './pairedActivities';
 import {STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE} from './atomicStrike';
-import {strikeVariantIds} from './strikeVariants';
-import {BESPELL_STRIKES} from './bespellStrikes';
+import {RESTORATIVE_STRIKE,strikeVariantIds} from './strikeVariants';
+import {CHANNEL_SMITE,channelSmiteSlot} from './vitalityRiders';
+import {isBespellAction} from './bespellStrikes';
 import {finisherIds,RETREATING_FINISHER,retreatStepChoice} from './swashbucklerFinishers';
 import {openingMoveProfile, openingMoveDestination} from './gunslingerOpeningMove';
 import {TAP_INTO_BLOOD,tapIntoBloodStepFt} from './sorcererTapIntoBlood';
@@ -98,9 +114,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===TERRAIN_CONSUMABLE&&typeof r.choices?.itemId==='string'&&typeof r.choices.x==='number'&&typeof r.choices.y==='number'){facts['terrain-dose.item']=r.choices.itemId;facts['terrain-dose.x']=r.choices.x;facts['terrain-dose.y']=r.choices.y;}
     if(d.id===CHANGE_CREATURE_FORM&&typeof r.choices?.form==='string'&&typeof r.choices.size==='string'){facts['shape.form']=r.choices.form;facts['shape.size']=r.choices.size;}
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
+    if(d.id===SURMOUNT&&typeof r.choices?.applicationId==='string')facts['lock.applicationId']=r.choices.applicationId;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
-    if(d.id===BESPELL_STRIKES){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
+    if(isBespellAction(d.id)){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
@@ -149,8 +166,12 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(d.traits.action?.some(t=>t.id==='auditory')){
         facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
       }
+      if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!a&&!a.flourishUsed;
+      if(a&&d.traits.action?.some(t=>t.id==='rage'))facts['trait.raging']=hasCondition(a,'Raging');
       if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
+      if(a&&justUnleashed(a))facts['l4.afterUnleash']=true;
     }
+    if(wornUseActionIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='auditory')){const user=actorFor(state,r.actorId);facts['trait.canProduceRequiredSound']=!!user&&!cannotAct(user);}
     if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
       const actor=actorFor(state,r.actorId),strike=geometry?.strike;
       if(typeof r.choices?.nextIkon==='string')facts['exemplar.nextIkon']=r.choices.nextIkon;
@@ -166,10 +187,12 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===GRINDYLOW_JET)for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jet.'+key]=v;}
     if(d.id===ASTRAL_BLINK||d.id===INNATE_TRANSLOCATE){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
+    snareFacts(d.id,r.choices,facts);
     if(d.id===OBJECT_STRIKE_ACTIVITY){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['object.'+k]=v;}}
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
     if(d.id===EXPLODE)facts['trait.unstableAvailable']=!explodeIssue(state,r.actorId,r.targetIds,geometry?.strike);
+    else if(d.traits.action?.some(t=>t.id==='unstable')){const user=state.find(c=>c.id===r.actorId);facts['trait.unstableAvailable']=!!user&&!!unstableBinding(state,user,geometry?.strike?.turnOwnerId);}
     if(d.id===TAUNT){if(r.choices?.tauntMode!==undefined)facts['guardian.tauntMode']=r.choices.tauntMode;const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');}
     if(d.id===CIRCLE_OF_SPIRITS){
       if(typeof r.choices?.primaryApparition==='string')facts['animist.primary']=r.choices.primaryApparition;
@@ -202,9 +225,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
     }
     if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
-    if(d.id===SUSTAIN_TERRAIN&&typeof r.choices?.grantId==='string')facts['sustain.grantId']=r.choices.grantId;
-    if(d.id===APPLY_COATING)for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];
-    if(d.id===APPLY_POISON){if(typeof r.choices?.itemId==='string')facts['poison.itemId']=r.choices.itemId;if(typeof r.choices?.weaponId==='string')facts['poison.weaponId']=r.choices.weaponId;}
+    if(d.id===SUSTAIN_TERRAIN&&typeof r.choices?.grantId==='string')for(const key of ['grantId','to','asks'])if(r.choices[key]!==undefined)facts['sustain.'+key]=r.choices[key];
+    if(d.id===ACTIVATE_AFFIXED&&r.choices?.itemId!==undefined){facts['affixed.itemId']=r.choices.itemId;if(r.choices.material!==undefined)facts['affixed.material']=r.choices.material;}
+    if(isAmmunitionActivation(d.id))for(const key of ['itemId','weaponId'])if(r.choices?.[key]!==undefined)facts['ammunition.'+key]=r.choices[key];
+    if(isApplyCoating(d.id))for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];
+    if(isApplyPoison(d.id)){if(typeof r.choices?.itemId==='string')facts['poison.itemId']=r.choices.itemId;if(typeof r.choices?.weaponId==='string')facts['poison.weaponId']=r.choices.weaponId;}
     if(d.id===SCAMPER||d.id===MONSTER_SCAMPER){
       if(typeof r.choices?.x==='number')facts['scamper.x']=r.choices.x;
       if(typeof r.choices?.y==='number')facts['scamper.y']=r.choices.y;
@@ -223,7 +248,6 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       const actor=actorFor(state,r.actorId);
       if(d.id===DRAGONET_BREATH){
         if(r.choices?.luckMode==='good'||r.choices?.luckMode==='bad')facts['dragonet.luckMode']=r.choices.luckMode;
-        if(typeof r.choices?.underwater==='boolean')facts['dragonet.underwater']=r.choices.underwater;
       }
       if(d.id===INVENTIVE_OFFENSIVE&&actor){
         facts['batch.inventiveExpert']=(effectiveCombatSkillRank(actor,'crafting')??0)>=4;
@@ -238,13 +262,14 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
     }
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
+    if(paired==='impaling-finisher'){const actor=actorFor(state,r.actorId);if(actor)facts['trait.hasPanache']=hasCondition(actor,'Panache');}
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
       if(paired==='spinning-staff'){if(typeof r.choices?.optionKey==='string')facts['activity.optionKey']=r.choices.optionKey;if(typeof r.choices?.rank==='number')facts['activity.rank']=r.choices.rank;}
       if(r.choices?.upheaval!==undefined)facts['activity.upheaval']=r.choices.upheaval;
       if(r.choices?.stunningBlows===true)facts['activity.stunningBlows']=true;
       if(r.choices?.stumblingFeint===true)facts['activity.stumblingFeint']=true;
-      if(paired==='published-strike-series'&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
+      if((paired==='published-strike-series'||paired==='published-flurry')&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
@@ -275,9 +300,29 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.inEncounter']=true;
     }
     if(d.id===WRIGGLING_RUSH){if(r.choices?.firstMode==='stride'||r.choices?.firstMode==='swim')facts['activity.firstMode']=r.choices.firstMode;}
-    if(d.id===AUTHORED_CHARGE||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
+    if(d.id===ENGULF||d.id===RUSH||d.id===LANDING_STRIKE||d.id===LANDING_POUNCE||d.id===CREATURE_CLOUD||d.id===TRAIL_STRIDE||d.id===AUTHORED_CHARGE||d.id===AUTHORED_SCURRY||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
+    if(strikeIntoManeuver(d.id)){
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      facts['activity.attempt']=r.choices?.attempt!==false;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
+    if(d.id===MANEUVER_FLURRY){
+      facts['activity.flurry']=r.choices?.flurry??null;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
+    if(moveActivity(d.id)){
+      facts['activity.moveActivity']=r.choices?.moveActivity??null;
+      if(d.traits.action?.some(t=>t.id==='press')){
+        facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId;
+        facts['trait.affectedByMAP']=(actorFor(state,r.actorId)?.attacksThisTurn??0)>0;
+      }
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
@@ -285,12 +330,16 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if(d.id===RUNNING_RELOAD){
+    if(reloadActivityIds.includes(d.id)){
+      if(r.choices?.mode==='stay')facts['activity.mode']='stay';
+      if(typeof r.choices?.switchForm==='boolean')facts['activity.switchForm']=r.choices.switchForm;
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if((d.id===QUICK_DRAW||d.id===QUICK_SHOT||d.id===BRANDISHING_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((interactStrikeIds.includes(d.id)||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if(interactStrikeIds.includes(d.id)&&typeof r.choices?.bombId==='string')facts['activity.bombId']=r.choices.bombId;
+    if(interactStrikeIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='flourish')){facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;facts['trait.inEncounter']=true;}
     if(d.id===BRANDISHING_DRAW&&typeof r.choices?.finisher==='string')facts['activity.finisher']=r.choices.finisher;
     if(d.id===BRANDISHING_DRAW&&r.choices?.finisher===RETREATING_FINISHER&&retreatStepChoice(r.choices.retreatStep))facts['activity.retreatStep']=r.choices.retreatStep;
     if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;
@@ -305,7 +354,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
        if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
-      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(r.choices.shoveTargetId!==undefined)facts['equipment.shoveTargetId']=r.choices.shoveTargetId;if(r.choices.recall!==undefined)facts['equipment.recall']=r.choices.recall;if(r.choices.coverMode!==undefined)facts['equipment.coverMode']=r.choices.coverMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.form==='string')facts['equipment.form']=r.choices.form;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(r.choices.shoveTargetId!==undefined)facts['equipment.shoveTargetId']=r.choices.shoveTargetId;if(r.choices.recall!==undefined)facts['equipment.recall']=r.choices.recall;if(r.choices.coverMode!==undefined)facts['equipment.coverMode']=r.choices.coverMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
     // Non-Strike Attack actions still need authoritative Finisher-lock facts.
     // Their handlers own the individual check/DC and MAP settlement.
@@ -315,7 +364,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }
     if(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===LEECH_CLIP||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id)){
-      if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+      if(d.id===HUNTERS_AIM||strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='concentrate')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(finisherIds.includes(d.id)){const actor=actorFor(state,r.actorId);if(actor)facts['trait.hasPanache']=hasCondition(actor,'Panache');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;
@@ -330,7 +379,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.sharedAllyId!==undefined){
-        if(d.id===STRIKE&&typeof r.choices.sharedAllyId==='string')facts['strike.sharedAllyId']=r.choices.sharedAllyId;
+        if((d.id===STRIKE||d.id===RESTORATIVE_STRIKE)&&typeof r.choices.sharedAllyId==='string')facts['strike.sharedAllyId']=r.choices.sharedAllyId;
+        else facts['strike.invalidChoice']=true;
+      }
+      if(d.id===CHANNEL_SMITE||r.choices?.expendSlot!==undefined){
+        if(d.id===CHANNEL_SMITE&&channelSmiteSlot(actorFor(state,r.actorId),r.choices?.expendSlot))facts['strike.expendSlot']=r.choices!.expendSlot;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.pressMove!==undefined){
@@ -346,6 +399,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         else facts['strike.invalidChoice']=true;
       }
       facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));
+      if(strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='rage')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       facts['trait.affectedByMAP']=(d.id!==EXACTING_STRIKE&&d.id!==ASSISTING_SHOT&&d.id!==COMBAT_GRAB&&d.id!==BRUTISH_SHOVE&&d.id!==DRAGGING_STRIKE&&d.id!==SLEEK_REPOSITION)||!!(actorFor(state,r.actorId)?.attacksThisTurn);
       if(d.id===VICIOUS_SWING||d.id===UNITED_ASSAULT||d.id==='feats:nRjyyDulHnP5OewA'||d.traits.action?.some(t=>t.id==='flourish')&&strikeVariantIds.includes(d.id))facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
@@ -366,7 +420,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         }
       }
     }
-    const readState=geometry?.strike?.legacyDynamicStrike&&d.id===STRIKE?projectCombatReadState(state,geometry.strike.tileMap):state;
+    const readState=geometry?.strike?projectSpellAuras(state,geometry.strike.tileMap):state;
     const actor=actorFor(readState,r.actorId);
     if(d.id===RAISE_SHIELD&&actor)facts['shield.hefty-cost']=raiseShieldActionCost(actor)===2;
     const selectedTarget=r.targetIds.length===1?actorFor(readState,r.targetIds[0]):undefined;

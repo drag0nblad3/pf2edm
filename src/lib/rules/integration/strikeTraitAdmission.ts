@@ -1,3 +1,6 @@
+import {ownDamageTypes,playsWholeWeapon} from '../effects/weaponDamage';
+import {ownedStrikeSaveRider} from './strikeSaveRider';
+import {ownedFormStrike} from './battleFormState';
 import {prototypeProjectile} from './constructCompanion';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
@@ -6,7 +9,7 @@ import {templateStrike} from '../core/creatureTemplate';
 import { normalizeTraits, weaponAncestryTags } from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './strikeDamageSource';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
  * traits already consumed by the native Strike path. Geometry traits retain
@@ -30,10 +33,10 @@ const strikeDescriptorTraits=new Set(['arcane','divine','occult','primal','commo
  * each typed packet already carries its own immunity and weakness. A trait
  * the printed damage does not explain stays closed. */
 const strikeDamageTypeTraits=new Set(['acid','cold','electricity','fire','sonic','force','vitality','void','poison']);
-export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'>,persistent=false):string[]|undefined{
+export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'|'equipmentSourceId'>,persistent=false):string[]|undefined{
  const parts=w.damageComponents?.length?w.damageComponents:undefined;
  if(parts?.some(p=>p.category&&!(persistent&&p.category==='persistent')||typeof p.type!=='string'))return undefined;
- const types=parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[];
+ const types=[...parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[],...ownDamageTypes(w.equipmentSourceId)];
  return types.length?[...new Set(types.map(t=>t.trim().toLowerCase()))]:undefined;
 }
 export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false,damageTypes?:readonly string[],verifiedReload=0):boolean{
@@ -52,7 +55,11 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  * Actual thrown weapons and special loading modes still require their own
  * mechanical ownership and effects. */
 export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
+ return w.isRanged&&(!w.attackEffects?.length||!!ownedStrikeSaveRider(a,w))&&exactPublishedPlacement(a,w,encounter);
+}
+/** This Strike is the pinned creature's own, unchanged but for its template. */
+export function exactPublishedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(a.side!=='enemy'||!a.sourceEnemyId||w.propertyRunes.length||!Array.isArray(encounter.enemies))return false;
  const placement=ownedEnemyPlacement(a,encounter);
  if(!placement?.compendiumId||!Array.isArray(placement.weapons))return false;
  const root=lookupCreature(placement.compendiumId);
@@ -70,7 +77,22 @@ export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encount
 /** Exact ordinary ranged action traits, without inferring ammunition
  * properties. Reload-free published attacks carry their own source context. */
 export function publishedRangedDamageContext(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- return w.isRanged&&w.reload===0&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter);
+ if(ownedFormStrike(a,w))return w.isRanged&&plainStrikeDamageContextSupported(w);
+ if(a.side==='pc')return playsWholeWeapon(w.equipmentSourceId??'')&&(w.potency??0)>0&&plainStrikeDamageContextSupported(w)&&ownedPublishedRangedAuthority(a,w);
+ return w.isRanged&&[0,1,2].includes(w.reload)&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['magical','holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter)&&ownsPublishedAbilities(a,encounter);
+}
+/** What makes a Strike magical may be one of the creature's own abilities. */
+function ownsPublishedAbilities(a:Combatant,encounter:CombatEncounterData):boolean{
+ const root=lookupCreature(ownedEnemyPlacement(a,encounter)?.compendiumId??'');
+ return !!root&&a.monsterSaveRoot?.parentId===root.id&&(root.abilities??[]).every(b=>a.abilities?.some(o=>o.name===b.name));
+}
+const publishedDescriptors=new Set([...strikeDamageTypeTraits,'mental','death','reach']);
+/** A pinned creature's own Strike says what it is made of. Each packet already
+ * carries its type and "reach" repeats the printed distance, so on that exact
+ * Strike these words add no rule of their own. */
+export function publishedDescriptorTraits(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData,admitted:readonly string[]):readonly string[]{
+ const root=ownedEnemyPlacement(a,encounter)?.compendiumId;
+ return !!root&&a.monsterSaveRoot?.parentId===root&&exactPublishedPlacement(a,w,encounter)?admitted.filter(t=>!publishedDescriptors.has(t.trim().toLowerCase())):admitted;
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
 export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{
@@ -108,7 +130,7 @@ export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolea
    expectedRange!==w.rangeIncrementFt||expectedReload!==String(w.reload))return false;
  const keys=(raw:readonly string[])=>{const set=normalizeTraits(raw,'weapon');return set.conflicts.length||set.inputs.some(t=>t.status!=='recognized')?undefined:set.inputs.map(t=>JSON.stringify([t.id,t.parameter??null])).sort().join('|');};
  const own=keys(w.traits);
- return own!==undefined&&own===keys(source.t.map(t=>t==='thrown'?'Thrown '+expectedRange:t))&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponHasPropertyRune(w,'returning')||w.reload===0&&source.t.includes('thrown')));
+ return own!==undefined&&own===keys(source.t.map(t=>t==='thrown'?'Thrown '+expectedRange:t))&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponRuneGrants(w,'returning')||w.reload===0&&source.t.includes('thrown')));
 }
 
 /** Keep ancestry tags on the owned profile for familiarity and other predicates.

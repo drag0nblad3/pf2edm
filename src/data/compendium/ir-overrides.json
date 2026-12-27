@@ -8,24 +8,139 @@
   }
  },
  "entries": {
+  "strength-of-thousands-bestiary:91gGjbogGut3S3pg/item:a0Y3uV615pfpXjsl": {
+   "flavor": [
+    "A scrit's fingers are perpetually covered in smeared ink from the writing it's destroyed.",
+    "This ink mixes with its skin oils to create a disgusting, sticky poison."
+   ]
+  },
   "actions:KAVf7AmRnbCAHrkT": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
    ]
   },
-  "equipment:fTQ5e4utVfgtXV1e": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:BSInwFNVBVkfFK0B": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:YHev1WJ2tOiTBg9o": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:RhOx5wenvlljzOku": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:obER4cKi8UbGhSg7": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
+  "equipment:02q8s6sSicMkhs1l": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The force grants you a +1 item bonus to AC and saving throws, and a maximum Dexterity modifier of +5 as armor.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "item",
+      "value": 1
+     }
+    }
+   ]
+  },
+  "equipment:03Jfj5QE7twaY5nW": {
+   "flavor": [
+    "This simple clockwork bird is no larger than a sparrow, designed to be wound up and perched on a tree branch or ledge.",
+    "It can't attack or otherwise damage other creatures."
+   ],
+   "unplayed": [
+    "Once activated, it flies around making a loud chirping sound that can be heard up to 500 feet away.",
+    "The bird then follows the creature that activated it for up to one hour or until it is destroyed, doing its best to stay just above the creature and out of reach, and continuing its string of loud chirps.",
+    "The bird is an object with a Speed 10 feet, and a fly Speed of 25 feet.",
+    "It has AC 15, Hardness 5, HP 10 (BT 5) and object immunities.",
+    "Once broken, it can no longer fly.",
+    "After an hour has passed after its activation, the clockwork chirper falls into a pile of useless components."
+   ]
+  },
+  "equipment:0Y0fmvvKSgFvUtA2": {
+   "flavor": [
+    "This tangy gum cracks and pops in your mouth as you chew it."
+   ]
+  },
+  "equipment:16INAWEN5mkuGTga": {
+   "flavor": [
+    "A glistening, tar-like substance that's displeasing to the touch coats a black tendril shot."
+   ]
+  },
+  "equipment:2APHVWkqnFvecrfx": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing a bootstrap respirator, you gain a +1 item bonus to any saves that require you to smell or taste, such as inhaled poisons and airborne diseases."
+    }
+   ]
+  },
+  "equipment:2Rnw5hTlMd0YSozb": {
+   "flavor": [
+    "This craggy stone ammunition is warm to the touch."
+   ],
+   "unplayed": [
+    "In addition, the Strike gains the following critical failure effect.",
+    "Critical Failure The weapon misfires."
+   ]
+  },
   "equipment:2RuepCemJhrpKKao": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
    ]
   },
+  "equipment:2Vd9v0TvEXdVyMTP": {
+   "flavor": [
+    "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
+    "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:3UXsXwUbvOdpPg6b": {
+   "flavor": [
+    "This elixir bolsters your body's natural defenses and ability to resist maladies that travel through or affect blood."
+   ],
+   "unplayed": [
+    "At the GM's discretion, blood booster elixirs can also automatically counteract non-magical effects that specifically rely on thinning the drinker's blood, such as a skull peeler's anticoagulant."
+   ]
+  },
+  "equipment:3zgX1Uvwv3R262IV": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "Resembling two hands clasped in friendship, this diplomat's badge is designed to be woven into the wearer's braided beard."
+    }
+   ]
+  },
+  "equipment:5Q6EFM1MSRX6WNTE": {
+   "flavor": [
+    "This ammunition includes a small reservoir of a tacky red substance that coats the ammunition when you activate it.",
+    "The substance makes a creature bleed more freely."
+   ]
+  },
+  "equipment:5RGNjhDxZ0yMhTds": {
+   "flavor": [
+    "This spider venom erodes a target's defenses."
+   ]
+  },
+  "equipment:5RJivM5SShjbqFf0": {
+   "flavor": [
+    "Shiny gray metal that slightly thrums when touched makes up the metal parts of a magnetic shot."
+   ]
+  },
+  "equipment:6nJZGgIJIY3x0b1Q": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While using the chair, you gain a climb Speed equal to your Speed."
+    }
+   ]
+  },
   "equipment:7D6ENmL3mRfUOMwf": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
+   ]
+  },
+  "equipment:7Sm8NhvQcwi84Nsh": {
+   "flavor": [
+    "Journeybread contains a mix of fruits, nuts, and grains with an alchemical boost."
+   ],
+   "unplayed": [
+    "Eating one journeybread provides all the food and water you need for a day.",
+    "If you subsist on nothing else for a week, you become temporarily immune to journeybread until you eat real food and drink water normally for 24 hours.",
+    "The number of minutes you can Hustle changes to your Constitution modifier × 20."
    ]
   },
   "equipment:7VDf5tQKh01XV6HQ": {
@@ -38,9 +153,62 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
+  "equipment:7e57yUVtRgYLOFwT": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
+   ]
+  },
+  "equipment:7fS4k3K3p6SFLxKe": {
+   "flavor": [
+    "Freeze ammunition carries chilling reagents that activate on contact with the target."
+   ],
+   "unplayed": [
+    "Hitting a 5-foot-square surface successfully with freeze ammunition deals 2 cold splash damage and covers the space in a layer of ice.",
+    "Each creature standing on the icy surface must succeed at a @Check[reflex|dc:20] save or @Check[acrobatics|dc:20] check or else fall Prone.",
+    "Creatures using an action to move onto the icy surface must attempt either a Reflex save or an Acrobatics check to Balance.",
+    "Creatures that Step or Crawl don't need to attempt a check or save.",
+    "The ice melts after 1 minute, although unusually hot or cold temperatures can change this duration at the GM's discretion.",
+    "Dealing at least 1 point of fire damage to the ice removes it instantly"
+   ]
+  },
+  "equipment:7fSnvJ2xoSfa6JXD": {
+   "flavor": [
+    "These four-pronged metal spikes can damage a creature's feet.",
+    "Otherwise, enough are ruined that they can't be salvaged."
+   ],
+   "unplayed": [
+    "Deployed caltrops can be salvaged and reused if no creatures took damage from them."
+   ]
+  },
   "equipment:88pGCHV0uKMskTVO": {
    "flavor": [
     "After you drink this elixir, your sight becomes sharper in darkness."
+   ]
+  },
+  "equipment:8g2U2PMC0lkPZEvq": {
+   "flavor": [
+    "This elixir bolsters your body's natural defenses and ability to resist maladies that travel through or affect blood."
+   ],
+   "unplayed": [
+    "At the GM's discretion, blood booster elixirs can also automatically counteract non-magical effects that specifically rely on thinning the drinker's blood, such as a skull peeler's anticoagulant."
+   ]
+  },
+  "equipment:8mhSUxEvNuXDP8Ki": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The force grants you a +2 item bonus to AC and saving throws, and a maximum Dexterity modifier of +5 as armor.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
    ]
   },
   "equipment:9a7nJAErs4dfetFJ": {
@@ -48,14 +216,39 @@
     "This fluorite crystal glows with a strange phosphorescence."
    ]
   },
+  "equipment:9fKNH0ktIYs4f7Dl": {
+   "flavor": [
+    "These cute and unassuming toy monkeys are often dressed in loud clothing and carry a percussion instrument."
+   ],
+   "unplayed": [
+    "The creature being assaulted by the monkey must find a way to escape its agitator either via flinging the monkey off with the [[/act escape show-dc=all dc=18]] action or by breaking the monkey.",
+    "The monkey has AC 19, Hardness 2, HP 10 (BT 5) and object immunities."
+   ]
+  },
   "equipment:9hdT05ywPVyh9vQX": {
    "flavor": [
     "This poison is infamous for making the victim's blood vessels glow with a bright blue light before painfully bursting."
    ]
   },
+  "equipment:A8Rv4EWEiQEaNSEX": {
+   "flavor": [
+    "Shiny gray metal that slightly thrums when touched makes up the metal parts of a magnetic shot."
+   ]
+  },
+  "equipment:AFX1V0Go9DqPWBlN": {
+   "flavor": [
+    "You create an alarm snare by rigging one or more noisy objects to a trip wire or pressure plate.",
+    "When you create an alarm snare, you designate a range between 100 to 500 feet at which it can be heard."
+   ]
+  },
   "equipment:AJ1dC7EtTIfBey0M": {
    "flavor": [
     "An antidote protects you against toxins."
+   ]
+  },
+  "equipment:ALS7pobHFmOnR4yX": {
+   "flavor": [
+    "The nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic."
    ]
   },
   "equipment:AmxSqEoFhRLMYd1W": {
@@ -68,15 +261,106 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:BSInwFNVBVkfFK0B": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:BqxcT008uwb8vWik": {
+   "flavor": [
+    "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
+  "equipment:ByaYlK0QmnqEbCE2": {
+   "flavor": [
+    "This green tea is often steeped in a pot with a dried persimmon.",
+    "Traditionally, all participants in a complex discussion start their conversation with a tea ceremony involving covenant tea, with each member of the group enjoying the covenant of the shared beverage.",
+    "Some have been known to use trickery and sleight of hand to ensure that only those whose goals align with the tea preparer's are served covenant tea, while others in the group are served non-magical (but still delicious) green tea, thus subtly tipping the balance in discussion toward those the tea server favors.",
+    "This practice has resulted in some regions referring to covenant tea as \"trickery tea.\""
+   ]
+  },
+  "equipment:C1mX0irc7zvLqDEs": {
+   "flavor": [
+    "Shaped like a pointed, gnarled finger on a stick, witch's finger is a frozen treat imbued with berries that lend it a blood-red hue.",
+    "A popular tale claims Irriseni winter witches created this dessert, but the story is apocryphal; an enterprising ice cream shop owner in New Stetven invented the treat and, as a marketing ploy, the myth surrounding it.",
+    "Taking a bite makes you feel warm."
+   ]
+  },
+  "equipment:C7FeT7eVuwRnLhJy": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You receive a +3 item bonus to Religion and a +1 circumstance bonus to saves against holy and unholy effects.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "religion",
+      "type": "item",
+      "value": 3
+     }
+    }
+   ]
+  },
   "equipment:CeKPffF0FaEyhLMp": {
    "flavor": [
     "Carefully harvested from the skin of the poisonous spear frog, this toxin causes a burning rash and weakness in the limbs.",
     "Each frog yields enough toxin to Craft one dose of spear frog poison."
    ]
   },
+  "equipment:CrOj1a997n9tku6x": {
+   "flavor": [
+    "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
+    "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:Cz0XxRVMma7cllCd": {
+   "flavor": [
+    "This creamy tea is made from warm soy milk steeped with whole, dried chrysanthemum flowers and honey and brewed from when the sun first touches the horizon to when it has fully set.",
+    "Consuming this tea causes mild drowsiness, aids in sleep, and protects from harmful mental effects."
+   ]
+  },
+  "equipment:D2CGb29g3ZUNZNWk": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "When you breathe in, fragments of bizarre knowledge flow through you, granting you a +2 item bonus to Occultism checks."
+    }
+   ]
+  },
+  "equipment:DIBJnuEG85FYwqnM": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:DIQg2Tml1wWjSC1q": {
+   "flavor": [
+    "You arrange a spiky cage of bones, particularly tough vegetation, or other material to spring up when disturbed."
+   ]
+  },
   "equipment:EAgWYY1C4mDRfwqo": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
+   ]
+  },
+  "equipment:ENrhapQe2Gw8HdwR": {
+   "flavor": [
+    "This craggy stone ammunition is warm to the touch."
+   ],
+   "unplayed": [
+    "In addition, the Strike gains the following critical failure effect.",
+    "Critical Failure The weapon misfires."
    ]
   },
   "equipment:ETLSXa4Po518z9Qx": {
@@ -89,9 +373,46 @@
     "This potion tastes like salt water, and sandy grit settles to the bottom of its container."
    ]
   },
+  "equipment:F9VX2CR9NaFmbTj4": {
+   "flavor": [
+    "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
+    "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:FBS2dhoOfSlcuPt6": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
+   ]
+  },
+  "equipment:G411ErUAIfMMlOMz": {
+   "flavor": [
+    "Pulsing, cracked glyphs scar the surface of runeveil ammunition, seeming to flake and crumble when handled roughly.",
+    "When activated runeveil ammunition hits a target that can Cast Spells, it's engulfed in a personal cloud of glowing dust."
+   ]
+  },
   "equipment:G7haQ5gDt30ftJLC": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:H51pp5uZGykILFyw": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus to visual Perception checks and cannot be flanked.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "item:trait:visual"
+      ],
+      "selector": [
+       "perception"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
    ]
   },
   "equipment:HIPkTfJLlLu4bWE3": {
@@ -99,14 +420,144 @@
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
    ]
   },
+  "equipment:Hm0dZYfXHMNcTCo3": {
+   "flavor": [
+    "Zippy, alchemically treated cinnamon suffuses cinnamon seers, a rock candy with a lively taste that provides a mental boost."
+   ]
+  },
   "equipment:HuyWiPnkDZoAVhW9": {
    "flavor": [
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
    ]
   },
+  "equipment:IGgK7NAdfyAPm8V0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus on any initial saves to avoid contracting airborne diseases, such as choking death or tuberculosis.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "fortitude",
+       "will",
+       "reflex"
+      ],
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:disease",
+       "item:trait:inhaled",
+       "initial-disease-exposure"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:JhDhFq2JGBGR2lwb": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "Additionally, you gain resistance 5 to fire."
+    }
+   ]
+  },
+  "equipment:JqKNiEJxSZX1sD06": {
+   "flavor": [
+    "Shiny gray metal that slightly thrums when touched makes up the metal parts of a magnetic shot."
+   ]
+  },
+  "equipment:K1sodTXiNV4NumOS": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When you wear your name pendant, you gain a +1 bonus to saving throws against spells and magical effects with the mental trait."
+    }
+   ]
+  },
+  "equipment:KlI5oBAsPCL5OyH5": {
+   "flavor": [
+    "This mash of Cinderlands peppers has been fermented into a potent poultice to expel toxins from the body."
+   ]
+  },
+  "equipment:Km4lSOsyrip5q6iD": {
+   "flavor": [
+    "You arrange brambles, wires, sticky goo, or other materials to interfere with a creature's movement."
+   ],
+   "unplayed": [
+    "A creature can use an Interact action to clear the difficult terrain out of a single square early."
+   ]
+  },
   "equipment:L4Db3CncPcZFPzGN": {
    "flavor": [
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
+   ]
+  },
+  "equipment:LNzJ2WwTg58g7vam": {
+   "flavor": [
+    "This elixir bolsters your body's natural defenses and ability to resist maladies that travel through or affect blood."
+   ],
+   "unplayed": [
+    "At the GM's discretion, blood booster elixirs can also automatically counteract non-magical effects that specifically rely on thinning the drinker's blood, such as a skull peeler's anticoagulant."
+   ]
+  },
+  "equipment:LfiGXU03Khb1o6fs": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "imposing a -1 item penalty on Stealth checks."
+    }
+   ]
+  },
+  "equipment:MNBnZn0b80Q7yHJM": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When you adjust the cloak's clasp (an Interact action), the cloak transforms to match the environment around you and muffles your sounds, granting you a +1 item bonus to Stealth checks."
+    }
+   ]
+  },
+  "equipment:MoL5LLA4Cuxz27h7": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The robe grants resistance 10 to acid, cold, electricity, and fire damage.",
+     "rule": {
+      "key": "Resistance",
+      "type": [
+       "acid",
+       "cold",
+       "electricity",
+       "fire"
+      ],
+      "value": 10
+     }
+    }
+   ]
+  },
+  "equipment:Mqayp3cYaZItkPsj": {
+   "flavor": [
+    "The snare takes the form of a Tiny frost worm clockwork toy.",
+    "For instance, if a creature entered the square coming from the south, the worm would shoot the line south, to hit any allies of the triggering creature.",
+    "After spitting its frost, the snare falls apart."
+   ]
+  },
+  "equipment:NHQJQK9aHA1AROsi": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the necklace, you gain a +5-foot status bonus to your Speeds when you have the Fleeing condition."
+    }
+   ]
+  },
+  "equipment:NOPrIz6UNxof1M5d": {
+   "flavor": [
+    "A glistening, tar-like substance that's displeasing to the touch coats a black tendril shot."
+   ]
+  },
+  "equipment:NZDZzVgW2Pu8blar": {
+   "flavor": [
+    "White, pillowy dough surrounds an interior containing minced meats, spices, and herbs.",
+    "The dough is steamed with elemental magic to make it light and airy while keeping the meaty center moist."
    ]
   },
   "equipment:OMJgFmy3jut79Iaj": {
@@ -119,9 +570,120 @@
     "Antiplague can fortify the body's defenses against diseases."
    ]
   },
+  "equipment:OXZHwDQVxDXxEYTv": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "It grants the wearer a +1 item bonus to Stealth checks to Hide and Sneak from creatures with the unholy trait.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       {
+        "or": [
+         "action:sneak",
+         "action:hide"
+        ]
+       },
+       "target:trait:unholy"
+      ],
+      "selector": [
+       "stealth"
+      ],
+      "type": "item",
+      "value": 1
+     }
+    }
+   ]
+  },
+  "equipment:Oudcra1CGDmUq0BH": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the cloak, you gain a +1 item bonus to Deception checks to Impersonate an individual and to Lie while in character as that individual.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "deception",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "action:impersonate"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:P9v4lpVpLlL7AGnw": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "This bonus increases to +3 if the effect has the fear trait.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "will",
+      "type": "item",
+      "value": 3,
+      "predicate": [
+       "item:trait:fear"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:PBqHMoiH47uRTL3C": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +1 circumstance bonus to AC against attacks while Off-Guard from flanking.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "self:flanked"
+      ],
+      "selector": [
+       "ac"
+      ],
+      "type": "circumstance",
+      "value": 1
+     }
+    }
+   ]
+  },
+  "equipment:Pa7wOKJfdSgMCtMg": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the gloves of precision, you gain a +2 item bonus to Athletics checks to [[/act climb]], and to Thievery checks to [[/act disable-device]] and [[/act pick-a-lock]]."
+    }
+   ]
+  },
   "equipment:QGXNqpP5KvSldoZz": {
    "flavor": [
     "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating."
+   ]
+  },
+  "equipment:QJ1fTrX42PoEWpK5": {
+   "flavor": [
+    "Once injected, this synthetic toxin sinks into the extremities, numbing them nearly to paralysis."
+   ]
+  },
+  "equipment:QMJryxEtM9mWijDy": {
+   "flavor": [
+    "Crafted out of spite to counter a caster's animated objects, shatterpoint ammunition hums quiet songs of destruction."
+   ],
+   "unplayed": [
+    "When activated shatterpoint ammunition hits a target, the damage the ammunition deals ignores the target's Hardness if it's 4 or lower."
+   ]
+  },
+  "equipment:QMTW4MjXMIUGp41b": {
+   "flavor": [
+    "This ammunition includes a small reservoir of a tacky red substance that coats the ammunition when you activate it.",
+    "The substance makes a creature bleed more freely."
+   ]
+  },
+  "equipment:RK03uy9os4H0dUfS": {
+   "flavor": [
+    "This sweet and refreshing tea is made with a mixture of honey, lemon slices, and sliced ginger.",
+    "This is considered to be the bare minimum when serving energizing tea, and many go above and beyond by adding additional citrus fruits or berries to the mix or refusing to serve the tea at all without also serving a full platter of spiced pastries and sweets."
    ]
   },
   "equipment:RM7WoJYfd2edlNZ8": {
@@ -129,9 +691,112 @@
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
    ]
   },
+  "equipment:ROdjFw7wby982qf5": {
+   "flavor": [
+    "This black-and-gray ammunition is etched with occult symbols and tiny, grinning skulls."
+   ]
+  },
+  "equipment:RSxLBjGTCADULQV3": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "You gain a +1 item bonus to your Perception DC against Stealth checks to Hide or Sneak, and anyone attempting to Sneak doesn't benefit from the circumstance bonus from cover against your Perception DC.",
+     "rule": {
+      "key": "RollOption",
+      "selector": "perception-dc",
+      "option": "owned-option:ignores-sneak-cover",
+      "predicate": [
+       "action:sneak"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:RcQ4ZIzRK2xLf4G5": {
+   "flavor": [
+    "Sleep arrows often have shafts of deep blue or black, and their fletching is exceptionally soft and downy.",
+    "Craft Requirements Supply one casting of sleep."
+   ]
+  },
+  "equipment:RhOx5wenvlljzOku": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:RpvH9EDquO0jS3Jz": {
+   "flavor": [
+    "The head of this arrow is made from gleaming copper."
+   ]
+  },
+  "equipment:SEToMRNTXAVVRwyd": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
+   ]
+  },
+  "equipment:SUnKoeqNBsGvUAGe": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "This bonus increases to +2 if the source of the effect is a fiend."
+    }
+   ]
+  },
   "equipment:ScclzFrjyB0YJlrb": {
    "flavor": [
     "Adder venom is a simple but effective way to enhance a weapon."
+   ]
+  },
+  "equipment:SfqfTak3o0cuSqhL": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
+   ]
+  },
+  "equipment:SlQ6KsMUnmG6FhtW": {
+   "flavor": [
+    "Students in Katapesh first used scholar's drops to gain an academic edge, but this hard, sugar-coated candy has since spread across Golarion.",
+    "Its lemon and green tea flavor adds to its refreshing qualities."
+   ]
+  },
+  "equipment:SxyhYuj3sl4CIxwJ": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The signet grants a +2 item bonus to Diplomacy checks made to Make an Impression or to Intimidation checks made to Coerce",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "action:make-an-impression"
+      ],
+      "selector": [
+       "diplomacy"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
+   ]
+  },
+  "equipment:T4ouD4mVFHA3EHs6": {
+   "flavor": [
+    "This tincture lets you pinpoint your foes."
+   ]
+  },
+  "equipment:T7o5nMvWS8YeJOst": {
+   "flavor": [
+    "A glistening, tar-like substance that's displeasing to the touch coats a black tendril shot."
+   ]
+  },
+  "equipment:TFnr9Gq7VXPJu0GQ": {
+   "flavor": [
+    "You rig vines and ropes to hold a creature in place."
    ]
   },
   "equipment:TSrbwHW8zm0mhkwb": {
@@ -144,9 +809,25 @@
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
    ]
   },
+  "equipment:TaC5Eln00j3PMyiu": {
+   "flavor": [
+    "This package of smelling salts has such a pungent stench, it can snap any creature out of a panicked state."
+   ]
+  },
+  "equipment:TioBntQv3VAnS7Wb": {
+   "flavor": [
+    "White, pillowy dough surrounds an interior containing minced meats, spices, and herbs.",
+    "The dough is steamed with elemental magic to make it light and airy while keeping the meaty center moist."
+   ]
+  },
   "equipment:UeUPNFw600HEdDgF": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:Uq1mOFaOx9HamrRs": {
+   "flavor": [
+    "The bronze inlays of daybreak ammunition glow noticeably, even under direct sunlight."
    ]
   },
   "equipment:UqinuuCWePTYGhVO": {
@@ -159,9 +840,19 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:Vemy5QGbLRdPedcP": {
+   "flavor": [
+    "This robust porridge—made from a cockatrice distilled into a broth, hot peppers from a demonic source, and various toppings—causes diners to utter a ghostly wail from the intense heat."
+   ]
+  },
   "equipment:WL4O32qFifxnMj0H": {
    "flavor": [
     "Properly harvested, distilled, and preserved, the poison from a wyvern's sting is effective and direct."
+   ]
+  },
+  "equipment:WQhnfj1LbrEzvh8z": {
+   "flavor": [
+    "This filmy, gray potion smells of an old fish midden and tastes even worse."
    ]
   },
   "equipment:WnJwPbObxmTNvYJy": {
@@ -169,9 +860,31 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:XORmdC62imVhz1BD": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +3 item bonus to Occultism (though some entities might grant a bonus to a different skill, as determined by your GM)."
+    }
+   ]
+  },
+  "equipment:XQjGhnBWOIh1uB2w": {
+   "flavor": [
+    "Wiry designs mark the silvery coating on a garrote shot."
+   ],
+   "unplayed": [
+    "On a critical hit, it wraps around the target's throat if it has one, and the target can't breathe until the persistent damage ends.",
+    "If the persistent damage kills the target, the garrote severs the appendage it's wrapped around."
+   ]
+  },
   "equipment:XWkeL34yJK6t5qUE": {
    "flavor": [
     "An antidote protects you against toxins."
+   ]
+  },
+  "equipment:XcD8p1o71tPohZWT": {
+   "flavor": [
+    "A subtle snare used in hunting or tracking, a signaling snare often consists of carefully prepared earth, piled sand or stones, specific arrangements of vegetation, and so forth."
    ]
   },
   "equipment:Y8115p3cmQJBqk5d": {
@@ -179,9 +892,83 @@
     "After you drink this elixir, your sight becomes sharper in darkness."
    ]
   },
+  "equipment:YBKhjWqFuvgkArba": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the cassisian helmet, you gain a +1 status bonus to AC and saves against unholy creatures and effects.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "status",
+      "value": 1,
+      "predicate": [
+       {
+        "or": [
+         "origin:trait:unholy",
+         "item:trait:unholy"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:YCjVrQnHfOtpmjYW": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +1 circumstance bonus to Diplomacy checks to Make an Impression with dwarves or make a Request from dwarves.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "diplomacy",
+      "type": "circumstance",
+      "value": 1,
+      "predicate": [
+       "target:trait:dwarf",
+       {
+        "or": [
+         "action:make-an-impression",
+         "action:request"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:YHev1WJ2tOiTBg9o": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:YcvSw7Zn3oyqlJaw": {
+   "flavor": [
+    "Your fists become hard as stone."
+   ]
+  },
   "equipment:ZCsksGf6NPUKz2Uw": {
    "flavor": [
     "This fluorite crystal glows with a strange phosphorescence."
+   ]
+  },
+  "equipment:ZelCRLDI6M5IfjAI": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When you adjust the cloak's clasp (an Interact action), the cloak transforms to match the environment around you and muffles your sounds, granting you a +2 item bonus to Stealth checks."
+    }
+   ]
+  },
+  "equipment:aExm45aCAqzF1Tj2": {
+   "flavor": [
+    "Crafted out of spite to counter a caster's animated objects, shatterpoint ammunition hums quiet songs of destruction."
+   ],
+   "unplayed": [
+    "When activated shatterpoint ammunition hits a target, the damage the ammunition deals ignores the target's Hardness if it's 8 or lower."
    ]
   },
   "equipment:aSRUX4WGfalK4A5J": {
@@ -192,6 +979,17 @@
   "equipment:aZm1x9tpvBAT8YCd": {
    "flavor": [
     "This thick substance is distilled from the mind-robbing cytillesh fungus, though it lacks memory-altering capabilities."
+   ]
+  },
+  "equipment:aiL53pkt0wFrsAQb": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
+   ]
+  },
+  "equipment:bQPRKEpnLakJBAAh": {
+   "flavor": [
+    "After you consume this elixir, your vision sharpens and you become sensitive to even the most minute movements."
    ]
   },
   "equipment:biRbqKo2C97XLfQ0": {
@@ -209,14 +1007,139 @@
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
    ]
   },
+  "equipment:c6HS4K7omXsmZiZT": {
+   "flavor": [
+    "This ammunition includes a small reservoir of a tacky red substance that coats the ammunition when you activate it.",
+    "The substance makes a creature bleed more freely."
+   ]
+  },
+  "equipment:craWRj7jI2mLs1Ok": {
+   "flavor": [
+    "This snare is made of magnetized weights and heavy ropes rigged to a trip wire or pressure plate."
+   ]
+  },
+  "equipment:cw3onzGfq0Ori5Mn": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:dFG2yWRg5yNCfugI": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "a +2 circumstance bonus to AC against attacks from reactions triggered by your movement."
+    }
+   ]
+  },
   "equipment:e0vSAQfxhHauiAoD": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
    ]
   },
+  "equipment:e2Von0aDHB03Iz3f": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
+   ]
+  },
+  "equipment:fSO6mFltCGuSapsi": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
+   ]
+  },
+  "equipment:fTQ5e4utVfgtXV1e": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:fw1lODFkJJk3umz0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The beautiful cape grants you a +3 item bonus to checks to Lie and to Make an Impression."
+    },
+    {
+     "index": 1,
+     "text": "The beautiful cape grants you a +3 item bonus to checks to Lie and to Make an Impression."
+    }
+   ]
+  },
+  "equipment:glAmMnHZEmlK7PB0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "granting you a +1 item bonus to saving throws against detection, revelation, and scrying effects."
+    }
+   ]
+  },
+  "equipment:gtDdDx9zbpkMoyLV": {
+   "flavor": [
+    "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
+  "equipment:hAPCk1A2a4kJDzhV": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus when using the Seek action to find Hidden or Undetected incorporeal creatures within 30 feet of you.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "perception",
+      "type": "item",
+      "value": 2,
+      "predicate": [
+       "action:seek",
+       "target:trait:incorporeal",
+       {
+        "or": [
+         "target:condition:hidden",
+         "target:condition:undetected"
+        ]
+       },
+       {
+        "lte": [
+         "target:distance",
+         30
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
   "equipment:hDLbR56Id2OtU318": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:hGw7Q1y2IEXRGAfv": {
+   "flavor": [
+    "A gecko potion is a sticky, tawny brown liquid with flecks of sand suspended in it."
+   ]
+  },
+  "equipment:hXcKRAMkiaZSUvEh": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the gloves of precision, you gain a +3 item bonus to Athletics checks to [[/act climb]], and to Thievery checks to [[/act disable-device]] and [[/act pick-a-lock]]."
+    }
    ]
   },
   "equipment:iRDCa4OVSTGUD3vi": {
@@ -229,9 +1152,56 @@
     "This long, hollow proboscis is harvested from the notorious bloodseeker beast and drips a trickle of blood."
    ]
   },
+  "equipment:kF761P3ibBIFmLm9": {
+   "flavor": [
+    "This snare consists of a hidden canister of Caltrops attached to a trip wire."
+   ]
+  },
+  "equipment:kNJADasb0PatkMlc": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus to Perception checks and DCs against Hide, Sneak, and Steal actions."
+    }
+   ]
+  },
+  "equipment:kaIKYTrvw4qa1khc": {
+   "flavor": [
+    "The snare takes the form of a Tiny, drake-like clockwork toy.",
+    "For instance, if a creature entered the square coming from the east, the cone would point east, to hit any allies behind the triggering creature.",
+    "After spitting its fire, the snare falls apart"
+   ]
+  },
   "equipment:ktjFOp3U0wQD9t0Z": {
    "flavor": [
     "An antidote protects you against toxins."
+   ]
+  },
+  "equipment:l3oTBn5sVpkVhrWB": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the stud, you gain a +2 item bonus to Diplomacy checks to Bon Mot and to Performance checks while acting, orating, or performing comedy.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "diplomacy",
+       "performance"
+      ],
+      "type": "item",
+      "value": 2,
+      "predicate": [
+       {
+        "or": [
+         "action:bon-mot",
+         "action:perform:acting",
+         "action:perform:orating",
+         "action:perform:comedy"
+        ]
+       }
+      ]
+     }
+    }
    ]
   },
   "equipment:lPcnDlBGz5QwCMYw": {
@@ -239,9 +1209,74 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
+  "equipment:lasqzrPVEHI5MkQd": {
+   "flavor": [
+    "This tincture lets you pinpoint your foes."
+   ]
+  },
+  "equipment:mHTOxBHwCnChS12G": {
+   "flavor": [
+    "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
+  "equipment:mK3ScHbO28hlnSg8": {
+   "flavor": [
+    "This snare hides a tiny humanoid figurine made of enchanted ice among leaves or just beneath a thin layer of dirt in the square."
+   ]
+  },
+  "equipment:mPta1oQq0IWp5uE3": {
+   "flavor": [
+    "This craggy stone ammunition is warm to the touch."
+   ],
+   "unplayed": [
+    "In addition, the Strike gains the following critical failure effect.",
+    "Critical Failure The weapon misfires."
+   ]
+  },
   "equipment:mYozcVg9fQY6zO7C": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:myLNiXRscRFPriDu": {
+   "flavor": [
+    "After eating a mud pie, your skin thickens and cracks slightly, resembling dried mud.",
+    "After the effects wear off, the extra skin flakes off and falls to the ground."
+   ]
+  },
+  "equipment:mzk9ekUydT8zpy4A": {
+   "flavor": [
+    "This ammunition bears a rune with three lines radiating out, each ending in a circle."
+   ]
+  },
+  "equipment:n5xlR7ApXgfJRkbF": {
+   "flavor": [
+    "This tea is brewed with a mixture of matcha, turmeric, and 10 drops of morning dew, creating a fragrant but mildly bitter tea.",
+    "The bitter aftertaste is said to be the most important element of longnight tea, for it's believed that this flavor lingers on the tongue and aids in keeping you awake and alert.",
+    "The tea is favored by scholars and soldiers alike, although the value to which each attributes the ability to endure long nights without sleeping varies—and is often the subject of unusually impassioned debate."
+   ]
+  },
+  "equipment:nZygpiYsx4AlQKle": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:nn2HAN1XKkKHfVnM": {
+   "flavor": [
+    "Stupor poison is a more potent distillation of lethargy poison."
    ]
   },
   "equipment:oCuwJ9IUDAuzsUwa": {
@@ -254,9 +1289,68 @@
     "This long, hollow proboscis is harvested from the notorious bloodseeker beast and drips a trickle of blood."
    ]
   },
+  "equipment:obER4cKi8UbGhSg7": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:onI4XByaLFqD9Ci6": {
+   "flavor": [
+    "You add a touch of illusion magic to a magical sensor that makes the target believe a bottomless pit opens below it when the snare is triggered."
+   ]
+  },
+  "equipment:oplQpQSTyTvHDDtq": {
+   "flavor": [
+    "This snare is often used to mark intruders for later tracking or identification."
+   ],
+   "unplayed": [
+    "When you create this snare, you must decide whether to make it a dye or a scent marker.",
+    "Either type of marking grants a +2 circumstance bonus to Track the creature for up to 24 hours or until the dye or scent is washed off (requiring at least a gallon of water and 10 minutes of scrubbing)."
+   ]
+  },
   "equipment:p3ppzFSsZXFRe3H8": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:pDw2wi0znVb8Dysg": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When tied over your eyes, this ragged strip of black linen gives you darkvision and a +3 item bonus to Intimidation checks."
+    }
+   ]
+  },
+  "equipment:pVjtw5KSQF1YF4Jp": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:pufVrJqj63H7kvAZ": {
+   "flavor": [
+    "The light-brown liquid of a sure-step potion helps you find your footing."
+   ]
+  },
+  "equipment:qJaIfdtDrysjcy37": {
+   "flavor": [
+    "Ooze ammunition is a capsule containing a sticky substance."
+   ],
+   "unplayed": [
+    "Other creatures can provide the action, although doing so deals half the ammunition's persistent acid damage to the assisting creature.",
+    "A creature that ends the effect still takes the persistent damage that turn."
    ]
   },
   "equipment:qK964kZz1ALcysOa": {
@@ -269,9 +1363,61 @@
     "The opaque white sap from the graveroot shrub clouds the mind."
    ]
   },
+  "equipment:qyjaueXduvCUeDbp": {
+   "flavor": [
+    "Resurrection tea was named for its repugnant taste, said to be \"strong enough to kill the living,\" and its incredible medicinal properties \"powerful enough to raise the dead.\"",
+    "The primary ingredients in this medicinal tea are ginseng and jujubes, enhanced with additional herbs, shaved deer antlers, sugi tree bark, and a variety of mushrooms stewed for several hours in a large pot to form a brown, pulpy, and viscous liquid.",
+    "The bitterness and earthy taste make the tea rather unappetizing."
+   ]
+  },
   "equipment:rJqth4cFwWnSiCr1": {
    "flavor": [
     "This sharp metal claw is used to inflict additional pain upon your enemies."
+   ]
+  },
+  "equipment:rab0x5F9KpRxxlnH": {
+   "flavor": [
+    "Eroding bullets cast a faint green glow, and smell like the sickly- sweet organic gases that rise from corpses.",
+    "Upon Striking an enemy, the glass casing inside the bullet bursts, releasing a splattering of bubbling green acid that coats the target."
+   ],
+   "unplayed": [
+    "Handling an eroding bullet without gloves deals @Damage[1[acid]] damage and leaves the putrid scent coated on your fingers."
+   ]
+  },
+  "equipment:riLNCaVS9zGvt4Nn": {
+   "flavor": [
+    "Using bioluminescent matter or alchemical reagents, you rig a short-lived flare to a trip wire or pressure plate.",
+    "To creatures with a clear view of the sky, this flare is visible from up to 2 miles away on a clear day or up to 5 miles away on a clear night."
+   ]
+  },
+  "equipment:rikanygoG7zWhb59": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "Little is known about the origins of this wintry cloak of snowflakes, which functions as a Living Mantle but with snow instead of plants."
+    }
+   ]
+  },
+  "equipment:rqJzQawe3CbXiWnG": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The force grants you a +3 item bonus to AC and saving throws, and a maximum Dexterity modifier of +5 as armor.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "item",
+      "value": 3
+     }
+    }
+   ]
+  },
+  "equipment:s9dtRS2SRTqzGdOF": {
+   "flavor": [
+    "This snare explodes in a burst of cloying powder that can cling to a creature stepping into its square."
    ]
   },
   "equipment:sWPkbSlWAEAStBqD": {
@@ -284,6 +1430,15 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:taAjenWKjBJpQyrE": {
+   "flavor": [
+    "The shaft of a beacon shot is studded with tiny flecks of glimmering gemstones."
+   ],
+   "unplayed": [
+    "The sparks also negate the Concealed condition if the target was otherwise concealed.",
+    "A creature can remove the arrow or bolt by using an Interact basic action and succeeding at a @Check[athletics|dc:20|name:Remove Beacon Shot] check."
+   ]
+  },
   "equipment:txmX5ghhPS72GKXy": {
    "flavor": [
     "Giant centipede venom causes severe muscle stiffness and general fatigue."
@@ -294,9 +1449,20 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:uPP678KODkgDy8UO": {
+   "flavor": [
+    "This chewy ginger candy aids digestion and soothes unsettled stomachs."
+   ]
+  },
   "equipment:wuVD3kolQaFAEeBK": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
+   ]
+  },
+  "equipment:x6V1tlDDBTVj5XnW": {
+   "flavor": [
+    "A spirit trap consists of a net dipped in water that has been steeped with sacred herbs to better combat phantoms.",
+    "This snare's components function as a net when not set up."
    ]
   },
   "equipment:xAgcrpDlBU77FNlf": {
@@ -309,9 +1475,22 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
+  "equipment:yoSK6PAtgv0DDkAP": {
+   "flavor": [
+    "Crafted out of spite to counter a caster's animated objects, shatterpoint ammunition hums quiet songs of destruction."
+   ],
+   "unplayed": [
+    "When activated shatterpoint ammunition hits a target, the damage the ammunition deals ignores the target's Hardness if it's 12 or lower."
+   ]
+  },
   "equipment:zA2UPGE9RYwlLPZJ": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:zC7LipQPHRYw2RXx": {
+   "flavor": [
+    "After you drink this bitter draft, your skin thickens like bark."
    ]
   },
   "equipment:zM9VX3QwM81DzDUA": {
@@ -322,6 +1501,21 @@
   "equipment:zcJgT5RS8p2MEbOB": {
    "flavor": [
     "This briny concoction alters the skin on your hands and feet."
+   ]
+  },
+  "equipment:zo0ophqfKunJFxZN": {
+   "flavor": [
+    "Lethargy poison is commonly used in hit-and-run tactics by attackers who want their victims alive; the ambusher retreats until the poison sets in and the victim falls unconscious."
+   ]
+  },
+  "feats:3xik5W8vs6bPA9rA": {
+   "flavor": [
+    "You focus on your wings, allowing you to fly for a brief spurt."
+   ]
+  },
+  "feats:ER19TNTiYbNvkhw8": {
+   "flavor": [
+    "You have strengthened your wings and can now fly for short distances."
    ]
   },
   "feats:Mj1KTiAwwovm7K9f": {
@@ -344,9 +1538,29 @@
     "Fierceness in battle runs through your blood, and you refuse to fall from your injuries no matter how terrible they may be."
    ]
   },
+  "feats:UuVz1QY7QXD5cnLu": {
+   "flavor": [
+    "You can fly through the air in short bursts."
+   ]
+  },
+  "feats:agvMFNvvuQFAveP8": {
+   "flavor": [
+    "Though it's not fully effective, much of your ability to fly has stayed with you."
+   ]
+  },
   "feats:jM72TjJ965jocBV8": {
    "flavor": [
     "You snap your shield in place to ward off a blow."
+   ]
+  },
+  "feats:kBnsLuh3eBLjwGpN": {
+   "flavor": [
+    "Intense use and exercise have made your winglets more powerful."
+   ]
+  },
+  "feats:ryRpqixE7cN8svwB": {
+   "flavor": [
+    "You've manifested wings that can flutter for brief spurts."
    ]
   },
   "feats:w8Ycgeq2zfyshtoS": {
@@ -354,14 +1568,29 @@
     "You can snap your shield into place just as you would take a blow, avoiding the hit at the last second."
    ]
   },
+  "feats:zQgdTW7CPYw8km5F": {
+   "flavor": [
+    "You have grown a small pair of draconic wings or have honed your use of the wings you've had since birth."
+   ]
+  },
   "lost-omens-bestiary:TRmzCBwEeJFqiQ3D/item:Tyvqlk52FCpghLeW": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
    ]
   },
+  "pathfinder-monster-core-2:440q9qZ4A7fDNQJQ/item:jEfZwLub2SXZ9ApN": {
+   "flavor": [
+    "The betobeto-san's footsteps seem to draw ever closer, yet the source remains difficult to pinpoint."
+   ]
+  },
   "pathfinder-monster-core-2:PC6i1eCbQgWBvi7U/item:W0DoijaFJM8QcTWL": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-monster-core-2:YKHMhYikhIUovuEE/item:EZUt9jWhavUO9GTH": {
+   "flavor": [
+    "The trilobites in the swarm latch onto creatures and gnaw at them."
    ]
   },
   "pathfinder-monster-core-2:gdr3v0rBehOKnh82/item:3cg3g68BHnzyABaT": {
@@ -374,9 +1603,45 @@
     "You lash out at a foe that leaves an opening."
    ]
   },
+  "pathfinder-monster-core:Ccjg08wVRO43YlTf/item:HxaBXnMAm5tCAkjg": {
+   "unplayed": [
+    "A genie (with the exception of another jann) takes a –4 circumstance penalty to its save."
+   ]
+  },
+  "pathfinder-monster-core:KdW5UeZSqeTZZlo5/item:IZ5Q9oQE8jylYahf": {
+   "flavor": [
+    "The frequency of this sound is such that it is completely imperceptible to humanoids, but the damage it wreaks is all too evident."
+   ]
+  },
+  "pathfinder-monster-core:UQRvCkhkS1ChOzLE/item:NNT17XFQQ7k9rkn3": {
+   "flavor": [
+    "The gongorinan opens its maw to reveal the forms Hidden there, making observers question their own bodies."
+   ]
+  },
+  "pathfinder-monster-core:VCYF0NAfPKwTHkK1/item:3XJEBmHGHfUj7TbN": {
+   "flavor": [
+    "A grothlut usually does not begin moaning until it senses the presence of a non-grothlut creature, and it usually stops once it doesn't sense any more such creatures."
+   ]
+  },
+  "pathfinder-monster-core:iy5XBb2u4BOVxjtz/item:28xyMG8bDPJrcRsP": {
+   "unplayed": [
+    "A creature that dies while it has drain from a vrolikai's gaze rises as a ghoul the next midnight.",
+    "The GM determines what kind of ghoul."
+   ]
+  },
+  "pathfinder-monster-core:rmJItn5jMW7Af0Iy/item:lFFJEvkkHiFKVLEu": {
+   "flavor": [
+    "Tooth fairies pinch their victims' fingers, noses, ears, or similar protruding body parts."
+   ]
+  },
   "pathfinder-npc-core:3qDYEHtyAobpCg5r/item:cFHJlVinmzogV39U": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-npc-core:lqlrpoxzBoBH6Hw8/item:4u8iXfXC13rONcRj": {
+   "flavor": [
+    "The very earth and air around the curse monger are poisoned by the curses that burden their soul."
    ]
   },
   "pfs-season-3-bestiary:zzbBBSmjvCzJ6lyt/item:VVObZTiSm8X5qcPW": {
@@ -392,6 +1657,2263 @@
   "shades-of-blood-bestiary:IBsOMXG5XrV20v7X/item:TxRzZTnPjMmE95UM": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "equipment:1kNp6yOS0aZPBPzZ": {
+   "flavor": [
+    "Your body becomes sturdy and ponderous."
+   ]
+  },
+  "equipment:34MbgwW1SGlowyk2": {
+   "flavor": [
+    "When consumed, the mutagen suffuses your body with energy that spills out whenever you attack.",
+    "At higher levels, it can even grant you the ability to unleash the energy in controlled bursts."
+   ]
+  },
+  "equipment:4GXzTN6iSDGfYEAi": {
+   "flavor": [
+    "You become swifter and nimbler but also fragile."
+   ]
+  },
+  "equipment:5MKBwpE401uz4kNN": {
+   "flavor": [
+    "You become swifter and nimbler but also fragile."
+   ]
+  },
+  "equipment:5ftFTiKY0BMvhzL9": {
+   "flavor": [
+    "This mutagen calcifies your body making it as hard as stone."
+   ]
+  },
+  "equipment:FZ6SMwiei6NnEp3e": {
+   "flavor": [
+    "This mutagen calcifies your body making it as hard as stone."
+   ]
+  },
+  "equipment:GS4YvQieBS11JNYR": {
+   "flavor": [
+    "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow."
+   ]
+  },
+  "equipment:I1GapZnTPSlbvX2Z": {
+   "flavor": [
+    "Your eyes bulge from their sockets and extend upwards from your head on long, prehensile stalks, greatly enhancing your eyesight and field of view but leaving you unable to close your eyes, increasing your vulnerability to harmful visual effects."
+   ]
+  },
+  "equipment:IQK9N2mEOyAj3iWU": {
+   "flavor": [
+    "Your features transform into something bestial and lumbering."
+   ]
+  },
+  "equipment:M4ZOHOlne43ArjOC": {
+   "flavor": [
+    "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow."
+   ]
+  },
+  "equipment:SLJTJwyIRjuWjfuK": {
+   "flavor": [
+    "When consumed, the mutagen suffuses your body with energy that spills out whenever you attack.",
+    "At higher levels, it can even grant you the ability to unleash the energy in controlled bursts."
+   ]
+  },
+  "equipment:TMtQnY6yvIRCpK9v": {
+   "flavor": [
+    "Your body becomes sturdy and ponderous."
+   ]
+  },
+  "equipment:VBK9i74dry8yf8f0": {
+   "flavor": [
+    "Your mind becomes clear, but physical matters seem ephemeral."
+   ]
+  },
+  "equipment:VISk5uLPVIvNWovB": {
+   "flavor": [
+    "Your features transform into something bestial and lumbering."
+   ]
+  },
+  "equipment:WuzLBK78DgIt8SsN": {
+   "flavor": [
+    "Your skin grows scales like a drake, and your eyesight become sharp and your pupils slitted, but your mind and reflexes slow."
+   ]
+  },
+  "equipment:XEYveTvLH1lJ4jeI": {
+   "flavor": [
+    "You gain inner serenity, but you find violence off-putting."
+   ]
+  },
+  "equipment:Yej7lnnDYDZybGqo": {
+   "flavor": [
+    "You gain inner serenity, but you find violence off-putting."
+   ]
+  },
+  "equipment:YwRAHWW8yUI07sy9": {
+   "flavor": [
+    "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason."
+   ]
+  },
+  "equipment:ZGojRKG1yYiVWemR": {
+   "flavor": [
+    "Your mind becomes clear, but physical matters seem ephemeral."
+   ]
+  },
+  "equipment:bOPQDM54W8ZDoULY": {
+   "flavor": [
+    "You gain inner serenity, but you find violence off-putting."
+   ]
+  },
+  "equipment:ccrdVliTNBh2mNZf": {
+   "flavor": [
+    "You gain inner serenity, but you find violence off-putting."
+   ]
+  },
+  "equipment:cqTCg6C0lvYUKQmx": {
+   "flavor": [
+    "This mutagen calcifies your body making it as hard as stone."
+   ]
+  },
+  "equipment:eQDTsetadI8u8Kc0": {
+   "flavor": [
+    "You become swifter and nimbler but also fragile."
+   ]
+  },
+  "equipment:gDheph8YteBtnyKp": {
+   "flavor": [
+    "Your features transform into something bestial and lumbering."
+   ]
+  },
+  "equipment:lIExlUFBKvBue8hb": {
+   "flavor": [
+    "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason."
+   ]
+  },
+  "equipment:mbrwudO35tItsldq": {
+   "flavor": [
+    "When consumed, the mutagen suffuses your body with energy that spills out whenever you attack.",
+    "At higher levels, it can even grant you the ability to unleash the energy in controlled bursts."
+   ]
+  },
+  "equipment:mj9i9GeQTADByNPZ": {
+   "flavor": [
+    "Your body becomes sturdy and ponderous."
+   ]
+  },
+  "equipment:n52BSbZsnx4Vmt2p": {
+   "flavor": [
+    "You become swifter and nimbler but also fragile."
+   ]
+  },
+  "equipment:nS75vsM3x5jxlUqn": {
+   "flavor": [
+    "Your features transform into something bestial and lumbering."
+   ]
+  },
+  "equipment:qpzL9UnTi4cDhy6J": {
+   "flavor": [
+    "Your mind becomes clear, but physical matters seem ephemeral."
+   ]
+  },
+  "equipment:uD5vRYVOXNJ53sEE": {
+   "flavor": [
+    "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason."
+   ]
+  },
+  "equipment:uggpIk6vguWFXVli": {
+   "flavor": [
+    "Your features become striking, and your voice becomes musical and commanding, though emotion clouds your reason."
+   ]
+  },
+  "equipment:wbr6rkyaVYnDhdgV": {
+   "flavor": [
+    "Your mind becomes clear, but physical matters seem ephemeral."
+   ]
+  },
+  "equipment:xE0EdDrf734l2fQH": {
+   "flavor": [
+    "Your body becomes sturdy and ponderous."
+   ]
+  },
+  "equipment:xVtyaEnYZ1aJT4ki": {
+   "flavor": [
+    "When consumed, the mutagen suffuses your body with energy that spills out whenever you attack.",
+    "At higher levels, it can even grant you the ability to unleash the energy in controlled bursts."
+   ]
+  },
+  "equipment:xY2MogTwH9Fd8UPG": {
+   "flavor": [
+    "Your skin grows tough scales like a drake, your eyesight become sharp and your pupils slitted, and your limbs grow wiry and quick, but your mind and reflexes become slow."
+   ]
+  },
+  "equipment:1TWHN8RbimPVXM0U": {
+   "flavor": [
+    "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control."
+   ]
+  },
+  "equipment:62HxCEDwhlZaeR0Q": {
+   "flavor": [
+    "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control."
+   ]
+  },
+  "equipment:YIgIF1845n5UBFnE": {
+   "flavor": [
+    "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control."
+   ]
+  },
+  "equipment:tslVf3qtQE7V1YvG": {
+   "flavor": [
+    "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control."
+   ]
+  },
+  "equipment:yE7PPagK0wsHMA8l": {
+   "flavor": [
+    "Involuntary jolts and surges of energy move through the drinker's body as it restores normal muscle control."
+   ]
+  },
+  "equipment:8KbayiwrUJtvif0a": {
+   "flavor": [
+    "This drink unlocks a flood of emotions that helps reset your mental state."
+   ]
+  },
+  "equipment:Pnw4A7fhUhTS85Te": {
+   "flavor": [
+    "This drink unlocks a flood of emotions that helps reset your mental state."
+   ]
+  },
+  "equipment:XfcSVHwMA60JxUXJ": {
+   "flavor": [
+    "This drink unlocks a flood of emotions that helps reset your mental state."
+   ]
+  },
+  "equipment:e2II4yMBFBqVivnk": {
+   "flavor": [
+    "This drink unlocks a flood of emotions that helps reset your mental state."
+   ]
+  },
+  "equipment:vMs9n8oXlZttcJkX": {
+   "flavor": [
+    "This drink unlocks a flood of emotions that helps reset your mental state."
+   ]
+  },
+  "equipment:0IlAAtOLgJ4kA537": {
+   "flavor": [
+    "A convincing rune blends in with your armor's decorative elements, such as embossed patterns and colorful ornaments."
+   ]
+  },
+  "equipment:QyR2zHM3tChs6I6M": {
+   "flavor": [
+    "A convincing rune blends in with your armor's decorative elements, such as embossed patterns and colorful ornaments."
+   ]
+  },
+  "equipment:ft3Iejj2UlqH4J3J": {
+   "flavor": [
+    "A convincing rune blends in with your armor's decorative elements, such as embossed patterns and colorful ornaments."
+   ]
+  },
+  "equipment:158vwM1andv8DbRI": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:LhMXIGelSrFPYild": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:j8ajvNqyyQGBpBch": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:sJjuv1991SZ7DWWD": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:19njoGhqVm3UYsn1": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:2zDOPJy5goJjRREN": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:YZ8WY378H1WFaD6s": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:qmFVrqzvkGU9g5lt": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:28osNZINXLWzqzUL": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:LNd5u19GqC51ngby": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:Wf94e8YNhZdIvWc9": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:i7bJcib5TUJKOd4Z": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:2FjdEflsVldnuebM": {
+   "flavor": [
+    "Armor etched with this rune takes on a hazy black appearance."
+   ]
+  },
+  "equipment:bSm0Hki8N2L50OZw": {
+   "flavor": [
+    "Armor etched with this rune takes on a hazy black appearance."
+   ]
+  },
+  "equipment:kEy7Uc1VisizGgtf": {
+   "flavor": [
+    "Armor etched with this rune takes on a hazy black appearance."
+   ]
+  },
+  "equipment:3Sij5RwC6Z1ZVuFp": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:7WwKI53IcXVIHbkh": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:Dv1bozSbR39McpWd": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:m091zbWD9EoH6kWC": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:3rlu75EjB2SVAuOI": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:HhtZl2pr7xChKu2c": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:hGZNrPMdxsabNFLx": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:tpkkAtlMIOL8TnW6": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:4DJQID8GIlxQ7b9C": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:EpxmUtLpCkE8R6KJ": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:intVPcEzbE9o4NQd": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:nVvH1ZcM7OwIVIs8": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:6llILJtsTPgtYXgx": {
+   "flavor": [
+    "Astral weapons command powerful spiritual energy from the Astral Plane."
+   ],
+   "unplayed": [
+    "If used to attack a creature that's possessing another creature, this weapon deals no damage to the possessed creature.",
+    "On a critical hit against a creature possessing another creature, the possessing creature must succeed at a @Check[will|dc:26] save or be expelled and unable to possess a creature for [[/gmr 1d4 #rounds]]{1d4 rounds}."
+   ]
+  },
+  "equipment:97QyNEOAyYLdGaYc": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:AFR01HVd7DcZvkpP": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:r2iTRbt1zpkAqHj2": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:rpbbfkexLhtadBDV": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:9CAWAKkZE7dr4FlJ": {
+   "flavor": [
+    "These symbols convey protective forces from the Elemental Planes.",
+    "For instance, a +2 acid-resistant greater fire-resistant breastplate would give you acid resistance 5 and fire resistance 10."
+   ]
+  },
+  "equipment:Lw3B9DpnyrpXD9Di": {
+   "flavor": [
+    "These symbols convey protective forces from the Elemental Planes.",
+    "For instance, a +2 acid-resistant greater fire-resistant breastplate would give you acid resistance 5 and fire resistance 10."
+   ]
+  },
+  "equipment:9imz3VgBXCg13RfT": {
+   "flavor": [
+    "This property makes armor slippery, as though it were coated with a thin film of oil."
+   ]
+  },
+  "equipment:LiJMupjynmkM5Mld": {
+   "flavor": [
+    "This property makes armor slippery, as though it were coated with a thin film of oil."
+   ]
+  },
+  "equipment:uQOaRpfkUFVYD0Gx": {
+   "flavor": [
+    "This property makes armor slippery, as though it were coated with a thin film of oil."
+   ]
+  },
+  "equipment:ECqOpC2J3dc6kNjM": {
+   "flavor": [
+    "Silverscrap bombs are compact clusters of silver shards that explode upon impact, shredding everything in the vicinity."
+   ]
+  },
+  "equipment:QvfHp3lgIQqqiCQF": {
+   "flavor": [
+    "Silverscrap bombs are compact clusters of silver shards that explode upon impact, shredding everything in the vicinity."
+   ]
+  },
+  "equipment:WCA8vovbzZuoHzu9": {
+   "flavor": [
+    "Silverscrap bombs are compact clusters of silver shards that explode upon impact, shredding everything in the vicinity."
+   ]
+  },
+  "equipment:EGhUorZhB7nV73Ev": {
+   "flavor": [
+    "A malicious deity's malice lies within this vial of water."
+   ]
+  },
+  "equipment:Ey9g17eK5KxeuOIR": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:HuVDfEm6U7Quq9Y4": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:Jgi6iWyH9ihgXC7w": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:Nqy9whrqYrChgkHh": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:IuGydh0En8LbfnWo": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:JOaELkzLWTywhn5Z": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:Xnqglykl3Cif8rN9": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:dsMkvuLgpOOGLWDy": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:IvFEJqp2MUew65nQ": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:MCHYtxP8E7njLC3s": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:ds0OdA989ZZw9km1": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:kpJmjm843vaMZjIu": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:JQdwHECogcTzdd8R": {
+   "flavor": [
+    "A ghost touch weapon is particularly effective against incorporeal creatures, which almost always have a specific vulnerability to ghost touch weapons."
+   ],
+   "unplayed": [
+    "Incorporeal creatures can touch, hold, and wield ghost touch weapons (unlike most physical objects)."
+   ]
+  },
+  "equipment:V2knI4GpdJYLupjg": {
+   "flavor": [
+    "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal."
+   ]
+  },
+  "equipment:V4wgOWYmHlbSZsVG": {
+   "flavor": [
+    "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal."
+   ]
+  },
+  "equipment:ivaL0xt33k6QNwQK": {
+   "flavor": [
+    "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal."
+   ]
+  },
+  "equipment:Wm0X7Pfd1bfocPSv": {
+   "flavor": [
+    "Acid sizzles across the surface of the weapon."
+   ]
+  },
+  "equipment:cLZrOihPht5M7eTw": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:gWr4q4HiyGhETA8H": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:n5yTlTs63o53n3k6": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:yd3kEK21YknZLlcT": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:fo6Yhq5mbQXsnZs0": {
+   "flavor": [
+    "Weapons with wounding runes are said to thirst for blood."
+   ]
+  },
+  "equipment:hd8D1Dm6aVhMYpEL": {
+   "unplayed": [
+    "While the sparkler burns, you can use it as an improvised weapon, dealing @Damage[1[fire]] on a hit.",
+    "On a critical hit, you cause the target to become Dazzled for 1 round.",
+    "You can touch a sparkler to a flammable object as part of the action you spend Activating it or as a separate Interact action while the sparkler is already activated.",
+    "If you do so, the sparkler can ignite flammable objects the way a Matchstick does."
+   ]
+  },
+  "equipment:hg3IogR8ue2IWwgS": {
+   "flavor": [
+    "The edges of a keen weapon are preternaturally sharp."
+   ]
+  },
+  "equipment:hnbbqvzYDyhDiJnf": {
+   "flavor": [
+    "A bane rune grants you improved understanding of creatures of a particular type, allowing you to deal more damage to those creatures.",
+    "It's up to GM discretion whether the bane rune applies against a creature disguised as a creature of the chosen type.",
+    "The GM might allow bane runes for other creature traits, such as astral, demon, dream, or vampire.",
+    "However, the humanoid trait, the undead trait, and the traits for specific types of humanoids (such as elf) are never a valid option."
+   ],
+   "unplayed": [
+    "The benefit doesn't apply against creatures of the chosen type disguised as other creatures."
+   ]
+  },
+  "equipment:r28DjJEjF6jvCcfb": {
+   "flavor": [
+    "Merciful weapons are sheathed in an unmistakable wispy green aura recognized by both gladiators and guards around the world."
+   ]
+  },
+  "equipment:z9T4c1hXwOotsMCp": {
+   "flavor": [
+    "This vial contains water blessed by a benevolent deity."
+   ]
+  },
+  "equipment:KnZL0xPWDzQx9vWQ": {
+   "flavor": [
+    "Attacks with a quickstrike weapon are supernaturally swift."
+   ]
+  },
+  "equipment:qoM7Va5GqcLLBzgu": {
+   "flavor": [
+    "This claw set in an iron clasp and chain is usually that of a large predator."
+   ]
+  },
+  "equipment:TzGABJvUoCJVmLlE": {
+   "flavor": [
+    "This pure white thorn glows bright with the spirit of justice."
+   ]
+  },
+  "equipment:hkcRHApzlqRVhfEv": {
+   "flavor": [
+    "This pure white thorn glows bright with the spirit of justice."
+   ]
+  },
+  "equipment:zrZ1FaaqW6VIajj7": {
+   "flavor": [
+    "This tiger formed of pewter snarls viciously from your weapon's grip."
+   ]
+  },
+  "equipment:GnXKCkgZQG0UmuHz": {
+   "flavor": [
+    "This shimmering green scale is usually attached to a golden clasp or chain."
+   ]
+  },
+  "equipment:4MfrhRlz4VeYtYVn": {
+   "flavor": [
+    "This shimmering green scale is usually attached to a golden clasp or chain."
+   ]
+  },
+  "equipment:MBKnfr5EW60lpWBL": {
+   "flavor": [
+    "This rose-shaped crystal brooch is a translucent bloodred.",
+    "These talismans have saved the lives of many a soldier on the field of battle."
+   ]
+  },
+  "spells:lV8FkHZtzZu7Cy6j": {
+   "flavor": [
+    "You flood your eidolon with power, creating a temporary evolution in your eidolon's capabilities."
+   ],
+   "unplayed": [
+    "Your eidolon becomes Large, instead of its previous size.",
+    "This increases your eidolon's reach to 10 feet but doesn't change any other statistics for your eidolon.",
+    "Because of the special link you share, you can ride your eidolon without getting in each other's way.",
+    "If another creature tries to ride your eidolon, both you and the riding creature each regain only 2 actions at the start of your turns each round, as normal.",
+    "Your eidolon becomes Huge, instead of its previous size.",
+    "This has the same effects as the 3rd-rank option to become Large, except your eidolon's reach increases to 15 feet."
+   ],
+   "printed": [
+    "Heightened (3rd) Add the following options to the list of effects you can choose: Your eidolon gains a climb Speed equal to its land Speed.",
+    "Heightened (5th) Add the options from the 3rd-rank version and the following options to the list of effects you can choose: Your eidolon gains a fly Speed equal to its Speed.",
+    "{\"acuity\":\"imprecise\",\"key\":\"Sense\",\"predicate\":[\"evolution-surge:scent\"],\"range\":30,\"selector\":\"scent\"}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"evolution-surge:amphibious\"],\"selector\":\"swim\",\"value\":\"min(@actor.system.movement.speeds.land.value, 30)\"}",
+    "says: your eidolon gains scent as an imprecise sense up to 30 feet.",
+    "says: your eidolon can breathe underwater and gains a swim speed equal to your land speed or 30 feet, whichever is less.",
+    "says: alternatively, if your eidolon is normally aquatic, it can breathe air and gains a land speed equal to its swim speed or 30 feet, whichever is less.",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"evolution-surge:climb\"],\"selector\":\"climb\",\"value\":\"@actor.system.movement.speeds.land.value\"}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"evolution-surge:fly\"],\"selector\":\"fly\",\"value\":\"@actor.system.movement.speeds.land.value\"}",
+    "left out: {\"add\":[\"amphibious\"],\"key\":\"ActorTraits\",\"predicate\":[\"evolution-surge:amphibious\"]}",
+    "left out: {\"key\":\"CreatureSize\",\"predicate\":[\"evolution-surge:large\"],\"reach\":{\"upgrade\":10},\"value\":\"large\"}",
+    "left out: {\"key\":\"CreatureSize\",\"predicate\":[\"evolution-surge:huge\"],\"reach\":{\"upgrade\":15},\"value\":\"huge\"}"
+   ]
+  },
+  "spells:ku2MHKUoFlKQ0Bv7": {
+   "flavor": [
+    "You reach up to the stars and create a temporary portal that allows a blast of plasma to pass through the battlefield."
+   ]
+  },
+  "spells:1bw6XJMOERcbC5Iq": {
+   "flavor": [
+    "You supernaturally rip the spirit from a living creature's body, dooming the target to pain and death."
+   ]
+  },
+  "spells:eSEmqOBuywoJ6tYd": {
+   "unplayed": [
+    "If the line passes through an area of magical darkness or targets a creature affected by magical darkness, inner radiance torrent attempts to counteract the darkness."
+   ]
+  },
+  "spells:KcLVELhCUcKXxiKE": {
+   "flavor": [
+    "The wind at your back pushes you to find new horizons."
+   ]
+  },
+  "spells:UGJzJRJDoonfWqqI": {
+   "flavor": [
+    "Your body fills with physical power and skill."
+   ],
+   "unplayed": [
+    "As a part of Casting this Spell, you can use a Stride, Leap, Climb, or Swim action.",
+    "The spell's bonuses apply during that action."
+   ]
+  },
+  "spells:YWrfKetOqDwVFut7": {
+   "flavor": [
+    "The target's skin becomes tough, with a consistency like bark or wood."
+   ],
+   "unplayed": [
+    "After the target takes fire damage, it can Dismiss the spell as a free action triggered by taking the damage; doing so doesn't reduce the fire damage the target was dealt."
+   ]
+  },
+  "spells:gMODOGamz88rgHuf": {
+   "flavor": [
+    "You ward a creature against harm."
+   ],
+   "unplayed": [
+    "Heightened (3rd) You can choose to have the benefits also affect all your allies in a @Template[emanation|distance:10] around the target."
+   ]
+  },
+  "spells:pSNLufPPsReKQtJR": {
+   "flavor": [
+    "You ossify your physical form, mimicking the durability of bone."
+   ]
+  },
+  "spells:qt35NBcFwQDGdNFO": {
+   "flavor": [
+    "You pray for a small blessing to keep your target safe."
+   ]
+  },
+  "spells:qzsQmpiQodHBBWYI": {
+   "flavor": [
+    "You embed a seed of void energy in an undead creature, restoring its unnatural vigor."
+   ]
+  },
+  "spells:tBC1QmB33KWIuBFX": {
+   "flavor": [
+    "You draw upon the restorative power of the spirits around you."
+   ]
+  },
+  "spells:B4p4cD9Q71mHTpOP": {
+   "flavor": [
+    "You assert your power over the target's own spirit as you reach deep into its soul in order to discover a moment of excruciating anguish, debilitating humiliation, or abject despair."
+   ]
+  },
+  "spells:Jmxru8zMdYMRuO5n": {
+   "unplayed": [
+    "If the target is reduced to 0 HP by this spell, its vision becomes reality and kills it instantly."
+   ]
+  },
+  "spells:LiGbewa9pO0yjbsY": {
+   "unplayed": [
+    "You can Dismiss the spell.",
+    "It can attempt a new save at the end of each of its turns to end the confusion."
+   ]
+  },
+  "spells:ZZTLWMXijRDgE66m": {
+   "flavor": [
+    "You attempt to forcibly remove a massive amount of blood or other vital fluids from a creature."
+   ],
+   "unplayed": [
+    "A nonliving creature with blood in its body (such as a vampire) can be affected, but a creature with no blood is immune.",
+    "The clumsy condition inflicted by this spell increases by 1 while the target is taking persistent bleed damage."
+   ]
+  },
+  "spells:HWJODX2zPg5cg34F": {
+   "unplayed": [
+    "If you're still flying when this spell's duration would end, you float to the ground, as with the effects of Gentle Landing."
+   ]
+  },
+  "spells:gSFg9zKwgcNZLMEs": {
+   "unplayed": [
+    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing.",
+    "Heightened (6th) When you fly using stormwind flight, you ignore difficult terrain from wind."
+   ]
+  },
+  "spells:kRsmUlSWhi6PJvZ7": {
+   "unplayed": [
+    "Your wings cast bright light in a 30-foot radius.",
+    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing."
+   ]
+  },
+  "spells:pZTqGY1MLRjgKasV": {
+   "flavor": [
+    "You grant yourself supernatural sight in areas of darkness."
+   ]
+  },
+  "spells:5KobTMrZeZxuXMgl": {
+   "flavor": [
+    "Tiny clinging hairs sprout across the creature's hands and feet, offering purchase on nearly any surface."
+   ]
+  },
+  "equipment:9Brjb8WQMVCT0P2v": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +2 striking weapon."
+   ]
+  },
+  "equipment:JMvp1ca4IhLy4cGj": {
+   "flavor": [
+    "The end of this ammunition is a metallic tuning fork with magical etchings."
+   ]
+  },
+  "equipment:KvRuh3yhNiTRunnV": {
+   "flavor": [
+    "First made to deal with a wicked necromancer's encroaching horde, gravebane ammunition is crafted with materials soaked in blessed waters."
+   ]
+  },
+  "equipment:L1tqtTYU8kk7G7h6": {
+   "flavor": [
+    "These cartridges are filled with sticky clear glue.",
+    "When a glue bullet hits, a syrupy webbing coats the target and sticks to the ground or a nearby surface, hindering their movement."
+   ]
+  },
+  "equipment:Pp4JyxzRSqpOiQyL": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +2 greater striking weapon."
+   ]
+  },
+  "equipment:Xnmx6SJ6OkJOfYxF": {
+   "flavor": [
+    "This chilly ammunition is dark blue and cold to the touch."
+   ]
+  },
+  "equipment:eEnzHpPEbdGgRETM": {
+   "flavor": [
+    "Leafy stalks protrude from the shaft of this rustic arrow.",
+    "When an activated vine arrow hits a target, the arrow's shaft splits and grows, wrapping the target in vines."
+   ]
+  },
+  "equipment:f7swvmM1zeGNzO02": {
+   "flavor": [
+    "First made to deal with a wicked necromancer's encroaching horde, gravebane ammunition is crafted with materials soaked in blessed waters."
+   ]
+  },
+  "equipment:g27kK39Nzqphl1Tb": {
+   "flavor": [
+    "This piece of ammunition is coated in gritty black soot."
+   ]
+  },
+  "equipment:j3Pe1dyszbOT9c6Y": {
+   "flavor": [
+    "The metals used to forge this lead ball were taken from a variety of continents and barely stay together.",
+    "When an activated dispersing bullet hits a target, the bullet scatters into a sphere of metal shards as the metals try to return to their places of origin."
+   ]
+  },
+  "equipment:jOuY6D1XmtHeax9H": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +3 greater striking weapon."
+   ]
+  },
+  "equipment:kIz1DYlJdkPc95zb": {
+   "flavor": [
+    "Etched with the symbol of a ram's head, activated battering ammunition magically gathers momentum as it flies, imparting this momentum to its target on a successful Strike."
+   ]
+  },
+  "equipment:kR53wN4yZ30PxysG": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +1 striking weapon."
+   ]
+  },
+  "equipment:rKknk8odXDBpON5l": {
+   "flavor": [
+    "This piece of ammunition is coated in gritty black soot."
+   ]
+  },
+  "equipment:mAgIN0A0ywnhtefw": {
+   "flavor": [
+    "Not only are the eggs of giant owls delicious when boiled, but when infused with a mix of alchemical reagents, they also make you emit a long and terrifying screech."
+   ]
+  },
+  "equipment:mGo2ZlzeSfDdGRrJ": {
+   "flavor": [
+    "While the elemental once imprisoned in this flask has long departed, some of its energy is still contained within, ready to be released when the flask is broken.",
+    "You activate a flask of elements by removing a wax seal from the stopper.",
+    "The effect of the explosion depends on the type of flask."
+   ]
+  },
+  "equipment:5lpBiEqrxiyj48JB": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:QGgTedo2uMi6e9PR": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:X1KGaXLDUxNJ1XXB": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:YS7LJSvooG7mfwH1": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:bh3HJkgWC05VSXgs": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:gJboDbIGscCvSlFc": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:lvsQe0qLzhnWYqa0": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:ugxI9kH7osJ3J5qG": {
+   "flavor": [
+    "When activated, it becomes a tiny beacon of bright light before unleashing its power.",
+    "After you Activate frozen lava, it quickly heats up."
+   ]
+  },
+  "equipment:SWqzv0hYCIczICeR": {
+   "unplayed": [
+    "If you want to create a trip snare to trip a larger creature, you must create a group of contiguous snares of a length equal to the edge of that larger creature's space, and the creature must be moving such that it moves into the full set of snares.",
+    "For example, three trip snares in a 15-foot-line can trip a Huge creature coming down a corridor into the line of snares."
+   ]
+  },
+  "equipment:0lhh2l4kh3QrwYH9": {
+   "flavor": [
+    "You rig vines, ropes, or wires to cinch tight around a creature that triggers this snare."
+   ]
+  },
+  "equipment:OOli8iQmLZoMOoG0": {
+   "flavor": [
+    "Although solid, this orb of metal swirls with bright silver and dark iron colors, as if made of liquid."
+   ]
+  },
+  "equipment:X345VfEx9DZwO47G": {
+   "flavor": [
+    "Although solid, this orb of metal swirls with bright silver and dark iron colors, as if made of liquid."
+   ]
+  },
+  "equipment:ECjche2BfpWHZ3vU": {
+   "flavor": [
+    "Although solid, this orb of metal swirls with bright silver and dark iron colors, as if made of liquid."
+   ]
+  },
+  "equipment:s0DffbZbYlav3mu1": {
+   "flavor": [
+    "Although solid, this orb of metal swirls with bright silver and dark iron colors, as if made of liquid."
+   ]
+  },
+  "equipment:tTrJnXJYt15arH6G": {
+   "flavor": [
+    "Although solid, this orb of metal swirls with bright silver and dark iron colors, as if made of liquid."
+   ]
+  },
+  "equipment:SH0WmAdjIaNN3OiN": {
+   "flavor": [
+    "This dull black pebble, ominously cold to the touch and curiously heavy for its size, is typically bound to the affixed weapon inside a strip of cloth wrapped around its grip."
+   ]
+  },
+  "equipment:rEev4xrQyMvjz7W7": {
+   "flavor": [
+    "This dull black pebble, ominously cold to the touch and curiously heavy for its size, is typically bound to the affixed weapon inside a strip of cloth wrapped around its grip."
+   ]
+  },
+  "equipment:Uzf9hqwec8fY2j4G": {
+   "flavor": [
+    "This white paper fulu bears red ink and attunes a weapon to the spiritual essence of an incorporeal creature."
+   ]
+  },
+  "equipment:DH0kB9Wbr5pDeunX": {
+   "flavor": [
+    "A holy weapon commands powerful celestial energy."
+   ],
+   "unplayed": [
+    "If you are unholy, you are Enfeebled 2 while carrying or wielding this weapon.",
+    "Activate—Holy Healing R (concentrate, healing, vitality) Frequency once per day Trigger You critically succeed at a Strike against an unholy creature with the weapon Effect You regain HP equal to double the unholy creature's level."
+   ]
+  },
+  "equipment:gmMrJREf4JSHd2dZ": {
+   "flavor": [
+    "An unholy rune instills fiendish power into the etched weapon."
+   ],
+   "unplayed": [
+    "If you are holy, you are Enfeebled 2 while carrying or wielding this weapon.",
+    "Activate—Unholy Bloodshed R (concentrate) Frequency once per day Trigger You critically succeed at an attack roll against a holy creature with the weapon Effect The target takes Persistent Bleed Damage equal to 1d8 per weapon damage die of the etched weapon."
+   ]
+  },
+  "equipment:LbdnZFlyLFdAE617": {
+   "flavor": [
+    "This rune causes a weapon to transform into pure, brilliant energy."
+   ],
+   "unplayed": [
+    "Activate—Shine Bright! 1 (concentrate, light) Effect You plunge your weapon into darkness to return the light.",
+    "Attempt a counteract check with a counteract rank of 5 and a [[/r 1d20+19 #Counteract]]{+19} counteract modifier to end a magical darkness effect whose area is within reach of the weapon."
+   ]
+  },
+  "equipment:n8MonEa4ZBdvEovc": {
+   "flavor": [
+    "This rune causes a weapon to transform into pure, brilliant energy."
+   ],
+   "unplayed": [
+    "Activate—Shine Bright! 1 (concentrate, light) Effect You plunge your weapon into darkness to return the light.",
+    "Attempt a counteract check with a counteract rank of 9 and a [[/r 1d20+31 #Counteract]]{+31} counteract modifier to end a magical darkness effect whose area is within reach of the weapon."
+   ]
+  },
+  "equipment:fyiW23MFe8p06KL5": {
+   "flavor": [
+    "Eerie waves of purplish energy dance across the surface of a weapon etched with this rune."
+   ]
+  },
+  "equipment:hebf5k3cd7LO6luX": {
+   "flavor": [
+    "Astral weapons command powerful spiritual energy from the Astral Plane."
+   ],
+   "unplayed": [
+    "If used to attack a creature that's possessing another creature, this weapon deals no damage to the possessed creature.",
+    "On a critical hit against a creature possessing another creature, the possessing creature must succeed at a @Check[will|dc:36] save or be expelled and unable to possess a creature for [[/gmr 1d4 #rounds]]{1d4 rounds}."
+   ]
+  },
+  "equipment:vQUIUAFOTOWj3ohh": {
+   "flavor": [
+    "Acid sizzles across the surface of the weapon."
+   ]
+  },
+  "spells:aSDfGcUOUVGU5m1g": {
+   "unplayed": [
+    "A +2 status bonus to all saving throws against death effects.",
+    "+2 status bonus to saves against diseases",
+    "and after a successful Strike, you can spend an action to attempt to Grab the target.",
+    "sense magical items and active spells within 60 feet as an imprecise sense"
+   ],
+   "printed": [
+    "Lacridaemon temporaryHp 15, printed 20",
+    "Lacridaemon traits none, printed daemon and fiend and unholy",
+    "Leukodaemon Claw traits agile and unholy, printed agile and magical and unholy",
+    "Leukodaemon Composite Longbow traits deadly-d10 and magical and propulsive and unholy and volley-30, printed deadly-d10 and magical and unholy and volley-30",
+    "Leukodaemon temporaryHp 15, printed 20",
+    "Leukodaemon traits none, printed daemon and fiend and unholy",
+    "Meladaemon Claw bonus 0, printed 12",
+    "Meladaemon Claw die 8, printed 6",
+    "Meladaemon Claw extra formula 1d6, type spirit and formula 1d6, type void, printed formula 1d6, type void",
+    "Meladaemon Claw traits agile, printed agile and magical and unholy and void",
+    "Meladaemon Jaws bonus 10, printed 12",
+    "Meladaemon Jaws extra formula 1d6, type spirit, printed none",
+    "Meladaemon Jaws traits none, printed magical and unholy",
+    "Meladaemon temporaryHp 15, printed 20",
+    "Meladaemon traits none, printed daemon and fiend and unholy",
+    "Venedaemon temporaryHp 15, printed 20",
+    "Venedaemon traits none, printed daemon and fiend and unholy"
+   ]
+  },
+  "spells:XI6Lzd2B5pernkPd": {
+   "unplayed": [
+    "Ranged 1 web (range increment 20 feet), Damage Immobilizes the target for 1 round or until it [[/act escape]]{Escapes}."
+   ],
+   "printed": [
+    "Spider also has Web"
+   ]
+  },
+  "spells:Fu8Ml47ZfXpSYe7E": {
+   "flavor": [
+    "Channeling the power of vile otherworldly entities into your body, you take a new grotesque form, allowing you to wade into the battlefield while spreading pain and terror in your wake."
+   ],
+   "unplayed": [
+    "and after a successful Strike, you can spend an action to attempt to Grab the target",
+    "and after a successful Strike, you can spend an action to attempt to Grab the target",
+    "your multiple joints allow you to fit through tight spaces as if you were a Medium creature.",
+    "+2 circumstance bonus on saves against disease and poison"
+   ],
+   "printed": [
+    "Gogiteth Jaws reachFt 10, printed 5",
+    "Gogiteth at rank 6 Jaws reachFt 15, printed 10"
+   ]
+  },
+  "spells:wp09USMB3GIW1qbp": {
+   "unplayed": [
+    "can hold your breath for the duration of the transformation",
+    "can hold your breath for the duration of the transformation",
+    "can hold your breath for the duration of the transformation",
+    "breathe underwater but not in air"
+   ]
+  },
+  "spells:zCcfPS4y5SrZzU2x": {
+   "unplayed": [
+    "You can speak in this form.",
+    "and you can spend an action after a hit to Grab the target."
+   ],
+   "printed": [
+    "Arboreal at rank 6 Foot reachFt 5, printed 10"
+   ]
+  },
+  "spells:E3zIZ4pjlOuWeGRz": {
+   "unplayed": [
+    "Perception modifier of +26 to detect lies and illusions unless your own modifier is higher",
+    "+1 status bonus to AC and saves against auditory and sonic",
+    "and Deafened for 1 round on a critical hit.",
+    "can Step into difficult terrain and use land and fly Speeds to Step"
+   ],
+   "printed": [
+    "Balisse at rank 9 Scimitar bonus 12, printed 20",
+    "Choral Piercing Hymn traits holy and magical and sonic, printed holy and magical",
+    "Choral at rank 9 Fist bonus 12, printed 20",
+    "Choral at rank 9 Piercing Hymn bonus 12, printed 20",
+    "Choral at rank 9 size Large, printed Small",
+    "Kuribu Composite Shortbow ability str, printed dex",
+    "Kuribu at rank 9 Composite Shortbow bonus 12, printed 20",
+    "Kuribu at rank 9 Fist bonus 12, printed 20",
+    "Kuribu at rank 9 size Large, printed Small",
+    "Tennin at rank 9 Fist bonus 12, printed 20",
+    "Tennin temporaryHp 0, printed 40"
+   ]
+  },
+  "spells:8AMvNVOUEtxBCDvJ": {
+   "unplayed": [
+    "Inexorable You automatically recover from the Paralyzed, Slowed, and Stunned conditions at the end of each of your turns.",
+    "You're also immune to being Immobilized and ignore difficult terrain and greater difficult terrain.",
+    "Shroud of Flame (aura, fire, primal) 20 feet. You gain an aura of fire that extends out from you. A creature that enters or ends its turn within the aura takes 2d6 fire damage. A creature can take this damage only once per turn. You can activate or deactivate this aura with a Sustain action.",
+    "Spine Rake 2 (move) You extend your spines and Swim or Stride. Each creature you're adjacent to at any point during your movement takes 4d8+10 slashing damage (basic Reflex against your spell DC)."
+   ]
+  },
+  "spells:Qu4IThrk1wpONwjT": {
+   "unplayed": [
+    "all Strikes have the effects of a Ghost Touch property rune."
+   ],
+   "printed": [
+    "Elananx Jaws extra none, printed formula 1d6, type fire",
+    "Redcap hands false, printed true",
+    "Unicorn Horn traits none, printed holy",
+    "Unicorn traits beast and fey, printed beast and fey and holy"
+   ]
+  },
+  "spells:IHUs4qn27RrdFQ5Y": {
+   "flavor": [
+    "this form's fire damage is silver for resistances, weaknesses, and the like"
+   ],
+   "unplayed": [
+    "On a critical hit with either Strike, the target is Stupefied 2 for 1 round.",
+    "On a critical hit with either Strike, the target is Dazzled for 1 round."
+   ]
+  },
+  "spells:dKbv80rlAWVpz83C": {
+   "unplayed": [
+    "and Clumsy 1 for 1 minute on a critical hit",
+    "and after a successful Strike you can spend an action to attempt to Grab (Monster Core 359) the target",
+    "all melee Strikes deal an additional 2d6 precision damage to animals."
+   ],
+   "printed": [
+    "Abrikandilu also has Hurled Debris",
+    "Abrikandilu has no Hurled Debris",
+    "Abrikandilu traits demon and fiend, printed demon and fiend and unholy",
+    "Brimorak Flaming Sword bonus 10, printed 12",
+    "Brimorak Hoof bonus 10, printed 12",
+    "Brimorak Hoof traits agile and magical and unholy, printed agile and unholy",
+    "Brimorak speeds land 25, printed land 30",
+    "Brimorak traits demon and fiend, printed demon and fiend and unholy",
+    "Kithangian speeds land 25, printed land 30",
+    "Kithangian traits demon and fiend, printed demon and fiend and unholy",
+    "Vloriak Claw traits agile and magical and unholy, printed unholy",
+    "Vloriak Claw type slashing, printed piercing",
+    "Vloriak traits demon and fiend, printed demon and fiend and unholy"
+   ]
+  },
+  "spells:dR53f0p15EW7D0xC": {
+   "unplayed": [
+    "+2 circumstance bonus to Fortitude DC against being Shoved and to other saving throws to resist being moved against your will",
+    "all melee Strikes deal an additional 2d6 precision damage to clumsy, enfeebled, immobilized, or restrained creatures."
+   ],
+   "printed": [
+    "Coarti Morningstar extra none, printed formula 1d6, type spirit",
+    "Coarti Wing attack 22, printed 20",
+    "Coarti Wing extra none, printed formula 1d6, type fire",
+    "Coarti traits devil and fiend, printed devil and fiend and unholy",
+    "Levaloch Trident bonus 10, printed 12",
+    "Levaloch Trident traits magical and thrown-20 and unholy, printed magical and unholy",
+    "Levaloch has no Trident",
+    "Levaloch traits devil and fiend, printed devil and fiend and unholy",
+    "Sarglagon Fangs bonus 10, printed 12",
+    "Sarglagon Fangs traits none, printed magical and unholy",
+    "Sarglagon Tentacle Arm bonus 10, printed 12",
+    "Sarglagon Tentacle Arm traits agile, printed agile and magical and unholy",
+    "Sarglagon traits devil and fiend, printed devil and fiend and unholy",
+    "Vordine Hoof attack 22, printed 20",
+    "Vordine Trident traits magical and thrown-20 and unholy, printed magical and unholy",
+    "Vordine Whip bonus 10, printed 12",
+    "Vordine has no Trident",
+    "Vordine speeds climb 30, land 30, printed land 25",
+    "Vordine traits devil and fiend, printed devil and fiend and unholy"
+   ]
+  },
+  "spells:KhM8MhoUgoUjBMIz": {
+   "printed": [
+    "Deinonychus speeds land 25, printed land 40",
+    "Stegosaurus Tail type bludgeoning, printed piercing",
+    "Stegosaurus speeds land 25, printed land 30"
+   ]
+  },
+  "spells:1K6AYGisvo9gqdhs": {
+   "unplayed": [
+    "movement doesn't trigger reactions",
+    "and you can spend an action immediately after a hit to push the target 5 feet with the effects of a successful Shove."
+   ],
+   "printed": [
+    "Fire hands false, printed true",
+    "Metal Blade traits versatile-s, printed versatile-p",
+    "Metal hands false, printed true",
+    "Water hands false, printed true"
+   ]
+  },
+  "spells:5c692cCcTDXjSEzk": {
+   "printed": [
+    "Despair breath cone and reflex and sonic, printed cone and sonic and will"
+   ]
+  },
+  "spells:EAYViUegegttJF1u": {
+   "flavor": [
+    "You become aware of vibrations in the ground around you."
+   ],
+   "printed": [
+    "says: as normal for tremorsense, you can detect a creature only if it's on the same surface as you and only if the subject is moving along (or burrowing through) the surface."
+   ]
+  },
+  "spells:SXmEI4kVWVSagK4H": {
+   "flavor": [
+    "Your nose becomes more sensitive to the scents of the wild, the better for you to track your quarry."
+   ],
+   "unplayed": [
+    "Your hunted prey can't be undetected by you as long as it's within your scent range."
+   ],
+   "printed": [
+    "Heightened (3rd) Your scent range increases to 60 feet.",
+    "says: for the spell's duration, you gain .",
+    "{\"acuity\":\"imprecise\",\"key\":\"Sense\",\"range\":\"ternary(gte(@item.level,3),60,30)\",\"selector\":\"scent\"}"
+   ]
+  },
+  "spells:JyxTmqjYYn63V5LY": {
+   "flavor": [
+    "Falsehoods pass your lips as smoothly as silk."
+   ],
+   "unplayed": [
+    "If the implausibility of your lies prompts a circumstance penalty or a DC increase, reduce that penalty by half or increase it by half."
+   ],
+   "printed": [
+    "says: you gain a checks to and against perception checks to discern if you are telling the truth, and you add your level even if untrained.",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:lie\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}"
+   ]
+  },
+  "spells:i35dpZFI7jZcRoBo": {
+   "flavor": [
+    "You create an illusion that causes the target to appear as another creature of the same body shape, and with roughly similar height (within 6 inches) and weight (within 50 pounds).",
+    "You can change the appearance of its clothing and worn items, such as making its armor look like a dress.",
+    "Heightened (3rd) The target can appear as any creature of the same size, even a specific individual. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice.",
+    "If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual.",
+    "Heightened (7th) As 4th, but you can choose disguises that impersonate specific individuals. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice."
+   ],
+   "unplayed": [
+    "it ignores any circumstance penalties the target might take for disguising itself as a dissimilar creature,",
+    "You can Dismiss each disguise individually or all collectively.",
+    "You can Dismiss this spell."
+   ],
+   "printed": [
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:impersonate\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}",
+    "says: casting illusory disguise counts as setting up a disguise for the use of ; gives a deception checks to prevent others from seeing through the disguise, and lets you add its level to such deception checks even if untrained."
+   ]
+  },
+  "spells:WUNZizIe6rnVHGcr": {
+   "unplayed": [
+    "This bonus also applies to saving throws against spells or effects that would attempt to remove a held item from their grasp."
+   ],
+   "printed": [
+    "says: +1 circumstance bonus to their reflex dc against attempts to disarm or trip them.",
+    "says: you gains a +1 circumstance bonus to their fortitude dc against attempts to shove them and a",
+    "{\"key\":\"FlatModifier\",\"predicate\":[{\"or\":[\"action:disarm\",\"action:shove\",\"action:trip\"]}],\"selector\":[\"fortitude\",\"reflex\"],\"type\":\"circumstance\",\"value\":1}"
+   ]
+  },
+  "spells:mnhuvqTIELcpJOFX": {
+   "flavor": [
+    "You're surrounded by orchestral music that shifts and changes to match your behavior.",
+    "You can't control the exact music this spell creates, and the music doesn't create intelligible words or singing."
+   ],
+   "unplayed": [
+    "At the GM's discretion, it provides this bonus to Deception, Diplomacy, and Intimidation checks as the music changes to support you in social situations, though some creatures are unaffected by such obvious attempts to use music to elicit specific emotions.",
+    "You can Dismiss this spell."
+   ],
+   "printed": [
+    "printed as circumstance: {\"key\":\"FlatModifier\",\"selector\":\"stealth\",\"type\":\"status\",\"value\":-4}"
+   ]
+  },
+  "spells:W02bHXylIpoXbO4e": {
+   "unplayed": [
+    "For the duration, your voice can be heard loudly and clearly by all listeners within 500 feet, even if other ambient noise would otherwise block the sound.",
+    "and auditory Performance checks to Perform at a large venue",
+    "You can Dismiss the spell.",
+    "Heightened (5th) Your voice can be heard clearly up to 1,200 feet away.",
+    "Heightened (7th) Your voice can be heard clearly up to 1 mile away."
+   ],
+   "printed": [
+    "left out: {\"key\":\"FlatModifier\",\"predicate\":[\"auditory\",\"action:perform\",\"terrain:large-venue\"],\"selector\":\"performance\",\"type\":\"status\",\"value\":1}",
+    "says: you gain a +1 status bonus to checks to coerce.",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:coerce\"],\"selector\":\"intimidation\",\"type\":\"status\",\"value\":1}"
+   ]
+  },
+  "spells:wLWMswY7aBHEFTRb": {
+   "flavor": [
+    "Your jaw unhinges as your teeth extend into wicked fangs."
+   ],
+   "unplayed": [
+    "If you have a creature at least one size smaller than you Grabbed with your fangs, you can use the Swallow Whole ability that deals @Damage[4d6[bludgeoning]] damage and has a Rupture value of 17.",
+    "A swallowed creature is transported to an extraplanar space that resembles the inside of a snake's stomach, so when it gets free, it appears in a space adjacent to you.",
+    "If you're killed or the spell ends, the swallowed creature is immediately freed."
+   ],
+   "printed": [
+    "Heightened (+3) The extra poison damage of your fangs unarmed attack increases by 1d10, the damage dealt by the Swallow Whole ability increases by 6d6, and the Rupture value increases by 9.",
+    "printed as piercing: {\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"traits\":[\"finesse\",\"grapple\",\"unarmed\"]}",
+    "says: for the spell's duration, you gain a fangs unarmed attack.",
+    "says: they're a finesse, grapple, unarmed attack that deals 1d8 piercing damage and an extra 2d10 poison damage.",
+    "{\"damageType\":\"poison\",\"diceNumber\":\"ternary(gte(@item.level,10),4,ternary(gte(@item.level,7),3,2))\",\"dieSize\":\"d10\",\"key\":\"DamageDice\",\"selector\":\"snake-fangs-damage\"}"
+   ]
+  },
+  "spells:yNTfght6fu9WYKmx": {
+   "flavor": [
+    "Webbing grows between your fingers and your nails extend into vicious claws."
+   ],
+   "printed": [
+    "Heightened (+3) The additional cold damage increases by 1d6.",
+    "says: for the spell's duration, you gain a checks to and you gain a claws unarmed attack.",
+    "says: they're an agile, finesse, unarmed attack that deals 1d4 slashing damage and an additional 1d6 cold damage.",
+    "{\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d4\"}},\"key\":\"Strike\",\"traits\":[\"agile\",\"finesse\",\"unarmed\"]}",
+    "{\"damageType\":\"cold\",\"diceNumber\":\"ternary(gte(@item.level,8),3,ternary(gte(@item.level,5),2,1))\",\"dieSize\":\"d6\",\"key\":\"DamageDice\",\"selector\":\"claws-of-the-otter-damage\"}"
+   ]
+  },
+  "spells:IHjiWCouSacC5b3g": {
+   "flavor": [
+    "Your arms and hands swell with new growth, transforming into tree trunks twice as big as their current size."
+   ],
+   "printed": [
+    "Heightened (3rd) Your fists gain the magical trait and become a striking weapon, increasing the damage your fists deal to 2d6 bludgeoning.",
+    "Heightened (7th) Your fists gain the magical trait and become a greater striking weapon, increasing the damage your fists deal to 3d6 bludgeoning. The duration is 10 minutes.",
+    "Heightened (9th) Your fists gain the magical trait and become a major striking weapon, increasing the damage your fists deal to 4d6 bludgeoning. The duration is 1 hour.",
+    "says: your fists deal 1d6 bludgeoning damage, lose the nonlethal trait, and have reach.",
+    "{\"fist\":true,\"key\":\"Strike\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"add\",\"predicate\":[{\"gte\":[\"parent:level\",3]}],\"property\":\"traits\",\"value\":\"magical\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"add\",\"property\":\"traits\",\"value\":\"reach\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"remove\",\"property\":\"traits\",\"value\":\"nonlethal\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"property\":\"damage-dice-faces\"}",
+    "{\"itemType\":\"weapon\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"item:slug:xxxxxxFISTxxxxxx\"],\"property\":\"runes-striking\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,7),2,ternary(gte(@item.level,3),1,0)))\"}"
+   ]
+  },
+  "spells:p6ebe2PliRkGbmiV": {
+   "flavor": [
+    "Fire encircles the target's hands and feet, and its eyes and hair catch ablaze."
+   ],
+   "unplayed": [
+    "Additionally, when the target attempts to Demoralize a foe, they can use Performance instead of Intimidation; when using Performance to Demoralize, the action loses the auditory trait but gains the visual trait, and the target doesn't take a penalty when attempting to Demoralize a creature that doesn't understand its language.",
+    "If the target gets a critical success on a Demoralize check using Performance, the target of the Demoralize check becomes Fleeing from the target of flame dancer for 1 round."
+   ],
+   "printed": [
+    "Heightened (7th) The fire damage increases to 3d6, and the persistent fire damage increases to 3d4.",
+    "says: critical hits with these strikes also deal 2d4 persistent fire damage.",
+    "says: your unarmed strikes deal an additional 2d6 fire damage.",
+    "{\"category\":\"persistent\",\"critical\":true,\"damageType\":\"fire\",\"diceNumber\":\"ternary(gte(@item.level,7),3,2)\",\"dieSize\":\"d4\",\"key\":\"DamageDice\",\"predicate\":[\"unarmed\"],\"selector\":\"strike-damage\"}",
+    "{\"damageType\":\"fire\",\"diceNumber\":\"ternary(gte(@item.level,7),3,2)\",\"dieSize\":\"d6\",\"key\":\"DamageDice\",\"predicate\":[\"unarmed\"],\"selector\":\"strike-damage\"}"
+   ]
+  },
+  "spells:EE7Q5BHIrfWNCPtT": {
+   "flavor": [
+    "Glowing runes appear on the target's body."
+   ],
+   "printed": [
+    "Heightened (6th) The unarmed attacks are +2 greater striking.",
+    "Heightened (9th) The unarmed attacks are +3 major striking.",
+    "says: all its unarmed attacks become +1 striking unarmed attacks, gaining a +1 item bonus to attack rolls and increasing the number of damage dice to two.",
+    "{\"fromEquipment\":false,\"itemType\":\"weapon\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"item:category:unarmed\"],\"property\":\"runes-potency\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))\"}",
+    "{\"fromEquipment\":false,\"itemType\":\"weapon\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"item:category:unarmed\"],\"property\":\"runes-striking\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))\"}"
+   ]
+  },
+  "spells:z9pIChNg9PmPmn31": {
+   "flavor": [
+    "You howl with passion for your cause, empowering yourself to push beyond your limits."
+   ],
+   "unplayed": [
+    "If you reduce a fiend to 0 Hit Points during this duration, you regain a number of Hit Points equal to the creature's level."
+   ],
+   "printed": [
+    "says: you gain a number of temporary hit points equal to your level and a .",
+    "{\"key\":\"TempHP\",\"value\":\"@actor.level\"}"
+   ]
+  },
+  "spells:9ZwpT9RDwCxhYQXd": {
+   "unplayed": [
+    "You can use these wings to attempt to Shove a creature; you don't need a free hand to do so, and you can roll using your spell attack modifier instead of your Athletics skill for the check.",
+    "When this spell's duration ends, if you're still flying, you float to the ground, as Gentle Landing."
+   ],
+   "printed": []
+  },
+  "spells:2WNFbvToMsEGxmeK": {
+   "flavor": [
+    "You infuse a creature's vision with darkness."
+   ],
+   "unplayed": [
+    "allowing it to see even in magical darkness"
+   ],
+   "printed": [
+    "{\"key\":\"Sense\",\"selector\":\"greater-darkvision\"}"
+   ]
+  },
+  "spells:LrhTFHUtSS9ahogL": {
+   "flavor": [
+    "You add power to your muscles, allowing you to swim or climb walls with ease."
+   ],
+   "printed": [
+    "Heightened (5th) You can choose to gain a fly Speed.",
+    "says: the speed is equal to your land speed.",
+    "says: when you cast this spell, you gain either a climb speed or a swim speed.",
+    "{\"key\":\"BaseSpeed\",\"selector\":\"{item|flags.system.rulesSelections.traveler}\",\"value\":\"@actor.system.movement.speeds.land.value\"}"
+   ]
+  },
+  "spells:SDkIFrrO1PsE02Kd": {
+   "flavor": [
+    "You change your body to better suit the moment."
+   ],
+   "unplayed": [
+    "You can Dismiss this spell."
+   ],
+   "printed": [
+    "says: these are agile finesse unarmed attacks that deal 1d8 slashing damage.",
+    "says: you gain a 20-foot status bonus to your speed.",
+    "says: you gain a climb or swim speed equal to half your speed.",
+    "{\"baseType\":\"claw\",\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"predicate\":[\"shifting-form:claw\"],\"range\":null,\"traits\":[\"agile\",\"finesse\",\"unarmed\",\"magical\"]}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"shifting-form:climb\"],\"selector\":\"climb\",\"value\":\"floor(@actor.system.movement.speeds.land.value/2)\"}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"shifting-form:swim\"],\"selector\":\"swim\",\"value\":\"floor(@actor.system.movement.speeds.land.value/2)\"}",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"shifting-form:speed\"],\"selector\":\"land-speed\",\"type\":\"status\",\"value\":20}"
+   ]
+  },
+  "spells:vGEgI8e7AW6FQ3tP": {
+   "printed": [
+    "Heightened (4th) Add the following options to the list. Fish Tail You gain a swim Speed equal to your land Speed. Owl Eyes You gain darkvision. Wings You gain a fly Speed equal to your land Speed.",
+    "says: claws you gain a claw attack that deals 1d6 slashing damage and has the agile, finesse, and unarmed traits.",
+    "says: jaws you gain a jaws attack that deals 1d8 piercing damage and has the unarmed trait.",
+    "says: without fully transforming your body, you gain one animalistic feature, which you select from the list below each time you cast the spell.",
+    "{\"baseType\":\"claw\",\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d6\"}},\"key\":\"Strike\",\"predicate\":[\"animal-feature:claw\"],\"range\":null,\"traits\":[\"agile\",\"finesse\",\"magical\",\"unarmed\"]}",
+    "{\"baseType\":\"jaws\",\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"piercing\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"predicate\":[\"animal-feature:jaws\"],\"range\":null,\"traits\":[\"magical\",\"unarmed\"]}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"animal-feature:fish-tail\"],\"selector\":\"swim\",\"value\":\"@actor.system.movement.speeds.land.value\"}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"animal-feature:wings\"],\"selector\":\"fly\",\"value\":\"@actor.system.movement.speeds.land.value\"}",
+    "{\"key\":\"Sense\",\"predicate\":[\"animal-feature:owl-eyes\"],\"selector\":\"darkvision\"}"
+   ]
+  },
+  "spells:WkqamCF8r4O5Gh0n": {
+   "flavor": [
+    "You coat yourself in nature's power."
+   ],
+   "unplayed": [
+    "the spell gains that trait"
+   ],
+   "printed": [
+    "says: you become completely covered by armor formed from that element, gaining a and resistance 5 to two types of damage based on the element you choose.",
+    "{\"key\":\"FlatModifier\",\"selector\":\"ac\",\"type\":\"circumstance\",\"value\":1}",
+    "{\"key\":\"Resistance\",\"type\":\"{item|flags.system.rulesSelections.element.firstResistance}\",\"value\":\"5 * floor((@item.level - 2) / 2)\"}"
+   ]
+  },
+  "spells:GUnw9YXaW3YyaCAU": {
+   "flavor": [
+    "You make subtle changes to your body to adapt to the situation."
+   ],
+   "unplayed": [
+    "If you are in water, you become able to breathe water.",
+    "If you are in an environment of severe heat or severe cold, you are protected from the effects of severe heat or severe cold, and the spell lasts 10 minutes."
+   ],
+   "printed": [
+    "says: if it's too dark for you to see, you gain .",
+    "says: if you are in water, you gain a swim speed equal to half your speed.",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"adapt-self:swim\"],\"selector\":\"swim\",\"value\":\"round(@actor.system.movement.speeds.land.value/2)\"}"
+   ]
+  },
+  "spells:pSepsfCrrAKuwA0N": {
+   "flavor": [
+    "You magically augment your body with clockwork parts and magitech innovations."
+   ],
+   "unplayed": [
+    "You can Dismiss the spell.",
+    "and double the distance you Leap"
+   ],
+   "printed": [
+    "Heightened (3rd) The ablative plating's resistance increases to 2. The clockwork fist is a +1 striking weapon.",
+    "Heightened (5th) The ablative plating's resistance increases to 3, and the clockwork fist is a +2 striking weapon.",
+    "Heightened (7th) The ablative plating's resistance increases to 4, and the clockwork fist is a +2 greater striking weapon.",
+    "Heightened (9th) The ablative plating's resistance increases to 5 and the clockwork fist is a +3 major striking weapon.",
+    "says: you gain a clockwork fist unarmed attack, which has the agile, finesse, and free-hand traits and deals 1d6 bludgeoning damage.",
+    "{\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"bludgeoning\",\"dice\":1,\"die\":\"d6\"}},\"key\":\"Strike\",\"predicate\":[\"augmented-body:clockwork-arm\"],\"traits\":[\"agile\",\"finesse\",\"free-hand\",\"unarmed\"]}",
+    "{\"itemId\":\"{item|id}\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"augmented-body:clockwork-arm\"],\"property\":\"runes-potency\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,5),2,ternary(gte(@item.level,3),1,0)))\"}",
+    "{\"itemId\":\"{item|id}\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"augmented-body:clockwork-arm\"],\"property\":\"runes-striking\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,7),2,ternary(gte(@item.level,3),1,0)))\"}",
+    "{\"key\":\"Resistance\",\"predicate\":[\"augmented-body:ablative-plating\"],\"type\":\"physical\",\"value\":\"ceil(@item.level/2)\"}"
+   ]
+  },
+  "spells:VACvA5VRbddjt5s9": {
+   "flavor": [
+    "With enchanted gusto, you encourage yourself to get things done and share your motivation with your allies."
+   ],
+   "unplayed": [
+    "During the spell's duration, an ally who observed you Casting this Spell and was within 30 feet when you did so can take a single action, which has the concentrate trait, to gain the same bonus you chose until the start of their next turn.",
+    "Using this spell to influence someone in a social situation is typically considered a faux pas, negating the benefit on Charisma-based skills if the subject of the check observed you casting the spell."
+   ],
+   "printed": [
+    "{\"key\":\"FlatModifier\",\"selector\":\"{item|flags.system.rulesSelections.infectiousEnthusiasm}\",\"type\":\"status\",\"value\":1}"
+   ]
+  },
+  "spells:2iQKhCQBijhj5Rf3": {
+   "flavor": [
+    "You empower attacks with vital energy.",
+    "(This damage typically damages only undead)."
+   ],
+   "unplayed": [
+    "If you have the holy trait, you can add that trait to this spell and to the Strikes affected by the spell."
+   ],
+   "printed": [
+    "{\"damageType\":\"vitality\",\"diceNumber\":\"ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1))\",\"dieSize\":\"d4\",\"key\":\"DamageDice\",\"selector\":\"strike-damage\"}",
+    "says: the number of you is equal to the number of actions you spent casting this spell.",
+    "says: your unarmed and weapon strikes deal an extra 1d4 vitality damage.",
+    "left out: {\"key\":\"AdjustStrike\",\"mode\":\"add\",\"predicate\":[\"parent:origin:trait:holy\"],\"property\":\"traits\",\"value\":\"holy\"}"
+   ]
+  },
+  "spells:GYD0XZ4t3tQq6shc": {
+   "flavor": [
+    "You bypass your targets' rational minds, instilling them with unshakable conviction and zeal."
+   ],
+   "unplayed": [
+    "If you tell a target to do something, it must comply with your request, though if it would normally find the task repugnant, it can attempt a Will save at the end of its turn each round due to the cognitive dissonance.",
+    "On a success, it ends the spell's effects on itself entirely."
+   ]
+  },
+  "spells:PIdXUPtE6ZGpFpXV": {
+   "unplayed": [
+    "While the replica persists, a target can use the Shield Block reaction with the replica.",
+    "The replica has Hardness 15 (or Hardness 20 against fire damage).",
+    "They can use this reaction to reduce damage from any spell or magical effect, even if it doesn't deal physical damage.",
+    "After a target uses Shield Block, the replica dissipates."
+   ],
+   "printed": [
+    "says: when you cast this spell, a watery replica of the eidolon dyzad appears in front of you, granting them a and .",
+    "says: the spell ends when you no longer sustain it or if all three replicas have dissipated, whichever happens first."
+   ]
+  },
+  "spells:aF7RiG7c8GzSQLYt": {
+   "flavor": [
+    "You speak a statement you believe to be true and that is free of any attempt to deceive through twisting words, omission, and so on.",
+    "The statement must be 25 words or fewer.",
+    "A symbol of your deity glows above your head and lasts for the spell's duration, and anyone who sees you and hears you speak knows that you believe what you say is true."
+   ],
+   "unplayed": [
+    "You can Dismiss the spell, and if you say something that you don't believe is entirely true, the spell ends before you complete your statement."
+   ]
+  },
+  "spells:bH0kPuf7UKxRvi2P": {
+   "flavor": [
+    "Your song moves allies to protect themselves more effectively."
+   ],
+   "printed": [
+    "{\"key\":\"Resistance\",\"type\":\"physical\",\"value\":\"floor(( @item.level ) / 2 )\"}",
+    "says: you gain a and , as well as resistance equal to half the spell's rank to physical damage.",
+    "left out: {\"key\":\"RollOption\",\"option\":\"rallying-anthem:origin:signature:{item|origin.signature}\"}"
+   ]
+  },
+  "spells:c8R2fpk88fBwJ1ie": {
+   "printed": [
+    "left out: {\"key\":\"RollOption\",\"option\":\"triple-time:origin:signature:{item|origin.signature}\"}"
+   ]
+  },
+  "spells:nRsBM1zkhMmV3VST": {
+   "flavor": [
+    "You chant a rallying cry to bolster your allies."
+   ]
+  },
+  "spells:OTd17oXwJH9qb1cS": {
+   "unplayed": [
+    "If the creature is killed by fire during this time it's reduced to ashes, though its gear remains."
+   ]
+  },
+  "spells:3ZNuJm5LDA8GkFsH": {
+   "flavor": [
+    "You've obtained your abilities through sheer mental effort, unaided by any higher powers, and now you drain away what the undeserving have gained through divine shortcuts."
+   ],
+   "unplayed": [
+    "If the target has the divine, holy, or unholy trait and becomes drained by this spell, you gain resistance 15 to holy and unholy for 1 minute."
+   ]
+  },
+  "spells:Z2oSFY2fT8zLkK4P": {
+   "flavor": [
+    "You level the field between yourself and another creature, hampering its movements if it's quicker than you."
+   ],
+   "unplayed": [
+    "During this time, it can't benefit from bonuses to its Speeds or take other penalties to its Speeds."
+   ]
+  },
+  "spells:7ZinJNzxq0XF0oMx": {
+   "flavor": [
+    "You fill the minds of your enemies with doubt."
+   ]
+  },
+  "spells:XSujb7EsSwKl19Uu": {
+   "flavor": [
+    "Blessings from beyond help your companions strike true."
+   ]
+  },
+  "spells:HGSCofGACf1TVH55": {
+   "flavor": [
+    "Divine protection helps protect your companions."
+   ]
+  },
+  "spells:AdZ2rWJStZ5unxzq": {
+   "flavor": [
+    "You incite distress in the minds of your enemies, making it more difficult for them to defend themselves."
+   ]
+  },
+  "spells:lY9fOk1qBDDhBT8s": {
+   "flavor": [
+    "You expand a ring of glyphs that shields your allies."
+   ]
+  },
+  "spells:DH9Y3RQGWO0GzXGU": {
+   "flavor": [
+    "A protective aura emanates out from you, safeguarding you and your allies."
+   ]
+  },
+  "spells:23cv1p49NFd0Onng": {
+   "unplayed": [
+    "The cloud is difficult terrain for flying creatures, and creatures in the cloud can't detect anything using their sense of smell."
+   ]
+  },
+  "spells:eob29LrDMH2IoeAj": {
+   "unplayed": [
+    "On subsequent rounds, the first time you Sustain the spell each round, you can expand the radius of the clockwork device by 5 feet."
+   ]
+  },
+  "spells:ZW8ovbu1etdfMre3": {
+   "flavor": [
+    "You evoke a storm of acid rain that pelts the area for the spell's duration."
+   ]
+  },
+  "spells:D31YX7zvRBvenTAz": {
+   "flavor": [
+    "At the end of the duration, the storm calms and the petals fall harmlessly to the ground."
+   ]
+  },
+  "spells:KjC2ya8HD5AENeHI": {
+   "flavor": [
+    "You grant the target's body and gear aspects of sand."
+   ],
+   "unplayed": [
+    "In sandy terrain, even when out in the open, the target has enough concealment to attempt to Hide."
+   ],
+   "printed": [
+    "left out: {\"key\":\"Immunity\",\"type\":\"bleed\"}"
+   ]
+  },
+  "spells:eSL5hVT9gXrnRLtd": {
+   "unplayed": [
+    "You can change this spell's area to a @Template[burst|distance:5], provided you center the burst in a body of water.",
+    "This body of water can be as small as a pond or creek, but not as small as a puddle or bathtub."
+   ]
+  },
+  "spells:3E1p58MNQMO4GAxt": {
+   "flavor": [
+    "You examine the time stream in a particular area, then proceed to stick a few metaphorical pins into it, thickening and slowing down the flow of time until it rumbles along like a river of molasses."
+   ]
+  },
+  "spells:jBGAYmR0BkkbpJvG": {
+   "flavor": [
+    "The creatures look like Tiny swarming monsters with a specific appearance of your choice, such as fiendish flies or animated saw blades."
+   ],
+   "unplayed": [
+    "A creature that critically succeeds at its Will save can immediately attempt to disbelieve the illusion.",
+    "A creature that tries to Interact with the monsters or observes one with a Seek action can attempt to disbelieve the illusion.",
+    "Creatures that disbelieve the illusion take no damage from the illusion thereafter."
+   ]
+  },
+  "spells:wjJW9hWY5CkkMvY5": {
+   "unplayed": [
+    "The crystals scatter and refract light; if a light effect enters diamond dust's area, any creatures targeted by that effect gain a +2 status bonus to AC and saves against it.",
+    "While the spell persists, you can activate or deactivate this aura by Sustaining the spell."
+   ]
+  },
+  "spells:SAmyaiVKTDrUNjot": {
+   "unplayed": [
+    "While confused by this effect, the creature's confused actions never include harming you."
+   ]
+  },
+  "spells:yy2K51kK3a60rRIe": {
+   "flavor": [
+    "Metal that rusts off of a creature adds to the cloud."
+   ],
+   "unplayed": [
+    "When a metal creature takes damage from the cloud, the cloud's area increases by 5 feet (to a maximum of a @Template[burst|distance:40]), and the creature starts to rust, taking @Damage[(floor(@item.level/2)-1)d4[persistent,slashing]] damage."
+   ]
+  },
+  "spells:K1wmI4qPmRhFczmy": {
+   "flavor": [
+    "You call forth a swirling storm of dust."
+   ],
+   "unplayed": [
+    "The dust also makes the air unbreathable; creatures in the area must hold their breath, though wearing a scarf or similar clothing over the mouth increases the time the creature can hold its breath to 5 rounds.",
+    "Creatures that have the water trait or that are made primarily of liquid take double damage."
+   ]
+  },
+  "spells:yAiSNmz39qXOIlco": {
+   "flavor": [
+    "Thick, clinging mud covers the ground, 1 foot deep."
+   ]
+  },
+  "spells:w7BHU5rk5JKuIRCe": {
+   "flavor": [
+    "You conjure hundreds of magical toads to fill the area and hop around.",
+    ", and the magic reconstructs any toads destroyed by traps to keep the area full of toads for the duration of the spell"
+   ],
+   "unplayed": [
+    "The vast quantity of hopping toads provides enough weight and height for the creatures to trigger any potential trap in the area that could be triggered by the weight, movement, or position of a Medium creature."
+   ]
+  },
+  "spells:0JWyMwVnLxX9CDYQ": {
+   "flavor": [
+    "Misshapen skeletal forms erupt from a solid surface, such as a stone floor, and fill the burst.",
+    "Damaging or destroying the skeletons is irrelevant, as new bones pull forth from the ground to repair and replace any that are obliterated."
+   ]
+  },
+  "spells:7idCEYHnPpVNL9vX": {
+   "flavor": [
+    "You orchestrate an invisible ensemble of lost sounds captured inside errant breezes across the Plane of Air, and you can direct this symphony to attack foes within range.",
+    "When you Cast the Spell, a captured breath of ephemeral music explodes in a great crescendo, appearing in a space you choose within range.",
+    "The phantom orchestra doesn't take up space, grant flanking, or have any other attributes a creature would."
+   ]
+  },
+  "spells:9AZEObUdLI2fwmPl": {
+   "flavor": [
+    "Intense cold rain comes from nowhere, a microcosm of a sudden downpour, and a magical tweak can turn the rain to freezing sleet."
+   ]
+  },
+  "spells:hghGRzOSzEl4UXdS": {
+   "flavor": [
+    "Ragged apparitions of the dead rise to stalk the living."
+   ]
+  },
+  "spells:aAbfKn8maGjJjk2W": {
+   "printed": [
+    "Heightened (4th) You gain a +1 item bonus to saving throws.",
+    "Heightened (6th) The item bonus to AC increases to +2, and you gain a +1 item bonus to saving throws.",
+    "Heightened (8th) The item bonus to AC increases to +2, and you gain a +2 item bonus to saving throws.",
+    "Heightened (10th) The item bonus to AC increases to +3, and you gain a +3 item bonus to saving throws.",
+    "{\"fromEquipment\":false,\"key\":\"FlatModifier\",\"predicate\":[{\"gte\":[\"parent:level\",4]}],\"selector\":\"saving-throw\",\"type\":\"item\",\"value\":\"ternary(gte(@item.level,10),3,ternary(gte(@item.level,8),2,1))\"}",
+    "{\"fromEquipment\":false,\"key\":\"FlatModifier\",\"selector\":\"ac\",\"type\":\"item\",\"value\":\"ternary(gte(@item.level,10),3,ternary(gte(@item.level,6),2,1))\"}"
+   ]
+  },
+  "spells:nOVSmPZsCm1C1sI3": {
+   "flavor": [
+    "You conjure a chilling mist that settles into the bones and makes it difficult to move."
+   ]
+  },
+  "spells:lQbfgAu9uVJQC7x4": {
+   "unplayed": [
+    "A creature with spiritsense can't use that imprecise sense while it's dazzled in this way."
+   ]
+  },
+  "spells:kHyjQbibRGPNCixx": {
+   "unplayed": [
+    "If you Cast this Spell outdoors, you can create two nonoverlapping clouds instead of one.",
+    "As normal, if a Large or larger creature is in both clouds, it still only takes the initial damage once and the continuing damage once per turn."
+   ]
+  },
+  "spells:fwPNYmpOyzRehEY4": {
+   "flavor": [
+    "Winning magical combat often requires exploiting weakness.",
+    "You evoke a circle of floating inscriptions that creates and amplifies energy-based weaknesses on creatures inside the circle."
+   ]
+  },
+  "spells:a3aQxCpoj1q1NQxC": {
+   "unplayed": [
+    "If the globe overlaps with an area of magical darkness, sunburst attempts to counteract the darkness effect."
+   ]
+  },
+  "spells:Shiuhdb2nO6Qgk3k": {
+   "unplayed": [
+    "If the globe overlaps with an area of magical darkness, moonburst attempts to counteract the darkness effect."
+   ]
+  },
+  "spells:0jadeyQIItIuRgeH": {
+   "unplayed": [
+    "If the globe overlaps with an area of magical light or affects a creature affected by magical light, eclipse burst attempts to counteract the light effect."
+   ]
+  },
+  "spells:czO0wbT1i320gcu9": {
+   "flavor": [
+    "The target becomes mildly distracted and applauds while it isn't fully occupied."
+   ],
+   "unplayed": [
+    "The target of this spell must be able to see, hear, or otherwise understand you.",
+    "The applause is so involved that it has the manipulate trait.",
+    "This triggers reactions based on the manipulate trait at the start of the target's turn."
+   ]
+  },
+  "spells:06pzGkKTyPE3tHR8": {
+   "flavor": [
+    "You create a sphere of altered gravity.",
+    "This follows the rules for forced movement.",
+    "If there's not enough space near the center of the sphere, creatures and objects nearer to the center move first, and others move as far as they can without being blocked, up to the amount set by their saving throw outcomes."
+   ]
+  },
+  "spells:0fjz8qc9NfkmWmJZ": {
+   "flavor": [
+    "With a spin of your hand, you create a large swirling vortex of storming waves."
+   ],
+   "unplayed": [
+    "The constant churning of the fierce waves means that creatures are constantly tossed between areas of air and water, allowing both air- and water-breathing creatures to breathe within the vortex.",
+    "Any creature with a swim Speed can Swim instead of Stride to move within the whirlpool; the DC to Swim within it is equal to your spell DC."
+   ]
+  },
+  "spells:ew4ToaTU3o8ahKio": {
+   "flavor": [
+    "Your apparition solidifies around you into roaring water and spraying mist."
+   ],
+   "native": [
+    "you have lesser cover against ranged attacks and",
+    "When you first cast this spell and each time you Sustain it, you can Stride up to your speed while your apparition fills each square you pass through with the lingering energy of a coursing river. These squares become difficult terrain until the start of your next turn. You can use river carving mountains while Burrowing, Climbing, Flying, or Swimming instead of Striding if you have the corresponding movement type."
+   ],
+   "printed": [
+    "says: for the duration of this spell, gain a each you have."
+   ]
+  },
+  "spells:X4On99Nti8gjWywG": {
+   "flavor": [
+    "Your apparition guides your attacks and imparts its skill to your movements.",
+    "The instincts of an apparition of battle run contrary to the use of magic;"
+   ],
+   "native": [
+    "your proficiency with martial weapons is equal to your proficiency with simple weapons,",
+    "and you gain the Reactive Strike reaction; this reaction gains the apparition trait.",
+    "Heightened (4th) The status bonus to attack and damage rolls granted by this spell is increased to +2.",
+    "Heightened (7th) The status bonus to attack and damage rolls granted by this spell is increased to +3."
+   ],
+   "printed": [
+    "{\"key\":\"FlatModifier\",\"selector\":[\"weapon-attack-roll\",\"unarmed-attack-roll\",\"weapon-damage\",\"unarmed-damage\"],\"type\":\"status\",\"value\":\"ternary(gte(@item.level,7),3,ternary(gte(@item.level,4),2,1))\"}",
+    "says: for the duration, you gain a +1 status bonus to attack and damage rolls made with weapons or unarmed attacks, for the duration of this spell, you take a",
+    "left out: {\"key\":\"ActiveEffectLike\",\"mode\":\"upgrade\",\"path\":\"system.proficiencies.attacks.martial.rank\",\"value\":\"@actor.system.proficiencies.attacks.simple.rank\"}",
+    "left out: {\"alterations\":[{\"mode\":\"add\",\"property\":\"traits\",\"value\":\"apparition\"}],\"key\":\"GrantItem\",\"uuid\":\"Compendium.pf2e.actionspf2e.Item.Reactive Strike\"}"
+   ]
+  },
+  "spells:wTldMJx0vyBAehrI": {
+   "flavor": [
+    "Your apparition's dark power blends with your physical body, allowing you to take on terrifying characteristics of creatures that lurk in dark places.",
+    "Your arms and legs transform into twisting tentacles."
+   ],
+   "native": [
+    "The first time you Sustain this spell each round, you can attempt a single Grapple check with your tentacle against a creature within its reach.",
+    "You can attempt a jaws unarmed Strike against a creature within your reach each time you Sustain this spell.",
+    "You can attempt an unarmed attack Strike against a creature within your reach each time you Sustain this spell."
+   ],
+   "printed": [
+    "{\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"bludgeoning\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"traits\":[\"grapple\",\"reach-10\",\"unarmed\"]}",
+    "says: you gain a tentacle unarmed attack with 10-foot reach that deals 1d8 bludgeoning damage and has the grapple trait."
+   ]
+  },
+  "spells:h2DLv8TQV0Z83tQp": {
+   "flavor": [
+    "Serpents sprout from your head, equally ready to bite your foes or offer you counsel."
+   ],
+   "native": [
+    "The first time you Cast or Sustain this spell each round, you can perform one of the following as a free action. Serpentine Advice The snakes compete to offer you counsel. You gain the Dubious Knowledge feat until the end of your turn, then you Recall Knowledge. Toxic Prophecy (poison) Requirements A creature within 15 feet damaged you since the end of your last turn Effect The snakes spit toxic curses at the required creature, dealing 2d4 poison damage (basic Fortitude save).",
+    "Heightened (+1) The poison damage dealt by Toxic Prophecy increases by 1d4."
+   ],
+   "printed": [
+    "{\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"piercing\",\"dice\":1,\"die\":\"d6\"}},\"group\":\"brawling\",\"key\":\"Strike\",\"traits\":[\"unarmed\",\"finesse\",\"agile\",\"versatile-poison\"]}",
+    "says: you gain a fangs unarmed attack that deals 1d6 piercing damage and has the agile, finesse, and versatile poison traits."
+   ]
+  },
+  "spells:FZMVLL7HvasjiM6D": {
+   "flavor": [
+    "You store time for later use."
+   ],
+   "native": [
+    "When you Cast this Spell and the first time you Sustain it each round, you gain a bonus reaction that you can use for any animist or apparition reaction you have. As normal, this reaction is lost if you do not use it before you regain your actions at the start of your next turn."
+   ]
+  },
+  "spells:cuKVbWWNzJj1GDpZ": {
+   "native": [
+    "You are surrounded by up to 3 mirrors that reflect twisted and distorted images of you, making it hard to tell where you actually are within your space and potentially causing those who attack you to hit one of the mirrors instead. You start with 1 mirror and gain an additional mirror each time you Sustain this spell, up to a maximum of 3 mirrors. Any attack that would hit you has a random chance of hitting one of your mirrors instead of you. With one mirror, the chances are 1 in 2 (1–3 on 1d6). With two mirrors, there is a 1 in 3 chance of hitting you (1–2 on 1d6). With three mirrors, there is a 1 in 4 chance of hitting you (1 on 1d4). Once an image is hit, it is destroyed. If an attack roll fails to hit your AC but doesn't critically fail, it destroys a mirror. If the attacker was within 5 feet, they must succeed at a basic Will save or take 1d4 mental damage as they believe themselves cut by a shower of glass shards from the breaking mirror. A damaging effect that affects all targets within your space (such as Caustic Blast) destroys all of the mirrors.",
+    "Heightened (+1) The mental damage dealt by a broken mirror increases by 1d4."
+   ]
+  },
+  "spells:w4M6Vqvq8k6MOFvj": {
+   "flavor": [
+    "Spirits of comfort and respite swirl around you, trailing visions of growing grass and blooming blossoms."
+   ],
+   "native": [
+    "When you cast this spell and the first time you Sustain it on each subsequent round, you generate a pulse of renewing energy that heals each creature within the emanation for 1d4 Hit Points. The calm of this effect lingers; once this spell ends, any creature that has been affected by its healing gains a +1 circumstance bonus to saves against emotion effects for 10 minutes but does not receive any healing from additional castings of the spell while the bonus persists.",
+    "Heightened (+1) The healing granted by the spell's pulse increases by 1d4 Hit Points."
+   ]
+  },
+  "spells:x2Gf3lt64eoMocMd": {
+   "flavor": [
+    "Your apparition envelops you in gusting winds that can speed your steps or buffet your foes."
+   ],
+   "native": [
+    "When an enemy in the aura critically fails a Strike against you, they must succeed at a Reflex save or become Off-Guard until the end of your next turn. When you cast or sustain this spell, you can either Step, Shove a creature in the aura using your spell attack modifier in place of your Athletics modifier, or jump 10 feet in any direction (you must land on solid ground, or else you fall)."
+   ]
+  },
+  "spells:PrlR2sLWeiuTcPF2": {
+   "flavor": [
+    "Your apparition is the will of lava and magma made manifest, the earth's molten blood unleashing devastating bursts of liquid stone and unquenchable fire at your command."
+   ],
+   "native": [
+    "When you Cast this Spell and the first time you Sustain it each round thereafter, choose an area within range. Each creature in the area takes 1d4 fire damage, 1d4 bludgeoning damage, and @Damage[(ceil(@item.rank/2))[persistent,fire]] damage (the persistent fire damage is negated on a successful save).",
+    "Heightened (+2) The fire and bludgeoning damage each increase by 1d4, and the persistent fire damage increases by 1."
+   ]
+  },
+  "spells:rzcXUF5YmJYxgxEa": {
+   "flavor": [
+    "Your apparition guides you through complex procedures while using your magic to provide you with whatever tools you need."
+   ],
+   "native": [
+    "For the duration of this spell, you are trained in Crafting and Thievery. When you Cast the Spell and as long as you Sustain it, your apparition provides you with an array of simple tools, granting you use of an alchemist's toolkit, a repair kit, and a thieves' toolkit; these tools are made of ephemeral magic and disappear if they leave your possession.",
+    "Heightened (3rd) Your proficiency in Crafting and Thievery is expert. Heightened (5th) Your proficiency in Crafting and Thievery is master. Heightened (9th) Your proficiency in Crafting and Thievery is legendary."
+   ],
+   "unplayed": [
+    "You can cast this spell as an exploration or downtime activity with a casting time of 10 minutes; when you do, its duration increases to 8 hours (enough to complete 1 day of work), and you also gain an alchemist's lab and functioning forge. You are always treated as having spent a day of work setting up when using this spell to help you Craft an item and have whatever materials you need to Repair an item in your possession. You can't use a traveling workshop to Earn Income and any item you Craft using it disappears moments after it leaves your possession, making it unwise to Craft anything other than consumable items you intend to use yourself. A crafter in the vault is extremely proud of work you do together when using the spell in this way and demands to see the results of your work together. When you cast traveling workshop as an exploration or downtime activity, you must continue to choose crafter in the vault as one of your attuned apparitions during your next daily preparations until such time as you've used any Crafted items in combat."
+   ],
+   "printed": [
+    "left out: {\"key\":\"ActiveEffectLike\",\"mode\":\"upgrade\",\"path\":\"system.skills.crafting.rank\",\"value\":\"ternary(gte(@item.level,9),4,ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1)))\"}",
+    "left out: {\"key\":\"ActiveEffectLike\",\"mode\":\"upgrade\",\"path\":\"system.skills.thievery.rank\",\"value\":\"ternary(gte(@item.level,9),4,ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1)))\"}"
+   ]
+  },
+  "spells:BhJtCTLbngvZm8EA": {
+   "flavor": [
+    "Your apparition casts a feral shadow over your form."
+   ]
+  },
+  "spells:TSyFZNAbqfkRrcq0": {
+   "flavor": [
+    "You unleash a dangerous consonance of reverberating sound, focusing on a single target or spreading out to damage many foes."
+   ]
+  },
+  "spells:rVRyA7UQog633nTe": {
+   "flavor": [
+    "You call out to the creatures of the wild favored by your deity.",
+    "You quickly summon your deity's sacred animal (or a small swarm of them if the animal is usually Tiny).",
+    "For example, you would call forth a lion if you worship Iomedae or a swarm of spiders if you worship Norgorber.",
+    "If your deity doesn't have a known sacred animal, work with the GM to find a thematic one.",
+    "After their attacks, the animals return to your deity's plane."
+   ]
+  },
+  "spells:07xYlmGX32XtHGEt": {
+   "flavor": [
+    "A ghostly iron maiden snaps shut on the target and drains its vitality for your gain.",
+    "The target is briefly trapped within the vampiric maiden."
+   ]
+  },
+  "spells:v2KE1ueuO5EjvF78": {
+   "unplayed": [
+    "Once per round, if the target uses or is affected by an effect with the fire trait, it can attempt to Escape as a free action or immediately roll a flat check to end the persistent cold damage (this counts as having an appropriate type of help, reducing the DC of the flat check to 10)."
+   ]
+  },
+  "spells:XyVGPPhXO6ThXqAN": {
+   "flavor": [
+    "You force sorrow upon your target, and their eyes well with water, impairing their vision and making them weep uncontrollably."
+   ],
+   "unplayed": [
+    "and one ongoing emotion effect on them of your choice that has a lower counteract rank than this spell is suppressed",
+    "and the target can't speak for as long as they are stupefied"
+   ]
+  },
+  "spells:FSu6ZKxr3xdS75wq": {
+   "flavor": [
+    "You channel the might of dragons into your voice, letting out a roar that engenders respect in dragonkind but that instills fear in most other creatures."
+   ],
+   "unplayed": [
+    "The impressive roar grants you a +2 circumstance bonus to Diplomacy checks for 10 minutes against dragons that were in the area at the time of casting.",
+    "Roar of the dragon affects non-dragon creatures with deep ties to dragonkind (such as a barbarian with the draconic instinct, a sorcerer with the draconic bloodline, or a member of a culture that reveres dragons) as if they had the dragon trait.",
+    "The GM decides if a creature is aligned enough with dragonkind to be affected in this way."
+   ]
+  },
+  "spells:3qz32XdiugYhsr32": {
+   "unplayed": [
+    "A creature in this form is affected by the shatter spell as though the creature were an unattended object."
+   ]
+  },
+  "spells:2BV2yYPfVJ5zirZt": {
+   "flavor": [
+    "The target's skin hardens like the stone of a mountain face."
+   ]
+  },
+  "spells:3TuGuGZqyOBmWp7N": {
+   "flavor": [
+    "The target's skin erupts in thick hide or dense scales."
+   ]
+  },
+  "spells:y7Tusv3CieZktkkV": {
+   "flavor": [
+    "You swiftly deflect incoming flames."
+   ]
+  },
+  "spells:LoBjvguamA12iyW0": {
+   "flavor": [
+    "You're used to mitigating the damage done by bombs, siege engines, and magical artillery."
+   ]
+  },
+  "spells:eG1fBodYwolaXK98": {
+   "flavor": [
+    "Your own might mingles with divine power to protect you from harm."
+   ]
+  },
+  "spells:UtINSoEJ0u630ia4": {
+   "flavor": [
+    "You get an ally out of danger with a teleporting pull."
+   ]
+  },
+  "spells:6sNjsNPipZvQ3BGe": {
+   "flavor": [
+    "You know how to swiftly escape from harm."
+   ]
+  },
+  "spells:7CUgqHunmHfW2lC5": {
+   "unplayed": [
+    "If a creature affected by parch drinks a liquid, such as a swig of water or a potion, the spell ends.",
+    "Affected creatures that have the water trait or are made primarily of liquid, as well as affected creatures that can't drink, can end the effect as a two-action activity, which has the concentrate trait.",
+    "If used on a creature that has the water trait or a creature made primarily of liquid (such as many oozes), the creature uses the outcome for one degree of success worse than the result.",
+    "Creatures whose bodies contain no significant moisture (such as earth elementals) are immune to parch."
+   ],
+   "restated": [
+    {
+     "printed": "Fortitude save; if used on",
+     "said": "Fortitude save. If used on"
+    },
+    {
+     "printed": "Dazzled] as long as it has this penalty.",
+     "said": "Dazzled] for 1 minute."
+    }
+   ]
+  },
+  "spells:rVhHaWqUsVUO4GuY": {
+   "flavor": [
+    "Your touch disrupts the connection between body and soul, possibly forcing the soul out of the body altogether."
+   ],
+   "unplayed": [
+    "You can allow allies to choose the degree of success instead of rolling a saving throw.",
+    "The target's soul exits its body, remains fully aware, incorporeal and invisible, and can fly at a Speed of 60 feet until the body stops being stunned.",
+    "Heightened (+3) If a willing ally chooses to critically fail, they can stay in soul form for 1 additional round."
+   ],
+   "restated": [
+    {
+     "printed": "{Stunned 1} as its soul briefly loses its connection to their body.",
+     "said": "{Stunned 1}."
+    },
+    {
+     "printed": "The target's soul exits its body and the target's body becomes stunned for 1 round. While their body is stunned in this way, the target remains fully aware in soul form; they simply can't consciously move their body (though the body makes basic instinctual defensive movements). The target's soul has the incorporeal trait, is @UUID[Compendium.pf2e.conditionitems.Item.Invisible], and has a fly Speed of 60 feet. It can't attack, cast spells, or attempt any skill checks that require a physical body, and it must always maintain line of effect to the target's body. When the target's body ceases being stunned, the target's soul instantly returns to their body as the target wakes.",
+     "said": "The target is @UUID[Compendium.pf2e.conditionitems.Item.Stunned] for 1 round. The target's soul exits its body, remains fully aware, incorporeal and invisible, and can fly at a Speed of 60 feet until the body stops being stunned."
+    }
+   ]
+  },
+  "spells:6GjJtLJnwC18Y0aZ": {
+   "flavor": [
+    "With a wave of the hand, you cause all creatures in the area to see the world around them as if a gauzy film had been lifted away to expose the truth that lies below their perceived reality.",
+    "Natural features they can see grow twisted and horrendous, structures appear distorted and ruined, and objects seem warped and alien.",
+    "This alternate vision fades quickly, but the glimpse beyond the natural world lingers for the spell's duration."
+   ],
+   "unplayed": [
+    "Aberrations or worshippers of Outer Gods or Great Old Ones gain a +1 status bonus to Will saving throws and attack rolls for 1 minute.",
+    "It can't reduce the value of its frightened condition below 1 as long as it remains stupefied by this spell."
+   ],
+   "restated": [
+    {
+     "printed": "Aberrations or worshippers of Outer Gods or Great Old Ones are bolstered by this vision of warped reality and gain a +1 status bonus to Will saving throws and attack rolls for 1 minute, while all other creatures must attempt a Will saving throw.",
+     "said": "Aberrations or worshippers of Outer Gods or Great Old Ones gain a +1 status bonus to Will saving throws and attack rolls for 1 minute. All creatures in the area other than aberrations must attempt a Will saving throw."
+    },
+    {
+     "printed": "is stupefied 1 for 1 minute and",
+     "said": "is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 minute and"
+    }
+   ]
+  },
+  "spells:NkeLctXo9FLGnDhi": {
+   "unplayed": [
+    "At stage 3, the target can't recover from the condition until they are cured.",
+    "Heightened (5th) The divine plague disease gains the virulent trait. The condition value for the clumsy, enfeebled, or stupefied condition is 2 instead of 1"
+   ],
+   "restated": [
+    {
+     "printed": "stupefied 1 and the target can't recover from the condition until they are cured (1 day)",
+     "said": "stupefied 1 (1 day)"
+    },
+    {
+     "printed": "Your deity sends wracking plagues.",
+     "said": "Your deity sends wracking plagues. At stage 3, the target can't recover from the condition until they are cured."
+    },
+    {
+     "printed": "afflicted with stage 1 divine plague",
+     "said": "afflicted with divine plague at stage 1"
+    },
+    {
+     "printed": "afflicted with stage 2 divine plague",
+     "said": "afflicted with divine plague at stage 2"
+    }
+   ]
+  },
+  "spells:cOjlzWerBwbPWVkX": {
+   "flavor": [
+    "The blessings of your god make your feet faster and your movements more fluid."
+   ],
+   "native": [
+    "You gain a +5-foot status bonus to your Speed and ignore difficult terrain.",
+    "As part of casting agile feet, you can Stride, Step, or [[/act tumble-through]]; you can instead Burrow, Climb, Fly, or Swim if you have the appropriate Speed."
+   ]
+  },
+  "spells:gwOYh5zMVZB0HNcT": {
+   "flavor": [
+    "Divine grace ensure that nothing can keep you prisoner or hold you back."
+   ],
+   "native": [
+    "You immediately escape from every magical effect that has you Immobilized or Grabbed unless the effect is of a higher rank than your unimpeded stride spell. You then Stride. During this movement, you ignore difficult terrain and any circumstance or status penalties to your Speed."
+   ]
+  },
+  "equipment:a8YCTjKnXySKpU5C": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wielding a staff of earth, you gain a +1 circumstance bonus to your Fortitude saves and DC against effects that Shove you or knock you Prone.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "fortitude",
+       "fortitude-dc"
+      ],
+      "type": "circumstance",
+      "value": 1,
+      "predicate": [
+       {
+        "or": [
+         "action:shove",
+         "inflicts:prone"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:jaM12dWpIozRiIhk": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wielding a staff of earth, you gain a +1 circumstance bonus to your Fortitude saves and DC against effects that Shove you or knock you Prone.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "fortitude",
+       "fortitude-dc"
+      ],
+      "type": "circumstance",
+      "value": 1,
+      "predicate": [
+       {
+        "or": [
+         "action:shove",
+         "inflicts:prone"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:pX3rpVDBLqClcL9M": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wielding a staff of earth, you gain a +1 circumstance bonus to your Fortitude saves and DC against effects that Shove you or knock you Prone.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "fortitude",
+       "fortitude-dc"
+      ],
+      "type": "circumstance",
+      "value": 1,
+      "predicate": [
+       {
+        "or": [
+         "action:shove",
+         "inflicts:prone"
+        ]
+       }
+      ]
+     }
+    }
    ]
   }
  }

@@ -3,7 +3,6 @@ import {physicalDamage,canonicalDamageType,defenseSelector,projectPacketDefenses
 export {physicalDamage,canonicalDamageType,damageTypeMatches,damageTypeImmunity,projectPacketDefenses} from './packetDefenseProjection';
 import {hardenedChassisResistance} from './ancestryCombatPassives';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
-import {compiledSpellEventValue,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE} from './rules/effects/compiledEffects';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {oracleCurseDefenses} from './oracleClass';
 import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
@@ -19,8 +18,8 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  for(const p of packets){
   const type=canonicalDamageType(p.type),amount=Math.max(0,p.amount);
   if(!amount)continue;
-  const key=p.defenseAlternative?JSON.stringify([type,p.defenseAlternative]):type;
-  const old=grouped.get(key)??{type,amount:0,precision:0,...(p.defenseAlternative?{defenseAlternative:p.defenseAlternative}:{})};
+  const key=p.defenseAlternative||p.tags?JSON.stringify([type,p.defenseAlternative,p.tags]):type;
+  const old=grouped.get(key)??{type,amount:0,precision:0,...(p.tags?{tags:p.tags}:{}),...(p.defenseAlternative?{defenseAlternative:p.defenseAlternative}:{})};
   grouped.set(key,{...old,amount:old.amount+amount,precision:(old.precision??0)+Math.min(amount,Math.max(0,p.precision??0))});
  }
  return [...grouped.values()];
@@ -41,20 +40,12 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const precision=Math.min(p.amount,Math.max(0,p.precision??0));
   const resistanceIgnores=localIgnores.get(i);
   // Material provenance applies to physical components, not unrelated energy riders.
-  const tags=physicalDamage(p.type)||context?.explicitMaterialDamage===true?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[];
+  const tags=[...p.tags??[],...(physicalDamage(p.type)||context?.explicitMaterialDamage===true?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[])];
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores,tags,defenseAlternative:p.defenseAlternative}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores,tags,defenseAlternative:p.defenseAlternative}]:[])];
  });
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
  for(const {label,...defense} of packetMaterialResistanceCandidates(projectedDefenses,context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase())))){labels.set(defense.id,label);resistances.push(defense);}
- // Conditional defenses must remain distinct from ordinary all-damage resistance.
- // Material exceptions are applied to the actual physical components; an
- // independent physical resistance still works on a silver hit.
- const pit=target.id?compiledSpellEventValue(target.compiledEffects,target.id,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE,clock):0;
- if(pit&&context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase()))){
-  const id=EMBRACE_PIT_SOURCE+'/physical';labels.set(id,'physical (except silver)');
-  resistances.push({id,value:pit,require:['physical'],except:['material:silver']});
- }
  if(target.companionKind==='familiar'){
   if(target.familiarEarthResistance){
    const id='familiar-abilities:ZV4J5YTZGrqh6cvY';

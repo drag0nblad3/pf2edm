@@ -211,7 +211,8 @@ import {rollFormula} from '../src/lib/pf2eRules';
   const sign=template==='elite'?1:-1;
   assert.equal(d.dc,17+2*sign);
   assert.equal(rollFormula(d.damage[0].formula,()=>4).total,8+4*sign);
-  const start=initialCombatantSnapshot([actor,recipient]),request=choosePublishedMonsterSave(start,actor.id,'template-cast-'+template,g);
+  // Against one foe the weak breath does less than two Strikes, so the choice is not asked for here.
+  const start=initialCombatantSnapshot([actor,recipient]),request=publishedMonsterSaveCandidates(start,actor.id,'template-cast-'+template,g).next().value;
   assert.ok(request);assert.equal(request.actionId,id);
   const result=routeNativeDamageRequest(start,request,g,{next:()=>0.5});
   assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
@@ -315,7 +316,10 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
   const threat={...target,x:2,y:1,hasReactiveStrike:true,reactionAvailable:true};
   const guarded=initialCombatantSnapshot([actor,threat]);
   const defensive={...g,defensiveWindows:true};
-  assert.equal([...publishedMonsterSaveCandidates(guarded,actor.id,'aura-threat',defensive)].some(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite')),false);
+  const provoking=[...publishedMonsterSaveCandidates(guarded,actor.id,'aura-threat',defensive)].find(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite'));
+  assert.ok(provoking);
+  const offered=routeNativeDamageRequest(guarded,provoking,defensive,{next:()=>.5});
+  assert.ok(offered?.route.kind==='native'&&offered.route.result.snapshot.pending?.choices.some(c=>c.reactorId===threat.id),JSON.stringify(offered?.route));
  }
 }
 // The enemy native chooser uses active hostile creatures, not only PCs.

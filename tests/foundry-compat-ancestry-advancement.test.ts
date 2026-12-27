@@ -41,7 +41,14 @@ if(result.ok){
 }
 console.log('Level-five ancestry child grants: acquisition level, exact ownership, duplicate suppression and normal advancement passed');
 
-import {rankedAncestryGrants,rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
+import {ancestryFeatInnateCasters,rankedAncestryGrants,rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
+import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+import {isDniCompendiumSpell} from '../src/lib/compendium/contentDni';
+import {recordedInnateResource} from '../src/lib/characterSheetPresentation';
+import {dailyListChoices,validAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
+import {advanceCharacterSpellcasting} from '../src/lib/campaigns/characterSpellAdvancement';
+import {getClassProgressionProfile} from '../src/lib/pf2eClassProgression';
+import type {CharacterSheet} from '../src/types/pf2e';
 import {buildCastOptions,innateResourceKey} from '../src/lib/rules/spellcasting/castOptions';
 for(const row of rankedAncestryGrants){
  const root={...classifyImportedFeat(row.feat,'Ancestry',5),slot:'Ancestry Feat 5'};
@@ -51,10 +58,55 @@ for(const row of rankedAncestryGrants){
  assert.equal(pool.tradition,row.tradition);
  assert.equal(pool.spellDC,19);
  assert.equal(pool.spells[0].publishedSpellSourceId,row.spellId);
- assert.equal(pool.spells[0].rank,1);
- assert.equal(pool.spells[0].innateUsesPerDay,1);
+ const base=lookupCompendiumSpell(row.spell)!.r;
+ assert.equal(pool.spells[0].rank,row.halfLevel?3:base,row.feat);
+ assert.ok(pool.spells.every(s=>s.innateUsesPerDay===1));
+ // A spell on the do-not-implement list is never granted; what is left shares one use.
+ assert.deepEqual(pool.spells.slice(1).map(s=>s.publishedSpellSourceId),(row.or??[]).filter(o=>!isDniCompendiumSpell(lookupCompendiumSpell(o.spell)!)).map(o=>o.spellId),row.feat);
+ assert.equal(!!pool.sharedDailyUse,pool.spells.length>1);
  assert.equal(rankedAncestryInnateCasters([root],4,2,2).length,0);
  assert.equal(rankedAncestryInnateCasters([{...root,publishedFeatSourceId:undefined}],5,2,2).length,0);
+}
+// Level 5 innate spells, taken at level-up: one use for the whole choice, a daily choice, and one picked with the feat.
+{
+ const learn=(ancestryName:string,heritageName:string,sourceId:string,extra?:string,first?:string,cantrip?:string)=>{
+  const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName,heritageName,attachCompanion:false});
+  const feats=[...built.feats.filter(f=>f.category!=='Ancestry'),...(first?[{...classifyImportedFeat(first,'Ancestry',1),slot:'Ancestry 1'}]:[])];
+  const pc={...built,level:5,feats,spellcasters:[...built.spellcasters,...ancestryFeatInnateCasters(feats,ancestryName,heritageName,first&&cantrip?{[first]:cantrip}:undefined,undefined,5,built.attributes.cha,2)]};
+  const got=acquireAdvancementFeat(pc,{slotIndex:advancementFeatSlots(pc.className,5)!.findIndex(s=>s.kind==='ancestry'),sourceId,...(extra?{extra}:{})});
+  assert.ok(got.ok,sourceId+': '+(got.ok?'':got.reason));
+  const sheet=got.ok?got.character:pc,index=sheet.spellcasters.findIndex(s=>s.name===(got.ok?got.record.name:'')+' (Innate)');
+  assert.ok(index>=0,sourceId+' grants a pool');
+  return {sheet,index,pool:sheet.spellcasters[index],options:(daily:CharacterSheet['daily'])=>buildCastOptions({...sheet,daily:{...sheet.daily,...daily}}).filter(o=>o.casterIndex===index)};
+ };
+ const dancer=learn('Faun','Fey-Touched Faun','feats:Ps0iehj8rZnbJxOt');
+ assert.deepEqual(dancer.options({}).map(o=>[o.spell.name,o.spell.rank,o.usable]),[['Charm',3,true],['Command',3,true],['Sanctuary',3,true]]);
+ const spent={innateUsed:{[dancer.options({})[1].key]:1}};
+ assert.ok(dancer.options(spent).every(o=>!o.usable),'one cast uses up all three');
+ assert.deepEqual(recordedInnateResource({...dancer.sheet,daily:spent},dancer.index,dancer.pool.spells[0].id),{state:'recorded',capacity:1,used:1,available:0});
+ // Heightened with its owner, not frozen at the level it was taken.
+ const older=(sheet:CharacterSheet,index:number,to:number)=>{
+  let pc=sheet;
+  for(let level=sheet.level+1;level<=to;level++)pc={...pc,level,spellcasters:advanceCharacterSpellcasting(pc,level,getClassProgressionProfile(pc.className),undefined,pc.attributes,{str:0,dex:0,con:0,int:0,wis:0,cha:0},0,[]).updatedSpellcasters};
+  return pc.spellcasters[index].spells.map(s=>s.rank);
+ };
+ assert.deepEqual([6,7,9].map(l=>older(dancer.sheet,dancer.index,l)[0]),[3,4,5]);
+ const flyer=learn('Yaksha','Weeping Yaksha','feats:xlPT1vT8pkgV3iCp');
+ assert.deepEqual([8,9].map(l=>older(flyer.sheet,flyer.index,l)),[[1,1],[3,3]]);
+ const naga=learn('Nagaji','Hooded Nagaji','feats:V4W2hTr5lm5vS8Dq',undefined,'Nagaji Spell Familiarity','Daze'),id='feats:V4W2hTr5lm5vS8Dq';
+ assert.ok(naga.options({}).every(o=>!o.usable),'nothing until it is chosen for the day');
+ assert.deepEqual(dailyListChoices(naga.sheet).find(r=>r.sourceId===id)?.options,['Charm','Fleet Step','Heal']);
+ const today=validAncestryPreparationChoices(naga.sheet,{[id]:'Heal'});
+ assert.deepEqual(naga.options({ancestryPreparationChoices:today}).filter(o=>o.usable).map(o=>o.spell.name),['Heal']);
+ assert.deepEqual(validAncestryPreparationChoices(naga.sheet,{[id]:'Fireball'}),{});
+ const fox=learn('Kitsune','Celestial Envoy Kitsune','feats:RP7TlsqNuge0dltp',undefined,'Kitsune Spell Familiarity','Daze');
+ assert.deepEqual(fox.pool.spells.map(s=>s.name),['Bane','Sanctuary'],'Illusory Object is not implemented');
+ const picked=learn('Kashrishi','Athamasi','feats:ko399VJY2VsKE7iM','Fear','Open Mind','Daze');
+ assert.deepEqual([picked.pool.tradition,...picked.pool.spells.map(s=>[s.name,s.rank,s.innateUsesPerDay])],['occult',['Fear',1,1]]);
+ assert.equal(learn('Centaur','Budding Speaker Centaur','feats:gVCP5lZEWviHMGdV','Fleet Step').pool.tradition,'primal');
+ assert.equal(learn('Human','Nephilim','feats:n3CbbtK4fgBznIMf','Bless').pool.spells[0].name,'Bless');
+ const wild=learn('Elf','Woodland Elf','feats:3NZSRyoulnzsi3sn',undefined,'Wildborn Magic','Ignition');
+ assert.deepEqual(wild.options({}).map(o=>[o.spell.name,o.usable]),[['Light',true],['Vitality Lash',true],['Tangle Vine',true]]);
 }
 const android={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Android',heritageName:'Artisan Android',attachCompanion:false}),level:5};
 const androidSlot=advancementFeatSlots(android.className,5)!.findIndex(s=>s.kind==='ancestry');

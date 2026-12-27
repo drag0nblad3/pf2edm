@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "campaignId": "chains-of-the-ashen-crown",
+  "scope": "Session 0, Act I, Core Recurring Cast, and Act II-VII Flagship Set-Pieces (Packaged Sheets + 8 WEBP Battlemaps Ready)",
+  "artDirection": {
+    "style": "High-contrast theatrical fantasy noir illustration, rain-slicked stonework and dramatic chiaroscuro rim-lighting",
+    "palette": "Midnight indigo, rain-wet obsidian, Thrune crimson velvet, tarnished diabolic brass, brimstone ember, parchment wax-seal cream",
+    "tokenStandard": "Full-body 3/4 isometric tabletop stance on pure #FFFFFF backdrop for BFS transparent cutout, readable at 64px, zero text or ground shadows"
+  },
+  "packagedSheets": [
+    {
+      "sheetId": "seed-campaign-backdrops",
+      "src": "src/assets/images/seed_campaign_backdrops_1798314454934.jpg",
+      "dimensionsPx": { "width": 1376, "height": 768 },
+      "grid": { "cols": 3, "rows": 3 },
+      "insetRatio": 0.015,
+      "transparentWhiteBackdrop": false,
+      "notes": "Shared 3x3 widescreen backdrop sheet across the three new campaign seeds (Row 2 belongs to Chains)."
+    },
+    {
+      "sheetId": "seed-campaign-portraits",
+      "src": "src/assets/images/seed_campaign_portraits_1798314458469.jpg",
+      "dimensionsPx": { "width": 1024, "height": 1024 },
+      "grid": { "cols": 4, "rows": 4 },
+      "insetRatio": 0.018,
+      "transparentWhiteBackdrop": false,
+      "notes": "Shared 4x4 NPC portrait sheet across the three new campaign seeds (Row 2 Col 3 and Row 3 Cols 0-3 belong to Chains)."
+    },
+    {
+      "sheetId": "seed-campaign-relics",
+      "src": "src/assets/images/seed_campaign_relics_1798314460545.jpg",
+      "dimensionsPx": { "width": 1200, "height": 896 },
+      "grid": { "cols": 4, "rows": 3 },
+      "insetRatio": 0.02,
+      "transparentWhiteBackdrop": true,
+      "notes": "Shared 4x3 Relic icon evolution sheet on pure white backdrop (Row 2 belongs to Chains)."
+    },
+    {
+      "sheetId": "chains-token-sheet",
+      "src": "src/assets/images/chains_token_sheet_1798314466150.jpg",
+      "dimensionsPx": { "width": 1264, "height": 848 },
+      "grid": { "cols": 4, "rows": 2 },
+      "insetRatio": 0.015,
+      "transparentWhiteBackdrop": true,
+      "notes": "Dedicated 4x2 full-body token sheet for all 7 Session 0 and Act I Chains combatants plus Act II/III signature boss Arch-Scrivener Malphas (Contract Devil)."
+    }
+  ],
+  "assets": [
+    { "id": "chains-bg-sunken-proscenium", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 0, "row": 2 }, "format": "16:9 sheet cell", "subject": "Abandoned candlelit Westcrown opera-crypt safehouse beneath a canal arch, velvet drapes, planning table covered in red-wax ledgers and maps", "reusedIn": ["session-0", "act-1-hub", "downtime-screen"] },
+    { "id": "chains-bg-customs-pier", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 1, "row": 2 }, "format": "16:9 sheet cell", "subject": "Fog-drenched Chelish canal pier at night, iron streetlamps glowing over a moored crimson-pennant Dottari customs barge", "reusedIn": ["session-1", "session-3"] },
+    { "id": "chains-bg-probate-vault", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 2, "row": 2 }, "format": "16:9 sheet cell", "subject": "Domed neoclassical Chelish probate vault lined with iron ledger shelves, red-wax braziers, and a gleaming brass notary dais", "reusedIn": ["session-4"] },
+
+    { "id": "chains-portrait-seraphina-voss", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 3, "row": 2 }, "format": "1:1 sheet cell", "subject": "Poised human former opera impresario in dark indigo cloak with subtle silver rose-thorn brooch and lantern-lit smirk", "reusedIn": ["session-0", "acts-1-to-5"] },
+    { "id": "chains-portrait-corvin-talos", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 0, "row": 3 }, "format": "1:1 sheet cell", "subject": "Ink-stained nephilim notary with small filed horns, brass spectacles, clutching a red-wax contract ribbon", "reusedIn": ["acts-1-to-7"] },
+    { "id": "chains-portrait-daria-ironquill", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 1, "row": 3 }, "format": "1:1 sheet cell", "subject": "Quick-eyed halfling broadsheet printer with rolled sleeves, ink smudges on cheek, holding a forged brass wax-stamp", "reusedIn": ["acts-1-to-4"] },
+    { "id": "chains-portrait-cassian-vex", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 2, "row": 3 }, "format": "1:1 sheet cell", "subject": "Impeccably tailored Chelish Hellbound Attorney in crimson-lined coat with faint brimstone glow reflecting in cold eyes", "reusedIn": ["session-4"] },
+    { "id": "chains-portrait-arch-scrivener-malphas", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 3, "row": 3 }, "format": "1:1 sheet cell", "subject": "Aristocratic horned Contract Devil wearing iron spectacles and crimson jurist robes surrounded by hovering vellum scrolls", "reusedIn": ["acts-2-to-3"] },
+
+    { "id": "chains-relic-oath-dormant", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 0, "row": 2 }, "format": "1:1 white-cutout cell", "subject": "Snapped brass Thrune inquisitor seal wrapped in a broken iron chain link", "reusedIn": ["session-0"] },
+    { "id": "chains-relic-oath-purified", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 1, "row": 2 }, "format": "1:1 white-cutout cell", "subject": "Reforged silver-and-rose-gold rebellion emblem blazing with clear dawn radiance", "reusedIn": ["purify-branch-levels-2-to-20"] },
+    { "id": "chains-relic-oath-subverted", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 2, "row": 2 }, "format": "1:1 white-cutout cell", "subject": "Reforged obsidian-and-brass inquisitor signet crackling with controlled violet shadow-fire", "reusedIn": ["subvert-branch-levels-2-to-20"] },
+    { "id": "chains-relic-oath-grand", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 3, "row": 2 }, "format": "1:1 white-cutout cell", "subject": "Shattered imperial crown-band suspended in luminous chains of defiant starlight and ember", "reusedIn": ["levels-17-to-20"] },
+
+    { "id": "chains-token-listening-drone", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 0, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Clockwork Spy shaped like a brass Thrune mechanical raven with glowing crimson lens eye", "reusedIn": ["chains-enc-s0-listening-drone"] },
+    { "id": "chains-token-dottari-trooper", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 1, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Guard in black Chelish breastplate, crimson-plumed helmet, and steel halberd", "reusedIn": ["chains-enc-s1-customs-barge", "chains-enc-s3-kennel-sweep"] },
+    { "id": "chains-token-ledger-ort", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 2, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Ort shaped like a hunched red-wax imp-husk dripping molten seal drops", "reusedIn": ["chains-enc-s1-customs-barge", "chains-enc-s2-shadow-letter-drop"] },
+    { "id": "chains-token-contract-imp", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 3, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Imp hovering with bat wings, clutching an oversized iron quill and sealed scroll", "reusedIn": ["chains-enc-s2-shadow-letter-drop"] },
+    { "id": "chains-token-velvet-spotter", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 0, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Fetchling Scout in rain-dark Nidal cloak wielding twin shadow-dulled stilettos", "reusedIn": ["chains-enc-s2-shadow-letter-drop"] },
+    { "id": "chains-token-cinder-hound", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 1, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Hell Hound with charcoal fur, glowing ember ribs, and trailing broken brass chain", "reusedIn": ["chains-enc-s3-kennel-sweep", "chains-enc-s4-probate-vault-climax"] },
+    { "id": "chains-token-cassian-vex", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 2, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Hellbound Attorney holding an iron-bound ledger with floating flaming contract ribbons", "reusedIn": ["chains-enc-s4-probate-vault-climax"] },
+    { "id": "chains-token-arch-scrivener-malphas", "category": "token", "status": "generated", "sheetId": "chains-token-sheet", "cell": { "col": 3, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Contract Devil Arch-Scrivener Malphas in crimson jurist robes and iron spectacles flanked by floating vellum scrolls", "reusedIn": ["session-12-arch-scrivener-malphas"] },
+
+    { "id": "chains-map-opera-rafters", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-opera-rafters_25c4ec73.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 16, "rows": 12 }, "dimensionsPx": { "width": 2240, "height": 1680 }, "pxPerSquare": 140, "subject": "Candlelit abandoned timber opera backstage and catwalk wrapping around a dark flooded orchestra pit, stacked painted theatrical flats, velvet curtains, and rope-pulley winches for cover", "reusedIn": ["chains-enc-s0-listening-drone"] },
+    { "id": "chains-map-customs-barge", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-customs-barge_4785a7fb.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 20, "rows": 14 }, "dimensionsPx": { "width": 2800, "height": 1960 }, "pxPerSquare": 140, "subject": "Rain-slicked nocturnal cobblestone canal quay along the north bank and a moored dark wooden Dottari customs barge along the south, connected by twin plank gangways, stacked wax-sealed tax crates, iron streetlamp pools, and a pier alarm-bell post", "reusedIn": ["chains-enc-s1-customs-barge"] },
+    { "id": "chains-map-velvet-alley", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-velvet-alley_800732ff.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 18, "rows": 14 }, "dimensionsPx": { "width": 2520, "height": 1960 }, "pxPerSquare": 140, "subject": "T-junction of rain-wet Westcrown noble-quarter cobblestones with recessed arched doorways, a dry-fountain plaza at center, hanging laundry/lantern wires, and shadowed side-stairs leading to low balcony overhangs", "reusedIn": ["chains-enc-s2-shadow-letter-drop"] },
+    { "id": "chains-map-canal-steps", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-canal-steps_f4f95f23.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 20, "rows": 16 }, "dimensionsPx": { "width": 2800, "height": 2240 }, "pxPerSquare": 140, "subject": "Stepped Chelish canal embankment descending from a rain-lit street archway down three broad stone landings to a murky water-level sluice gate, flanked by iron kennel-wagons, stacked wine barrels, and narrow arched alcoves", "reusedIn": ["chains-enc-s3-kennel-sweep"] },
+    { "id": "chains-map-probate-vault", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-probate-vault_8e9ee7f5.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 18, "rows": 18 }, "dimensionsPx": { "width": 2520, "height": 2520 }, "pxPerSquare": 140, "subject": "Octagonal polished-marble Chelish probate archive hall with six tall wrought-iron ledger-shelf rows forming tactical sightline aisles around a raised circular brass notary dais and twin glowing red-wax braziers", "reusedIn": ["chains-enc-s4-probate-vault-climax"] },
+    { "id": "chains-map-masquerade-ballroom", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-masquerade-ballroom_325f0fd5.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 22, "rows": 16 }, "dimensionsPx": { "width": 3080, "height": 2240 }, "pxPerSquare": 140, "subject": "Opulent Chelish noble masquerade ballroom with black-and-white checkered marble dance floor, crimson velvet drapery, sweeping grand staircase at west, banquet tables, and shadowed side alcoves", "reusedIn": ["session-5-masquerade-of-the-crimson-lease"] },
+    { "id": "chains-map-inquisitor-sanctum", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-inquisitor-sanctum_a4b0f520.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 22, "rows": 18 }, "dimensionsPx": { "width": 3080, "height": 2520 }, "pxPerSquare": 140, "subject": "Egorian High Inquisitor sanctum in dark veined marble and gilded iron, elevated red-carpeted tribunal dais, flanking brimstone braziers, spiked brass railing barriers, and a blazing infernal gate arch at north", "reusedIn": ["session-18-fall-of-the-grand-inquisitor"] },
+    { "id": "chains-map-chancellery-dis", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/chains-map-chancellery-dis_c26497a3.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 24, "rows": 24 }, "dimensionsPx": { "width": 3360, "height": 3360 }, "pxPerSquare": 140, "subject": "Concentric iron-and-obsidian High Chancellery of Dis floating above molten magma canals, four forged iron bridges converging on a raised brass seal-press dais ringed by glowing Asmodean contract circles", "reusedIn": ["session-23-shredding-the-ashen-crown"] }
+  ]
+}

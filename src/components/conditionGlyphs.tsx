@@ -1,14 +1,14 @@
-import {Activity,ArrowDownToLine,BicepsFlexed,Biohazard,BrickWall,ChevronsDown,CloudFog,Droplet,EyeOff,Flame,Ghost,Hand,HeartCrack,Link2,Music,Rabbit,Shield,ShieldOff,Skull,Snail,Sparkles,Star,Sword,Wind,Zap,type LucideIcon} from 'lucide-react';
+import {Activity,ArrowDownToLine,BicepsFlexed,Biohazard,BrickWall,ChevronsDown,CloudFog,CloudRain,Droplet,EyeOff,Flame,Ghost,Hand,HeartCrack,Link2,Music,Rabbit,Shield,ShieldOff,Skull,Snail,Sparkles,Star,Sword,Wind,Zap,type LucideIcon} from 'lucide-react';
 import type {Combatant} from '../types/pf2e';
 import {PART_OF_DYING,VALUED,activeEffects,conditionIsHelpful,conditionIsShown} from '../lib/rules/combat/combatFeedback';
 
 const GLYPHS:Record<string,LucideIcon>={
   'Dying':Skull,'Wounded':HeartCrack,'Doomed':Skull,'Unconscious':Skull,'Frightened':Ghost,'Fleeing':Ghost,'Baned':Ghost,
   'Prone':ArrowDownToLine,'Grabbed':Hand,'Restrained':Link2,'Immobilized':Link2,'Paralyzed':Link2,'Petrified':BrickWall,
-  'Sickened':Biohazard,'Slowed':Snail,'Encumbered':Snail,'Frost Vial':Snail,'Stunned':Zap,'Confused':Zap,'Stupefied':Zap,
+  'Sickened':Biohazard,'Slowed':Snail,'Encumbered':Snail,'Frost Vial':Snail,'Speed Penalty':Snail,'Item Effect':Snail,'Coated in Mud':Snail,'Grounded':ChevronsDown,'Clinging Powder':Biohazard,'Ill Omen':CloudRain,'No Reactions':ShieldOff,'No Divine Spells':ShieldOff,'Recovery Penalty':Biohazard,'Stunned':Zap,'Confused':Zap,'Stupefied':Zap,
   'Clumsy':Wind,'Enfeebled':ChevronsDown,'Drained':ChevronsDown,'Fatigued':ChevronsDown,'Off-Guard':ShieldOff,
   'Dazzled':Sparkles,'Blinded':EyeOff,'Hidden':EyeOff,'Invisible':EyeOff,'Undetected':EyeOff,'Unnoticed':EyeOff,'Concealed':CloudFog,
-  'Disarmed':Sword,'Quickened':Rabbit,'Raging':BicepsFlexed,'Boosted':BicepsFlexed,'Shield Raised':Shield,'Magic Shield':Shield,
+  'Disarmed':Sword,'Quickened':Rabbit,'Raging':BicepsFlexed,'Boosted':BicepsFlexed,'Shield Raised':Shield,'Magic Shield':Shield,'Layered Shield':Shield,'Warp Step':Rabbit,'Warped Strides':Rabbit,
   'Spirit Shield':Shield,'Sanctuary':Shield,'Raise Symbol':Shield,'Dueling Parry':Shield,'Twin Parry':Shield,'Taking Cover':BrickWall,
   'Courageous':Music,'Song of Strength':Music,'Uplifting Overture':Music,'Hymn of Healing':Music,
 };

@@ -1,3 +1,6 @@
+import {markToppled} from '../lib/rules/integration/conditionResponses';
+import type {NumericModifier} from '../lib/rules/resolution/modifiers';
+import {giftPaying,openGift} from '../lib/rules/integration/sustainedGifts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from '../lib/rules/integration/ancestryRecallRewards';
 import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
 import {projectTwistingTreeStaff} from '../lib/rules/integration/magusTwistingTree';
@@ -12,12 +15,12 @@ import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
-import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
+import {auraSaveModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {demoralizeRequest,feintRequest,ordinaryDemoralizeAvailable,ordinaryFeintAvailable,ordinaryPrepareAidAvailable,prepareAidRequest} from '../lib/rules/integration/ordinaryTacticalActions';
 import {planSocialCheck} from '../lib/rules/integration/nativeSocialChecks';
-import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
+import {athleticsTargetSizeAllowed,strengthReaches,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
 import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
 import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureImmunity';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
@@ -63,8 +66,9 @@ import {
 import { playSfx } from '../lib/sfx';
 import { bardSkillForAction,bestBamboozlingSkill } from '../lib/rules/integration/bardFeatures';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
+import {ownedSkillDegree} from '../lib/rules/imports/ownedCheckRules';
 import { inheritedActionCheckDegree } from '../lib/rules/imports/inheritedCheckEffects';
-import {guidanceBonus,consumeGuidance,panacheAfterBravado,swashbucklerBravado,stylishBonus,activeSkillStratagem,weaponReady,availableHands} from '../lib/playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance,panacheAfterBravado,swashbucklerBravado,stylishBonus,activeSkillStratagem,weaponReady,availableHands} from '../lib/playerRules';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
 import { stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -81,7 +85,7 @@ export function executeLegacyBoardSkill(ports:Ports,
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1)) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1,giftPaying(activeCombatant,kind)?kind:'ordinary')) return;
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
@@ -163,7 +167,7 @@ export function executeLegacyBoardSkill(ports:Ports,
 
     // 3. Escape (1◆ Attack — Athletics / Acrobatics / Unarmed vs Grappler Athletics DC with MAP!)
     if (kind === 'escape') {
-      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant, 'Escape-bound Speed Penalty')) {
+      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant, 'Escape-bound Speed Penalty') && !hasCondition(activeCombatant, 'Attached Larva')) {
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
@@ -194,7 +198,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       // Escape remains an attack, including when Slippery Prey changes its own MAP.
       const selected=escapeSkill==='athletics'?ath:acr;
       const mapPen=selected.map;
-      const mod=selected.total;
+      let mod=selected.total;
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
@@ -204,7 +208,8 @@ export function executeLegacyBoardSkill(ports:Ports,
         return inherited!==raw||fixed?inherited:ancestryEscapeDegree(escapee,raw);
       };
       if(fixed)finishEscape(10);
-      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape}]);
+      else runChecksWithHeroPoints([{pc:escapee,luckContext:{kind:'skill',skill:escapeSkill},label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape,
+        guided:{gain:bonus=>escapeRolledStatistic(escapee,choice.condition,combatants,escapeSkill,[bonus]).total-selected.total,add:gain=>{mod+=gain;}}}]);
       function finishEscape(nat:number){
       const activeCombatant = escapee;
       const total = fixed?.total??nat + mod;
@@ -280,6 +285,14 @@ export function executeLegacyBoardSkill(ports:Ports,
     // Enemy-targeted maneuvers: Demoralize, Trip, Shove, Grapple, Disarm, Feint
     const target = selectedTarget && (selectedTarget.side==='enemy'||kind==='reposition'&&selectedTarget.id!==activeCombatant.id) && !selectedTarget.defeated ? selectedTarget : null;
     if (!target) return;
+    // A spell that pays for this Shove or Grapple also changes it: only the native action knows how.
+    if((kind==='shove'||kind==='grapple')&&giftPaying(activeCombatant,kind)){
+      const geometry=boardStrikeGeometry(),name=kind==='shove'?'Shove':'Grapple';
+      if(!assuranceSkill&&ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,false,geometry.strike))
+        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind),geometry);
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:name,detail:`${target.name} can’t be ${kind==='shove'?'Shoved':'Grappled'} with ${openGift(activeCombatant)!.name} now. Let the free action pass to ${name} as usual.`});
+      return;
+    }
     if((kind==='trip'||kind==='grapple')&&!choosePerformance){
       const geometry=boardStrikeGeometry();
       if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike,undefined,crush)){
@@ -361,7 +374,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind==='reposition' || kind === 'grapple' || kind === 'disarm';
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
     if(isAttackManeuver){
-      if(!athleticsTargetSizeAllowed(activeCombatant,target,kind)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
+      if(!athleticsTargetSizeAllowed(activeCombatant,target,kind)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:strengthReaches(activeCombatant,target)?'Target is too large for this maneuver.':'Strength checks do not reach between corporeal and incorporeal creatures.'});return;}
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
     const holdingTarget=ownGrip.length>0;
@@ -418,7 +431,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     );
 
     const skillMap = {
-      demoralize: { dc: resolveWillDefenseDC(target,'demoralize',commanderBannerFearModifiers(storedCombatants,target,'will',['fear'],strikeGeometry)), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
+      demoralize: { dc: resolveWillDefenseDC(target,'demoralize',auraSaveModifiers(storedCombatants,target,'will',['fear'],strikeGeometry)), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
       trip: { dc: maneuverDefenseDC(target,'reflex','trip'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
@@ -431,7 +444,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const skillStratagem=!assuranceSkill&&activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
     const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
-    const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
+    const modifierWith=(bonus?:NumericModifier)=>resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
       ...recallSubjectCheckModifiers(activeCombatant,target.id),
       ...(weaponItem?[weaponItem]:[]),
       ...accompanist(combatants,activeCombatant,maneuverSkill),
@@ -444,15 +457,19 @@ export function executeLegacyBoardSkill(ports:Ports,
       ...(isAttackManeuver?monsterHunterCandidates(activeCombatant,'Monster Hunter',target.id):[]),
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
-      {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
+      {source:'guidance',type:'status',value:skillGuidanceBonus(activeCombatant.conditions)},
+      ...(bonus?[bonus]:[]),
     ]).total;
-    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
+    const plainMod=fixed?0:modifierWith();
+    let effectiveMod=plainMod;
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{
       const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
       const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
-      return kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+      const native=kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+      return ownedSkillDegree(maneuverActor,maneuverSkill,kind,raw,native,target);
     };
     if(fixed)finishManeuver(10);
     else runChecksWithHeroPoints([{
@@ -464,6 +481,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       totalOf: (n) => n + effectiveMod,
       degreeOf: rolledDegreeOf,
       apply: (n) => finishManeuver(n),
+      guided:{gain:bonus=>modifierWith(bonus)-plainMod,add:gain=>{effectiveMod+=gain;}},
     }]);
     function finishManeuver(nat: number) {
     if (!activeCombatant || !target || !skillMap) return;
@@ -566,11 +584,11 @@ export function executeLegacyBoardSkill(ports:Ports,
         else if(choice){setAdjNote('Counter-reposition requires a force check or adjudication.');setShowAdjudicate(true);extraNote=' Counter-reposition requires adjudication.';}
         else extraNote=' Target has no legal counter-reposition.';
       } else if (kind === 'trip' || kind === 'shove') {
-        setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,kind==='trip'?tripOutcome(deg).self:[{name:'Prone'}]));
+        setCombatants(prev=>markToppled(prev,settleCombatConditionGrants(prev,activeCombatant.id,kind==='trip'?tripOutcome(deg).self:[{name:'Prone'}]),activeCombatant.id,skillMap.dc));
         spawnFloat(activeCombatant.x, activeCombatant.y, 'FELL PRONE!', 'miss');
         extraNote = ` Critical Failure: ${activeCombatant.name} loses balance and falls Prone!`;
       } else if (kind === 'grapple') {
-        setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
+        setCombatants(prev=>markToppled(prev,settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon),activeCombatant.id,skillMap.dc));
         spawnFloat(activeCombatant.x,activeCombatant.y,'FELL PRONE!','miss');
         extraNote=' Critical Failure: target counters by knocking you prone; your previous hold ends.';
       } else if (kind === 'disarm') {

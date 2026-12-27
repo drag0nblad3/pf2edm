@@ -1,3 +1,4 @@
+import {isActivityItem} from '../effects/compiledItemActivities';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {resolveSpellDC,resolveSpellAttackModifier} from './spellChecks';
 import {sereneSharedSpellDamage} from './sereneMutagenRules';
@@ -12,11 +13,14 @@ import {movementAllowanceFt} from '../combat/reachability';
 import {projectPacketDefenses} from '../../damagePackets';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot} from './basicCombatActions';
+import {isSpellgun} from '../effects/compiledSpellguns';
 import {routeNativeBomb} from './nativeBomb';
 import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
 import {isCoatingDose} from '../effects/compiledCoatings';
+import {probeAmmunition,probeItemActivity,probeSpellgun} from './partyObjectItemGreenlight';
+import {isSpecialAmmunition} from '../effects/compiledAmmunition';
 import {probeCoating} from './partyObjectItemGreenlight';
 import {probeObjectItem,objectItemReview} from './partyObjectItemGreenlight';
 import {freeHandAndDraw,probeScrollCast} from './partyConsumableDraw';
@@ -42,11 +46,14 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
   const issues:string[]=[];
   const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',scroll=item.category==='scroll'&&!!item.scrollSpell,result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
    route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':scroll?'native-scroll-cast':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
+  if(isSpecialAmmunition(item)){result.route='native-special-ammunition';result.activationVerified=probeAmmunition(actor,target,item,g,issues);return result;}
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(!source||source.type!=='consumable'&&!(bomb&&(isPublishedBomb(source)||isPublishedSplashVial(source)))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
   if(scroll){result.activationVerified=probeScrollCast(actor,item,g,issues);return result;}
+  if(isSpellgun(item)){result.route='native-spellgun';result.activationVerified=probeSpellgun(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
+  if(isActivityItem(item)){result.route='native-item-activity';result.activationVerified=probeItemActivity(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
   if(isCoatingDose(item)){result.route='native-item-coating';result.activationVerified=probeCoating(actor,item,g,issues);return result;}
   if(objectItemReview(item.equipmentSourceId)){result.route='native-object-item';result.activationVerified=probeObjectItem(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
   if(drink){
@@ -140,9 +147,9 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.landSpeed){
      const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
      const withDose={...baseline,conditions:[expected]};
-     if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.bonus)issues.push('probe:timed-dose-speed');
+     if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.landSpeed.value)issues.push('probe:timed-dose-speed');
     }
-    if(def.resistanceType&&!projectPacketDefenses(t).resistances.some(r=>r.type===def.resistanceType&&r.value>=def.bonus))issues.push('probe:timed-dose-resistance');
+    if(def.damageResistances?.some(d=>!projectPacketDefenses(t).resistances.some(r=>r.type===d.type&&r.value>=d.value)))issues.push('probe:timed-dose-resistance');
     if(def.darkvision&&effectiveRageVision({...t,vision:'normal'})!=='darkvision')issues.push('probe:timed-dose-darkvision');
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
     if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
@@ -171,11 +178,15 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const check=(origin?:readonly string[],affliction?:import('./timedConsumableEffects').AfflictionSaveContext)=>resolveEffectSave(t,'will',['poison'],[],origin,undefined,undefined,affliction).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
      if(check()!==undefined||def.afflictionSave&&(check(undefined,{kind:'exposure'})!==def.bonus||check(undefined,{kind:'stage',intervalSeconds:600})!==def.bonus||check(undefined,{kind:'stage',intervalSeconds:86400})!==undefined)||def.devilSave&&(check(['devil'])!==def.bonus||check(['demon'])!==undefined))issues.push('probe:timed-dose-scoped-save');
     }
+    if(def.disarmDCBonus){
+     const clear={...t,conditions:[]};
+     if(maneuverDefenseDC({...clear,conditions:[expected]},'reflex','disarm')!==maneuverDefenseDC(clear,'reflex','disarm')+def.disarmDCBonus)issues.push('probe:timed-dose-disarm-defense');
+    }
     if(def.climbSpeed){
      const baseline={...t,conditions:[],skills:{...t.skills,athletics:5},side:'ally' as const,compiledEffects:undefined,feats:[],className:undefined,speedFt:30};
      const active={...baseline,conditions:[expected]};
      const check=resolveCombatSkillCheck(active,'athletics',[],'climb');
-     if(movementAllowanceFt(active,[active],'climb')!==def.climbSpeed||(def.disarmDCBonus!==undefined?check.total!==resolveCombatSkillCheck(baseline,'athletics',[],'climb').total||maneuverDefenseDC(active,'reflex','disarm')!==maneuverDefenseDC(baseline,'reflex','disarm')+def.disarmDCBonus:!check.trace.some(m=>m.modifier.source===expected.sourceId&&m.modifier.value===def.bonus))||resolveCombatSkillCheck(active,'athletics').total!==resolveCombatSkillCheck(baseline,'athletics').total)issues.push('probe:timed-dose-climb');
+     if(movementAllowanceFt(active,[active],'climb')!==def.climbSpeed||(!check.trace.some(m=>m.modifier.source===expected.sourceId&&m.modifier.value===def.bonus))||resolveCombatSkillCheck(active,'athletics').total!==resolveCombatSkillCheck(baseline,'athletics').total)issues.push('probe:timed-dose-climb');
     }
     if(def.perceptionBonus){
      const baseline={...t,conditions:[],compiledEffects:undefined};

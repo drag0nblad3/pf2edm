@@ -1,3 +1,6 @@
+import {TACTICAL_EXPANSION,commanderExpansionOptions} from './commanderTactics';
+import {ACCLIMATED_MOUNT,acclimatedTerrains,ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
+import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {ancestryIdentity} from './characterSourceFacts';
@@ -15,7 +18,7 @@ import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/arche
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import {reviewedMartialDedication,martialDedicationOptions,acquireMartialDedication} from './archetypeMartialDedications';
 import {reviewedUtilityChoiceDedication,utilityChoiceDedicationOptions,acquireUtilityChoiceDedication} from './archetypeUtilityDedications';
-import {isBasicClassFeatGrant,basicClassFeatOptions,acquireBasicClassFeat} from './archetypeBasicClassFeats';
+import {childNeedsSubChoice,isBasicClassFeatGrant,basicClassFeatOptions,acquireBasicClassFeat} from './archetypeBasicClassFeats';
 import {reviewedSpecialistChoiceDedication,specialistChoiceDedicationOptions,acquireSpecialistChoiceDedication} from './archetypeSpecialistDedications';
 import {reviewedDomainInnateChoice,domainInnateFollowupOptions,applyDomainInnateChoice} from './archetypeDomainInnateFollowups';
 import {reviewedExpandedChoiceDedication,expandedChoiceDedicationOptions,acquireExpandedChoiceDedication} from './archetypeExpandedDedications';
@@ -28,9 +31,14 @@ import {additionalLoreRank,projectNamedLoreRankFloor,additionalLoreChoice,builde
 import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './rules/exploration/skillTrainingFeats';
 import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
-import type {CompendiumFeat} from './pf2eRulesCompendium';
+import {listCompendiumSpells,type CompendiumFeat} from './pf2eRulesCompendium';
 import {isWardenFeatChoice,wardenFeatOptions,acquireWardenFeatChoice} from './rules/spellcasting/classFeatFocusGrants';
+import {domainFeat,domainFeatOptions,acquireDomainFeat} from './rules/spellcasting/domainFeats';
 import {sorcererBloodline} from './rules/spellcasting/sorcererAcquisition';
+import {publishedChoiceFeat,publishedChoicePrerequisite,publishedChoiceTimes,walkPublishedChoice,type NestedFeats} from './publishedFeatChoices';
+import {ancestryChoicesKnown,ancestryFeatTaken,ancestryLevelUpFeat,ancestryLevelUpNext,applyAncestryLevelUp} from './ancestryLevelUp';
+import {adoptedFeatAccess} from './generalAncestryAccess';
+import {checkFeatEligibility,contextFromCharacter} from './rulesFilter';
 import {MERCY_OPTIONS} from './mercyOptions';
 import {FAVORED_PREY_OPTIONS} from './favoredPreyOptions';
 
@@ -150,7 +158,7 @@ function gladiatorExtraLore(pc:CharacterSheet,extra:string){
  const id=additionalLoreChoice('Additional Lore',extra);
  return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
 }
-type ParameterKind='class-feat-option'|'warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+type ParameterKind='published-choice'|'class-feat-option'|'warden-spell'|'domain-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -211,9 +219,23 @@ function evolutionSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
 }
 /** Class feats whose only choice is a fixed published option list read by
  * the runtime from the feat's recorded choice (ImportedFeat.extra). */
-const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[];repeatable?:true}[]=[
+const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[]|((pc:CharacterSheet)=>string[]);repeatable?:true}[]=[
+ {source:TACTICAL_EXPANSION,name:'Tactical Expansion',level:2,className:'commander',options:commanderExpansionOptions,repeatable:true},
  {source:'feats:oGu9AtUAx0SpRXy8',name:'Favored Prey',level:4,className:'ranger',options:Object.keys(FAVORED_PREY_OPTIONS)},
  // Special: selectable up to three times, a different mercy each time.
+ {source:'feats:j01dM0ZAC7KzShx0',name:'Rites of Convocation',level:4,className:'witch',options:pc=>{
+  const traditions=new Set(pc.spellcasters.filter(sc=>sc.name.startsWith('Witch (')).map(sc=>sc.tradition));
+  return listCompendiumSpells(s=>s.r>=1&&!s.fo&&!s.ra&&s.t.includes('summon')&&s.tr.some(t=>[...traditions].some(x=>x===t))).map(s=>s.n).sort();
+ }},
+ {source:'feats:0PCDkVnRxVqxsp9j',name:'Energy Heart',level:1,className:'summoner',options:ENERGY_HEART_OPTIONS},
+ {source:'feats:XGZUjc9I3sjfniDg',name:'Dual Energy Heart',level:4,className:'summoner',options:pc=>{
+  const heart=pc.feats.find(f=>f.name==='Energy Heart')?.extra;
+  return heart?ENERGY_HEART_TYPES.filter(t=>!heart.endsWith(t)):[];
+ }},
+ {source:'feats:oVSlTmdmho8ZQo2k',name:'Ranged Combatant',level:2,className:'summoner',options:RANGED_COMBATANT_TYPES},
+ {source:'feats:kFpVgcqREAfDmjXp',name:'Advanced Weaponry',level:1,className:'summoner',options:ADVANCED_WEAPONRY_OPTIONS},
+ {source:VARIABLE_CORE,name:'Variable Core',level:1,className:'inventor',options:VARIABLE_CORE_TYPES},
+ {source:ACCLIMATED_MOUNT.sourceId,name:ACCLIMATED_MOUNT.feat,level:4,className:'champion',options:acclimatedTerrains},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
 function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}
@@ -221,8 +243,9 @@ function classFeatOptionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  const e=classFeatOption(feat);
  if(!e||pc.className?.trim().toLowerCase()!==e.className||pc.level<e.level)return [];
  const owned=pc.feats.filter(f=>f.publishedFeatSourceId===e.source||f.name===e.name);
- if(!e.repeatable)return owned.length?[]:[...e.options];
- return e.options.filter(o=>!owned.some(f=>f.extra===o));
+ const options=typeof e.options==='function'?e.options(pc):e.options;
+ if(!e.repeatable)return owned.length?[]:[...options];
+ return options.filter(o=>!owned.some(f=>f.extra===o));
 }
 const settlementSource='feats:R7BO8br4BjCmpjit';
 function settlementLanguages(pc:CharacterSheet){
@@ -260,6 +283,7 @@ function acquireSettlement(pc:CharacterSheet,record:ImportedFeat):CharacterSheet
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(classFeatOption(feat))return 'class-feat-option';
  if(isWardenFeatChoice(feat))return 'warden-spell';
+ if(domainFeat(feat))return 'domain-spell';
  if(evolutionSkill(feat))return 'evolution-skill';
  if(chosenAncestrySkillGrant(feat))return 'ancestry-skill';
  if(isPastLife(feat))return 'past-life';
@@ -284,7 +308,92 @@ export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|unde
  if(isCombatUtilityBatchChoice(feat))return 'combat-utility-batch';
  if(reviewedExpandedFollowupChoice(feat))return 'expanded-followup';
  const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
- return (feat.rm||kind==='know-the-beat'||kind==='wilderness-spotter')&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')&&!isDniFeat(feat.n,feat.sourceId)?kind:undefined;
+ if((feat.rm||kind==='know-the-beat'||kind==='wilderness-spotter')&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')&&!isDniFeat(feat.n,feat.sourceId))return kind;
+ return publishedChoiceFeat(feat)||ancestryLevelUpFeat(feat)?'published-choice':undefined;
+}
+/** Kinds that `applyAdvancementParameter` settles completely by itself, so a
+ * feat that grants another feat can ask for them too. */
+const nestable=new Set<ParameterKind>(['published-choice','class-feat-option','ancestry-skill','assurance','canny-acumen','skill-training','specialty-crafting','terrain-expertise','terrain-stalker','virtuosic-performer','automatic-knowledge']);
+const nested:NestedFeats={
+ asks:feat=>!!advancementParameterKind(feat),
+ settles:feat=>{const kind=advancementParameterKind(feat);return !!kind&&nestable.has(kind)&&(kind!=='published-choice'||publishedChoiceFeat(feat)||ancestryChoicesKnown(feat)||!childNeedsSubChoice(feat));},
+ next:(pc,feat,answers)=>advancementParameterNext(pc,feat,answers),
+ apply:(pc,feat,record)=>applyAdvancementParameter(pc,feat,record),
+};
+/** The prerequisites that a feat's own options do not already prove. */
+const eligibilityFeat=(feat:CompendiumFeat)=>{const left=publishedChoicePrerequisite(feat);return left?{...feat,pre:left}:feat;};
+export {eligibilityFeat as advancementEligibilityFeat};
+function publishedAvailable(pc:CharacterSheet,feat:CompendiumFeat):boolean{
+ if(feat.l>pc.level||feat.c==='ancestry'&&!matchesAncestryFeat(feat.t,pc.ancestry,pc.heritage)&&!adoptedFeatAccess(pc.feats,pc.level,feat.sourceId,feat.t))return false;
+ if(publishedChoiceFeat(feat)){
+  if(pc.feats.filter(f=>f.publishedFeatSourceId===feat.sourceId).length>=publishedChoiceTimes(feat))return false;
+  return checkFeatEligibility(eligibilityFeat(feat),contextFromCharacter(pc),{slotLevel:pc.level}).status!=='blocked';
+ }
+ return !ancestryFeatTaken(pc,feat);
+}
+const staged=(pc:CharacterSheet,feat:CompendiumFeat)=>{
+ const record:ImportedFeat={...classifyImportedFeat(feat.n,feat.c==='ancestry'?'Ancestry':feat.t.includes('archetype')?'Archetype':'Class',pc.level),slot:'Preview'};
+ return {record,pc:{...pc,feats:[...pc.feats,record]}};
+};
+/** What the player can answer next, undefined when the answers are complete. */
+function publishedNext(pc:CharacterSheet,feat:CompendiumFeat,answers:readonly string[],view=staged(pc,feat)):readonly string[]|undefined{
+ let rest=answers,after=pc;
+ if(publishedChoiceFeat(feat)){
+  const walked=walkPublishedChoice(view.pc,feat,view.record,answers,nested);
+  if(!walked)return [];
+  if('next' in walked)return walked.next;
+  rest=answers.slice(walked.used);after={...walked.done,feats:walked.done.feats.filter(f=>f.id!==view.record.id)};
+ }
+ if(feat.c==='ancestry')return ancestryLevelUpNext(after,feat,rest);
+ return rest.length?[]:undefined;
+}
+function featAnswersComplete(pc:CharacterSheet,feat:CompendiumFeat,answers:readonly string[]):boolean{
+ const view=staged(pc,feat);
+ return answers.every((a,i)=>!!publishedNext(pc,feat,answers.slice(0,i),view)?.includes(a))&&publishedNext(pc,feat,answers,view)===undefined;
+}
+/** Complete answers, for callers that try them in order. The list is bounded;
+ * the level-up screen asks one part at a time instead. */
+function publishedOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]|undefined{
+ if(!publishedAvailable(pc,feat))return publishedChoiceFeat(feat)||ancestryChoicesKnown(feat)?[]:undefined;
+ const view=staged(pc,feat),first=publishedNext(pc,feat,[],view);
+ if(!first)return undefined;
+ const out:string[]=[];
+ let steps=160;
+ const visit=(answers:readonly string[],options:readonly string[])=>{
+  for(const o of options){
+   if(steps--<=0)return;
+   const next=publishedNext(pc,feat,[...answers,o],view);
+   if(next)visit([...answers,o],next);else out.push([...answers,o].join(' | '));
+  }
+ };
+ visit([],first);
+ return out;
+}
+/** The next question of any feat choice, given the answers so far. Undefined
+ * when they are complete, empty when they do not lead to a legal choice. */
+export function advancementParameterNext(pc:CharacterSheet,feat:CompendiumFeat,answers:readonly string[]):readonly string[]|undefined{
+ if(advancementParameterKind(feat)==='published-choice')return publishedAvailable(pc,feat)?publishedNext(pc,feat,answers):[];
+ const offered=advancementParameterOptions(pc,feat);
+ if(!offered)return answers.length?[]:undefined;
+ const options=offered.options.map(o=>o.split(' | '));
+ const fitting=options.filter(o=>answers.every((a,i)=>o[i]===a));
+ if(fitting.some(o=>o.length===answers.length))return undefined;
+ return [...new Set(fitting.map(o=>o[answers.length]))];
+}
+/** Whether a feat with published choices has nothing left to ask this character. */
+export function advancementChoiceSettled(pc:CharacterSheet,feat:CompendiumFeat):boolean{
+ return advancementParameterKind(feat)==='published-choice'&&(publishedChoiceFeat(feat)||ancestryChoicesKnown(feat))&&publishedAvailable(pc,feat)&&publishedNext(pc,feat,[])===undefined;
+}
+function applyFeatAnswers(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
+ if(record.publishedFeatSourceId!==feat.sourceId||!record.slot)return;
+ let next=pc,rest=record.extra?record.extra.split(' | '):[];
+ if(publishedChoiceFeat(feat)){
+  const walked=walkPublishedChoice(pc,feat,record,rest,nested);
+  if(!walked||'next' in walked)return;
+  next=walked.done;rest=rest.slice(walked.used);
+ }
+ if(feat.c==='ancestry')return applyAncestryLevelUp(next,feat,record,rest);
+ return rest.length?undefined:next;
 }
 function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|undefined{
  if(kind==='assurance'){
@@ -308,8 +417,10 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='published-choice'){const options=publishedOptions(pc,feat);return options&&{options,allowNewLore:false};}
  if(kind==='class-feat-option')return {options:classFeatOptionOptions(pc,feat),allowNewLore:false};
  if(kind==='warden-spell')return {options:wardenFeatOptions(pc,feat),allowNewLore:false};
+ if(kind==='domain-spell')return {options:domainFeatOptions(pc,feat).map(o=>o.label),allowNewLore:false};
  if(kind==='evolution-skill')return {options:evolutionSkillOptions(pc,feat),allowNewLore:false};
  if(kind==='ancestry-skill'){
   const row=chosenAncestrySkillGrant(feat);
@@ -359,7 +470,11 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
- if(kind==='class-feat-option'||kind==='warden-spell'||kind==='evolution-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:extra}:{ok:false,reason:'Choose an eligible unowned option'};
+ if(kind==='published-choice'){
+  const answers=extra.split(' | ');
+  return publishedAvailable(pc,feat)&&featAnswersComplete(pc,feat,answers)?{ok:true,extra,identity:publishedChoiceTimes(feat)>1?feat.sourceId!+':'+extra:feat.sourceId!}:{ok:false,reason:'Answer each choice of this feat with an offered option'};
+ }
+ if(kind==='class-feat-option'||kind==='warden-spell'||kind==='domain-spell'||kind==='evolution-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:extra}:{ok:false,reason:'Choose an eligible unowned option'};
  if(kind==='ancestry-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a published ancestry skill option'};
  if(kind==='past-life'){
   const choice=pastLifeSelection(pc,extra);
@@ -421,10 +536,12 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='published-choice')return applyFeatAnswers(pc,feat,record);
  if(kind==='class-feat-option'){
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   return record.publishedFeatSourceId===feat.sourceId&&!!record.extra&&classFeatOptionOptions(before,feat).includes(record.extra)?pc:undefined;
  }
+ if(kind==='domain-spell')return acquireDomainFeat(pc,feat,record);
  if(kind==='warden-spell')return acquireWardenFeatChoice(pc,feat,record);
  if(kind==='evolution-skill'){
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
@@ -436,9 +553,9 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   const row=chosenAncestrySkillGrant(feat);
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   if(!row||!ownedFixedAncestrySource([record],pc.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')||!validateAdvancementParameter(before,feat,record.extra).ok)return;
-  const key=row.options.find(s=>s===record.extra),stat=key&&pc.skills[key];
+  const key=ALL_SKILLS.find(s=>s.key===record.extra)?.key,stat=key&&pc.skills[key];
   if(!key||!stat)return;
-  return stat.profRank===0?{...pc,skills:{...pc.skills,[key]:{...stat,profRank:2,modifier:stat.modifier+pc.level+2}}}:pc;
+  return applyAncestryLevelUp(stat.profRank===0?{...pc,skills:{...pc.skills,[key]:{...stat,profRank:2,modifier:stat.modifier+pc.level+2}}}:pc,feat,record);
  }
  if(kind==='past-life')return acquirePastLife(pc,record);
  if(kind==='settlement-scholastics')return acquireSettlement(pc,record);

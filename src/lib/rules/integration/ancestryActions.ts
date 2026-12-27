@@ -1,3 +1,5 @@
+import {markToppled} from './conditionResponses';
+import {spendCheckMisfortune} from '../combat/attackMisfortune';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
@@ -21,7 +23,8 @@ import { activityChildInvocation, movementChildFacts } from './activityChild';
 import { planGroundMovement, type GroundGeometry, type GroundPlan } from './groundMovement';
 import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,WARPED_REFLECTION_IMMUNITY,SUDDEN_TERROR_IMMUNITY,DANCE_OF_THE_MOUSEDEER_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
-import { consumeGuidance } from '../../playerRules';
+import { settleSquawk } from './squawk';
+import { consumeSkillGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
 import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick,NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding} from './socialSkillActions';
 import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding} from './createDiversion';
@@ -1332,6 +1335,8 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
       return 'Invalid Sudden Terror target';
     if (creatureDistanceFt(actor, target) > 30 || checkCreatureLine(actor, target, geometry.tileMap).blocked)
       return 'Sudden Terror target must be within 30 feet with clear line of effect';
+    if (actor.demoralizedTargetIds?.includes(target.id))
+      return `${target.name} is temporarily immune to your Demoralize`;
     if (sourceImmunityBlocks(target, SUDDEN_TERROR_IMMUNITY, actor.id, combatImmunityClock(geometry)))
       return `${target.name} is temporarily immune to your Sudden Terror`;
     return undefined;
@@ -1368,9 +1373,11 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
         (c) => c.id !== actor.id && !c.defeated && c.currentHp > 0 && !hasCondition(c, 'Blinded') &&
           (c.id === target.id || !checkCreatureLine(actor, c, geometry.tileMap).blocked),
       );
-      const changes: StateChange[] = witnesses.map((w) =>
-        sourceImmunityChange(`${i.occurrenceId}:immune:${w.id}`, suddenTerrorSource, actor.id, w.id, clock),
-      );
+      const changes: StateChange[] = [
+        ...witnesses.map((w) => sourceImmunityChange(`${i.occurrenceId}:immune:${w.id}`, suddenTerrorSource, actor.id, w.id, clock)),
+        // It is still a Demoralize, so the target can't be Demoralized again.
+        { id: `${i.occurrenceId}:demoralized`, type: 'ancestry.demoralize-record', entityId: actor.id, source: suddenTerrorSource, data: { targetId: target.id } },
+      ];
       const events: RuleEvent[] = [{
         id: `${i.occurrenceId}:check`,
         type: 'check.degree',
@@ -1808,8 +1815,12 @@ export function applyAncestryActionChange(
     if(!debit)throw Error('Invalid skill attack MAP owner');
     return applyCombatActionDebit(state,debit);
   }
+  if (change.type === 'ancestry.squawk') {
+    if (typeof d.targetId !== 'string' || typeof d.encounterId !== 'string') throw Error('Invalid Squawk! receipt');
+    return settleSquawk(state, change.entityId, d.targetId, change.id, { encounterId: d.encounterId, ...(typeof d.nowSeconds === 'number' ? { nowSeconds: d.nowSeconds } : {}) });
+  }
   if (change.type === 'ancestry.consume-guidance') {
-    return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
+    return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeSkillGuidance(c.conditions) } : c));
   }
   if(change.type==='ancestry.prepared-skill-aid'||change.type==='ancestry.consume-cooperation'){
     const actor=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===d.targetId&&!c.defeated);
@@ -1827,6 +1838,8 @@ export function applyAncestryActionChange(
   }
   if(change.type==='ancestry.remove-self-condition'){
     if(typeof d.name!=='string'||d.targetId!==undefined&&typeof d.targetId!=='string')throw Error('Missing self condition identity');
+    // Laid by another creature, and gone with the check it was rolled for.
+    if(d.name==='Ill Omen')return state.map(c=>c.id===change.entityId?spendCheckMisfortune(c):c);
     return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id&&(d.targetId===undefined||k.vsId===d.targetId)))}:c);
   }
   if(change.type==='ancestry.skill-condition-reduction'){
@@ -1839,7 +1852,8 @@ export function applyAncestryActionChange(
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
-    return settleCombatConditionGrants(state,change.entityId,[condition]);
+    const given=settleCombatConditionGrants(state,change.entityId,[condition]);
+    return typeof d.checkDC==='number'?markToppled(state,given,change.entityId,d.checkDC):given;
   }
   if (change.type === 'ancestry.demoralize-record') {
     if (typeof d.targetId !== 'string') throw Error('Missing demoralize target');

@@ -1,6 +1,8 @@
 import {isAeonStone,isWayfinder} from './aeonStoneSockets';
 import {ensureCharacterInventory} from './inventorySynthesis';
-import {containerReservedCapacityIssue} from './inventoryContainers';
+import {containerReservedCapacityIssue,ownsPackRat} from './inventoryContainers';
+import {needsWornForm,wornForms} from './rules/integration/wornResistanceEquipment';
+import {wandSpellChoices} from './rules/spellcasting/scrollCasting';
 import type {CharacterSheet} from '../types/pf2e';
 import type {InventoryMutationResult} from './inventoryState';
 
@@ -17,6 +19,18 @@ export function setAeonStoneSocket(sheet:CharacterSheet,stoneId:string,hostId?:s
  return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===stoneId?{...i,aeonSocketId:hostId,carryState:'worn'}:i.id===hostId?{...i,carryState:'worn'}:i)}};
 }
 
+/** Record once which form a single item was made in. */
+export function recordWornForm(sheet:CharacterSheet,itemId:string,form:string):InventoryMutationResult{
+ const items=ensureCharacterInventory(sheet),matches=items.filter(i=>i.id===itemId),item=matches[0];
+ if(matches.length!==1||item.quantity!==1||!needsWornForm(item)||!wornForms(item.equipmentSourceId).includes(form))return {ok:false,reason:'Choose one unrecorded item and a form it comes in.'};
+ return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,madeFor:form}:i)}};
+}
+/** Record once which spell a wand was made with. */
+export function recordWandSpell(sheet:CharacterSheet,itemId:string,spell:string):InventoryMutationResult{
+ const items=ensureCharacterInventory(sheet),matches=items.filter(i=>i.id===itemId),item=matches[0];
+ if(matches.length!==1||item.quantity!==1||!wandSpellChoices(item).includes(spell))return {ok:false,reason:'Choose one unrecorded wand or deck and a spell it can hold.'};
+ return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,madeFor:spell}:i)}};
+}
 /** Record actual physical Bulk without changing identity, runes, price or size.
  * An observation does not automatically authorize oversized equipment use. */
 export function recordInventoryPhysicalBulk(sheet:CharacterSheet,itemId:string,bulk:number):InventoryMutationResult{
@@ -25,7 +39,7 @@ export function recordInventoryPhysicalBulk(sheet:CharacterSheet,itemId:string,b
  if(matches.length!==1)return {ok:false,reason:'Item identity is not unique.'};
  const item=matches[0];
  const next=items.map(i=>i.id===itemId?{...i,bulk,bulkVerified:true}:i);
- const issue=item.containerId?containerReservedCapacityIssue(next,item.containerId):undefined;
+ const issue=item.containerId?containerReservedCapacityIssue(next,item.containerId,ownsPackRat(sheet)):undefined;
  if(issue)return {ok:false,reason:issue+' Unpack the item before correcting its Bulk.'};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }

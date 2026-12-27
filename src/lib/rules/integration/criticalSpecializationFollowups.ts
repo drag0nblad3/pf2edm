@@ -3,6 +3,7 @@ import type {ActionInstance,RandomSource,RuleEvent,RuleSource,StateChange} from 
 import {heldTrainedMeleeWeapon} from './weaponStrikeProgram';
 import type {StrikeGeometry} from './atomicStrike';
 import {getCritSpecDescription} from '../../pf2eCompendium';
+import {SHOCK_ARCS} from './propertyRuneRiders';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -11,7 +12,7 @@ import {applyCombatDamage} from './combatDamage';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {equalJson,isJson,isRecord} from '../core/predicates';
-import {settleForcedTerrainContacts} from './forcedTerrainContacts';
+import {mayTouchForced,settleForcedTerrainContacts} from './forcedTerrainContacts';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import type {Json} from '../core/contracts';
 
@@ -23,20 +24,28 @@ import type {Json} from '../core/contracts';
  * - axe: one creature adjacent to the target and within reach whose AC is
  *   lower than the attack roll takes damage equal to the weapon damage dice
  *   rolled (striking dice included), not doubled, with no other bonuses.
- * Choices are declared with the Strike; absent choices take the defaults
- * (full club distance, directly away, the hostile creature with the lowest AC).
+ * The weapon's runes add two more: a merciful weapon does its own effect or the
+ * specialization, and a shock weapon arcs to up to two creatures.
+ * A player is asked for each one that applies. Choices may also be declared with
+ * the Strike; absent choices take the defaults (the specialization, full club
+ * distance, directly away, the hostile creature with the lowest AC, the nearest
+ * enemies).
  */
-export interface CriticalSpecializationChoice {readonly pushFt?:number;readonly direction?:readonly [number,number];readonly splashTargetId?:string}
+export interface CriticalSpecializationChoice {readonly pushFt?:number;readonly direction?:readonly [number,number];readonly splashTargetId?:string;
+ readonly effect?:'specialization'|'merciful';readonly arcTargetIds?:readonly string[];/** No further arc is wanted. */readonly arcsChosen?:true}
 export interface CriticalFollowup {readonly weaponId:string;readonly push?:{readonly feet:number;readonly vector?:readonly [number,number]};readonly axe?:{readonly victimId:string;readonly amount:number;readonly attackTotal:number}}
 export const CRITICAL_PUSH='strike.critical-push';
 export const CRITICAL_AXE='strike.critical-axe';
 const unit=(n:unknown)=>n===-1||n===0||n===1;
 export function criticalChoice(v:unknown):CriticalSpecializationChoice|undefined{
- if(!isRecord(v)||Object.keys(v).some(k=>!['pushFt','direction','splashTargetId'].includes(k)))return;
+ if(!isRecord(v)||Object.keys(v).some(k=>!['pushFt','direction','splashTargetId','effect','arcTargetIds','arcsChosen'].includes(k)))return;
  if(v.pushFt!==undefined&&![0,5,10].includes(v.pushFt as number))return;
  if(v.direction!==undefined&&(!Array.isArray(v.direction)||v.direction.length!==2||!v.direction.every(unit)||!v.direction[0]&&!v.direction[1]))return;
  if(v.splashTargetId!==undefined&&(typeof v.splashTargetId!=='string'||!v.splashTargetId))return;
- return {...(v.pushFt!==undefined?{pushFt:v.pushFt as number}:{}),...(v.direction?{direction:[v.direction[0],v.direction[1]] as const}:{}),...(v.splashTargetId?{splashTargetId:v.splashTargetId as string}:{})};
+ if(v.effect!==undefined&&v.effect!=='specialization'&&v.effect!=='merciful'||v.arcsChosen!==undefined&&v.arcsChosen!==true)return;
+ const arcs=v.arcTargetIds;
+ if(arcs!==undefined&&(!Array.isArray(arcs)||arcs.length>SHOCK_ARCS||new Set(arcs).size!==arcs.length||!arcs.every(id=>typeof id==='string'&&id)))return;
+ return {...(v.effect?{effect:v.effect as 'specialization'|'merciful'}:{}),...(arcs?{arcTargetIds:[...arcs as string[]]}:{}),...(v.arcsChosen?{arcsChosen:true as const}:{}),...(v.pushFt!==undefined?{pushFt:v.pushFt as number}:{}),...(v.direction?{direction:[v.direction[0],v.direction[1]] as const}:{}),...(v.splashTargetId?{splashTargetId:v.splashTargetId as string}:{})};
 }
 /** Creatures an axe critical can reach: adjacent to the target and within the attacker's reach. */
 export function axeSplashCandidates(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack){
@@ -99,7 +108,7 @@ export function replayStrikePush(state:readonly Combatant[],actorId:string,targe
 function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,roll:DieRoller){
  const result=settleRadialForcedMovement(state,actorId,targetId,{direction:'away',feet:p.feet},g.encounter,g.tileMap,{...(p.vector?{vector:p.vector}:{}),hazardsDisabled:false});
  const path=result.path??[];
- if(result.status!=='moved'||!state.some(c=>c.temporaryTerrain?.some(z=>z.damage)))return {...result,path,hits:[]};
+ if(result.status!=='moved'||!mayTouchForced(state))return {...result,path,hits:[]};
  // The same forced-path contact owner used by native movement leaves.
  // It stops traversal when damage defeats the moved creature.
  const settled=settleForcedTerrainContacts(state,targetId,path,g,roll);
@@ -142,8 +151,8 @@ export function settleCriticalFollowup(state:readonly Combatant[],instance:Actio
   if(result.status==='moved'&&moved){
    changes.push({id:instance.id+':critical-push',type:CRITICAL_PUSH,entityId:t.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,feet:f.push.feet,...(f.push.vector?{vector:[...f.push.vector]}:{}),distanceFt:result.distanceFt,x:moved.x,y:moved.y,...(result.hits.length?{terrain:json({path:result.path,dice,hits:result.hits})}:{})}});
    for(const [index,hit] of result.hits.entries()){
-    if(hit.check)events.push({...base,id:instance.id+':critical-push:terrain-save:'+index,type:'check.degree',targetIds:[t.id],data:{...hit.check,grantId:hit.grantId}});
-    events.push({...base,id:instance.id+':critical-push:terrain-damage:'+index,type:'damage.after',targetIds:[t.id],data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
+    if(hit.check)events.push({...base,id:instance.id+':critical-push:terrain-save:'+index,type:'check.degree',targetIds:[hit.recipientId??t.id],data:{...hit.check,grantId:hit.grantId}});
+    events.push({...base,id:instance.id+':critical-push:terrain-damage:'+index,type:'damage.after',targetIds:[hit.recipientId??t.id],data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
    }
    return {state:result.state,changes,events};
   }

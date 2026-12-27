@@ -1,6 +1,6 @@
-import {guidanceBonus} from '../../playerRules';
+import {skillGuidanceBonus} from '../../playerRules';
 import {oracleCurseTreatmentModifiers} from '../../oracleClass';
-import {combatToolkitCheck} from '../integration/combatToolkits';
+import {CRYSTAL_HEALING,combatToolkitCheck} from '../integration/combatToolkits';
 import type {Combatant} from '../../../types/pf2e';
 import type {AfflictionDefinition,AfflictionState,SaveDegree} from './afflictions';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -22,7 +22,7 @@ export interface TreatmentWork {
  practitionerId:string;startedAt:number;completedAt:number;natural?:number;assuranceTotal?:number;
  /** Actual independently rolled Performance follow-up, only on an eligible critical failure. */
  performerNatural?:number;
- toolkit:{sourceId:string;itemId:string;ownerId:string;bonus:0|1};
+ toolkit:{sourceId:string;itemId:string;ownerId:string;bonus:number};
  activityAuthorized:true;
 }
 export interface AfflictionTreatment {
@@ -49,6 +49,9 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  const kind=target.definition.kind;
  if(kind!=='poison'&&kind!=='disease')return;
  const policy=treatmentPolicy[kind],state=target.state;
+ // Crystal Healing treats with Occultism, on the word of the crystals the practitioner carries.
+ const crystals=work.toolkit.sourceId===CRYSTAL_HEALING,skill=crystals?'occultism' as const:'medicine' as const;
+ const carriedKit=practitioner.carriedItems?.find(i=>i.id===work.toolkit.itemId)?.toolkit;
  if(state.definitionId!==target.definition.id||state.onsetPending||!state.instanceId||!target.recipientId||
   !target.originId||!Number.isSafeInteger(target.dc)||target.dc<=0||
   !validTime(state.startedAt)||!validTime(state.nextSaveAt)||!validTime(work.startedAt)||!validTime(work.completedAt)||
@@ -57,9 +60,9 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
   work.activityAuthorized!==true||work.practitionerId!==practitioner.id||practitioner.side!=='pc'||cannotAct(practitioner)||
   hasCondition(practitioner,'Confused')||hasCondition(practitioner,'Fleeing')||
   combatActionRestrictions(practitioner,{id:policy.actionId,traits:['manipulate']}).length||
-  !canAttemptSkillAction(practitioner,effectiveCombatSkillRank(practitioner,'medicine'),2)||
+  !canAttemptSkillAction(practitioner,effectiveCombatSkillRank(practitioner,skill),2)||
   !work.toolkit.itemId||work.toolkit.ownerId!==practitioner.sourceCharacterId||
-  toolkitSources.get(work.toolkit.sourceId)!==work.toolkit.bonus||
+  (crystals?carriedKit?.kind!=='crystals'||carriedKit.bonus!==work.toolkit.bonus||work.assuranceTotal!==undefined:toolkitSources.get(work.toolkit.sourceId)!==work.toolkit.bonus)||
   previous.some(t=>matchesTreatmentBoundary(t,target)))return;
  const assured=work.assuranceTotal!==undefined;
  if(assured?work.natural!==undefined:!Number.isSafeInteger(work.natural)||work.natural!<1||work.natural!>20)return;
@@ -67,14 +70,14 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  // The hour-long Guidance immunity is not an authorization to retain a
  // one-round status bonus through eight hours of disease treatment.
  const patient=recipient?.id===target.recipientId?recipient:practitioner.id===target.recipientId?practitioner:undefined;
- const extras:NumericModifier[]=[...(kind==='poison'?[{source:'guidance',type:'status' as const,value:guidanceBonus(practitioner.conditions)}]:[]),
+ const extras:NumericModifier[]=[...(kind==='poison'?[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(practitioner.conditions)}]:[]),
   ...(!assured&&patient?oracleCurseTreatmentModifiers(patient):[])];
- const mod=resolveCombatSkillCheck(practitioner,'medicine',[...extras,...(work.toolkit.bonus?[{source:work.toolkit.sourceId,type:'item' as const,value:work.toolkit.bonus}]:[])],'rolled-skill',scope);
+ const mod=resolveCombatSkillCheck(practitioner,skill,[...extras,...(work.toolkit.bonus?[{source:work.toolkit.sourceId,type:'item' as const,value:work.toolkit.bonus}]:[])],'rolled-skill',scope);
  // Only the existing carried toolkit authority can establish a verified
  // native unmodified base. External/opaque work keeps the normal gate.
- const carried=practitioner.carriedItems?.find(i=>i.id===work.toolkit.itemId)?.toolkit;
- const rolledModifier=carried?.kind==='healing'&&carried.sourceId===work.toolkit.sourceId&&carried.bonus===work.toolkit.bonus?
-   combatToolkitCheck(practitioner,'medicine',carried,extras,scope):mod.total;
+ const carried=carriedKit;
+ const rolledModifier=(carried?.kind==='healing'||carried?.kind==='crystals')&&carried.sourceId===work.toolkit.sourceId&&carried.bonus===work.toolkit.bonus?
+   combatToolkitCheck(practitioner,skill,carried,extras,scope):mod.total;
  // Fixed Assurance is independently validated by the activity owner and must
  // equal the actual selected Medicine Assurance result, not a supplied bonus.
  const fixed=assured?resolveSkillAssurance(practitioner,'medicine',target.dc)?.total:undefined;
@@ -85,7 +88,7 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  const medicineRank=effectiveCombatSkillRank(practitioner,'medicine')??0,performanceRank=effectiveCombatSkillRank(practitioner,'performance')??0;
  let degree=initialDegree;
  if(work.performerNatural!==undefined){
-  if(!patient||!performerTreatmentEligible(practitioner,initialDegree,medicineRank,performanceRank)||!Number.isSafeInteger(work.performerNatural)||work.performerNatural<1||work.performerNatural>20)return;
+  if(!patient||crystals||!performerTreatmentEligible(practitioner,initialDegree,medicineRank,performanceRank)||!Number.isSafeInteger(work.performerNatural)||work.performerNatural<1||work.performerNatural>20)return;
   const performance=resolveCombatSkillCheck(practitioner,'performance',[],'rolled-skill','performer-treatment',{traits:patient.traits});
   const dc=resolveCombatPerceptionDC(patient,practitioner.id).dc;
   if(performance.issues.length||!Number.isSafeInteger(performance.total)||!Number.isSafeInteger(dc)||dc<=0)return;

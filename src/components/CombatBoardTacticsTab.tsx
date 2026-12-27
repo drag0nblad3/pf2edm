@@ -1,3 +1,4 @@
+import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {rescueChoices,containmentRequest,CUT_FREE} from '../lib/rules/integration/internalContainmentActions';
 import {containmentGrant} from '../lib/rules/effects/internalContainment';
 import {clearDebrisChoices,clearDebrisRequest} from '../lib/rules/integration/clearDebris';
@@ -8,19 +9,22 @@ import {combinationWeapons} from '../lib/rules/integration/pairedHandOwnership';
 import {pairedActivityRequest} from '../lib/rules/integration/basicCombatActions';
 import {TUNNEL_WALL,tunnelWallAvailable,TENACIOUS,tenaciousActive,tenaciousRequirements} from '../lib/rules/integration/fighterStances';
 import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
-import {ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
+import {lentActivities,wornActivities,ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
+import {saveLines} from '../lib/rules/effects/describeCompiled';
+import {abilityResourceIssue} from '../lib/rules/integration/abilityResources';
+import {LENT_ACTIVITY} from '../lib/rules/integration/reviewedSaveAbilityDefinition';
 import {energyBurstPlan,storedEnergyChoice} from '../lib/rules/integration/energyMutagenRules';
 import {energyProfile} from '../lib/rules/integration/energyMutagenProfiles';
 import { objectItemReview } from '../lib/compendium/reviewedObjectItems';
 import { heldObjectItem } from '../lib/rules/integration/transformedObjectItems';
 import {useState} from 'react';
-import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
+import {activationMutagenSkillOptions,storedMutagenChoice,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
 import {FinalSurgeControls} from './FinalSurgeControls';
 import {AnimistCircleActions} from './AnimistCircleActions';
 import {CommanderTacticActions} from './CommanderTacticActions';
 import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
-import {wornDailyOptions,wornDailyIssue,wornDailyRequest,raisedSkillActivation} from '../lib/rules/integration/wornDailyActivations';
+import {wornUseOptions,wornUseIssue,wornUseRequest,raisedSkillActivation} from '../lib/rules/integration/wornUses';
 import {conditionInteractChoices,conditionInteractRequest,conditionInteractLabel} from '../lib/rules/integration/conditionInteractRecovery';
 import { AID_ASSURANCE_SKILLS } from '../lib/rules/integration/boardCheckActions';
 import {ownsOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
@@ -51,12 +55,16 @@ import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceRequest,ownsDistractingPerformance} from '../lib/rules/integration/createDiversion';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
+/** An area a dose or form lends its user; the map takes over once it is chosen. */
+function AreaAbilityRow({name,actions,lines,waiting,disabled,label='Aim '+name,onUse}:{name:string;label?:string;actions:number;lines:readonly string[];waiting?:boolean;disabled:boolean;onUse:()=>void}){
+  return <div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">{name} ({actions}◆)</p>{lines.map(l=><p key={l}>{l}</p>)}{waiting&&<p>Not ready yet.</p>}<button type="button" disabled={disabled} className="w-full rounded border p-2 disabled:opacity-40" onClick={onUse}>{label}</button></div>;
+}
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
-  const { encounter,round,turnOwner,inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence,tryNativeAbility,inspectedTile } = context;
+  const { encounter,round,turnOwner,inspect, longPressProps, startAreaAim, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence,tryNativeAbility,inspectedTile } = context;
   const [mutagenSelections,setMutagenSelections]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   const energyBurst=actionTab==='tactics'&&boardStrikeGeometry().strike?.nowSeconds!==undefined?energyBurstPlan(activeCombatant,boardStrikeGeometry().strike!.nowSeconds!):undefined;
-  const energyAim=inspectedTile??(selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:undefined);
+  const lent=actionTab==='tactics'?lentActivities(activeCombatant,boardStrikeGeometry().strike?.nowSeconds):[];
   const repairCost=quickRepairActionCost(activeCombatant);
   const repairTargets=repairCost&&actionTab==='tactics'?storedCombatants.filter(c=>combatRepairEligible(storedCombatants,activeCombatant.id,c.id,repairCost===1?REPAIR_LEGENDARY:REPAIR_MASTER,false,boardStrikeGeometry().strike)):[];
   const cleanTargets=actionTab==='tactics'?storedCombatants.filter(c=>(c.id===activeCombatant.id||c.id===selectedTarget?.id)&&cleanPenaltyEligible(storedCombatants,activeCombatant.id,c.id,boardStrikeGeometry().strike)):[];
@@ -99,7 +107,16 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                 onClick={()=>selectedTarget&&tryNativeAbility({kind:'dart',mode,targetId:selectedTarget.id})}>
                                 Spit Ambient Magic (1◆) · {mode} · 30 ft · basic Reflex
                               </button>)}
-                            {energyBurst&&<div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">Energy Mutagen Burst (2◆)</p><p>{energyBurst.dice}d6 {energyBurst.type} · 30 ft cone · basic Reflex DC {energyBurst.dc}. Ends the dose.</p><p>Select a direction on the board. Allies in the cone are affected.</p><button type="button" disabled={!energyAim||!canPay(activeCombatant,2)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>{if(energyAim)tryNativeAbility({kind:'energy-mutagen',aim:{x:energyAim.x,y:energyAim.y}});}}>Release energy</button></div>}
+                            {lent.map(({sourceId,name,activity})=>{
+                              const waiting=!!abilityResourceIssue(activeCombatant.abilityResources,activeCombatant.id,LENT_ACTIVITY+sourceId,activity.frequency,{encounterId:encounter.id,round});
+                              return <AreaAbilityRow key={sourceId} name={name} actions={activity.actions} lines={saveLines(activity)} waiting={waiting} disabled={waiting||!canPay(activeCombatant,activity.actions)} onUse={()=>startAreaAim({kind:'lent-activity',sourceId})}/>;
+                            })}
+                            {actionTab==='tactics'&&wornActivities(activeCombatant,boardStrikeGeometry().strike?.nowSeconds).map(({activity,ready})=>{
+                              const useId=activity.spendUse!.useId,direct=activity.target.kind!=='area',foe=selectedTarget&&selectedTarget.side!==activeCombatant.side?selectedTarget:undefined;
+                              return <AreaAbilityRow key={activity.id} name={activity.source.name} actions={activity.actions} lines={saveLines(activity)} waiting={!ready} disabled={!ready||!canPay(activeCombatant,activity.actions)||direct&&!foe} {...(direct?{label:foe?'Use on '+foe.name:'Select an enemy first'}:{})}
+                                onUse={()=>direct?tryNativeAbility({kind:'worn-activity',useId,targetId:foe!.id}):startAreaAim({kind:'worn-activity',useId})}/>;
+                            })}
+                            {energyBurst&&<AreaAbilityRow name="Energy Mutagen Burst" actions={2} lines={[energyBurst.dice+'d6 '+energyBurst.type+' · 30-foot cone · basic Reflex DC '+energyBurst.dc,'Ends the dose']} disabled={!canPay(activeCombatant,2)} onUse={()=>startAreaAim({kind:'energy-mutagen'})}/>}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
                                 [
@@ -142,7 +159,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                   { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
                                   ...(hasCondition(activeCombatant, 'Grabbed') ||
                                   hasCondition(activeCombatant, 'Restrained') ||
-                                  hasCondition(activeCombatant, 'Immobilized') || hasCondition(activeCombatant, 'Escape-bound Speed Penalty')
+                                  hasCondition(activeCombatant, 'Immobilized') || hasCondition(activeCombatant, 'Escape-bound Speed Penalty') || hasCondition(activeCombatant, 'Attached Larva')
                                     ? [{ key: 'escape' as const, label: 'Escape (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('escape') }]
                                     : []),
                                   ...(hasCondition(activeCombatant, 'Disarmed')
@@ -171,7 +188,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                       sections: [{ heading: 'PF2e Tactical Action', body: info.body }],
                                     }))}
                                     disabled={
-                                      (activeActionsRemaining < 1 && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&(inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})||automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length))) ||
+                                      (activeActionsRemaining < 1 && !giftPaying(activeCombatant,act.key==='recall'?'recall-knowledge':act.key) && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&(inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})||automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length))) ||
                                       recallBlocked ||
                                       demoralizeImmune ||
                                       (act.needsEnemy && (!selectedTarget || selectedTarget.side !== 'enemy'))
@@ -200,9 +217,9 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {storedCombatants.filter(c=>combatRepairEligible(storedCombatants,activeCombatant.id,c.id,IMPROVISED_REPAIR,false,boardStrikeGeometry().strike)).map(t=><button key={'patch:'+t.id} type="button" disabled={!canPay(activeCombatant,3)} onClick={()=>dispatchBoardTransaction(improvisedRepairRequest('board:patch:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded border border-white/15 text-xs disabled:opacity-40">Patch {t.name}'s shield (3◆)</button>)}
                             {repairCost&&repairTargets.map(t=><div key={'repair:'+t.id} className="flex flex-wrap gap-1"><button type="button" disabled={!canPay(activeCombatant,repairCost)} onClick={()=>dispatchBoardTransaction(combatRepairRequest('board:repair:'+(++pilotSequence.current),activeCombatant.id,t.id,repairCost),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded border border-white/15 text-xs disabled:opacity-40">Repair {t.name}'s shield ({repairCost}◆)</button>{assuranceResult(activeCombatant,'crafting',activeCombatant.level,activeCombatant.skillRanks?.crafting??0)!==undefined&&<button type="button" disabled={!canPay(activeCombatant,repairCost)} onClick={()=>dispatchBoardTransaction(combatRepairRequest('board:repair:'+(++pilotSequence.current),activeCombatant.id,t.id,repairCost,true),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded border border-[#E5B85C]/40 text-xs disabled:opacity-40">Assurance ({repairCost}◆)</button>}</div>)}
                             {raisedSkillActivation(activeCombatant,'feint')&&<button type="button" disabled={!canPay(activeCombatant,1)||!selectedTarget||!ordinaryFeintAvailable(storedCombatants,activeCombatant.id,selectedTarget.id,boardStrikeGeometry().strike)} onClick={()=>handleTacticalSkill('feint',undefined,false,false,undefined,undefined,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{raisedSkillActivation(activeCombatant,'feint')?.name} (Feint · 1◆)</button>}
-                            {wornDailyOptions(activeCombatant).map(option=><button key={option.itemId+option.id} type="button" disabled={!option.ready||!canPay(activeCombatant,1)||!!wornDailyIssue(storedCombatants,activeCombatant.id,option.selfOnly?activeCombatant.id:selectedTarget?.id??activeCombatant.id,option.sourceId,boardStrikeGeometry().strike)} onClick={()=>dispatchBoardTransaction(wornDailyRequest('board:item-daily:'+(++pilotSequence.current),activeCombatant.id,option.selfOnly?activeCombatant.id:selectedTarget?.id??activeCombatant.id,option.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{option.name} · {option.activationName} ({option.ready?'1◆':'used today'})</button>)}
+                            {wornUseOptions(activeCombatant,boardStrikeGeometry().strike?.nowSeconds).map(option=><button key={option.itemId+option.id} type="button" disabled={!option.ready||!canPay(activeCombatant,option.cost)||!!wornUseIssue(storedCombatants,activeCombatant.id,option.selfOnly?activeCombatant.id:selectedTarget?.id??activeCombatant.id,option.id,boardStrikeGeometry().strike)} onClick={()=>dispatchBoardTransaction(wornUseRequest('board:item-daily:'+(++pilotSequence.current),activeCombatant.id,option.selfOnly?activeCombatant.id:selectedTarget?.id??activeCombatant.id,option.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{option.name} · {option.activationName} ({option.ready?option.cost+'◆':'used'})</button>)}
                             {rescueChoices(storedCombatants,activeCombatant.id,boardStrikeGeometry().strike).map(c=><button key={'cut-free:'+c.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(containmentRequest('board:cut-free:'+(++pilotSequence.current),activeCombatant.id,c.id,CUT_FREE),boardStrikeGeometry())} className="rounded border p-2 text-xs disabled:opacity-40">Cut free {c.name} ({3-containmentGrant(c)!.internalContainment!.rescueActions} actions left)</button>)}
-                            {clearDebrisChoices(activeCombatant,storedCombatants,boardStrikeGeometry()).map(p=><button key={'debris:'+p.x+','+p.y} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(clearDebrisRequest('board:clear-debris:'+(++pilotSequence.current),activeCombatant.id,p.x,p.y),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Clear debris ({p.x+1}, {p.y+1}) · 1◆</button>)}
+                            {clearDebrisChoices(activeCombatant,storedCombatants,boardStrikeGeometry()).map(p=><button key={'debris:'+p.x+','+p.y} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(clearDebrisRequest('board:clear-debris:'+(++pilotSequence.current),activeCombatant.id,p.x,p.y),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{p.label} ({p.x+1}, {p.y+1}) · 1◆</button>)}
                             {conditionInteractChoices(activeCombatant).map(c=><button key={'wipe:'+c.applicationId} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(conditionInteractRequest('board:wipe:'+(++pilotSequence.current),activeCombatant.id,c.applicationId!),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{conditionInteractLabel(c)} ({storedCombatants.find(a=>a.id===c.sourceId)?.name??'spell'}) (1◆)</button>)}
                             {cleanTargets.map(t=><button key={'clean:'+t.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(cleanPenaltyRequest('board:clean:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Clean off {t.id===activeCombatant.id?'self':t.name} (1◆)</button>)}
                             {turnOwner?.id===activeCombatant.id&&inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})&&<button type="button" onClick={()=>handleSecretCombatCheck('seek',false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C]">Expeditious Inspection · Seek (Free)</button>}
@@ -217,7 +234,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
                               const total=assuranceResult(activeCombatant,skill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,skill)??0);
                               if(total===undefined)return null;
-                              const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized')||hasCondition(activeCombatant,'Escape-bound Speed Penalty');
+                              const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized')||hasCondition(activeCombatant,'Escape-bound Speed Penalty')||hasCondition(activeCombatant,'Attached Larva');
                               const kinds=skill==='athletics'?(['trip','shove','reposition','grapple','disarm',...(held?['escape' as const]:[])] as const):skill==='acrobatics'?(held?['escape' as const]:[]):skill==='deception'?['feint' as const]:['demoralize' as const];
                               return kinds.length>0?<div key={skill} className="space-y-1"><div className="text-[10px] text-[#E5B85C] font-semibold">Assurance · {skill} {total}</div><div className="grid grid-cols-2 gap-1">{kinds.map(kind=><button key={kind} type="button" disabled={!canPay(activeCombatant,1)||(kind==='escape'?activeCombatant.escapeLockedThisTurn:!selectedTarget||selectedTarget.defeated||kind!=='reposition'&&selectedTarget.side!=='enemy'||hasCondition(activeCombatant,'Restrained')||kind==='demoralize'&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill(kind,undefined,false,false,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] capitalize disabled:opacity-40">{kind} · {total}</button>)}</div></div>:null;
                             })}

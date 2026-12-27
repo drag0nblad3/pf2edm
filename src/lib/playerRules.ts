@@ -1,3 +1,4 @@
+import {crackShotReady} from './rules/combat/loadedShot';
 import {shurikenCountsAsUnarmed} from './earlyClassFeatures';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {forensicMedicine} from './rules/exploration/medicineFeats';
@@ -21,7 +22,7 @@ import type {CastOption} from './spellcasting';
 
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
- return option.usable&&!s.manualOnly&&s.isSpellAttack===true&&s.targetType==='singleEnemy'&&!!s.damageFormula&&(s.actions===1||s.actions===2)&&option.kind!=='innate'&&option.kind!=='scroll';
+ return option.usable&&!s.manualOnly&&s.isSpellAttack===true&&s.targetType==='singleEnemy'&&!!s.damageFormula&&(s.actions===1||s.actions===2)&&option.kind!=='innate'&&option.kind!=='scroll'&&option.kind!=='wand'&&option.kind!=='repeat';
 }
 export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'>,id:string):number|undefined{
  return actor.devisedTargetId===id&&typeof actor.devisedRoll==='number'?actor.devisedRoll:undefined;
@@ -106,6 +107,12 @@ export function consumeGuidance(conditions:ConditionInstance[]):ConditionInstanc
  if(!conditions.some(c=>c.name==='Guidance Armed')||!conditions.some(c=>c.name==='Guidance'))return conditions;
  return conditions.filter(c=>c.name!=='Guidance'&&c.name!=='Guidance Armed');
 }
+/** A skill check may also hold a surge (integration/skillSurge.ts); status bonuses do not add up. */
+export const skillGuidanceBonus=(conditions:ConditionInstance[]):number=>Math.max(guidanceBonus(conditions),...conditions.filter(c=>c.name==='Skill Surge').map(c=>c.value??0));
+export const consumeSkillGuidance=(conditions:ConditionInstance[]):ConditionInstance[]=>{
+ const left=consumeGuidance(conditions);
+ return left.some(c=>c.name==='Skill Surge')?left.filter(c=>c.name!=='Skill Surge'):left;
+};
 export function weaponPotency(w:WeaponAttack):number {
  return w.potency??Number(w.name.match(/^\+(\d+)\b/)?.[1]??0);
 }
@@ -283,7 +290,7 @@ export function rageAppliesToWeapon(actor:ClassFeatActor,weapon:WeaponAttack):bo
 /** feats:OiY0L3WvjwlQQ4iG (Strong Arm). A numeric thrown trait establishes the
  * unmodified increment; a differing explicit imported range stays authoritative. */
 function baseStrikeRangeIncrement(actor:ClassFeatActor,weapon:WeaponAttack):number|undefined{
- const base=weapon.rangeIncrementFt;
+ const base=weapon.rangeIncrementFt!==undefined&&crackShotReady(actor,weapon)?weapon.rangeIncrementFt+10:weapon.rangeIncrementFt;
  if(!isThrownStrike(weapon)||!acquiredClassFeat(actor,'rogue','strong arm',2))return base;
  const trait=weapon.traits.map(t=>t.trim().match(/^thrown(?:-|\s+)(\d+)(?:\s*(?:ft\.?|feet))?$/i)).find(Boolean);
  const explicit=trait?Number(trait[1]):undefined;

@@ -9,6 +9,7 @@ import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf
 import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting';
 import { resliceReviewedCurriculum } from './rules/integration/curriculumResources';
 import { mergePreservedBuildRecords } from './characterBuildRecord';
+import { wandUseKey } from './rules/spellcasting/scrollCasting';
 import { innateResourceKey } from './rules/spellcasting/castOptions';
 const norm = (s: string) => s.trim().toLowerCase();
 export const preserveHitPointDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
@@ -24,6 +25,8 @@ function remapInnateUsage(old:CharacterSheet,casters:SpellcasterProfile[],caster
  for(const [key,used] of Object.entries(ledger)){
   if(!Number.isSafeInteger(used)||used<0)return {ok:false};
   if(used===0)continue;
+  // An item's use belongs to the item, not to a caster.
+  if(key.startsWith(wandUseKey(''))||key.startsWith('item:')){nextLedger[key]=used;continue;}
   const previous=old.spellcasters.flatMap((sc,index)=>ranked(sc).filter(s=>innateResourceKey(index,s.id)===key).map(sp=>({sc,sp})));
   if(previous.length!==1)return {ok:false};
   const {sc,sp}=previous[0];

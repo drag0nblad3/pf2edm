@@ -1,4 +1,9 @@
+import {waterFootprint} from './waterMovement';
+import {heldBy} from '../integration/conditionDependencies';
+import {endReflection} from '../effects/mirrorSelf';
+import {dropLapsedCover} from '../integration/priorityClassDefenses';
 import {reconcileWaterbound} from '../integration/monsterWaterbound';
+import {reconcileStanceTerrain} from '../integration/auraStanceTerrain';
 import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
@@ -14,27 +19,30 @@ export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEnco
 }
 
 /** Apply a legacy movement placement, including riders and released grapples. */
-export function applyLegacyMovementPlacement(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[],attachmentGeometry?:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}): Combatant[] {
+export function applyLegacyMovementPlacement(...args:Parameters<typeof placeMover>): Combatant[] {
+  return reconcileStanceTerrain(placeMover(...args));
+}
+function placeMover(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[],attachmentGeometry?:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}): Combatant[] {
   const riderId = activeCombatant.mountedRiderId;
   const followers=new Set(clingingFollowers(activeCombatant,combatants).map(a=>a.id));
   if(followers.size&&(!attachmentGeometry||!clingingStepFits(activeCombatant,activeCombatant,{x,y,zFt:nextZ},combatants,attachmentGeometry.encounter,attachmentGeometry.tileMap)))throw Error('Attachment placement requires verified joint level-ground step');
-  return combatants.map((c) => {
+  return dropLapsedCover(combatants.map((c) => {
         if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(c.conditions,'Taking Cover')};
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
+          return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
-        if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
+        if (c.conditions.some((k) => heldBy(k,activeCombatant.id))) {
           return {
             ...c,
             conditions: c.conditions.filter(
-              (k) => !((k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)
+              (k) => !(heldBy(k,activeCombatant.id))
             ),
           };
         }
         return c;
-  }).map(c=>reconcileWaterbound(c,attachmentGeometry?.tileMap)).map((c,_,state)=>{const conditions=c.conditions.filter(k=>k.name!=='Animal Shield'||conditionWithinSourceReach(c,k,state));return conditions.length===c.conditions.length?c:{...c,conditions};});
+  }).map(c=>reconcileWaterbound(c,attachmentGeometry?.tileMap)).map((c,_,state)=>{const conditions=c.conditions.filter(k=>k.name!=='Animal Shield'||conditionWithinSourceReach(c,k,state));return conditions.length===c.conditions.length?c:{...c,conditions};}),activeCombatant.id);
 }
 
 /** Shared reviewed displacement on level ground. Geometry/occupancy uses the
@@ -51,6 +59,10 @@ export interface ForcedMovementOptions {
  stopAtGroundConsequence?:boolean;
  /** A chosen grid direction (one of the eight unit steps) instead of the origin-to-target ray (polearm critical specialization). */
  vector?:readonly [number,number];
+ /** Keep to water, for a movement that ends at its edge. */
+ waterOnly?:boolean;
+ /** The point a movement toward the center of an area goes to, in grid corners. */
+ center?:{readonly x:number;readonly y:number};
  /** Trusted encounter owner has disabled authored tile hazards. Drops still apply. */
  hazardsDisabled?:boolean;
  /** Explicit check evidence supplied by an action that applies the force. */
@@ -98,7 +110,7 @@ export const applyForcedMovementPlacement=applyNonTraversalPlacement;
 export function forcedDescentPoint(state:readonly Combatant[],target:Combatant,feet:number,encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementPoint|undefined{
  if(!Number.isFinite(feet)||feet<=0||!Number.isFinite(target.zFt)||target.defeated||target.mergedFamiliar||target.masterCombatantId||target.mountedOnId||target.mountedRiderId||clingingFollowers(target,state).length||
  target.conditions.some(c=>['Climbing','Grabbed','Restrained','Immobilized','Petrified'].includes(c.name))||
- state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===target.id)))return;
+ state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||c.conditions.some(k=>heldBy(k,target.id))))return;
  const ground=getTileElevationFt(target.x,target.y,tiles);
  if(target.zFt<=ground||occupiedSquareKeys(target).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==ground||tile?.terrain==='wall'||tile?.terrain==='hazard'||tile?.terrain==='water';}))return;
  const next={...target,zFt:Math.max(ground,target.zFt-feet)};
@@ -113,7 +125,7 @@ export function levelForcedStepOptions(state:readonly Combatant[],target:Combata
  if(target.defeated||forcedMovementPermission(state,target).status!=='allowed'||
     target.conditions.some(c=>c.name==='Petrified')||
     state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||
-       c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===target.id)))return [];
+       c.conditions.some(k=>heldBy(k,target.id))))return [];
  const options:ForcedMovementPoint[]=[];
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   if(!dx&&!dy)continue;
@@ -138,20 +150,55 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  return working;
 }
 
+/** Push a creature out of an area by the shortest legal way, over level ground
+ * without a hazard. It stays where it is when every way out is blocked. */
+export function settlePushOutOfArea(state:readonly Combatant[],targetId:string,cells:ReadonlySet<string>,
+ encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementResult{
+ const unchanged=(status:ForcedMovementResult['status'],reason?:string):ForcedMovementResult=>({state:[...state],status,distanceFt:0,...(reason?{reason}:{})});
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.defeated)return unchanged('absent');
+ const permission=forcedMovementPermission(state,target);
+ if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
+ const ground=getTileElevationFt(target.x,target.y,tiles),inside=(c:Combatant)=>occupiedSquareKeys(c).some(k=>cells.has(k));
+ if(Math.abs(target.zFt-ground)>0.001)return unchanged('manual','Resolve elevation or unsupported footprint');
+ const straightFirst=[[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]];
+ const seen=new Set([tileKey(target.x,target.y)]);
+ let edge:{at:Combatant;path:ForcedMovementPoint[]}[]=[{at:target,path:[]}];
+ // The cheapest route wins; a line is only a few squares wide, so the search stays small.
+ while(edge.length){
+  edge.sort((a,b)=>(a.path.at(-1)?.cost??0)-(b.path.at(-1)?.cost??0));
+  const {at,path}=edge.shift()!;
+  if(path.length&&!inside(at)){
+   const cost=path.at(-1)!.cost,budget=heritageForcedMovementDistance(target,cost),taken=path.filter(p=>p.cost<=budget);
+   return taken.length?{state:settleForcedMovementPath(state,targetId,taken,encounter,tiles),status:'moved',distanceFt:taken.at(-1)!.cost,path:taken}:unchanged('blocked','No legal displacement within distance');
+  }
+  if(!inside(at)||path.length>=8)continue;
+  for(const [dx,dy] of straightFirst){
+   const x=at.x+dx,y=at.y+dy,next={...at,x,y},before=new Set(occupiedSquareKeys(at));
+   if(seen.has(tileKey(x,y))||!footprintStepFits(at,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state)||
+    occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==ground||!before.has(k)&&tiles.get(k)?.terrain==='hazard'))continue;
+   seen.add(tileKey(x,y));
+   const diagonals=path.filter((p,i)=>{const from=i?path[i-1]:target;return p.x!==from.x&&p.y!==from.y;}).length;
+   edge.push({at:next,path:[...path,{x,y,zFt:target.zFt,cost:(path.at(-1)?.cost??0)+(dx&&dy&&diagonals%2===1?10:5)}]});
+  }
+ }
+ return unchanged('blocked','No way out of the area');
+}
+
 export function settleRadialForcedMovement(
  state:readonly Combatant[],originId:string,targetId:string,movement:SpellForcedMovement,
  encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>,options:ForcedMovementOptions={}
 ):ForcedMovementResult{
  const unchanged=(status:ForcedMovementResult['status'],reason?:string):ForcedMovementResult=>({state:[...state],status,distanceFt:0,...(reason?{reason}:{})});
  const origin=state.find(c=>c.id===originId),target=state.find(c=>c.id===targetId);
- if(!origin||!target||origin.id===target.id||target.defeated)return unchanged('absent');
+ if(!origin||!target||origin.id===target.id&&!options.center||target.defeated)return unchanged('absent');
  // A pushed or pulled rider leaves its mount: it starts from the square of the
  // mount's space nearest the movement direction and moves as an unmounted creature.
  if(target.mountedOnId){
   const mount=state.find(c=>c.id===target.mountedOnId&&c.mountedRiderId===target.id&&!c.defeated);
   if(!mount||origin.id===mount.id)return unchanged('manual','Resolve mounted/linked or non-ground movement');
   const free:Combatant={...target,chargeStrike:undefined,mountedOnId:undefined,mountedWidth:undefined};
-  const w=footprintWidth(mount),r=footprintWidth(free),c=footprintCenter(target),o=footprintCenter(origin);
+  const w=footprintWidth(mount),r=footprintWidth(free),c=footprintCenter(target),o=options.center??footprintCenter(origin);
   const sign=movement.direction==='toward'?-1:1;
   const v=options.vector??[c.x-o.x,c.y-o.y];
   let best:Combatant|undefined,score=-Infinity;
@@ -167,10 +214,13 @@ export function settleRadialForcedMovement(
  if(!['away','toward'].includes(movement.direction)||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
  const permission=forcedMovementPermission(state,target,options.forceCheck);
  if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
- const start=footprintCenter(target),from=footprintCenter(origin);
+ const start=footprintCenter(target),from=options.center??footprintCenter(origin);
+ const centered=movement.center===true;
+ if(centered!==!!options.center||centered&&movement.direction!=='toward')return unchanged('manual','The center of the area is unknown');
  const v=options.vector;
  if(v&&(movement.direction!=='away'||![-1,0,1].includes(v[0])||![-1,0,1].includes(v[1])||!v[0]&&!v[1]))return unchanged('manual','Unsupported displacement direction');
  const dx=v?v[0]:start.x-from.x,dy=v?v[1]:start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
+ if(!dominant&&centered)return unchanged('blocked','Already at the center');
  if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
  let current=target,cost=0,diagonals=0;
  const path:ForcedMovementPoint[]=[];
@@ -192,6 +242,7 @@ export function settleRadialForcedMovement(
    const nextCenter=footprintCenter(next),currentCenter=footprintCenter(current);
    if(Math.hypot(nextCenter.x-from.x,nextCenter.y-from.y)>=Math.hypot(currentCenter.x-from.x,currentCenter.y-from.y))break;
   }
+  if(options.waterOnly&&!waterFootprint(next,tiles))break;
   if(!footprintStepFits(current,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state))break;
   const previous=new Set(occupiedSquareKeys(current));
   const entered=occupiedSquareKeys(next).filter(k=>!previous.has(k));

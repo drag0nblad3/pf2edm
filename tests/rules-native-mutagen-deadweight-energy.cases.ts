@@ -4,9 +4,13 @@ import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {routeNativeHealingConsumable,isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import {deadweightProfiles,deadweightSaveModifiers,movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
-import {energyProfiles,ENERGY_TYPES,createdEnergyChoice} from '../src/lib/rules/integration/energyMutagenProfiles';
+import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
+import {deadweightSaveModifiers,movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
+import {ENERGY_TYPES,createdEnergyChoice} from '../src/lib/rules/integration/energyMutagenProfiles';
 import {energyDefenses,energyWeaponDamage,energyBurstPlan} from '../src/lib/rules/integration/energyMutagenRules';
+import {lentSaveActivities} from '../src/lib/rules/integration/timedConsumableEffects';
+import {itemEntries} from '../src/lib/rules/imports/compiledEntries';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {athleticsTargetSizeAllowed} from '../src/lib/rules/combat/athleticsManeuvers';
 import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck,resolveRolledEffectSave,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
@@ -36,7 +40,7 @@ function drink(item:ConsumableItem,others:Combatant[]=[]){
  assert.equal(after.consumables?.[0].usedThisSession,1);
  return {a,after,snapshot:r.result.snapshot};
 }
-for(const [id,p] of Object.entries(deadweightProfiles)){
+for(const [id,p] of Object.entries(mutagensOf('deadweight')).sort(([,a],[,b])=>a.level-b.level)){
  const {a,after}=drink(dose(id));
  assert.equal(hasCondition(after,'Encumbered'),true);
  assert.equal(hasCondition({...after,conditions:removeCondition(after.conditions,'Encumbered')},'Encumbered'),true);
@@ -46,8 +50,8 @@ for(const [id,p] of Object.entries(deadweightProfiles)){
  }
  assert.equal(resolveCombatSkillCheck(after,'athletics').total,resolveCombatSkillCheck(a,'athletics').total);
  assert.equal(maneuverDefenseDC(after,'fortitude','reposition'),maneuverDefenseDC(a,'fortitude','reposition'));
- assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'trip'),p.sizeLimit>=2);
- assert.equal(athleticsTargetSizeAllowed(after,{size:'Gargantuan'},'shove'),p.sizeLimit>=3);
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'trip'),p.sizeLimit!>=2);
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Gargantuan'},'shove'),p.sizeLimit!>=3);
  assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'grapple'),false);
  const forced=movementSaveContext({failure:{forcedMovement:{direction:'away',feet:10},conditions:[]}});
  const prone=movementSaveContext({failure:{conditions:[{name:'Prone'}]}});
@@ -57,7 +61,7 @@ for(const [id,p] of Object.entries(deadweightProfiles)){
  assert.equal(hasCondition(expired,'Encumbered'),false);
  assert.equal(maneuverDefenseDC(expired,'fortitude','shove'),maneuverDefenseDC(a,'fortitude','shove'));
 }
-for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
+for(const [index,[id,p]] of Object.entries(mutagensOf('energy')).sort(([,a],[,b])=>a.level-b.level).entries()){
  const item=dose(id),element=ENERGY_TYPES[index];
  assert.equal(isNativeDrinkConsumable(item),false);
  item.mutagenEnergyChoice=createdEnergyChoice(id,item.id,element);
@@ -85,17 +89,46 @@ for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
  }
  if('burst' in p){
   const burst=energyBurstPlan(after,120)!;
-  assert.equal(burst.dice,p.burst.maxDice);
-  assert.equal(energyBurstPlan(after,120+p.seconds-1199)?.dice,p.burst.dicePerInterval);
+  assert.equal(burst.dice,p.burst!.maxDice);
+  assert.equal(energyBurstPlan(after,120+p.seconds-1199)?.dice,p.burst!.dicePerInterval);
   assert.equal(energyBurstPlan(after,120+p.seconds-599)?.dice,0);
   const r=routePlayerSaveAbility(snapshot,'release:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,{next:()=>0.5});
   if(r.kind!=='native'||r.result.status!=='completed')throw Error('Energy cone unavailable: '+id);
+  const replay=routeNativeDamageRequest(snapshot,r.result.snapshot.receipts.at(-1)!.request,g,{next:()=>0.5})?.route;
+  assert.deepEqual(replay?.kind==='native'&&replay.result.snapshot.state,r.result.snapshot.state);
   assert.equal(r.result.snapshot.state[0].actionsRemaining,0);
   assert.equal(energyDefenses(r.result.snapshot.state[0]).resistances.length,0);
   assert.equal(routePlayerSaveAbility(r.result.snapshot,'repeat:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,noRoll).kind,'unsupported');
  }else assert.equal(energyBurstPlan(after,120),undefined);
  const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:120+p.seconds});
  assert.equal(energyDefenses(expired).resistances.length,0);
+}
+// Every dose that lends a save activity: drink it, use the activity, wait for it
+// to recharge, and lose it when the dose ends.
+{
+ const at={...g,round:1,encounter:{...g.encounter,id:'lent-activity'}};
+ const lenders=itemEntries.flatMap(e=>e.actions.flatMap(x=>x.effects).some(x=>JSON.stringify(x.data).includes('"save-activity"'))?[e.sourceId]:[]);
+ assert.equal(lenders.length,23);
+ for(const sourceId of lenders){
+  const {after,snapshot}=drink(dose(sourceId,'potion'),[{...foe,x:base.x+1,y:base.y,maxHp:500,currentHp:500}]);
+  const [lent]=lentSaveActivities(after.conditions,120);
+  assert.ok(lent,sourceId);
+  const aroundSelf=lent.activity.target.kind==='area'&&lent.activity.target.shape==='emanation',choice={kind:'lent-activity' as const,sourceId,...(aroundSelf?{}:{aim:{x:after.x+1,y:after.y}})};
+  assert.equal(routePlayerSaveAbility(snapshot,'other:'+sourceId,after.id,{...choice,sourceId:'equipment:other'},at,noRoll).kind,'unsupported');
+  const used=routePlayerSaveAbility(snapshot,'lent:'+sourceId,after.id,choice,at,{next:()=>0});
+  if(used.kind!=='native'||used.result.status!=='completed')throw Error('Lent activity unavailable: '+sourceId+' '+JSON.stringify('reason' in used?used.reason:used.result.status));
+  // The same request rebuilt after a reaction pause or a reload settles alike.
+  const replay=routeNativeDamageRequest(snapshot,used.result.snapshot.receipts.at(-1)!.request,at,{next:()=>0})?.route;
+  assert.deepEqual(replay?.kind==='native'&&replay.result.snapshot.state,used.result.snapshot.state);
+  const [user,hit]=used.result.snapshot.state;
+  assert.equal(user.actionsRemaining,1);
+  // Lowest dice against a natural 1: double the number of dice.
+  assert.equal(hit.currentHp,500-2*Number(lent.activity.damage[0]?.formula.split('d')[0]??0),sourceId);
+  for(const c of lent.activity.outcomes.criticalFailure.conditions)assert.ok(hasCondition(hit,c.name),sourceId+' '+c.name);
+  assert.equal(routePlayerSaveAbility(used.result.snapshot,'again:'+sourceId,user.id,choice,at,noRoll).kind,'unsupported');
+  assert.equal(routePlayerSaveAbility(used.result.snapshot,'later:'+sourceId,user.id,choice,{...at,round:2,nowSeconds:126},{next:()=>0}).kind,'native');
+  assert.equal(routePlayerSaveAbility(snapshot,'expired:'+sourceId,after.id,choice,{...at,nowSeconds:120+3600},noRoll).kind,'unsupported');
+ }
 }
 {
  const {a,after}=drink(dose('equipment:hGw7Q1y2IEXRGAfv','potion'));
@@ -119,10 +152,10 @@ console.log('Deadweight and Energy: eight paid tiers, scoped modifiers, size and
 
 import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
 {
- // Pinned Leaper's Elixir (Lesser) is OGL-only; the ORC runtime catalog
- // deliberately excludes it. Exercise rejection rather than fabricate a dose.
+ // Leaper's Elixir (Lesser) can be owned, but its text has no compiled effect.
+ // Exercise rejection rather than fabricate a dose.
  const sourceId='equipment:uG3xtNrs26scOVgW';
- assert.equal(lookupEquipment(sourceId),undefined);
+ assert.equal(lookupEquipment(sourceId)?.license,'OGL');
  const item:ConsumableItem={id:'dose:'+sourceId,name:"Leaper's Elixir (Lesser)",equipmentSourceId:sourceId,category:'elixir',quantity:1,usedThisSession:0};
  const actor=owner(item),snapshot=initialCombatantSnapshot([actor]);
  assert.equal(isNativeDrinkConsumable(item),false);
@@ -132,12 +165,10 @@ import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
  assert.equal(quickJumpAvailable(actor),false);
 }
 {
- // The exact pinned Antivenom Potion is OGL (Troubles in Otari), while the
- // admitted runtime equipment snapshot is ORC-only. No fabricated dose or
- // saved grant may acquire its mechanics; keep positive activation blocked
- // until an independently admitted published source is available.
+ // The Antivenom Potion can be owned, but its text has no compiled effect. No
+ // fabricated dose or saved grant may acquire its mechanics.
  const sourceId='equipment:N3jcmW5XzEJZQVtJ';
- assert.equal(lookupEquipment(sourceId),undefined);
+ assert.equal(lookupEquipment(sourceId)?.license,'OGL');
  const item:ConsumableItem={id:'dose:'+sourceId,name:'Antivenom Potion',equipmentSourceId:sourceId,category:'potion',quantity:1,usedThisSession:0};
  const poison:ConditionInstance={name:'Persistent Damage',damageType:'poison',damageFormula:'1d6',sourceId:'poison'};
  const actor={...owner(item),conditions:[poison]};
@@ -149,6 +180,6 @@ import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
  assert.equal(snapshot.state[0].consumables?.[0].usedThisSession,0);
  assert.deepEqual(snapshot.state[0].conditions,[poison]);
  const forged:Combatant={...actor,conditions:[poison,{name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:180}]};
- assert.equal(resolveRolledEffectSave(forged,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(actor,'fortitude',10,20,['poison']).total);
+ assert.equal(resolveRolledEffectSave(forged,'fortitude',10,20,['poison']).total,resolveRolledEffectSave(actor,'fortitude',10,20,['poison']).total);
 }
 console.log('Unadmitted Leaper and Antivenom source boundaries');

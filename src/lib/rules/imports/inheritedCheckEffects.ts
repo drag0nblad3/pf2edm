@@ -9,6 +9,7 @@ import { effectTraitScope,bindSaveActorEffects } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
 
+import {ownedCheckDegree} from './ownedCheckRules';
 import {ownedClassSaveChoiceElements} from '../../classSaveChoices';
 
 const catalog:FeatRuleCatalog=raw;
@@ -143,11 +144,12 @@ export function inheritedEffectSaveDegree(owner:SaveOwner,save:SaveKey,initial:D
  return inheritedDegree(owner,initial,saveScope(owner,save,traits,originTraits));
 }
 export function inheritedActionCheckDegree(owner:FeatOwner,action:'aid'|'escape',selector:SkillKey|'attack',initial:DegreeOfSuccess){
- return inheritedDegree(owner,initial,{
+ const reviewed=inheritedDegree(owner,initial,{
    kind:selector==='attack'?'attack':'skill',selector,
    selectors:selector==='attack'?['attack','attack-roll','check']:['skill-check',selector,'check'],
    options:new Map([['action:aid','action:aid'],['action:escape','action:escape']]),activeOptions:['action:'+action],
  });
+ return reviewed.degree!==initial||selector==='attack'?reviewed:{...reviewed,degree:ownedCheckDegree(owner,{kind:'skill',statistic:selector,action},initial).degree};
 }
 
 /** These two extra effects are explicitly reviewed from the pinned prose,

@@ -37,8 +37,8 @@ export function simulateChallenge(scene:Challenge,party:CharacterSheet[],seed:nu
    for(let step=0;step<maxActions&&state.outcome==='active';step++){
     const obstacle=scene.obstacles[state.obstacleIndex];if(!obstacle)return report('blocked','missing obstacle',[],0,state);
     const unacted=ids.filter(id=>!state.actedIds.includes(id));
-    const options=obstacle.approaches.flatMap(approach=>{const check=infiltrationApproachCheck(approach,party,unacted);return check?[{approach,actor:check.actor}]:[];});
-    const choice=options.sort((a,b)=>(challengeModifier(b.actor,b.approach.skill)-b.approach.dc)-(challengeModifier(a.actor,a.approach.skill)-a.approach.dc))[0];
+    const options=obstacle.approaches.flatMap(approach=>{const check=infiltrationApproachCheck(approach,party,unacted);return check?[{approach,actor:check.actor,modifier:check.modifier}]:[];});
+    const choice=options.sort((a,b)=>(b.modifier-b.approach.dc)-(a.modifier-a.approach.dc))[0];
     if(!choice)return report('blocked','no legal chase approach',[],0,state);
     const check=rollChaseApproach(choice.approach,party,unacted,choice.actor.id,roll);
     if(!check)return report('blocked','chase check unavailable',[],0,state);

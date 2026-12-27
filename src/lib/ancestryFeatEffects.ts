@@ -1,5 +1,6 @@
+import {heritageSkillChoice} from './heritageChoices';
 import {adoptedFeatAccess} from './generalAncestryAccess';
-import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
+import {generalMartialRankFloor} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -9,6 +10,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {publishedSubfeatureRank} from './rules/imports/ownedRankUpgrades';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
@@ -48,7 +50,7 @@ export function resolveGeneralTraining(feats:readonly ImportedFeat[],choice?:str
  const hit=lookupCompendiumFeat(choice);
  return hit&&generalTrainingOptions(feats.map(f=>f.name)).some(f=>f.n===hit.n)?hit:undefined;
 }
-export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
+export {ancestryMagicFeats,chosenAncestrySpells,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,withAdaptedCantrip,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
 
 /** Reviewed native weapon familiarity, limited to actual granted feats.
  * The listed familiar weapons are the named exceptions to the ancestry-trait
@@ -80,7 +82,10 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- const martial=weapon.category==='martial'?Math.max(feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0,ownedArchetypeGrant({side:'pc',level,feats},'fighter')||ownedArchetypeGrant({side:'pc',level,feats},'exemplar')?2:0):0;
+ const martial=weapon.category==='martial'?Math.max(generalMartialRankFloor(feats,level),...(['fighter','exemplar'] as const).map(key=>{
+  const grant=ownedArchetypeGrant({side:'pc',level,feats},key);
+  return grant?publishedSubfeatureRank(grant.sourceId,'system.proficiencies.attacks.martial.rank')??0:0;
+ })):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 
@@ -95,13 +100,13 @@ export interface AncestrySkillChoices {
  * can be reassigned to the ancestry grant, freeing the original budget. */
 export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base:ReadonlySet<SkillKey>,feats:readonly ImportedFeat[],choices:AncestrySkillChoices){
  const legal=new Set(ALL_SKILLS.map(s=>s.key)),locked=new Set(base);
- const skilled=ancestryIdentity(ancestry)==='human'&&ancestryIdentity(heritage)==='skilled human';
+ const heritageSkill=heritageSkillChoice(ancestry,heritage),skilled=!!heritageSkill;
  const natural=hasNativeAncestryFeat(feats,'Natural Skill');
  const oldSoul=matchesAncestryFeat(['dhampir'],ancestry,heritage)&&!!ownedFixedAncestrySource(feats,20,{feat:'Old Soul',sourceId:'feats:XXAqMjml33jnQiDO'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
  const available=(excluding:ReadonlySet<SkillKey>)=>ALL_SKILLS.filter(s=>!excluding.has(s.key));
- const heritageOptions=available(locked);
+ const heritageOptions=available(locked).filter(s=>heritageSkill?.options?.includes(s.key)??true);
  const take=(s:SkillKey|undefined)=>{if(!s||!legal.has(s)||locked.has(s))return undefined;locked.add(s);return s;};
- const heritageChoice=skilled?take(choices.heritageSkillChoice):undefined;
+ const heritageChoice=heritageOptions.some(s=>s.key===choices.heritageSkillChoice)&&skilled?take(choices.heritageSkillChoice):undefined;
  const naturalOptions=available(locked);
  const naturalChoices:SkillKey[]=[];
  if(natural)for(const key of choices.naturalSkillChoices??[]){if(naturalChoices.length>=2)break;const picked=take(key);if(picked)naturalChoices.push(picked);}
@@ -126,7 +131,7 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
   return [{sourceId:row.sourceId,feat:row.feat,options,choice}];
  });
  return {locked,skilled,natural,oldSoul,heritageOptions,naturalOptions,oldSoulOptions,heritageChoice,naturalChoices,oldSoulChoices,chosen,chosenBonusFeats,
-  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)&&(!oldSoul||oldSoulChoices.length===2)&&chosen.every(c=>!!c.choice)};
+  complete:(!skilled||!!heritageChoice||!heritageOptions.length)&&(!natural||naturalChoices.length===2)&&(!oldSoul||oldSoulChoices.length===2)&&chosen.every(c=>!!c.choice)};
 }
 
 /** Require the native ancestry acquisition and its legal ancestry identity. */

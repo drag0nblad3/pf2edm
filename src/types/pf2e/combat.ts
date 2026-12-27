@@ -7,13 +7,33 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Broken Construct Armor'
   | 'Lodged Projectile'
+  /** A weapon that an ooze holds fast (stuckWeapon.ts). */
+  | 'Stuck Weapon'
+  /** A cloud of dust that flies and cannot Strike (dustForm.ts). */
+  | 'Dust Form'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
+  /** Water in the lungs of a creature that breathes air. */
+  | 'Drowning'
+  /** Something small feeding on its host: escape-bound. */
+  | 'Attached Larva'
   | 'Compelled Wait'
+  | 'Compelled Approach'
+  | 'Compelled Flight'
+  | 'Compelled Release'
+  | 'Compelled Prone'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
+  /** Granted by a stage of an affliction. */
+  | 'Speed Penalty'
+  | 'No Reactions'
+  | 'No Divine Spells'
+  /** Attack rolls and skill checks are rolled twice for the worse result: the next one at 1, every one at 2. */
+  | 'Ill Omen'
+  | 'Recovery Penalty'
   | 'Disease Inoculation'
   | 'Distracting Feint'
   | 'Intercepting Attack'
@@ -53,6 +73,7 @@ export type ConditionName =
   | 'Dead'
   | 'Wounded'
   | 'Persistent Damage'
+  | 'Shielded Recovery'
   | 'Shield Raised'
   | 'Spirit Trance' | 'Spirit Trance Recovery' | 'Invoke Offense'
   | 'Deft Cooperation'
@@ -64,6 +85,10 @@ export type ConditionName =
   | 'Raise Symbol'
   | 'Sympathetic Strike'
   | 'Bespelled Strikes'
+  | 'Sanctify Armament'
+  | 'Divine Infusion'
+  | 'Infused Weapon'
+  | 'Restorative Strike'
   | 'Extravagant Parry'
   | 'Antagonized'
   | 'Meddling Futures'
@@ -81,10 +106,23 @@ export type ConditionName =
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'
+  | 'Banner Twirl' | 'Channeled Protection'
+  | 'Guiding Shot'
+  | 'Cover Fire'
+  | 'Crossbow Crack Shot'
+  | 'Fake Out'
+  | 'Set-Up Strike'
+  | 'Jinxed Attack'
+  | "Slayer's Strike"
+  | 'Distracting Pratfall'
+  | 'Unsteadying Strike'
   | 'Devoted Guardian'
   | 'Anointed'
   | 'Unimpeded'
+  /** Difficult terrain costs nothing extra, and `value` feet are added to the land Speed as a status bonus. */
+  | 'Quick Footed'
   | 'Turn Start Trigger'
+  | 'Sustained Gift'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'
@@ -116,6 +154,7 @@ export type ConditionName =
   | 'Inspiring Marshal Aura'
   | 'Dread Marshal Aura'
   | 'Strategist Marshal Aura'
+  | 'Strategist Stance'
   | 'Marshal Stance Lockout'
   | 'Steel Yourself!'
   | 'Snap Out of It Immunity'
@@ -126,6 +165,9 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Layered Shield'
+  | 'Warp Step'
+  | 'Warped Strides'
   | 'Shields of the Spirit'
   | 'Spirit Shield'
   | 'Illumination'
@@ -139,26 +181,47 @@ export type ConditionName =
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
   | 'Krooth Pain Frenzy'
+  | 'Empowered Strikes'
+  | 'Splitting'
   | 'Clockwork Defenses'
   | 'Animal Shield'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Diversion Alert'
   | 'Puzzle Solver'
+  | 'Devil You Know'
+  | 'Overflowing'
   | 'Kin Hunter'
   | 'Avowed Insight'
   | 'Monster Hunter'
+  | 'Known Weaknesses'
   | 'Monster Warden'
+  | 'Predictable!'
   | 'Gravity Weapon'
   | 'Magic Hide'
   | 'Thermal Stasis'
   | 'Daze Weakness'
+  | 'Glimpse Weakness'
+  | 'Forbidden Thought'
+  | 'Homing Beacon'
+  | 'Mental Balm'
+  | 'Psychic Rapport'
+  | 'Forbidden Thought (Amp)'
+  | 'Glimpse Weakness (Amp)'
+  | 'Phased Cover'
+  | 'Teleport Blocked'
+  | 'Astral Tether'
+  | 'Telekinetic Hand'
+  | 'Flanking Illusion'
+  | 'Disbelieves Figment'
+  | 'Detected Magic'
   | 'Calculate Threats'
   | 'Fade Into Daydreams'
   | 'Recall the Teachings'
   | 'Restore the Mind'
   | 'Restore the Mind Immunity'
   | 'Reinforced'
+  | 'Unfettered'
   | 'Enlarged'
   | 'Shrunken'
   | 'Arcane Cascade'
@@ -177,14 +240,15 @@ export type ConditionName =
   | 'Elemental Assault'
   | 'Howling Aspect'
   | 'Oni Form'
-  | 'Avenge in Glory'
   | 'Collapsed'
+  | 'Skill Surge'
+  | 'Hasty Celebration'
+  | 'Nanite Glow'
   | 'Fisheye'
   | 'Playing Dead'
   | 'Radiant Light'
   | 'Terrifying Croak'
   | 'Dance of the Mousedeer'
-  | 'Empathetic Plea'
   | 'Theoretical Acumen'
   | 'Tiger Stance'
   | 'Crane Stance'
@@ -194,10 +258,22 @@ export type ConditionName =
   | 'Evil Eye'
   | 'Stoke the Heart'
   | 'Life Boost'
+  | 'Nudge Fate'
+  | 'Shroud of Night'
+  | 'Discern Secrets'
+  | 'Wilding Word'
+  | 'Veil of Dreams'
+  | 'Elemental Betrayal'
+  | 'Blood Ward'
+  | 'Needle of Vengeance'
+  | 'Portents of the Haruspex'
   | 'Familiar Luck Bonus'
   | 'Familiar Luck Penalty'
   | 'Familiar Flowing Script'
   | 'Familiar Restored Spirit'
+  | 'Familiar Keen Senses'
+  | 'Familiar Bolstering Aid'
+  | 'Familiar Nimble Flight'
   | 'Bon Mot'
   | 'Goblin Song'
   | 'Catfolk Dance'
@@ -207,25 +283,74 @@ export type ConditionName =
   | 'Deferred Condition'
   | 'Terrifying Resistance'
   | 'Consumable Effect'
+  | 'Created Armor'
+  /** Roiling Mudslide: a move other than a Crawl or Step ends in a fall unless a check against spellDC succeeds. */
+  | 'Coated in Mud'
+  /** Pressed to the ground: it cannot Fly, Leap or otherwise leave it. */
+  | 'Grounded'
+  /** A weapon Flashforge made; applicationId names it and value counts the uses its flat checks allow. */
+  | 'Flashforged Item'
+  | 'Suppressed Effect'
+  | 'Spiritual Armament'
+  | 'Forbidding Ward'
+  | 'Spirit Link'
+  | 'Calmed'
+  | 'Deeply Calmed'
+  | 'Calming Urges'
+  /** A timed or Escape-bound effect of an item on a creature: its check modifiers
+   * or Speed penalty are all it does. */
+  | 'Item Effect'
+  /** Powder that gives an invisible creature away: 1 only hidden, 2 only concealed. */
+  | 'Clinging Powder'
   /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
   | 'Item Coating'
+  /** What a spellheart gives after a spell; sourceId names the heart, applicationId the carried item. */
+  | 'Spellheart'
+  /** Special ammunition activated for the next Strike with a weapon (weaponId);
+   * applicationId names the piece, and value 1 means it was shot. */
+  | 'Activated Ammunition'
+  /** Lockpicker's oil on a lock, or an item made light; applicationId names it. */
+  | 'Oiled Lock'
+  | 'Weightless Item'
+  /** Fire damage taken in the last minute, for salves that heal by it. */
+  | 'Recent Fire Damage'
   | 'Sanctuary'
   | 'Cat Nap'
   | 'Saoc Astrology'
   | 'Phantom Visage'
   | 'Mortal Shape'
   | 'Pest Form'
+  /** A battle form spell; `Combatant.battleForm` holds what it replaced. */
+  | 'Battle Form'
   | 'Inventive Offensive'
   | 'Dragonet Luck'
   | "Clan's Edge Parry";
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** A weakness its holder has while this lasts. */
+  grantsWeakness?: { type: string; value: number };
+  /** The spell its caster Sustains to keep it, by name. */
+  sustainedSpell?: string;
   /** Legacy ancestry effect choice payload (preserved for existing conditions). */
   note?: string;
   /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */
   /** Timed magical sleep wakes on damage without altering other unconscious grants. */
   magicalSleep?:true;
+  /** Conditions held back until this one ends; their own clocks stand still. */
+  suppressed?: ConditionInstance[];
+  /** The effect whose conditions wait here, and how far it reaches. */
+  putOff?: import('../../lib/rules/combat/suppressedEffects').PutOffEffect;
+  /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
+  painLink?: true;
+  /** Resistance to damage from spells that adds to the stance's own. Once its time is up it lasts as long as
+   * that one entry of the stance (`sinceTurn`), and no longer. */
+  spellShield?: { value: number; whileStance: string; sinceTurn?: number };
+  /** Damage its holder takes each time they Cast a Spell. It ends with a turn of theirs without one (`cast`).
+   * `paidAt` is how many actions they had when it hurt them for the spell they are about to cast. */
+  castWound?: { formula: string; type: string; multiplier: 1 | 2; cast?: true; paidAt?: number };
+  /** The spell attack its holder repeats by Sustaining this effect. */
+  repeatCast?: {/** The one creature a Sustain may affect again, once a round, with any choice. */targetId?:string;sourceId:string;/** Only the first Sustain of a turn repeats it. */onceATurn?:true;/** Repeated by an action of its own, once a turn: how many are left, the remaining rounds from which the next may come, and its traits. */casts?:{left:number;readyBelow:number;traits:readonly string[]};rank:number;casterIndex:number;choice?:string;tradition:import('./spells').SpellEntry['tradition']};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
@@ -234,19 +359,41 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** An illusion standing in one square, and the casting it belongs to: it flanks for one melee attack. */
+  flankingIllusion?: {x:number;y:number;zFt:number;castId:string};
+  /** A magical hand carries the item this creature lost; it cannot pick the item up while this lasts. */
+  carriesFromId?: string;
+  /** A circumstance modifier to the next save against `vsId`, spent by that save. */
+  nextSaveModifier?: number;
   /** Authoritative effect traits owned by this condition application (e.g., emotion, fear). */
   effectTraits?: readonly string[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
+  /** This penalty is to every Speed, not only the land Speed. */
+  penalizesAllSpeeds?: true;
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Ends as the creature leaves the lasting area whose id is `applicationId`, or as that area ends. */
+  endsOutsideArea?: true;
+  /** Cannot be reduced while the escape-bound condition of the same application holds. */
+  lockedByHold?: true;
+  /** Ends as soon as the creature regains a Hit Point. */
+  endsWhenHealed?: true;
+  /** Extra persistent bleed damage each time, and a harder flat check to end it. */
+  bleedWeakness?: number;
+  /** Added to the DC of the flat check that ends persistent bleed damage. */
+  bleedRecoveryIncrease?: number;
+  /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
+  speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
+  /** Level of the creature behind it, for an incapacitation effect that is saved against again. */
+  sourceLevel?: number;
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */
-  compelledApproach?: { avoidWater: boolean; retryPending?:true };
+  compelledApproach?: { avoidWater: boolean; retryPending?:true; /** Ends for a creature its source attacks, without another save, and leaves other actions free. */endsWhenAttacked?:true };
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Reviewed effects whose duration continues after encounter exit. */
@@ -275,11 +422,21 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
+  weaponInfusion?: import('../../lib/rules/combat/weaponInfusions').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
+  /** The damage type of the Potion of Resistance that was drunk. */
+  resists?: string;
+  /** The precious material an alloy orb gives this weapon. */
+  weaponMaterial?: import('../../lib/rules/effects/compiledTalismans').PreciousMetal;
   /** Source-reviewed grant removable by its recipient's one-action Interact.
    * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
   interactRecovery?: 'self'|'self-athletics';
+  /** Persistent damage that ignores its target's resistance to its type. */
+  ignoresResistance?: true;
+  /** Persistent damage from an effect a reaction protects against: that resistance to it. */
+  persistentResistance?: number;
   /** Source-reviewed increase to Clumsy, independent of ordinary maximum-value grants. */
   conditionValueMode?: 'additive';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
@@ -295,6 +452,11 @@ export interface ConditionInstance {
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
   endsOutsideSourceHandReach?: boolean;
+  /** Ends farther than this from its source; `lingersRounds` later when set. */
+  endsBeyondFt?: number;
+  /** With endsBeyondFt: it also ends once its source is Unconscious. */
+  endsWithSourceAwareness?: true;
+  lingersRounds?: number;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
   /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
@@ -303,6 +465,8 @@ export interface ConditionInstance {
   attachment?: 'clinging-suckers';
   /** Exact source-owned physical attack occurrence for a separately allocated hold. */
   holdingWeaponId?: string;
+  /** The weapon of its bearer that a creature holds fast. */
+  stuckWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
   /** Reviewed delayed burst attached to a recipient; paid Interacts remove it. */
@@ -326,6 +490,12 @@ export interface ConditionInstance {
   holdModifiers?: readonly import('../../lib/rules/integration/heldDamageDefinitions').HoldModifierGrant[];
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
+  /** Its next attack roll is rolled twice for the lower result, and hurts it on a failure. */
+  attackMisfortune?: import('../../lib/rules/combat/attackMisfortune').AttackMisfortune;
+  /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
+  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
+  /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
+  maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
   damageFormula?: string;
@@ -347,7 +517,7 @@ export interface ConditionInstance {
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */
-  sustainBenefit?: 'refresh-temporary-hp';
+  sustainBenefit?: 'refresh-temporary-hp'|'raise-shield';
   /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;
@@ -430,6 +600,12 @@ export interface DarknessZone {
    * these tile keys conceal creatures in them and everything seen from them,
    * and leave light levels alone. */
   concealCells?: readonly string[];
+  /** The cloud is smoke, which some creatures see through. */
+  smoke?: true;
+  /** The cloud is sand or dust, not fog, haze, mist or smoke. */
+  dust?: true;
+  /** Never brightens: dim light over darkness stays dark. */
+  reducesOnly?: true;
 }
 
 export interface EnemyAbility {
@@ -437,6 +613,8 @@ export interface EnemyAbility {
   frequency?: import('../../lib/rules/integration/abilityResources').AbilityFrequency;
   /** The same user cannot target this creature with this ability again this encounter. */
   oncePerTargetPerEncounter?: boolean;
+  /** The same user cannot target this creature with this ability again this round. */
+  oncePerTargetPerRound?: true;
   name: string;
   /** Published or explicitly authored ability rule identity, independent of display name. */
   ruleSlug?: string;
@@ -464,9 +642,22 @@ export interface EnemyAbility {
   healingTarget?: { kind: 'other-ally'; trait?: string; magical: boolean };
   /** Complete shared defender-degree outcomes for an authored save composition. */
   saveOutcomes?: SpellSaveOutcomes;
+  /** A swarm's attack: only enemies sharing its space, whatever the area says. */
+  sharesSpace?: true;
 }
 
+export interface TurnEndVolley { label: string; packets: { formula: string; type: string }[] }
+/** Someone who can block what would drop a hero, on a flat check. Failing it keeps
+ * them away for 1d4 rounds. Being seen forces a Will save on the creature. */
+export interface OldNemesis { name: string; flatDc: number; willDc: number; /** Rounds before they can try again. */ awayRounds?: number; /** What happened each time they tried, for the log. */ reports?: string[] }
+
 export interface EnemyStatblock {
+  /** The organization this creature fights for here; its members share the word. */
+  guild?: string;
+  /** Conditions this creature already has when the fight begins. */
+  startingConditions?: ConditionInstance[];
+  /** This fight is its guild's business, or happens within the guild. */
+  guildBusiness?: true;
   /** This placement begins with Stealth initiative and opposed detection, without making the entire encounter an ambush. */
   startsAmbush?:boolean;
   /** Encounter placement ID of an explicitly assigned enemy mount. */
@@ -491,6 +682,14 @@ export interface EnemyStatblock {
   perception: number;
   saves: Record<SaveKey, number>;
   skills: Partial<Record<SkillKey, number>>;
+  /** Fights on its side's team but not with the others marked so: no flanking together, and as one falls each survivor regains this many Hit Points. */
+  rivalry?: { healing: number };
+  /** Damage allies out of reach deal this creature at the end of each of its turns. */
+  turnEndVolley?: TurnEndVolley;
+  /** An old enemy who steps between this creature and the party. */
+  oldNemesis?: OldNemesis;
+  /** Placement of the object this creature was drawn from: breaking that slows it, destroying that ends it. */
+  boundTo?: string;
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -610,11 +809,22 @@ export interface MonsterSaveRoot {
   placementId: string;
   actorId: string;
 }
+/** The first creature is called at once; each later one when the last has fallen or the caller is badly hurt. */
+export interface CreatureCall {
+  id: string;
+  callerId: string;
+  /** The caller stops waiting for the last one to fall below this many Hit Points. */
+  callerHpBelow: number;
+  /** What the log says it does. */
+  label: string;
+  creatures: EnemyStatblock[];
+}
 export interface CombatObjective {
   id: string;
   title: string;
   description: string;
-  kind: 'interact_check' | 'morale_surrender' | 'survive_rounds';
+  /** `sustain_rounds` is never finished: someone must succeed every round, or the next reinforcement arrives as the round ends. */
+  kind: 'interact_check' | 'morale_surrender' | 'survive_rounds' | 'sustain_rounds';
   /** Optional map coordinates where a PC must stand within rangeFt (default 10 ft) to interact. */
   x?: number;
   y?: number;
@@ -622,6 +832,16 @@ export interface CombatObjective {
   /** Skills accepted for the check (PC automatically uses their highest listed skill). */
   skills?: SkillKey[];
   dc?: number;
+  /** DCs of single skills that differ from `dc`. */
+  skillDcs?: Partial<Record<SkillKey, number>>;
+  /** Placement of the enemy this attempt studies. The first success tells the party its weaknesses. */
+  targetEnemyId?: string;
+  /** A hero may attempt only one objective of the same group each round. */
+  oncePerRoundGroup?: string;
+  /** Traits of the attempt itself, such as concentrate. */
+  traits?: string[];
+  /** For sustain_rounds: who joins the enemies after each failed round, in order. The last one repeats. */
+  reinforcements?: EnemyStatblock[];
   /** Action cost (defaults to 1 action). */
   actions?: 1 | 2;
   /** Successes required (Crit Success counts as 2). Defaults to 2 for interact_check, 1 for morale_surrender. */
@@ -638,7 +858,9 @@ export interface CombatObjective {
     | 'enemies_frightened_1'
     | 'pc_blessed'
     | 'disable_hazards'
-    | 'enemy_boss_off_guard';
+    | 'enemy_boss_off_guard'
+    /** The studied enemy takes −2 to AC and saves against the spells it is weak to. */
+    | 'expose_spell_weakness';
   /** Optional session flag recorded on victory when completed. */
   setsFlagOnComplete?: string;
   /** Optional bonus loot added to encounter drops when completed. */
@@ -677,7 +899,17 @@ export interface CombatEncounterData {
   /** Individually placed ordinary objects, scoped to this encounter. */
   unattendedItems?: import('../../lib/rules/integration/unattendedItems').UnattendedItemPlacement[];
   pcSpawns: Array<{ x: number; y: number }>;
+  /** At most this many heroes may take part; the player picks who before the fight. */
+  maxHeroes?: number;
   enemies: EnemyStatblock[];
+  /** Friends who fight beside the party this once. The game runs them; nothing they spend or suffer outlasts the fight. */
+  guests?: import('../pf2e').CharacterSheet[];
+  /** Creatures one of the enemies brings in by spending three actions. */
+  calls?: CreatureCall[];
+  /** The fight is won once this enemy falls, whoever else still stands. */
+  decidedByEnemyId?: string;
+  /** Levels of foes an ally drove off before the fight. They still earn their XP. */
+  drivenOffLevels?: number[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Optional secondary or alternative combat objectives active during this encounter. */
   objectives?: CombatObjective[];

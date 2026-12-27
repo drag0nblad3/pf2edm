@@ -3,13 +3,15 @@ import {equipmentUsable} from '../resolution/equipmentDurability';
 import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
 import {animalShieldReach} from '../integration/animalShield';
 import {expireStumblingOpenings} from '../integration/stumblingStance';
-import {expireFloodStance} from '../../earlyClassFeatures';
+import {expireFloodStance,outlastingSpellShield,spellShieldHolds} from '../../earlyClassFeatures';
 import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {turretActive} from '../integration/constructCompanion';
 import {isPrototypeConstruct} from '../integration/constructCompanion';
+import {awaitsCommand,startCommandedTurn} from '../effects/commandedTurn';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
+import {settleRestoredSpace} from './sizeEffects';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
@@ -44,6 +46,8 @@ export function getConditionValue(c: Combatant, name: ConditionName): number {
   return Math.max(name==='Encumbered'&&activeDeadweight(c.conditions)?1:0,...matching.map(cond=>cond.value??1));
 }
 
+/** A creature benefits from only one of the pair: the newer replaces the older. */
+const DISPLACES: Partial<Record<ConditionInstance['name'], ConditionInstance['name']>> = { Boosted: 'Reinforced', Reinforced: 'Boosted' };
 export function addOrUpdateCondition(
   conditions: ConditionInstance[],
   incoming: ConditionInstance,
@@ -74,7 +78,8 @@ export function addOrUpdateCondition(
   // Different sources or recovery DCs occupy independent Sickened slots.
   if(incoming.name==='Sickened'&&existing&&typeof effectiveValue==='number'&&(existing.value??1)>effectiveValue)return conditions;
   if(effectiveValue===0)return conditions;
-  const next = conditions.filter((c) => !sameSlot(c));
+  const displaced = DISPLACES[incoming.name];
+  const next = conditions.filter((c) => !sameSlot(c) && c.name !== displaced);
   if (existing && incoming.refreshValue!=='replace' && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
@@ -96,15 +101,23 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&equipmentUsable(shield)&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
  }
+ if(condition.endsBeyondFt!==undefined){
+   const origin=state.find(c=>c.id===condition.sourceId);
+   return !!origin&&!origin.defeated&&!(condition.endsWithSourceAwareness&&(origin.currentHp<=0||origin.conditions.some(c=>c.name==='Unconscious')))&&creatureDistanceFt(origin,owner)<=condition.endsBeyondFt;
+ }
  if(!condition.endsOutsideSourceHandReach&&condition.holdingReachFt===undefined)return true;
  const source=state.find(c=>c.id===condition.sourceId);
  return !!source&&!source.defeated&&(!(condition.combatGrabHold||condition.holdingReachFt!==undefined)||(!owner.defeated&&!cannotAct(source)))&&withinCreatureReach(source,owner,condition.holdingReachFt??meleeReachFt(source));
 }
+/** "But the effect persists for 3 rounds after leaving the aura." */
+function outside(owner:Combatant,{endsBeyondFt:_,lingersRounds,...c}:ConditionInstance):ConditionInstance[]{
+ return lingersRounds?[{...c,durationRounds:lingersRounds,expiresOnId:owner.id,expiresAt:'end'}]:[];
+}
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
  const next=state.map(c=>{
-   const conditions=reconcileConditionDependencies(c.conditions.filter(k=>conditionWithinSourceReach(c,k,state)));
-   const base=conditions.length===c.conditions.length?c:{...c,conditions};
+   const conditions=reconcileConditionDependencies(c.conditions.flatMap(k=>conditionWithinSourceReach(c,k,state)?[k]:outside(c,k)));
+   const base=conditions.length===c.conditions.length&&conditions.every((k,i)=>k===c.conditions[i])?c:{...c,conditions};
    const withReach=reconcileGraspingReach(base);
    const nextActor=reconcileCombatTemporaryHp(reconcileFighterStance(withReach));
    if(nextActor===c)return c;
@@ -173,6 +186,14 @@ export function tickConditionDurations(
         conds.push(cond);
         continue;
       }
+      // It ends with its holder's turn, unless they Cast a Spell during it.
+      if(cond.castWound&&phase==='end'&&owners.has(c.id)){
+        changed=true;
+        if(!cond.castWound.cast){expired.push({combatantId:c.id,name:cond.name});continue;}
+        const {cast:_cast,paidAt:_paidAt,...castWound}=cond.castWound;
+        cond={...cond,castWound};
+      }
+      if(cond.spellShield&&!spellShieldHolds(c,cond.spellShield)){changed=true;expired.push({combatantId:c.id,name:cond.name});continue;}
       if (typeof cond.durationRounds !== 'number') {
         conds.push(cond);
         continue;
@@ -186,7 +207,9 @@ export function tickConditionDurations(
       changed = true;
       const remaining = advanceDuration({ kind: 'turns', actorId: clockId, boundary: at, remaining: cond.durationRounds },
         { kind: 'turn', actorId: clockId, boundary: phase });
-      if (!remaining) expired.push({ combatantId: c.id, name: cond.name });
+      const outlasts=remaining?undefined:outlastingSpellShield(c,cond);
+      if(outlasts)conds.push(outlasts);
+      else if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); for(const waiting of cond.suppressed??[])conds.splice(0,conds.length,...addOrUpdateCondition(conds,waiting)); }
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }
@@ -200,7 +223,7 @@ export function tickConditionDurations(
     return reconcileTrance(c,reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase)));
   });
   const restored=[...next];
-  for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
+  for(let i=0;i<restored.length;i++)restored[i]=settleRestoredSpace(combatants[i],restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry),restored,sizeGeometry);
   return { combatants: reconcileReachBoundConditions(restored), expired:expired.filter(e=>!restored.find(c=>c.id===e.combatantId)?.conditions.some(c=>c.name===e.name&&c.sizeChange)) };
 }
 
@@ -249,7 +272,7 @@ export function liveQuickenedActions(conditions:readonly ConditionInstance[]):re
 /** Refresh the reaction pool from the post-expiration state. Linked units
  * do not inherit a primary actor's three-action budget. */
 export function recoverLiveReaction(actor:Combatant):boolean{
- return !actor.innateSlow&&!actor.isSummoned&&(!!actor.purchasedMount||!['minion','familiar','animal_companion'].includes(actor.companionKind??''))&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused')&&!hasCondition(actor,'Compelled Wait');
+ return !actor.innateSlow&&!actor.isSummoned&&(!!actor.purchasedMount||!['minion','familiar','animal_companion'].includes(actor.companionKind??''))&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused')&&!awaitsCommand(actor);
 }
 
 /** Called after end/start expiration, from the actual state being committed. */
@@ -257,7 +280,6 @@ export function recoverLiveActorTurn(actor:Combatant):Combatant{
  const helpless=cannotAct(actor);
  const own=recoverLiveTurnActions(actor.conditions,helpless);
  const result={...own,quickened:own.quickened||!helpless&&quickstrikeWeapons(actor).length>0};
- const wait=Math.max(0,...result.conditions.filter(c=>c.name==='Compelled Wait'&&c.sourceId&&c.applicationId).map(c=>c.value??0));
- const recovered={...actor,conditions:result.conditions.filter(c=>c.name!=='Compelled Wait'),actionsRemaining:wait>=3?0:Math.max(0,result.regular-wait),quickenedAction:wait>=3?false:result.quickened};
+ const recovered={...actor,...startCommandedTurn({...actor,conditions:result.conditions},result.regular,result.quickened)};
  return {...recovered,reactionAvailable:recoverLiveReaction(recovered)};
 }

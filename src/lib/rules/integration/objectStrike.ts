@@ -1,3 +1,5 @@
+import {spendAttackMisfortune} from '../combat/attackMisfortune';
+import {settleJinxedAttack} from './jinxedAttack';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
@@ -82,8 +84,10 @@ export function resolveObjectStrike(actor:Combatant,weaponId:string,target:Objec
  const debit=planCombatActionDebit([actor],actor.id,1,1,'strike');
  if(!weapon||!debit)return;
  const result=rollObjectStrike(actor,weapon,target,roll,actor.attacksThisTurn);
- return {actor:applyCombatActionDebit([actor],debit)[0],...result};
+ return {actor:jinxed(applyCombatActionDebit([actor],debit)[0],result,roll),...result};
 }
+/** A misfortune on the attack roll is spent on an object, too, and hurts who fails. */
+const jinxed=(actor:Combatant,{check,weaponId}:ReturnType<typeof rollObjectStrike>,roll:DieRoller)=>settleJinxedAttack([actor],actor,check.degree,check.mode==='lower','object-strike:'+weaponId,roll).state[0];
 
 /** Parent-owned object Strike activity. Independent checks, one action
  * payment and an expressly exempt MAP policy; combined amount is passed
@@ -92,7 +96,7 @@ export function rollObjectStrikeSeries(actor:Combatant,weaponIds:readonly string
  if(!objectTargetValid(actor,target)||weaponIds.length<2||weaponIds.length>4)return;
  const weapons=weaponIds.map(id=>objectStrikeWeapon(actor,id,target.distanceFt,encounter));
  if(weapons.some(w=>!w)||new Set(weapons.map(w=>w?.damageType)).size!==1)return;
- const strikes=weapons.map(w=>rollObjectStrike(actor,w!,target,roll,0));
+ const strikes=weapons.map((w,i)=>rollObjectStrike(i?spendAttackMisfortune(actor):actor,w!,target,roll,0));
  return {strikes,amount:strikes.reduce((n,s)=>n+s.amount,0),damageType:weapons[0]!.damageType};
 }
 export function resolveObjectStrikeSeries(actor:Combatant,weaponIds:readonly string[],target:ObjectStrikeTarget,encounter:CombatEncounterData,roll:DieRoller,policy:{cost:number;map:'exempt';combine:true}){
@@ -100,5 +104,5 @@ export function resolveObjectStrikeSeries(actor:Combatant,weaponIds:readonly str
  const debit=planCombatActionDebit([actor],actor.id,policy.cost,0,'ordinary');
  if(!debit)return;
  const result=rollObjectStrikeSeries(actor,weaponIds,target,encounter,roll);
- return result?{actor:applyCombatActionDebit([actor],debit)[0],...result}:undefined;
+ return result?{actor:jinxed(applyCombatActionDebit([actor],debit)[0],result.strikes[0],roll),...result}:undefined;
 }

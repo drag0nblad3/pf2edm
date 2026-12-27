@@ -88,3 +88,36 @@ for(const rank of [1,3]){
   else assert.deepEqual(target.conditions,[]);
  }
 }
+
+import {applyHostileConditionExpiry,planHostileConditionExpiry} from '../src/lib/rules/integration/hostileConditionExpiry';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+import {combatConditionCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
+import {refreshSustainApplication,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+// Calm: one Sustain keeps the whole area calm; anyone's attack rouses a creature that only failed.
+{
+ const spell=resolveSpellEntry('Calm',2,'divine',4);
+ const caster={...spellHero,level:4,heroPoints:0,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:17,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const one={...saveEnemy,id:'calm-one',x:5,y:0,saves:{fortitude:7,reflex:7,will:7},level:3,currentHp:40,maxHp:40,immunities:[],conditions:[]},two={...one,id:'calm-two',x:one.x+1};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,one,two]),option=buildCastOptions(caster)[0];
+ assert.equal(option.spell.manualOnly,false);assert.equal(option.spell.areaRadiusFt,10);
+ const request=compiledAreaSpellRequest('calm',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},{x:one.x,y:one.y},initial.state,option.spell,geometry)!;
+ assert.ok(request.targetIds.includes(two.id));
+ const cast=(natural:number)=>{const r=executeCompiledEffectSpell(initial,{...request,id:'calm:'+natural},0,geometry,{next:()=>(natural-.5)/20});assert.equal(r.status,'completed',JSON.stringify(r));if(r.status!=='completed')throw Error('Missing Calm');return r.snapshot.state;};
+ const names=(state:readonly Combatant[])=>state[1].conditions.map(c=>c.name);
+ assert.deepEqual([1,9,12,20].map(n=>names(cast(n))),[['Deeply Calmed'],['Calmed'],['Calming Urges'],[]]);
+ assert.deepEqual(combatConditionCandidates(cast(12)[1],'attack-melee').map(m=>m.value),[-1]);
+ for(const natural of [1,9]){
+  const state=cast(natural),calm=state[1];
+  assert.ok(combatActionRestrictions(calm,{id:'strike',traits:['attack']}).length);assert.equal(combatActionRestrictions(calm,{id:'stride',traits:['move']}).length,0);
+  assert.equal(decideEnemyAction({...calm,actionsRemaining:3},state,geometry.encounter,geometry.tileMap).type,'end');
+  const source={id:'test',kind:'basic' as const,name:'Strike'},struck=planHostileConditionExpiry(state,'hit',caster.id,[calm.id],source).reduce(applyHostileConditionExpiry,[...state]);
+  assert.deepEqual(names(struck),natural===1?['Deeply Calmed']:[]);assert.equal(struck[2].conditions.length,1,'only the one attacked');
+  const waning=tickConditionDurations([...state],[caster.id],'end').combatants,[choice,...more]=sustainConditionChoices(waning,caster.id);
+  assert.equal(more.length,0,'one Sustain for the area');
+  const kept=refreshSustainApplication(waning,caster.id,choice.targetId,choice.name,choice.applicationId)!;
+  assert.deepEqual(kept.slice(1).map(c=>c.conditions[0].durationRounds),[2,2]);
+  assert.deepEqual(tickConditionDurations(waning,[caster.id],'end').combatants.flatMap(c=>c.conditions),[],'unsustained it ends');
+ }
+}

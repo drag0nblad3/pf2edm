@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -5,33 +6,18 @@ import type {Combatant,MapLightSource,GridTile,WeaponAttack} from '../../../type
 import rawCreatureData from '../../../data/compendium/creatures.json';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
 import riderData from '../../../data/compendium/reviewed-enemy-strike-riders.json';
-import {isLiving,receivesVoidHealing} from '../../spellEffects';
 
 type PublishedPassiveSource={id:string;strikes?:readonly Pick<WeaponAttack,'id'|'name'|'isRanged'|'damageType'|'attackEffects'|'traits'|'rangeIncrementFt'|'reload'>[];abilities:readonly {name:string;action:string;actions:number|null;traits:readonly string[];text:string;slug?:string|null}[]};
 const rawCreatures=rawCreatureData as unknown as readonly PublishedPassiveSource[];
 const prefix='Published rule (manual unless separately automated): ';
 const beetle='pathfinder-monster-core:E2XL2egIA3QaSDBM';
 const beetleAuraId=beetle+'/item:JjOstNeMHauECGcr';
-const precisionSources=[
- {root:'pathfinder-monster-core:BIZfjoz8DZt75EDn',item:'D0BJOT03V2FE7mKT',text:'The kobold warrior deals an extra 1d4 precision damage to off-guard creatures.'},
- {root:'pathfinder-monster-core-2:WzHEogHdIeOWUnfe',item:'i0dd7k6Pr2nbNUtx',text:"A raven's Strikes deal an additional 1d4 precision damage to @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] creatures."},
-] as const;
 type Owner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'abilities'>>;
 function owns(a:Owner,id:string){
  const root=a.monsterSaveRoot;
  return a.side==='enemy'&&root?.parentId===id&&root.revision===catalog.revision&&root.actorId===a.id&&!!root.placementId&&root.placementId===a.sourceEnemyId;
 }
-export function isLowLevelPrecisionRoot(id:string){return precisionSources.some(s=>s.root===id);}
 export function isFlashBeetleRoot(id:string){return id===beetle;}
-export function reviewedLowLevelPrecision(a:Owner):boolean{
- const row=precisionSources.find(s=>s.root===a.monsterSaveRoot?.parentId);
- if(!row||!owns(a,row.root))return false;
- const records=catalog.records.filter(r=>r.parentId===row.root&&r.id===row.root+'/item:'+row.item&&r.name==='Sneak Attack'&&r.actionType==='passive');
- const rules=[{category:'precision',diceNumber:1,dieSize:'d4',key:'DamageDice',predicate:['target:condition:off-guard'],selector:'strike-damage'},{key:'RollOption',label:'PF2E.SpecificRule.TOTMToggle.OffGuard',option:'target:condition:off-guard',toggleable:'totm'}];
- if(records.length!==1||JSON.stringify(records[0].rules)!==JSON.stringify(rules))return false;
- const abilities=a.abilities?.filter(v=>v.name==='Sneak Attack'||v.ruleSlug==='sneak-attack')??[];
- return abilities.length===1&&abilities[0].name==='Sneak Attack'&&abilities[0].ruleSlug==='sneak-attack'&&abilities[0].type==='passive'&&abilities[0].actions==='free'&&abilities[0].traits?.length===0&&abilities[0].description===prefix+row.text;
-}
 /** Pinned Flash Beetle TokenLight JjOstNeMHauECGcr. Passive live
  * emission only; the 24-hour Light Flash expenditure is not yet admitted. */
 export function reviewedFlashBeetleGlow(a:Combatant):boolean{
@@ -138,48 +124,8 @@ export function maulerDamageModifiers(actor:Combatant,target:Combatant):NumericM
  if(!row||!owns(actor,actor.monsterSaveRoot!.parentId)||actor.defeated||actor.currentHp<=0||actor.id===target.id||target.defeated||target.currentHp<=0)return [];
  const abilities=actor.abilities?.filter(a=>a.name==='Mauler'||a.ruleSlug==='mauler')??[];
  if(abilities.length!==1||abilities[0].name!=='Mauler'||abilities[0].type!=='passive'||abilities[0].actions!=='free'||abilities[0].traits?.length!==0||abilities[0].description!==prefix+row.text)return [];
- if(!target.conditions.some(c=>c.name==='Grabbed'&&c.sourceId===actor.id))return [];
+ if(!target.conditions.some(c=>c.name==='Grabbed'&&heldBy(c,actor.id)))return [];
  return [{source:row.id+'/rule:'+row.ruleIndex,type:'circumstance',value:row.value}];
-}
-
-/** Source-origin traits are not effect/weapon traits. Compile the complete
- * single FlatModifier on empty-text defense entries, distinguishing origin
- * from explicitly known effect traits, only for the defense
- * selectors supported by the shared AC and actual save readers. */
-type OriginDefense={id:string;name:string;slug:string|null;selectors:string[];trait:string;scope:'origin'|'effect';type:NumericModifier['type'];value:number};
-const originDefenses=new Map<string,OriginDefense[]>();
-for(const row of catalog.records){
- if(row.level>4||row.actionType!=='passive'||row.rules.length!==1)continue;
- const r=row.rules[0] as Record<string,unknown>;
- const selectors=typeof r.selector==='string'?[r.selector]:Array.isArray(r.selector)?r.selector:[];
- const p=Array.isArray(r.predicate)&&r.predicate.length===1?r.predicate[0]:undefined;
- if(r.key!=='FlatModifier'||!selectors.length||!selectors.every(s=>['ac','saving-throw','fortitude','reflex','will'].includes(s))||typeof p!=='string'||!/^(?:origin:trait:(?:unholy|trap)|(?:item:trait:)?trap|poison)$/.test(p)||!Number.isSafeInteger(r.value)||typeof r.value!=='number'||r.value<=0)continue;
- if(Object.keys(r).some(k=>!['key','predicate','selector','type','value'].includes(k)))continue;
- // Typed single-selector effect saves already have a production reader.
- const scope=p.startsWith('origin:trait:')?'origin':'effect';
- if(scope==='effect'&&typeof r.selector==='string'&&r.selector!=='ac'&&r.type!==undefined)continue;
- const type=r.type??'untyped';
- if(type!=='status'&&type!=='circumstance'&&type!=='item'&&type!=='untyped')continue;
- const source=rawCreatures.find(c=>c.id===row.parentId);
- const entries=source?.abilities.filter(a=>a.name===row.name&&a.action==='passive'&&a.actions===null&&a.text===''&&!a.traits.length&&(a.slug??null)===row.slug)??[];
- if(entries.length!==1)continue;
- const rows=originDefenses.get(row.parentId)??[];
- rows.push({id:row.id,name:row.name,slug:row.slug,selectors,trait:p.replace(/^(?:origin|item):trait:/,''),scope,type,value:r.value});
- originDefenses.set(row.parentId,rows);
-}
-export const isPublishedOriginDefenseRoot=(id:string)=>originDefenses.has(id);
-export function monsterOriginDefenseModifiers(actor:Combatant,selector:'ac'|'fortitude'|'reflex'|'will',originTraits?:readonly string[],effectTraits?:readonly string[]):NumericModifier[]{
- const root=actor.monsterSaveRoot;
- if(!root||!owns(actor,root.parentId))return [];
- const origin=new Set((originTraits??[]).map(t=>t.trim().toLowerCase()));
- const effect=new Set((effectTraits??[]).map(t=>t.trim().toLowerCase()));
- return (originDefenses.get(root.parentId)??[]).flatMap(row=>{
-  if(!(row.scope==='origin'?origin:effect).has(row.trait)||!(row.selectors.includes(selector)||selector!=='ac'&&row.selectors.includes('saving-throw')))return [];
-  const owned=actor.abilities?.filter(a=>a.name===row.name)??[];
-  const slug=row.slug??row.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
-  if(owned.length!==1||owned[0].ruleSlug!==slug||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].traits?.length!==0||owned[0].description!==prefix+row.name)return [];
-  return [{source:row.id+'/rule:0',type:row.type,value:row.value}];
- });
 }
 
 /** Source-reviewed ordinary Strike riders. Each row is a complete local
@@ -189,18 +135,15 @@ export function monsterOriginDefenseModifiers(actor:Combatant,selector:'ac'|'for
 type EnemyStrikeRiderProfile={
  root:string;item:string;name:string;text:string;traits:readonly string[];slug:string|null;
  weaponIds:readonly string[];attachment:string|null;type:string;category:'persistent'|'packet'|'precision';
- hit:string|null;crit:string|null;predicate:'always'|'frightened'|'holy'|'lower'|'living-undead';rules:unknown;
- /** Foundry AdjustStrike ghost-touch: the item is outside the default-on
-  * catalog only because of that rule, so its raw text is the binding. */
- ghostTouch?:true;catalogued?:false;magicalRanged?:true;
+ hit:string|null;crit:string|null;predicate:'always'|'holy'|'lower';rules:unknown;
+ magicalRanged?:true;
 };
 const enemyStrikeRiderProfiles=riderData.records as unknown as readonly EnemyStrikeRiderProfile[];
 const activeEnemyStrikeRiders=new Map(enemyStrikeRiderProfiles.filter(row=>{
  const records=catalog.records.filter(r=>r.id===row.item&&r.parentId===row.root&&r.name===row.name&&r.actionType==='passive');
  const source=rawCreatures.find(c=>c.id===row.root);
  const abilities=source?.abilities.filter(a=>a.name===row.name&&a.action==='passive'&&a.actions===null&&a.text===row.text&&(a.slug??null)===row.slug&&JSON.stringify(a.traits)===JSON.stringify(row.traits))??[];
- const bound=row.catalogued===false?!records.length&&row.ghostTouch===true:records.length===1&&JSON.stringify(records[0].rules)===JSON.stringify(row.rules);
- return bound&&abilities.length===1;
+ return records.length===1&&JSON.stringify(records[0].rules)===JSON.stringify(row.rules)&&abilities.length===1;
 }).map(row=>[row.root,row]));
 export const isPublishedEnemyStrikeRiderRoot=(id:string)=>activeEnemyStrikeRiders.has(id);
 function ownedEnemyStrikeRider(a:Combatant,w:WeaponAttack):EnemyStrikeRiderProfile|undefined{
@@ -221,17 +164,11 @@ export function publishedEnemyStrikeAttachment(a:Combatant,w:WeaponAttack):boole
 }
 export function publishedEnemyStrikeDamage(a:Combatant,w:WeaponAttack,t:Combatant,critical:boolean){
  const row=ownedEnemyStrikeRider(a,w);
- if(!row||row.predicate==='frightened'&&!t.conditions.some(c=>c.name==='Frightened'&&(c.value??1)>0)||
- row.predicate==='holy'&&!t.traits?.some(v=>v.toLowerCase()==='holy')||
+ if(!row||row.predicate==='holy'&&!t.traits?.some(v=>v.toLowerCase()==='holy')||
  row.predicate==='lower'&&(typeof a.zFt!=='number'||typeof t.zFt!=='number'||!Number.isFinite(a.zFt)||!Number.isFinite(t.zFt)||a.zFt<=t.zFt))return;
- // Living takes the printed void packet, undead the vitality one; neither is untouched.
- const type=row.predicate!=='living-undead'?row.type:receivesVoidHealing(t)?'vitality':isLiving(t)?'void':undefined;
  const formula=critical?(row.crit??row.hit):row.hit;
- return formula&&type?{formula,type,category:row.category}:undefined;
+ return formula?{formula,type:row.type,category:row.category}:undefined;
 }
-/** Shepherd's Touch: Strikes affect incorporeal creatures as a ghost touch rune. */
-export const publishedEnemyGhostTouch=(a:Combatant,w:WeaponAttack)=>ownedEnemyStrikeRider(a,w)?.ghostTouch===true;
-
 /** A source-owned ranged damage rider whose published selected Strike is
  * explicitly magical. Preserve unknown ammunition/material facts, and do
  * not infer an active ritual from a generic magical trait. The Watchmage

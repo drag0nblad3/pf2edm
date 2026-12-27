@@ -1,10 +1,10 @@
 // Shared data-only reader: safe to use on unmerged refs without executing their code.
-export const runtimeCatalogNames=['primitive-spell-actions','runtime-worn-item-rules','runtime-worn-save-rules','runtime-creature-action-rules',
- 'runtime-monster-save-abilities','runtime-monster-save-rules','runtime-monster-maneuvers','runtime-monster-physical-modes',
+export const runtimeCatalogNames=['primitive-spell-actions','runtime-creature-action-rules',
+ 'runtime-monster-save-rules','runtime-monster-maneuvers','runtime-monster-physical-modes',
  'runtime-monster-reload','runtime-monster-standalone-thrown','runtime-feat-rules','runtime-check-feat-rules',
  'runtime-contextual-feat-rules','runtime-resistance-feat-rules','runtime-strike-feat-rules','runtime-strike-rider-rules',
  'runtime-owned-statistic-rules','runtime-spell-save-rules','runtime-class-grants','ancestry-fixed-strikes','ancestry-fixed-lore-grants',
- 'reviewed-direct-save-admission','reviewed-enemy-strike-riders','reviewed-enemy-strike-save-riders','reviewed-formula-grants','reviewed-item-spell-activations'];
+ 'reviewed-direct-save-admission','reviewed-enemy-strike-riders','reviewed-enemy-strike-save-riders','reviewed-formula-grants'];
 export function readRuntimeCatalogBindings(read,{allowMissing=false}={}){
  const bindings=[],missing=[];
  const runtimeCatalogs=runtimeCatalogNames.flatMap(name=>{
@@ -18,7 +18,7 @@ export function readRuntimeCatalogBindings(read,{allowMissing=false}={}){
   const add=(sourceId,route)=>bindings.push({sourceId,route,stage:'catalogued'});
   for(const r of records){
    // Reviewed embedded items carry a complete item identity, not the parent root.
-   const id=r.sourceId??r.id??r.abilityId??(name==='reviewed-formula-grants'?r.feat:name==='reviewed-item-spell-activations'?r.equipmentId:name.startsWith('reviewed-enemy-strike-')?r.item:undefined),parent=r.parentId??r.root;
+   const id=r.sourceId??r.id??r.abilityId??(name==='reviewed-formula-grants'?r.feat:name.startsWith('reviewed-enemy-strike-')?r.item:undefined),parent=r.parentId??r.root;
    if(typeof parent==='string'&&parent.includes(':'))parents.add(parent);
    const ranks=name==='reviewed-direct-save-admission'?(r.ranks??[]).map(String):Object.keys(r.profiles??{});
    profiles+=ranks.length;

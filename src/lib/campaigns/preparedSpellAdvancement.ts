@@ -1,4 +1,4 @@
-import {classAdvancementPools} from '../rules/spellcasting/arcaneSense';
+import {classAdvancementPools} from '../rules/spellcasting/advancementPools';
 import type {CharacterSheet,PreparedSlot,SpellcasterProfile} from '../../types/pf2e';
 import {preparesFromFullList,divineFontCount,slotRanks} from '../spellcasting';
 import {fontChoiceShapeValid} from '../rules/integration/fontChoice';

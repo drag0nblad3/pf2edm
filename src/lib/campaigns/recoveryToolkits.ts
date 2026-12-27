@@ -26,7 +26,11 @@ export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|unde
   if(value)support.push({source:VASODILATION_SOURCE,type:'item',value});
   return toolkitCheckModifier(pc,'medicine',undefined,support,'treat-wounds');
  }
- return toolkitCheckModifier(pc,skill,kit,support,'treat-wounds')+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill),wilderness);
+ // Settlement adds the surgery's +2 itself; it still shares the circumstance stack here.
+ const surgery=mode==='risky-surgery'?2:0;
+ if(surgery)support.push({source:'risky-surgery',type:'circumstance',value:surgery});
+ const action=mode==='assurance'||mode==='nature-assurance'?undefined:'treat-wounds';
+ return toolkitCheckModifier(pc,skill,kit,support,action)-surgery+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill),wilderness);
 }
 export function recoveryRepairModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined){
  const support=kit&&['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'].includes(kit.sourceId)&&hasTinkeringFingers(pc)?[recoveryCircumstance('feats:wTT8ieLvfWsZZaWT')]:[];

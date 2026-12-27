@@ -32,13 +32,15 @@ export function burnItSpellBonus(actor:Pick<Combatant,'feats'|'level'>&Partial<P
  if(!packets.length||!packets.some(p=>p.type.toLowerCase()==='fire'&&p.amount>(p.precision??0)))return 0;
  return Math.max(1,Math.floor(rank/2));
 }
-/** Add the best status bonus to spell damage (including fire-specific Burn It! on mixed packets). */
-export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>&Partial<Pick<Combatant,'side'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,rank:number):DamagePacket[]{
+/** Add the best status bonus to spell damage. On mixed packets it goes to the type the caster chose, unless Burn It! gives the fire more. */
+export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>&Partial<Pick<Combatant,'side'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,rank:number,type?:string):DamagePacket[]{
  const burnIt=burnItSpellBonus(actor,rank,packets);
  if(new Set(packets.map(p=>p.type.toLowerCase())).size===1)
    return addSorcerousPotency(packets,Math.max(bonus,burnIt));
  const result=packets.map(p=>({...p}));
- if(burnIt>0){
+ const chosen=bonus>0&&bonus>=burnIt?result.find(p=>p.type===type):undefined;
+ if(chosen)chosen.amount+=bonus;
+ else if(burnIt>0){
    const firePacket=result.find(p=>p.type.toLowerCase()==='fire'&&p.amount>(p.precision??0));
    if(firePacket)firePacket.amount+=burnIt;
  }
@@ -85,18 +87,20 @@ export function basicDamage(amount:number,degree:DegreeOfSuccess):number {
 }
 /** Independently scaled packets: callers with a shared mixed damage roll must
  * supply an explicit rounding policy to resolution/damage.scaleDamageRoll. */
-export function scaleSpellDamagePackets(packets:readonly DamagePacket[],multiplier:0|0.5|1|2):DamagePacket[]{
+export function scaleSpellDamagePackets(packets:readonly DamagePacket[],multiplier:0|0.5|1|1.5|2):DamagePacket[]{
  return packets.map(p=>({...p,amount:scaleDamage(p.amount,multiplier),...(p.precision===undefined?{}:{precision:scaleDamage(p.precision,multiplier)})})).filter(p=>p.amount>0);
 }
 export function scaleBasicPackets(packets:readonly DamagePacket[],degree:DegreeOfSuccess):DamagePacket[]{
  return scaleSpellDamagePackets(packets,basicSaveMultiplier(degree));
 }
 export function receivesVoidHealing(c:Pick<Combatant,'traits'|'voidHealing'>):boolean{
- return Boolean(c.voidHealing||c.traits?.includes('undead'));
+ return Boolean(c.voidHealing||c.traits?.some(t=>t.trim().toLowerCase()==='undead'));
 }
 export function isLiving(c:Pick<Combatant,'traits'|'voidHealing'>):boolean {
- return !receivesVoidHealing(c)&&!c.traits?.includes('construct');
+ return !receivesVoidHealing(c)&&!c.traits?.some(t=>t.trim().toLowerCase()==='construct');
 }
+/** Whom damage "to undead creatures", "to living creatures" or against a trait reaches. */
+export const ofKind=(c:Pick<Combatant,'traits'|'voidHealing'>,kind:string|null|undefined):boolean=>!kind||(kind==='living'?isLiving(c):!!c.traits?.some(t=>t.trim().toLowerCase()===kind));
 export type VitalityPolarity='vitality'|'void';
 type VitalityRecipient=Pick<Combatant,'traits'|'voidHealing'>&Partial<Pick<Combatant,'conditions'|'level'|'className'|'playerSubclass'|'playerSpecials'|'feats'|'side'>>;
 /** Curse of the Living Death changes damage eligibility, not actual physiology.
@@ -105,8 +109,11 @@ export function canReceiveVitalDamage(polarity:VitalityPolarity,target:VitalityR
  const cursed=target.conditions!==undefined&&target.level!==undefined&&oracleCurseDefenses({...target,conditions:target.conditions,level:target.level}).suppressed.includes(polarity);
  return cursed||(polarity==='vitality'?receivesVoidHealing(target):isLiving(target));
 }
-/** castigation: Divine Castigation's added holy/unholy trait; creatures with the opposing trait take damage. */
-export function vitalityEffectMode(polarity:VitalityPolarity,target:VitalityRecipient,willing:boolean,area=false,castigation?:'holy'|'unholy'):'heal'|'damage'|'none' {
+/** castigation: Divine Castigation's added holy/unholy trait; creatures with the opposing trait take damage.
+ * 'sworn' is a champion's oath against this one creature. */
+export type Castigation='holy'|'unholy'|'sworn';
+export function vitalityEffectMode(polarity:VitalityPolarity,target:VitalityRecipient,willing:boolean,area=false,castigation?:Castigation):'heal'|'damage'|'none' {
+ if(castigation==='sworn')return 'damage';
  if(castigation&&target.traits?.some(t=>t.toLowerCase()===(castigation==='holy'?'unholy':'holy')))return 'damage';
  const voidSpell=polarity==='void',undead=receivesVoidHealing(target),living=isLiving(target);
  if(voidSpell?undead:living)return willing||area?'heal':canReceiveVitalDamage(polarity,target)?'damage':'none';

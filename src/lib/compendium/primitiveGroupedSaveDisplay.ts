@@ -1,4 +1,3 @@
-import {projectGroupedTimedDisplay} from './primitiveGroupedTimedDisplay';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
@@ -12,7 +11,6 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   const branches=groupedBranch.input.branches;
   let components:NonNullable<SpellEntry['damageComponents']>|undefined;
-  if('groupedTimedModifiers' in row&&row.groupedTimedModifiers===true)return projectGroupedTimedDisplay(spell,hit,branches);
   for(const degree of degrees){
    const branch=branches[degree];
    if(!Array.isArray(branch)||branch.length>3)return spell;
@@ -30,13 +28,13 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    const leaf=branch[before?1:0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
    const {packets,multiplier,persistent}=leaf.input;
-   if(!Array.isArray(packets)||packets.length>1&&(!hit.dm||packets.length!==hit.dm.length||!packets.every((p,i)=>isRecord(p)&&typeof p.formula==='string'&&p.type===hit.dm![i].t&&!hit.dm![i].p&&!hit.dm![i].h))||packets.length>=1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
+   if(!Array.isArray(packets)||packets.length>1&&(!hit.dm||packets.length!==hit.dm.length||!packets.every((p,i)=>isRecord(p)&&typeof p.formula==='string'&&p.type===hit.dm![i].t&&!hit.dm![i].p&&!hit.dm![i].h))||packets.length>=1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5||p.persistentMultiplier===2))))return spell;
    if(packets.length>1){
     const projected=packets.map(p=>({formula:String(p.formula),type:String(p.type)}));
     if(components&&JSON.stringify(components)!==JSON.stringify(projected))return spell;
     components=projected;
    }else if(components)return spell;
-   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
+   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)&&persistent.some(p=>!p.when)?{persistent:persistent.filter(p=>!p.when).map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5||p.persistentMultiplier===2?{persistentMultiplier:p.persistentMultiplier}:{})}))}:{})};
    const rider=branch[before?0:1],grant=branch.at(-1);
    const carriesLoss=branch.length===3;
    // A branch with only its damage leaf (e.g. mixed-packet basic saves) is
@@ -73,9 +71,9 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    }
    // Two ordered condition riders: the latter consumes the former's reviewed lifetime.
    if(carriesLoss&&!before&&!hit.b&&isRecord(rider)&&rider.primitive==='condition.apply'&&isRecord(rider.input)&&isRecord(grant)&&grant.primitive==='condition.apply'&&isRecord(grant.input)){
-    const p=rider.input,c=grant.input,link=c.lifetimeBinding;
-    if(rider.using!==undefined||typeof rider.result!=='string'||grant.using!==rider.result||p.recipient!=='recipient'||c.recipient!=='recipient'||p.duration!==undefined||p.lifetimeBinding!==undefined||c.duration!==undefined||!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(String(p.name))||typeof c.name!=='string'||!isRecord(link)||!['effective-condition','prior-condition'].includes(String(link.kind))||link.conditionId!==p.conditionId||link.name!==p.name||p.name===c.name||![p.value,c.value].every(v=>v===null||typeof v==='number'&&Number.isSafeInteger(v)&&v>0))return spell;
-    table[degree].conditions.push({name:p.name as ConditionName,...(p.value===null?{}:{value:Number(p.value)})},{name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(link.kind==='effective-condition'?{expiresWhileCondition:p.name as ConditionName}:{expiresWithConditionName:p.name as ConditionName})});
+    const p=rider.input,c=grant.input,link=c.lifetimeBinding,own=projectConditionTiming(p.duration);
+    if(rider.using!==undefined||typeof rider.result!=='string'||grant.using!==rider.result||p.recipient!=='recipient'||c.recipient!=='recipient'||!own||p.lifetimeBinding!==undefined||c.duration!==undefined||p.duration===undefined&&!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(String(p.name))||typeof c.name!=='string'||!isRecord(link)||!['effective-condition','prior-condition'].includes(String(link.kind))||link.conditionId!==p.conditionId||link.name!==p.name||p.name===c.name||![p.value,c.value].every(v=>v===null||typeof v==='number'&&Number.isSafeInteger(v)&&v>0))return spell;
+    table[degree].conditions.push({name:p.name as ConditionName,...(p.value===null?{}:{value:Number(p.value)}),...own},{name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(link.kind==='effective-condition'?{expiresWhileCondition:p.name as ConditionName}:{expiresWithConditionName:p.name as ConditionName})});
     continue;
    }
    if(carriesLoss||hit.b)return spell;

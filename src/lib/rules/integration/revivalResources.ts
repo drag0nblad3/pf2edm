@@ -1,4 +1,5 @@
-import type {Combatant,DailyResources,SpellcasterProfile} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,SpellcasterProfile} from '../../../types/pf2e';
+import {REVIVAL_SOURCE} from '../effects/elapsedRecoveryLock';
 import {hasRestrictedSpellCandidate} from './restrictedSpellAuthority';
 import {buildCastOptions} from '../../spellcasting';
 import {ownsAncestryAbility,type AncestryDailyUse} from '../../ancestryReactions';
@@ -39,4 +40,15 @@ export function exhaustRevivedResources(actor:Combatant,nowSeconds:number):Comba
  for(const option of buildCastOptions(actor))if(option.kind==='innate'&&typeof option.spell.innateUsesPerDay==='number')
   daily.innateUsed={...daily.innateUsed,[option.key]:option.spell.innateUsesPerDay};
  return {...actor,daily,spellcasters:actor.spellcasters?.map(exhaustProfile),focusPointsCurrent:actor.focusPointsCurrent===undefined?undefined:0,heroPoints:0};
+}
+/** Raise Dead's result for a hero outside a fight: 1 Hit Point, nothing left of
+ * the day's resources, and three conditions nothing removes for a week. The
+ * prepared spells are spent, not forgotten, so a night's rest restores them. */
+export function raiseDead(pc:CharacterSheet,conditions:readonly ConditionInstance[],nowSeconds:number):{hp:1;conditions:ConditionInstance[];spellcasters:SpellcasterProfile[];daily?:DailyResources}{
+ const spent=exhaustRevivedResources({...pc,sourceCharacterId:pc.id,side:'pc',conditions:[]} as unknown as Combatant,nowSeconds);
+ const applicationId='raise-dead:'+pc.id+':'+nowSeconds;
+ const penalties:ConditionInstance[]=(['Clumsy','Drained','Enfeebled'] as const).map(name=>({name,value:2,sourceId:REVIVAL_SOURCE,applicationId,recoveryLocked:true,expiresAtSeconds:nowSeconds+604800,persistsAcrossEncounters:true}));
+ return {hp:1,daily:spent.daily,
+  conditions:[...conditions.filter(c=>!['Dead','Dying','Unconscious','Wounded','Clumsy','Drained','Enfeebled'].includes(c.name)),...penalties],
+  spellcasters:pc.spellcasters.map(sc=>({...sc,slotsUsed:{...sc.slotsMax},...(sc.preparedSlots?{preparedSlots:Object.fromEntries(Object.entries(sc.preparedSlots).map(([rank,slots])=>[rank,slots.map(slot=>({...slot,expended:true}))]))}:{})}))};
 }

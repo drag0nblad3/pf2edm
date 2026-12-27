@@ -1,3 +1,5 @@
+import {withinCreatureReach} from '../combat/gridGeometry';
+import { weaponReady } from '../../playerEquipmentRules';
 import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, RegisteredEffectResolution } from '../core/effectRegistry';
@@ -21,7 +23,6 @@ import type { StrikeGeometry } from './atomicStrike';
 const rev = '7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 
 export const DRAGONET_BREATH = 'feats:RaqjaXp2miOq4Bis';
-export const KOBOLD_BREATH = 'feats:PPUNMjRLQYnmwQvF';
 export const PERFECT_DIVE = 'feats:MbvPuMVy2VhftJgd';
 export const ONE_TOED_HOP = 'feats:fD3RSV9nIkJsW6lD';
 export const PHANTOM_VISAGE = 'feats:RFzYrKP3eR3WG6hV';
@@ -42,7 +43,6 @@ export const ANCESTRAL_RECOLLECTION = 'feats:YFHZi0Yqv9IMBVfZ';
 
 const src = (id: string, name: string): RuleSource => ({ id, kind: 'feat', name });
 const dragonetBreathSource = src(DRAGONET_BREATH, 'Dragonet Breath');
-const koboldBreathSource = src(KOBOLD_BREATH, 'Kobold Breath');
 const perfectDiveSource = src(PERFECT_DIVE, 'Perfect Dive');
 const oneToedHopSource = src(ONE_TOED_HOP, 'One-Toed Hop');
 const phantomVisageSource = src(PHANTOM_VISAGE, 'Phantom Visage');
@@ -61,6 +61,8 @@ const lightningTongueSource = src(LIGHTNING_TONGUE, 'Lightning Tongue');
 const friendlyNudgeSource = src(FRIENDLY_NUDGE, 'Friendly Nudge');
 const ancestralRecollectionSource = src(ANCESTRAL_RECOLLECTION, 'Inherit the Dreaming Heirloom');
 
+/** The luck breath of a Pearl Dragonet. Every other dragonet and kobold breath
+ * is a save activity in dragonbloodBreath. */
 export const dragonetBreathDefinition: ActionDefinition = {
   id: DRAGONET_BREATH,
   source: dragonetBreathSource,
@@ -74,22 +76,9 @@ export function dragonetBreathRequest(
   id: string,
   actorId: string,
   targetIds: readonly string[],
-  opts?: { luckMode?: 'good' | 'bad'; underwater?: boolean },
+  opts?: { luckMode?: 'good' | 'bad' },
 ): ActionRequest {
   return { id, actorId, actionId: DRAGONET_BREATH, targetIds: [...targetIds], ...(opts ? { choices: opts as Record<string, Json> } : {}) };
-}
-
-export const koboldBreathDefinition: ActionDefinition = {
-  id: KOBOLD_BREATH,
-  source: koboldBreathSource,
-  automation: 'automated',
-  traits: { action: [{ id: 'magical' }] },
-  costs: [{ id: KOBOLD_BREATH + ':action', resource: 'actions', amount: 2 }],
-  target: { min: 0, max: 12, kind: 'creature' },
-  effects: [{ id: KOBOLD_BREATH + ':effect', type: KOBOLD_BREATH, data: {} }],
-};
-export function koboldBreathRequest(id: string, actorId: string, targetIds: readonly string[]): ActionRequest {
-  return { id, actorId, actionId: KOBOLD_BREATH, targetIds: [...targetIds] };
 }
 
 export const perfectDiveDefinition: ActionDefinition = {
@@ -327,7 +316,6 @@ export function ancestralRecollectionRequest(id: string, actorId: string, target
 
 export const batchAncestryActionDefinitions: readonly ActionDefinition[] = [
   dragonetBreathDefinition,
-  koboldBreathDefinition,
   perfectDiveDefinition,
   oneToedHopDefinition,
   phantomVisageDefinition,
@@ -401,15 +389,16 @@ const ONCE_PER_ENCOUNTER_POLICY: AbilityFrequency = { kind: 'scope', scope: 'enc
 export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined): EffectHandler<Combatant[]> {
   const issue = (state: readonly Combatant[], actorId: string, targetIds: readonly string[]): string | undefined => {
     const actor = find(state, actorId);
-    if (!actor || !geometry || geometry.turnOwnerId !== actor.id || !ownsAncestryBatchFeat(actor, 'dragonet', 'Dragonet Breath', DRAGONET_BREATH))
-      return 'Dragonet Breath requires an eligible Dragonet on their own turn';
+    if (!actor || !geometry || geometry.turnOwnerId !== actor.id || !ownsAncestryBatchFeat(actor, 'dragonet', 'Dragonet Breath', DRAGONET_BREATH) ||
+      !actor.playerHeritage?.toLowerCase().includes('pearl'))
+      return 'This Dragonet Breath requires an eligible Pearl Dragonet on their own turn';
     if (hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing')) return 'Actor cannot use Dragonet Breath right now';
     if (abilityResourceIssue(actor.abilityResources, actor.id, DRAGONET_BREATH, BREATH_RECHARGE_POLICY, { encounterId: geometry.encounter.id, round: geometry.round }))
       return 'Dragonet Breath is recharging';
     for (const tid of targetIds) {
       const t = find(state, tid);
       if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0) return 'Invalid Dragonet Breath target';
-      if (creatureDistanceFt(actor, t) > 30) return 'Dragonet Breath target is out of range';
+      if (creatureDistanceFt(actor, t) > 15) return 'Dragonet Breath target is out of range';
     }
     return undefined;
   };
@@ -424,9 +413,7 @@ export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined
       if (msg || !geometry) throw Error(msg ?? 'Dragonet Breath unavailable');
       const actor = find(state, i.action.context.actorId)!;
       const roll = dieRollerFromRandom(random);
-      const heritage = (actor.playerHeritage ?? '').trim().toLowerCase();
       const dc = higherDc(actor);
-      const diceCount = Math.max(1, Math.ceil(actor.level / 2));
       const rechargeRounds = checkedDie(roll, 4);
       const changes: StateChange[] = [{
         id: `${i.occurrenceId}:cd`,
@@ -438,114 +425,24 @@ export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined
       const events: RuleEvent[] = [];
       const clock = combatImmunityClock(geometry);
 
-      if (heritage.includes('fey')) {
-        const traits = ['arcane', 'poison'];
-        for (const tid of i.action.context.targetIds) {
-          const target = find(state, tid)!;
-          if (creatureDistanceFt(actor, target) > 15 || explicitEffectTraitImmunities(target, traits).length > 0) continue;
-          const natural = checkedDie(roll, 20);
-          const save = resolveRolledEffectSave(target, 'fortitude', natural, dc, traits, [], actor.traits, { effectClock: { nowSeconds: geometry.nowSeconds } });
-          events.push({ id: `${i.occurrenceId}:save:${tid}`, type: 'check.after', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: tid, actionId: DRAGONET_BREATH, targetIds: [tid], data: { kind: 'save', statistic: 'fortitude', natural, total: save.rollTotal, dc, degree: save.degree } });
-          if (save.degree === 'failure' || save.degree === 'criticalFailure') {
-            const cond: ConditionInstance = { name: 'Stupefied', value: 1, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id };
-            changes.push({ id: `${i.occurrenceId}:stup:${tid}`, type: 'ancestry.condition', entityId: tid, source: dragonetBreathSource, data: { condition: JSON.parse(JSON.stringify(cond)) as Json } });
-          }
-        }
-      } else if (heritage.includes('pearl')) {
-        const mode = i.action.context.facts['dragonet.luckMode'] === 'bad' ? 'bad' : 'good';
-        const traits = ['arcane', 'curse'];
-        for (const tid of i.action.context.targetIds) {
-          const target = find(state, tid)!;
-          if (creatureDistanceFt(actor, target) > 15 || sourceImmunityBlocks(target, PEARL_DRAGONET_BREATH_IMMUNITY, actor.id, clock)) continue;
-          if (mode === 'good') {
-            const cond: ConditionInstance = { name: 'Dragonet Luck', value: 1, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id };
-            changes.push({ id: `${i.occurrenceId}:luck:${tid}`, type: 'ancestry.condition', entityId: tid, source: dragonetBreathSource, data: { condition: JSON.parse(JSON.stringify(cond)) as Json } });
-            changes.push(sourceImmunityChange(`${i.occurrenceId}:imm:${tid}`, dragonetBreathSource, actor.id, tid, clock));
-          } else {
-            const natural = checkedDie(roll, 20);
-            const save = resolveRolledEffectSave(target, 'will', natural, dc, traits, [], actor.traits, { effectClock: { nowSeconds: geometry.nowSeconds } });
-            events.push({ id: `${i.occurrenceId}:save:${tid}`, type: 'check.after', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: tid, actionId: DRAGONET_BREATH, targetIds: [tid], data: { kind: 'save', statistic: 'will', natural, total: save.rollTotal, dc, degree: save.degree } });
-            if (save.degree === 'failure' || save.degree === 'criticalFailure') {
-              const cond: ConditionInstance = { name: 'Dragonet Luck', value: -1, note: save.degree === 'criticalFailure' ? 'misfortune' : undefined, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id };
-              changes.push({ id: `${i.occurrenceId}:luck:${tid}`, type: 'ancestry.condition', entityId: tid, source: dragonetBreathSource, data: { condition: JSON.parse(JSON.stringify(cond)) as Json } });
-              changes.push(sourceImmunityChange(`${i.occurrenceId}:imm:${tid}`, dragonetBreathSource, actor.id, tid, clock));
-            }
-          }
-        }
-      } else {
-        const isHouse = heritage.includes('house');
-        const isTidepool = heritage.includes('tidepool');
-        const underwater = isTidepool && i.action.context.facts['dragonet.underwater'] === true;
-        const maxDist = isHouse ? 15 : isTidepool ? (underwater ? 20 : 15) : 30;
-        const damageType = isHouse ? 'mental' : isTidepool ? 'fire' : 'acid';
-        const saveKey: 'reflex' | 'will' = isHouse ? 'will' : 'reflex';
-        const traits = isHouse ? ['arcane', 'mental', 'silver'] : isTidepool ? (underwater ? ['fire', 'water'] : ['fire']) : ['acid'];
-        const rolled = rollDice(roll, diceCount, 4);
-        for (const tid of i.action.context.targetIds) {
-          const target = find(state, tid)!;
-          if (creatureDistanceFt(actor, target) > maxDist || explicitEffectTraitImmunities(target, traits).length > 0) continue;
-          const natural = checkedDie(roll, 20);
-          const save = resolveRolledEffectSave(target, saveKey, natural, dc, traits, [], actor.traits, { effectClock: { nowSeconds: geometry.nowSeconds } });
-          const amount = scaleDamage(rolled, basicSaveMultiplier(save.degree));
-          events.push({ id: `${i.occurrenceId}:save:${tid}`, type: 'check.after', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: tid, actionId: DRAGONET_BREATH, targetIds: [tid], data: { kind: 'save', statistic: saveKey, natural, total: save.rollTotal, dc, degree: save.degree, rolled, amount, damageType, countsAsSilver: isHouse } });
-          if (amount > 0) {
-            changes.push({ id: `${i.occurrenceId}:dmg:${tid}`, type: 'ancestry.damage', entityId: tid, source: dragonetBreathSource, data: { attackerId: actor.id, amount, damageType, isCrit: save.degree === 'criticalFailure', traits } });
-          }
-        }
-      }
-      return { status: 'continue', changes, events, trace: [] };
-    },
-  };
-}
-
-export function createKoboldBreathHandler(geometry: StrikeGeometry | undefined): EffectHandler<Combatant[]> {
-  const issue = (state: readonly Combatant[], actorId: string, targetIds: readonly string[]): string | undefined => {
-    const actor = find(state, actorId);
-    if (!actor || !geometry || geometry.turnOwnerId !== actor.id || !ownsAncestryBatchFeat(actor, 'kobold', 'Kobold Breath', KOBOLD_BREATH, 'dragonscaled kobold'))
-      return 'Kobold Breath requires a Dragonscaled Kobold with Kobold Breath on their own turn';
-    if (!actor.versatileChoices?.koboldBreathBenefactor) return 'Kobold Breath requires a chosen draconic benefactor breath profile';
-    if (abilityResourceIssue(actor.abilityResources, actor.id, KOBOLD_BREATH, BREATH_RECHARGE_POLICY, { encounterId: geometry.encounter.id, round: geometry.round }))
-      return 'Kobold Breath is recharging';
-    const maxDist = actor.versatileChoices.koboldBreathBenefactor.shape === 'line' ? 30 : 15;
-    for (const tid of targetIds) {
-      const t = find(state, tid);
-      if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0 || creatureDistanceFt(actor, t) > maxDist) return 'Invalid Kobold Breath target';
-    }
-    return undefined;
-  };
-  return {
-    type: KOBOLD_BREATH,
-    validate(state, i) {
-      const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
-      return msg ? [{ code: 'kobold-breath-unavailable', ruleId: KOBOLD_BREATH, source: koboldBreathSource, message: msg }] : [];
-    },
-    begin(state, i, random): RegisteredEffectResolution {
-      const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
-      if (msg || !geometry) throw Error(msg ?? 'Kobold Breath unavailable');
-      const actor = find(state, i.action.context.actorId)!;
-      const spec = actor.versatileChoices!.koboldBreathBenefactor!;
-      const roll = dieRollerFromRandom(random);
-      const dc = higherDc(actor);
-      const rolled = rollDice(roll, Math.max(1, Math.ceil(actor.level / 2)), 4);
-      const rechargeRounds = checkedDie(roll, 4);
-      const traits = ['kobold', 'magical', spec.tradition, spec.damageType];
-      const changes: StateChange[] = [{
-        id: `${i.occurrenceId}:cd`,
-        type: 'ancestry.batch-resource',
-        entityId: actor.id,
-        source: koboldBreathSource,
-        data: { key: KOBOLD_BREATH, mode: 'recharge-d4', delay: rechargeRounds, encounterId: geometry.encounter.id, round: geometry.round },
-      }];
-      const events: RuleEvent[] = [];
+      const mode = i.action.context.facts['dragonet.luckMode'] === 'bad' ? 'bad' : 'good';
+      const traits = ['arcane', 'curse'];
       for (const tid of i.action.context.targetIds) {
         const target = find(state, tid)!;
-        if (explicitEffectTraitImmunities(target, traits).length > 0) continue;
-        const natural = checkedDie(roll, 20);
-        const save = resolveRolledEffectSave(target, spec.save, natural, dc, traits, [], actor.traits, { effectClock: { nowSeconds: geometry.nowSeconds } });
-        const amount = scaleDamage(rolled, basicSaveMultiplier(save.degree));
-        events.push({ id: `${i.occurrenceId}:save:${tid}`, type: 'check.after', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: tid, actionId: KOBOLD_BREATH, targetIds: [tid], data: { kind: 'save', statistic: spec.save, natural, total: save.rollTotal, dc, degree: save.degree, rolled, amount, damageType: spec.damageType } });
-        if (amount > 0) {
-          changes.push({ id: `${i.occurrenceId}:dmg:${tid}`, type: 'ancestry.damage', entityId: tid, source: koboldBreathSource, data: { attackerId: actor.id, amount, damageType: spec.damageType, isCrit: save.degree === 'criticalFailure', traits } });
+        if (creatureDistanceFt(actor, target) > 15 || sourceImmunityBlocks(target, PEARL_DRAGONET_BREATH_IMMUNITY, actor.id, clock)) continue;
+        if (mode === 'good') {
+          const cond: ConditionInstance = { name: 'Dragonet Luck', value: 1, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id };
+          changes.push({ id: `${i.occurrenceId}:luck:${tid}`, type: 'ancestry.condition', entityId: tid, source: dragonetBreathSource, data: { condition: JSON.parse(JSON.stringify(cond)) as Json } });
+          changes.push(sourceImmunityChange(`${i.occurrenceId}:imm:${tid}`, dragonetBreathSource, actor.id, tid, clock));
+        } else {
+          const natural = checkedDie(roll, 20);
+          const save = resolveRolledEffectSave(target, 'will', natural, dc, traits, [], actor.traits, { effectClock: { nowSeconds: geometry.nowSeconds } });
+          events.push({ id: `${i.occurrenceId}:save:${tid}`, type: 'check.after', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: tid, actionId: DRAGONET_BREATH, targetIds: [tid], data: { kind: 'save', statistic: 'will', natural, total: save.rollTotal, dc, degree: save.degree } });
+          if (save.degree === 'failure' || save.degree === 'criticalFailure') {
+            const cond: ConditionInstance = { name: 'Dragonet Luck', value: -1, note: save.degree === 'criticalFailure' ? 'misfortune' : undefined, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id };
+            changes.push({ id: `${i.occurrenceId}:luck:${tid}`, type: 'ancestry.condition', entityId: tid, source: dragonetBreathSource, data: { condition: JSON.parse(JSON.stringify(cond)) as Json } });
+            changes.push(sourceImmunityChange(`${i.occurrenceId}:imm:${tid}`, dragonetBreathSource, actor.id, tid, clock));
+          }
         }
       }
       return { status: 'continue', changes, events, trace: [] };
@@ -637,6 +534,7 @@ function createShapeToggleHandler(
       return `${source.name} requires an eligible actor on their own turn`;
     if (hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing')) return `Actor cannot use ${source.name} right now`;
     const active = actor.conditions.some((c) => c.name === conditionName && (!opts.note || c.note === opts.note));
+    if (!active && actor.battleForm) return 'A battle form must end before another shape';
     if (!active && opts.cooldownSeconds) {
       if (abilityResourceIssue(actor.abilityResources, actor.id, actionId, ONCE_PER_ENCOUNTER_POLICY, { encounterId: opts.geometry.encounter.id, round: opts.geometry.round }))
         return `${source.name} is on cooldown`;
@@ -705,6 +603,7 @@ export function createQuickShapeHandler(geometry: StrikeGeometry | undefined): E
     const actor = find(state, actorId);
     if (!actor || !geometry || !ownsAncestryBatchFeat(actor, 'beastkin', 'Quick Shape', QUICK_SHAPE))
       return 'Quick Shape requires an eligible Beastkin';
+    if (actor.battleForm) return 'A battle form must end before another shape';
     if (form === 'critter' && !ownsAncestryBatchFeat(actor, 'beastkin', 'Critter Shape', CRITTER_SHAPE))
       return 'Quick Shape critter form requires Critter Shape';
     return undefined;
@@ -794,7 +693,7 @@ export function createInternalCompartmentStrikeHandler(geometry: StrikeGeometry 
     if (!target || target.id === actor.id || target.defeated || target.currentHp <= 0) return 'Invalid target';
     const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId) : undefined;
     if (!weapon) return 'Stored weapon not found';
-    if (!weapon.isRanged && creatureDistanceFt(actor, target) > (weapon.reachFt ?? 5)) return 'Target out of reach';
+    if (!weapon.isRanged && !withinCreatureReach(actor, target, weapon.reachFt ?? 5)) return 'Target out of reach';
     return undefined;
   };
   return {
@@ -898,7 +797,7 @@ export function createClansEdgeHandler(geometry: StrikeGeometry | undefined): Ef
     if (targetIds.length !== 2 || targetIds[0] === targetIds[1]) return "Clan's Edge requires two different targets";
     for (const tid of targetIds) {
       const t = find(state, tid);
-      if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0 || creatureDistanceFt(actor, t) > (dagger.reachFt ?? 5))
+      if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0 || !withinCreatureReach(actor, t, dagger.reachFt ?? 5))
         return "Invalid Clan's Edge target";
     }
     return undefined;
@@ -946,7 +845,7 @@ export function createInventiveOffensiveHandler(geometry: StrikeGeometry | undef
       return 'Inventive Offensive requires an eligible Gnome on their own turn';
     const rank = effectiveCombatSkillRank(actor, 'crafting') ?? 0;
     if (rank < 2) return 'Inventive Offensive requires trained Crafting';
-    const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId && !w.isRanged) : undefined;
+    const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId && !w.isRanged && w.weaponCategory !== 'unarmed' && !w.traits.some((t) => t.trim().toLowerCase() === 'unarmed') && weaponReady(actor, w)) : undefined;
     if (!weapon) return 'Inventive Offensive requires a wielded melee weapon';
     const list = Array.isArray(traits) ? traits.filter((t): t is string => typeof t === 'string') : [];
     const maxTraits = rank >= 8 ? 2 : 1;
@@ -1089,7 +988,8 @@ export function createSaocAstrologyHandler(geometry: StrikeGeometry | undefined)
       const key = nextDailyKey(actor)!;
       const d8 = checkedDie(dieRollerFromRandom(random), 8);
       const bonus = d8 >= 6 ? 2 : d8 >= 3 ? 1 : d8 === 2 ? 0 : -1;
-      const cond: ConditionInstance = { name: 'Saoc Astrology', value: bonus, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'end', sourceId: actor.id };
+      // Pending until the next action pays; that action's checks use it (settleActionStart).
+      const cond: ConditionInstance = { name: 'Saoc Astrology', value: bonus, note: 'pending', durationRounds: 1, expiresOnId: actor.id, expiresAt: 'end', sourceId: actor.id };
       return {
         status: 'continue',
         changes: [
@@ -1307,7 +1207,6 @@ export function registerBatchAncestryEffectHandlers(
   geometry: StrikeGeometry | undefined,
 ): void {
   register(createDragonetBreathHandler(geometry));
-  register(createKoboldBreathHandler(geometry));
   register(createPerfectDiveHandler(geometry));
   register(createOneToedHopHandler(geometry));
   register(createPhantomVisageHandler(geometry));

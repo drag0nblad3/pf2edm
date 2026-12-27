@@ -28,7 +28,7 @@ export const STATIONARY_MOVE_WINDOW='stationary-move';
  * The shared driver must be able to execute every offered response, or the
  * root stays unavailable rather than silently suppressing a reaction. */
 export function rootReactionWindowsEnabled(g:GroundGeometry['strike']):boolean{
- return !!g&&!g.legacyDynamicStrike&&!g.reviewedAuras&&!g.reviewedStrikeRiders&&g.defensiveWindows===true;
+ return !!g&&!g.reviewedAuras&&!g.reviewedStrikeRiders&&g.defensiveWindows===true;
 }
 export function rootManipulateReactionIssue(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry):string|undefined{
  const threats=manipulateThreats(state,actor,geometry);

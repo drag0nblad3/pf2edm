@@ -1,3 +1,7 @@
+import {runningSpellRank} from '../imports/liveEffectRules';
+import {RIVER} from '../integration/sustainedGifts';
+import {formModifiers} from '../integration/battleFormState';
+import {coatingWard} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
 import {equipmentUsable,equipmentPatched,type EquipmentDurability} from '../resolution/equipmentDurability';
 import {animalShieldCover} from '../integration/animalShield';
@@ -6,15 +10,17 @@ import {ridingFeat} from '../integration/mountedCombat';
 import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {metalAuraACModifiers} from '../integration/kineticistAuraJunctions';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
+import {lavaShellAC} from '../integration/impulseActions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
-import {coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
+import {actorVerifiedArmorClassBasis,coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
-import {alchemistGogglesBombBonus} from '../integration/alchemistGoggles';
+import {wornBombs} from '../imports/wornBombs';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
 import {scopedClassModifiers} from '../imports/scopedClassRules';
+import {wornArmorClass} from '../imports/wornSaveModifiers';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
@@ -27,36 +33,48 @@ import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
 import {spiritShieldProtection} from './spiritShields';
-import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
+import {compiledGuards} from '../imports/compiledCreatureStrikes';
+import {liveArmorChanges,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
 import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
 import {hasCondition,conditionWithinSourceReach} from './conditionState';
-import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
+import {ownedCheckModifiers} from '../imports/ownedCheckRules';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
 import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
 
+/** "This bonus increases to +3 against physical ranged attacks", while the guard is up. */
+function guardAgainstRanged(target:Combatant):NumericModifier[]{
+ const guard=target.side==='enemy'&&target.compiledEffects?compiledGuards.get(target.monsterSaveRoot?.parentId??''):undefined;
+ return guard?.acAgainstRanged&&target.compiledEffects!.groups.some(g=>g.sourceId===guard.sourceId)?[{source:guard.name,type:'circumstance',value:guard.acAgainstRanged}]:[];
+}
 export function getEffectiveAC(
   target: Combatant,
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; movementReaction?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
     (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
+  const worn=wornArmorClass(target,{flanked,movementReaction:opts?.movementReaction,originTraits:attacker?.traits,effectTraits:opts?.effectTraits});
+  // An item bonus from a spell competes with the armor's, so it needs the parts of this Armor Class.
+  const live=liveArmorChanges(target,opts?.effectClock),known=live&&actorVerifiedArmorClassBasis(target);
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
-    ...coatedArmorModifiers(target),...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
-    ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,opts?.trapAttack===true?['trap']:undefined),
+    ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...lavaShellAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
+    ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
-    ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
+    ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
+    ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target):[]),
+    // Lesser cover against ranged attacks, spells among them.
+    {source:'River Carving Mountains (lesser cover)',type:'circumstance',value:opts?.ranged&&!opts.area&&!opts.ignoreLesserCover&&runningSpellRank(target,RIVER)!==undefined?1:0},
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
@@ -124,7 +142,7 @@ export function getEffectiveAC(
     if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical')){
       // Evaluate lesser cover before any separate Bomber's Eye reduction.
       // Standard/greater cover is not reclassified as lesser by that elixir.
-      if(coverBonus===1&&alchemistGogglesBombBonus(attacker,opts.bombSourceId)>0)coverBonus=0;
+      if(coverBonus===1&&wornBombs(attacker,opts.bombSourceId).ignoresLesserCover)coverBonus=0;
       coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
     }
   }
@@ -134,13 +152,16 @@ export function getEffectiveAC(
   });
   candidates.unshift(...owned.candidates);
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
-  const resolved=composed??stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
+  const allowed=formModifiers(target,[...candidates,...(opts?.extraModifiers??[])]);
+  const composed=target.battleForm?undefined:stagedEquipmentArmorClass(target,allowed,opts?.modifierAdjustments,worn,live);
+  const resolved=composed??stackModifiers(allowed,opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
-  const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  const gained=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  // A psi phase bolt sends part of the target's cover or shield out of phase.
+  const phased=Math.min(gained,Math.max(0,...target.conditions.filter(c=>c.name==='Phased Cover').map(c=>c.value??1))),circumstanceBonus=gained-phased;
   const baseAC=composed?.base??target.ac;
-  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:baseAC+resolved.total,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
+  const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`),...(phased?[`-${phased} Phased Cover`]:[])];
+  return {ac:baseAC+resolved.total-phased,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */

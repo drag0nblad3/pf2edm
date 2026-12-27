@@ -1,3 +1,7 @@
+import {energyShiftLabel} from '../lib/rules/spellcasting/spellEnergy';
+import {SupportDot} from './SupportMark';
+import {changeOrdinaryHeldItem} from '../lib/combatCarriedItems';
+import {ImpulseCards} from './ImpulseCards';
 import {GustingSpellControls} from './GustingSpellControls';
 import {DirectGustingSpellControls} from './DirectGustingSpellControls';
 import {NecromancerThrallActions} from './NecromancerThrallActions';
@@ -9,9 +13,13 @@ import {isSpinningStaff,spinningStaffChoices} from '../lib/rules/integration/mag
 import {isInnerUpheaval,innerUpheavalChoices} from '../lib/rules/integration/monkInnerUpheaval';
 import {isDimensionalAssault,dimensionalAssaultDestinations} from '../lib/rules/integration/magusDimensionalAssault';
 import {isShieldingStrike,shieldingStrikeChoices} from '../lib/rules/integration/magusShieldingStrike';
-import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
+import {battleFormChoices} from '../lib/rules/integration/battleFormState';
+import {effectChoices} from '../lib/rules/effects/compiledEffects';
+import {primitiveCastChoices,namesPrimitiveFoe,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
+import { extendsBoost } from '../lib/rules/integration/spellshapes';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
+import {reactionSpellOf} from '../lib/compendium/reactionSpells';
 import { heightenSpell, slotSummary } from '../lib/spellcasting';
 import {availableCastCosts} from '../lib/rules/integration/spellCastVariants';
 import { CombatActionFilter, PinButton } from './CombatActionFilter';
@@ -21,7 +29,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, spellQuery, setSpellQuery, activeCombatant, combatants, canPay, dispatchEquipment, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts, impulses, visibleImpulses } = context;
   const [programChoices,setProgramChoices]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   return (<>
@@ -32,17 +40,18 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                             <GustingSpellControls key={activeCombatant.id} context={context}/>
                             <DirectGustingSpellControls key={'direct:'+activeCombatant.id} context={context}/>
                             {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
-                            {castOptions.length > 5 && (
+                            {castOptions.length + (spellstrikeTarget ? 0 : impulses.length) > 5 && (
                               <CombatActionFilter
-                                query={actionQuery}
-                                onChange={setActionQuery}
+                                query={spellQuery}
+                                onChange={setSpellQuery}
                                 actionKeys={['1', '2', '3', 'r', 'v']}
                                 ranks={spellRanksPresent}
-                                shown={visibleCasts.length}
-                                total={castOptions.length}
-                                placeholder="Search spells"
+                                shown={visibleCasts.length + (spellstrikeTarget ? 0 : visibleImpulses.length)}
+                                total={castOptions.length + (spellstrikeTarget ? 0 : impulses.length)}
+                                placeholder={impulses.length ? 'Search spells & impulses' : 'Search spells'}
                               />
                             )}
+                            {!spellstrikeTarget&&<ImpulseCards context={context}/>}
                             {(activeCombatant.spellcasters ?? []).some((sc) => sc.castingType !== 'innate' && Object.keys(sc.slotsMax ?? {}).length > 0) && (
                               <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-[#9CA3AF]">
                                 {(activeCombatant.spellcasters ?? []).map((sc, i) =>
@@ -67,18 +76,18 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 )}
                               </div>
                             )}
-                            {castOptions.length === 0 ? (
+                            {castOptions.length === 0 ? impulses.length > 0 ? null : (
                               <p className="text-xs text-[#9CA3AF]">No spells prepared or known for this character.</p>
-                            ) : visibleCasts.length === 0 ? (
+                            ) : visibleCasts.length === 0 ? visibleImpulses.length > 0 ? null : (
                               <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
                             ) : (
                               visibleCasts.filter(opt=>opt.spell.publishedSpellSourceId!=='spells:1JaRoJvlf8EPvnnD'&&(!spellstrikeTarget||eligibleSpellstrike(opt))).map((opt) => {
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
                                 const secondary=requiresPrimitiveSecondaryRecipient(sp);
-                                const shielding=isShieldingStrike(sp),dimensional=isDimensionalAssault(sp),spinning=isSpinningStaff(sp),upheaval=isInnerUpheaval(sp),thunderous=isThunderousStrike(sp),fling=isForceFling(sp),hurled=requiresPrimitiveCasterWeaponChoice(sp),pushChoice=requiresPrimitiveDirectionChoice(sp);
+                                const shielding=isShieldingStrike(sp),dimensional=isDimensionalAssault(sp),spinning=isSpinningStaff(sp),upheaval=isInnerUpheaval(sp),thunderous=isThunderousStrike(sp),fling=isForceFling(sp),hurled=requiresPrimitiveCasterWeaponChoice(sp),pushChoice=requiresPrimitiveDirectionChoice(sp),forms=!!battleFormChoices(sp),benefits=!!effectChoices(sp.compiledEffect);
                                 const g=dimensional||spinning||thunderous||fling?context.boardStrikeGeometry().strike:undefined;
-                                const choiceOptions=upheaval?innerUpheavalChoices(activeCombatant,context.selectedTarget??undefined,context.boardStrikeGeometry().strike?.turnOwnerId):hurled?weaponStrikeChoices(activeCombatant):fling?(g&&context.selectedTarget?forceFlingChoices(activeCombatant,context.selectedTarget,g):[]):thunderous?(g&&context.selectedTarget?thunderousStrikeChoices(activeCombatant,context.selectedTarget,combatants,g):[]):spinning?(g&&context.selectedTarget?spinningStaffChoices(activeCombatant,context.selectedTarget,combatants,g):[]):dimensional?(g&&context.selectedTarget?dimensionalAssaultDestinations(activeCombatant,context.selectedTarget,sp,combatants,g):[]):shielding?shieldingStrikeChoices(activeCombatant,combatants):secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
+                                const choiceOptions=upheaval?innerUpheavalChoices(activeCombatant,context.selectedTarget??undefined,context.boardStrikeGeometry().strike?.turnOwnerId):hurled?weaponStrikeChoices(activeCombatant):fling?(g&&context.selectedTarget?forceFlingChoices(activeCombatant,context.selectedTarget,g):[]):thunderous?(g&&context.selectedTarget?thunderousStrikeChoices(activeCombatant,context.selectedTarget,combatants,g):[]):spinning?(g&&context.selectedTarget?spinningStaffChoices(activeCombatant,context.selectedTarget,combatants,g):[]):dimensional?(g&&context.selectedTarget?dimensionalAssaultDestinations(activeCombatant,context.selectedTarget,sp,combatants,g):[]):shielding?shieldingStrikeChoices(activeCombatant,combatants):namesPrimitiveFoe(sp)?combatants.filter(c=>c.side==='enemy'&&!c.defeated).map(c=>({key:c.id,sourceLabel:c.name})):secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp,activeCombatant.level),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
                                 const programChoice=programChoices[choiceKey];
                                 const choiceReady=(!upheaval&&!hurled&&!fling&&!thunderous&&!spinning&&!dimensional&&!shielding&&!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
                                 const isVar=sp.actions==='variable';
@@ -88,7 +97,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
                                   opt.bondedRecall ? `R${opt.defaultRank} · ${activeCombatant.daily?.arcaneBond?.familiarId?'Drain Familiar':'Drain Bonded Item'}` :
-                                  opt.psiAmp ? `Amp · ${opt.remaining} FP` : opt.kind === 'cantrip'
+                                  opt.extraSlotSource ? `R${opt.defaultRank} · Bonus slot · ${opt.remaining} left` :
+                                  opt.psiAmp ? `${opt.ampFeat ?? 'Amp'} · ${opt.remaining} FP` : opt.kind === 'cantrip'
                                     ? 'C'
                                     : opt.kind === 'focus'
                                     ? 'Focus'
@@ -96,13 +106,19 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ? (opt.remaining===Infinity?'Innate · manual uses':`Innate · ${opt.remaining} left`)
                                     : opt.kind === 'scroll'
                                     ? `Scroll · ${opt.remaining} left${opt.usable?'':' · Draw first'}`
+                                    : opt.kind === 'wand'
+                                    ? `Wand · ${opt.remaining?opt.usable?'1 today':'Draw first':'Used today'}`
                                     : opt.kind === 'item'
                                     ? `Item · Activate ${opt.spell.itemActivation?.activationName ?? ''}`
+                                    : opt.kind === 'repeat'
+                                    ? opt.spell.sustainedRepeat?.ownTraits ? 'Repeat the attack' : 'Sustain to repeat'
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
                                     ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} ${opt.preparedPool === 'divine-font' ? 'font' : opt.preparedPool === 'curriculum' ? 'curriculum' : 'prep'}`
                                     : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
+                                // A scroll or wand still in the pack is drawn from here.
+                                const stowedSource=opt.usable||opt.remaining<1?undefined:activeCombatant.carriedItems?.find(i=>!activeCombatant.heldItemHands?.[i.id]&&(opt.scrollItemId?i.consumableId===opt.scrollItemId:opt.wandItemId===i.id));
                                 const isPending = pendingSpellCast?.spell.name === sp.name;
                                 return (
                                   <div
@@ -115,7 +131,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     <PinButton pinned={pinnedSet.has(`spell:${sp.name}`)} onToggle={() => togglePin(`spell:${sp.name}`)} />
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="font-semibold text-[#F3F4F6] truncate">{sp.name}</span>
+                                        <span className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="spell" name={sp.name}/> {sp.name}{energyShiftLabel(sp)}</span>
                                         {sp.manualOnly && <span className="text-[10px] text-[#E5B85C]">Manual</span>}
                                         {opt.isSignature && <span className="text-[10px] text-[#E5B85C]" title="Signature spell">✦</span>}
                                         <span className="text-[10px] font-mono text-[#E5B85C] shrink-0">{badge}</span>
@@ -140,10 +156,13 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
-                                    {choiceOptions&&<select aria-label={secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
-                                      <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
+                                    {extendsBoost(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name==='Extend Boost'&&o.usable)&&(
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{extendBoost:true});}}>Extend Boost + Cast</button>
+                                    )}
+                                    {choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="max-w-[33%] min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
+                                      <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":forms?"Choose form":benefits?"Choose benefit":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice||forms||benefits?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
-                                    {isVar ? (
+                                    {isVar&&!stowedSource ? (
                                       <div className="flex items-center gap-1 shrink-0">
                                         {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
                                         {castCosts.map((a) => (
@@ -162,6 +181,10 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                           </button>
                                         ))}
                                       </div>
+                                    ) : stowedSource ? (
+                                      <button type="button" disabled={!canPay(activeCombatant,1)||!changeOrdinaryHeldItem(activeCombatant,stowedSource.id,true)} className="px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35 cursor-pointer" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',{kind:'item',itemId:stowedSource.id})}>Draw 1◆</button>
+                                    ) : reactionSpellOf(sp.publishedSpellSourceId) ? (
+                                      <span className="px-2 py-1.5 text-[10px] text-[#E5B85C] whitespace-nowrap shrink-0" title="The game asks you when its trigger happens">Reaction ↺</span>
                                     ) : (
                                       <button
                                         type="button"

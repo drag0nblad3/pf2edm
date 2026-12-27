@@ -1,6 +1,6 @@
 # PF2EDM development instructions
 
-Read this file, [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) and [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) at the start of every task. Read only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Load [VERIFICATION.md](VERIFICATION.md) only when running verification/CI checks, and [ROADMAP.md](ROADMAP.md) only for milestone planning. Dated rationale and historical context live in [docs/DECISIONS.md](docs/DECISIONS.md). The user's latest instructions take precedence over everything here.
+Read this file, [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) and [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) at the start of every task. Read only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Load [VERIFICATION.md](VERIFICATION.md) only when running verification/CI checks, and [ROADMAP.md](ROADMAP.md) only for milestone planning. Dated rationale and historical context live in [docs/DECISIONS.md](docs/DECISIONS.md), and [docs/README.md](docs/README.md) indexes the rest. The user's latest instructions take precedence over everything here.
 
 ## Query tools (use instead of reading large JSONs)
 Never load generated compendiums, whole diffs, archives, or giant JSON registries into context. Follow [docs/TOKEN_EFFICIENT_WORK.md](docs/TOKEN_EFFICIENT_WORK.md):
@@ -16,14 +16,14 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 
 ## 2. Stage 1 execution order
 - Follow the [tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) in order. Check main and open PRs, take one unblocked slice and update its metrics, evidence, retirement ledger and handoff every PR. Report exact census and deletion deltas.
-- Use only manifest-pinned `data/pf2e-source` and stable IDs. See the [data map](docs/FOUNDRY_DATA_MAP.md). Rebuild compiled IR via the offline compiler and verify via schema + headless fuzzer + census before replacing outputs.
+- Use only manifest-pinned `data/pf2e-source` and stable IDs. ORC and OGL content are both eligible; ORC wins where it replaces or contradicts OGL (`scripts/equipment-admission.mjs`; user, 2026-12-24). See the [data map](docs/FOUNDRY_DATA_MAP.md). Rebuild compiled IR via the offline compiler and verify via schema + headless fuzzer + census before replacing outputs.
 - Apply DNI first, including rare defaults. Empty rules never prove completeness. Queue eligible mechanical prose as uncompiled and preserve partial clauses. No GM fallback. Preserve Pathbuilder 2e import, RAW stacking, degrees and ownership. Gameplay stays offline. Run affected tests, lint, `node scripts/check-no-live-ai.mjs` and `bun run census` each slice.
 
 ## 3. Content suitability gate — DNI (Do Not Implement)
 **Suitability takes precedence over automatic activation and Stage 1 work selection.** Check `scripts/query-dni.mjs --name "<name>" --scan` before starting any content work.
 - **Exclude (DNI)** unbounded free-form creation/dialogue/off-map travel/world alteration **and** abilities that are campaign-irrelevant (unlikely to have a meaningful trigger or consequence in the campaigns as built—e.g., stationary stone transformation, enemy-only exploration activities, reactions whose prerequisite cannot arise in placed encounters). Do not invent encounters or subsystems to make them useful.
 - **Keep eligible** ordinary damage, healing, local movement, summons, bounded conditions/control, authored skill checks, and existing downtime mechanics. Review mixed mechanics at clause level; retain eligible clauses.
-- **Recording & runtime:** Record confirmed exclusions by exact pinned source ID (`status: "DNI"`, `reason`, `note`) via `scripts/query-dni.mjs --add-entry` or `--add-clause` (and bounded alternatives in `integrability-decisions.json` only with user approval). Never create automatic substitute grants for DNI content; omit the grant while preserving source identity and saved-sheet rechoice (`src/lib/dniRechoice.ts`). Do not infer DNI from a heuristic scan tier alone.
+- **Recording & runtime:** Record confirmed exclusions by exact pinned source ID (`status: "DNI"`, `reason`, `note`) via `scripts/query-dni.mjs --add-entry` or `--add-clause` (and bounded alternatives in `integrability-decisions.json` only with user approval). Never create automatic substitute grants for DNI content; omit the grant while preserving source identity and saved-sheet rechoice (`src/lib/dniRechoice.ts`). Do not infer DNI from a heuristic scan tier alone. A background goes DNI with a feat it always grants; `--add-entry` records both.
 
 ## 4. Workflow, PR discipline, CI & size
 - **Start from `main` HEAD:** Check open PRs touching your paths. Finish existing open drafts for the same workstream instead of opening overlapping PRs.

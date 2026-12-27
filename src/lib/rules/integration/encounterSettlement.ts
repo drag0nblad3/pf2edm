@@ -1,4 +1,6 @@
-import {completedVictoryObjective} from '../combat/encounterOutcome';
+import {ownCasting} from '../spellcasting/itemActivators';
+import {beforeBattleForm} from './battleFormState';
+import {decidedVictory} from '../combat/encounterOutcome';
 import {withoutUnattendedItemLinks} from './unattendedItems';
 import {collectPortableCompiledEffects,type PartyCompiledEffects} from './portableCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
@@ -7,6 +9,7 @@ import {persistentAfflictionIssue} from './afflictionConditions';
 import {settledEncounterVitality} from './sessionVitality';
 import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
+import {returnLentDoses} from '../../familiarGear';
 import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {settleMonsterHunterDaily} from './monsterHunter';
@@ -83,12 +86,14 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 }
 
 /** Validate restricted resources before producing any encounter completion payload. */
-export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
+export function settleEncounter({ party, combatants:fought, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc:usedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    // A battle form ends with the fight, so the creature's own gear and statistics settle.
+    let combatants=fought.map(beforeBattleForm),consumablesUsedByPc=usedByPc;
     // A kill-all victory must not discard a living dynamically created enemy.
     // Objective-driven escapes are a separate lifecycle (not persistent enemy
     // world state); the original objective semantics remain unchanged.
-    if(battleOutcome==='victory'&&!completedVictoryObjective(encounter,completedObjectiveIds)&&combatants.some(c=>c.side==='enemy'&&!c.defeated&&c.linkedCombatant))return {ok:false,reason:'Living linked enemy prevents elimination victory'};
+    if(battleOutcome==='victory'&&!decidedVictory(combatants,encounter,completedObjectiveIds)&&combatants.some(c=>c.side==='enemy'&&!c.defeated&&c.linkedCombatant))return {ok:false,reason:'Living linked enemy prevents elimination victory'};
     let compiledEffectsByPc:PartyCompiledEffects;
     try{compiledEffectsByPc=collectPortableCompiledEffects(party,combatants,encounter.id,encounterRoundSeconds(encounterStartSeconds,round+1));}catch(e){return {ok:false,reason:String(e)};}
     const companion=collectCompanionVitality(party,combatants,encounterRoundSeconds(encounterStartSeconds,round+1));if(!companion.ok)return companion;
@@ -96,6 +101,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     let ordinaryCombatants:Combatant[];
     try{ordinaryCombatants=withoutUnattendedItemLinks(combatants,encounter);}catch(e){return {ok:false,reason:String(e)};}
     if(ordinaryCombatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(ordinaryCombatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
+    ({state:combatants,logs:consumablesUsedByPc}=returnLentDoses(combatants,usedByPc));
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
     if(!restrictedSettlement.ok)return restrictedSettlement;
     const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));
@@ -122,7 +128,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         if (c.spellcasters) {
           const expected=initialRestrictedAuthority.get(c.id);
           const settled=settledParty.get(c.sourceCharacterId);
-          spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
+          spellcastersByPc[c.sourceCharacterId]=ownCasting(c.spellcasters).map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
         }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
         const daily=settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables);

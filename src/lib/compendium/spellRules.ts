@@ -1,15 +1,30 @@
 import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice,isPrimitiveInnateSaveSource} from './primitiveSpellDisplay';
 import {basicTimedBuffSpell} from './basicTimedBuffSpells';
+import {compiledAuraSpell,compiledFormSpell,compiledTimedSpell} from './compiledSpells';
+import {compiledReactionSpell} from './reactionSpells';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
-import {blessAuraSourceReview} from '../rules/integration/reviewedBlessSource';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
-import type { SpellEntry } from '../../types/pf2e';
-import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
+import type { SpellCastVariant, SpellEntry } from '../../types/pf2e';
+import programs from '../../data/compendium/primitive-spell-actions.json';
+import { spellAtCost } from './actionCasts';
+import { type CompendiumSpell, lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
 import {linkSpellAcquisition} from './spellIdentity';
 
+/** A spell its caster can cast with several counts of actions, each with its own program.
+ * The caster's tradition need not list it, because classes grant spells from other lists; who may have it is settled when it is acquired. */
+function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank:number):SpellEntry|undefined{
+  const row=hit&&programs.records.find(r=>r.sourceId===hit.sourceId&&r.actionCasts);
+  if(!hit||!row||isInnate||isFocus!==row.focus||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;
+  const identity={id:`${tradition}-${rank}-${hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_')}`,name:hit.n,rank:isFocus&&rank!==0?effectiveRank:rank,tradition:isFocus?'focus' as const:tradition,isFocus,isCantrip:row.cantrip,isInnate:false};
+  const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);return projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);});
+  // Ground that only slows asks for no roll at all.
+  if(casts.some((c,i)=>c.manualOnly||!c.saveOutcomes&&!c.isSpellAttack&&!row.actionCasts![i].areaTerrain))return;
+  const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,isSpellAttack,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,...(isSpellAttack?{isSpellAttack}:{}),saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})) as SpellCastVariant);
+  return {...casts[0],actions:'variable',traits:hit.t,castVariants:{rank:effectiveRank,variants}};
+}
 /**
  * Comprehensive PF2e Remastered + Splatbook Spell Resolver.
  * Checks local resolved cache first, then extensive built-in library (50+ spells including
@@ -26,8 +41,13 @@ export function resolveSpellEntry(
   isInnate = false
 ): SpellEntry {
   const hit=lookupCompendiumSpell(rawName);
-  const timed=basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank);
+  const timedRank=rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank;
+  const timed=compiledTimedSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,timedRank);
   if(timed)return timed;
+  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??compiledReactionSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
+  if(shape)return shape;
+  const counted=actionCastSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
+  if(counted)return counted;
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
   if(!hit)return display;
@@ -185,6 +205,9 @@ function resolveSpellDisplay(
   if (norm === 'daze') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, onCriticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
+  if (norm === 'warp step') {
+    return { ...base, actions: 2, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Warp Step', value: 5, durationRounds: 1, expiresAt: 'end' }, description: compendiumHit?.d ?? '+5-foot status bonus to Speed until the end of your turn, then Stride twice.' };
+  }
   if (norm === 'shield') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
   }
@@ -219,11 +242,6 @@ function resolveSpellDisplay(
   }
   if (norm === 'sure strike' || norm === 'true strike') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Sure Strike', durationRounds: 1 }, description: 'Roll twice on your next attack roll this turn and take the higher result (Fortune).' };
-  }
-  if (norm === 'bless') {
-    // The pinned remaster source runs as a native paid aura (reviewedBlessSource.ts); other rows keep the legacy aura marker.
-    if (compendiumHit?.sourceId === blessAuraSourceReview.spell.id) return { ...base, actions: 2, targetType: 'emanation', rangeFt: 0, areaRadiusFt: 15, description: '15-ft aura granting you and allies +1 status bonus to attack rolls.' };
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, description: compendiumHit?.d ?? 'Temporarily improves a chosen weapon to +1 striking (or better when heightened).' };
@@ -267,9 +285,6 @@ function resolveSpellDisplay(
   }
   if (norm === 'thunderstrike') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12`, damageComponents:[{formula:`${effRank}d12`,type:'electricity'},{formula:`${effRank}d4`,type:'sonic'}], damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
-  }
-  if (norm === 'bane') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 10, saveType: 'will', conditionApplied:{name:'Bane Aura',durationRounds:10,expiresAt:'start'},description: compendiumHit?.d ?? '10-ft emanation imposing a -1 status penalty to attacks on foes who fail Will save.' };
   }
   if (norm === 'hydraulic push') {
     return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'bludgeoning',description:compendiumHit?.d??'Spell attack and push.'};
@@ -320,9 +335,44 @@ function resolveSpellDisplay(
   if(isFocus&&norm==='life boost'){
     return {...base,actions:1,targetType:'singleAlly',rangeFt:30,conditionApplied:{name:'Life Boost',value:effRank*2,durationRounds:4,expiresAt:'start'},description:compendiumHit?.d??'Fast healing for four rounds.'};
   }
+  if(isFocus&&norm==='nudge fate'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,traits:['cantrip','concentrate','hex','witch'],conditionApplied:{name:'Nudge Fate',value:1,durationRounds:10},description:compendiumHit?.d??'Retroactive +1 status bonus to turn a failure into a success or critical failure into a failure, then ends.'};
+  }
+  if(isFocus&&norm==='discern secrets'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,traits:['cantrip','concentrate','hex','witch'],conditionApplied:{name:'Discern Secrets',value:1,durationRounds:2},description:compendiumHit?.d??'Free-action Recall Knowledge, Seek, or Sense Motive and sustained +1 status bonus to that check.'};
+  }
+  if(isFocus&&norm==='shroud of night'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','darkness','hex','manipulate','witch'],description:compendiumHit?.d??'Shroud target eyes in darkness; on failure creatures are Concealed unless it has greater darkvision.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},
+      failure:{damageMultiplier:0,conditions:[{name:'Shroud of Night',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Shroud of Night',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
+  if(isFocus&&norm==='wilding word'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','concentrate','hex','mental','witch'],description:compendiumHit?.d??'Target takes a -2 status penalty to rolls to harm you and becomes Sickened when damaging you on a failed save.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},
+      success:{damageMultiplier:0,conditions:[{name:'Wilding Word',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      failure:{damageMultiplier:0,conditions:[{name:'Wilding Word',value:2,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Wilding Word',value:3,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
+  if(isFocus&&norm==='veil of dreams'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['focus','hex','manipulate','mental','sleep','witch'],description:compendiumHit?.d??'Sustained -1 status penalty to Perception, attack rolls, and Will saves (-2 vs sleep), plus DC 5 concentrate flat check on failure.',saveOutcomes:{
+      criticalSuccess:{damageMultiplier:0,conditions:[]},
+      success:{damageMultiplier:0,conditions:[{name:'Veil of Dreams',value:1,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      failure:{damageMultiplier:0,conditions:[{name:'Veil of Dreams',value:2,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+      criticalFailure:{damageMultiplier:0,conditions:[{name:'Veil of Dreams',value:2,refreshValue:'replace',sustainRounds:10,durationRounds:2,expiresOn:'caster',expiresAt:'end'}]},
+    }};
+  }
+  if(isFocus&&norm==='elemental betrayal'){
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,traits:['concentrate','focus','hex','witch'],conditionApplied:{name:'Elemental Betrayal',value:2+Math.floor((effRank-1)/2),durationRounds:2},description:compendiumHit?.d??'Sustained weakness to a chosen elemental trait (air, earth, fire, metal, water, or wood).'};
+  }
+  if(isFocus&&norm==='blood ward'){
+    return {...base,actions:1,targetType:'singleAlly',rangeFt:30,traits:['concentrate','focus','hex','witch'],conditionApplied:{name:'Blood Ward',value:effRank>=5?2:1,durationRounds:2},description:compendiumHit?.d??'Sustained status bonus to AC and saving throws against creatures with a chosen trait.'};
+  }
   // This triggered hex cannot safely use the generic immediate basic-save route.
   if(isFocus&&norm==='needle of vengeance'){
-    return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a save.'};
+    return {...base,actions:1,targetType:'utility',rangeFt:30,manualOnly:true,ruleStatus:'resolved',traits:['focus','hex','manipulate','mental','witch'],description:compendiumHit?.d??'Choose a protected creature; hostile actions against it trigger a basic Will save for mental damage.'};
   }
   if (isFocus&&norm==='evil eye') {
     return {...base,actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'will',traits:['cantrip','curse','hex','manipulate','witch'],description:compendiumHit?.d??'Sickened on a failed Will save; sustaining maintains the recovery restriction while the caster can see the target.',saveOutcomes:{
@@ -355,12 +405,6 @@ function resolveSpellDisplay(
   if (norm === 'counter performance') {
     return { ...base, traits:['bard','composition','concentrate','focus','fortune','manipulate','mental'],actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
   }
-  // These school spells require live weapon selection / sustained aura support.
-  // Do not let generic compendium heuristics invent an attack or an effect.
-  if (norm === 'protective wards' || norm === 'protective ward') {
-    return { ...base, actions: 1, targetType: 'utility', rangeFt: 0, manualOnly: true,
-      ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Sustained protective aura grants allies a +1 status bonus to AC; its radius grows with Sustain.' };
-  }
   if (norm === 'hand of the apprentice') {
     // Runs as the declarative weapon Strike program (weaponStrikeProgram.ts);
     // the held weapon is the cast choice, so no fixed damage formula here.
@@ -377,12 +421,6 @@ function resolveSpellDisplay(
   }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };
-  }
-  if (norm === 'boost eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Boosted', durationRounds: 1 }, description: 'Summoner Focus Cantrip: Eidolon’s Strikes gain +2 status bonus damage per weapon die for 1 round.' };
-  }
-  if (norm === 'reinforce eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Reinforced', value:Math.max(1,Math.floor(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Eidolon gains +1 status bonus to AC and saves and resistance to all damage for 1 round.' };
   }
   if (norm === 'summon animal') {
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'animal', description: `3◆ Conjures a Rank ${effRank} Animal Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };

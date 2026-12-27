@@ -5,14 +5,20 @@ import {commanderSquadLimit,commanderSquadmates as legacyCommanderSquadmates} fr
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
 import {bondedApparition,attuneArchetypeApparition} from '../lib/rules/spellcasting/archetypeAnimist';
-import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
+import {ApparitionAttunement} from './ApparitionAttunement';
 import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
 import {dailyPrepOptionsFor} from '../lib/restTracking';
-import {listFamiliarAbilities,listStaves,lookupStaff} from '../lib/pf2eRulesCompendium';
-import {highestSlotRank,ALL_TACTICS,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
+import {SupportDot} from './SupportMark';
+import {useStatePerKey} from './useStatePerKey';
+import {MakeshiftStaffFields} from './MakeshiftStaffFields';
+import {MAKESHIFT_STAFF} from '../lib/rules/spellcasting/dailySlotUses';
+import {canPrepareStaff} from '../lib/rules/spellcasting/staffEquipment';
+import {ownsMakeshiftStaff,validMakeshiftSpells,type MakeshiftSpells} from '../lib/rules/spellcasting/makeshiftStaff';
+import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/pf2eRulesCompendium';
+import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 import {hasQuickAlchemy} from '../lib/rules/integration/alchemistActions';
 import { canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
@@ -32,11 +38,12 @@ interface DailyResourcePorts {
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
- onAnimistPrimary:(id:string)=>void;
+ onAnimist:(change:Pick<DailyPrepPatch,'animistAttuned'|'animistPrimaryId'|'boundApparitionId'>)=>void;
  onChampionArmament:(value:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimistPrimary,onChampionArmament}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimist,onChampionArmament}:DailyResourcePorts) {
+ const [staffPicks,setStaffPicks]=useStatePerKey<Partial<MakeshiftSpells>>(pc.id,{});
  const boostWeapons=offensiveBoostDailyWeapons(pc);
  const emblazon=emblazonArmamentOptions(pc);
  const bonded=bondedApparition(pc);
@@ -59,15 +66,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
           <option value="">Choose attunement</option>{skinAttunements.map(type=><option key={type} value={type}>{type}</option>)}
         </select><span className="block mt-1 text-[#9CA3AF]">Resistance while this ikon is empowered, except against critical hits.</span>
       </label>}
-      {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
-        <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
-          Primary apparition · daily preparation
-          <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={draft.animistPrimaryId??pc.animistApparitions[0]} onChange={e=>onAnimistPrimary(e.target.value)}>
-            {pc.animistApparitions.map(id=>{const a=animistApparitions.find(row=>row.id===id);return a&&<option key={id} value={id}>{a.name} · {a.vessel.name}</option>;})}
-          </select>
-          <span className="block mt-1 text-[#9CA3AF]">Choose the vessel spell from your attuned apparitions. Your spell slots and other focus spells do not change.</span>
-        </label>
-      )}
+      {mode==='daily'&&<ApparitionAttunement pc={pc} draft={draft} onChange={onAnimist}/>}
       {/* Familiar abilities */}
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
@@ -113,7 +112,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                     }`}
                   >
-                    {a.n}
+                    <SupportDot kind="familiar" name={a.n}/> {a.n}
                     {a.m ? <span className="ml-1 text-[9px] opacity-70">M</span> : null}
                   </button>
                 );
@@ -126,10 +125,12 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
       {/* Staff */}
       {(staffCharges > 0 || owned.length > 0) && (() => {
         const current = daily.staff;
+        const nexus = ownsMakeshiftStaff(pc), chosen = nexus ? daily.makeshiftStaff : undefined;
+        const settled = !!pc.daily?.makeshiftStaff || pc.weapons.some((w) => w.name === MAKESHIFT_STAFF);
         const currentStaff = current ? lookupStaff(current.name) : undefined;
         const q = staffSearch.trim().toLowerCase();
         const matches = q
-          ? ALL_STAVES.filter((s) => s.n.toLowerCase().includes(q)).slice(0, 24)
+          ? ALL_STAVES.filter((s) => s.n.toLowerCase().includes(q) && canPrepareStaff(pc, s)).slice(0, 24)
           : [];
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
@@ -145,9 +146,20 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               Prepare one staff a day. It gets charges equal to your highest spell slot rank ({staffCharges || 'none: no spell slots'}).
+              {nexus && ' A makeshift staff only has the charges you put in it from your spell slots.'}
               Casting a spell from it costs charges equal to the spell’s rank; cantrips are free.
             </p>
+            {nexus && !settled && <MakeshiftStaffFields pc={{...pc,spellcasters:draft.spellcasters}} value={staffPicks} onChange={(picks) => {
+              setStaffPicks(picks);
+              const makeshiftStaff = validMakeshiftSpells({...pc,spellcasters:draft.spellcasters}, picks);
+              updateDaily((d) => ({...d, makeshiftStaff}));
+            }}/>}
             <div className="flex flex-wrap gap-1">
+              {chosen && (
+                <button type="button" onClick={() => chooseStaff(MAKESHIFT_STAFF)} className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
+                  current?.name === MAKESHIFT_STAFF ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
+                }`}>{MAKESHIFT_STAFF}</button>
+              )}
               {owned.map((s) => (
                 <button
                   key={s.n}
@@ -157,7 +169,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     current?.name === s.n ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                   }`}
                 >
-                  {s.n}
+                  <SupportDot kind="item" name={s.n}/> {s.n}
                 </button>
               ))}
               <input
@@ -180,10 +192,22 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     }}
                     className="px-2 py-1 min-h-[30px] rounded-full border border-white/15 text-[11px] text-[#B4BAC6] hover:bg-white/5"
                   >
-                    {s.n} <span className="opacity-60">L{s.l}</span>
+                    <SupportDot kind="item" name={s.n}/> {s.n} <span className="opacity-60">L{s.l}</span>
                   </button>
                 ))}
               </div>
+            )}
+            {chosen && current && current.name !== MAKESHIFT_STAFF && (
+              <label className="flex items-center gap-2 min-h-[32px] text-[11px] text-[#F3F4F6]">
+                <input type="checkbox" checked={!!current.makeshift} disabled={current.charges !== current.maxCharges} onChange={(e) => updateDaily((d) => {
+                  const {makeshift: _, ...staff} = d.staff!;
+                  return {...d, staff: e.target.checked ? {...staff, makeshift: true} : staff};
+                })}/>
+                Merge my makeshift staff into it
+              </label>
+            )}
+            {chosen && current && (current.makeshift || current.name === MAKESHIFT_STAFF) && (
+              <div className="text-[10px] text-[#9CA3AF]">Makeshift staff: {chosen.cantrip} <span className="text-[#E5B85C]">C</span>, {chosen.spell} <span className="text-[#E5B85C]">R1</span></div>
             )}
             {currentStaff && (
               <div className="text-[10px] text-[#9CA3AF]">
@@ -282,7 +306,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
         const squad=legacyCommanderSquadmates(pc,characters,daily),squadLimit=commanderSquadLimit(pc);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
-        const addable = ALL_TACTICS.filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
+        const addable = listTactics().filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
             <div className="text-xs font-semibold text-[#E5B85C]">
@@ -314,14 +338,14 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     <span key={n} className="inline-flex items-center">
                       <button
                         type="button"
-                        title={ALL_TACTICS.find((t) => t.n === n)?.d}
+                        title={listTactics().find((t) => t.n === n)?.d}
                         disabled={!on && prepared.length >= maxPrepared}
                         onClick={() => togglePrepared(n, maxPrepared)}
                         className={`px-2 py-1 min-h-[30px] rounded-l-full border text-[11px] disabled:opacity-40 ${
                           on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                         }`}
                       >
-                        {n}
+                        <SupportDot kind="tactic" name={n}/> {n}
                       </button>
                       {!nativeFolio && <button
                         type="button"
@@ -355,7 +379,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                       onClick={() => toggleFolio(t.n, maxFolio)}
                       className="px-2 py-1 min-h-[30px] rounded-full border border-white/15 text-[11px] text-[#B4BAC6] hover:bg-white/5"
                     >
-                      {t.n} <span className="opacity-60">{t.a === 'f' ? 'free' : `${t.a}◆`}</span>
+                      <SupportDot kind="tactic" name={t.n}/> {t.n} <span className="opacity-60">{t.a === 'f' ? 'free' : `${t.a}◆`}</span>
                     </button>
                   ))}
                 </div>

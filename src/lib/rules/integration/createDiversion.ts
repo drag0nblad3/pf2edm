@@ -28,7 +28,7 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
    Number.isFinite(target.perception)&&!checkCreatureLine(actor,target,tileMap).blocked;
 }
 export function diversionAlertDC(target:Combatant,actorId:string,actor?:Combatant):number{
- return resolveCombatPerceptionDC(target,actorId,[...ancestryOpposedSkillDefenseModifiers(target,'deception'),...interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor),...feyTrackerModifiers(target,actor?.id===actorId?actor.traits:undefined,'diversion')]).dc;
+ return resolveCombatPerceptionDC(target,actorId,[...ancestryOpposedSkillDefenseModifiers(target,'deception'),...interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor),...feyTrackerModifiers(target,actor?.id===actorId?actor.traits:undefined,'diversion')],'deception').dc;
 }
 export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller,state:readonly Combatant[]=[]){
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});
@@ -74,9 +74,9 @@ export function distractingPerformanceRequest(id:string,actorId:string,allyId:st
 }
 
 /** A paid magical illusion can supply the visual Create a Diversion child. */
-export function visualDiversionBinding(bonus:number,rangeFt:number):DefenseBinding{
+export function visualDiversionBinding(bonus:number,rangeFt:number,onDegree?:DefenseBinding['onDegree']):DefenseBinding{
  const id='activity:visual-diversion',policy={...diversionPolicy,auditory:false,skillCircumstanceBonus:bonus};
- return {definition:{...createDiversionDefinition,id,traits:{action:['mental','visual'].map(id=>({id}))},costs:[],effects:[defenseEffect(id,policy)]},admit:(state,c,g)=>{
+ return {...(onDegree?{onDegree}:{}),definition:{...createDiversionDefinition,id,traits:{action:['mental','visual'].map(id=>({id}))},costs:[],effects:[defenseEffect(id,policy)]},admit:(state,c,g)=>{
    const actor=state.find(a=>a.id===c.actorId);
    if(!actor||g.turnOwnerId!==actor.id)return 'Diversion requires your own turn';
    if(c.targetIds.some(id=>{const target=state.find(a=>a.id===id);return !target||target.side===actor.side||target.defeated||hasCondition(target,'Blinded')||hasCondition(target,'Unconscious')||creatureDistanceFt(actor,target)>rangeFt||checkCreatureLine(actor,target,g.tileMap).blocked;}))return 'Choose opponents able to see the illusion';

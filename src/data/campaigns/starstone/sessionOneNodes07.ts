@@ -80,6 +80,7 @@ export const nodes: Record<string, SessionNode> = {
               tone: 'Perceptive',
               reply:
                 'Valsin’s jaw works. “Because the Aspis knew which tower to dig under before my own scouts did. Someone inside these walls is selling us. Keep that to yourself.”',
+              setsFlag: 'starstone_lodge_mole_suspected',
               choice: {
                 id: 's1_dt_why_joined',
                 value: 'pressed_valsin',
@@ -161,6 +162,7 @@ export const nodes: Record<string, SessionNode> = {
               tone: 'Compassionate',
               reply:
                 'Some of the tension leaves his shoulders. “Lira. Younger than me, smarter than me. She signed the bond to pay for our mother’s healer. The moneylender’s a man called Oszkar Venn, down in the Puddles. Bronze rings on every finger.”',
+              setsFlag: 's1_lira_bond_known',
               choice: {
                 id: 's1_dt_dalen',
                 value: 'asked_about_lira',
@@ -492,6 +494,7 @@ export const nodes: Record<string, SessionNode> = {
               tone: 'Cunning',
               reply:
                 'Korvyn grins. “Liar. I like you.” He tells you something anyway: “The buyer has someone inside your Lodge.” Whether that is true is anyone’s guess.',
+              setsFlag: 'starstone_lodge_mole_suspected',
               choice: {
                 id: 's1_dt_korvyn',
                 value: 'lied',

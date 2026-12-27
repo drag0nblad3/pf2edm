@@ -1,6 +1,8 @@
+import {ampedGuidanceBonus,ampedGuidanceCasters,failed,payAmpedGuidance} from './ampedGuidance';
+import type {NumericModifier} from '../resolution/modifiers';
 import {planPreparedAid,settlePreparedAid,type AidTask} from './preparedAid';
 export {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './preparedAid';
-import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, DegreeOfSuccess, GridTile, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
 import {ancestryLuckOptions,selectAncestryLuckRoll,payAncestryLuck,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
 import { rollD20, degreeLabel } from '../../pf2eRules';
 
@@ -18,17 +20,68 @@ export type HeroCheckTask = {
     degreeOf: (nat: number) => DegreeOfSuccess;
     apply: (nat: number) => void;
     fortuneApplied?:()=>boolean;
+    /** What an ally's amped Guidance would add once bonuses stack, and how the check takes it. */
+    guided?: { gain: (bonus: NumericModifier) => number; add: (gain: number) => void };
   };
+/** Offers an ally's amped Guidance on a failed check it would turn, then settles the check. */
+export type OfferGuidance = (ally: Combatant, shown: Pick<PendingHeroReroll, 'label' | 'previousTotal' | 'previousNat' | 'dc'> | { label: string; secret: true }, turns: (bonus: NumericModifier) => boolean, settle: (bonus?: NumericModifier) => void) => void;
 
 interface BoardCheckContext {
   combatants: Combatant[];
+  tileMap?: Map<string, GridTile>;
   setCombatants: CombatantUpdater;
   setPendingHeroReroll: (prompt: PendingHeroReroll | null) => void;
   pushLog: PushLog;
 }
 
 /** Sequential hero-point decisions and the legacy prepared Aid reaction. */
-export function createBoardCheckActions({ combatants, setCombatants, setPendingHeroReroll, pushLog }: BoardCheckContext) {
+export function createBoardCheckActions({ combatants, tileMap = new Map(), setCombatants, setPendingHeroReroll, pushLog }: BoardCheckContext) {
+  // One resolver snapshot must not spend the same reaction twice.
+  const guided = new Set<string>();
+  const offerGuidance: OfferGuidance = (ally, shown, turns, settle) => {
+    const casters = ally.side === 'pc' ? ampedGuidanceCasters(combatants, ally.id, tileMap).filter((c) => !guided.has(c.id) && turns(ampedGuidanceBonus(c))) : [];
+    if (!casters.length) return settle();
+    let decided = false;
+    const once = (run: () => void) => () => {
+      if (decided) return;
+      decided = true;
+      run();
+    };
+    setPendingHeroReroll({
+      pcId: ally.id,
+      pcName: ally.name,
+      ...('secret' in shown ? { label: shown.label, previousTotal: 0, previousNat: 0, dc: 0, guidance: 'secret' as const } : { ...shown, guidance: 'open' as const }),
+      heroAvailable: false,
+      luckOptions: casters.map((c) => ({
+        name: `Guidance (Amp): ${c.name}, reaction and 1 Focus Point`,
+        onUse: once(() => {
+          guided.add(c.id);
+          setCombatants((prev) => payAmpedGuidance(prev, c.id, ally.id));
+          pushLog({ actorName: c.name, side: 'pc', action: 'Guidance (Amp)', detail: `Reaction and 1 Focus Point: +${ampedGuidanceBonus(c).value} status bonus to ${ally.name}'s ${shown.label}.` });
+          settle(ampedGuidanceBonus(c));
+        }),
+      })),
+      onReroll: () => {},
+      onKeep: once(() => settle()),
+    });
+  };
+  /** The result that stands may still be lifted before it takes effect. */
+  const settleCheck = (t: HeroCheckTask, nat: number, next: () => void) => {
+    const lift = t.guided, before = t.degreeOf(nat);
+    const turns = (bonus: NumericModifier) => {
+      if (!lift || !failed(before)) return false;
+      const gain = lift.gain(bonus);
+      lift.add(gain);
+      const after = t.degreeOf(nat);
+      lift.add(-gain);
+      return after !== before;
+    };
+    offerGuidance(t.pc, { label: t.label, previousTotal: t.totalOf(nat), previousNat: nat, dc: t.dc }, turns, (bonus) => {
+      if (bonus) lift?.add(lift.gain(bonus));
+      t.apply(nat);
+      next();
+    });
+  };
   const runChecksWithHeroPoints = (tasks: HeroCheckTask[], done?: () => void) => {
     const heroLeft = new Map(tasks.map((t) => [t.pc.id, combatants.find((c) => c.id === t.pc.id)?.heroPoints ?? 0]));
     const usedLuck=new Map<string,Set<AncestryLuckName>>();
@@ -57,7 +110,7 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
               setCombatants(prev=>prev.map(c=>c.id===actor.id?payAncestryLuck(c,name):c));
               const second=rollD20(),chosen=selectAncestryLuckRoll(name,t.nat,second,t.degreeOf);
               pushLog({actorName:actor.name,side:'pc',action:name,detail:t.label+': '+t.nat+' → '+second+' (used '+chosen+') vs DC '+t.dc,degree:t.degreeOf(chosen)});
-              t.apply(chosen);step(i+1);
+              settleCheck(t,chosen,()=>step(i+1));
             }})),
             onReroll: () => {
               if(decided||!heroAvailable)return;
@@ -72,19 +125,17 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
                 detail: `${t.label}: ${t.totalOf(t.nat)} rerolled to ${t.totalOf(second)} (d20=${second}) vs DC ${t.dc} → ${degreeLabel(t.degreeOf(second))}.`,
                 degree: t.degreeOf(second),
               });
-              t.apply(second);
-              step(i + 1);
+              settleCheck(t, second, () => step(i + 1));
             },
             onKeep: () => {
               if(decided)return;
               decided=true;
-              t.apply(t.nat);
-              step(i + 1);
+              settleCheck(t, t.nat, () => step(i + 1));
             },
           });
           return;
         }
-        t.apply(t.nat);
+        return settleCheck(t, t.nat, () => step(i + 1));
       }
       done?.();
     };
@@ -102,5 +153,5 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
     pushLog({actorName:aider.name,side:aider.side,action:label,detail,degree});
     return {value,aiderName:aider.name};
   };
-  return { runChecksWithHeroPoints, resolvePreparedAid };
+  return { runChecksWithHeroPoints, offerGuidance, resolvePreparedAid };
 }

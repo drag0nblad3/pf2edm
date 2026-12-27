@@ -11,7 +11,7 @@ import {mountainMovementDefense,mountainStrongholdDexCap} from './rules/combat/m
  * for the stances these classes enter live together so the rules for one
  * feature are read in one place. The board only dispatches to these helpers.
  */
-import type { Combatant, WeaponAttack, DegreeOfSuccess } from '../types/pf2e';
+import type { Combatant, ConditionInstance, WeaponAttack, DegreeOfSuccess } from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {leaveStance} from './rules/effects/stances';
 
@@ -25,7 +25,9 @@ export const MONK_FIRST_LEVEL_FEATS = [
   'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance', 'Rushing Goat Stance', 'Twisting Petal Stance', 'Stoked Flame Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance' | 'Shooting Stars Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance' | 'Shooting Stars Stance' | ArchetypeStanceName;
+/** Archetype stances, for any class and in any armor. */
+export type ArchetypeStanceName = 'Golden Erinys Stance' | 'Powder Punch Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
@@ -48,6 +50,10 @@ export interface MonkStanceDefinition {
   /** Cobra Stance: +1 circumstance to Fortitude saves and DC, poison resistance half level. */
   fortitudeCircumstance?: number;
   poisonResistanceHalfLevel?: boolean;
+  /** From an archetype's feat, not a monk's: no class or armor requirement. */
+  archetype?: true;
+  /** Golden Erinys Stance: critical melee Strikes with this damage type leave the target sickened 1. */
+  critSickens?: 'piercing';
   /** Mountain Stance: "touching the ground". */
   requiresGround?: boolean;
 }
@@ -127,7 +133,27 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     sourceId: 'feats:6cQSPqXoAO6oJl0i',
     shurikenAsUnarmed: true,
   },
+  'Golden Erinys Stance': {
+    sourceId: 'feats:BE5YNJooh0jfVVfM', archetype: true, critSickens: 'piercing',
+    attack: { name: "Fury's Fang", die: 6, damageType: 'piercing', traits: ['Agile', 'Backstabber', 'Finesse', 'Forceful', 'Nonlethal', 'Unarmed'] },
+  },
+  'Powder Punch Stance': { sourceId: 'feats:Ziky4XVV7syXVbUg', archetype: true },
 };
+export const isArchetypeStance = (name: string): name is ArchetypeStanceName => isMonkStance(name) && MONK_STANCES[name].archetype === true;
+/** Conditions a critical melee Strike in this stance leaves; the DC is your class DC. */
+export function stanceCriticalConditions(actor: HasStance & Pick<Combatant, 'id' | 'classDC'>, weapon: Pick<WeaponAttack, 'isRanged' | 'damageType'>): ConditionInstance[] {
+  const stance = activeClassStance(actor), type = stance && isMonkStance(stance) ? MONK_STANCES[stance].critSickens : undefined;
+  return type && !weapon.isRanged && weapon.damageType.toLowerCase() === type ? [{ name: 'Sickened', value: 1, sourceId: actor.id, ...(actor.classDC ? { spellDC: actor.classDC } : {}) }] : [];
+}
+const powderPunches = (w: Pick<WeaponAttack, 'isRanged' | 'name' | 'traits'>) => !w.isRanged && (w.traits.some((t) => t.trim().toLowerCase() === 'unarmed') || /\bknuckle dusters?\b/i.test(w.name));
+/** Powder Punch Stance: 1 fire damage on the first such Strike of your turn.
+ * The history holds the Strikes before this one. */
+export function powderPunchDamage(actor: StanceActor & Partial<Pick<Combatant, 'weapons' | 'weaponAttemptsThisTurn'>>, weapon: WeaponAttack, turnId: string | undefined): number {
+  if (actor.side !== 'pc' || activeClassStance(actor) !== 'Powder Punch Stance' || !turnId || !powderPunches(weapon)) return 0;
+  return (actor.weaponAttemptsThisTurn ?? []).some((h) => h.turnId === turnId && actor.weapons?.some((w) => w.id === h.weaponId && powderPunches(w))) ? 0 : 1;
+}
+/** Feet a critical success to Shove pushes. */
+export const criticalShoveFt = (actor: HasStance) => activeClassStance(actor) === 'Powder Punch Stance' ? 15 : 10;
 
 export const CLASS_STANCES: readonly ClassStanceName[] = [...Object.keys(MONK_STANCES) as MonkStanceName[], 'Arcane Cascade'];
 
@@ -158,7 +184,8 @@ export function monkStanceAttack(stance: MonkStanceName, unarmed: WeaponAttack, 
     damageDie: attack.die,
     damageType: attack.damageType,
     group: 'brawling',
-    traits: attack.traits.filter(t => t !== 'Nonlethal'),
+    // A monk's fist is already lethal; anyone else's stance attack stays nonlethal.
+    traits: def.archetype && unarmed.traits.some(t => t.toLowerCase() === 'nonlethal') ? attack.traits : attack.traits.filter(t => t !== 'Nonlethal'),
     requiresStance: stance,
     ...(attack.traits.includes('Reach')?{reachFt:(unarmed.reachFt??5)+5}:{}),
     ...(def.critPersistentBleed ? { critPersistentDamage: { formula: def.critPersistentBleed, type: 'bleed' } } : {}),
@@ -212,6 +239,10 @@ export const KINETIC_GATES: readonly string[] = [
 export function kineticGateElements(subclass: string): string[] {
   return KINETIC_ELEMENTS.filter(e => new RegExp(`\\b${e}\\b`, 'i').test(subclass));
 }
+/** An impulse can be learned only when the gate channels every element it uses. */
+export function gateChannelsImpulse(traits: readonly string[], elements: readonly string[]): boolean {
+  return KINETIC_ELEMENTS.every(e => !traits.includes(e.toLowerCase()) || elements.includes(e));
+}
 
 // ---------------------------------------------------------------- Combat helpers
 
@@ -224,8 +255,9 @@ export const CLASS_STANCE_PREFIX = 'feat:class-stance:';
 export function classStanceActionId(stance: ClassStanceName): string {
   return CLASS_STANCE_PREFIX + stance.toLowerCase().replace(/[^a-z]+/g, '-');
 }
+const stanceByActionId = new Map(CLASS_STANCES.map(s => [classStanceActionId(s), s]));
 export function classStanceFromActionId(id: string | undefined): ClassStanceName | undefined {
-  return CLASS_STANCES.find(s => classStanceActionId(s) === id);
+  return id === undefined ? undefined : stanceByActionId.get(id);
 }
 export function activeClassStance(actor: HasStance): ClassStanceName | undefined {
   return classStanceFromActionId(actor.stanceState?.active?.id);
@@ -282,7 +314,7 @@ export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, s
   if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
   if(stance==='Flood Stance'&&activeClassStance(actor)==='Flood Stance')return 'Already holding your Flood Stance breath.';
   if((stance==='Stumbling Stance'||stance==='Twisting Petal Stance')&&(actor.skillRanks?.deception??0)<2)return stance+' requires trained Deception.';
-  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && stance !== 'Flood Stance' && stance !== 'Stumbling Stance' && actor.armored) return `${stance} requires you to be unarmored.`;
+  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && stance !== 'Flood Stance' && stance !== 'Stumbling Stance' && !MONK_STANCES[stance].archetype && actor.armored) return `${stance} requires you to be unarmored.`;
   if (isMonkStance(stance) && MONK_STANCES[stance].requiresGround && actor.conditions.some(c => c.name === 'Flying')) return `${stance} requires you to touch the ground.`;
   return undefined;
 }
@@ -365,9 +397,21 @@ function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolea
   return used === 1 && actor.heldWeaponHands[weapon.id] === 1 && (actor.freeHands===undefined||actor.freeHands>=1);
 }
 
-/** Arcane Cascade resistance to damage from spells. */
-export function arcaneCascadeSpellResistance(actor: HasStance & Pick<Combatant, 'level'>): number {
-  return activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0;
+/** Whether a spell's shield still holds: until its time is up, then through the stance it was held in. */
+export function spellShieldHolds(actor: HasStance, shield: NonNullable<ConditionInstance['spellShield']>): boolean {
+  return shield.sinceTurn === undefined || activeClassStance(actor) === shield.whileStance && actor.stanceState?.lastEnteredTurn === shield.sinceTurn;
+}
+/** The shield as its time runs out: it goes on in its stance, or ends. */
+export function outlastingSpellShield(actor: HasStance, condition: ConditionInstance): ConditionInstance | undefined {
+  const shield = condition.spellShield, sinceTurn = actor.stanceState?.lastEnteredTurn;
+  if (!shield || sinceTurn === undefined || activeClassStance(actor) !== shield.whileStance) return undefined;
+  const { durationRounds, expiresOnId, expiresAt, ...held } = condition;
+  return { ...held, spellShield: { ...shield, sinceTurn } };
+}
+/** Resistance to damage from spells: Arcane Cascade's own, and a spell's shield on top of it. */
+export function spellDamageResistance(actor: HasStance & Pick<Combatant, 'level' | 'conditions'>): number {
+  const shield = Math.max(0, ...actor.conditions.map(c => c.spellShield && spellShieldHolds(actor, c.spellShield) ? c.spellShield.value : 0));
+  return (activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0) + shield;
 }
 
 /** Inexorable Iron: temp HP equal to half level (min 1) on entering Arcane Cascade and

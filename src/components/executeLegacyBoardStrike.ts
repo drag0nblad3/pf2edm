@@ -1,5 +1,9 @@
+import {visualOriginVisible} from '../lib/rules/integration/visualAreaRecipients';
+import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
+import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
+import {magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
-import {propertyRuneCriticalConditions} from '../lib/rules/integration/propertyRuneRiders';
+import {propertyRuneCriticalConditions,propertyRuneDamageSource} from '../lib/rules/integration/propertyRuneRiders';
 import {certainStratagemDice} from '../lib/rules/combat/classFeatPassives';
 import {getStrikeVisibilityState} from '../lib/rules/combat/visibility';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
@@ -90,7 +94,6 @@ export function executeLegacyBoardStrike(ports:Ports,
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
-      autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       firearmSpellstrike?:boolean;
       rangedSpellstrike?:boolean;
@@ -142,7 +145,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(assault){attacker=assault.actor;weapon=assault.weapon;combatants=assault.moved;}
     const ammoTracking=ammunitionTracked(encounter);
     if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
-    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic,0,undefined,boardStrikeGeometry(true).strike?.nowSeconds);
+    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic,0,undefined,boardStrikeGeometry().strike?.nowSeconds);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
       return false;
@@ -150,14 +153,14 @@ export function executeLegacyBoardStrike(ports:Ports,
     const dist=legality.distance;
     const historyTurn=weaponTurnId(attacker,pilotOwnerRef.current??turnOwner?.id,round);
     if((!options||lethalityOnly)&&!pendingReaction&&!pendingHeroReroll){
-      const geometry=boardStrikeGeometry(true);
+      const geometry=boardStrikeGeometry();
       if(geometry.strike&&!strikePilotIssues(storedCombatants,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
         return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
     if(spiritCompanionBlessed(storedCombatants,attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Spirit Companion blessing requires native Strike settlement.'});return false;}
     if(isPrototypeConstruct(attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Construct Strike requires native settlement.'});return false;}
-    if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
+    if(boardStrikeGeometry().strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged,shootingStar});
@@ -224,7 +227,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     focusActionAndReturn([{ x: attacker.x, y: attacker.y }, { x: target.x, y: target.y }], 900);
     const wpnVfxColors = vfxColorForDamageType(weapon.damageType);
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
-    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged,false,boardStrikeGeometry(true).strike?.nowSeconds);
+    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged,false,boardStrikeGeometry().strike?.nowSeconds);
     if (vis.flatCheckDC > 0 && !hasSureStrike&&!shootingStarIgnoresConcealment(combatants,target.id,vis,shootingStar)) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
@@ -274,7 +277,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
     const aidRes=resolvePreparedAid(attacker,undefined,{targetId:target.id,action:'strike'});
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
-      tileMap,
+      tileMap,combatants,
       ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options?.nonlethal,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
       extraModifiers:[...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],
@@ -295,8 +298,14 @@ export function executeLegacyBoardStrike(ports:Ports,
     const isOffGuard = baseAcRes.isOffGuard;
     const ac = baseAcRes.ac;
     const devised=devisedForStrike(attacker,target.id,weapon);
-    const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
+    const {nat,rollNote,total,degree,mode}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
     recordAttempt(degree);
+    const jinxed=attackMisfortune(attacker);
+    if(jinxed){
+      const harm=mode==='lower'?jinxedAttackChange(attemptId+':jinxed',attacker,degree,rollDie):undefined;
+      setCombatants(prev=>{const spent=prev.map(c=>c.id===attacker.id?spendAttackMisfortune(c):c);return harm?applyJinxedAttack(spent,harm,turnOwner?.id):spent;});
+      if(harm)pushLog({actorName:attacker.name,side:attacker.side,action:harm.source.name,detail:jinxedAttackLine(attacker,harm)});
+    }
     if(shootingStar&&(degree==='success'||degree==='criticalSuccess'))setCombatants(prev=>grantShootingStarTrail(prev,attacker.id,target.id));
     options?.onAttackRoll?.();
     setCombatants((prev) =>
@@ -437,7 +446,9 @@ export function executeLegacyBoardStrike(ports:Ports,
     }
     // Calculate damage.
     const isCrit = degree === 'criticalSuccess';
-    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,nonlethal:strikeLethality(weapon,options?.nonlethal,attacker).nonlethal,weaponHistoryTurnId:historyTurn,tileMap},rollDie);
+    const sight=boardStrikeGeometry().strike;
+    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,nonlethal:strikeLethality(weapon,options?.nonlethal,attacker).nonlethal,weaponHistoryTurnId:historyTurn,tileMap,
+      attackerUnseen:!!sight&&!visualOriginVisible(target,attacker,combatants,sight)},rollDie);
     setCombatants(prev=>prev.map(c=>c.id===attacker.id?consumeSuccessfulStrikeRiders(c,target,weapon):c));
     let {baseDmg}=damagePlan;
     const {precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
@@ -521,16 +532,17 @@ export function executeLegacyBoardStrike(ports:Ports,
     const nonlethal=strikeLethality(weapon,options?.nonlethal,attacker).nonlethal&&(!extraPackets.length||damagePlan.hallowedOnly||damagePlan.cascadeOnly)&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(options?.nonlethal&&!nonlethal)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Mixed or added damage cannot be made nonlethal here; this hit deals lethal damage.'});
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
-    const damageSource=strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!damagePlan.cascadeOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)});
+    const damageSource=propertyRuneDamageSource(weapon,strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!damagePlan.cascadeOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}));
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
       const choices:DefensiveReactionChoice[]=[];
+      const spellBlock=!nimbleDodgeUsed&&damagePackets.some(p=>physicalDamage(p.type))?magicShieldBlocks(combatants,target)[0]:undefined;
+      if(spellBlock)choices.push({type:'magic_shield_block',reactorId:spellBlock.reactorId,label:target.name+' — magic Shield ('+spellBlock.hardness+' Hardness)'});
       if(!nimbleDodgeUsed&&canOfferReaction(target)&&!cannotAct(target)&&damagePackets.some(p=>physicalDamage(p.type))){
-        if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+effectiveShieldHardness(target)+' Hardness)'});
       }
-      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap,{nowSeconds:boardStrikeGeometry(true).strike?.nowSeconds,physicalAttack:true,strike:true,criticalAttack:isCrit,damageSource},isCrit));
+      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap,{nowSeconds:boardStrikeGeometry().strike?.nowSeconds,physicalAttack:true,strike:true,criticalAttack:isCrit,damageSource},isCrit));
       const phase=phaseFamiliarCandidate(combatants,target.id);
       if(phase&&totalRawDmg>0)choices.push({type:'phase_familiar',reactorId:phase.caster.id,label:phase.caster.name+' — Phase Familiar ('+phase.resistance+' resistance)'});
       if(choices.length){
@@ -590,27 +602,6 @@ export function executeLegacyBoardStrike(ports:Ports,
         )
       );
       extraNote += ` Target is Frightened ${fVal}!`;
-    }
-    if (options?.autoTripOnHit) {
-      const ath = getEffectiveSkill(attacker,'athletics')+computeMAP(attacker.attacksThisTurn,weapon.traits);
-      spendActions(attacker.id,0,1);
-      const tripNat = rollD20();
-      const tripTotal = tripNat + ath;
-      const refDC = maneuverDefenseDC(target,'reflex','trip');
-      const tripDeg = evaluateDegreeOfSuccess(tripNat, tripTotal, refDC);
-      if (target.side === 'enemy') {
-        recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
-      }
-      if(tripDeg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Slam Down Trip');
-      if(tripDeg==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===attacker.id?applyCombatConditionGrants(c,[{name:'Prone'}]):c));
-      if (tripDeg === 'success' || tripDeg === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id ? applyCombatConditionGrants(c,[{name:'Prone'}]) : c
-          )
-        );
-        extraNote += ` Slam Down Trips ${target.name} Prone!`;
-      }
     }
     const detailLine = `${rollBreakdown} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}${runeNotes.length ? ` (${runeNotes.join(', ')})` : ''}!${critSpecText}${extraNote}${acDeducedNote}`;
     showResultBanner({

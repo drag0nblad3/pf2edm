@@ -1,18 +1,19 @@
 import {ownsBlessedShield,projectBlessedShield} from './rules/progression/champion';
 import {isAeonStone,socketPairs} from './aeonStoneSockets';
-import {reviewedMutagen} from './rules/integration/reviewedMutagenLifecycle';
-import {weaponTalismanStock} from './rules/integration/talismanStock';
+import {compiledMutagen,mutagenSkillRule} from './rules/effects/compiledMutagens';
+import {affixedTalismanStock,isAffixed} from './rules/integration/talismanStock';
 import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAdmission';
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
-import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
+import {createdMutagenChoice} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
-import {consumableLightStock,consumableLightProfile} from './rules/integration/consumableLightDefinitions';
+import {compiledSnareStock} from './rules/effects/compiledSnares';
+import {compiledLightStock,compiledLight} from './rules/effects/compiledLights';
 import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
-import {mundaneArmorRecord} from './equipmentCompendium';
+import {mundaneArmorRecord,specificArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
-import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
+import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack, ownsPackRat } from './inventoryContainers';
 import { equipmentUnitPrice, isPublishedSplashVial, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { publishedBombItem } from './alchemistClass';
 import { acquiredMundaneWeapon, acquiredMundaneShield, acquiredSturdyShield, acquiredReviewedMagicShield } from './inventoryWeapon';
@@ -85,7 +86,7 @@ export function setInventoryItemCarryState(
   const items = ensureCharacterInventory(sheet);
   const target = items.find((i) => i.id === itemId);
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
-  if(target.affixedToWeaponId)return {ok:false,reason:'Remove the talisman from its weapon before moving it independently.'};
+  if(isAffixed(target))return {ok:false,reason:'Remove it from its weapon or armor before moving it independently.'};
 
   if(nextState!==target.carryState&&(target.aeonSocketId||items.some(i=>i.aeonSocketId===itemId)))return {ok:false,reason:'Unsocket the aeon stone before changing its carry state.'};
   if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
@@ -95,7 +96,7 @@ export function setInventoryItemCarryState(
   if(drink&&nextState==='worn')return {ok:false,reason:'Hold or stow a drink dose rather than wearing it.'};
   if(drink&&target.containerId&&target.quantity>1&&nextState==='held'){
    const parents=items.filter(i=>i.id===target.containerId),parent=parents[0];
-   if(parents.length!==1||!containerRule(parent)||parent.carryState==='dropped'||parent.containerId||containerCapacityIssue(items.map(i=>i.id===itemId?{...i,carryState:'stowed' as const}:i),parent.id))return {ok:false,reason:'Resolve the packed drink container and its capacity before drawing a dose.'};
+   if(parents.length!==1||!containerRule(parent)||parent.carryState==='dropped'||parent.containerId||containerCapacityIssue(items.map(i=>i.id===itemId?{...i,carryState:'stowed' as const}:i),parent.id,ownsPackRat(sheet)))return {ok:false,reason:'Resolve the packed drink container and its capacity before drawing a dose.'};
   }
   if (nextState === 'held') {
     const weapon = sheet.weapons.find(w => w.id === target.linkedWeaponId);
@@ -140,7 +141,7 @@ export function setInventoryItemCarryState(
       : i
   );
 
-  const capacityIssue=target.category==='container'?containerReservedCapacityIssue(nextItems,target.id):target.containerId&&nextState==='stowed'?containerCapacityIssue(nextItems,target.containerId):undefined;
+  const capacityIssue=target.category==='container'?containerReservedCapacityIssue(nextItems,target.id,ownsPackRat(sheet)):target.containerId&&nextState==='stowed'?containerCapacityIssue(nextItems,target.containerId,ownsPackRat(sheet)):undefined;
   if(capacityIssue)return {ok:false,reason:capacityIssue};
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
@@ -277,14 +278,14 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const exact = resolveEquipmentReference(input.equipmentSourceId,[cleanName]);
   if(input.equipmentSourceId && (!exact || normItemName(exact.n)!==normItemName(cleanName))) return {ok:false,reason:'Selected equipment identity does not match the item name.'};
   const rec = exact ?? lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
-  const choiceRule=exact?.id&&Object.hasOwn(temporaryMutagenSkillRules,exact.id)?temporaryMutagenSkillRules[exact.id]:undefined;
+  const choiceRule=mutagenSkillRule(exact?.id);
   const energy=energyProfile(exact?.id);
-  const mutagenDose=!!choiceRule||!!reviewedMutagen(exact?.id)||!!energy;
+  const mutagenDose=!!choiceRule||!!compiledMutagen(exact?.id)||!!energy;
   const entryId=`inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
-  const talisman=weaponTalismanStock(exact,'talisman-'+entryId,quantity);
+  const talisman=affixedTalismanStock(exact,'talisman-'+entryId,quantity);
   if(talisman&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
-  const lightDose=consumableLightStock(exact,'light-'+entryId,quantity);
+  const lightDose=compiledLightStock(exact,'light-'+entryId,quantity)??compiledSnareStock(exact,'snare-'+entryId,quantity);
   const splashVialData=isPublishedSplashVial(exact)?publishedBombItem(exact):undefined;
   const splashVialDose:ConsumableItem|undefined=splashVialData?{...splashVialData,id:'dose-'+entryId,quantity,usedThisSession:0}:undefined;
   const nativeDose=mutagenDose||!!ordinaryDose||!!talisman||!!lightDose||!!splashVialDose;
@@ -332,7 +333,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     priceGp: equipmentUnitPrice(rec),
     traits: rec?.t,
     equipmentSourceId: rec?.id,
-    armorRunes: category==='armor'&&mundaneArmorRecord(exact)&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:undefined,
+    armorRunes: category==='armor'&&mundaneArmorRecord(exact)&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:category==='armor'?specificArmorRecord(exact)?.runes:undefined,
     weaponRunes: isHandwraps?{potency:1,striking:0,property:[]}:undefined,
     wornRuleSourceId: wornSource?.id,
     notes: input.notes?.trim() || undefined,
@@ -377,7 +378,7 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   if (target.linkedConsumableId) {
     // Torch fuel uses the consumable ledger, but remains removable equipment.
     const fuel = sheet.consumables.find(c => c.id === target.linkedConsumableId);
-    if (!fuel||fuel.equipmentSourceId !== TORCH_SOURCE&&!consumableLightProfile(fuel.equipmentSourceId)) return sheet;
+    if (!fuel||fuel.equipmentSourceId !== TORCH_SOURCE&&!compiledLight(fuel.equipmentSourceId)) return sheet;
     return reconcileConsumableInventory(sheet, sheet.consumables.filter(c => c.id !== fuel.id));
   }
   const index = indices.get(itemId);
@@ -395,10 +396,10 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   const indices = new Map<string, number>();
   const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
-  if (!target || target.linkedWeaponId || target.linkedShield || target.affixedToWeaponId) return sheet;
+  if (!target || target.linkedWeaponId || target.linkedShield || isAffixed(target)) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
   if((target.aeonSocketId||items.some(i=>i.containerId===itemId||i.aeonSocketId===itemId))&&nextQty!==1)return sheet;
-  if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
+  if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId,ownsPackRat(sheet)))return sheet;
 
   if (target.linkedConsumableId) {
     const nextConsumables = sheet.consumables.map((c) =>
@@ -420,14 +421,14 @@ export {setAeonStoneSocket,recordInventoryPhysicalBulk} from './inventoryPhysica
 export function setInventoryContainer(sheet:CharacterSheet,itemId:string,containerId?:string):InventoryMutationResult {
  const items=ensureCharacterInventory(sheet),item=items.find(i=>i.id===itemId);
  if(!item)return {ok:false,reason:'Item not found.'};
- if(item.affixedToWeaponId)return {ok:false,reason:'Remove the talisman before packing it.'};
+ if(isAffixed(item))return {ok:false,reason:'Remove it from its weapon or armor before packing it.'};
  if(containerId){
   const container=items.find(i=>i.id===containerId);
   if(!container||container.id===itemId||container.category!=='container'||container.quantity!==1||container.carryState==='dropped'||container.containerId)return {ok:false,reason:'Choose a single carried container.'};
   if(item.aeonSocketId||items.some(i=>i.aeonSocketId===item.id)||item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
  }
  const next=items.map(i=>i.id===itemId?{...i,containerId}:i);
- const issue=containerId?containerReservedCapacityIssue(next,containerId):undefined;
+ const issue=containerId?containerReservedCapacityIssue(next,containerId,ownsPackRat(sheet)):undefined;
  if(issue)return {ok:false,reason:issue};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }

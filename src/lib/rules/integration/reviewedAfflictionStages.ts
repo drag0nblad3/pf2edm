@@ -127,7 +127,7 @@ export function settleReviewedAfflictionStage(
  }
  const transition=request.kind==='expose'?
   exposeAffliction(definition,instanceId,request.nowSeconds,request.degree):
-  advanceAffliction(definition,request.application.state,request.nowSeconds,request.degree,recipient.side==='pc'&&!recipient.masterCombatantId?enhancedAfflictionRecovery({level:recipient.level,feats:recipient.feats,ancestry:recipient.sourceCharacterId?recipient.playerAncestry:undefined,heritage:recipient.sourceCharacterId?recipient.playerHeritage:undefined},definition.kind):undefined);
+  advanceAffliction(definition,request.application.state,request.nowSeconds,request.degree,recipient.side==='pc'&&!recipient.masterCombatantId?enhancedAfflictionRecovery({level:recipient.level,feats:recipient.feats,ancestry:recipient.sourceCharacterId?recipient.playerAncestry:undefined,heritage:recipient.sourceCharacterId?recipient.playerHeritage:undefined},definition.kind,definition.id):undefined);
  if(transition.state&&!Number.isSafeInteger(transition.state.nextSaveAt))throw Error('Invalid affliction boundary clock');
  let next=[...combatants];
  if(transition.removeStageEffects)

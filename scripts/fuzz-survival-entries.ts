@@ -4,7 +4,7 @@
 // engine's own vitality code.
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
-import {ownsSurvivalReaction} from '../src/lib/rules/effects/survivalReaction';
+import {mayChooseSurvival} from '../src/lib/rules/effects/survivalReaction';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import {selfWoundedFact,triggerOptions as o} from '../src/lib/rules/core/triggerOptions.mjs';
@@ -27,7 +27,7 @@ const has=(c:Combatant,name:string)=>c.conditions.some(x=>x.name===name);
 export function checkSurvivalEntry(entry:CompiledEntry,random:RandomSource,trials=120,expect:CompiledEntry=entry):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},sheet=sheets[entry.sourceId];
  const owner=sheet&&person({id:'comb-pc-survivor',sourceCharacterId:'survivor',side:'pc',ac:12,...sheet});
- if(!owner||!ownsSurvivalReaction(owner))return {...none,gaps:['owner is not granted the live action']};
+ if(!owner||!mayChooseSurvival({...owner,reactionAvailable:true}))return {...none,gaps:['owner is not granted the live action']};
  const action=expect.actions[0],[survive]=action.effects,[pool]=expect.resources;
  if(action.effects.length!==1||expect.triggers.length!==1||pool?.recovery.kind!=='daily-preparations'||expect.resources.length!==1)return {...none,gaps:['no headless harness for this survival shape']};
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap:GroundGeometry['tileMap']=new Map();

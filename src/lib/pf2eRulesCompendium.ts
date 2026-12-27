@@ -1,3 +1,4 @@
+import { psiFormHit } from './compendium/psiForms';
 import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted,reviewedDirectSaveTargetCount,reviewedSaveTargetCount} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import {linkSpellAcquisition} from './compendium/spellIdentity';
@@ -22,6 +23,7 @@ import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
 import {isDniCompendiumFeat,isDniCompendiumSpell,isDniCompendiumStaff,isDniFamiliarAbility} from './compendium/contentDni';
+import {isReplacedLegacySpell} from './compendium/legacySpells';
 
 export interface CompendiumFeat {
   sourceId?:string; // explicit or unique exact pinned display projection
@@ -119,6 +121,9 @@ export function lookupCompendiumFeat(name: string): CompendiumFeat | null {
 }
 
 export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
+  // Before the parenthesis is dropped: "Daze (Amp)" is a psychic's own form of Daze.
+  const psi = psiFormHit(name, (base) => SPELLS[normalizeRulesName(base)]);
+  if (psi) return psi;
   for (const key of candidates(name)) {
     const hit = SPELLS[key];
     if (hit) return hit;
@@ -157,6 +162,8 @@ export interface CompendiumStaff {
   n: string;
   l: number;
   ra?: string;
+  /** A coda instrument: only a bard can prepare it, and it is no weapon. */
+  coda?: 1;
   /** Spells by rank (0 = cantrip). */
   sp: Array<{ n: string; r: number }>;
   src: string;
@@ -191,9 +198,10 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
   return (tacticsData as unknown as Record<string, CompendiumTactic>)[name.trim().toLowerCase()];
 }
 
-/** All compendium spells, for spell browsers. */
+/** The spells a character may newly choose. DNI spells and those an ORC spell
+ * replaced are left out; a sheet that already has one still looks it up. */
 export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: { includeDni?: boolean } = {}): CompendiumSpell[] {
-  const all = opts.includeDni ? Object.values(SPELLS) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s)));
+  const all = opts.includeDni ? Object.values(SPELLS) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s) && !isReplacedLegacySpell(s.sourceId)));
   return filter ? all.filter(filter) : [...all];
 }
 
@@ -434,8 +442,9 @@ export function spellFromCompendium(
 ): SpellEntry {
   const traits = hit.t ?? [];
   const isHealing = traits.includes('healing');
-  const damageIdx = (hit.dm ?? []).findIndex((d) => !d.h && !d.p);
-  const persistentIdx = (hit.dm ?? []).findIndex((d) => d.p);
+  // Bleed is always persistent, however the source marks it.
+  const damageIdx = (hit.dm ?? []).findIndex((d) => !d.h && !d.p && d.t !== 'bleed');
+  const persistentIdx = (hit.dm ?? []).findIndex((d) => d.p || d.t === 'bleed');
   const healIdx = (hit.dm ?? []).findIndex((d) => d.h);
   const damageFormula = damageIdx >= 0 ? heightenedFormula(hit, damageIdx, effRank) : undefined;
   const healFormula =
@@ -469,6 +478,9 @@ export function spellFromCompendium(
     targetType = 'utility';
   }
 
+  // Only the text says how tall a cylinder is.
+  const cylinderFt = hit.ar?.t === 'cylinder' ? Number(/(\d+)-foot[- ]tall/.exec(`${hit.rng ?? ''}\n${hit.d}`)?.[1] ?? 0) : 0;
+
   const notes: string[] = [];
   if (hit.dm?.some((d) => d.m)) notes.push('Add your spellcasting attribute modifier to the damage/healing.');
   const description = `${hit.d}${notes.length ? `\n${notes.join(' ')}` : ''}`;
@@ -480,6 +492,7 @@ export function spellFromCompendium(
     targetType,
     rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),
     areaRadiusFt,
+    ...(cylinderFt ? { areaHeightFt: cylinderFt } : {}),
     saveType: hit.sv,
     isSpellAttack: Boolean(hit.atk),
     damageFormula: isHealing && healIdx < 0 && !hit.sv ? undefined : damageFormula,

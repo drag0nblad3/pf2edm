@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react';
+import {SupportDot} from './SupportMark';
 import {defaultMerchantFilters,filterMerchantStock,merchantStock,merchantLevelCap,type MerchantOffer,type MerchantFilters} from '../lib/merchantStock';
 import {useInspect,buildConsumableInspect} from './InspectOverlay';
 export function MerchantShop({campaignId,sessionNumber,partyLevel,gold,recipient,onBuy,onBargain,canBargain,personal=false}:{campaignId:string;sessionNumber:number;partyLevel:number;gold:number;recipient:string;personal?:boolean;onBuy:(offer:MerchantOffer,recipient:string)=>void;onBargain?:(offer:MerchantOffer)=>void;canBargain?:(offer:MerchantOffer)=>boolean}){
@@ -24,7 +25,7 @@ export function MerchantShop({campaignId,sessionNumber,partyLevel,gold,recipient
  </div>{!visible.length&&<p className="text-xs text-[#9CA3AF] py-3">No stock matches these filters.</p>}
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[480px] overflow-y-auto pr-1">
  {visible.map(item=><div key={item.id} className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 flex flex-col justify-between gap-2 text-xs">
- <div className="space-y-1"><div className="flex items-start justify-between gap-2"><span className="font-semibold text-[#F3F4F6]">{item.name}</span><span className="font-mono text-[#E5B85C] shrink-0">{item.priceGp} gp{item.pricePer>1?' / '+item.pricePer:''}</span></div>
+ <div className="space-y-1"><div className="flex items-start justify-between gap-2"><span className="font-semibold text-[#F3F4F6]"><SupportDot kind="item" name={item.name}/> {item.name}</span><span className="font-mono text-[#E5B85C] shrink-0">{item.priceGp} gp{item.pricePer>1?' / '+item.pricePer:''}</span></div>
  <div className="text-[11px] text-[#67D5E8] capitalize">Level {item.level} · {item.type} · {item.rarity}</div>
  <p className="text-[11px] text-[#B4BAC6] line-clamp-3">{item.description}</p>
  <p className="text-[10px] text-[#9CA3AF]">{item.kind==='supply'?'Combat-ready (existing effects)':personal?'Personal inventory · supported profiles or manual gear':'Vault purchase · manual equipment/effects'}</p></div>

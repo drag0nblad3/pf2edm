@@ -1,6 +1,10 @@
+import {landsRolling,markLanding} from './conditionResponses';
 import {ownedConstructClimb,isPrototypeConstruct} from './constructCompanion';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
-import {combatTerrainRoster,planTemporaryTerrainDamage,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {snaresSprung,snareTransition} from './snares';
+import {enterAuras} from './creatureSaveAuras';
+import type {StrikeGeometry} from './atomicStrike';
+import {combatTerrainRoster,hasCombatTerrain,planTemporaryTerrainDamage,terrainLabel,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
@@ -74,7 +78,7 @@ export function applyMovementEntryDamage(state:readonly Combatant[],change:State
   if(!actor||!from||![from.x,from.y,from.zFt].every(n=>typeof n==='number'&&Number.isFinite(n))||typeof evidence.mode!=='string'||!contactsGroundDuringMove(actor,evidence.mode)||d.falling===true)throw Error('Invalid terrain entry geometry');
   const hit=planTemporaryTerrainDamage(combatTerrainRoster(state,board),board,tiles,{kind:'movement-entry',actor,previous:{...actor,...from}}).find(h=>h.grantId===evidence.grantId&&JSON.stringify(h.cells)===JSON.stringify(evidence.cells));
   if(!hit||hit.damageType!==d.damageType||hit.originId!==evidence.originId)throw Error('Unbound terrain entry receipt');
-  if(terrainContactImmune(actor,hit))throw Error('Immune terrain recipient cannot receive entry damage');
+  if(terrainContactImmune(actor,hit,state))throw Error('Immune terrain recipient cannot receive entry damage');
   terrainContact=hit;
  }
  const boneArmor=planDamageTriggeredRetaliation(state,change.entityId,[{type:d.damageType,amount}],tiles);
@@ -87,7 +91,7 @@ export function applyMovementEntryDamage(state:readonly Combatant[],change:State
  return result.state;
 }
 /** Settle each entered tile before any subsequent departure. */
-export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority,board?:CombatEncounterData,nowSeconds?:number){
+export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority,board?:CombatEncounterData,nowSeconds?:number,strike?:StrikeGeometry){
  const instance=invocation.action.context.instance!,actorId=instance.actorId;
  let working=[...state];
  const changes:StateChange[]=[],events:RuleEvent[]=[];
@@ -118,7 +122,13 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    const id=invocation.occurrenceId+':entry:'+index+':fall';
    // Capture both occupants before damage can break the riding link.
    const rider=working.find(c=>c.id===climber?.mountedRiderId&&c.mountedOnId===actorId);
-   const fall=(target:Combatant,key:string)=>damage(key,ancestryFallingDamage(target,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y,undefined,target.id);
+   const fall=(target:Combatant,key:string)=>{
+    if(ancestryFallingDamage(target,drop)>0){hurt(target,key);return;}
+    if(!landsRolling(target,drop))return;
+    changes.push({id:key+':landing',type:'movement.landing',entityId:target.id,source:invocation.action.definition.source,data:{drop}});
+    working=markLanding(working,target.id,drop);
+   };
+   const hurt=(target:Combatant,key:string)=>damage(key,ancestryFallingDamage(target,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y,undefined,target.id);
    fall(get()!,id);
    if(rider)fall(rider,id+':rider');
  }
@@ -138,11 +148,11 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    }
  }
  // Spell-created terrain is independent of the authored-hazard disable toggle.
- if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)&&working.some(a=>a.temporaryTerrain?.length)){
+ if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)&&hasCombatTerrain(working)){
   const hits=planTemporaryTerrainDamage(combatTerrainRoster(working,board),board,tiles,{kind:'movement-entry',previous:{...get()!,...from},actor:{...get()!,...to}});
   for(const [i,hit] of hits.entries()){
-   if(terrainContactImmune(get()!,hit))continue;
-   const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label='Temporary terrain: '+hit.sourceId,key=hit.cells.join(';');
+   if(terrainContactImmune(get()!,hit,working))continue;
+   const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label=terrainLabel(working,hit),key=hit.cells.join(';');
    let multiplier:0|0.5|1|2=1,critical=false;
    if(hit.save){
     const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,hit.sourceTraits??[],[],undefined,{damaging:true,magical:true,effectClock:{nowSeconds}});
@@ -154,7 +164,34 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    if(get()!.defeated||get()!.currentHp<=0)break;
   }
  }
+ let displaced=false,extraFt=0;
+ // A snare is set by a creature, so the authored-hazard toggle does not reach it.
+ if(board&&get()&&!get()!.defeated&&get()!.currentHp>0){
+  const geometry={encounter:board,tileMap:tiles,turnOwnerId:authority.turnOwnerId,nowSeconds,regeneration};
+  for(const {snare} of snaresSprung(working,board,tiles,get()!,from,to,moveMode,nowSeconds)){
+   // An earlier snare may have changed whom this one can still reach.
+   const live=snaresSprung(working,board,tiles,get()!,from,to,moveMode,nowSeconds).find(s=>s.snare.id===snare.id);
+   if(!live||get()!.defeated||get()!.currentHp<=0)break;
+   const sprung=snareTransition(working,{id:actorId,mode:moveMode,from,to},live,geometry,{id:invocation.occurrenceId+':entry:'+index,transactionId:instance.rootId,source:invocation.action.definition.source,instance},roll);
+   // Difficult ground laid under a mover also costs it for the square it just entered.
+   if(sprung.ground?.difficult&&!working.some(a=>a.temporaryTerrain?.some(z=>z.difficult&&z.cells.some(c=>c.x===to.x&&c.y===to.y))))extraFt+=5;
+   working=sprung.state;changes.push(sprung.change);events.push(...sprung.events);
+   const now=get()!;
+   if(now.x!==to.x||now.y!==to.y){displaced=true;break;}
+  }
+ }
+ // An aura reaches a flier as well, and whoever rides along.
+ if(strike)for(const id of [actorId,climber?.mountedRiderId]){
+  const a=working.find(c=>c.id===id);
+  if(!a||a.defeated||id!==actorId&&a.mountedOnId!==actorId)continue;
+  const met=enterAuras(working,a.id,{...a,...from},{...a,...to},strike,{id:invocation.occurrenceId+':entry:'+index,transactionId:instance.rootId,source:invocation.action.definition.source,instance},roll);
+  working=met.state;changes.push(...met.changes);events.push(...met.events);
+  const now=working.find(c=>c.id===a.id)!;
+  displaced||=now.x!==a.x||now.y!==a.y;
+ }
  const passenger=climber?.mountedRiderId&&working.find(c=>c.id===climber.mountedRiderId);
  const lostRider=passenger&&(passenger.defeated||passenger.currentHp<=0||passenger.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
- return {status:able()&&!lostRider?'continue' as const:'disrupted' as const,changes,events,trace:[]};
+ // Flight meets nothing here but auras, so only one of those can end it.
+ if(moveMode==='fly'&&!changes.length)return {status:'continue' as const,changes,events,trace:[]};
+ return {status:able()&&!lostRider&&!displaced?'continue' as const:'disrupted' as const,changes,events,trace:[],...(extraFt?{extraFt}:{})};
 }

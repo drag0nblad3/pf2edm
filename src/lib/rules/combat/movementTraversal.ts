@@ -1,12 +1,17 @@
+import {stridesUnimpeded} from '../integration/sustainedGifts';
+import {liveGrantedSpeed} from '../integration/liveCompiledEffects';
+import {coatingSpeedModifiers} from '../effects/compiledCoatings';
 import {ownsFeatherStep} from '../exploration/lowLevelSkillFeats';
 import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
 import {earthAuraDifficultStep,earthAuraOwners} from '../integration/kineticistAuraJunctions';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {gorillaPoundClimbSpeed} from './monkFeatRules';
-import {ignoresClassFeatTerrain,classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {ignoresClassFeatTerrain} from './classFeatPassives';
+import {derivedSpeedFraction} from './derivedSpeeds';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
+import {lensPassage} from './distortionLens';
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
 import {timedConsumableClimbSpeed,timedConsumableStepIntoDifficult} from '../integration/timedConsumableEffects';
@@ -14,18 +19,19 @@ import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
 import {ignoresMonsterTerrain,waterAuraDifficultKeys} from '../integration/monsterTerrain';
 import {hamperingStanceDifficultKeys} from './hamperingStanceTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
-import {movingFootprint,getTileElevationFt,type MovingFootprint} from './gridGeometry';
+import {movingFootprint,getTileElevationFt,tileKey,type MovingFootprint} from './gridGeometry';
 import {hasCondition} from './conditionState';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {conditionTerrain} from '../effects/movement';
 import {ignoresRangerTerrain} from '../integration/rangerTerrain';
 import {ignoresAncestryTerrain} from '../../ancestryFeatEffects';
 import {hasReviewedRuggedTravel} from '../integration/ruggedTravel';
+import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import type {ReachableMovementMode} from './reachability';
 
 /** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
 export function reviewedClimbSpeed(actor:Combatant):number|undefined{
- const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,ownedMonsterClimbSpeed(actor),constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
+ const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,ownedMonsterClimbSpeed(actor),constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),liveGrantedSpeed(actor,'climb'),ancestryClimbSpeed(actor),ownedRuleSpeed(actor,'climb'),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
  return speeds.length?Math.max(...speeds):undefined;
 }
 export interface MovementTraversalProfile {
@@ -35,6 +41,8 @@ export interface MovementTraversalProfile {
  rugged:boolean;
  waterSprintSurface?:boolean;
  temporaryDifficult?:ReadonlySet<string>;
+ /** An allied lens: the first stretch through it costs nothing. */
+ free?:ReadonlySet<string>;
  /** Only opposing earth-aura owners; absent when there are none. */
  earthAuraState?:readonly Combatant[];
  footprint:MovingFootprint;
@@ -42,17 +50,18 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const baseDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ const baseDifficult=state&&encounter&&tiles?(flying?temporaryTerrainMovementKeys(state,encounter,tiles,true):mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
- const temporaryDifficult=hampering?.size?new Set([...(baseDifficult??[]),...hampering]):baseDifficult;
+ const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
+ const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
  const footprint=movingFootprint(actor),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
- return {mode,flying,blind,temporaryDifficult,footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
+ return {mode,flying,blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
  * Occupancy/line/effect legality is handled by the caller. The diagonal and
  * once-per-move Rugged Travel allowance are explicit path state. */
-export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMap:Map<string,GridTile>,profile:MovementTraversalProfile,diagonalCount:number,ruggedUsed:boolean,enemyAtNext=false){
+export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMap:Map<string,GridTile>,profile:MovementTraversalProfile,diagonalCount:number,ruggedUsed:boolean,enemyAtNext=false,lensUsed=false){
  const dx=to.x-from.x,dy=to.y-from.y;
  if(Math.max(Math.abs(dx),Math.abs(dy))!==1)return;
  const previous=profile.footprint.keysAt(from.x,from.y);
@@ -67,12 +76,14 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // occupancy, water traversal or action restrictions.
  // An 'Unimpeded' movement is unaffected by difficult and greater difficult terrain.
  const unimpeded=!blind&&hasCondition(actor,'Unimpeded')&&!tiles.some(t=>t?.terrain==='water');
+ // Quick feet ignore difficult terrain, but not the greater kind.
+ const quick=!blind&&(hasCondition(actor,'Quick Footed')||stridesUnimpeded(actor,mode));
  const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
  const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||t?.terrain==='greater_difficult');
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=()=>['stride','step','sneak','tumble','crawl'].includes(mode)&&!!ownedArchetypeGrant(actor,'viking');
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
- const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
+ const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||derivedSpeedFraction(actor,'climb')!==undefined);
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
@@ -83,7 +94,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
      if(!difficultStep)cost+=10;
-   }else if(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t,mode)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(t.shallowWater===true&&wades())&&!ignoresClassFeatTerrain(actor,t))||blind){
+   }else if(!quick&&(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k)))||tiles.some(t=>(t?.terrain==='difficult'&&(blind||!quick)&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t,mode)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(t.shallowWater===true&&wades())&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!unimpeded&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else if(mode==='step'&&!difficultStep&&!paidDifficultStep&&!featherStep)return;
      else if(!difficultStep&&!featherStep)cost+=5;
@@ -92,5 +103,10 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    else if(up>2.5&&up<=5)cost+=10;
    else if(up>0&&up<=2.5)cost+=5;
  }
- return {cost,diagonalCount:nextDiagCount,ruggedUsed,dropFt:!flying&&!nativeClimb&&down<=-5?Math.abs(down):0};
+ // Only what floats in the air slows a flier.
+ else if(!unimpeded&&entered.some(k=>profile.temporaryDifficult?.has(k)))cost+=5;
+ // A route that claims the skating bonus may not cross ground that costs more.
+ if(actor.conditions.some(c=>c.name==='Item Coating'&&(c.value??0)>0&&coatingSpeedModifiers([c]).length>0)&&(cost>(isDiag&&nextDiagCount%2===0?10:5)||tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='greater_difficult')))return;
+ const at=tileKey(to.x,to.y),free=!!profile.free?.has(at)&&!lensUsed,left=!!profile.free?.has(tileKey(from.x,from.y))&&!profile.free.has(at);
+ return {cost:free?0:cost,diagonalCount:free?diagonalCount:nextDiagCount,ruggedUsed,lensUsed:lensUsed||left,dropFt:!flying&&!nativeClimb&&down<=-5?Math.abs(down):0};
 }

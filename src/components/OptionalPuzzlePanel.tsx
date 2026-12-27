@@ -1,14 +1,15 @@
+import {StoryText} from './StoryText';
 import React, { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, KeyRound, Lock, Sparkles } from 'lucide-react';
 import { CharacterSheet, OptionalPuzzle } from '../types/pf2e';
 import {
   degreeColorClass,
   degreeLabel,
-  formatMod,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { VariedPuzzleControls } from './VariedPuzzleControls';
+import { CheckLine } from './CheckLine';
 import { bypassOutcome, puzzleAttemptBudget } from '../lib/optionalPuzzleMechanics';
 import { puzzleBypassChoices, resolvePuzzleBypass } from '../lib/campaignExploration';
 
@@ -244,18 +245,16 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
                 <button
                   type="button"
                   onClick={()=>handleSkillBypass()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs text-[#E5E7EB] cursor-pointer"
+                  className="flex min-w-0 max-w-full items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs text-[#E5E7EB] cursor-pointer"
                 >
-                  <span>
-                    Attempt skill bypass via {puzzle.bypassSkill.charAt(0).toUpperCase() + puzzle.bypassSkill.slice(1)} (
-                    {bestBypass.actor.name} {formatMod(bestBypass.modifier)} vs DC {puzzle.bypassDc})
-                  </span>
+                  <span className="shrink-0">Bypass:</span>
+                  <CheckLine actor={bestBypass.actor.name} label={puzzle.bypassSkill.charAt(0).toUpperCase() + puzzle.bypassSkill.slice(1)} modifier={bestBypass.modifier} dc={puzzle.bypassDc}/>
                 </button>
               )}
               {puzzle.bypassSkill && assuredBypass && !bypassRolled && (
                 <button type="button" onClick={()=>handleSkillBypass(true)}
-                  className="px-3 py-1.5 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">
-                  {assuredBypass.actor.name} · Assurance ({assuredBypass.fixedTotal} vs DC {assuredBypass.dc})
+                  className="min-w-0 max-w-full px-3 py-1.5 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">
+                  <CheckLine actor={assuredBypass.actor.name} label={`Assurance ${assuredBypass.fixedTotal}`} dc={assuredBypass.dc}/>
                 </button>
               )}
             </div>
@@ -269,7 +268,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
                   : 'bg-[#11141B] border-white/10 text-[#D1D5DB]'
               }`}
             >
-              <p className={solved ? degreeColorClass('success') : ''}>{feedback || puzzle.solveNarration}</p>
+              <p className={solved ? degreeColorClass('success') : ''}><StoryText text={feedback || puzzle.solveNarration}/></p>
               {solved && puzzle.lootReward && (
                 <div className="mt-1.5 text-[11px] text-[#E5B85C] font-medium">
                   Secret Reward Claimed: {puzzle.lootReward.name} ({puzzle.lootReward.gpValue} gp)

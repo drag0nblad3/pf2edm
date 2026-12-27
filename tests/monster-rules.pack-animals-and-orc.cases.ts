@@ -1,3 +1,4 @@
+import {strikeWeaponEffectIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
@@ -6,7 +7,7 @@ import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlem
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
-import {elementalResonanceModifiers,maulerDamageModifiers,monsterOriginDefenseModifiers,publishedEnemyStrikeDamage,publishedEnemyStrikeAttachment} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {elementalResonanceModifiers,maulerDamageModifiers,publishedEnemyStrikeDamage,publishedEnemyStrikeAttachment} from '../src/lib/rules/integration/lowLevelMonsterPassives';
 import {BONDED_YARD_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart03';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -26,6 +27,7 @@ import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rul
 import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
 import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reachability';
 import {planGroundMovement as ruggedPlan} from '../src/lib/rules/integration/groundMovement';
+import {ownedCheckModifiers} from '../src/lib/rules/imports/ownedCheckRules';
 import {hasReviewedOrcFerocity,orcScrapperRootId} from '../src/lib/rules/imports/monsterSaveModifiers';
 import {ORC_JAVELIN_ID,reviewedOrcJavelin,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';
 import { defenseEncounter, defenseActor } from './monster-rules.traits-defenses-and-source-facts.cases';
@@ -243,7 +245,7 @@ for(const [name,trait,acBonus,save,saveBonus] of [
  assert.ok(defender.monsterSaveRoot,name);
  assert.equal(getEffectiveAC(defender,origin,[origin,defender],packTiles,{ranged:false}).ac-getEffectiveAC(defender,ordinary,[ordinary,defender],packTiles,{ranged:false}).ac,acBonus,name);
  assert.equal(resolveEffectSave(defender,save,[],[],[trait]).total-resolveEffectSave(defender,save,[],[],[]).total,saveBonus,name);
- assert.equal(stackModifiers(monsterOriginDefenseModifiers({...defender,monsterSaveRoot:undefined},'ac',[trait])).total,0);
+ assert.equal(stackModifiers(ownedCheckModifiers({...defender,monsterSaveRoot:undefined},{kind:'ac',statistic:'ac',originTraits:[trait]})).total,0);
  if(trait==='unholy')assert.equal(resolveEffectSave(defender,save,[trait],[],[]).total,resolveEffectSave(defender,save,[],[],[]).total);
 }
 
@@ -279,7 +281,7 @@ for(const [name,type] of [['Scarecrow','mental'],['Herexen','spirit']] as const)
  const actor=defenseActor(name),weapon=actor.weapons[0],target={...guardTarget,traits:[],conditions:[]};
  const eligible:Combatant=name==='Scarecrow'?{...target,conditions:[{name:'Frightened',value:1}]}:{...target,traits:['holy']};
  const plan=(t:Combatant,critical=false)=>planStrikeDamage(actor,t,weapon,[actor,t],1,critical,false,false,{tileMap:packTiles},()=>1);
- assert.equal(publishedEnemyStrikeAttachment(actor,weapon),true,name);
+ assert.equal(strikeWeaponEffectIssue(actor,weapon),undefined,name);
  assert.equal(plan(target).extraPackets.some(p=>p.type===type),false,name);
  assert.equal(plan(eligible).extraPackets.find(p=>p.type===type)?.amount,1,name);
  assert.equal(plan(eligible,true).extraPackets.find(p=>p.type===type)?.amount,2,name);

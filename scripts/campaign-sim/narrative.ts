@@ -1,11 +1,36 @@
-import type {CharacterSheet,ConversationScene,DialogueOption,DialogueTurn,DowntimeScene,SessionModule,StoryChoiceRecord,StoryChoiceSpec} from '../../src/types/pf2e';
+import type {CharacterSheet,ConversationContest,ConversationScene,DialogueOption,DialogueTurn,DowntimeScene,SessionModule,StoryChoiceRecord,StoryChoiceSpec} from '../../src/types/pf2e';
 import {resolveDialogueCheck,resolveDialogueNarration} from '../../src/lib/campaignExploration';
 import {availableDialogueSpeakers,buildChoiceRecord,choiceFlag,dialogueAttemptKey,isChoiceDecided,meetsFlagGate} from '../../src/lib/storyChoices';
+import {aspectUsesLeft,previewTaleBeat,settleContest,taleBoard,tellTaleBeat} from '../../src/lib/campaigns/conversationContest';
 import {dialogueMinutes,EXPLORATION_TIME} from '../../src/lib/campaigns/explorationTime';
+import type {ConvLogEntry} from '../../src/lib/campaigns/sessionProgress';
 import type {DieRoller} from '../../src/lib/rules/resolution/checks';
 
 /** What a played conversation or downtime evening adds to the route. */
 export interface NarrativePlay {flags:string[];seeds:string[];choices:StoryChoiceRecord[];minutes:number;checks:number;options:number}
+
+/** Every hero tells a tale, taking their likeliest approach each time, and stops
+ * once ahead of every rival or with only long shots left. */
+export function playTales(contest:ConversationContest,party:readonly CharacterSheet[],flags:readonly string[],roll:DieRoller):ConvLogEntry[]{
+ const log:ConvLogEntry[]=[],best=Math.max(...contest.rivals.map(r=>r.points));
+ party.forEach((pc,index)=>{
+  log.push({speaker:pc.name,text:'',tale:{kind:'start',pcId:pc.id,animalId:contest.animals[index%contest.animals.length].id,giftId:contest.gifts[index%contest.gifts.length].id}});
+  for(;;){
+   const tale=taleBoard(log).current!;
+   if(tale.points>best)break;
+   const beats=contest.aspects.flatMap(aspect=>aspectUsesLeft(contest,tale,aspect.id)?aspect.skills.flatMap(skill=>{
+    const check=previewTaleBeat(contest,pc,tale,aspect,skill,log,flags);
+    return check?[{aspect,skill,margin:check.modifier-check.dc}]:[];
+   }):[]).sort((a,b)=>b.margin-a.margin);
+   // A critical failure is as likely as a success once the check needs a 15 or more.
+   const next=beats[0]?.margin>=-15?tellTaleBeat(contest,pc,beats[0].aspect.id,beats[0].skill,log,flags,roll):undefined;
+   if(!next)break;
+   log.push(...next);
+  }
+  log.push({speaker:pc.name,text:'',tale:{kind:'end',pcId:pc.id}});
+ });
+ return log;
+}
 
 /** Play a conversation the way a party would in SessionRunner: ask every
  * open topic that stays on the turn, then take the first open way forward.
@@ -19,6 +44,9 @@ export function playConversation(session:SessionModule,scene:ConversationScene,p
   out.choices.push(buildChoiceRecord(spec,{session,nodeId:scene.id,sceneTitle:scene.title,actor}));
   out.flags.push(choiceFlag(spec.id,spec.value));
  };
+ const tales=scene.contest?playTales(scene.contest,party,flags,roll):[];
+ const beats=tales.filter(e=>e.tale?.kind==='beat').length;
+ out.checks+=beats;out.minutes+=beats;
  let turnId:string|undefined=scene.startTurnId;
  for(let step=0;turnId&&step<200;step++){
   const turn:DialogueTurn|undefined=scene.turns[turnId];
@@ -41,6 +69,7 @@ export function playConversation(session:SessionModule,scene:ConversationScene,p
   out.minutes+=dialogueMinutes(opt,actor,outcome.actionSkill);
   asked.push(dialogueAttemptKey(opt,actor.id));
   turnId=opt.stayOnTurn?turnId:opt.nextTurnId&&scene.turns[opt.nextTurnId]?opt.nextTurnId:undefined;
+  if(!turnId&&scene.contest)out.flags.push(...settleContest(scene.contest,tales,party,roll).flags);
  }
  return out;
 }

@@ -1,3 +1,4 @@
+import {acupunctureModifiers} from './acupuncture';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,ProficiencyRank} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
 import {isReplacedAdventuringGear} from '../../data/campaigns/adventurersKit';
@@ -15,6 +16,7 @@ import {stackModifiers} from '../rules/resolution/modifiers';
 import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import {checkedDie,resolveCheck,type DieRoller} from '../rules/resolution/checks';
 import {earnIncomeDailyGp} from '../rules/exploration/earnIncome';
+import {ownsEfficientAlchemy} from '../alchemistClass';
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 
 // Ordinary mundane equipment plus reviewed consumable stock. Kits/bundles,
@@ -39,7 +41,7 @@ function medicalCraftRank(pc:CharacterSheet,item:EquipmentRecord):ProficiencyRan
 }
 function craftable(item:EquipmentRecord|undefined,pc:CharacterSheet):item is EquipmentRecord{
  const rank=pc.skills?.crafting?.profRank??0;
- if(!item||isReplacedAdventuringGear(item.n)||!item.rm||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined)||
+ if(!item||isReplacedAdventuringGear(item.n)||!['ORC','OGL'].includes(item.license)||item.ra!=='common'||item.l>pc.level||(![2,4,6,8].includes(rank)&&medicalCraftRank(pc,item)===undefined)||
   !Number.isSafeInteger(item.pricePer)||item.pricePer<1||item.priceGp===undefined||(merchantCopper(item.priceGp)??0)<=0)return false;
  const dose=reviewedCraftConsumable(item,'craft-preview');
  if(dose)return item.t.includes('alchemical')?ownsActionSource(pc,'feats:is3Oz9wt11lNq62K'):
@@ -112,7 +114,7 @@ function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const ordinary=toolkitCheckModifier(pc,'crafting',kit);
  const rank=pc.skills?.crafting?.profRank??0,specialty=reviewedCraftConsumable(item,'craft-preview')&&item.t.includes('alchemical')?'alchemy':specialties[item.id];
  if(!craftable(item,pc))return ordinary;
- const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=[];
+ const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=acupunctureModifiers(pc);
  if(specialty&&rank>=2&&pc.feats?.some(feat=>ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty))
   extra.push({source:specialtySource,type:'circumstance',value:rank>=6?2:1});
  const dose=reviewedCraftConsumable(item,'craft-preview');
@@ -133,14 +135,16 @@ export function craftProjectStatistic(pc:CharacterSheet,item:EquipmentRecord):{s
  const rank=pc.skills?.crafting?.profRank??0,ordinary=ordinaryCraftProjectModifier(pc,item);
  const medicineRank=craftable(item,pc)?medicalCraftRank(pc,item):undefined;
  if(medicineRank!==undefined){
-  const modifier=challengeModifier(pc,'medicine');
+  const modifier=challengeModifier(pc,'medicine')+stackModifiers(acupunctureModifiers(pc)).total;
   if(Number.isSafeInteger(modifier)&&(![2,4,6,8].includes(rank)||modifier>ordinary))return {skill:'medicine',rank:medicineRank,modifier};
  }
  return {skill:'crafting',rank,modifier:ordinary};
 }
 export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){return craftProjectStatistic(pc,item).modifier;}
 /** Consumables are crafted in batches of up to four identical doses. Mundane gear retains its published lot. */
-export function craftBatchLimit(item:EquipmentRecord):number{return reviewedCraftConsumable(item,'craft-preview')?4:1;}
+export function craftBatchLimit(item:EquipmentRecord,pc?:CharacterSheet):number{
+ return reviewedCraftConsumable(item,'craft-preview')?(pc&&item.t.includes('alchemical')&&ownsEfficientAlchemy(pc)?8:4):1;
+}
 const communalSource='feats:lUXVmSFJbaPos5pY';
 const ownsCommunal=(pc:CharacterSheet)=>(pc.skills?.crafting?.profRank??0)>=4&&ownsLowLevelSource(pc,communalSource,2,'Skill');
 /** Ordinary Crafting is always relevant. Other GM-selected skills remain manual. */
@@ -153,7 +157,7 @@ export interface CraftingPlan {helpers?:CraftHelper[];quantity?:number;campaignI
 function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantity=1){
  const pc=c.roster.find(p=>p.id===pcId),item=lookupEquipment(sourceId);
  if(c.activeSessionId||!c.activePartyIds.includes(pcId)||!pc||!canParticipate(pc)||!craftable(item,pc)||!Number.isSafeInteger(days)||days<craftSetupDays(pc,item))return;
- if(!Number.isSafeInteger(quantity)||quantity<1||quantity>craftBatchLimit(item))return;
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>craftBatchLimit(item,pc))return;
  const budget=getDowntimeBudget(c,pc),unitCopper=merchantCopper(item.priceGp!)!,priceCopper=unitCopper*quantity,balance=merchantCopper(c.treasuryGp??24);
  if(!Number.isSafeInteger(priceCopper))return;
  // Lodge workshop access is provided by this campaign downtime activity.

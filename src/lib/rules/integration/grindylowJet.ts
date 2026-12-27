@@ -1,3 +1,4 @@
+import {heldBy} from './conditionDependencies';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -30,7 +31,7 @@ type Geometry=Pick<StrikeGeometry,'encounter'|'tileMap'|'turnOwnerId'>;
 type PathPoint={x:number;y:number};
 export function planJet(a:Combatant,state:readonly Combatant[],g:Geometry,x:number,y:number):PathPoint[]|undefined{
  if(!ownsGrindylowJet(a)||g.turnOwnerId!==a.id||a.defeated||a.currentHp<=0||a.mountedOnId||a.mountedRiderId||a.conditions.some(c=>['Flying','Climbing','Hidden','Undetected','Confused','Fleeing','Controlled','Prone','Grabbed','Restrained','Immobilized'].includes(c.name))||combatActionRestrictions(a,{id:GRINDYLOW_JET,traits:['move']}).length||!waterFootprint(a,g.tileMap))return;
- if(state.some(c=>c.masterCombatantId===a.id||c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===a.id)))return;
+ if(state.some(c=>c.masterCombatantId===a.id||c.conditions.some(k=>heldBy(k,a.id))))return;
  // A digital straight line between grid anchors. Cost uses the existing
  // alternating diagonal convention, including diagonals earlier this turn.
  if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<0||x>=g.encounter.gridWidth||y>=g.encounter.gridHeight)return;

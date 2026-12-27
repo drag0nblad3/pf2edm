@@ -96,7 +96,9 @@ export function effectiveConditions(effects: readonly ConditionEffect[], against
 export interface ConditionCheck {
   kind: 'check' | 'dc' | 'damage';
   attribute?: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
-  selector?: 'ac' | 'perception' | 'save' | 'reflex' | 'attack' | 'skill';
+  selector?: 'ac' | 'perception' | 'save' | 'reflex' | 'attack' | 'skill' | 'spell-dc';
+  /** Which kind of attack or DC this is, for effects that single one out. */
+  only?: 'ranged' | 'spell' | 'magical';
   /** Required for contextual sensory/fascinated penalties. */
   hearingBased?: boolean;
   initiative?: boolean;
@@ -113,11 +115,13 @@ export interface EffectCheckModifier {
   type: ConditionModifier['type'];
   value: number;
   anyEffectTraits?: readonly string[];
+  /** Only ranged attack rolls, only spell attack rolls and spell DCs, or only saves against magic. */
+  only?: ConditionCheck['only'];
 }
-export function effectCheckModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
+export function effectCheckModifiers(effects: readonly Pick<ConditionEffect,'name'|'checkModifiers'|'againstActorId'>[], check: ConditionCheck): ConditionModifier[] {
   return effects.flatMap(effect => {
     if (effect.againstActorId !== undefined && effect.againstActorId !== check.againstActorId) return [];
-    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.attribute === undefined || m.attribute === check.attribute) && (m.anyEffectTraits===undefined || m.anyEffectTraits.some(t=>check.effectTraits?.some(v=>v.trim().toLowerCase()===t)))).map(m => ({source:effect.name,type:m.type,value:m.value}));
+    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.only === undefined || m.only === check.only) && (m.attribute === undefined || m.attribute === check.attribute) && (m.anyEffectTraits===undefined || m.anyEffectTraits.some(t=>check.effectTraits?.some(v=>v.trim().toLowerCase()===t)))).map(m => ({source:effect.name,type:m.type,value:m.value}));
   });
 }
 
@@ -143,6 +147,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
     if (names.has('blinded') && check.kind === 'check' && check.selector === 'perception' && check.visionOnlyPrecise) add('blinded', 4);
     if (names.has('off-guard') && check.selector === 'ac') add('off-guard', 2, 'circumstance');
     if (names.has('prone') && check.selector === 'attack') add('prone', 2, 'circumstance');
+    if (names.has('calming-urges') && check.selector === 'attack') add('calming-urges', 1);
     if (names.has('deafened') && check.kind === 'check' && check.selector === 'perception' && (check.hearingBased || check.initiative)) add('deafened', 2);
     if (names.has('fascinated') && check.kind === 'check' && ['perception','skill'].includes(check.selector ?? '')) add('fascinated', 2);
   }
@@ -176,7 +181,11 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   if (names.has('immobilized') && trait('move') && id !== 'escape') block('immobilized', 'Move actions prohibited');
   if (names.has('prone') && trait('move') && !['crawl','stand'].includes(id)) block('prone', 'Only Crawl and Stand move actions');
   if (names.has('fascinated') && trait('concentrate') && action.relatedToFascination === false) block('fascinated', 'Concentrate unrelated to fascination');
-  if (names.has('compelled-wait') && (action.reaction||id==='reaction'||id==='delay')) block('compelled-wait','Cannot react or Delay before obeying the command');
+  // Calm: no hostile actions. Reactions in a fight are hostile ones.
+  const calm=['calmed','deeply-calmed'].find(n=>names.has(n));
+  if (calm && (trait('attack')||action.reaction||id==='reaction')) block(calm,'Cannot use hostile actions');
+  const order=[...names].find(n=>n.startsWith('compelled-'));
+  if (order && (action.reaction||id==='reaction'||id==='delay')) block(order,'Cannot react or Delay before obeying the command');
   if (names.has('confused') && (action.reaction||id==='reaction')) block('confused','Cannot use reactions');
   if (names.has('sickened') && action.willinglyIngests) block('sickened', 'Cannot willingly ingest');
   return out;

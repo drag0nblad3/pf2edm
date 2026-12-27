@@ -1,7 +1,11 @@
+import type {CheckPlace} from '../lib/rules/exploration/courteousComeback';
+import { ReadMore } from './ReadMore';
+import {StoryText} from './StoryText';
 import {influenceDcFor,challengePointDelta,influenceAwards} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Sheet, TapNotice, revealAfterChoice } from './Sheet';
 import {
   ArrowRight,
   Check,
@@ -26,11 +30,15 @@ import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 import { playSfx } from '../lib/sfx';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { CheckLine } from './CheckLine';
 
 interface InfluenceSubsystemProps {
   scene: InfluenceScene;
   party: CharacterSheet[];
   storageKey?: string;
+  /** The settlement this takes place in, for Courteous Comeback. */
+  comebackPlace?: () => CheckPlace | undefined;
+  onComeback?: (actorId: string, place: CheckPlace) => void;
   onComplete: (result: {
     flagsEarned: string[];
     noticedSeeds: string[];
@@ -80,6 +88,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   scene,
   party,
   storageKey,
+  comebackPlace,
+  onComeback,
   onComplete,
 }) => {
   const [saved]=useState(()=>readChallengeCheckpoint<SavedInfluenceState>(storageKey,v=>Number.isFinite(v.round)&&!!v.pointsByNpc));
@@ -88,6 +98,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
   const [actedThisRound, setActedThisRound] = useState<string[]>(() => saved?.actedThisRound ?? []);
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
+  const actionPanel = useRef<HTMLDivElement>(null);
   const [selectedNpcId, setSelectedNpcId] = useState<string>(() =>
     saved?.selectedNpcId && scene.npcs.some((n) => n.id === saved.selectedNpcId)
       ? saved.selectedNpcId
@@ -226,8 +237,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     if (!npc) return;
 
     const pointsBeforeRoll = baselinePoints ?? (pointsByNpc[npc.id] ?? 0);
-    const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20());
+    // A Hero Point is already a fortune effect.
+    const check=resolveChallengeCheck(pc,skill,dc,()=>rollD20(),isHeroReroll?undefined:comebackPlace?.());
     if(!check)return;
+    const comeback=check.comeback;
+    if(comeback)onComeback?.(pc.id,comeback);
     const {total,degree:deg,natural:nat,modifier:mod}=check;
 
     const delta = challengePointDelta(deg);
@@ -245,14 +259,14 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         round,
         actor: pc.name,
         target: npc.name,
-        text: `${isHeroReroll ? '[Hero Point Reroll] ' : ''}${skill} vs ${npc.name}: rolled ${total} (d20=${nat} ${formatMod(mod)} vs DC ${dc}) → ${degreeLabel(deg)} (${delta > 0 ? `+${delta}` : delta} pts).`,
+        text: `${isHeroReroll ? '[Hero Point Reroll] ' : comeback ? '[Courteous Comeback] ' : ''}${skill} vs ${npc.name}: rolled ${total} (d20=${nat} ${formatMod(mod)} vs DC ${dc}) → ${degreeLabel(deg)} (${delta > 0 ? `+${delta}` : delta} pts).`,
         degree: deg,
         delta,
       },
       ...prev,
     ]);
 
-    if (!isHeroReroll && (deg === 'failure' || deg === 'criticalFailure') && (heroPointsByPc[pc.id] ?? 0) > 0) {
+    if (!isHeroReroll && !comeback && (deg === 'failure' || deg === 'criticalFailure') && (heroPointsByPc[pc.id] ?? 0) > 0) {
       setPendingReroll({
         pcId: pc.id,
         npcId: npc.id,
@@ -305,11 +319,30 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   const npcGridCols =
     scene.npcs.length >= 3 ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-2';
 
+  /** Rewards earned from a contact and what the party has noticed. Locked rewards stay hidden until earned. */
+  const trustNotes = (npc: InfluenceScene['npcs'][number]) => {
+    const points = pointsByNpc[npc.id] ?? 0, notes = discoveredNotes[npc.id] ?? [];
+    return (
+      <div className="space-y-1 text-xs leading-snug">
+        <p className="md:hidden text-[#9CA3AF]">{npc.name} · {npc.role}</p>
+        {npc.thresholds.map((th) => points >= th.points ? (
+          <p key={th.setsFlag} className="text-[#62C38E]"><strong>{th.rewardTitle}:</strong> {th.rewardDescription}</p>
+        ) : (
+          <div key={th.setsFlag}>
+            <p className="text-[#9CA3AF]">Next boon at {th.points} points</p>
+            {dmMode && <p className={DM_DIM_TEXT_CLASS}><DmTag /> {th.rewardTitle}: {th.rewardDescription}</p>}
+          </div>
+        ))}
+        {notes.map((n, idx) => <p key={idx} className="text-[#E5B85C] italic"><EyeOff className="inline w-3 h-3 mr-1" />“{n}”</p>)}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-2.5">
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
-          <div className="h-16 sm:h-28 w-full relative">
+          <div className="h-11 md:h-28 w-full relative">
             <img
               src={scene.backdropUrl}
               alt={scene.title}
@@ -317,10 +350,10 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
               className="w-full h-full object-cover opacity-75"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
-            <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
+            <div className="absolute bottom-1 md:bottom-2 left-3 right-3 flex items-end justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] truncate">{scene.location}</div>
-                <h2 className="font-display text-base sm:text-xl font-bold text-[#F3F4F6] truncate">{scene.title}</h2>
+                <h2 className="max-md:hidden font-display text-xl font-bold text-[#F3F4F6] truncate">{scene.title}</h2>
               </div>
               <div className="text-right tabular-nums shrink-0">
                 <div className="text-xs font-semibold text-[#F3F4F6]">
@@ -335,7 +368,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         )}
         <div className="px-3 py-2 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-xs sm:text-sm text-[#D1D5DB] leading-snug">{scene.narration}</p>
+            <ReadMore lines={3} className="min-w-0 text-[13px] md:text-sm text-[#D1D5DB] leading-snug"><StoryText text={scene.narration}/></ReadMore>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="font-mono tabular-nums text-[11px] text-[#62C38E] bg-[#11141B] border border-white/10 px-2 py-0.5 rounded">
                 {unlockedMilestones}/{totalMilestones} Boons
@@ -374,7 +407,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
 
       {/* Step 1: Select Contact Cards (Horizontal swipe on mobile, Grid on md+) */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[10px] sm:text-[11px] uppercase tracking-wider text-[#9CA3AF] px-0.5">
+        <div className="max-md:hidden flex items-center justify-between text-[11px] uppercase tracking-wider text-[#9CA3AF] px-0.5">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <Users className="w-3.5 h-3.5 text-[#D4A24C]" />
             <span>Step 1 · Select Contact</span>
@@ -382,7 +415,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
           <span className="normal-case">Tap to focus · Hold to inspect</span>
         </div>
 
-        <div className={`flex md:grid ${npcGridCols} gap-2 overflow-x-auto no-scrollbar pb-0.5 snap-x`}>
+        <div className={`flex md:grid ${npcGridCols} gap-1.5 md:gap-2 overflow-x-auto no-scrollbar pb-0.5 snap-x`}>
           {scene.npcs.map((npc) => {
             const pts = pointsByNpc[npc.id] ?? 0;
             const isSelected = selectedNpc?.id === npc.id;
@@ -428,15 +461,15 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         ]),
                   ],
                 }))}
-                onClick={() => setSelectedNpcId(npc.id)}
-                className={`min-w-[240px] sm:min-w-[260px] md:min-w-0 snap-start shrink-0 md:shrink text-left rounded-xl p-2.5 sm:p-3 border transition-colors space-y-2 cursor-pointer ${
+                onClick={() => { setSelectedNpcId(npc.id); revealAfterChoice(actionPanel); }}
+                className={`max-md:flex-1 min-w-[108px] md:min-w-0 snap-start text-left rounded-xl p-2 md:p-3 border transition-colors space-y-2 cursor-pointer ${
                   isSelected
                     ? 'bg-[#1F2636] border-[#D4A24C] shadow-sm shadow-[#D4A24C]/10'
                     : 'bg-[#1A1F2B] border-white/10 hover:border-white/25'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex max-md:flex-col items-start max-md:items-center max-md:text-center justify-between gap-1 md:gap-2">
+                  <div className="flex max-md:flex-col items-center gap-1 md:gap-2.5 min-w-0 max-md:w-full">
                     {npc.portraitUrl ? (
                       <img
                         src={npc.portraitUrl}
@@ -455,16 +488,16 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                         {getCharacterInitials(npc.name)}
                       </div>
                     )}
-                    <div className="min-w-0">
-                      <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6] truncate">
+                    <div className="min-w-0 max-md:w-full">
+                      <h3 className="max-md:font-sans max-md:text-xs md:text-base md:font-display font-bold text-[#F3F4F6] md:truncate leading-tight">
                         {npc.name}
                       </h3>
-                      <div className="text-[11px] text-[#9CA3AF] truncate">{npc.role}</div>
+                      <div className="max-md:hidden text-[11px] text-[#9CA3AF] truncate">{npc.role}</div>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="md:text-right shrink-0">
                     <div
-                      className={`text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`max-md:hidden text-[10px] font-semibold uppercase tracking-wider ${
                         allEarned ? 'text-[#62C38E]' : isSelected ? 'text-[#E5B85C]' : 'text-[#6B7280]'
                       }`}
                     >
@@ -488,55 +521,13 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                   ))}
                 </div>
 
-                {/* Thresholds — Locked rewards stay hidden until earned */}
-                <div className="space-y-1">
-                  {npc.thresholds.map((th, idx) => {
-                    const unlocked = pts >= th.points;
-                    return (
-                      <div
-                        key={th.setsFlag}
-                        className={`text-xs leading-snug ${unlocked ? 'text-[#62C38E]' : 'text-[#9CA3AF]'}`}
-                      >
-                        <span className="font-mono tabular-nums text-[11px]">[{th.points} pts]</span>{' '}
-                        {unlocked ? (
-                          <>
-                            <strong className="text-[#62C38E]">{th.rewardTitle}:</strong> {th.rewardDescription}
-                          </>
-                        ) : (
-                          <>
-                            <span className="italic text-[#6B7280]">
-                              Trust Milestone {idx + 1} — Reach {th.points} pts to unlock
-                            </span>
-                            {dmMode && (
-                              <span className={`block ${DM_DIM_TEXT_CLASS}`}>
-                                <DmTag /> {th.rewardTitle}: {th.rewardDescription}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Gathered Impressions */}
-                {notes.length > 0 && (
-                  <div className="pt-1.5 border-t border-white/10 space-y-0.5">
-                    <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] flex items-center gap-1">
-                      <EyeOff className="w-3 h-3" />
-                      <span>Impressions Gathered</span>
-                    </div>
-                    {notes.map((n, idx) => (
-                      <p key={idx} className="text-xs text-[#D1D5DB] italic">
-                        “{n}”
-                      </p>
-                    ))}
-                  </div>
-                )}
+                <div className="max-md:hidden">{trustNotes(npc)}</div>
               </button>
             );
           })}
         </div>
+        {/* Phones: cards stay small, so what this contact has given or let slip shows once, below them. */}
+        {selectedNpc && <div className="md:hidden px-1">{trustNotes(selectedNpc)}</div>}
       </div>
 
       {/* Latest Roll Outcome Feedback Banner */}
@@ -554,7 +545,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
             <span className="font-mono text-[11px] text-[#9CA3AF] mr-1.5">Latest · R{latestLog.round}</span>
             <strong className="text-[#F3F4F6]">{latestLog.actor}:</strong>{' '}
             <span className={latestLog.isSecret ? 'italic text-[#E5B85C]' : latestLog.degree ? degreeColorClass(latestLog.degree) : ''}>
-              {latestLog.text}
+              <StoryText text={latestLog.text}/>
             </span>
             {dmMode && latestLog.gmDetail && (
               <span className={`block mt-0.5 ${DM_DIM_TEXT_CLASS}`}>
@@ -574,8 +565,14 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         </div>
       )}
 
+      <TapNotice noticeKey={pendingReroll ? null : latestLog?.id} tone="plain">
+        {latestLog && <><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></>}
+      </TapNotice>
+
       {/* Hero Point Reroll Banner */}
       {pendingReroll && (
+        <Sheet title="Reroll with a Hero Point?">
+        {latestLog && <p className="text-sm text-[#D1D5DB]"><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></p>}
         <div className="rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/55 p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs md:text-sm text-[#F3F4F6]">
             <strong className="text-[#E5B85C]">Hero Point Available:</strong>{' '}
@@ -601,15 +598,16 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
             </button>
           </div>
         </div>
+        </Sheet>
       )}
 
       {/* Step 2: Party Actor Selector & Two-Column Action Panel */}
       {!finished && !pendingReroll && selectedNpc && (
-        <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+        <div ref={actionPanel} className="scroll-mt-14 scroll-mb-16 rounded-xl bg-[#1A1F2B] border border-white/10 p-2.5 md:p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-white/10">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
-                Step 2 · Act Toward {selectedNpc.name} (Round {round} of {scene.totalRounds})
+                <span className="max-md:hidden">Step 2 · Act toward {selectedNpc.name} · </span>Round {round} of {scene.totalRounds}
               </div>
               <div className="text-xs text-[#9CA3AF]">
                 {unactedParty.length} of {party.length} agents still have their action this round.
@@ -697,13 +695,13 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
           {canAct && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {/* Column A: Secret Discovery */}
-              <div className="rounded-lg bg-[#151923] border border-white/10 p-2.5 space-y-2">
+              <div className="md:rounded-lg md:bg-[#151923] md:border border-white/10 md:p-2.5 space-y-2">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
                     <EyeOff className="w-3.5 h-3.5" />
-                    <span>Option A · Observe {selectedNpc.name} (Secret)</span>
+                    <span>Observe (secret)</span>
                   </div>
-                  <p className="text-[11px] text-[#9CA3AF] mt-0.5">
+                  <p className={`text-[11px] text-[#9CA3AF] mt-0.5${logs.length ? ' max-md:hidden' : ''}`}>
                     Hidden roll to read quirks &amp; biases. Grants clues, not Influence points.
                   </p>
                 </div>
@@ -749,13 +747,13 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
               </div>
 
               {/* Column B: Open Influence Checks */}
-              <div className="rounded-lg bg-[#151923] border border-white/10 p-2.5 space-y-2">
+              <div className="md:rounded-lg md:bg-[#151923] md:border border-white/10 md:p-2.5 space-y-2">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-[#62C38E] flex items-center gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Option B · Persuade {selectedNpc.name} (Open)</span>
+                    <span>Persuade (open)</span>
                   </div>
-                  <p className="text-[11px] text-[#9CA3AF] mt-0.5">
+                  <p className={`text-[11px] text-[#9CA3AF] mt-0.5${logs.length ? ' max-md:hidden' : ''}`}>
                     Success +1 pt · Critical Success +2 pts · Critical Failure -1 pt.
                   </p>
                 </div>
@@ -797,10 +795,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                           <div className="text-[#F3F4F6] font-medium capitalize">{inf.skill}</div>
                           {inf.note && <div className="text-[11px] text-[#9CA3AF]">{inf.note}</div>}
                         </div>
-                        <span className="font-mono tabular-nums text-[#62C38E] shrink-0">
-                          {isAutoBest ? `${actor.name} · ` : ''}
-                          {formatMod(challengeModifier(actor,inf.skill))} vs DC {inf.dc}
-                        </span>
+                        <CheckLine actor={isAutoBest ? actor.name : undefined} modifier={challengeModifier(actor,inf.skill)} dc={inf.dc}
+                          className="text-[#62C38E] max-w-[65%] shrink-0"/>
                       </button>
                     );
                   })}
@@ -844,7 +840,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
               <span className="text-[#9CA3AF] font-mono">R{l.round} ·</span>{' '}
               <strong className="text-[#F3F4F6]">{l.actor}</strong>{' '}
               <span className={l.isSecret ? 'text-[#E5B85C] italic' : l.degree ? degreeColorClass(l.degree) : 'text-[#B4BAC6]'}>
-                {l.text}
+                <StoryText text={l.text}/>
               </span>
               {dmMode && l.gmDetail && (
                 <span className={`block ${DM_DIM_TEXT_CLASS}`}>

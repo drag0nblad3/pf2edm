@@ -1,3 +1,5 @@
+import {WOUNDED_RAGE_CHANGE} from '../lib/rules/integration/rage';
+import {BURROW} from '../lib/rules/integration/burrowMovement';
 import {DISCOVER_LOOSE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
@@ -15,12 +17,15 @@ import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
 import { cellsForCombatant, defenseOverlayItemsFromEventData } from '../lib/rules/combat/attackVfx';
 import { SUDDEN_CHARGE } from '../lib/rules/integration/suddenCharge';
-import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
+import { RUNNING_RELOAD,TOUCH_AND_GO } from '../lib/rules/integration/runningReload';
+import {SHIFT_WEAPON,shiftingFormName} from '../lib/shiftingWeapon';
+import {CLEAR_MISFIRE,SWITCH_FORM} from '../lib/rules/combat/loadedShot';
+import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
 import { QUICK_DRAW } from '../lib/rules/integration/quickDraw';
 import { CROSSBOW_ACE_COVER, CROSSBOW_ACE_DIVERSION } from '../lib/rules/integration/equipmentActions';
 import { ACTIVATE_DEFENSES } from '../lib/rules/integration/clockworkSoldier';
 import { PACK_SEEK } from '../lib/rules/integration/packAnimalSeek';
-import { MIST_CONSTRICT, WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
+import { WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
 import { MORAY_PHARYNGEAL_JAWS } from '../lib/rules/integration/morayJaws';
 import { MONSTER_GRAB, heldStatisticModifier } from '../lib/rules/integration/monsterGrab';
 import { RADIAL_FOLLOWUP, isRadialFollowup } from '../lib/rules/integration/radialStrikeFollowup';
@@ -68,8 +73,20 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const item=actor.consumables?.find(i=>i.id===spent.data.itemId),n=Number(spent.data.quantity);
         if(item&&actor.sourceCharacterId&&Number.isSafeInteger(n)&&n>0)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),...Array(n).fill(item.name)]}));
       }
+      for(const spent of receipt.changes.filter(c=>c.type==='ability.consume-item')){
+        const item=actor.consumables?.find(i=>i.id===spent.data.itemId);
+        if(item&&actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),item.name]}));
+      }
       setReachSpellActive(false);
       presentTacticalReceiptEvents(receipt,combatantSnapshot,{pushLog,spawnFloat,spawnVfx,spawnDefenseOverlay,showResultBanner});
+      for(const rage of receipt.changes.filter(c=>c.type===WOUNDED_RAGE_CHANGE)){
+        const angry=combatantSnapshot.state.find(c=>c.id===rage.entityId);
+        if(angry)pushLog({actorName:angry.name,side:angry.side,action:'Wounded Rage (reaction)',detail:'Enters a rage.'});
+      }
+      for(const backup of receipt.changes.filter(c=>c.type==='strike.instant-backup')){
+        const drawn=actor.weapons.find(w=>w.id===backup.data.drawId);
+        pushLog({actorName:actor.name,side:actor.side,action:'Instant Backup (reaction)',detail:'Drops the jammed firearm and draws '+(drawn?.name??'another weapon')+'.'});
+      }
       if(presentPlayerAbilityReceipt(receipt,actor,combatantSnapshot.state,pushLog,spawnFloat))continue;
       if(receipt.request.actionId===DRINK_CHALICE){
         const change=receipt.changes.find(c=>c.type==='thaumaturge.chalice');
@@ -132,6 +149,11 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){playSfx('move');}
         pushLog({actorName:actor.name,side:actor.side,action:'Sudden Charge (2◆)',detail:receipt.status==='disrupted'?'Interrupted; completed movement retained.':'Charge ended at ('+actor.x+', '+actor.y+').'});
       }
+      else if(receipt.request.actionId===TOUCH_AND_GO){
+        const did=receipt.changes.flatMap(c=>c.type==='ground.move'?['Stepped']:c.type==='equipment.change'?[c.data.actionId===SWITCH_FORM?'changed form':'reloaded']:[]);
+        if(did.includes('Stepped'))playSfx('move');
+        pushLog({actorName:actor.name,side:actor.side,action:'Touch and Go (1◆)',detail:(did.join(', ')||'Nothing done')+(receipt.status==='disrupted'?'; then interrupted.':'.')});
+      }
       else if(receipt.request.actionId===RUNNING_RELOAD){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         const reload=receipt.changes.find(c=>c.type==='equipment.change');
@@ -142,14 +164,18 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const drawn=receipt.changes.find(c=>c.type==='equipment.change');
         pushLog({actorName:actor.name,side:actor.side,action:'Quick Draw (1◆)',detail:receipt.status==='disrupted'?(drawn?'Weapon drawn; Strike interrupted.':'Draw disrupted; action spent.'):'Drew '+String(drawn?.data.name??'weapon')+' and made a Strike.'});
       }
-      else if([CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_ITEM,RELEASE_ITEM].includes(receipt.request.actionId)){
+      else if(receipt.request.actionId===RISKY_RELOAD||receipt.request.actionId===ALCHEMICAL_SHOT){
+        const readied=receipt.changes.some(c=>c.type==='equipment.change'),risky=receipt.request.actionId===RISKY_RELOAD;
+        pushLog({actorName:actor.name,side:actor.side,action:risky?'Risky Reload (1◆)':'Alchemical Shot (2◆)',detail:!readied?'Disrupted; actions spent.':risky?'Reloaded and made a Strike.':'Poured a bomb into the shot and made a Strike.'});
+      }
+      else if([CLEAR_MISFIRE as string,SWITCH_FORM,SHIFT_WEAPON,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_ITEM,RELEASE_ITEM].includes(receipt.request.actionId)){
         const change=receipt.changes.find(c=>c.type==='equipment.change');
-        const action=receipt.request.actionId===PICKUP_ITEM?'Pick Up Item (1◆)':receipt.request.actionId===RELEASE_ITEM?'Release Item (free)':receipt.request.actionId===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion + Reload)':receipt.request.actionId===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover + Reload)':receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
+        const action=receipt.request.actionId===PICKUP_ITEM?'Pick Up Item (1◆)':receipt.request.actionId===RELEASE_ITEM?'Release Item (free)':receipt.request.actionId===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion + Reload)':receipt.request.actionId===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover + Reload)':receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId===CLEAR_MISFIRE?'Clear misfire (1◆)':receipt.request.actionId===SWITCH_FORM?'Change weapon form (1◆)':receipt.request.actionId===SHIFT_WEAPON?'Shift Weapon (1◆)':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
         if(receipt.request.actionId===CROSSBOW_ACE_DIVERSION){
           const diversion=receipt.events.find(e=>e.data.kind==='diversion');
           if(diversion)pushLog({actorName:actor.name,side:actor.side,action:'Create a Diversion',detail:diversion.data.disrupted===true?'Distracting words disrupted.':`Deception ${diversion.data.total} vs Perception DC ${diversion.data.dc}: ${diversion.data.success?'attention diverted; observed again before reload':'failed to distract'}. Target is alert to further attempts for 1 minute.`});
         }
-        pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?((receipt.request.actionId==='basic:release-grip'||receipt.request.actionId===RELEASE_ITEM)?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
+        pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?((receipt.request.actionId==='basic:release-grip'||receipt.request.actionId===RELEASE_ITEM)?'Release disrupted.':'Manipulate action disrupted; action spent.'):receipt.request.actionId===SHIFT_WEAPON?String(change?.data.name)+' becomes a '+(shiftingFormName(change?.data.form)??'new weapon')+'.':String(change?.data.name??'Equipment updated')});
       }
       else if(['basic:step','basic:stride','basic:fly','basic:crawl','basic:tumble','basic:climb','basic:sneak','basic:leap','activity:quick-jump'].includes(receipt.request.actionId)){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
@@ -163,6 +189,10 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':receipt.request.actionId==='basic:leap'?'Leap':receipt.request.actionId==='activity:quick-jump'?'Quick Jump':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted after ':'Moved ')+routeDistanceFt(movementMotions(receipt.changes,receipt.events)[actor.id])+' ft'+(actor.zFt?' · terrain '+actor.zFt+' ft':'')+'.'});
       }
+      else if(receipt.request.actionId===BURROW){
+        playSfx('move');
+        pushLog({actorName:actor.name,side:actor.side,action:'Burrow (1◆)',detail:receipt.status==='disrupted'?'Interrupted.':receipt.request.choices?.surface===true?'Comes back up to the surface.':'Moves underground.'});
+      }
       else if(receipt.request.actionId===PACK_SEEK){
         const found=receipt.changes.filter(c=>c.type===DISCOVER_LOOSE_ITEM).map(c=>String(c.data.name));
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:actor.side==='pc'&&found.length?'Found '+found.join(', ')+'.':'Searches the nearby area.',isSecret:true,gmDetail:[...receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId),...found.map(n=>'Found '+n)].join('; ')||'No new detection.'});
@@ -175,7 +205,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(target&&success)spawnFloat(target.x,target.y,renew?'HOLD RENEWED':outcome==='criticalSuccess'?'RESTRAINED':'GRABBED','condition');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_GRAB?'Improved Grab (free)':'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome==='unresolved'?'interrupted':degreeLabel(outcome as DegreeOfSuccess))+'.'});
       }
-      else if([MIST_CONSTRICT,WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
+      else if([WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
         const moray=receipt.request.actionId===MORAY_PHARYNGEAL_JAWS,worry=receipt.request.actionId===WOLF_WORRY;
         const action=moray?'Pharyngeal Jaws (2◆)':worry?'Worry (1◆)':'Constrict (1◆)';
         const damageType=moray||worry?'piercing':'bludgeoning';

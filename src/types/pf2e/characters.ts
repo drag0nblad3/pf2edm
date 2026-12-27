@@ -70,12 +70,24 @@ export interface ImportedFeat {
     | 'even_the_odds'
     | 'raise_symbol'
     | 'head_stomp'
+    | 'incredible_aim'
+    | 'snipers_aim'
+    | 'archers_aim'
+    | 'deadly_aim'
+    | 'hell_lancer_shot'
+    | 'blessed_sentinel'
+    | 'enchanting_shot'
+    | 'grudge_strike'
+    | 'piercing_doom'
+    | 'perfect_finisher'
     | 'dual_handed_assault'
     | 'twirling_throw'
     | 'bespell_strikes'
     | 'sympathetic_strike'
     | 'double_shot'
     | 'swipe'
+    | 'impaling_finisher'
+    | 'oversized_throw'
     | 'quick_reversal'
     | 'bleed_out'
     | 'everstand_stance'
@@ -121,7 +133,17 @@ export interface ImportedFeat {
     | 'champions_reaction'
     | 'champion_aura'
     | 'reach_spell'
-    | 'widen_spell'
+    | 'knowledge_of_shapes'
+    | 'poison_weapon'
+    | 'divine_infusion'
+    | 'cast_down'
+    | 'restorative_strike'
+    | 'snowdrift_spell'
+    | 'in_tune'
+    | 'tender_ministrations'
+    | 'elemental_defense'
+    | 'vampiric_spell'
+    | 'widen_spell' | 'grasping_spirits_spell'
     | 'conceal_spell'
     | 'melodious_spell'
     | 'nonlethal_spell'
@@ -156,6 +178,8 @@ export interface ConsumableItem {
   mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
   /** The bane creature type this oil was made for; fixed once recorded. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
+  /** The damage type this potion was made to resist; fixed once recorded. */
+  resists?: string;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
@@ -209,7 +233,7 @@ export interface ConsumableItem {
 }
 
 /** Explicit native Blessing of the Devoted choice. */
-export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Vitalizing';
+export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Returning'|'Shifting'|'Vitalizing';
 export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:ChampionArmamentRune;grantTracked?:true};
 
 /** Second implement choices with connected initiate activities. */
@@ -229,6 +253,10 @@ export interface ShieldProfile {
   temporaryPatch?: true;
   /** Explicit permanent reinforcing rune, when its physical tier is known. */
   reinforcingRuneTier?: 'minor'|'lesser'|'moderate'|'greater'|'major'|'supreme';
+  /** The effect that made this shield; it is gone when that effect ends. */
+  createdBy?: string;
+  /** The shield came with Shield Block for a wielder who lacks the feat. */
+  lendsShieldBlock?: true;
   /** Projection basis for the temporary Champion blessing; never an owned rune. */
   blessedShieldBase?: {hardness:number;maxHp:number;brokenThreshold?:number;level:number};
 }
@@ -307,6 +335,8 @@ export interface CompanionProfile {
   /** Known native factory contribution already included in eidolon AC. Not owner authority. */
   eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
   dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
+  /** Key attribute, attacks and other choices made when the eidolon was created. */
+  eidolonBuild?: import('../../lib/eidolonPresets').EidolonBuild;
   maxHp: number;
   /** Independent companion vitality; absent on legacy records, eidolons share their owner. */
   currentHp?: number;
@@ -497,6 +527,10 @@ export interface CharacterSheet {
   shield?: ShieldProfile;
   /** Ordered source IDs for daily Animist attunement (first is primary). */
   animistApparitions?: string[];
+  /** Lores known only through the apparitions attuned to today. */
+  apparitionLores?: string[];
+  /** The apparition Relinquish Control was learned with, attuned to every day. */
+  boundApparitionId?: string;
   spellcasters: SpellcasterProfile[];
   focusPointsMax: number;
   focusPointsCurrent: number;
@@ -552,6 +586,8 @@ export interface CharacterSheet {
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   rangerFavoredTerrain?: RangerTerrain;
   explorationActivity: ExplorationActivity;
+  /** Free lasting effects kept running between fights (rules/exploration/standingEffects.ts): effect id to its mode, or 'off'. */
+  keptUp?: Record<string,string>;
   portraitColor: string;
   portraitUrl?: string;
   /** Selected built-in ancestry/fighting-style/skin-tone sprite configuration. */
@@ -571,7 +607,7 @@ export interface CharacterSheet {
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
-  downtimeUsage?: { sessionNumber: number; days: number };
+  downtimeUsage?: { sessionNumber: number; days: number; /** Acupuncturist: the bonus or penalty to downtime skill checks, and the day it ends. */ qi?: { value: number; untilDay: number } };
   /** Published spell source → level at last failed Learn a Spell attempt. */
   failedSpellLearning?: Record<string,number>;
   /** Game-time checkpoint of the last failed Magical Shorthand attempt. */

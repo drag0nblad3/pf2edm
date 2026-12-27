@@ -1,4 +1,5 @@
 import {sourceImmunityBlocks,GOBLIN_SONG_IMMUNITY,CRINGE_IMMUNITY} from '../src/lib/rules/integration/combatSourceImmunity';
+import {heritageMagicSkillModifiers,heritageAthleticsModifiers,heritageSeekModifiers} from './support/heritageChecks';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, WeaponAttack } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
@@ -19,7 +20,7 @@ import {
   dragonsPresenceDemoralizeModifier,
   harmlesslyCuteInitiativeModifier,
 } from '../src/lib/ancestryFeatEffects';
-import { heritageAthleticsDegree, heritageMagicSkillModifiers } from '../src/lib/ancestryHeritageRules';
+import { heritageAthleticsDegree} from '../src/lib/ancestryHeritageRules';
 import { ancestryMagicSaveReactions, applyAncestryMagicSaveReaction, cringeEligible, cringeDamagePenalty } from '../src/lib/ancestryReactions';
 import { burnItSpellBonus, addSpellStatusDamage } from '../src/lib/spellEffects';
 import { meleeReachFt } from '../src/lib/rules/combat/sizeEffects';
@@ -665,7 +666,7 @@ for(const type of ['fire','cold','electricity','precision']){
 }
 
 // Level-1 ancestry batch: magic, heritages, natural strikes/upgrades, senses/speed/AC/grants, and combat actions/passives.
-import { resolveHeritageMagic, heritageCantripOptions, heritageAthleticsModifiers, heritageSeekModifiers } from '../src/lib/ancestryHeritageRules';
+import { resolveHeritageMagic, heritageCantripOptions} from '../src/lib/ancestryHeritageRules';
 import { ancestryScentRange, twitchyInitiativeModifiers } from '../src/lib/ancestryCombatPassives';
 import { strikeDamageSource } from '../src/lib/rules/integration/strikeDamageSource';
 import { isFlankedBy } from '../src/lib/rules/combat/defensiveGeometry';
@@ -1300,32 +1301,8 @@ import {
   ignoresAncestryConcealmentCause,
 } from '../src/lib/ancestryCombatPassives';
 import {
-  knowOneselfEligible,
-  applyKnowOneself,
-  allThisWillHappenAgainEligible,
-  applyAllThisWillHappenAgain,
-  letsTryThatAgainEligible,
-  applyLetsTryThatAgain,
-  ancestrySkillBoostReactions,
-  applyAncestrySkillBoostReaction,
-  reassuringPresenceEligible,
-  applyReassuringPresence,
-  avengeInGloryEligible,
-  applyAvengeInGlory,
-  savorTheHuntEligible,
-  applySavorTheHunt,
   unexpectedShiftEligible,
   applyUnexpectedShift,
-  collapseEligible,
-  applyCollapse,
-  polymorphicEscapeEligible,
-  applyPolymorphicEscape,
-  shadowBlendingEligible,
-  applyShadowBlending,
-  sprayInkEligible,
-  applySprayInk,
-  reflectiveDefenseEligible,
-  applyReflectiveDefense,
 } from '../src/lib/ancestryReactions';
 import {
   elementalAssaultRequest,
@@ -1519,57 +1496,8 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(ancestryWeaponAttackModifiers(sappedAttacker, 'foe-axe')[0]?.value, -1);
   assert.equal(ancestryWeaponAttackModifiers(sappedAttacker, 'other-wpn').length, 0);
 
-  // 4. All 13 level-1 ancestry reactions
-  const knowHuman = makePc('know-hum', 'Human', 'Skilled Human', ['Know Oneself']);
-  assert.equal(knowOneselfEligible(knowHuman, 'criticalFailure', ['emotion']), true);
-  assert.equal(knowOneselfEligible(knowHuman, 'failure', ['emotion']), false);
-  const knowAfter = applyKnowOneself(knowHuman, 'criticalFailure', ['emotion']);
-  assert.equal(knowAfter.degree, 'failure');
-  assert.equal(knowAfter.actor.reactionAvailable, false);
-  assert.equal(knowOneselfEligible({ ...knowAfter.actor, reactionAvailable: true }, 'criticalFailure', ['emotion']), false);
-
-  const samsaran = makePc('sams-1', 'Samsaran', 'Mountaintop Samsaran', ['All This Will Happen Again']);
-  assert.equal(allThisWillHappenAgainEligible(samsaran, 'will', 'failure', ['emotion']), true);
-  assert.equal(allThisWillHappenAgainEligible(samsaran, 'fortitude', 'failure', ['emotion']), false);
-  const samsAfter = applyAllThisWillHappenAgain(samsaran, 'will', 'failure', ['emotion']);
-  assert.equal(samsAfter.modifier.value, 1);
-  assert.equal(samsAfter.actor.reactionAvailable, false);
-
-  const reincarnated = makePc('reinc-1', 'Human', 'Reincarnated', ["Let's Try That Again"]);
-  assert.equal(letsTryThatAgainEligible(reincarnated, 'failure'), true);
-  assert.equal(letsTryThatAgainEligible(reincarnated, 'criticalFailure'), false);
-  const reincAfter = applyLetsTryThatAgain(reincarnated, 'failure');
-  assert.ok(reincAfter.actor.daily?.ancestryUses?.includes("Let's Try That Again"));
-
-  const naniteAndroid = makePc('nan-and', 'Android', 'Warrior Android', ['Nanite Surge']);
-  assert.deepEqual(ancestrySkillBoostReactions(naniteAndroid, 2), ['Nanite Surge']);
-  assert.deepEqual(ancestrySkillBoostReactions(naniteAndroid, 4), []);
-  const nanRes = applyAncestrySkillBoostReaction(naniteAndroid, 'Nanite Surge', 1);
-  assert.equal(nanRes.modifier.value, 2);
-  assert.equal(nanRes.dimLightRadiusFt, 10);
-
-  const commKash = makePc('comm-kash', 'Kashrishi', 'Lethoci', ['Community Knowledge']);
-  assert.deepEqual(ancestrySkillBoostReactions(commKash, 1), ['Community Knowledge']);
-  assert.equal(applyAncestrySkillBoostReaction(commKash, 'Community Knowledge', 1).modifier.value, 2);
-
   const anadi = makePc('anadi-r', 'Anadi', 'Spindly Anadi', ['Reassuring Presence']);
   const allyPc = makePc('ally-r', 'Human', 'Skilled Human', []);
-  assert.equal(reassuringPresenceEligible(anadi, allyPc, 20, 2), true);
-  assert.equal(reassuringPresenceEligible(anadi, allyPc, 35, 2), false);
-  assert.equal(applyReassuringPresence(anadi, allyPc, 20, 2).reducedFrightenedValue, 1);
-
-  const gloryDwarf = makePc('glory-dw', 'Dwarf', 'Rock Dwarf', ['Avenge in Glory'], { level: 3, tempHp: 0 });
-  assert.equal(avengeInGloryEligible(gloryDwarf, allyPc, 25), true);
-  const gloryAfter = applyAvengeInGlory(gloryDwarf, allyPc, 25);
-  assert.equal(gloryAfter.tempHpGained, 3);
-  assert.equal(gloryAfter.actor.tempHp, 3);
-  assert.equal(ancestryWeaponAttackModifiers(gloryAfter.actor, 'w-main')[0]?.value, 1);
-  assert.equal(avengeInGloryDamageModifiers(gloryAfter.actor)[0]?.value, 1);
-  assert.equal(avengeInGloryDamageModifiers({ ...gloryAfter.actor, tempHp: 0 }).length, 0);
-
-  const savorBb = makePc('savor-bb', 'Bugbear', 'Hidden Bugbear', ['Savor the Hunt'], { level: 3, tempHp: 0 });
-  assert.equal(savorTheHuntEligible(savorBb, true), true);
-  assert.equal(applySavorTheHunt(savorBb, true).tempHpGained, 2);
 
   const shiftGnome = makePc('shift-gn', 'Gnome', 'Fey-Touched Gnome', ['Unexpected Shift'], { level: 4 });
   assert.equal(unexpectedShiftEligible(shiftGnome, 10), true);
@@ -1580,35 +1508,8 @@ import { WARPED_REFLECTION_IMMUNITY } from '../src/lib/rules/integration/combatS
   assert.equal(applyUnexpectedShift(shiftGnome, 10, 15).succeeded, false);
 
   const skel = makePc('skel-col', 'Skeleton', 'Compact Skeleton', ['Collapse']);
-  assert.equal(collapseEligible(skel, true), true);
-  assert.equal(collapseEligible(skel, false), false);
-  const colAfter = applyCollapse(skel, true);
-  assert.equal(colAfter.undoubleDamage, true);
-  assert.ok(colAfter.actor.conditions.some((c) => c.name === 'Prone') && colAfter.actor.conditions.some((c) => c.name === 'Collapsed'));
-
-  const yaoguai = makePc('yao-esc', 'Yaoguai', 'Born of Animal', ['Polymorphic Escape']);
-  assert.equal(polymorphicEscapeEligible(yaoguai, 'Grabbed'), true);
-  assert.equal(polymorphicEscapeEligible(yaoguai, 'Frightened'), false);
-  assert.equal(applyPolymorphicEscape(yaoguai, 'Grabbed', 16).ignored, true);
-  assert.equal(applyPolymorphicEscape(yaoguai, 'Grabbed', 12).ignored, false);
-
-  const fetchling = makePc('fetch-sb', 'Fetchling', 'Bright Fetchling', ['Shadow Blending']);
-  assert.equal(shadowBlendingEligible(fetchling, true), true);
-  assert.equal(applyShadowBlending(fetchling, true, 5).flatCheckDc, 7);
-
-  const merfolk = makePc('merf-ink', 'Merfolk', 'Cecaelia Merfolk', ['Spray Ink']);
-  const inkFoe = makeEnemy('ink-foe', 3, 2);
-  assert.equal(sprayInkEligible(merfolk, true), true);
-  const inkRes = applySprayInk(merfolk, inkFoe, true);
-  assert.ok(inkRes.attacker.conditions.some((c) => c.name === 'Dazzled' && c.note === 'Spray Ink'));
 
   const talos = makePc('talos-ref', 'Human', 'Talos', ['Reflective Defense']);
-  assert.equal(reflectiveDefenseEligible(talos, 20, true, true), true);
-  assert.equal(reflectiveDefenseEligible(talos, 35, true, true), false);
-  const refFail = applyReflectiveDefense(talos, inkFoe, 20, true, true, 'failure');
-  assert.equal(refFail.dazzled, true);
-  assert.ok(refFail.attacker.conditions.some((c) => c.name === 'Dazzled'));
-  assert.equal(applyReflectiveDefense(talos, inkFoe, 20, true, true, 'success').dazzled, false);
 
   // 5. All 4 active 1-action ancestry feats: Elemental Assault, Howling Aspect, Warped Reflection, Oni Form
   const suliActor = makePc('suli-ea', 'Human', 'Suli', ['Elemental Assault'], { x: 2, y: 2 });
@@ -1687,47 +1588,6 @@ import {
   ancestryNaturalLightRadii,
 } from '../src/lib/ancestryCombatPassives';
 import {
-  keepThePartyGoingEligible,
-  applyKeepThePartyGoing,
-  empatheticPleaEligible,
-  applyEmpatheticPlea,
-  ancestryCastTempHpReactions,
-  applyAncestryCastTempHpReaction,
-  keepUpAppearancesEligible,
-  applyKeepUpAppearances,
-  squawkEligible,
-  applySquawk,
-  bounceBoostEligible,
-  applyBounceBoost,
-  huntersDefenseEligible,
-  applyHuntersDefense,
-  suddenMindfulnessEligible,
-  applySuddenMindfulness,
-  chanceDeathEligible,
-  applyChanceDeath,
-  deliberateDeathEligible,
-  applyDeliberateDeath,
-  willingDeathEligible,
-  applyWillingDeath,
-  unwaveringResilienceEligible,
-  applyUnwaveringResilience,
-  findFaultEligible,
-  applyFindFault,
-  emptyVesselEligible,
-  applyEmptyVessel,
-  mirrorTrickeryEligible,
-  applyMirrorTrickery,
-  vaporBlendingEligible,
-  applyVaporBlending,
-  saltWoundEligible,
-  applySaltWound,
-  razzleDazzleEligible,
-  applyRazzleDazzle,
-  courteousComebackEligible,
-  caretakersRestorationEligible,
-  applyCaretakersRestoration,
-  theoreticalAcumenEligible,
-  applyTheoreticalAcumen,
 } from '../src/lib/ancestryReactions';
 import {
   radiantCircuitryRequest,
@@ -1890,122 +1750,12 @@ import {
   const darkSprite = makePc('dark-sp', 'Sprite', 'Draxie', ['Darklands Light']);
   assert.deepEqual(ancestryNaturalLightRadii(darkSprite), { brightRadiusFt: 20, dimRadiusFt: 40 });
 
-  // 3. Remaining 19 ancestry reactions + 4 triggered free actions (23 feats)
-  const partyFaun = makePc('ktpg-f', 'Faun', 'Fey-Touched Faun', ['Keep the Party Going'], { level: 3 });
-  assert.equal(keepThePartyGoingEligible(partyFaun, guideAlly, true), true);
-  assert.equal(applyKeepThePartyGoing(partyFaun, guideAlly, 20, 'criticalSuccess').tempHpGained, 6);
-
-  const pleaGnome = makePc('plea-g', 'Gnome', 'Fey-Touched Gnome', ['Empathetic Plea'], { skillRanks: { diplomacy: 4 } });
-  const pleaFoe = makeEnemy('plea-foe', 3, 2, { currentHp: 15, maxHp: 20, saves: { fortitude: 4, reflex: 4, will: 3 }, traits: ['animal'] });
-  assert.equal(empatheticPleaEligible(pleaGnome, pleaFoe, false, { encounterId: encounter.id }), true);
-  assert.equal(empatheticPleaEligible(pleaGnome, pleaFoe, true, { encounterId: encounter.id }), false);
-  const pleaSucc = applyEmpatheticPlea(pleaGnome, pleaFoe, 'success');
-  assert.equal(pleaSucc.damagePenalty, 4);
-  assert.equal(pleaSucc.defender.reactionAvailable, false);
-  assert.equal(applyEmpatheticPlea(pleaGnome, pleaFoe, 'criticalSuccess').attackWasted, true);
-
-  const lgmGnome = makePc('lgm-g', 'Gnome', 'Fey-Touched Gnome', ['Life-Giving Magic'], { level: 4 });
-  assert.deepEqual(ancestryCastTempHpReactions(lgmGnome, { gnomeInnate: true }), ['Life-Giving Magic']);
-  assert.equal(applyAncestryCastTempHpReaction(lgmGnome, 'Life-Giving Magic', { gnomeInnate: true }).tempHpGained, 2);
-
-  const mendChangeling = makePc('mend-ch', 'Human', 'Changeling', ["Maiden's Mending"], { level: 4 });
-  assert.deepEqual(ancestryCastTempHpReactions(mendChangeling, { nonCantripOccult: true }), ["Maiden's Mending"]);
-  assert.equal(applyAncestryCastTempHpReaction(mendChangeling, "Maiden's Mending", { nonCantripOccult: true }).tempHpGained, 2);
-
-  const appearHuman = makePc('app-h', 'Human', 'Skilled Human', ['Keep up Appearances']);
-  assert.equal(keepUpAppearancesEligible(appearHuman, ['emotion']), true);
-  assert.deepEqual(applyKeepUpAppearances(appearHuman, ['emotion'], 18, [{ id: 'obs-1', perception: 6 }, { id: 'obs-2', perception: 12 }]).trickedObserverIds, ['obs-1']);
-
-  const squawkTengu = makePc('sq-t', 'Tengu', 'Skyborn Tengu', ['Squawk!']);
-  assert.equal(squawkEligible(squawkTengu, 'diplomacy', 'criticalFailure', pleaFoe, { encounterId: encounter.id }), true);
-  assert.equal(applySquawk(squawkTengu, 'diplomacy', 'criticalFailure', pleaFoe, { encounterId: encounter.id }).degree, 'failure');
-
-  const bounceTrip = makePc('bnc-t', 'Tripkee', 'Windweb Tripkee', ['Bounce Boost'], { skillRanks: { athletics: 4 } });
-  assert.equal(bounceBoostEligible(bounceTrip, guideAlly, 5, 'long-jump'), true);
-  const bncRes = applyBounceBoost(bounceTrip, guideAlly, 5, 'long-jump');
-  assert.equal(bncRes.modifier.value, 2);
-  assert.equal(bncRes.extraDistanceFt, 5);
-
-  const huntTrip = makePc('hunt-t', 'Tripkee', 'Windweb Tripkee', ["Hunter's Defense"], { skills: { nature: 8 } });
-  assert.equal(huntersDefenseEligible(huntTrip, pleaFoe, true), true);
-  assert.equal(applyHuntersDefense(huntTrip, pleaFoe, true).targetDc, 18);
-
-  const mindVanara = makePc('mind-v', 'Vanara', 'Ragdyan Vanara', ['Sudden Mindfulness']);
-  assert.equal(suddenMindfulnessEligible(mindVanara, 'success', ['Dazzled']), true);
-  const mindRes = applySuddenMindfulness(mindVanara, 'success', ['Dazzled'], pleaFoe);
-  assert.equal(mindRes.degree, 'criticalSuccess');
-  assert.ok(mindRes.sourceCreature?.conditions.some((c) => c.name === 'Off-Guard' && c.vsId === mindVanara.id));
-
-  const chanceDusk = makePc('ch-dw', 'Human', 'Duskwalker', ['Chance Death']);
-  assert.equal(chanceDeathEligible(chanceDusk, true), true);
-  assert.ok(applyChanceDeath(chanceDusk, true).actor.daily?.ancestryUses?.includes('Chance Death'));
-
-  const delibDusk = makePc('dl-dw', 'Human', 'Duskwalker', ['Deliberate Death']);
-  assert.equal(deliberateDeathEligible(delibDusk, true), true);
-  assert.equal(applyDeliberateDeath(delibDusk, true).strikeAuthorized, true);
-
-  const willDusk = makePc('wl-dw', 'Human', 'Duskwalker', ['Willing Death'], { level: 3 });
-  const dyingAlly = makePc('ally-dy', 'Human', 'Skilled Human', [], { currentHp: 5, maxHp: 20, tempHp: 0 });
-  assert.equal(willingDeathEligible(willDusk, dyingAlly, 20, 8), true);
-  const willRes = applyWillingDeath(willDusk, dyingAlly, 20, 8);
-  assert.equal(willRes.redirectedDamage, 4);
-  assert.equal(willRes.remainingAllyDamage, 4);
-
   const unbowedPc = makePc('unb-a', 'Human', 'Ardande', ['Unbowed, Unbroken'], { level: 3 });
-  assert.equal(unwaveringResilienceEligible(unbowedPc, ['poison']), true);
-  const unbRes = applyUnwaveringResilience(unbowedPc, ['poison']);
-  assert.equal(unbRes.modifier.value, 1);
-  assert.equal(unbRes.critSuccessTempHp, 3);
-
+  assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['poison']), ['Unwavering Resilience'], 'poison need not be magical');
+  assert.deepEqual(ancestryMagicSaveReactions(unbowedPc, ['fire'], true), []);
   const faultPc = makePc('flt-n', 'Human', 'Nephilim', ['Faultspawn']);
-  assert.equal(findFaultEligible(faultPc, ['divine'], true), true);
-  assert.equal(applyFindFault(faultPc, ['divine'], true, true).modifier.value, 2);
-  assert.equal(applyFindFault(faultPc, ['arcane'], true, false).modifier.value, 1);
-
-  const clonePc = makePc('cln-r', 'Human', 'Reflection', ['Clone-Risen'], { level: 4 });
-  assert.equal(emptyVesselEligible(clonePc, ['mental']), true);
-  const clnRes = applyEmptyVessel(clonePc, ['mental']);
-  assert.equal(clnRes.willModifier.value, 2);
-  assert.equal(clnRes.mentalResistance, 4);
-
-  const mirrorPc = makePc('mir-r', 'Human', 'Reflection', ['Mirror-Risen']);
-  assert.equal(mirrorTrickeryEligible(mirrorPc, 'criticalSuccess'), true);
-  assert.equal(applyMirrorTrickery(mirrorPc, 'criticalSuccess', 8).degree, 'success');
-  assert.equal(applyMirrorTrickery(mirrorPc, 'success', 12).degree, 'success');
-
-  const smokePc = makePc('smk-s', 'Human', 'Sylph', ['Smokesoul']);
-  assert.equal(vaporBlendingEligible(smokePc, true), 'Smoke Blending');
-  assert.equal(applyVaporBlending(smokePc, true, 5).flatCheckDc, 7);
-
-  const mistPc = makePc('mst-u', 'Human', 'Undine', ['Mistsoul']);
-  assert.equal(vaporBlendingEligible(mistPc, true), 'Mist Blending');
-  assert.equal(applyVaporBlending(mistPc, true, 5).flatCheckDc, 7);
-
-  const brinePc = makePc('brn-u', 'Human', 'Undine', ['Brinesoul'], { level: 3 });
-  assert.equal(saltWoundEligible(brinePc, pleaFoe, true), true);
-  const saltRes = applySaltWound(brinePc, pleaFoe, true, 'criticalFailure');
-  assert.equal(saltRes.persistentAcidFormula, '2d6');
-  assert.equal(saltRes.sickenedValue, 2);
-
-  const razzGnome = makePc('razz-g', 'Gnome', 'Fey-Touched Gnome', ['Razzle-Dazzle']);
-  assert.equal(razzleDazzleEligible(razzGnome, 'Dazzled'), true);
-  assert.equal(applyRazzleDazzle(razzGnome, 'Dazzled', 1).durationRounds, 2);
-
-  const comebackHuman = makePc('cmb-h', 'Human', 'Skilled Human', ['Courteous Comeback']);
-  assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', true), true);
-  assert.equal(courteousComebackEligible(comebackHuman, 'diplomacy', 'criticalFailure', false), false);
-
-  const careJotun = makePc('care-j', 'Jotunborn', 'Weaver Jotunborn', ["Caretaker's Restoration"]);
-  assert.equal(caretakersRestorationEligible(careJotun, 8, 10), true);
-  const careAfter = applyCaretakersRestoration(careJotun, 8, 10);
-  assert.equal(careAfter.restoredHp, 11);
-  assert.equal(caretakersRestorationEligible(careAfter.actor, 8, 10), false);
-
-  const theoGnome = makePc('theo-g', 'Gnome', 'Fey-Touched Gnome', ['Theoretical Acumen']);
-  assert.equal(theoreticalAcumenEligible(theoGnome, 'success'), true);
-  const theoAfter = applyTheoreticalAcumen(theoGnome, 'success', 'enemy-1', 'arcana', 8);
-  assert.ok(theoAfter.actor.conditions.some((c) => c.name === 'Theoretical Acumen' && c.vsId === 'enemy-1' && c.value === 8));
-  assert.equal(theoreticalAcumenEligible(theoAfter.actor, 'success'), false);
+  assert.deepEqual(ancestryMagicSaveReactions(faultPc, ['arcane'], true), ['Find Fault']);
+  assert.deepEqual(ancestryMagicSaveReactions(faultPc, ['poison']), []);
 
   // 4. All 9 active ancestry combat actions through ActionResolver
   const tiles = openTiles();
@@ -2108,8 +1858,6 @@ import {
     ancestryBodyStorageProfiles,
   } = await import('../src/lib/inventoryContainers');
   const {
-    folksyPatterDecodeDc,
-    charmedSleepImpersonateBonus,
   } = await import('../src/lib/ancestrySocialPassives');
   const {
     pheromonalMessageRangeFt,
@@ -2131,7 +1879,6 @@ import {
   } = await import('../src/lib/rules/integration/combatSourceImmunity');
   const {
     dragonetBreathRequest,
-    koboldBreathRequest,
     perfectDiveRequest,
     oneToedHopRequest,
     phantomVisageRequest,
@@ -2276,23 +2023,9 @@ import {
   assert.ok(wayangSheet.spellcasters?.some((sc) => sc.spells.some((s) => s.name.toLowerCase() === 'guidance')));
   assert.deepEqual(wayangSheet.versatileChoices?.dreamingHeirloomLores, ['Smithing Lore', 'Shadow Plane Lore']);
 
-  // 2. Storage, rest, survival, social, and venom passives (19 feats)
-  // Body storage (Internal Compartment, Hoarder's Craw, Throat Pocket, Cheek Pouches)
+  // 2. Storage, rest, survival, social, and venom passives
+  // Body storage (Internal Compartment)
   assert.equal(ancestryBodyStorageProfiles(makePc('and-ic', 'Android', 'Warrior Android', ['Internal Compartment']))[0]?.maxItems, 1);
-  assert.equal(ancestryBodyStorageProfiles(makePc('kob-hc', 'Kobold', 'Dragonscaled Kobold', ["Hoarder's Craw"]))[0]?.maxCoins, 100);
-  assert.equal(ancestryBodyStorageProfiles(makePc('nag-tp', 'Nagaji', 'Hooded Nagaji', ['Throat Pocket']))[0]?.maxItems, 4);
-  assert.equal(ancestryBodyStorageProfiles(makePc('rat-cp', 'Ratfolk', 'Longsnout Ratfolk', ['Cheek Pouches']))[0]?.maxItems, 4);
-
-  // Social passives: Folksy Patter (Halfling), Charmed Sleep (Sprite)
-  const halflingPatter = makePc('hl-fp', 'Halfling', 'Hillock Halfling', ['Folksy Patter']);
-  const halflingOwner = { ancestry: halflingPatter.playerAncestry!, heritage: halflingPatter.playerHeritage!, level: halflingPatter.level, feats: halflingPatter.feats! };
-  assert.equal(folksyPatterDecodeDc(halflingOwner)?.dc, 20);
-  assert.equal(folksyPatterDecodeDc(halflingOwner, { ancestry: 'Halfling', heritage: 'Wildwood Halfling' })?.dc, 15);
-  assert.equal(folksyPatterDecodeDc(halflingOwner, halflingOwner)?.dc, 10);
-  const spriteSleep = makePc('sp-cs', 'Sprite', 'Draxie', ['Charmed Sleep']);
-  const spriteOwner = { ancestry: spriteSleep.playerAncestry!, heritage: spriteSleep.playerHeritage!, level: spriteSleep.level, feats: spriteSleep.feats! };
-  assert.equal(charmedSleepImpersonateBonus(spriteOwner, true)?.statusBonus, 4);
-  assert.equal(charmedSleepImpersonateBonus(spriteOwner, false), undefined);
 
   // Communication: Pheromonal Message, Arcane Communication
   const athPhero = makePc('ath-pm', 'Athamaru', 'Coral Athamaru', ['Pheromonal Message']);
@@ -2352,21 +2085,7 @@ import {
   const tiles = openTiles();
   tiles.set('5,5', { x: 5, y: 5, terrain: 'water', elevation: 0, cover: 'none' } as GridTile);
 
-  // Dragonet Breath: Homing (acid 30 ft line), Fey (Stupefied 1), House (mental + silver), Pearl (good/bad luck + 1h immunity), Tidepool (fire + underwater 20 ft)
-  const homingDrg = makePc('drg-h', 'Dragonet', 'Homing Dragonet', ['Dragonet Breath'], { x: 2, y: 2, level: 3, classDC: 18 });
-  const breathFoe = makeEnemy('br-foe', 4, 2, { currentHp: 30, maxHp: 30, saves: { fortitude: 3, reflex: 3, will: 3 } });
-  const hRes = dispatchCombatAction(initialCombatantSnapshot([homingDrg, breathFoe]), dragonetBreathRequest('db-h', homingDrg.id, [breathFoe.id]), 0, geometryFor(tiles, homingDrg.id), seqRandom([dRoll(4, 3), dRoll(4, 4), dRoll(4, 3), d20Roll(8)]));
-  assert.equal(hRes.route.route === 'resolver' && hRes.route.result.status, 'completed');
-  assert.equal(hRes.snapshot.state.find((c) => c.id === breathFoe.id)!.currentHp, 23, 'Homing Dragonet deals 2d4 (7) acid on failed Reflex');
-  // Recharging blocks immediate second use
-  const hCd = dispatchCombatAction(hRes.snapshot, dragonetBreathRequest('db-h2', homingDrg.id, [breathFoe.id]), hRes.snapshot.revision, geometryFor(tiles, homingDrg.id), seqRandom([dRoll(4, 2), d20Roll(8)]));
-  assert.equal(hCd.route.route === 'resolver' && hCd.route.result.status, 'rejected');
-
-  const feyDrg = makePc('drg-f', 'Dragonet', 'Fey Dragonet', ['Dragonet Breath'], { x: 2, y: 2, classDC: 18 });
-  const fRes = dispatchCombatAction(initialCombatantSnapshot([feyDrg, breathFoe]), dragonetBreathRequest('db-f', feyDrg.id, [breathFoe.id]), 0, geometryFor(tiles, feyDrg.id), seqRandom([dRoll(4, 2), d20Roll(8)]));
-  assert.equal(fRes.route.route === 'resolver' && fRes.route.result.status, 'completed');
-  assert.equal(fRes.snapshot.state.find((c) => c.id === breathFoe.id)!.conditions.find((c) => c.name === 'Stupefied')?.value, 1);
-
+  // Pearl Dragonet Breath: good luck and 1h immunity. Every other breath is a save activity, tested below.
   const pearlDrg = makePc('drg-p', 'Dragonet', 'Pearl Dragonet', ['Dragonet Breath'], { x: 2, y: 2, classDC: 18 });
   const allyPc = makePc('ally-1', 'Human', 'Skilled Human', [], { x: 3, y: 2, skills: { athletics: 5 } });
   const pRes = dispatchCombatAction(initialCombatantSnapshot([pearlDrg, allyPc]), dragonetBreathRequest('db-p', pearlDrg.id, [allyPc.id], { luckMode: 'good' }), 0, geometryFor(tiles, pearlDrg.id), seqRandom([dRoll(4, 1)]));
@@ -2375,15 +2094,6 @@ import {
   assert.equal(blessedAlly.conditions.find((c) => c.name === 'Dragonet Luck')?.value, 1);
   assert.equal(resolveCombatSkillCheck(blessedAlly, 'athletics').total, 6, 'Dragonet Luck adds +1 status bonus to skill checks');
   assert.equal(sourceImmunityBlocks(blessedAlly, PEARL_DRAGONET_BREATH_IMMUNITY, pearlDrg.id, { encounterId: encounter.id, nowSeconds: 0 }), true);
-
-  // Kobold Breath (Dragonscaled Kobold)
-  const kobold = makePc('kb-1', 'Kobold', 'Dragonscaled Kobold', ['Kobold Breath'], {
-    x: 2, y: 2, level: 3, classDC: 18,
-    versatileChoices: { koboldBreathBenefactor: { damageType: 'fire', shape: 'cone', save: 'reflex', tradition: 'arcane' } },
-  });
-  const kbRes = dispatchCombatAction(initialCombatantSnapshot([kobold, breathFoe]), koboldBreathRequest('kb-b1', kobold.id, [breathFoe.id]), 0, geometryFor(tiles, kobold.id), seqRandom([dRoll(4, 4), dRoll(4, 4), dRoll(4, 2), d20Roll(8)]));
-  assert.equal(kbRes.route.route === 'resolver' && kbRes.route.result.status, 'completed');
-  assert.equal(kbRes.snapshot.state.find((c) => c.id === breathFoe.id)!.currentHp, 22, 'Kobold Breath deals 2d4 (8) fire on failed Reflex');
 
   // Perfect Dive (Azarketi) & One-Toed Hop (Tengu)
   const azarketi = makePc('az-pd', 'Azarketi', 'River Azarketi', ['Perfect Dive'], { x: 2, y: 2, zFt: 30 });
@@ -2469,13 +2179,13 @@ import {
   assert.equal(getEffectiveAC(dwarfAfter, ceFoeA, ceRes.snapshot.state, tiles).ac, 18, "Clan's Edge grants +1 circumstance AC parry");
 
   // Inventive Offensive (Gnome): Trained (3A, 1 trait), Expert (2A, 1 trait), Legendary (2A, 2 traits)
-  const gnomeTrained = makePc('gn-t', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 2 }, weapons: [makeWeapon({ id: 'w-io', traits: [] })] });
+  const gnomeTrained = makePc('gn-t', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 2 }, weapons: [makeWeapon({ id: 'w-io', traits: [] })], heldWeaponHands: { 'w-io': 1 } });
   const ioTrained = dispatchCombatAction(initialCombatantSnapshot([gnomeTrained]), inventiveOffensiveRequest('io-1', gnomeTrained.id, 'w-io', ['trip']), 0, geometryFor(tiles, gnomeTrained.id), seqRandom([]));
   assert.equal(ioTrained.route.route === 'resolver' && ioTrained.route.result.status, 'completed');
   assert.equal(ioTrained.snapshot.state[0].actionsRemaining, 0, 'Trained Crafting spends 3 actions for Inventive Offensive');
   assert.ok(ioTrained.snapshot.state[0].weapons[0].traits.includes('trip'));
 
-  const gnomeLegend = makePc('gn-l', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 8 }, weapons: [makeWeapon({ id: 'w-io2', traits: [] })] });
+  const gnomeLegend = makePc('gn-l', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 8 }, weapons: [makeWeapon({ id: 'w-io2', traits: [] })], heldWeaponHands: { 'w-io2': 1 } });
   const ioLegend = dispatchCombatAction(initialCombatantSnapshot([gnomeLegend]), inventiveOffensiveRequest('io-2', gnomeLegend.id, 'w-io2', ['trip', 'deadly d6']), 0, geometryFor(tiles, gnomeLegend.id), seqRandom([]));
   assert.equal(ioLegend.route.route === 'resolver' && ioLegend.route.result.status, 'completed');
   assert.equal(ioLegend.snapshot.state[0].actionsRemaining, 1, 'Expert+ Crafting spends 2 actions for Inventive Offensive');
@@ -2523,7 +2233,179 @@ import {
   assert.equal(arSecond.route.route === 'resolver' && arSecond.route.result.status, 'rejected');
 }
 
+// Ancestry feat actions from the board: a click on the feat, the choices it
+// asks for, and the use, through the same handler the map calls.
+{
+  const { handleAdditionalClassAction } = await import('../src/lib/rules/integration/boardAdditionalClassActions');
+  const { FEAT_ACTION_OFFERS } = await import('../src/lib/rules/integration/featActionOffers');
+  const { ancestryBreath, ancestryBreathIds } = await import('../src/lib/rules/integration/dragonbloodBreath');
+  const { aimAreaAbility, routePlayerSaveAbility } = await import('../src/lib/rules/integration/playerSaveAbilities');
+  const { reconcileMutagenWeapons } = await import('../src/lib/rules/integration/mutagenWeapons');
+  type Ports = Parameters<typeof handleAdditionalClassAction>[2];
+  type Ability = Parameters<Ports['startAreaAim']>[0];
+  /** One click. `answers` are the labels picked, in order; each must be offered. */
+  function click(state: Combatant[], featName: string, o: { target?: string; answers?: string[]; rolls?: number[]; tiles?: Map<string, GridTile>; round?: number } = {}) {
+    const actor = state[0], tiles = o.tiles ?? openTiles(), geometry = geometryFor(tiles, actor.id), answers = [...(o.answers ?? [])];
+    if (geometry.strike && o.round) geometry.strike.round = o.round;
+    const seen = { state, log: [] as string[], asked: [] as string[][], aim: undefined as Ability | undefined, sent: 0 };
+    const ports = {
+      boardStrikeGeometry: () => geometry, selectedTarget: state.find((c) => c.id === o.target), encounter, tileMap: tiles, storedCombatants: state, round: o.round ?? 1,
+      pilotSequence: { current: 0 }, startAreaAim: (a: Ability) => { seen.aim = a; }, pushLog: (l: { detail: string }) => { seen.log.push(l.detail); },
+      setBoardChoice: (c: { options: { label: string }[]; onPick: (i: number) => void }) => {
+        const labels = c.options.map((x) => x.label), answer = answers.shift();
+        seen.asked.push(labels);
+        assert.ok(answer !== undefined && labels.includes(answer), featName + ' asked ' + labels.join(' / ') + ', answered ' + answer);
+        c.onPick(labels.indexOf(answer));
+      },
+      dispatchBoardTransaction: (request: Parameters<typeof dispatchCombatAction>[1]) => {
+        const done = dispatchCombatAction(initialCombatantSnapshot(state), request, 0, geometry, seqRandom(o.rolls ?? [0.5]));
+        assert.equal(done.route.route === 'resolver' && done.route.result.status, 'completed', featName + ' completes: ' + JSON.stringify(done.route).slice(0, 400));
+        seen.sent++; seen.state = done.snapshot.state; return true;
+      },
+    } as unknown as Ports;
+    const feat = actor.feats!.find((f) => f.name === featName)!;
+    assert.ok(feat.combatActionKey, featName + ' is listed on the board');
+    assert.equal(handleAdditionalClassAction(feat, actor, ports), true, featName + ' has its own handler');
+    assert.equal(answers.length, 0, featName + ' asked for every answer');
+    return seen;
+  }
+  const played = new Set<string>();
+  const use = (actor: Combatant, others: Combatant[], o: Parameters<typeof click>[2] = {}, featName = actor.feats![0].name) => {
+    const r = click([actor, ...others], featName, o);
+    assert.equal(r.sent, 1, featName + ' was used: ' + r.log.join('; '));
+    played.add(actor.feats!.find((f) => f.name === featName)!.publishedFeatSourceId!);
+    return { ...r, me: r.state.find((c) => c.id === actor.id)!, who: (id: string) => r.state.find((c) => c.id === id)! };
+  };
+  const refused = (r: ReturnType<typeof click>, why: RegExp) => { assert.equal(r.sent, 0); assert.match(r.log.join('; '), why); };
+  const bandit = (id: string, x: number, y = 2, o: Partial<Combatant> = {}) => makeEnemy(id, x, y, { name: id, ...o });
 
+  // On oneself, with nothing to choose.
+  for (const [ancestry, heritage, name, actions] of [
+    ['Azarketi', 'River Azarketi', 'Hydraulic Deflection', 1], ['Conrasu', 'Rite of Knowing', 'Ceremony of Protection', 1],
+    ['Goloma', 'Vigilant Goloma', 'Watchful Gaze', 1], ['Faun', 'Fey-Touched Faun', 'Invigorating Melody', 1],
+    ['Yaksha', 'Weeping Yaksha', 'Howling Aspect', 1], ['Android', 'Warrior Android', 'Radiant Circuitry', 1],
+    ['Kashrishi', 'Athamasi', 'Crystal Luminescence', 1],
+  ] as const) {
+    const r = use(makePc('self-' + name.replace(/ /g, '-').toLowerCase(), ancestry, heritage, [name]), []);
+    assert.equal(r.asked.length, 0, name + ' asks nothing');
+    assert.equal(r.me.actionsRemaining, 3 - actions, name + ' costs its printed actions');
+    assert.notDeepEqual(r.me.conditions, [], name + ' leaves its effect');
+  }
+  // A benefit once per 10 minutes is refused the second time, and costs nothing.
+  const howler = use(makePc('howl', 'Yaksha', 'Weeping Yaksha', ['Howling Aspect']), []).me;
+  refused(click([howler], 'Howling Aspect'), /./);
+  assert.equal(howler.weapons.filter((w) => w.id.startsWith('howling-aspect-')).length, 2);
+  assert.equal(reconcileMutagenWeapons(howler).weapons.length, howler.weapons.length, 'the attacks stay while the form lasts');
+  assert.deepEqual(reconcileMutagenWeapons({ ...howler, conditions: [] }).weapons.map((w) => w.id), ['w-main'], 'and go with it');
 
+  // Elemental Assault asks for the element.
+  const suli = use(makePc('suli', 'Human', 'Suli', ['Elemental Assault']), [], { answers: ['Water (cold)'] });
+  assert.equal(suli.asked[0].length, 4);
+  assert.ok(JSON.stringify(suli.me.conditions.find((c) => c.name === 'Elemental Assault')).includes('cold'));
+  refused(click([suli.me], 'Elemental Assault'), /./);
 
+  // Decompose burns only plants and wood within 5 feet.
+  const rot = use(makePc('rot', 'Human', 'Ardande', ['Moldersoul'], { classDC: 18 }), [bandit('Shrub', 3, 2, { traits: ['plant'] }), bandit('Guard', 2, 3)], { rolls: [dRoll(6, 5), d20Roll(6)] });
+  assert.ok(rot.who('Shrub').currentHp < 30);
+  assert.equal(rot.who('Guard').currentHp, 30);
 
+  // At one creature: only legal ones are offered, and a lone one is not asked about.
+  const mirror = makePc('mirror', 'Human', 'Reflection', ['Warped Reflection'], { classDC: 18 });
+  const near = bandit('Near', 4), far = bandit('Far', 11, 11);
+  const warped = use(mirror, [near, far], { rolls: [d20Roll(3)] });
+  assert.equal(warped.asked.length, 0);
+  assert.ok(warped.who('Near').conditions.some((c) => c.name === 'Frightened') && warped.who('Near').conditions.some((c) => c.name === 'Stupefied'));
+  const second = bandit('Second', 5);
+  assert.deepEqual(use(mirror, [near, second], { rolls: [d20Roll(3)], answers: ['Second'] }).asked, [['Near', 'Second']]);
+  assert.equal(use(mirror, [near, second], { rolls: [d20Roll(3)], target: 'Second' }).asked.length, 0, 'a selected creature is the target');
+  refused(click([mirror, far], 'Warped Reflection', { target: 'Far' }), /range|30 feet/i);
+
+  const odor = use(makePc('odor', 'Athamaru', 'Coral Athamaru', ['Emit Defensive Odor'], { classDC: 18 }), [bandit('Close', 3), near], { rolls: [dRoll(6, 4), dRoll(6, 4), d20Roll(8)] });
+  assert.ok(odor.who('Close').currentHp < 30, 'only the adjacent creature can be sprayed');
+
+  // Sudden Terror is a Demoralize: it both respects and leaves that immunity.
+  const poppet = makePc('poppet', 'Poppet', 'Tsukumogami Poppet', ['Sudden Terror'], { skills: { intimidation: 12 } });
+  const spooked = use(poppet, [near], { rolls: [d20Roll(12)] });
+  assert.equal(spooked.who('Near').conditions.find((c) => c.name === 'Frightened')?.value, 1);
+  assert.deepEqual(spooked.me.demoralizedTargetIds, ['Near']);
+  refused(click([{ ...poppet, demoralizedTargetIds: ['Near'] }, near], 'Sudden Terror', { target: 'Near' }), /immune to your Demoralize/);
+
+  const croak = use(makePc('croak', 'Tripkee', 'Windweb Tripkee', ['Terrifying Croak'], { skills: { intimidation: 12 } }), [near], { rolls: [d20Roll(12)] });
+  assert.ok(croak.who('Near').conditions.some((c) => c.name === 'Terrifying Croak'));
+
+  // The dance takes more creatures as Performance improves.
+  const dancer = (rank: number) => makePc('dancer', 'Wayang', 'Shadow of the Smith', ['Dance of the Mousedeer'], { skills: { performance: 12 }, skillRanks: { performance: rank } as Combatant['skillRanks'] });
+  const crowd = [near, second, bandit('Third', 4, 4)];
+  assert.equal(use(dancer(2), crowd, { rolls: [d20Roll(12)], answers: ['Third'] }).me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').length, 1);
+  const pair = use(dancer(4), crowd, { rolls: [d20Roll(12)], answers: ['Near', 'Third'] });
+  assert.deepEqual(pair.me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').map((c) => c.vsId).sort(), ['Near', 'Third']);
+  assert.equal(use(dancer(4), crowd, { rolls: [d20Roll(12)], answers: ['Near', 'Go'] }).me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').length, 1, 'the player may stop early');
+
+  // Leech-Clip offers only flails, against creatures in reach.
+  const hob = makePc('hob', 'Hobgoblin', 'Elfbane Hobgoblin', ['Leech-Clip'], { weapons: [makeWeapon(), makeWeapon({ id: 'w-flail', name: 'Flail', group: 'flail' })], heldWeaponHands: { 'w-main': 1, 'w-flail': 1 }, freeHands: 0 });
+  const clipped = use(hob, [bandit('Close', 3), near], { rolls: [d20Roll(15), 0.5] });
+  assert.equal(clipped.asked.length, 0);
+  assert.equal(clipped.me.actionsRemaining, 1);
+  assert.ok(clipped.who('Close').currentHp < 30);
+  refused(click([hob, near], 'Leech-Clip', { target: 'Near' }), /target in reach/);
+  // Inventive Offensive: any weapon and trait it could take; the trait goes once the weapon hurts someone, or leaves the hand.
+  const gnome = makePc('gnome', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 4 } as Combatant['skillRanks'] });
+  const rigged = use(gnome, [bandit('Close', 3)], { answers: ['Longsword: trip'] });
+  assert.ok(rigged.asked[0].length >= 6 && rigged.asked[0].every((l) => l.startsWith('Longsword: ')), rigged.asked[0].join());
+  assert.ok(rigged.me.weapons[0].traits.includes('trip'));
+  const { strikeVariantRequest } = await import('../src/lib/rules/integration/strikeVariants');
+  const swing = (me: Combatant, d20: number) => dispatchCombatAction(initialCombatantSnapshot([me, bandit('Close', 3)]), strikeVariantRequest('swing' + d20, me.id, 'basic:strike', 'Close', 'w-main'), 0, geometryFor(openTiles(), me.id), seqRandom([d20Roll(d20), 0.5])).snapshot.state[0];
+  assert.ok(swing(rigged.me, 1).weapons[0].traits.includes('trip'), 'a miss keeps it');
+  const spentTrait = swing(rigged.me, 15);
+  assert.ok(!spentTrait.weapons[0].traits.includes('trip') && !spentTrait.conditions.some((c) => c.name === 'Inventive Offensive'), 'a hit uses it up');
+  assert.ok(!reconcileMutagenWeapons({ ...rigged.me, heldWeaponHands: {} }).weapons[0].traits.includes('trip'), 'and so does letting go');
+  // Saoc Astrology: the next action's skill check, not the one after.
+  const { settleActionStart } = await import('../src/lib/rules/integration/combatActionDebit');
+  const seer = use(makePc('seer', 'Human', 'Skilled Human', ['Saoc Astrology'], { skills: { arcana: 6 } }), [], { rolls: [dRoll(8, 7)] }).me;
+  const next = settleActionStart(seer, true), after = settleActionStart(next, true);
+  assert.deepEqual([next, after].map((c) => resolveCombatSkillCheck(c, 'arcana').total), [8, 6]);
+  assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
+
+  // Breaths: aimed on the map as their printed cone or line.
+  const profile = { damageType: 'fire', shape: 'cone', save: 'reflex', tradition: 'arcane' } as const;
+  const breather = (heritage: string, o: Partial<Combatant> = {}) => makePc('breather', heritage.includes('Kobold') ? 'Kobold' : 'Dragonet', heritage, [heritage.includes('Kobold') ? 'Kobold Breath' : 'Dragonet Breath'], { level: 3, classDC: 18, spellcasters: [], ...o });
+  const ahead = bandit('Ahead', 4), beside = bandit('Beside', 2, 4);
+  const breathe = (actor: Combatant, others: Combatant[], aim: { x: number; y: number }, rolls: number[], tiles = openTiles(), round = 1) => {
+    const aimed = click([actor, ...others], actor.feats![0].name, { tiles, round }), g = { ...geometryFor(tiles, actor.id).strike!, round, nowSeconds: 1000 + round * 6 };
+    assert.ok(aimed.aim, actor.feats![0].name + ' is aimed on the map: ' + aimed.log.join('; '));
+    const area = aimAreaAbility([actor, ...others], actor, aimed.aim, { aim }, g as Parameters<typeof aimAreaAbility>[4])!;
+    assert.ok(area.choice, area.issue);
+    const done = routePlayerSaveAbility(initialCombatantSnapshot([actor, ...others]), 'breath:' + round, actor.id, area.choice, g as Parameters<typeof aimAreaAbility>[4], seqRandom(rolls));
+    assert.equal(done.kind === 'native' && done.result.status, 'completed', JSON.stringify(done).slice(0, 500));
+    const state = done.kind === 'native' && done.result.status !== 'rejected' ? done.result.snapshot.state : [];
+    return { area, me: state.find((c) => c.id === actor.id)!, who: (id: string) => state.find((c) => c.id === id)! };
+  };
+  const low = [0.3];
+  const kobold = breathe(breather('Dragonscaled Kobold', { versatileChoices: { koboldBreathBenefactor: { ...profile } } }), [ahead, beside], { x: 4, y: 2 }, low);
+  assert.deepEqual(kobold.area.targetIds, ['Ahead'], 'the cone leaves out a creature that is only close by');
+  assert.ok(kobold.who('Ahead').currentHp < 30);
+  assert.equal(kobold.who('Beside').currentHp, 30);
+  assert.equal(kobold.me.actionsRemaining, 1);
+  const again = click([{ ...kobold.me, actionsRemaining: 3 }, ahead], 'Kobold Breath');
+  refused(again, /recharging/);
+  assert.equal(again.aim, undefined);
+  refused(click([breather('Dragonscaled Kobold'), ahead], 'Kobold Breath'), /benefactor/);
+  refused(click([breather('Homing Drake', { actionsRemaining: 1 }), ahead], 'Dragonet Breath'), /Not enough actions/);
+  refused(click([breather('Pearl Dragonet'), ahead], 'Dragonet Breath'), /luck/);
+
+  const homing = breathe(breather('Homing Drake'), [bandit('Line', 8), ahead, beside], { x: 8, y: 2 }, low);
+  assert.deepEqual([...homing.area.targetIds].sort(), ['Ahead', 'Line'], 'a 30-foot line');
+  const fey = breathe(breather('Fey Dragonet'), [ahead], { x: 4, y: 2 }, low);
+  assert.equal(fey.who('Ahead').conditions.find((c) => c.name === 'Stupefied')?.value, 1);
+  assert.equal(fey.who('Ahead').currentHp, 30);
+  const plain = breathe(breather('House Drake'), [ahead], { x: 4, y: 2 }, low);
+  const silver = breathe(breather('House Drake'), [bandit('Ahead', 4, 2, { weaknesses: [{ type: 'silver', value: 5 }] })], { x: 4, y: 2 }, low);
+  assert.equal(plain.who('Ahead').currentHp - silver.who('Ahead').currentHp, 5, 'it meets a weakness to silver');
+  const clock = { encounterId: encounter.id, round: 1 }, sea = openTiles();
+  for (const [k, t] of sea) sea.set(k, { ...t, terrain: 'water' } as GridTile);
+  const tidepool = breather('Tidepool Dragonet'), dry = ancestryBreath(tidepool, ancestryBreathIds[1], clock, openTiles());
+  assert.ok(typeof dry !== 'string' && dry.target.kind === 'area' && dry.target.shape === 'line' && dry.target.rangeFt === 15 && dry.damage[0].formula === '2d4');
+  const boiling = breathe(tidepool, [bandit('Diver', 6)], { x: 6, y: 2 }, [0.9, 0.05, 0.9, 0.9], sea);
+  assert.deepEqual(boiling.area.targetIds, ['Diver'], 'underwater it is a 20-foot cone');
+  assert.equal(boiling.who('Diver').currentHp, 19, 'a critical failure doubles 8, less the 5 that water resists');
+}

@@ -1,10 +1,13 @@
-import type {Combatant} from '../../../types/pf2e';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {primitiveSpellRow} from './primitiveSpellProfile';
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {vitalityRecipientMode} from '../../spellEffects';
 import {selectRecipientGroup} from '../core/recipientGroups';
 import {isDniFeat} from '../../compendium/contentDni';
+import {compiledAllyArea} from '../../compendium/compiledSpells';
+import {directedAudienceConeFt} from './bardComposition';
 
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>&{directedCone?:{x:number;y:number}};
 /** Directed Channel (PC1 cleric L4, feats:iojlXjVdbzi1fZGt): an area Heal or
@@ -15,9 +18,16 @@ export function directedChannelAvailable(caster:Combatant,profile:BoundPlan):boo
  return !!profile.emanation&&!!profile.vitality&&['spells:rfZpqmj0AIIdkVIs','spells:wdA52JJnsuQWeyqz'].includes(profile.row.sourceId)&&caster.side==='pc'&&caster.level>=4&&
   !isDniFeat('Directed Channel',DIRECTED_CHANNEL)&&!!caster.feats?.some(f=>(f.publishedFeatSourceId===DIRECTED_CHANNEL||f.name.trim().toLowerCase()==='directed channel')&&f.level<=caster.level&&['Class','Archetype'].includes(f.category));
 }
-/** The profile with the chosen cone, or undefined when the choice is invalid. */
+/** Overwhelming Harm (necromancer L4): the area Harm may reach 60 feet. It is a
+ * choice of shape like Directed Channel, so it travels in the same cast choice. */
+export const WIDE_HARM='60-ft-emanation';
+export type ChannelShape={x:number;y:number}|typeof WIDE_HARM;
+export const wideHarmAvailable=(caster:Combatant,profile:BoundPlan):boolean=>
+ !!profile.emanation&&profile.row.sourceId==='spells:wdA52JJnsuQWeyqz'&&acquiredClassFeat(caster,'necromancer','overwhelming harm',4);
+/** The profile with the chosen cone or wider emanation, or undefined when the choice is invalid. */
 export function withDirectedChannel<P extends BoundPlan>(profile:P,caster:Combatant,aim:unknown):P|undefined{
  if(aim===undefined)return profile;
+ if(aim===WIDE_HARM)return wideHarmAvailable(caster,profile)?{...profile,rangeFt:60}:undefined;
  const point=aim&&typeof aim==='object'&&!Array.isArray(aim)&&Object.keys(aim).length===2?aim as {x:unknown;y:unknown}:undefined;
  if(!point||!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y)||!directedChannelAvailable(caster,profile))return;
  return {...profile,directedCone:{x:point.x as number,y:point.y as number}};
@@ -47,6 +57,17 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
  const omit=new Set(excluded??[]),energy=profile.vitality.energy;
  const ids=candidates.filter(target=>!omit.has(target.id)&&vitalityRecipientMode(energy,target,target.side===caster.side,true,profile.vitality!.castigation)!=='none').map(target=>target.id);
  return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
+}
+/** The allies a compiled benefit's emanation reaches, or its Directed Audience
+ * cone. Geometry owns the list; the caster comes last. */
+export function compiledAllyTargets(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,g:Pick<StrikeGeometry,'encounter'|'tileMap'>,cone?:{x:number;y:number},from:Combatant=caster):string[]|undefined{
+ const reach=compiledAllyArea(spell),coneFt=cone&&directedAudienceConeFt(caster,spell,spell.rangeFt);
+ if(!reach||cone&&!coneFt)return;
+ const area=resolveSpellArea(coneFt?{targetType:'aoeCone',rangeFt:coneFt,areaRadiusFt:coneFt}:{targetType:'emanation',rangeFt:spell.rangeFt},from,cone,coneFt??spell.rangeFt,g.encounter,g.tileMap,true);
+ if(!area)return;
+ // In Tune: from an ally, the caster benefits only when standing in the area.
+ if(from.id!==caster.id)return spellAreaTargets(area,state,from.id,true).filter(t=>t.side===caster.side&&!t.mergedFamiliar&&(t.id!==caster.id||reach.withSelf)).map(t=>t.id);
+ return [...spellAreaTargets(area,state,caster.id).filter(t=>t.id!==caster.id&&t.side===caster.side&&!t.mergedFamiliar).map(t=>t.id),...(reach.withSelf?[caster.id]:[])];
 }
 /** Exact owned linked recipient; a cast cannot nominate a different creature. */
 export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:string,profile:Pick<BoundPlan,'linkedRecipient'>):Combatant|undefined{

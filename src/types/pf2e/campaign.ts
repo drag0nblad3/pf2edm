@@ -117,7 +117,7 @@ export interface DowntimeActivityRecord {
   characterName: string;
   activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
   daysSpent?: number;
-  projectKind?: 'Research'|'Crafting'|'Retraining'|'Learn a Spell'|'Faction service'|'Personal goal'|'Recovery'|'Reconstruct Construct'|'Bargain Hunt'|'Invent Formula'|'Reconfigure Innovation';
+  projectKind?: 'Research'|'Crafting'|'Retraining'|'Learn a Spell'|'Faction service'|'Personal goal'|'Recovery'|'Reconstruct Construct'|'Bargain Hunt'|'Invent Formula'|'Reconfigure Innovation'|'Acupuncture';
   summary: string;
   goldDeltaGp?: number;
   personalGoldDeltaGp?:number;
@@ -215,11 +215,19 @@ export interface CampaignState {
   lastPlayedAt?: string;
   /** Optional PF2e variant rules chosen when the campaign was started. */
   variantRules?: CampaignVariantRules;
+  /** Optional JSON-serializable state slice owned by a registered Adventure Path module's custom subsystems. */
+  apModuleState?: Record<string, unknown>;
+  /** Its characters have been given the kits their trained skills use, which happens once per campaign. */
+  skillKitsAdded?: true;
 }
 
 export interface CampaignVariantRules {
   /** Free Archetype (GM Core): an extra archetype feat at every even level, starting at 2nd. */
   freeArchetype?: boolean;
+  /** Optional slug allowlist restricting which dedication feats may be chosen in Free Archetype slots (e.g. Druid/Wizard multiclass). */
+  freeArchetypeAllowedDedications?: string[];
+  /** The allowed dedications are mandatory, so characters may take them without meeting their attribute minimums. */
+  freeArchetypeWaivesAttributes?: boolean;
   /** Track and spend player ammunition (arrows, bolts, sling bullets) on
    * ranged Strikes. Off or absent: every player ammunition check reports
    * sufficient ammunition and nothing is spent. */

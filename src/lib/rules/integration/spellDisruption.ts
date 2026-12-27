@@ -7,16 +7,22 @@ import {canConcentrateWhileRaging} from '../../playerRules';
 import {projectCombatConditions,combatActionRestrictions} from './combatConditionProjection';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {wispSpellImmune} from './wispSpellImmunity';
+import {castTradition} from '../spellcasting/castTradition';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
 
-type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>&Partial<Pick<SpellEntry,'damageType'|'damageComponents'|'itemActivation'>>;
+type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>&Partial<Pick<SpellEntry,'name'|'tradition'|'damageType'|'damageComponents'|'itemActivation'|'sustainedRepeat'>>;
 const normalized=(traits?:readonly string[])=>[...new Set((traits??[]).map(t=>t.trim().toLowerCase()).filter(Boolean))];
+/** What a spell's traits are when only its attack is repeated: those its text
+ * names, or else the cast's without its gestures. */
+export const repeatTraits=<T extends readonly string[]|undefined>(spell:Pick<SpellEntry,'sustainedRepeat'>,cast:T):T|readonly string[]=>
+ !spell.sustainedRepeat?cast:spell.sustainedRepeat.ownTraits??cast?.filter(t=>t.toLowerCase()!=='manipulate')??cast;
 /** Preserve explicit legacy missing-trait policy at the caller; never infer
  * auditory, mental, visual or manipulate from a spell name or damage. */
 export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=false):string[]{
- const traits=normalized(spell.itemActivation?itemActivationTraits(spell.traits??[],spell.itemActivation):spell.traits);
+ // Sustaining a spell is not casting it: only concentrate, and what the repeat itself does.
+ const traits=normalized(spell.itemActivation?itemActivationTraits(spell.traits??[],spell.itemActivation):repeatTraits(spell,spell.traits));
  if(spell.traits===undefined&&assumeManipulateWhenUnknown)traits.push('manipulate');
  if(spell.isSpellAttack&&!traits.includes('attack'))traits.push('attack');
  return traits;
@@ -24,7 +30,9 @@ export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=
 /** Shared casting permission, independent of targeting, cost and spell-slot ownership. */
 export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|'finisherUsed'>&Partial<Combatant>,spell:SpellTraits,tileMap?:Map<string,GridTile>):string|undefined{
  const traits=spellActionTraits(spell,true);
- if(compiledSoundSuppressed(caster)&&((!spell.itemActivation||spell.itemActivation.mode==='innate-cantrip')&&!traits.includes('subtle')||traits.includes('sonic')||spell.damageType==='sonic'||spell.damageComponents?.some(p=>p.type==='sonic')))return 'Silence prohibits verbal casting and sonic attacks';
+ if(caster.conditions.some(c=>c.name==='No Divine Spells')&&!spell.sustainedRepeat&&castTradition(caster,spell)==='divine')return 'Divine spells cannot be cast during this effect';
+ if(caster.battleForm)return 'A battle form cannot cast spells or activate items';
+ if(compiledSoundSuppressed(caster)&&(!spell.sustainedRepeat&&(!spell.itemActivation||!!spell.itemActivation.mode)&&!traits.includes('subtle')||traits.includes('sonic')||spell.damageType==='sonic'||spell.damageComponents?.some(p=>p.type==='sonic')))return 'Silence prohibits verbal casting and sonic attacks';
  if(tileMap&&traits.includes('fire')&&typeof caster.x==='number'&&typeof caster.y==='number'&&submergedWaterFootprint(caster as Combatant,tileMap))return 'Fire spells cannot be cast underwater';
  if(combatActionRestrictions(caster,{id:spell.id,traits}).length)return 'Casting action restricted';
  if(caster.finisherUsed&&traits.includes('attack'))return 'Attack prohibited after Finisher';
@@ -33,7 +41,7 @@ export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|
 /** Call after action and casting resource debit, before spell effects. The
  * shared flat-check rule chooses the highest DC for the same consequence. */
 export function spellDisruptionRequirement(caster:Pick<Combatant,'conditions'>,spell:SpellTraits,assumeManipulateWhenUnknown=false){
- return actionDisruption(projectCombatConditions(caster),{id:spell.id,traits:spellActionTraits(spell,assumeManipulateWhenUnknown),castsSpell:!spell.itemActivation||spell.itemActivation.mode==='innate-cantrip'});
+ return actionDisruption(projectCombatConditions(caster),{id:spell.id,traits:spellActionTraits(spell,assumeManipulateWhenUnknown),castsSpell:!spell.sustainedRepeat&&(!spell.itemActivation||!!spell.itemActivation.mode)});
 }
 export function rollSpellDisruption(caster:Pick<Combatant,'conditions'>,spell:SpellTraits,roll:DieRoller,assumeManipulateWhenUnknown=false){
  const requirement=spellDisruptionRequirement(caster,spell,assumeManipulateWhenUnknown);

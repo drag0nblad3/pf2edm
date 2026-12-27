@@ -5,9 +5,9 @@ import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
 import { allowsLegacyGroundMovement, planGroundMovement, type GroundGeometry, type BoardMoveMode as ResolverMoveMode } from './groundMovement';
 import { planSuddenCharge } from './suddenCharge';
-import { planRunningReload } from './runningReload';
+import { planRunningReload,TOUCH_AND_GO } from './runningReload';
 import {longJumpRequest} from './runUpJump';
-import { runningReloadRequest } from './basicCombatActions';
+import { runningReloadRequest,touchAndGoRequest } from './basicCombatActions';
 import { movementSuppressesReactions, type LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
@@ -30,7 +30,7 @@ interface BoardMovementContext {
   boardStrikeGeometry: () => GroundGeometry;
   storedCombatants: Combatant[];
   setChargeDraft: (draft: ChargePreviewDraft | null) => void;
-  reloadMoveChoice: { actorId: string; weaponId: string } | null;
+  reloadMoveChoice: { actorId: string; weaponId: string; /** Set for Touch and Go. */ switchForm?: boolean } | null;
   dispatchBoardTransaction: (request: ActionRequest, geometry: GroundGeometry) => boolean;
   pilotSequence: { current: number };
   tileMap: Map<string, GridTile>;
@@ -92,9 +92,11 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       if(!reloadMoveChoice||reloadMoveChoice.actorId!==activeCombatant.id){setMoveMode('none');return;}
       const mode=moveMode==='running_reload_stride'?'stride':'step';
       const geometry=boardStrikeGeometry();
-      const p=planRunningReload(storedCombatants,{...reloadMoveChoice,mode,x,y},geometry);
-      if(!p.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:'Running Reload unavailable',detail:p.reason});return;}
-      if(dispatchBoardTransaction(runningReloadRequest('board:running-reload:'+(++pilotSequence.current),activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
+      const touch=reloadMoveChoice.switchForm!==undefined,name=touch?'Touch and Go':'Running Reload';
+      const p=planRunningReload(storedCombatants,{...reloadMoveChoice,...(touch?{actionId:TOUCH_AND_GO}:{}),mode,x,y},geometry);
+      if(!p.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:name+' unavailable',detail:p.reason});return;}
+      const request='board:running-reload:'+(++pilotSequence.current);
+      if(dispatchBoardTransaction(touch?touchAndGoRequest(request,activeCombatant.id,reloadMoveChoice.weaponId,reloadMoveChoice.switchForm!,{x,y}):runningReloadRequest(request,activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
       return;
     }
     if(moveMode==='step'||moveMode==='stride'||moveMode==='crawl'||moveMode==='tumble'||moveMode==='climb'||moveMode==='sneak'||moveMode==='leap'||moveMode==='quick_jump'||moveMode==='fly'||moveMode==='swim'){

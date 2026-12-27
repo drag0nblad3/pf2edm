@@ -1,4 +1,6 @@
+import { ReadMore } from './ReadMore';
 import { useState } from 'react';
+import { useStatePerKey } from './useStatePerKey';
 import { Sparkles } from 'lucide-react';
 import type { CharacterSheet, ImportedFeat, SpellEntry } from '../types/pf2e';
 import { formatMod } from '../lib/pf2eRules';
@@ -11,12 +13,13 @@ import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { FeatBrowser, FilterChip } from './RulesBrowser';
 import { buildFeatInspect, buildSpellInspect, type useInspect } from './InspectOverlay';
 
-/** The roster retains shared filters when switching between the inspector tabs. */
+/** Each character keeps their own search and filters while the roster stays open. */
 export function useRosterRulesInspector(selected: CharacterSheet | undefined) {
-  const [sheetSearch, setSheetSearch] = useState('');
-  const [sheetRankFilter, setSheetRankFilter] = useState<number[]>([]);
-  const [sheetFeatCats, setSheetFeatCats] = useState<string[]>([]);
-  const [sheetActiveOnly, setSheetActiveOnly] = useState(false);
+  const owner = selected?.id ?? '';
+  const [sheetSearch, setSheetSearch] = useStatePerKey(owner, '');
+  const [sheetRankFilter, setSheetRankFilter] = useStatePerKey<number[]>(owner, []);
+  const [sheetFeatCats, setSheetFeatCats] = useStatePerKey<string[]>(owner, []);
+  const [sheetActiveOnly, setSheetActiveOnly] = useStatePerKey(owner, false);
   const [showPrepPanel, setShowPrepPanel] = useState(false);
   const [showFeatBrowser, setShowFeatBrowser] = useState(false);
   const allSpells = selected
@@ -160,7 +163,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                       <div
                         key={sp.id}
                         {...longPressProps(() => buildSpellInspect(sp))}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 text-xs"
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -182,7 +185,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                               · {sp.ruleStatus === 'custom' ? 'Needs External Review / Adjudication' : sp.ruleStatus === 'resolved' ? 'Resolved' : 'Automated RAW'}
                             </span>
                           </div>
-                          <p className="text-[#9CA3AF]">{sp.description}</p>
+                          <ReadMore lines={2} className="text-[#9CA3AF]">{sp.description}</ReadMore>
                         </div>
                         {sp.ruleStatus === 'custom' && (
                           <button
@@ -209,12 +212,12 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                     <div
                       key={sp.id}
                       {...longPressProps(() => buildSpellInspect(sp))}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 text-xs"
                     >
                       <div>
                         <span className="font-semibold text-[#F3F4F6]">{sp.name}</span>
                         <span className="text-[#9CA3AF] ml-2">Rank {sp.rank} · {sp.actions}◆</span>
-                        <p className="text-[#9CA3AF] mt-0.5">{sp.description}</p>
+                        <ReadMore lines={2} className="text-[#9CA3AF] mt-0.5">{sp.description}</ReadMore>
                       </div>
                       {sp.ruleStatus === 'custom' && (
                         <button
@@ -330,7 +333,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
             <div
               key={ft.id}
               {...longPressProps(() => buildFeatInspect(ft))}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 text-xs"
             >
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -361,7 +364,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                       : 'Resolved'}
                   </span>
                 </div>
-                <p className="text-[#9CA3AF]">{ft.summary}</p>
+                <ReadMore lines={2} className="text-[#9CA3AF]">{ft.summary}</ReadMore>
               </div>
               {ft.ruleStatus === 'custom' && (
                 <button

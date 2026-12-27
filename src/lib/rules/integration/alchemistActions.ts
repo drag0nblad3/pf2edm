@@ -1,3 +1,4 @@
+import {gearAbsorbed} from './battleFormState';
 import {spendItemUse} from '../resolution/itemUses';
 import {bindTinctureChoices} from './tinctureStock';
 import {readyAlchemistToolkit} from './combatToolkits';
@@ -20,10 +21,10 @@ import {readyAlchemistToolkit} from './combatToolkits';
  */
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
+import {bombMechanics,bombSave} from '../effects/compiledBombs';
 import {damageTypeImmunity} from '../../damagePackets';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
-import {alchemistGogglesBombBonus} from './alchemistGoggles';
+import {wornBombs} from '../imports/wornBombs';
 import {stackModifiers} from '../resolution/modifiers';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
@@ -46,7 +47,7 @@ import { consumeWhispersOfWeakness } from '../../oracleClass';
 import { lookupEquipment, isPublishedSplashVial } from '../../equipmentCompendium';
 import {
   ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bestTinctureForFormula, hasAlchemicalSciences, bombRangeIncrementFt,
-  formulaFamily, publishedBombExtraMechanics, versatileVialItem, versatileVialTier, type ResearchFieldName,
+  formulaFamily, versatileVialItem, versatileVialTier, type ResearchFieldName,
 } from '../../alchemistClass';
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
@@ -81,7 +82,7 @@ export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: strin
   if (!a || a.id !== turnOwnerId) return 'Not your turn';
   if(tincture){if(!hasAlchemicalSciences(a)||!readyAlchemistToolkit(a))return 'Quick Tincture requires Alchemical Sciences, a worn or held alchemist toolkit and a free hand';}
   else if (!hasQuickAlchemy(a)) return 'Quick Alchemy unavailable';
-  if (cannotAct(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
+  if (cannotAct(a) || gearAbsorbed(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
   if (availableHands(a) < 1) return 'Quick Alchemy needs a free hand';
   return undefined;
 }
@@ -92,19 +93,22 @@ export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string; addi
  * Quick Alchemy creates the item, only into the listed item category. */
 export const SMOKE_BOMB_ADDITIVE='feats:ODnXQHvFoK7tIVpu';
 export const PERNICIOUS_POISON_ADDITIVE='feats:cZED3aBrjCgO0dPC';
+/** Healing Bomb (alchemist L4): an elixir of life thrown up to 20 feet that also heals creatures next to its target. */
+export const HEALING_BOMB_ADDITIVE='feats:xXHwktc9SymSY8d6',HEALING_BOMB_RANGE_FT=20;
+export const isHealingBomb=(item:Pick<ConsumableItem,'additive'|'healFormula'>|undefined)=>item?.additive===HEALING_BOMB_ADDITIVE&&!!item.healFormula;
 type AdditiveKind='bomb'|'poison'|'healing-elixir';
-const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'}];
+const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'},{sourceId:HEALING_BOMB_ADDITIVE,feat:'Healing Bomb',category:'healing-elixir'}];
 /** The additive slot an alchemical item offers: bombs, or poisons. */
 export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'>|undefined):AdditiveKind|undefined{
   return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':item?.category==='elixir'&&item.traits?.includes('healing')?'healing-elixir':undefined;
 }
 /** Additives this alchemist can mix into a Quick Alchemy item of this kind. */
-export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined){
-  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)).map(x=>({sourceId:x.sourceId,name:x.feat}));
+export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined,itemName?:string){
+  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)&&(itemName===undefined||x.sourceId!==HEALING_BOMB_ADDITIVE||/^elixir of life\b/i.test(itemName))).map(x=>({sourceId:x.sourceId,name:x.feat}));
 }
 function withAdditive(a:Combatant,item:ConsumableItem,additive:string|undefined):ConsumableItem|undefined{
   if(additive===undefined)return item;
-  return availableAdditives(a,additiveKind(item)).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
+  return availableAdditives(a,additiveKind(item),item.name).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
 }
 
 /** The item Quick Alchemy would make, or why it can't. */
@@ -202,7 +206,7 @@ export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAtt
     return {
       id: `bomb-${item.id}`, name: item.name, group: 'other' as WeaponAttack['group'],
       weaponCategory: 'simple',
-      attackBonus: owned?attackBonus:legacy,
+      attackBonus: owned||a.className?attackBonus:legacy,
       damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'spirit', propertyRunes: [],
       traits: ['Divine', source.t.includes('holy') ? 'Holy' : 'Unholy', 'Splash', 'Thrown'], isRanged: true, attackAttribute: 'dex',
       rangeIncrementFt: item.rangeIncrementFt ?? 20, reachFt: 5, reload: 0,
@@ -249,10 +253,10 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
   const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
   if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
-  if(bombAreaSaveProfile(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
+  if(bombSave(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
   const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
   if(owned&&(item.riderManual||!heldConsumableLink(a,item)))return {ok:false,reason:item.riderManual??'Draw the owned bomb before throwing it.'};
-  if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
+  if (gearAbsorbed(a) || combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
   const weapon = bombWeaponProfile(a, item);
   const dist = creatureDistanceFt(a, t);
   if (dist > 6 * (weapon.rangeIncrementFt ?? 20)) return { ok: false, reason: `Out of range (${6 * (weapon.rangeIncrementFt ?? 20)} ft max)` };
@@ -266,7 +270,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
   const bombSourceId=bombStrikeEquipmentSource(attacker,item);
-  const reviewed=publishedBombExtraMechanics(bombSourceId);
+  const reviewed=bombMechanics(bombSourceId);
   const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
@@ -289,7 +293,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   } else if (degree === 'failure' && splash > 0) {
     // Only the original target receives this item bonus, on a failure (not a
     // critical failure). Adjacent creatures keep the ordinary splash amount.
-    const bonus=alchemistGogglesBombBonus(attacker,bombSourceId);
+    const bonus=wornBombs(attacker,bombSourceId).splashOnFailure;
     damage.push({ targetId, amount: splash+bonus, type: typeFor(t), isCrit: false, splash: true });
   }
   if (splash > 0)

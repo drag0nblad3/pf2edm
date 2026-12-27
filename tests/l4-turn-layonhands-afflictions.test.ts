@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import type { Combatant, GridTile, ImportedFeat } from '../src/types/pf2e';
 import {
-  extendPoisonMaxDurationForTenaciousToxins,
-  TENACIOUS_TOXINS_FEAT_ID,
+  extendPoisonMaximum,
   type AfflictionDefinition,
 } from '../src/lib/rules/effects/afflictions';
-import { enterThermalNimbus } from '../src/lib/rules/integration/kineticistAuraJunctions';
+import { markThermalNimbus } from '../src/lib/rules/integration/kineticistAuraJunctions';
 import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
 import { nativePrimitiveHealing } from '../src/lib/rules/integration/nativePrimitiveHealing';
 import { ACCELERATING_TOUCH_SOURCE, l4StatusSpeedModifiers } from '../src/lib/rules/combat/l4StatusSpeedModifiers';
@@ -17,6 +16,10 @@ for (let x = 0; x < 10; x++) {
     tileMap.set(`${x},${y}`, { x, y, terrain: 'open' });
   }
 }
+
+// The stance itself is entered through the shared stance slot.
+const inNimbus = (state: Combatant[], id: string, mode: 'fire' | 'cold') =>
+  markThermalNimbus(state, id, mode).map((c) => (c.id === id ? { ...c, stanceState: { active: { id: 'feats:XJCsa3UbQtsKcqve', effectIds: ['feats:XJCsa3UbQtsKcqve'] } } } : c));
 
 function makeFeat(id: string, name: string, level: number): ImportedFeat {
   return { id, publishedFeatSourceId: id, name, category: 'Class', level, summary: '', ruleStatus: 'resolved' };
@@ -63,11 +66,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
       { intervalSeconds: 6, effectIds: ['s2'] },
     ],
   };
-  const alchemist = {
-    level: 4,
-    feats: [makeFeat(TENACIOUS_TOXINS_FEAT_ID, 'Tenacious Toxins', 4)],
-  };
-  const extended = extendPoisonMaxDurationForTenaciousToxins(poison, alchemist);
+  const extended = extendPoisonMaximum(poison);
   assert.equal(extended.maximumSeconds, 42, '36s + 6s stage 1 interval = 42s');
 
   const shortPoison: AfflictionDefinition = {
@@ -76,16 +75,15 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
     maximumSeconds: 6,
     stages: [{ intervalSeconds: 12, effectIds: ['s1'] }],
   };
-  assert.equal(extendPoisonMaxDurationForTenaciousToxins(shortPoison, alchemist).maximumSeconds, 12, 'capped at 2x base (12s)');
+  assert.equal(extendPoisonMaximum(shortPoison).maximumSeconds, 12, 'capped at 2x base (12s)');
 
   const disease: AfflictionDefinition = { ...poison, kind: 'disease' };
-  assert.equal(extendPoisonMaxDurationForTenaciousToxins(disease, alchemist).maximumSeconds, 36, 'diseases unchanged');
-  assert.equal(extendPoisonMaxDurationForTenaciousToxins(poison, { level: 4, feats: [] }).maximumSeconds, 36, 'unowned unchanged');
+  assert.equal(extendPoisonMaximum(disease).maximumSeconds, 36, 'diseases unchanged');
 }
 
 // 2. Thermal Nimbus turn-start damage settled via turnBoundary.advanceEncounterTurn
 {
-  const [kin] = enterThermalNimbus([makeActor({ id: 'kin', x: 2, y: 2, level: 4, kineticAuraActive: true })], 'kin', 'fire');
+  const [kin] = inNimbus([makeActor({ id: 'kin', x: 2, y: 2, level: 4, kineticAuraActive: true })], 'kin', 'fire');
   const foe = makeActor({ id: 'foe', side: 'enemy', x: 3, y: 2, currentHp: 20, maxHp: 20, kineticAuraActive: false });
   const next = settleTurnBoundary(
     [kin, foe],

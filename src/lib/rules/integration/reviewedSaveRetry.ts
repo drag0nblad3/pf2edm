@@ -45,11 +45,12 @@ export function bindReviewedSaveRetry(original:OriginalSaveBinding,application:{
  return bindReviewedSaveRequest({statistic:original.statistic,dc:{kind:'literal',value:original.dc},basic:false,actor:'recipient'},scope,application.recipientId);
 }
 
-import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyIncapacitation,type DieRoller} from '../resolution/checks';
 import {settleCombatConditionList} from './combatConditionGrants';
+import {originScopedCheckModifiers} from './combatConditionModifiers';
 const stubborn='class-features:Wpdeh6EkcAKA60oH';
 function ownsControlRetry(actor:Combatant){
  return actor.side==='pc'&&!actor.masterCombatantId&&actor.className?.trim().toLowerCase()==='gunslinger'&&actor.level>=3&&actor.feats?.some(f=>f.category==='Feature'&&f.level===3&&f.name.trim().toLowerCase()==='stubborn'&&(!f.sourceLink||f.sourceLink.documentId===stubborn)&&(f.publishedFeatSourceId?f.publishedFeatSourceId===stubborn:f.id.startsWith('class-features:')?f.id===stubborn:true));
@@ -60,6 +61,21 @@ function ownsControlRetry(actor:Combatant){
 export function bindControlSaveRetry(actor:Combatant,conditions:readonly ConditionInstance[],degree:DegreeOfSuccess|undefined,applicationId:string|undefined):ConditionInstance[]{
  if(degree!=='failure'||!applicationId||!ownsControlRetry(actor))return [...conditions];
  return conditions.map(c=>c.name==='Controlled'&&validEffectSaveOrigin(c.effectSave)&&c.effectSave.save==='will'?{...c,effectSave:{...c.effectSave,retryAtNextStart:true}}:c);
+}
+/** Effects whose holder saves again at the end of each of its turns. A success
+ * ends the effect; anything else leaves it as it is. */
+export function repeatTurnEndSaves(state:Combatant[],recipientId:string,roll:DieRoller,onSave:(name:string,save:SaveKey,natural:number,total:number,dc:number,degree:DegreeOfSuccess)=>void,nowSeconds?:number):Combatant[]{
+ return state.map(actor=>{
+  if(actor.id!==recipientId||actor.defeated||!actor.conditions.some(c=>c.effectSave?.retryEachEnd))return actor;
+  return settleCombatConditionList(actor,actor.conditions.filter(c=>{
+   const save=c.effectSave;
+   if(!validEffectSaveOrigin(save)||!save.retryEachEnd)return true;
+   const source=state.find(a=>a.id===c.sourceId),natural=roll(20);
+   const check=resolveRolledEffectSave(actor,save.save,natural,save.dc,save.traits,originScopedCheckModifiers(actor,save.save,c.sourceId,save.traits,true),source?.traits,{effectClock:{nowSeconds},originId:c.sourceId,allCombatants:state,magical:true});
+   onSave(c.name,save.save,natural,check.rollTotal,save.dc,check.degree);
+   return check.degree!=='success'&&check.degree!=='criticalSuccess';
+  }));
+ });
 }
 /** A start-boundary retry uses the stored originating DC, current Will
  * statistic, and normal save degree adjustments. Consume the entitlement

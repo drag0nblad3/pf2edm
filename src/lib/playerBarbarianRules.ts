@@ -1,3 +1,5 @@
+import {ownedRuleDarkvision,ownedRuleLowLight} from './rules/imports/ownedSenseRules';
+import {hasLiveDarkvision} from './rules/integration/liveCompiledEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {nocturnalDarkvision} from './rules/combat/levelSixClassFeats';
@@ -8,7 +10,7 @@ import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership'
 export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
  const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
 }
-export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',type?:string,witnessedCaster=false){
+export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:NonNullable<Combatant['rageDamageMode']>='normal',type?:string,witnessedCaster=false){
  const s=instinct.toLowerCase();let damage=2,damageType:string|undefined;
  if(s.includes('fury'))damage=level>=15?13:level>=7?7:3;
  else if(s.includes('superstition'))damage=witnessedCaster?(level>=15?16:level>=7?8:4):(level>=15?13:level>=7?7:3);
@@ -16,6 +18,8 @@ export function rageDamageProfile(level:number,instinct:string,agile:boolean,mod
  else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
  else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
  else if(s.includes('elemental')&&mode==='elemental'&&type){damage=level>=15?12:level>=7?6:4;damageType=type;}
+ else if(s.includes('ligneous')&&mode==='wooden'){damage=level>=15?18:level>=7?10:6;}
+ else if(s.includes('decay')&&mode==='rotting'){damage=level>=15?18:level>=7?10:6;damageType='poison';}
  return {damage:agile?Math.floor(damage/2):damage,damageType};
 }
 /** Raging Intimidation (feats:XseJI9XhKNtZN8pv, Player Core 2).
@@ -78,7 +82,7 @@ export function elementalRageChoices(actor:ClassFeatActor&Pick<Combatant,'player
 export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'className'|'rageDamageMode'>):boolean{
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='elemental'&&actor.conditions.some(c=>c.name==='Raging');
 }
-type VisionOwner=ClassFeatActor&Pick<Combatant,'conditions'|'vision'>&Partial<Pick<Combatant,'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'>>;
+type VisionOwner=ClassFeatActor&Pick<Combatant,'conditions'|'vision'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'>>;
 /** Permanent, source-owned ancestry vision is independent of Rage and temporary effects. */
 function ownedAncestryDarkvision(actor:VisionOwner):boolean{
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerHeritage)return false;
@@ -90,7 +94,7 @@ function ownedAncestryDarkvision(actor:VisionOwner):boolean{
  });
 }
 export function effectiveRageVision(actor:VisionOwner):Combatant['vision']{
- return ownedAncestryDarkvision(actor)||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
+ return ownedAncestryDarkvision(actor)||ownedRuleDarkvision({...actor,id:actor.id??''})||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||hasLiveDarkvision(actor)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':(timedConsumableAllAroundVision(actor.conditions)||ownedRuleLowLight({...actor,id:actor.id??''}))&&actor.vision!=='darkvision'?'low-light':actor.vision;
 }
 export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
  const rage=actor.conditions.find(c=>c.name==='Raging');

@@ -27,6 +27,7 @@ import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/toke
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
 import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveStealthPerceptionDC} from './statistics';
@@ -55,7 +56,7 @@ export function spawnEncounterEnemies(
     const enemy = applySubtierTemplate(rawEnemy, templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
     const abilities=enemy.abilities?.filter(a=>!isDniMonsterAbility(rawEnemy.compendiumId,a));
     const features=publishedMonsterFeatures(abilities??[]);
-    const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
+    const conditions: ConditionInstance[] = [...(features.innateSlow?[{name:'Slowed' as const,value:1}]:[]),...(rawEnemy.startingConditions??[]).map(c=>({...c}))];
     if (enemiesOffGuard) {
       conditions.push({ name: 'Off-Guard', durationRounds: 1 });
     }
@@ -93,6 +94,8 @@ export function spawnEncounterEnemies(
       tempHp: 0,
       ac: enemy.ac,
       speedFt: enemy.speedFt,
+      // Published creatures own their other Speeds through their source; an authored statblock is its own source.
+      ...(!rawEnemy.compendiumId&&enemy.alternateSpeeds?.length?{alternateSpeeds:Object.fromEntries(enemy.alternateSpeeds.filter(s=>['fly','climb','swim'].includes(s.type)).map(s=>[s.type,s.value]))}:{}),
       perception: enemy.perception,
       // Resolve the one initiative die against the live actor statistics below.
       initiative: d20(),
@@ -107,6 +110,10 @@ export function spawnEncounterEnemies(
       hasFerocity: rawEnemy.compendiumId===orcScrapperRootId?false:features.hasFerocity,
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
+      ...(enemy.rivalry?{rivalry:{...enemy.rivalry}}:{}),
+      ...(enemy.turnEndVolley?{turnEndVolley:structuredClone(enemy.turnEndVolley)}:{}),
+      ...(enemy.boundTo?{boundTo:enemy.boundTo}:{}),
+      ...(enemy.oldNemesis?{oldNemesis:{...enemy.oldNemesis}}:{}),
       resistances,
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
       recallKnowledgeDC: enemy.recallKnowledgeDC,
@@ -156,6 +163,9 @@ export function spawnEncounterEnemies(
   });
 }
 
+/** Ongoing Investigation (investigator L4, feats:KWXoo738KuddWMOB): Investigate
+ * runs alongside whatever other exploration activity is chosen. */
+const ownsOngoingInvestigation=(pc:CharacterSheet)=>ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:KWXoo738KuddWMOB',name:'Ongoing Investigation',className:'investigator',level:4},true);
 export function applyPostSpawnExploration(
   combatants: Combatant[], party: CharacterSheet[], encounter: CombatEncounterData,
   avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }>,
@@ -267,7 +277,7 @@ export function applyPostSpawnExploration(
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
   const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
   if (leadEnemy) {
-    for (const pc of party.filter((p) => p.explorationActivity === 'Investigate')) {
+    for (const pc of party.filter((p) => p.explorationActivity === 'Investigate' || ownsOngoingInvestigation(p))) {
       const pcComb = combatants.find((c) => c.id === `comb-pc-${pc.id}`);
       const targetComb = combatants.find((c) => c.id === leadEnemy.id);
       if (!pcComb || !targetComb) continue;

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "ashes-of-the-whispering-tyrant",
+  "sessionZero": {
+    "sessionNumber": 0,
+    "id": "ashes-s00-lantern-watch-muster",
+    "title": "Muster at Lantern Watch",
+    "levelRange": { "min": 1, "max": 1 },
+    "region": "Ustalav Border · Lantern Watch Chapel-Keep",
+    "mentorNpcId": "ashes-npc-ser-halden-kerr",
+    "skipToLevel2Flag": "ashes_s0_orientation_skipped",
+    "contentAdvisorySummary": "Addresses gothic horror themes clearly at start: undead, plague imagery, refugee displacement, religious fanaticism, body-horror fleshwarps, and bleak frontier warfare. Players may review expectations and skip straight to Level 2.",
+    "flow": [
+      {
+        "step": "orientation-choice",
+        "type": "conversation",
+        "summary": "Ser Halden Kerr welcomes the new border-relief volunteers to Lantern Watch, sets campaign tone and content advisories, and offers either the brief orientation + practice bout or skipping directly to Level 2."
+      },
+      {
+        "step": "chapel-courtyard-arrival",
+        "type": "exploration",
+        "summary": "Choose an exploration activity and attempt one low-stakes Religion, Medicine, or Diplomacy check (DC 13) to calm arriving Lastwall refugees or inspect the salt-warded gatehouse; failure still advances cleanly."
+      },
+      {
+        "step": "dormant-relic-inheritance",
+        "type": "conversation",
+        "summary": "Warden-Confessor Mirela presents each hero with a salvaged Lastwall crusader keepsake (weapon pommel, holy censer, iron signet, or weathered lantern-charm) whose dormant spark answers their resolve."
+      },
+      {
+        "step": "practice-bout",
+        "type": "combat",
+        "encounterId": "ashes-enc-s0-gate-skirmish",
+        "summary": "A single wandering Risen Watchman Cadaver (Skeleton Guard, L-1) breaches the outer salt-line in the mist, teaching Stride, Strike/Spell, MAP, Flanking, and post-combat Treat Wounds / Refocus recovery."
+      },
+      {
+        "step": "debrief-level-2",
+        "type": "debrief",
+        "summary": "Lantern Watch logs the squad as active border wardens. Advance to Level 2 and awaken each Relic's first Minor Gift before Session 1."
+      }
+    ]
+  },
+  "acts": [
+    {
+      "actNumber": 1,
+      "title": "Act I · The Ash-Line Watch",
+      "levelBand": "1-4",
+      "region": "Southern Ustalav & Lantern Watch",
+      "homeBaseState": "Candlelit refugee chapel-keep with crumbling curtain wall and strained salt wards.",
+      "chapters": [
+        { "sessionNumber": 0, "kind": "main", "level": 1, "title": "Muster at Lantern Watch", "premise": "Arrive on the Ustalav border, bond a dormant Lastwall keepsake, and clear a lone mist-bound skeleton at the salt line.", "flags": ["ashes_s0_complete"] },
+        { "sessionNumber": 1, "kind": "main", "level": 2, "title": "The Salt-Cart from Tamrivena", "premise": "Escort a delayed Pharasmin supply wagon through ash-choked crossroads, survive a ghoul ambush, and discover Whispering Way bone-markers nailed to milestone shrines.", "flags": ["ashes_salt_convoy_saved", "ashes_bone_markers_found"] },
+        { "sessionNumber": 2, "kind": "side", "level": 2, "title": "Bells of Sallowfield Parish", "premise": "Investigate a quiet Ustalavic hamlet refusing refugee shelter; resolve parish fear through diplomacy or purge the crypt beneath its chapel to claim the first consecration site.", "flags": ["ashes_sallowfield_allied", "ashes_consecration_site_1"] },
+        { "sessionNumber": 3, "kind": "main", "level": 3, "title": "The Silver-Scarred Pack", "premise": "Track a Shudderwood werewolf pack driven south by Whispering Way soul-trappers; broker a truce with the alpha or break their ambush to recover a stolen Lastwall banner-case.", "flags": ["ashes_shudderwood_truce", "ashes_banner_case_recovered"] },
+        { "sessionNumber": 4, "kind": "main", "level": 4, "title": "Confession of the False Pharasmin", "premise": "Unmask Brother Corvus Vael inside an ossuary abbey where he is draining Lastwall reliquaries into an alabaster conduit for an unseen patron in Caliphas.", "flags": ["ashes_corvus_defeated", "ashes_conduit_ledger_claimed"] }
+      ]
+    },
+    {
+      "actNumber": 2,
+      "title": "Act II · Counties of Lantern & Fog",
+      "levelBand": "5-7",
+      "region": "Lepidstadt, Shudderwood & Carrion Hill",
+      "homeBaseState": "Reinforced stone watch-bastion with a consecrated forge, Pharasmin infirmary, and scout stables.",
+      "chapters": [
+        { "sessionNumber": 5, "kind": "main", "level": 5, "title": "The Lepidstadt Reliquary Auction", "premise": "Navigate Palatine Council politics and academic skeptics in Lepidstadt to stop a daemon-backed broker from buying three sealed Lastwall skull-caskets.", "flags": ["ashes_lepidstadt_charter", "ashes_relic_tier_l5"] },
+        { "sessionNumber": 6, "kind": "side", "level": 5, "title": "The Lantern-Maker's Debt", "premise": "Clear a poltergeist-haunted glassworks in Caliphas's outskirts to secure consecrated silver-glass lanterns for Lantern Watch's walls.", "flags": ["ashes_bastion_lanterns_upgraded"] },
+        { "sessionNumber": 7, "kind": "main", "level": 6, "title": "Sanguine Ledger of Countess Evelina", "premise": "Attend a candlelit estate tribunal and expose a Caliphas vampire court laundering stolen reliquaries to buy safe passage from the Whispering Way.", "flags": ["ashes_vampire_court_broken"] },
+        { "sessionNumber": 8, "kind": "main", "level": 7, "title": "The Carrion Hill Ossuary", "premise": "Descend beneath Carrion Hill to shatter a Whispering Way flesh-grafting manufactory and rescue kidnapped Lastwall smiths.", "flags": ["ashes_carrion_hill_cleared", "ashes_consecration_site_2"] }
+      ]
+    },
+    {
+      "actNumber": 3,
+      "title": "Act III · The Broken Crusader Road",
+      "levelBand": "8-10",
+      "region": "Eastern Gravelands & Fallen Keep Approaches",
+      "homeBaseState": "Forward staging fortress coordinating Knights of Lastwall scouts and Ustalavic supply columns.",
+      "chapters": [
+        { "sessionNumber": 9, "kind": "main", "level": 8, "title": "Crossing the Ash-Mark", "premise": "Lead a consecrated supply column past the border cairns into the Gravelands, purging a Greater Herexen's desecrated abbey along the old road.", "flags": ["ashes_gravelands_foothold"] },
+        { "sessionNumber": 10, "kind": "side", "level": 9, "title": "The Pestilent Ferry", "premise": "Break a Leukodaemon blockade choking a Fangwood river ford so Nirmathi rangers can link supply lines to Lantern Watch.", "flags": ["ashes_nirmathas_allied", "ashes_relic_tier_l9"] },
+        { "sessionNumber": 11, "kind": "main", "level": 9, "title": "Archive of the Sanguine Ledger", "premise": "Infiltrate a half-buried Lastwall command vault claimed by a Vampire Mastermind and recover the original Radiant Fire containment blueprints.", "flags": ["ashes_containment_blueprints_found"] },
+        { "sessionNumber": 12, "kind": "main", "level": 10, "title": "Sir Malrik the Cinder-Sworn", "premise": "Confront a fallen Lastwall Graveknight guarding the broken bridge to Vigil, destroying his cursed armor-anchor to open the central road.", "flags": ["ashes_malrik_unmade", "ashes_consecration_site_3"] }
+      ]
+    },
+    {
+      "actNumber": 4,
+      "title": "Act IV · Choirs of the Shattered Wall",
+      "levelBand": "11-13",
+      "region": "Ruins of Vigil & Fangwood Perimeter",
+      "homeBaseState": "Beacon-lit bastion whose consecrated wards now project a safe muster zone across the eastern Gravelands.",
+      "chapters": [
+        { "sessionNumber": 13, "kind": "main", "level": 11, "title": "Street of Broken Banners", "premise": "Push into the blasted outer wards of ruined Vigil against Skeleton Infantry troops and a Rancorous Priesthood conducting an inverted consecration.", "flags": ["ashes_vigil_outer_wall_held"] },
+        { "sessionNumber": 14, "kind": "side", "level": 12, "title": "The Unquiet Bell-Tower", "premise": "Recover the lost soul-bell of Vigil's cathedral before a Meladaemon warband starves out a trapped pocket of Pharasmin archivists.", "flags": ["ashes_vigil_bell_restored"] },
+        { "sessionNumber": 15, "kind": "main", "level": 12, "title": "Magister Vorath's Phylactery Vault", "premise": "Outwit and dismantle the Whispering Way Lich orchestrating the beacon-shard harvest across Ustalav and Vigil.", "flags": ["ashes_vorath_destroyed"] },
+        { "sessionNumber": 16, "kind": "main", "level": 13, "title": "The Vigil Wall-Breaker", "premise": "Defend the newly consecrated forward camp against a Skeletal Titan and Thanadaemon ferry-warden as the cabal shifts its master conduit to the Isle of Terror.", "flags": ["ashes_titan_felled", "ashes_relic_tier_l13"] }
+      ]
+    },
+    {
+      "actNumber": 5,
+      "title": "Act V · Crossing the Ashen Mere",
+      "levelBand": "14-16",
+      "region": "Lake Encarthan & Isle of Terror",
+      "homeBaseState": "Allied flotilla and consecrated forward lodge staging directly across Lake Encarthan.",
+      "chapters": [
+        { "sessionNumber": 17, "kind": "main", "level": 14, "title": "Black Sails on Encarthan", "premise": "Break through a haunted naval blockade led by a Graveknight Warmaster and Ravener Husk to make landfall on the Isle of Terror.", "flags": ["ashes_isle_landfall"] },
+        { "sessionNumber": 18, "kind": "side", "level": 15, "title": "The Possessed Lighthouse", "premise": "Purge a Dybbuk haunting an ancient Iomedaean sea-beacon to guide relief vessels safely through the necrotic fog.", "flags": ["ashes_consecration_site_4"] },
+        { "sessionNumber": 19, "kind": "main", "level": 16, "title": "The Mass-Grave Siege", "premise": "Assault the cabal's primary soul-distillery on the Isle of Terror, defeating an Astradaemon warder and a Warsworn amalgam to sever the conduit's ocean feeder.", "flags": ["ashes_isle_distillery_shattered"] }
+      ]
+    },
+    {
+      "actNumber": 6,
+      "title": "Act VI · The Outer Seals of Gallowspire",
+      "levelBand": "17-19",
+      "region": "Adorak & Gallowspire Perimeter",
+      "homeBaseState": "The Grand Consecration Camp — every surviving faction from Ustalav, Nirmathas, and Lastwall holds the perimeter while the heroes strike inward.",
+      "chapters": [
+        { "sessionNumber": 20, "kind": "main", "level": 17, "title": "The Wailing Saint of Adorak", "premise": "Silence a Banshee and Phasmadaemon guarding the outer ash-ring around Gallowspire and awaken Grand Relic Gifts at the ancient seal-stones.", "flags": ["ashes_outer_ring_breached", "ashes_relic_tier_l17"] },
+        { "sessionNumber": 21, "kind": "side", "level": 18, "title": "Trophy Hall of the Skulltaker", "premise": "Reclaim the final stolen hero-reliquaries from a Skulltaker's ossuary gallery to strip the Pale Regent's defensive wards.", "flags": ["ashes_stolen_reliquaries_returned"] },
+        { "sessionNumber": 22, "kind": "main", "level": 19, "title": "The Eclipse-Engine Ramparts", "premise": "Storm Gallowspire's terraced approach against a Tzitzimitl conduit and an Obcisidaemon executioner before the Second Radiant Fire reaches criticality.", "flags": ["ashes_ramparts_taken"] }
+      ]
+    },
+    {
+      "actNumber": 7,
+      "title": "Act VII · Vault of the Second Fire",
+      "levelBand": "20",
+      "region": "Gallowspire Sub-Sanctum",
+      "homeBaseState": "Final vanguard staging on the cracked threshold of the Sub-Sanctum.",
+      "chapters": [
+        { "sessionNumber": 23, "kind": "main", "level": 20, "title": "Choir of the Ash Vault", "premise": "Descend beneath Gallowspire at full Level 20 power, breaking Vaelorix the Requiem Dragon and Kharaz-Nul the Ravener guarding the firing chambers.", "flags": ["ashes_vault_guardians_slain", "ashes_relic_capstone_l20"] },
+        { "sessionNumber": 24, "kind": "main", "level": 20, "title": "Snuffing the Second Fire", "premise": "Confront the Pale Regent (Grim Reaper) inside the Resonance Crucible, shatter the beacon-shard matrix, and determine the future of Lantern Watch and the Gravelands.", "flags": ["ashes_second_fire_quenched", "ashes_campaign_complete"] }
+      ]
+    }
+  ]
+}

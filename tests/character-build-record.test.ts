@@ -1,3 +1,8 @@
+import { builderSkillIncreases, skillIncreaseRanks, suggestedSkillIncreases } from '../src/lib/builderSkillIncreases';
+import { builderSteps, suggestedAncestryBoosts, suggestedBackgroundBoosts } from '../src/lib/characterBuilderSteps';
+import { builderWeaponRank } from '../src/lib/builderGearProficiency';
+import { ARMOR_CATALOG, BUILDER_CLASSES, WEAPON_CATALOG } from '../src/lib/pf2eBuilderData';
+import type { SkillKey } from '../src/types/pf2e';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem } from '../src/lib/dailyResources';
 import { auditStartingGear, startingGearFundingIssue, withStartingGearWallet } from '../src/lib/startingGearBudget';
 import assert from 'node:assert/strict';
@@ -313,3 +318,42 @@ console.log('Character build & leveling choice record tests passed');
 
 assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4))),true);
 assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3))),false);
+
+// Skill increases earned before play are the player's picks, in level order and within each level's cap.
+{
+ const base={...createRecommendedDraft('Fighter',7),trainedSkills:['athletics','society','stealth'] as SkillKey[]};
+ assert.deepEqual(builderSkillIncreases('Fighter','',7).map(s=>s.id),['3','5','7']);
+ assert.deepEqual(builderSkillIncreases('Swashbuckler','Braggart',3).map(s=>s.only),[undefined,['acrobatics','intimidation']]);
+ const none=buildCharacterSheetFromDraft({...base,skillIncreases:{}});
+ assert.equal(none.skills.athletics.profRank,2,'no increase is spent without a choice');
+ const chosen=buildCharacterSheetFromDraft({...base,skillIncreases:{3:'stealth',5:'arcana',7:'stealth'}});
+ assert.equal(chosen.skills.stealth.profRank,6);
+ assert.equal(chosen.skills.arcana.profRank,2);
+ assert.equal(skillIncreaseRanks({...base,skillIncreases:{3:'stealth',5:'stealth'}},['stealth']).ranks.stealth,4,'master waits for level 7');
+ const suggested=suggestedSkillIncreases(base,['athletics','society']);
+ assert.deepEqual(suggested,{3:'athletics',5:'society',7:'athletics'});
+}
+
+// The gear lists hide what the character is untrained with, by the sheet's own ranks.
+{
+ const rank=(draft:ReturnType<typeof createRecommendedDraft>,id:string)=>builderWeaponRank(WEAPON_CATALOG.find(w=>w.id===id)!,{...draft,feats:buildCharacterSheetFromDraft(draft).feats});
+ for(const {name} of BUILDER_CLASSES){
+  const draft=createRecommendedDraft(name,1),armor=ARMOR_CATALOG.find(a=>a.id===draft.armorId)!;
+  for(const id of [draft.primaryWeaponId,draft.secondaryWeaponId])if(id)assert.ok(rank(draft,id)>0,name+' starts trained with '+id);
+  assert.ok(buildCharacterSheetFromDraft(draft).sheetDetails!.proficiencies!.armor![armor.category]!>0,name+' starts trained in '+armor.id);
+ }
+ const wizard={...createRecommendedDraft('Wizard',1),selectedFeats:[]};
+ assert.equal(rank(wizard,'longsword'),0);
+ assert.equal(rank({...wizard,ancestryName:'Human',selectedFeats:['Weapon Proficiency']},'longsword'),2,'a feat that trains a weapon keeps it in the list');
+}
+
+// The class comes after ancestry and background, so its suggestions fit both.
+{
+ assert.deepEqual(suggestedAncestryBoosts(['con','wis'],1,'con'),['dex']);
+ assert.deepEqual(suggestedAncestryBoosts([],2,'int'),['int','con']);
+ assert.deepEqual(suggestedBackgroundBoosts(['int','wis'],'int'),{fixed:'int',free:'con'});
+ assert.deepEqual(suggestedBackgroundBoosts(['int','wis'],'str'),{fixed:'int',free:'str'});
+ const order=builderSteps(true).map(s=>s.id);
+ for(const [first,then] of [['class','attributes'],['attributes','skills'],['skills','feats']] as const)assert.ok(order.indexOf(first)<order.indexOf(then));
+ assert.ok(!builderSteps(false).some(s=>s.id==='spells'));
+}

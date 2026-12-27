@@ -1,6 +1,6 @@
 import type {Combatant,ConditionInstance,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {containedById,containmentGrant,interiorLine,type InternalContainment} from '../effects/internalContainment';
-import {creatureSizeRank,normalizeCreatureSize,nearestLegalAnchor,getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
+import {footprintWidth,creatureSizeRank,normalizeCreatureSize,nearestLegalAnchor,getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
 import {reconcileConditionDependencies} from './conditionDependencies';
 import type {DamageTransition} from './combatDamage';
 import type {DieRoller} from '../resolution/checks';
@@ -8,15 +8,22 @@ import {reconcileAquaticBreath} from './aquaticBreath';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {checkedDie} from '../resolution/checks';
 
-export type ContainmentPolicy={source:string;maxSize:string;rupture:number;damage:InternalContainment['damage']};
+export type ContainmentPolicy={source:string;maxSize:string;rupture:number;/** Printed DC to Escape; otherwise the holder's own. */escape?:number;damage:InternalContainment['damage'];/** As many as fit in its space, and not only one. */fills?:true};
 export type ContainmentGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
 
-/** One occupant is the deterministic basic cohort. The source does not give
- * a numerical capacity for smaller creatures, so never fabricate one. */
+/** Its size in squares; one that is inside occupies none of the map. */
+export const spaceSquares=(c:Combatant)=>footprintWidth(c)**2;
+/** An engulfer holds "as many creatures as can fit in its space", counted in
+ * squares of the map. For Swallow Whole the source gives no number for smaller
+ * creatures, so one occupant is the rule and none is made up. */
+const hasRoom=(state:readonly Combatant[],holder:Combatant,victim:Combatant,fills:boolean|undefined)=>{
+ const inside=state.filter(c=>containedById(c)===holder.id);
+ return fills?inside.reduce((n,c)=>n+spaceSquares(c),spaceSquares(victim))<=spaceSquares(holder):!inside.length;
+};
 export function canContain(state:readonly Combatant[],holder:Combatant,victim:Combatant,hold:ConditionInstance,policy:ContainmentPolicy):boolean{
  return state.some(c=>c.id===holder.id)&&state.some(c=>c.id===victim.id)&&holder.id!==victim.id&&!holder.defeated&&holder.currentHp>0&&!victim.defeated&&victim.currentHp>0&&
   !holder.mountedOnId&&!holder.mountedRiderId&&!victim.mountedOnId&&!victim.mountedRiderId&&!victim.mergedFamiliar&&!victim.companionKind&&!victim.masterCombatantId&&
-  !containedById(holder)&&!containedById(victim)&&!state.some(c=>containedById(c)===holder.id)&&!state.some(c=>containedById(c)===victim.id)&&
+  !containedById(holder)&&!containedById(victim)&&hasRoom(state,holder,victim,policy.fills)&&!state.some(c=>containedById(c)===victim.id)&&
   !!normalizeCreatureSize(victim.size)&&creatureSizeRank(victim.size)<=creatureSizeRank(policy.maxSize)&&
   (hold.name==='Grabbed'||hold.name==='Restrained')&&hold.sourceId===holder.id&&victim.conditions.includes(hold)&&
   victim.conditions.filter(c=>c.name==='Grabbed'||c.name==='Restrained').length===1;
@@ -28,7 +35,7 @@ export function enterContainment(state:readonly Combatant[],holderId:string,vict
  const holder=state.find(c=>c.id===holderId),victim=state.find(c=>c.id===victimId);
  if(!holder||!victim||!canContain(state,holder,victim,hold,policy))return;
  const applicationId=JSON.stringify(['internal',holderId,victimId,policy.source]);
- const grant:ConditionInstance={name:'Grabbed',sourceId:holderId,applicationId,internalContainment:{source:policy.source,rupture:policy.rupture,damage:{...policy.damage},rescueActions:0}};
+ const grant:ConditionInstance={name:'Grabbed',sourceId:holderId,applicationId,...(policy.escape?{spellDC:policy.escape}:{}),internalContainment:{source:policy.source,rupture:policy.rupture,damage:{...policy.damage},rescueActions:0}};
  if(!containmentGrant({id:victimId,conditions:[grant]}))return;
  const slow:ConditionInstance={name:'Slowed',value:1,sourceId:holderId,applicationId:applicationId+':slowed',conditionFloor:true,expiresWithCondition:{name:'Grabbed',sourceId:holderId,applicationId}};
  return state.map(c=>c.id===victimId?{...c,x:holder.x,y:holder.y,zFt:holder.zFt,conditions:[...c.conditions.filter(k=>k!==hold),grant,slow]}:c);
@@ -69,7 +76,11 @@ export function releaseContainment(state:readonly Combatant[],victimId:string,g:
 export function containmentDamage(victim:Combatant,roll:DieRoller){
  const p=containmentGrant(victim)?.internalContainment?.damage;
  if(!p)return;
- return {type:p.type,amount:Math.max(0,p.bonus+Array.from({length:p.dice},()=>checkedDie(roll,p.die)).reduce((a,b)=>a+b,0))};
+ const dice=(n:number,die:number)=>Array.from({length:n},()=>checkedDie(roll,die)).reduce((a,b)=>a+b,0);
+ const amount=Math.max(0,p.bonus+dice(p.dice,p.die));
+ if(!p.also)return {type:p.type,amount};
+ const also=dice(p.also.dice,p.also.die);
+ return {type:p.type,amount:amount+also,packets:[{type:p.type,amount},{type:p.also.type,amount:also}]};
 }
 
 /** Only a single inside-to-holder attack/spell's settled piercing/slashing

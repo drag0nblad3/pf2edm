@@ -1,3 +1,8 @@
+import {markLanding,markMagic} from './conditionResponses';
+import {isWarpedMove,spendWarpedStride} from '../combat/warpStep';
+import {RIVER_BED,layRiverBed} from './riverBed';
+import {giftPaying,spendGift} from './sustainedGifts';
+import {VITALITY_RIDER} from './vitalityRiders';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
 import {applyTerrainConsumable} from './terrainConsumables';
 import {TERRAIN_CONSUMABLE_EFFECT} from './terrainConsumableSources';
@@ -17,6 +22,7 @@ import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
 import {MONK_POISON_RECOVERY,applyMonkPoisonRecovery} from './monkDefenseActions';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
+import {settleSplits} from './creatureSplit';
 import {CREATURE_FORM_EFFECT,applyCreatureForm} from './creatureForms';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
 import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
@@ -29,7 +35,7 @@ import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintRank} from '../combat/waterSprint';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {nativePrimitiveTimedModifier} from './nativePrimitiveTimedModifier';
-import {wornDailyDefinitions,wornDailyHealingEligible,wornDailyTimedEligible,applyWornDailySpend,WORN_DAILY_SPEND} from './wornDailyActivations';
+import {wornModifierSource,wornUseOf,wornUseEligible,applyWornUseSpend,applyWornTimedGrant,WORN_TIMED_GRANT,WORN_USE_SPEND} from './wornUses';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
@@ -62,6 +68,9 @@ import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity
 import {applySpecialMovementChange} from './specialMovementChecks';
 import {applyBalanceFall,BALANCE_FALL} from './terrainBalance';
 import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
+import {applyAuraMet,AURA_MET} from './creatureSaveAuras';
+import {SURMOUNT_CHANGE,applySurmount} from './forbiddenThoughtLock';
+import {applySnareAction,applySprungSnare,SNARE_PLACE,SNARE_REMOVE,SNARE_SPRUNG} from './snares';
 import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
 import { CONDITION_TRANSITION, applyConditionTransition, applyTargetConditionTransition } from './conditionTransitions';
@@ -126,6 +135,15 @@ import { afterWispMove } from './wispVisibility';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
 import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
+import {TRAIL_LAID,applyTrailLaid} from './trailStride';
+import {ENGULFED,applyEngulfed} from './engulf';
+import {RUSHED,applyRushed} from './rush';
+import {DUST_FORM,applyDustForm} from './dustForm';
+import {LANDED,applyLanded} from './landingStrike';
+import {applyCreatureCloud} from './creatureCloud';
+import {WEAPON_STUCK,applyWeaponStuck} from './stuckWeapon';
+import {SPELL_ANSWER,applySpellAnswer} from './spellAnswer';
+import {CREATURE_CLOUD} from './temporaryBattlefieldTerrain';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -150,7 +168,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles));
+  const next=settleSplits(placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles)),board,tiles);
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -166,13 +184,15 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
-export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>getBasicCombatRegistry().action(id),
+// Built on first use: this module and the port import each other.
+let ordinaryHealing:ReturnType<typeof nativePrimitiveHealing>|undefined;
+export const reviewedOrdinaryHealing=()=>ordinaryHealing??=nativePrimitiveHealing(id=>getBasicCombatRegistry().action(id),
  (
    state,
    origin,
    recipient,
    source
- )=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
+ )=>wornUseOf(source.id)?wornUseEligible(state,origin,recipient,wornUseOf(source.id)!):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
    (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===REVIVIFYING_MUTAGEN?ownsRevivifyingMutagen(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
@@ -180,11 +200,12 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>getBasicCombatRe
 import {applyFanFeintChange,FAN_FEINT_CHANGE} from './fanDancerFeint';
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 export function reviewedWornTimedModifier(g:RetchGeometry){
- return nativePrimitiveTimedModifier(id=>getBasicCombatRegistry().action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+ return nativePrimitiveTimedModifier(id=>getBasicCombatRegistry().action(id),(state,origin,recipient,source)=>!!wornUseOf(source.id)&&wornUseEligible(state,origin,recipient,wornUseOf(source.id)!,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})},false,wornModifierSource);
 }
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===AREA_FIRE_EXTINGUISH)return applyAreaFireExtinguish(state,change,geometry);
-  if(change.type===WORN_DAILY_SPEND)return applyWornDailySpend(state,change,geometry);
+  if(change.type===WORN_USE_SPEND)return applyWornUseSpend(state,change,geometry);
+  if(change.type===WORN_TIMED_GRANT)return applyWornTimedGrant(state,change,geometry);
   if(change.type==='primitive.native-timed-modifier'){
    if(!geometry)throw Error('Missing worn modifier clock');
    return reviewedWornTimedModifier(geometry).mutate([...state],change);
@@ -214,9 +235,9 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>getBasicCombatRegistry().action(id),geometry);
   if(change.type===MUTAGEN_END)return applyMutagenEnd(state,change);
-  if(change.type===reviewedOrdinaryHealing.contract.handler.type){
-    if(wornDailyDefinitions.some(d=>d.source.id===change.source.id)&&(!geometry||!wornDailyHealingEligible(state,String(change.data.originId),change.entityId,change.source.id,geometry)))throw Error('Worn healing target unavailable');
-    const healed=reviewedOrdinaryHealing.mutate([...state],change);
+  if(change.type===reviewedOrdinaryHealing().contract.handler.type){
+    if(wornUseOf(change.source.id)&&(!geometry||!wornUseEligible(state,String(change.data.originId),change.entityId,wornUseOf(change.source.id)!,geometry)))throw Error('Worn healing target unavailable');
+    const healed=reviewedOrdinaryHealing().mutate([...state],change);
     if(change.source.id===MEDIC){
       if(geometry?.turnOwnerId!==change.entityId)throw Error('Medic requires the master’s turn');
       return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,familiarMedicUsed:true}}:c);
@@ -286,9 +307,20 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){let after=applyEquipmentChange(state,change);if(change.type==='equipment.change'&&change.data.actionId==='basic:draw'&&change.data.kind==='item'&&state.some(a=>a.id===change.entityId&&npcPocketDraw(a,change.data.itemId))){if(!geometry)throw Error('Hidden Pockets requires round authority');after=after.map(a=>a.id===change.entityId?spendRoundUse(a,NPC_POCKET_ROUND,{encounterId:geometry.encounter.id,round:geometry.round}):a);}return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
-  if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
+  if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT||change.type===VITALITY_RIDER)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
+  if(change.type===SURMOUNT_CHANGE)return applySurmount(state,change,geometry&&{...geometry,regeneration});
+  if(change.type===SNARE_PLACE||change.type===SNARE_REMOVE)return applySnareAction(state,change,geometry);
+  if(change.type===SNARE_SPRUNG){if(!geometry)throw Error('Missing snare geometry');return applySprungSnare(state,change,{...geometry,regeneration});}
+  if(change.type===AURA_MET){if(!geometry)throw Error('Missing aura geometry');return applyAuraMet(state,change,{...geometry,regeneration});}
+  if(change.type===ENGULFED){if(!geometry||!board||!tiles)throw Error('Missing Engulf geometry');return applyEngulfed(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===RUSHED||change.type===CREATURE_CLOUD||change.type===LANDED||change.type===DUST_FORM){if(!geometry||!board||!tiles)throw Error('Missing geometry for a creature activity');return (change.type===RUSHED?applyRushed:change.type===LANDED?applyLanded:change.type===DUST_FORM?applyDustForm:applyCreatureCloud)(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type===WEAPON_STUCK)return applyWeaponStuck(state,change);
+  if(change.type===SPELL_ANSWER){if(!geometry)throw Error('Missing clock for an answer to a spell');return applySpellAnswer(state,change,geometry);}
+  if(change.type===TRAIL_LAID){if(!geometry||!board||!tiles)throw Error('Missing trail geometry');return applyTrailLaid(state,change,{encounter:board,tileMap:tiles,strike:geometry});}
+  if(change.type==='magic.nearby')return [...markMagic(state,change.entityId)];
+  if(change.type==='movement.landing'){if(typeof change.data.drop!=='number'||change.data.drop<5)throw Error('Invalid landing receipt');return markLanding(state,change.entityId,change.data.drop);}
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
-  if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
+  if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone'||change.type==='movement.boost-spent')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);
   if(change.type===NO_ESCAPE){
     if(!board||!tiles)throw Error('Missing No Escape geometry');
@@ -302,6 +334,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(!tiles)throw Error('Missing immersion geometry');
     return state.map(c=>c.id===change.entityId?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
   }
+  if(change.type===RIVER_BED)return layRiverBed(state,change,board);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
@@ -335,6 +368,14 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if(burst){
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
+        }
+        if(change.data.warped===true){
+          if(!isWarpedMove(c,change.source.id))throw Error('Warped Stride already spent');
+          c=spendWarpedStride(c);
+        }
+        if(typeof change.data.gift==='string'){
+          if(giftPaying(c,change.source.id)!==change.data.gift)throw Error('Free action already used');
+          c=spendGift(c,change.data.gift,change.source.id);
         }
         return {
           ...settleActionStart(c,change.data.paid===true,

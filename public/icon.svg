@@ -1,8 +1,95 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#11141B" />
-  <circle cx="32" cy="32" r="22" stroke="#D4A24C" stroke-width="3" fill="#1A1F2B" />
-  <circle cx="32" cy="32" r="16" stroke="#D4A24C" stroke-opacity="0.55" stroke-width="1.5" />
-  <polygon points="32,7 36.5,27.5 57,32 36.5,36.5 32,57 27.5,36.5 7,32 27.5,27.5" fill="#E5B85C" stroke="#11141B" stroke-width="1.2" />
-  <polygon points="32,18 35,29 46,32 35,35 32,46 29,35 18,32 29,29" fill="#9A722E" />
-  <circle cx="32" cy="32" r="3" fill="#F3F4F6" />
+  <defs>
+    <linearGradient id="goldBright" x1="12" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCE29C" />
+      <stop offset="48%" stop-color="#D9A84E" />
+      <stop offset="100%" stop-color="#8C5F1E" />
+    </linearGradient>
+    <linearGradient id="goldShade" x1="10" y1="54" x2="56" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7A5117" />
+      <stop offset="55%" stop-color="#B98532" />
+      <stop offset="100%" stop-color="#E7BE67" />
+    </linearGradient>
+    <radialGradient id="emeraldGlow" cx="32" cy="32" r="13.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.95" />
+      <stop offset="58%" stop-color="#10B981" stop-opacity="0.65" />
+      <stop offset="86%" stop-color="#065F46" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#11151F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="d20Face" cx="32" cy="30" r="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#252D3D" />
+      <stop offset="100%" stop-color="#0E121B" />
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed dark obsidian backdrop -->
+  <rect width="64" height="64" rx="14" fill="#11151F" />
+
+  <!-- Subtle outer emerald aura behind compass center -->
+  <circle cx="32" cy="32" r="15.5" fill="url(#emeraldGlow)" opacity="0.55" />
+
+  <!-- Bold forged-gold concentric wayfinder rings -->
+  <circle cx="32" cy="32" r="24" stroke="url(#goldBright)" stroke-width="4.4" />
+  <circle cx="32" cy="32" r="24" stroke="#11151F" stroke-width="0.9" stroke-opacity="0.55" />
+  <circle cx="32" cy="32" r="19.6" stroke="#8C5F1E" stroke-width="1.2" />
+  <circle cx="32" cy="32" r="15.2" stroke="#C9963D" stroke-width="1.1" stroke-opacity="0.85" />
+
+  <!-- 4 diagonal compass points (sculpted 2-tone gold) -->
+  <g stroke="#11151F" stroke-width="0.7" stroke-linejoin="round">
+    <!-- NE -->
+    <polygon points="32,32 50,14 37.2,32" fill="url(#goldBright)" />
+    <polygon points="32,32 50,14 32,26.8" fill="url(#goldShade)" />
+    <!-- SE -->
+    <polygon points="32,32 50,50 32,37.2" fill="url(#goldShade)" />
+    <polygon points="32,32 50,50 37.2,32" fill="url(#goldBright)" />
+    <!-- SW -->
+    <polygon points="32,32 14,50 26.8,32" fill="url(#goldShade)" />
+    <polygon points="32,32 14,50 32,37.2" fill="url(#goldBright)" />
+    <!-- NW -->
+    <polygon points="32,32 14,14 32,26.8" fill="url(#goldBright)" />
+    <polygon points="32,32 14,14 26.8,32" fill="url(#goldShade)" />
+  </g>
+
+  <!-- 4 bold cardinal spearhead blades -->
+  <g stroke="#11151F" stroke-width="0.85" stroke-linejoin="round">
+    <!-- North -->
+    <polygon points="32,2.5 32,32 26.2,26.2" fill="url(#goldBright)" />
+    <polygon points="32,2.5 37.8,26.2 32,32" fill="url(#goldShade)" />
+    <!-- East -->
+    <polygon points="61.5,32 32,32 37.8,26.2" fill="url(#goldBright)" />
+    <polygon points="61.5,32 37.8,37.8 32,32" fill="url(#goldShade)" />
+    <!-- South -->
+    <polygon points="32,61.5 32,32 37.8,37.8" fill="url(#goldShade)" />
+    <polygon points="32,61.5 26.2,37.8 32,32" fill="url(#goldBright)" />
+    <!-- West -->
+    <polygon points="2.5,32 32,32 26.2,37.8" fill="url(#goldShade)" />
+    <polygon points="2.5,32 26.2,26.2 32,32" fill="url(#goldBright)" />
+  </g>
+
+  <!-- Recessed center socket with luminous emerald-jade glow -->
+  <circle cx="32" cy="32" r="12.2" fill="#0B1317" stroke="url(#goldBright)" stroke-width="2.1" />
+  <circle cx="32" cy="32" r="11" fill="url(#emeraldGlow)" />
+
+  <!-- Smaller dark-obsidian & gold faceted d20 in center -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <polygon
+      points="32,23.2 39.6,27.6 39.6,36.4 32,40.8 24.4,36.4 24.4,27.6"
+      fill="url(#d20Face)"
+      stroke="#E8C068"
+      stroke-width="1.25"
+    />
+    <!-- Center upright triangle -->
+    <polygon
+      points="32,26.8 36.6,34.8 27.4,34.8"
+      fill="#1A2230"
+      stroke="#F4D281"
+      stroke-width="1.15"
+    />
+    <!-- Icosahedron facet edges -->
+    <path
+      d="M32 23.2 L32 26.8 M39.6 27.6 L32 26.8 M24.4 27.6 L32 26.8 M39.6 27.6 L36.6 34.8 M39.6 36.4 L36.6 34.8 M32 40.8 L36.6 34.8 M32 40.8 L27.4 34.8 M24.4 36.4 L27.4 34.8 M24.4 27.6 L27.4 34.8"
+      stroke="#CFA048"
+      stroke-width="0.95"
+    />
+  </g>
 </svg>

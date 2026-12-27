@@ -42,6 +42,8 @@ assert.equal(drained.hp,14);
 assert.equal(drained.maxHp,14);
 assert.equal(setDrained(drained,0,3).hp,14);
 assert.equal(setDrained(drained,0,3).maxHp,20);
+// Below 1st level, each step still costs 1 Hit Point.
+assert.deepEqual([setDrained(hp,2,-1).hp,setDrained(hp,2,-1).maxHp],[hp.hp-2,hp.maxHp-2]);
 const stance=enterStance({},'a',['effect-a'],1,true,true);
 assert.ok(stance.ok);
 if(stance.ok){

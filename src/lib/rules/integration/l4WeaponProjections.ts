@@ -4,21 +4,19 @@ import { activeClassStance } from '../../earlyClassFeatures';
 import { twistingTreeGrip } from './magusTwistingTree';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import { hasCondition } from '../combat/conditionState';
+import { GHOST_WRANGLER_SOURCE } from '../combat/classFeatPassives';
 import { isDniFeat } from '../../compendium/contentDni';
 
 /** Leaf-only weapon projection and Strike extra-dice helpers for L1–L4 class
  * feats, avoiding ESM circular imports with action/debit modules. */
 export const PROUD_NAIL_ACTION = 'feats:YHeKwgJq1zkdcV0p';
 export const GHOSTLY_RESONANCE_SOURCE = 'feats:SSIZw4J3SDluv6Eh';
-export const PSI_STRIKES_SOURCE = 'feats:uisI6b7Ua5zSHDwj';
 export const PRAYER_TOUCHED_WEAPON_SOURCE = 'feats:2qR4QAgJVArv63Z2';
 const TAUNT_SOURCE = 'actions:4DYFJ4TUsNkgFBDb';
 const ARCANE_FISTS = { source: 'feats:L5nSP8CkHWSLp2vV', name: 'Arcane Fists', className: 'magus', level: 1 };
 const STUDENT_OF_THE_STAFF = { source: 'feats:3R9l2t1ycN8iwmdU', name: 'Student of the Staff', className: 'magus', level: 4 };
 const PROUD_NAIL = { source: 'feats:YHeKwgJq1zkdcV0p', name: 'Proud Nail', className: 'guardian', level: 4 };
-const GHOST_WRANGLER = { source: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', className: 'barbarian', level: 4 };
 const GHOSTLY_RESONANCE = { source: GHOSTLY_RESONANCE_SOURCE, name: 'Ghostly Resonance', className: 'runesmith', level: 4 };
-const PSI_STRIKES = { source: PSI_STRIKES_SOURCE, name: 'Psi Strikes', className: 'psychic', level: 4 };
 const PRAYER_TOUCHED_CLERIC = { source: PRAYER_TOUCHED_WEAPON_SOURCE, name: 'Prayer-Touched Weapon', className: 'cleric', level: 4 };
 const PRAYER_TOUCHED_ORACLE = { source: PRAYER_TOUCHED_WEAPON_SOURCE, name: 'Prayer-Touched Weapon', className: 'oracle', level: 4 };
 
@@ -45,8 +43,8 @@ export function projectL4ClassWeapon(actor: Combatant, weapon: WeaponAttack): We
   }
   if (
     isUnarmed &&
-    ownsReviewedClassFeat(actor, GHOST_WRANGLER, true) &&
-    hasCondition(actor, 'Raging') &&
+    out.name.trim().toLowerCase() === 'fist' &&
+    exclusiveScopedEffect(effects, actor.id, GHOST_WRANGLER_SOURCE) &&
     !hasTrait(out.traits, 'ghost touch')
   ) {
     out = { ...out, traits: [...out.traits, 'Ghost Touch'] };
@@ -59,14 +57,6 @@ export function projectL4ClassWeapon(actor: Combatant, weapon: WeaponAttack): We
     (ghostMark.option === out.id || (isUnarmed && ghostMark.option === 'unarmed'))
   ) {
     out = { ...out, traits: [...out.traits, 'Ghost Touch'] };
-  }
-  const psiMark = exclusiveScopedEffect(effects, actor.id, PSI_STRIKES_SOURCE);
-  if (
-    psiMark &&
-    ownsReviewedClassFeat(actor, PSI_STRIKES, true) &&
-    (psiMark.option === 'force' || psiMark.option === 'mental')
-  ) {
-    out = { ...out, damageComponents: [...(out.damageComponents ?? []), { formula: '1d6', type: psiMark.option }] };
   }
   const prayerMark = exclusiveScopedEffect(effects, actor.id, PRAYER_TOUCHED_WEAPON_SOURCE);
   if (

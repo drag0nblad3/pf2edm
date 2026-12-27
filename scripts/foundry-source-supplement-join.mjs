@@ -95,7 +95,7 @@ export function joinSourceSupplements(archive,archiveRoot,compact){
   if(pinned){
    for(const row of display){
     const source=byId.get(row.id),entry=joins.get(row.id);
-    if(!source||!entry||source.name!==(kind==='creature'?row.name:row.n)||source.type!==(kind==='creature'?'npc':row.type)||source.license!=='ORC')throw Error('Pinned compact identity '+row.id);
+    if(!source||!entry||source.name!==(kind==='creature'?row.name:row.n)||source.type!==(kind==='creature'?'npc':row.type)||source.license!==row.license)throw Error('Pinned compact identity '+row.id);
     entry.compactLinks.push({key:row.id,projectionFingerprint:fingerprint(row),heighteningCorrection:false});compactLinks++;
    }
   }else{

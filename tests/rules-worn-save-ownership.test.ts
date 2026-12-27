@@ -1,10 +1,16 @@
 import {runAirborneDefenseCases} from './rules-worn-airborne-defense.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,Combatant,CombatEncounterData,SaveKey} from '../src/types/pf2e';
-import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornSaves as catalog} from './worn-catalog-view';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {wornLandSpeedBonus} from '../src/lib/rules/imports/wornMovement';
+import {addInventoryItem,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {recordWornForm} from '../src/lib/inventoryPhysicalMutations';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Worn source ownership'});
@@ -202,7 +208,7 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
   assert.equal(resolveCombatSkillCheck(actor,skill).total,resolveCombatSkillCheck(plain,skill).total);
   assert.equal(explorationSkillModifier(active,skill,action),explorationSkillModifier(sheet,skill,action)+value);
   if(id==='equipment:0T7JuFupBTfDBiHv'){
-   const wrong=skill==='athletics'?'balance':'long-jump';
+   const wrong=skill==='athletics'?'climb':'tumble-through';
    assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',wrong).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',wrong).total);
   }
  }
@@ -266,6 +272,14 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  assert.equal(wornPerceptionDefense(spawn(setWornItemRule(equipped,id,false)),'sneak').suppressSneakCover,false);
 }
 
+// A cursed item on the Do Not Implement list changes no roll, even on a saved
+// sheet that already lists it as invested.
+{
+ const sheet:CharacterSheet={...base,equipment:['Gaffe Glasses'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const wearer=spawn({...sheet,wornItemRules:[{sourceId:'equipment:KSkIKaKM3n75BpUL',invested:true}]}),plain=spawn(sheet);
+ assert.equal(resolveCombatSkillCheck(wearer,'diplomacy').total,resolveCombatSkillCheck(plain,'diplomacy').total);
+}
+
 // Target-scoped Stealth bonuses must use the actual observer rather than a global flag.
 {
  const id='equipment:OXZHwDQVxDXxEYTv';
@@ -291,4 +305,41 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  const wearer=spawn(setWornItemRule(sheet,'equipment:Oudcra1CGDmUq0BH',true)),plain=spawn(sheet);
  // No assertion of being in character exists for ordinary Lie; leave it unchanged.
  assert.equal(resolveCombatSkillCheck(wearer,'deception',[],'rolled-skill','lie').total,resolveCombatSkillCheck(plain,'deception',[],'rolled-skill','lie').total);
+}
+
+// Worn AC and Speed items, from the sheet through a saved fight and back.
+{
+ const ids={bands:'equipment:8mhSUxEvNuXDP8Ki',boots:'equipment:ecqz1iUGtyQEkZwy',ring:'equipment:GpuzMoZYehYvZ50E'};
+ const unarmored:CharacterSheet={...base,level:14,ac:10+base.attributes.dex+14+2,inventory:[],equipment:['Bands of Force (Greater)','Boots of Bounding','Ring of Climbing'],wornItemRules:[],
+  passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorPotency:0,armorResilient:0,
+  sheetDetails:{...base.sheetDetails,proficiencies:{...base.sheetDetails?.proficiencies,armor:{unarmored:2,light:2,medium:2,heavy:2}}}};
+ const equipped=Object.values(ids).reduce((pc,id)=>setWornItemRule(pc,id,true),unarmored);
+ const ac=(a:Combatant)=>getEffectiveAC(a,null,[a],new Map()).ac,plain=spawn(unarmored),wearer=spawn(equipped);
+ assert.ok(plain.armorClassBasis,'the unarmored basis is known');
+ for(const actor of [wearer,decode(wearer,equipped)]){
+  assert.equal(ac(actor),ac(plain)+2);
+  assert.equal(movementAllowanceFt(actor,[actor],'stride'),movementAllowanceFt(plain,[plain],'stride')+5);
+  assert.equal(movementAllowanceFt(actor,[actor],'climb'),Math.floor((plain.speedFt+5)/2));
+ }
+ assert.equal(wornLandSpeedBonus(equipped),5);
+ assert.equal(wornLandSpeedBonus(unarmored),0);
+ // Without its investment, or claimed by a sheet that does not own it, nothing changes.
+ const idle=spawn({...equipped,wornItemRules:equipped.wornItemRules!.map(r=>({...r,invested:false}))});
+ assert.equal(ac(idle),ac(plain));
+ assert.equal(movementAllowanceFt(idle,[idle],'stride'),plain.speedFt);
+ assert.throws(()=>decode(wearer,unarmored),/differs from character sheet/);
+}
+
+// A Charm of Resistance resists the one energy its owner recorded, and nothing before that.
+{
+ const done=(r:{ok:true;sheet:CharacterSheet}|{ok:false;reason:string})=>{assert.ok(r.ok,r.ok?'':r.reason);return r.sheet;};
+ const bought=done(addInventoryItem({...base,level:6,wornItemRules:[]},{name:'Charm of Resistance',equipmentSourceId:'equipment:EkZVXMdtqTTgahiJ'}));
+ const id=bought.inventory!.find(i=>i.equipmentSourceId==='equipment:EkZVXMdtqTTgahiJ')!.id;
+ const worn=done(setInventoryItemInvested(bought,id,true)),fire=done(recordWornForm(worn,id,'fire'));
+ const taken=(pc:CharacterSheet,type:string)=>resolveDamagePackets(spawn(pc),[{type,amount:20}]).total;
+ assert.deepEqual([taken(worn,'fire'),taken(fire,'fire'),taken(fire,'cold')],[20,15,20]);
+ assert.equal(taken(done(setInventoryItemInvested(fire,id,false)),'fire'),20);
+ assert.equal(recordWornForm(fire,id,'cold').ok,false);
+ assert.equal(recordWornForm(worn,id,'force').ok,false);
+ assert.equal(taken({...worn,inventory:worn.inventory!.map(i=>i.id===id?{...i,madeFor:'force'}:i)},'force'),20);
 }

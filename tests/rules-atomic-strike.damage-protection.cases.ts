@@ -85,7 +85,7 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
  const caster:Combatant={...hero,id:'aura-caster',x:0,y:2,conditions:[{name:'Bless Aura',auraRadiusFt:15},{name:'Bane Aura',auraRadiusFt:10,affectedIds:[enemy.id]}]};
  const attacker:Combatant={...enemy,weapons:[{...sword,attackBonus:25}]};
  const initial=initialCombatantSnapshot([attacker,target,caster]);
- const geom={...defensiveGeometry,strike:{...defensiveGeometry.strike,legacyDynamicStrike:true}};
+ const geom=defensiveGeometry;
  const request=strikeRequest('dynamic-checkpoint-shield',attacker.id,target.id,sword.id);
  const result=dispatchCombatAction(initial,request,0,geom,new SeededRandom(42));
  assert.ok(result.snapshot.pending,JSON.stringify(result.route));
@@ -132,7 +132,7 @@ console.log('Native Phase Familiar reaction, event-local protection and replay p
 {
  const shielded:Combatant={...hero,conditions:[{name:'Magic Shield',value:5}],reactionAvailable:true};
  const state=[enemy,shielded];
- assert.deepEqual(damageReactionCandidate(state,shielded.id,true),{kind:'magic-shield-block',reactorId:shielded.id});
+ assert.deepEqual(damageReactionCandidate(state,shielded.id,true),{kind:'magic-shield-block',reactorId:shielded.id,blocks:[{reactorId:shielded.id,layers:1,hardness:5,actionId:'reaction:magic-shield-block'}]});
  assert.equal(damageReactionCandidate(state,shielded.id,false),undefined);
  assert.equal(damageReactionCandidate(state,shielded.id,true,0),undefined);
  assert.equal(damageReactionCandidate([enemy,{...shielded,reactionAvailable:false}],shielded.id,true),undefined);

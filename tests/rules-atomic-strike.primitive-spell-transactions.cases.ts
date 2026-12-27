@@ -13,7 +13,7 @@ import {readFileSync as readPrimitiveArchive} from 'node:fs';
 import {createHash as primitiveSourceHash} from 'node:crypto';
 const archiveById=new Map(readPrimitiveArchive(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row];}));
 for(const row of primitiveSpellData.records){
- const original=archiveById.get(row.sourceId);assert.ok(original,row.name);
+ const original=archiveById.get(row.sourceId.split('#')[0]);assert.ok(original,row.name);
  assert.equal(primitiveSourceHash('sha256').update(JSON.stringify(original)).digest('hex'),row.sourceFingerprint,row.name);
 }
 for(const [name,rank,tradition,focus,cost] of [['Force Bolt',1,'focus',true,1],['Divine Lance',0,'divine',false,2],['Phase Bolt',0,'arcane',false,2],['Murder of Crows',2,'occult',false,2]] as const){
@@ -247,6 +247,12 @@ import {primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveS
 import './rules-atomic-strike.primitive-spell-advanced.cases';
 import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
 
+import './rules-atomic-strike.tidal-surge.cases';
+import './rules-atomic-strike.decided-spells.cases';
+import './rules-atomic-strike.rank-four-spells.cases';
+import './rules-atomic-strike.reaction-spells.cases';
+import './rules-atomic-strike.quickening-spell.cases';
+import './rules-atomic-strike.repeated-attacks.cases';
 import './rules-atomic-strike.primitive-spell-vitality.cases';
 import './rules-atomic-strike.vitality-riders.cases';
 
@@ -514,8 +520,8 @@ import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/i
  const spell=resolvePrimitiveSpell('Embrace the Pit',3,'focus',5,true);
  const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
  const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
- // The compiled-effect route owns this cast; the primitive binder must not also admit it.
- assert.ok(option?.usable);assert.equal(primitiveSpellRow(option.spell,caster,1),undefined);
+ // Its compiled entry supplies the primitive program, and no second effect rides on the spell.
+ assert.ok(option?.usable);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);assert.equal(option.spell.compiledEffect,undefined);
  const request=compiledEffectSpellRequest('pit:material',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},caster.id);
  const geometry={...spellGeometry,nowSeconds:100};
  assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);

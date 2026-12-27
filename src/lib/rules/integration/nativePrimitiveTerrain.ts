@@ -5,7 +5,9 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {footprintCells} from '../combat/gridGeometry';
-import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainPolicy} from './temporaryBattlefieldTerrain';
+import {boundSpellArea} from '../imports/compiledSpellAreas';
+import {validLens} from '../combat/distortionLens';
+import { contactDamage, adjacentTerrainCells, bindTemporaryTerrain, grantCombatTerrain, type TemporaryTerrainPolicy, validIgnites, validBarriers } from './temporaryBattlefieldTerrain';
 
 export const NATIVE_TERRAIN_CHANGE='primitive.native-terrain';
 export interface NativeTerrainReview {ordinaryTargetTerrain:true;ordinaryAreaTerrain?:true}
@@ -19,9 +21,26 @@ const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&
  * resolved battlefield cells and the original spell statistic if it has a save. */
 const sustainedClock=(d:Record<string,unknown>)=>exact(d.duration,['sustained','value','unit'])&&d.duration.sustained===true&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600&&
  d.anchor==='cast-area'&&d.difficult===false&&d.balance===undefined&&isRecord(d.damage)&&d.damage.trigger==='sustain'&&isRecord(d.damage.save);
+/** The area of a spell whose entry says who meets it: that entry owns every rule of the contact. */
+function contactPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefined{
+ const c=d.contact,binding=isRecord(c)&&exact(c,['entry','rank',...(c.choice!==undefined?['choice']:[])])&&typeof c.entry==='string'&&typeof c.rank==='number'&&(c.choice===undefined||typeof c.choice==='string')?{entry:c.entry,rank:c.rank,...(c.choice!==undefined?{choice:c.choice}:{})}:undefined,area=binding&&boundSpellArea(binding);
+ if(!area||!exact(d,['anchor','difficult','contact','duration',...(area.data.concealment?['concealment']:[])])||d.anchor!=='cast-area'||d.difficult!==(area.data.difficult===true)||area.data.concealment&&d.concealment!==true||
+  !equalJson(json(d.duration),{...(area.data.sustained?{sustained:true}:{}),value:area.data.rounds,unit:'round'}))return;
+ return {anchor:'cast-area',difficult:d.difficult===true,...(area.data.concealment?{concealment:true as const}:{}),contact:binding!,...(contactDamage(area)?{damage:contactDamage(area)}:{}),duration:{value:area.data.rounds,unit:'round'},...(area.data.sustained?{sustained:true as const}:{})};
+}
+/** A lens lasts while its caster Sustains it, unless its amp fixes it in place. */
+function lensPolicy(d:Record<string,unknown>):TemporaryTerrainPolicy|undefined{
+ if(!exact(d,['anchor','difficult','lens','duration'])||d.anchor!=='cast-area'||d.difficult!==false||!validLens(d.lens)||!equalJson(json(d.duration),{...(d.lens.fixed?{}:{sustained:true}),value:10,unit:'round'}))return;
+ return {anchor:'cast-area',difficult:false,lens:d.lens,duration:{value:10,unit:'round'},...(d.lens.fixed?{}:{sustained:true as const})};
+}
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
- if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[])])||
-  !['target-space','target-and-adjacent','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage&&!d.balance||
+ if(isRecord(d)&&d.lens!==undefined)return lensPolicy(d);
+ if(isRecord(d)&&d.contact!==undefined)return contactPolicy(d);
+ if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[]),...(d.concealment!==undefined?['concealment']:[]),...(d.ignites!==undefined?['ignites']:[]),...(d.barriers!==undefined?['barriers']:[])])||
+  d.barriers!==undefined&&(!validBarriers(d.barriers)||d.anchor!=='cast-area'||d.difficult!==true||d.damage!==undefined||d.balance!==undefined||d.ignites!==undefined)||
+  d.ignites!==undefined&&(!validIgnites(d.ignites)||d.anchor!=='cast-area'||d.difficult!==true||d.damage!==undefined||d.balance!==undefined)||
+  d.concealment!==undefined&&(d.concealment!==true||d.anchor!=='cast-area'||d.balance!==undefined||sustainedClock(d))||
+  !['target-space','target-and-adjacent','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage&&!d.balance&&!d.concealment||
   d.balance!==undefined&&(!exact(d.balance,['statistic','alternativeSkill'])||d.balance.statistic!=='reflex'||d.balance.alternativeSkill!=='acrobatics'||d.anchor!=='cast-area')||
   !(exact(d.duration,['boundary','owner','turn'])&&['start','end'].includes(String(d.duration.boundary))&&['origin','recipient'].includes(String(d.duration.owner))&&d.duration.turn==='next'||
     exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600||
@@ -37,13 +56,13 @@ function policy(d:unknown):TemporaryTerrainPolicy|undefined{
  if(sustainedClock(d)){const c=d.duration as {value:number;unit:'round'};return {...(d as unknown as TemporaryTerrainPolicy),duration:{value:c.value,unit:'round'},sustained:true};}
  return d as unknown as TemporaryTerrainPolicy;
 }
-export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry,areaCells?:NativeTerrainArea,castDC?:number):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry,areaCells?:NativeTerrainArea,castDC?:number,aim?:{x:number;y:number}):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{
  function grant(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
   const reviewed=policy(effect.data),target=state.find(a=>a.id===recipientId),area=reviewed?.anchor==='cast-area';
   if(!reviewed||!target||!state.some(a=>a.id===originId&&!a.defeated)|| (area?effect.scope!=='action'||recipientId!==originId:effect.scope!=='target'||!eligible(state,originId,recipientId,action.source)))throw Error('Unbound terrain placement');
   const cells=area?areaCells?.(state):reviewed.anchor==='target-and-adjacent'?adjacentTerrainCells(target,g.encounter,g.tileMap):footprintCells(target);
   if(!cells)throw Error('Missing authoritative terrain area');
-  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save||reviewed.balance?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{})},g.encounter,g.tileMap,cells,
+  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save||reviewed.balance||reviewed.contact?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{}),...(area&&aim?{place:aim}:{})},g.encounter,g.tileMap,cells,
    {originId,recipientId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
@@ -64,7 +83,7 @@ export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|unde
   }
  },bind(op,_review,authority){
   const p=policy(op.data);
-  return p&&(p.anchor!=='cast-area'?authority.ordinaryTargetTerrain&&op.scope==='target':authority.ordinaryAreaTerrain&&op.scope==='action'&&!!areaCells&&(!p.damage?.save&&!p.balance||Number.isSafeInteger(castDC)&&castDC!>0))?{ok:true,data:op.data}:{ok:false,reason:'Reviewed terrain policy and authoritative placement required'};
+  return p&&(p.anchor!=='cast-area'?authority.ordinaryTargetTerrain&&op.scope==='target':authority.ordinaryAreaTerrain&&op.scope==='action'&&!!areaCells&&(!p.damage?.save&&!p.balance&&!p.contact||Number.isSafeInteger(castDC)&&castDC!>0))?{ok:true,data:op.data}:{ok:false,reason:'Reviewed terrain policy and authoritative placement required'};
  }},mutate(state,change){
   const d=change.data;
   const area=d.anchor==='cast-area';

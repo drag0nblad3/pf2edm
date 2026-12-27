@@ -18,7 +18,7 @@ bun scripts/compile-entries.ts                 # counts only
 bun scripts/compile-entries.ts --out /tmp/ir   # one JSON shard per source kind
 ```
 
-It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. A triggered ability's effects compile only when `scripts/entry-effects-grammar.mjs` understands every sentence. `src/data/compendium/ir-overrides.json` lists exact flavor sentences by source ID; stale, orphan and DNI corrections fail the build. Modifiers, resistances and weaknesses of passive sources compile through `scripts/literal-passive-rules.mjs` when the shared registry reads them, the native roll projection supplies every predicate option and owner facts supply every formula input. A finite consumable's Activate line compiles through `scripts/entry-activation-grammar.mjs` into its action cost, traits and one use per copy. Everything else stays in `unresolvedClauses`. An action without compiled effects is `manual`, so shared dispatch never offers or fires it. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
+It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. A triggered ability's effects compile only when `scripts/entry-effects-grammar.mjs` understands every sentence. `src/data/compendium/ir-overrides.json` lists exact flavor sentences by source ID; stale, orphan and DNI corrections fail the build. Modifiers, resistances and weaknesses of passive sources compile through `scripts/literal-passive-rules.mjs` when the shared registry reads them, the native roll projection supplies every predicate option and owner facts supply every formula input. A finite consumable's Activate line compiles through `scripts/entry-activation-grammar.mjs` into its action cost, traits and one use per copy. A creature activity whose whole text is one save against an area or target compiles through `scripts/extract-prose-ir.mjs` into one `save.activity` effect. Everything else stays in `unresolvedClauses`. An action without compiled effects is `manual`, so shared dispatch never offers or fires it. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
 
 ## Headless verification
 
@@ -28,13 +28,15 @@ bun scripts/fuzz-compiled-content.ts --seed 2
 bun scripts/compile-entries.ts --runtime && bun scripts/fuzz-compiled-content.ts --certify   # rebuild what play reads
 ```
 
+CI makes this run once per PR, inside `tests/fuzz-compiled-content.test.ts`, and once a night with the run number as its seed. An entry whose run was clean but never met a rare result, such as a critical success, is played again for four times as long before that counts as a gap.
+
 It reports failures, gaps and verified entries separately. An entry is verified only when its text compiled in full and every published trigger ran in the live engine without a contradiction. A gap names what stopped a run. Expectations come from the compiled entry and the pinned source, never from engine output.
 
 ## Current diagnostic commands
 
 ```sh
 node --test tests/foundry-unified-compiler.test.mjs
-FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs
+FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-capability-inventory.test.mjs   # nightly in CI
 node scripts/foundry-unified-compiler.mjs --out /tmp/foundry-unified.json
 node scripts/foundry-unified-compiler.mjs --previous /tmp/foundry-unified.json --out /tmp/foundry-next.json --delta-out /tmp/foundry-delta.json
 ```

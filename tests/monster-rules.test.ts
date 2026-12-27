@@ -1,5 +1,6 @@
 import './monster-rules.template-admission.cases';
 import './monster-rules.innate-save-spells.cases';
+import './monster-rules.creature-spellcasting.cases';
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './monster-rules.traits-defenses-and-source-facts.cases';
 import './monster-rules.shadow-and-wisp.cases';
@@ -225,6 +226,9 @@ import './monster-rules.precise-surface-senses.cases';
 import './monster-rules.swim-together.cases';
 
 import './monster-rules.poison-tooth.cases';
+import './monster-rules.solo-bosses-and-warden.cases';
+import './monster-rules.fort-guards-and-fiends.cases';
+import './monster-rules.water-fire-and-larvae.cases';
 
 import {PUDDLES_DOCKS_ENCOUNTER} from '../src/data/campaigns/starstone/sessionOneEncounterPart02';
 import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
@@ -355,3 +359,6 @@ import {isAirborne} from '../src/lib/rules/combat/groundContact';
  assert.equal(detectionFor(sneaked.snapshot.state[0].conditions,observer.id),'undetected');
  console.log('Actual Shadow Hide and half-speed flight Sneak, paid native actions and AI passed.');
 }
+import './monster-rules.death-blasts-and-engulf.cases';
+import './monster-rules.rushes-and-smoke.cases';
+import './monster-rules.landings-and-tar.cases';

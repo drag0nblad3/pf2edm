@@ -1,4 +1,4 @@
-import type {Combatant,SaveKey} from '../../../types/pf2e';
+import type {Combatant,EnemyKnowledge,SaveKey} from '../../../types/pf2e';
 import type {StateChange,RuleSource} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {getEnemyKnowledge,updateCombatantsWithEnemyIntel} from '../combat/enemyDeduction';
@@ -25,6 +25,15 @@ export function assessmentFacts(target:Combatant):AssessmentFact[]{
  for(const type of [...new Set(target.immunities??[])].sort())facts.push({kind:'immunity',type});
  return facts;
 }
+/** Record exact facts a character has learned about a creature. */
+export function applyAssessmentFacts(intel:EnemyKnowledge,facts:readonly AssessmentFact[]):EnemyKnowledge{
+ return facts.reduce<EnemyKnowledge>((next,fact)=>{
+  if(fact.kind==='weakness')return {...next,knownWeaknesses:[...next.knownWeaknesses.filter(k=>k.type!==fact.type),{type:fact.type,value:fact.value,exact:true}]};
+  if(fact.kind==='resistance')return {...next,knownResistances:[...next.knownResistances.filter(k=>k.type!==fact.type),{type:fact.type,value:fact.value,exact:true}]};
+  if(fact.kind==='lowest-save')return {...next,knownLowestSave:fact.save};
+  return {...next,knownImmunities:[...new Set([...next.knownImmunities,fact.type])]};
+ },intel);
+}
 const assessed=(target:Combatant,investigatorId:string)=>!!getEnemyKnowledge(target).strategicAssessmentByIds?.includes(investigatorId);
 /** The change for this hit, or none (not owned, already assessed, nothing applicable). */
 export function planStrategicAssessment(id:string,attacker:Combatant,target:Combatant,roll:(sides:number)=>number):StateChange|undefined{
@@ -39,10 +48,6 @@ export function applyStrategicAssessment(state:Combatant[],change:StateChange):C
  const fact=change.data.fact as unknown as AssessmentFact;
  if(!attacker||!target||change.source.id!==STRATEGIC_ASSESSMENT||!ownsStrategicAssessment(attacker)||assessed(target,attacker.id)||
   !assessmentFacts(target).some(f=>JSON.stringify(f)===JSON.stringify(fact)))throw Error('Invalid Strategic Assessment receipt');
- return updateCombatantsWithEnemyIntel(state,target.id,intel=>{
-  if(fact.kind==='weakness')return {...intel,knownWeaknesses:[...intel.knownWeaknesses.filter(k=>k.type!==fact.type),{type:fact.type,value:fact.value,exact:true}]};
-  if(fact.kind==='resistance')return {...intel,knownResistances:[...intel.knownResistances.filter(k=>k.type!==fact.type),{type:fact.type,value:fact.value,exact:true}]};
-  if(fact.kind==='lowest-save')return {...intel,knownLowestSave:fact.save};
-  return {...intel,knownImmunities:[...new Set([...intel.knownImmunities,fact.type])]};
- },intel=>({...intel,strategicAssessmentByIds:[...intel.strategicAssessmentByIds??[],attacker.id]}));
+ return updateCombatantsWithEnemyIntel(state,target.id,intel=>applyAssessmentFacts(intel,[fact]),
+  intel=>({...intel,strategicAssessmentByIds:[...intel.strategicAssessmentByIds??[],attacker.id]}));
 }

@@ -1,3 +1,4 @@
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import './character-advancement-necromancer-grave-spells.cases';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import assert from 'node:assert/strict';
@@ -195,6 +196,12 @@ import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVita
  assert.equal(hit.state[0].actionsRemaining,1);
  assert.equal(hit.state[0].attacksThisTurn,1);
  assert.equal(hit.state[1].currentHp,16);
+ // The Hallowed Dead: thralls are holy, and their Strikes add 1 spirit damage.
+ const hallowed={...fight,state:fight.state.map(c=>c.id===owner.id?{...c,feats:[...c.feats??[],classifyImportedFeat('The Hallowed Dead','Class',1)]}:c)};
+ const holy=dispatchCombatAction(hallowed,attack,hallowed.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(holy.receipts.at(-1)?.status,'completed');
+ assert.equal(holy.state[1].currentHp,15);
+ assert.ok(thrallCombatProjection(live,hallowed.state[0])!.traits!.includes('holy'));
  const again=thrallActionRequest('thrall-strike-map',owner.id,COMMAND_THRALL,attackChoice);
  const miss=dispatchCombatAction(hit,again,hit.revision,g,{next:()=>0.55}).snapshot;
  assert.equal(miss.receipts.at(-1)?.status,'completed');

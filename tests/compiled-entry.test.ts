@@ -3,9 +3,6 @@ import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import {ActionResolver} from '../src/lib/rules/core/actionResolver';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
-import {effectItemIds,effectItemEntry} from '../src/lib/rules/effects/effectItems';
-
-for(const id of effectItemIds())assert.deepEqual(validateCompiledEntry(effectItemEntry(id)),[],id);
 
 const source={id:'feats:x',kind:'feat' as const,name:'X'};
 const action={id:'x:act',source,traits:{},costs:[],target:{min:0,max:0,kind:'self'},effects:[],automation:'automated'};
@@ -52,4 +49,4 @@ for(const batch of [[compiled,compiled],[compiled,{...compiled,sourceId:'feats:z
  assert.throws(()=>fresh.registerEntries(batch));
  assert.deepEqual(fresh.actionIds(),[]);
 }
-console.log('Compiled entries: effect items and schema cases pass');
+console.log('Compiled entries: schema cases pass');

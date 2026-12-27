@@ -1,3 +1,4 @@
+import {liveUntrainedLevel,ownedCheckModifiers} from '../imports/ownedCheckRules';
 import {ancestryConditionSkillModifiers,ancestrySkillActionModifiers} from '../../ancestryCombatPassives';
 import {explorationCompiledModifiers} from '../integration/portableCompiledEffects';
 import {adrenalineRushBonus} from '../../playerBarbarianRules';
@@ -56,12 +57,13 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  const rank=projection?.rank??stat.profRank;
  const ordinary=untrainedCheckBonus(actor,skill,rank,raw,actor.attributes);
  const keen=action==='recall-knowledge'||action?.startsWith('recall-knowledge-')?keenRecollectionProficiency(actor,skill,rank,raw,actor.attributes):0;
- const base=raw+Math.max(ordinary,keen)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
+ const spell=rank===0?liveUntrainedLevel({...actor,side:'pc'},{kind:'skill',statistic:skill,action}):0;
+ const base=raw+Math.max(ordinary,keen,spell)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const rageBonus=adrenalineRushBonus({...actor,side:'pc',conditions:actor.persistentConditions??[]},skill,action);
  const owner={side:'pc' as const,sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats};
- const mods:NumericModifier[]=[...ancestrySkillActionModifiers(owner,skill,action),...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...explorationCompiledModifiers(actor,skill),...ancestryConditionSkillModifiers(owner,skill,actor.persistentConditions??[]),...(rageBonus?[{source:'feats:BBj6jrdyff7QOgjH',type:'status' as const,value:rageBonus}]:[]),...(context?.extra??[])];
+ const mods:NumericModifier[]=[...ownedCheckModifiers({...actor,side:'pc'},{kind:'skill',statistic:skill,action,targetTraits:context?.targetTraits,rank}),...ancestrySkillActionModifiers(owner,skill,action),...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...explorationCompiledModifiers(actor,skill),...ancestryConditionSkillModifiers(owner,skill,actor.persistentConditions??[]),...(rageBonus?[{source:'feats:BBj6jrdyff7QOgjH',type:'status' as const,value:rageBonus}]:[]),...(context?.extra??[])];
  if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,wornExplorationContext(action,context)).total;
  if(!mods.length)return base;
  return base+stackModifiers(mods).total;
@@ -78,5 +80,5 @@ export function explorationLoreModifier(actor:CharacterSheet,lore:CharacterSheet
  * Do not replace that row, invent a subject or apply the item bonus twice. */
 export function selectedExplorationLoreModifier(actor:CharacterSheet,lore:{name:string;modifier:number;profRank?:CharacterSheet['lores'][number]['profRank']},action?:string,extra:readonly NumericModifier[]=[]):number{
  const subject=mutagenLoreSubject(lore.name);
- return lore.modifier+untrainedAttributeBonus(actor,lore.profRank,lore.modifier,actor.attributes?.int)+stackModifiers([...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',action),...wornLoreModifiers(actor,subject,lore),...extra]).total;
+ return lore.modifier+untrainedAttributeBonus(actor,lore.profRank,lore.modifier,actor.attributes?.int)+stackModifiers([...ownedCheckModifiers({...actor,side:'pc'},{kind:'skill',statistic:'lore',action,rank:lore.profRank}),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',action),...wornLoreModifiers(actor,subject,lore),...extra]).total;
 }

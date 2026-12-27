@@ -1,4 +1,4 @@
-import {DOMAIN_INITIAL_SPELLS} from './domainSpells';
+import {DOMAIN_INITIAL_SPELLS,DOMAIN_ADVANCED_SPELLS} from './domainSpells';
 import {SHIELD_CATALOG} from '../../../data/characterBuilder/equipment';
 import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -40,6 +40,18 @@ export function championCauseGrant(subclass: string): string[] {
   const cause = championCauseFromLabel(subclass);
   return cause ? [CHAMPION_REACTIONS[cause]] : [];
 }
+export const CHAMPION_DEDICATION_ID = 'feats:0YjetnLVIUz9zQt5';
+export const CHAMPIONS_REACTION_ARCHETYPE_ID = 'feats:7wk6yVM3OJdc4LEU';
+export function ownsArchetypeChampionsReaction(pc: Pick<CharacterSheet, 'level' | 'feats'>): boolean {
+  return pc.level >= 6
+    && pc.feats.some((f) => f.publishedFeatSourceId === CHAMPIONS_REACTION_ARCHETYPE_ID || normalize(f.name) === "champion's reaction")
+    && pc.feats.some((f) => f.publishedFeatSourceId === CHAMPION_DEDICATION_ID || normalize(f.name) === 'champion dedication');
+}
+export function archetypeChampionCause(pc: Pick<CharacterSheet, 'feats'>): ChampionCause | undefined {
+  const ded = pc.feats.find((f) => f.publishedFeatSourceId === CHAMPION_DEDICATION_ID || normalize(f.name) === 'champion dedication');
+  if (!ded?.extra) return undefined;
+  return championCauseFromLabel(ded.extra.split('·')[0].trim().replace(/^cause:\s*/i, ''));
+}
 export function supportedAllyChampionReaction(cause: string | undefined): boolean {
   return cause === 'justice' || cause === 'redemption' || cause === 'liberation' || cause === 'grandeur';
 }
@@ -49,7 +61,7 @@ export function supportedAllyChampionReaction(cause: string | undefined): boolea
 export function championDevotionStatistic(className: string | undefined, spellName: string,
   isFocus: boolean, level: number, charisma: number | undefined) {
   if (className?.toLowerCase() !== 'champion' || !isFocus ||
-      !['lay on hands','shields of the spirit','touch of the void',...Object.values(DOMAIN_INITIAL_SPELLS).map(d=>normalize(d.name))].includes(normalize(spellName)) ||
+      !['lay on hands','shields of the spirit','touch of the void',...[...Object.values(DOMAIN_INITIAL_SPELLS),...Object.values(DOMAIN_ADVANCED_SPELLS)].map(d=>normalize(d.name))].includes(normalize(spellName)) ||
       !Number.isSafeInteger(level) || level < 1 || level > 20 || charisma === undefined || !Number.isFinite(charisma)) return undefined;
   const rank = level >= 17 ? 6 : level >= 9 ? 4 : 2;
   return {ability:'cha' as const, attackBonus:level+rank+charisma, spellDC:10+level+rank+charisma};
@@ -233,10 +245,14 @@ export function advanceBlessedShield(pc:CharacterSheet,nextLevel:number):ShieldP
  return projectBlessedShield({...s,blessedShieldBase:{hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,level:pc.level}},nextLevel);
 }
 /** class-features:EtltLdiy9kNfHU0c. The selected owned weapon receives
- * critical specialization and the reviewed Ghost Touch property rune. */
-export const championArmamentRunes:readonly ChampionArmamentRune[]=['Ghost Touch','Fearsome','Vitalizing'];
+ * critical specialization and one of the five listed property runes. */
+export const championArmamentRunes:readonly ChampionArmamentRune[]=['Ghost Touch','Fearsome','Returning','Shifting','Vitalizing'];
+/** The rune must be one this weapon can hold: Returning goes on thrown
+ * weapons, Shifting on melee ones. */
+export const championArmamentRunesFor=(weapon:Pick<WeaponAttack,'isRanged'|'traits'>):readonly ChampionArmamentRune[]=>championArmamentRunes.filter(rune=>
+ rune==='Returning'?weapon.traits.some(t=>/^thrown\b/i.test(t)):rune!=='Shifting'||!weapon.isRanged);
 export function blessedArmamentFromNativeBase(weapon:WeaponAttack,rune:ChampionArmamentRune='Ghost Touch'):WeaponAttack {
- if(!championArmamentRunes.includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
+ if(!championArmamentRunesFor(weapon).includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
  return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:rune,grantedBy:'champion-blessing'}]};
 }
 function ownsChampionBlessingFeature(actor:Combatant,kind:'armament'|'swiftness'):boolean{

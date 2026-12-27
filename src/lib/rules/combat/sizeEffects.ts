@@ -6,11 +6,12 @@ import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt
 import { ownedWeaponReachFloor } from '../integration/weaponStepRules';
 export type SizeSpellMode='Large'|'Huge'|'Tiny';
 export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
-type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'|'className'|'playerSubclass'|'weapons'>>;
+type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'|'className'|'playerSubclass'|'weapons'|'stanceState'>>;
 export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
 export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>&Partial<Pick<WeaponAttack,'id'|'handsRequired'|'damageDie'|'traits'|'equipmentSourceId'|'group'|'weaponCategory'>>):number{
   const effect=sizeEffect(actor);
-  const floor=weapon&&!weapon.isRanged?Math.max(ownedWeaponReachFloor(actor,weapon)??0,twistingTreeReach(actor,weapon)??0):undefined;
+  const stretchingReach=actor.stanceState?.active?.id==='feats:1yXmi6vKae6J1A0L'&&weapon&&!weapon.isRanged&&(weapon.handsRequired??1)===2&&(weapon.reachFt??5)<=5&&!weapon.traits?.some(t=>t.trim().toLowerCase()==='reach')?10:0;
+  const floor=weapon&&!weapon.isRanged?Math.max(ownedWeaponReachFloor(actor,weapon)??0,twistingTreeReach(actor,weapon)??0,stretchingReach):undefined;
   const natural=weapon?.reachFt??(actor.size==='Tiny'?0:5);
   const base=Math.max(natural,floor??0);
   if(weapon?.isRanged)return natural;
@@ -62,7 +63,7 @@ export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:re
     const target=projected.find(c=>c.id===id);
     if(!target||target.defeated||(target.side==='enemy')!==(caster.side==='enemy'))return {ok:false,reason:'Choose willing allies only.'};
     if(mode==='Tiny'?target.size==='Tiny':creatureSizeRank(target.size)>=creatureSizeRank(mode))continue;
-    if(sizeEffect(target))return {ok:false,reason:'Existing polymorph requires counteract adjudication.'};
+    if(sizeEffect(target)||target.battleForm)return {ok:false,reason:'Existing polymorph requires counteract adjudication.'};
     if(target.mountedOnId||target.mountedRiderId)return {ok:false,reason:'Dismount before changing size.'};
     const pos=resizeAnchor(target,mode,undefined,projected,geometry);
     if(!pos)return {ok:false,reason:'Not enough legal space for '+target.name+' to become '+mode+'.'};
@@ -94,4 +95,10 @@ export function restoreExpiredSize(before:Combatant,after:Combatant,state:readon
   const pos=resizeAnchor(after,originalSize,originalSpaceSquares,state,geometry)??nearestLegalAnchor(original,geometry.encounter,geometry.tileMap,state);
   if(!pos||after.mountedOnId||after.mountedRiderId)return {...after,conditions:[...after.conditions,{...effect,durationRounds:1,expiresOnId:after.id,expiresAt:'start'}]};
   return {...original,...pos,zFt:after.zFt+getTileElevationFt(pos.x,pos.y,geometry.tileMap)-getTileElevationFt(after.x,after.y,geometry.tileMap)};
+}
+/** A creature that grows back may no longer fit where it stood. */
+export function settleRestoredSpace(before:Combatant,after:Combatant,state:readonly Combatant[],geometry?:SizeGeometry):Combatant{
+ if(!before.battleForm||after.battleForm||after.defeated||!geometry||canPlaceFootprint(after,geometry.encounter,geometry.tileMap,state))return after;
+ const place=resizeAnchor({...after,size:before.size,spaceSquares:before.spaceSquares},after.size,after.spaceSquares,state,geometry)??nearestLegalAnchor(after,geometry.encounter,geometry.tileMap,state);
+ return place?{...after,...place,zFt:after.zFt+getTileElevationFt(place.x,place.y,geometry.tileMap)-getTileElevationFt(after.x,after.y,geometry.tileMap)}:after;
 }

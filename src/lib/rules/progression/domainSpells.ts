@@ -1,69 +1,15 @@
-/** Initial domain spells (Player Core domains, plus Lost Omens Divine
- * Mysteries domains of the supported deities), by exact pinned spell id.
- * A domain absent here (delirium: its spell is not pinned) cannot be chosen yet. */
-export const DOMAIN_INITIAL_SPELLS:Readonly<Record<string,{name:string;sourceId:string}>>={
- air:{name:'Pushing Gust',sourceId:'spells:myC2EIrsjmB8xosi'},
- ambition:{name:'Ignite Ambition',sourceId:'spells:Dj44lViYKvOJ8a53'},
- change:{name:'Adapt Self',sourceId:'spells:GUnw9YXaW3YyaCAU'},
- cities:{name:'Face in the Crowd',sourceId:'spells:yH13KXUK2x093NUv'},
- confidence:{name:'Veil of Confidence',sourceId:'spells:Q25JQAgnJSGgFDKZ'},
- creation:{name:'Creative Splash',sourceId:'spells:xTpp8dHZsNMDm75B'},
- darkness:{name:'Cloak of Shadow',sourceId:'spells:SE0fbgBj7atuukdv'},
- death:{name:"Death's Call",sourceId:'spells:HG4afO9EOGEU9bZN'},
- destruction:{name:'Cry of Destruction',sourceId:'spells:0H1ozccQGGFLUwFI'},
- dreams:{name:'Sweet Dream',sourceId:'spells:BRtKFk0PKfWIlCAB'},
- duty:{name:'Swear Oath',sourceId:'spells:AYN0UihkU8Fa8yC6'},
- earth:{name:'Hurtling Stone',sourceId:'spells:pRKaEXnjGJXbPHPC'},
- family:{name:'Soothing Words',sourceId:'spells:YGRpHU5yxw73mls8'},
- fate:{name:'Read Fate',sourceId:'spells:Vvxgn7saUPW2bJhb'},
- fire:{name:'Fire Ray',sourceId:'spells:oJKZi8OQgmVXHOc0'},
- freedom:{name:'Unimpeded Stride',sourceId:'spells:gwOYh5zMVZB0HNcT'},
- healing:{name:"Healer's Blessing",sourceId:'spells:rhJyqB9g3ziImQgM'},
- indulgence:{name:'Overstuff',sourceId:'spells:mFHQ2u4LWiejqKQG'},
- knowledge:{name:'Scholarly Recollection',sourceId:'spells:dXIRotMLsABDQQSB'},
- luck:{name:'Bit of Luck',sourceId:'spells:Fr2CGvWcgSyLcUi7'},
- magic:{name:"Magic's Vessel",sourceId:'spells:u4FGIUQgruLjml7J'},
- might:{name:'Athletic Rush',sourceId:'spells:UGJzJRJDoonfWqqI'},
- moon:{name:'Moonbeam',sourceId:'spells:SuBtUJiU6DbSJYIw'},
- nature:{name:'Vibrant Thorns',sourceId:'spells:nnSipUPNd3sm5vYL'},
- nightmares:{name:'Waking Nightmare',sourceId:'spells:DU5daB09xwfE1y38'},
- pain:{name:'Savor the Sting',sourceId:'spells:xn0V2HDrmDWNzPEt'},
- passion:{name:'Charming Touch',sourceId:'spells:ut9IhJ9jSZSHDUop'},
- perfection:{name:'Perfected Mind',sourceId:'spells:cDFAQN7Z3es07WSA'},
- protection:{name:"Protector's Sacrifice",sourceId:'spells:rQYob0QMJ0I1U2sU'},
- secrecy:{name:'Whispering Quiet',sourceId:'spells:1RxPW9I70Nd7wokz'},
- sun:{name:'Dazzling Flash',sourceId:'spells:zul5cBTfr7NXHBZf'},
- travel:{name:'Agile Feet',sourceId:'spells:cOjlzWerBwbPWVkX'},
- trickery:{name:'Sudden Shift',sourceId:'spells:P9bqJsF3WkxGAJKJ'},
- truth:{name:'Word of Truth',sourceId:'spells:aF7RiG7c8GzSQLYt'},
- tyranny:{name:'Touch of Obedience',sourceId:'spells:MmQiEc7aM9PDLO2J'},
- undeath:{name:'Touch of Undeath',sourceId:'spells:GYI4xloAgkm6tTrT'},
- water:{name:'Tidal Surge',sourceId:'spells:iAnpxrLaBU4V6Sej'},
- wealth:{name:'Appearance of Wealth',sourceId:'spells:ZeftDoh0nFAXBAWY'},
- zeal:{name:'Weapon Surge',sourceId:'spells:W37iBXLsY2trJ1rS'},
- // Domain-to-spell pairing from Archives of Nethys (approved exception, see
- // docs/DECISIONS.md); spell identities are the pinned records.
- repose:{name:'Share Burden',sourceId:'spells:cJq5NarY0eOZN74A'},
- glyph:{name:'Redact',sourceId:'spells:ifXNOhtmU4fKL68v'},
- decay:{name:'Withering Grasp',sourceId:'spells:7tp97g0UCJ9wOrd5'},
- sorrow:{name:'Lament',sourceId:'spells:T90ij2uu6ZaBaSXV'},
- vigil:{name:'Object Memory',sourceId:'spells:RztmhJrLLQWoGVdB'},
- void:{name:'Empty Inside',sourceId:'spells:0cF9HvHzzWSbCFBP'},
- wyrmkin:{name:'Draconic Barrage',sourceId:'spells:S6Kkk15MWGqzC00a'},
- time:{name:'Delay Consequence',sourceId:'spells:3wmX7htzOXiHLdAn'},
- toil:{name:'Practice Makes Perfect',sourceId:'spells:HOj2YsTpkoMpYJH9'},
- soul:{name:'Eject Soul',sourceId:'spells:rVhHaWqUsVUO4GuY'},
- introspection:{name:'Guided Introspection',sourceId:'spells:R569jdqpNry8m0TJ'},
- lightning:{name:'Charged Javelin',sourceId:'spells:g1eY1vN44mgluE33'},
- cold:{name:'Winter Bolt',sourceId:'spells:DeNz6eAUlE0IE9U3'},
- swarm:{name:'Swarmsense',sourceId:'spells:5wjl0ZwEvvUh7sor'},
- star:{name:'Zenith Star',sourceId:'spells:Yrek2Yd4k3DPC2zV'},
- metal:{name:'Serrate',sourceId:'spells:YKexU7BkwNq4ESCc'},
- plague:{name:'Divine Plagues',sourceId:'spells:NkeLctXo9FLGnDhi'},
- dust:{name:'Parch',sourceId:'spells:7CUgqHunmHfW2lC5'},
- abomination:{name:"Lift Nature's Caul",sourceId:'spells:6GjJtLJnwC18Y0aZ'},
- wood:{name:'Arms of Nature',sourceId:'spells:aHu20NHj7YIqxr80'},
- dragon:{name:'Draconic Barrage',sourceId:'spells:S6Kkk15MWGqzC00a'},
- nothingness:{name:'Empty Inside',sourceId:'spells:0cF9HvHzzWSbCFBP'},
- naga:{name:'Chastising Retort',sourceId:'spells:JkyUu62rLxcNT4K9'},
-};
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
+
+export type DomainSpell={readonly name:string;readonly sourceId:string};
+type DomainSpells=Readonly<Record<string,DomainSpell>>;
+/** Deity records still use the names three domains had before they were renamed. */
+const RENAMED:Readonly<Record<string,string>>={void:'nothingness',wyrmkin:'dragon',delirium:'disorientation'};
+const domains:Readonly<Record<string,{initial:DomainSpell;advanced:DomainSpell}>>=inventory.domains;
+const table=(kind:'initial'|'advanced'):DomainSpells=>Object.fromEntries([
+ ...Object.entries(domains).map(([domain,spells])=>[domain,spells[kind]] as const),
+ ...Object.entries(RENAMED).map(([old,current])=>[old,domains[current][kind]] as const)]);
+
+/** Every domain's spells, by exact pinned spell id, from Foundry's Domains
+ * journal (owned-rule-inventory `domains`). */
+export const DOMAIN_INITIAL_SPELLS:DomainSpells=table('initial');
+export const DOMAIN_ADVANCED_SPELLS:DomainSpells=table('advanced');

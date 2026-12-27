@@ -1,15 +1,17 @@
+import {mutagenSkillRule} from '../lib/rules/effects/compiledMutagens';
 import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
-import {creationMutagenSkillChoices,temporaryMutagenSkillRules} from '../lib/rules/integration/temporaryMutagenSkills';
+import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
 import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
 import { recordedCompendiumBulk, ensureCharacterInventory, inferCategoryFromRecord } from '../lib/inventorySynthesis';
-import { inventoryStorageOptions } from '../lib/inventoryContainers';
+import { inventoryStorageOptions, ownsPackRat } from '../lib/inventoryContainers';
 import { addInventoryItem, setInventoryWornSource } from '../lib/inventoryState';
 import { searchEquipment, lookupEquipment, lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
 import { eligibleEidolonWeapon, ownedEidolonHandwraps } from '../lib/rules/imports/eidolonWeaponLink';
+import { describeWornItem } from '../lib/rules/imports/wornCatalog';
 import {
   ownedWornItemSources,
   resolveWornItemModifier,
@@ -53,7 +55,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     return q.length < 2 ? [] : searchEquipment({ query: q }).slice(0, 6);
   }, [newName]);
 
-  const storageOptions=useMemo(()=>inventoryStorageOptions(ensureCharacterInventory(selected)),[selected]);
+  const storageOptions=useMemo(()=>inventoryStorageOptions(ensureCharacterInventory(selected),ownsPackRat(selected)),[selected]);
   const effectiveCategory=newCategory==='auto'?inferCategoryFromRecord(newName,sourceId?lookupEquipment(sourceId):lookupEquipmentByName(newName)):newCategory;
   const canPack=newCarryState==='stowed'&&effectiveCategory!=='container'&&storageOptions.length>0;
 
@@ -108,10 +110,10 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   onClick={() => {
                     setNewName(rec.n);
                     setSourceId(rec.id);setMutagenSkill('');setMutagenLore('');setMutagenEnergy('');
-                    if(Object.hasOwn(temporaryMutagenSkillRules,rec.id)||energyProfile(rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
+                    if(mutagenSkillRule(rec.id)||energyProfile(rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
                     setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
-                    if (rec.usage?.startsWith('worn')) {
+                    if (rec.usage?.startsWith('worn') || rec.usage === 'implanted') {
                       setNewCarryState('worn');
                       setNewWornSlot(rec.usage.replace(/-/g, ' '));
                     } else if (rec.usage?.startsWith('held')) {
@@ -316,12 +318,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
                     <strong className="text-[#F3F4F6]">{item.name}</strong> · {item.publication}
                     {item.invested ? ' · Invested' : ''}
                     <span className="block text-[#9CA3AF]">
-                      {[
-                        ...item.modifiers.map((m) => `${formatMod(m.value)} ${m.selector}`),
-                        ...(item.saveModifiers ?? []).map(
-                          (m) => `${formatMod(m.value)} ${m.type} ${m.selectors.join('/')}${m.predicate.length ? ' (conditional)' : ''}`
-                        ),
-                      ].join(', ')}
+                      {describeWornItem(item).join(', ')}
                     </span>
                   </span>
                 </label>

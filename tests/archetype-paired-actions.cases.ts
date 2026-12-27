@@ -169,6 +169,13 @@ assert.equal(reviewedFlySpeed({...flyer,feats:wings}),undefined);
 assert.equal(reviewedFlySpeed({...flyer,feats:[fledgling]}),15);
 assert.equal(reviewedFlySpeed(flyer),20);
 assert.equal(reviewedFlySpeed({...flyer,level:5,feats:[...flyer.feats!,flightFeat('Juvenile Flight',5)]}),30);
+// Later short flights, each only for the ancestry or heritage that may take it.
+const skyborn:Combatant={...actor,level:9,sourceCharacterId:'crow',playerAncestry:'Tengu',playerHeritage:'Skyborn Tengu',feats:[flightFeat('Soaring Flight',5)]};
+assert.equal(reviewedFlySpeed(skyborn),20);
+assert.equal(reviewedFlySpeed({...skyborn,playerHeritage:'Stormtossed Tengu'}),undefined);
+assert.equal(reviewedFlySpeed({...skyborn,level:4}),undefined);
+assert.equal(reviewedFlySpeed({...skyborn,playerAncestry:'Human',playerHeritage:'Dragonblood',feats:[flightFeat("Dragon's Flight",5)]}),20);
+assert.equal(reviewedFlySpeed({...skyborn,playerAncestry:'Kobold',playerHeritage:'Strongjaw Kobold',feats:[flightFeat('Winglet Flight',9)]}),20);
 const room={...geometry.encounter,id:'flight-test',gridWidth:10,gridHeight:1};
 const fly=(a:Combatant,x:number,round:number)=>dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('fly-'+round,a.id,'fly',x,0),0,
  {encounter:room,tileMap:new Map(),strike:{...geometry.strike,encounter:room,tileMap:new Map(),turnOwnerId:a.id,round}},{next:()=>0.5});
@@ -180,6 +187,8 @@ assert.equal(landed.actionsRemaining,2);
 assert.equal(fly(landed,6,1).snapshot.revision,0);
 assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
 
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+import {publishedHandFan} from '../src/lib/weaponEquipmentFacts';
 import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/integration/fanDancerFeint';
 {
  const fan:WeaponAttack={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1,attackHands:1};
@@ -216,6 +225,9 @@ import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/in
  assert.ok(!hasHeldDancerFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,initialContainerId:'pack'}))}));
  assert.ok(!hasHeldDancerFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,fanSourceId:undefined}))}));
  assert.ok(planFanFeint([magicFan,target],stationary,g).ok);
+ // Every fan is read from its published record: weapons, magic fans, and no
+ // consumable, treasure or shield that shares the name.
+ assert.deepEqual(searchEquipment({query:'fan',includeDni:true}).filter(e=>publishedHandFan(e.id)).map(e=>e.n).sort(),["Alisendra's Fan",'Fan of Falling Words','Fan of Soothing Winds','Fan of Soothing Winds (Greater)','Fan of the Four Winds','Fighting Fan','Phoenix Fighting Fan','Sandalwood Fan','Spirit Fan','Tengu Feather Fan']);
 
 }
 

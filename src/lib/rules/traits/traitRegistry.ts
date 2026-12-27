@@ -33,7 +33,7 @@ const classification = (id: string, scopes: readonly TraitScope[]): TraitDefinit
 /** Weapon ancestry descriptors are proficiency/access facts, not damage riders. */
 export const weaponAncestryTags:ReadonlySet<string>=new Set(['elf','dwarf','goblin','halfling','gnome','orc','kobold','kholo','tripkee','jotunborn','catfolk','tengu','hobgoblin']);
 const definitions: TraitDefinition[] = [
-  ...['tripkee','jotunborn','catfolk','tengu','hobgoblin'].map(id=>classification(id,weapon)),
+  ...['catfolk','tengu','hobgoblin'].map(id=>classification(id,weapon)),
   m('attack', action, 0, [['attack-history','C'],['attack-permission','A']]),
   m('manipulate', action, 0, [['manipulate-permission','D'],['manipulate-trigger','E']]),
   // Secret rolls carry a visibility contract, not an extra action permission.
@@ -89,7 +89,9 @@ const definitions: TraitDefinition[] = [
     // Creature categories with inherent rules must not be declared inert.
   ...['construct','undead','ooze','swarm','incorporeal'].filter(id=>!['swarm','incorporeal'].includes(id))
     .map(id => m(id,['creature','feat','spell','effect'],2,[['creature-type-applicability','D']])),
-  ...['aberration','animal','beast','celestial','dragon','elemental','fey','fiend','fungus','humanoid','monitor','human','elf','dwarf','goblin','halfling','gnome','orc','kobold','giant','dinosaur','demon','devil','daemon','archon','leshy','aeon','angel','azata','nymph','psychopomp','hag','skeleton','zombie','protean','troll','gremlin','kholo','velstrac','sahkil','nephilim'].map(id => classification(id,all)),
+  ...['aberration','animal','beast','celestial','dragon','elemental','fey','fiend','fungus','humanoid','monitor','human','elf','dwarf','goblin','halfling','gnome','orc','kobold','giant','dinosaur','demon','devil','daemon','archon','leshy','minotaur','aeon','angel','azata','nymph','psychopomp','hag','skeleton','zombie','protean','troll','gremlin','kholo','velstrac','sahkil','nephilim','bugbear','faun','tripkee','yaoguai','anadi','changeling','talos','sylph','undine','reflection','duskwalker','reincarnated','vanara','android','kashrishi','jotunborn'].map(id => classification(id,all)),
+  // The other ancestries and versatile heritages: a trait on an action says whose it is.
+  ...['kitsune','poppet','sarangay','wayang','surki','dragonet','athamaru','merfolk','fleshwarp','awakened-animal','strix','lizardfolk','nagaji','ratfolk','sprite','goloma','fetchling','yaksha','automaton','samsaran','tanuki','centaur','shoony','ghoran','conrasu','vishkanya','shisk','azarketi','hungerseed','beastkin','oread','aiuvarin','suli','naari','dhampir','dragonblood','ardande','fadrim','dromaar'].map(id => classification(id,all)),
   m('plant',all,2,[['trait-context','A']]),
   m('spirit',all,2,[['trait-context','A']]),
   ...['acid','air','cold','earth','electricity','fire','force','metal','sonic','water','wood','void','vitality','holy','unholy','sanctified','light','darkness','shadow','magical','alchemical'].map(id => m(id,all,2,[['trait-context','A']])),
@@ -110,8 +112,8 @@ const definitions: TraitDefinition[] = [
   ...['parry','combination','modular','free-hand','tethered','concealable','hampering','attached'].map(id=>m(id,weapon,2,[['weapon-'+id,'A']])),
   ...['invested','focused','cursed','apex','mutagen','comfort','flexible','bulwark','noisy','expandable'].map(id=>m(id,all,2,[['item-'+id,'D']])),
   ...['amphibious','aquatic','troop','shade','soulbound'].map(id=>m(id,['creature'],2,[['creature-'+id,'D']])),
-  ...['alchemist','barbarian','bard','champion','cleric','druid','fighter','gunslinger','inventor','investigator','kineticist','magus','monk','oracle','psychic','ranger','rogue','sorcerer','summoner','swashbuckler','thaumaturge','witch','wizard','animist','exemplar','guardian','commander'].map(id => classification(id,all)),
-  ...['common','uncommon','rare','unique','general','skill','archetype','dedication','lineage','arcane','divine','occult','primal','abjuration','conjuration','divination','enchantment','evocation','illusion','necromancy','transmutation'].map(id => classification(id,all)),
+  ...['alchemist','barbarian','bard','champion','cleric','druid','fighter','gunslinger','inventor','investigator','kineticist','magus','monk','oracle','psychic','ranger','rogue','sorcerer','summoner','swashbuckler','thaumaturge','witch','wizard','animist','exemplar','guardian','commander','eidolon','tandem'].map(id => classification(id,all)),
+  ...['common','uncommon','rare','unique','general','skill','archetype','vigilante','dedication','lineage','arcane','divine','occult','primal','abjuration','conjuration','divination','enchantment','evocation','illusion','necromancy','transmutation'].map(id => classification(id,all)),
 ];
 export const TRAIT_REGISTRY: ReadonlyMap<string, TraitDefinition> = new Map(definitions.map(d => [d.id,d]));
 /** Aliases are spelling variants only, never translations between editions. */

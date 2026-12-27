@@ -1,8 +1,10 @@
+import {comebackReady,type CheckPlace} from './rules/exploration/courteousComeback';
 import {voiceAllowsMindlessSocial} from './rules/combat/creatureContextClassFeats';
 import {wornPassiveValue} from './rules/integration/wornResistanceEquipment';
 import {socialCheckSequence,resolveSocialCheckSequence} from './rules/exploration/socialCheckSequence';
 import { ancestrySocialCheckDC, ancestryAnimalCommunication, ancestryUndeadCommunication, ancestrySocialModifiers, ancestryPlantCommunication } from './ancestrySocialPassives';
 import {authoredInvestigationModifiers,authoredInvestigationRecallAdjustments} from './rules/exploration/investigationCases';
+import {classFeatTrapDisableRank} from './rules/combat/classFeatPassives';
 import {isDniFeat} from './compendium/contentDni';
 import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {borrowFalseCreatureFact,publishedRecallSubject} from './rules/combat/falseRecall';
@@ -28,7 +30,7 @@ import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploratio
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption, SkillKey } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
-export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey; actionLore?:{name:string;rank:number}; socialSequence?:ReturnType<typeof socialCheckSequence> };
+export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey; /** The skill rolled, whatever the task. */ rolledSkill?:SkillKey; actionLore?:{name:string;rank:number}; socialSequence?:ReturnType<typeof socialCheckSequence> };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
 /** Explicit authoring establishes the action context, not generic prose. */
 const validUndeadContext=(h:ExplorationHotspot)=>{
@@ -39,7 +41,7 @@ const validUndeadContext=(h:ExplorationHotspot)=>{
   (context.controllerLevel===undefined||Number.isSafeInteger(context.controllerLevel)&&context.controllerLevel>=-1)&&
   !h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell;
 };
-const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='detect-shapechanged-disguise';
+const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='seek'||action==='detect-shapechanged-disguise';
 const mindlessElemental=(h:ExplorationHotspot)=>h.targetTraits?.some(t=>t.trim().toLowerCase()==='elemental')&&h.targetTraits.some(t=>t.trim().toLowerCase()==='mindless');
 const validElementalContext=(h:ExplorationHotspot)=>{
  const social=['make-impression','make-impression-noble','make-impression-negotiation','request','request-negotiation'].includes(h.checkAction??'');
@@ -47,12 +49,12 @@ const validElementalContext=(h:ExplorationHotspot)=>{
  return mindlessElemental(h)&&h.skill==='diplomacy'&&!h.alternateLore&&!h.animalEmpathy&&!h.undeadEmpathy&&!h.squeeze&&!h.utilitySpell&&
   (h.checkAction==='make-impression'||h.checkAction==='request'&&h.elementalEmpathy.simpleRequest===true);
 };
-// Exploration has no persistent kinetic aura. Channel Elements as the
-// explicit, at-will preparation for this authored interaction only.
+// Channel Elements is at will: a kineticist who keeps no aura up still
+// channels for this authored interaction.
 const elementalCommunication=(actor:CharacterSheet,h:ExplorationHotspot)=>!h.elementalEmpathy||voiceAllowsMindlessSocial({...actor,side:'pc',playerSpecials:actor.specials,kineticAuraActive:true},h.targetTraits,h.checkAction,h.elementalEmpathy.simpleRequest===true);
 const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validElementalContext(h)&&
  (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)
- ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
+ ? h.skill===undefined&&(h.isSecret===true||h.checkAction==='seek')&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
   (h.checkAction!=='recall-knowledge-creature'||h.isSecret===true&&!!h.targetTraits?.length)&&(h.checkAction!=='decipher-writing-numerical'||h.isSecret===true)&&(!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets','recall-knowledge-oddity','recall-knowledge-local-rumor','recall-knowledge-forensic'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell));
@@ -121,6 +123,20 @@ function creatureCommunication(actor:CharacterSheet,h:ExplorationHotspot){
  if(ancestryAnimalCommunication(actor,h.targetTraits))return 'Animal Communication';
  return hasRangerAnimalEmpathy(actor)||hasDruidEmpathy(actor,'animal')?'Animal Empathy':undefined;
 }
+/** The scene as the party sees it: options that wait on a flag stay out of sight until it is set. */
+export function revealedScene<T extends {type:string}|undefined>(node:T,flags:readonly string[]):T{
+  const scene=node as unknown as ExplorationScene|undefined;
+  if(scene?.type!=='exploration'||!scene.hotspots.some(h=>h.requiresFlag&&!flags.includes(h.requiresFlag)))return node;
+  return {...scene,hotspots:scene.hotspots.filter(h=>!h.requiresFlag||flags.includes(h.requiresFlag))} as unknown as T;
+}
+const RANK_NAMES={1:'trained',2:'expert',3:'master',4:'legendary'} as const;
+export const requiredRankLabel=(h:ExplorationHotspot)=>`Needs ${RANK_NAMES[h.requiredRank??1]} ${h.skill??'skill'}${h.checkAction==='disable-a-device'?' and a thieves’ toolkit':''}`;
+/** Some tasks need more than talent: a trap may ask for an expert or a master. */
+export function meetsRequiredRank(actor:CharacterSheet,hotspot:ExplorationHotspot,skill:SkillKey):boolean{
+  if(hotspot.requiredRank===undefined)return true;
+  const rank=effectiveExplorationSkillRank(actor,skill)??actor.skills[skill]?.profRank??0;
+  return classFeatTrapDisableRank({...actor,side:'pc'},hotspot.targetTraits,rank)>=hotspot.requiredRank*2;
+}
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
@@ -131,7 +147,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     const investigation=authoredInvestigationModifiers(actor,hotspot.investigationTopicId);
     const creatureRecall=hotspot.checkAction==='recall-knowledge-creature'?archetypeCheckModifiers({...actor,side:'pc'},'recall-knowledge',{target:hotspot.targetTraits}):[];
     if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor)||!elementalCommunication(actor,hotspot))continue;
-    if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='detect-shapechanged-disguise'){
+    if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='seek'||hotspot.checkAction==='detect-shapechanged-disguise'){
       const modifier=challengePerceptionModifier(actor,hotspot.checkAction,[...investigation,...ancestrySocialModifiers(actor,'perception',hotspot.checkAction,hotspot.targetTraits,hotspot.socialContext)],false,hotspot.targetTraits);
       if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:hotspot.checkAction==='sense-motive'?'Perception · Sense Motive':'Perception · Seek',modifier,dc:hotspot.dc});
       continue;
@@ -146,6 +162,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       if((hotspot.undeadEmpathy||hotspot.elementalEmpathy)&&skill!=='diplomacy')continue;
+      if(!meetsRequiredRank(actor,hotspot,skill))continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
       const context={targetTraits:hotspot.targetTraits,performanceSpecialty:hotspot.performanceSpecialty};
       const base=explorationSkillModifier(actor,skill,action,context);
@@ -163,7 +180,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
       const dc=ancestrySocialCheckDC(actor,skill,action,hotspot.dc);
       const socialSequence=socialCheckSequence(hotspot,actor,skill,dc,modifier,(value,source)=>explorationSkillModifier(actor,skill,action,{...context,extra:[...modifiers,{source,type:'circumstance',value}]}));
-      checks.push({actor,label,modifier,dc,...(hotspot.checkAction?{actionSkill:skill}:{}),...(socialSequence?{socialSequence}:{})});
+      checks.push({actor,label,modifier,dc,rolledSkill:skill,...(hotspot.checkAction?{actionSkill:skill}:{}),...(socialSequence?{socialSequence}:{})});
     }
     if(validDc(hotspot.dc))for(const {lore,modifiers} of campaignKnowledgeLores(hotspot,actor)){
       const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...investigation,...modifiers,...creatureRecall]);
@@ -238,10 +255,17 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
  }
  return checks.sort((a,b)=>hotspot.isSecret?b.fixedTotal-a.fixedTotal:(b.fixedTotal-b.dc)-(a.fixedTotal-a.dc))[0];
 }
+/** One attempt, and Courteous Comeback's second where it applies; `comeback` asks the caller to record that use. */
+export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,roll:DieRoller,fixedTotal?:number,place?:CheckPlace):(NonNullable<ReturnType<typeof attemptOnce>>&{comeback?:CheckPlace})|undefined{
+ const first=attemptOnce(hotspot,check,roll,fixedTotal);
+ if(fixedTotal!==undefined||!first?.check||!check||!comebackReady(check.actor,check.rolledSkill??check.actionSkill,first.check.degree,place))return first;
+ const again=attemptOnce(hotspot,check,roll)!;
+ return {...again,comeback:place,...(hotspot.isSecret?{}:{narrative:'Courteous Comeback: a second try after a critical failure. '+again.narrative})};
+}
 /** Shared authored outcome resolution. An absent check never turns an
  * actual skill gate into an automatic success. Secret presentation receives
  * narrative separately from GM-only numerical details. */
-export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,roll:DieRoller,fixedTotal?:number){
+function attemptOnce(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,roll:DieRoller,fixedTotal?:number){
  if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze)return undefined;
  if(!check){
    if(requiresExplorationCheck(hotspot)||fixedTotal!==undefined)return undefined;
@@ -309,6 +333,8 @@ export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:Explora
  return hotspot.checkAction==='recall-knowledge-forensic'?resolveKnowledgeFollowUp(hotspot,check,degree,roll):undefined;
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
+/** A sprung trap yields nothing; otherwise a failure pays out only where the scene says it does. */
+export function hotspotYieldsLoot(hs:Pick<ExplorationHotspot,'lootOnFailure'>,succeeded:boolean,sprung:boolean){ return !sprung&&(succeeded||!!hs.lootOnFailure); }
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
 export function explorationLock(scene: ExplorationScene, results: Record<string,string>, squeezeProgress:Record<string,SqueezeProgress>={}) {
   if(scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return 'Free the stuck Pathfinder before leaving this scene.';
@@ -352,35 +378,39 @@ export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
 export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
  return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);
 }
-export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
+export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller,place?:CheckPlace){
  const hotspot=dialogueCheckHotspot(opt);
  if((!opt.skill&&!perceptionAction(opt.checkAction))||!validDc(opt.dc))return undefined;
  const check=resolveExplorationCheck(hotspot,party,selectedPcId);
  if(!check)return undefined;
- const attempt=resolveExplorationAttempt(hotspot,check,roll);
+ const attempt=resolveExplorationAttempt(hotspot,check,roll,undefined,place);
  return attempt?.check?{actor:check.actor,...attempt,check:attempt.check,skillLabel:check.label,actionSkill:check.actionSkill}:undefined;
 }
 
 import {formatSecretRollText,degreeLabel} from './pf2eRules';
-export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
+export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet,party:CharacterSheet[],selectedPcId:string,roll:DieRoller,place?:CheckPlace){
+    let comeback:CheckPlace|undefined;
     let text = opt.outcomes.success;
     let succeeded = true;
     const secret = Boolean(opt.isSecret);
     let gmDetail: string | undefined;
     let actionSkill:SkillKey|undefined;
     let attemptMinutes:number|undefined;
+    let degree:import('../types/pf2e').DegreeOfSuccess|undefined;
 
     if (opt.skill || opt.isSecret || opt.dc!==undefined) {
-      const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll);
+      const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll,place);
       if(!attempt||attempt.actor.id!==actor.id)return;
       const check=attempt.check;
+      degree=check.degree;
       actionSkill=attempt.actionSkill;
       attemptMinutes=attempt.attemptMinutes;
       succeeded=attempt.succeeded;
+      comeback=attempt.comeback;
       text=attempt.narrative;
       if(secret)gmDetail=`${actor.name} · ${attempt.skillLabel}: ${formatSecretRollText(check)}${check.degree==='criticalFailure'?' (impression may be misleading)':''}`;
       else text=`[${actor.name}: ${attempt.skillLabel} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
     }
 
- return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes};
+ return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes,degree,comeback};
 }

@@ -1,4 +1,6 @@
-import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {catalogWeaponTrait,isCombinationWeapon} from '../../lib/rules/traits/combinationWeapons';
+import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,orcFirst,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {playsWholeWeapon} from '../../lib/rules/effects/weaponDamage';
 import {weaponAncestryTags} from '../../lib/rules/traits/traitRegistry';
 import type {WeaponGroup} from '../../types/pf2e';
 import type {WeaponCatalogItem} from './types';
@@ -10,8 +12,10 @@ import type {WeaponCatalogItem} from './types';
 // Reload 0 and no independent stock use the campaign unlimited-throw policy;
 // melee weapons with a parameterized Thrown trait project their ordinary melee
 // profile while preserving the published trait.
-const ordinaryTraits=/^(magical|agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield|free-hand|ranged-trip|tethered|concealable|hampering|modular)$/;
+const ordinaryTraits=/^(magical|agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|fatal-aim-d(?:10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield|free-hand|ranged-trip|tethered|concealable|hampering|modular)$/;
 const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
+/** A specific magic weapon has the trait of the energy its own damage deals. */
+const energyTraits=new Set(['acid','cold','electricity','fire','sonic']);
 /** Traits with no Strike math: keeping the hand "occupied" or omitting the
  * concealment bonus only ever gives the wielder less. Favored weapons only. */
 const inertFavoredTraits=new Set(['free-hand','concealable']);
@@ -27,11 +31,16 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  };
  const specific=allowAcquired&&record.l===3&&record.ra==='common'&&(
   record.id==='equipment:Kx6FQS5GyVB6jlrW'&&record.d.includes("extend or shorten the trident's haft")||
-  record.id==='equipment:q6ZvspNDkzJSP6dg'&&record.d.includes("creature that damaged you most recently"));
- const levelOne=allowAcquired&&record.l===1&&(record.group==='bow'&&record.t.includes('propulsive')||record.t.includes('tethered')&&record.t.includes('ranged-trip'));
- if(record.type!=='weapon'||(record.l!==0&&!levelOne&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||record.license!=='ORC'||
+  record.id==='equipment:q6ZvspNDkzJSP6dg'&&record.d.includes("creature that damaged you most recently")||playsWholeWeapon(record.id));
+ const combination=allowAcquired&&isCombinationWeapon(record.id);
+ // A magic staff is an ordinary staff to fight with; staffCasting.ts owns its spells.
+ const staff=allowAcquired&&record.baseItem==='staff'&&record.t.includes('staff')&&record.t.includes('magical');
+ // A costlier ordinary weapon differs only by its profile, never by an action of its own.
+ const dearer=allowAcquired&&record.l>0&&!record.t.some(t=>['magical','modular'].includes(t))&&!/\b(?:Interact|Activate|Requirements|Critical Failure)\b/.test(record.d);
+ const levelled=combination&&record.l===1||dearer||staff;
+ if(record.type!=='weapon'||(record.l!==0&&!levelled&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
-    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||specific&&energyTraits.has(t)||combination&&t==='combination'||staff&&(t==='staff'||t==='air')||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
     damage?.dice!==1||!(/^d(?:4|6|8|10|12)$/.test(damage.die??'')||damage.die===''&&record.group==='dart'&&record.t.includes('nonlethal'))||
     !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
     runes?.potency!==(specific?1:0)||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
@@ -41,10 +50,13 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  // respectively. No custom executors.
  if(['equipment:edlvRl3zCceS7MSo','equipment:MiiaZeNMGGSefjVH'].includes(record.id))return;
  const source=lookupEquipmentSourceMechanics(record.id);
+ // A rule that only names the weapon, for feats that look for it.
+ const onlyNames=(r:unknown)=>{const rule=r as {key?:unknown;option?:unknown};return rule.key==='RollOption'&&rule.option===record.baseItem&&Object.keys(rule).length===2;};
+ // A combination weapon's text cites the two weapons it resembles.
  // Wakizashi cites Katana purely in flavor text with no rule elements.
  const thunderSling=record.id==='equipment:pnA6uENYDDduWmAn'&&record.d.includes('blowgun darts as ammunition');
  const wakizashiFlavorRef=record.id==='equipment:YOpopjoWgU7bkmwh'&&source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.equipment-srd.Item.Katana]';
- if(!source||!Array.isArray(source.system.rules)||source.system.rules.length&&!specific||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!(favored&&accessNoteOnly.has(record.id))))return;
+ if(!source||!Array.isArray(source.system.rules)||!specific&&!staff&&!source.system.rules.every(onlyNames)||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!combination&&!staff&&!(favored&&accessNoteOnly.has(record.id))))return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const rangedThrow=record.t.includes('thrown');
  const meleeThrow=record.t.some(t=>/^thrown-\d+$/.test(t));
@@ -71,7 +83,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  return {id:record.baseItem,sourceId:record.id,...(record.l?{itemLevel:record.l}:{}),...(specific?{potency:1 as const}:{}),name:record.n,category:record.category as WeaponCatalogItem['category'],
   group:record.group as WeaponGroup,die:damage.die===''?1:Number(damage.die!.slice(1)),damageType:damage.damageType!,
   isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
-  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:/^thrown-\d+$/.test(t)?`Thrown ${t.slice(7)}`:/^volley-\d+$/.test(t)?`Volley ${t.slice(7)} ft`:t==='attached-to-shield'?'Attached to Shield':t.replace(/-(?=d\d|[bps]$)/,' '))};
+  traits:record.t.map(t=>catalogWeaponTrait(t,range))};
 }
 /** Starting choices remain level-0 common; this never grants access to uncommon or level-1+ stock. */
 export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
@@ -85,7 +97,7 @@ export function acquiredPublishedBaseWeapon(record:EquipmentRecord):WeaponCatalo
 export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):WeaponCatalogItem[]{
  const ids=new Set(existing.map(w=>w.id)),names=new Set(existing.map(w=>w.name.toLowerCase()));
  const result:WeaponCatalogItem[]=[];
- for(const source of searchEquipment({type:'weapon',maxLevel:0,commonOnly:true})){
+ for(const source of orcFirst(searchEquipment({type:'weapon',maxLevel:0,commonOnly:true}))){
   const weapon=publishedBaseWeapon(source);
   if(!weapon||ids.has(weapon.id)||names.has(weapon.name.toLowerCase()))continue;
   ids.add(weapon.id);names.add(weapon.name.toLowerCase());result.push(weapon);
@@ -103,7 +115,7 @@ export function favoredBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|unde
 export function favoredDeityWeapons(existing:readonly WeaponCatalogItem[],slugs:readonly string[]):WeaponCatalogItem[]{
  const key=(s:string)=>s.replace(/[-_]/g,'');
  const have=new Set(existing.map(w=>key(w.id))),wanted=new Set(slugs.map(key)),result:WeaponCatalogItem[]=[];
- for(const source of searchEquipment({type:'weapon',maxLevel:0})){
+ for(const source of orcFirst(searchEquipment({type:'weapon',maxLevel:0}))){
   const weapon=favoredBaseWeapon(source);
   if(!weapon||weapon.category==='advanced'||weapon.group==='firearm'||!wanted.has(key(weapon.id))||have.has(key(weapon.id)))continue;
   have.add(key(weapon.id));result.push(source.ra==='uncommon'?{...weapon,favoredOnly:true}:weapon);

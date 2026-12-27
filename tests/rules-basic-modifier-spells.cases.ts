@@ -369,7 +369,8 @@ for(const [name,rank,tradition,focus,cost] of [
  ['See the Unseen',2,'occult',false,2],['See the Unseen',5,'divine',false,2]
 ] as const){
  const level=rank*2-1,spell=resolveSpellEntry(name,rank,focus?'focus':tradition,level,focus);
- assert.ok(spell.compiledEffect,name);
+ // Embrace the Pit grants only resistances, so the primitive spell program plays it.
+ assert.equal(!!spell.compiledEffect,name!=='Embrace the Pit',name);
  const sc:SpellcasterProfile={name:'Test',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]};
  const caster:Combatant={...hero,level,spellcasters:[sc],focusPointsCurrent:focus?1:0,focusPointsMax:focus?1:0,focusSpells:focus?[spell]:[],conditions:[],reactionAvailable:false};
  const animal=name==='Magic Hide';
@@ -406,7 +407,7 @@ for(const [name,rank,tradition,focus,cost] of [
   assert.equal(compiledSeeUnseen(after),true);
   assert.equal(spell.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&spell.compiledEffect.duration.seconds,rank>=5?28800:600);
  }
- const rounds=spell.compiledEffect!.duration.kind==='origin-start-or-elapsed'?spell.compiledEffect!.duration.rounds:10;
+ const rounds=spell.compiledEffect?.duration.kind==='origin-start-or-elapsed'?spell.compiledEffect.duration.rounds:10;
  let expired=after;for(let i=0;i<rounds;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
  assert.equal(expired.compiledEffects,undefined,name);
 }

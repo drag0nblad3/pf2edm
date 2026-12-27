@@ -1,15 +1,24 @@
+import {closeMovementJunction} from './kineticistJunctions';
+import {noteCast} from './recentCasts';
+import {endWarpedStrides,isWarpedMove,spendWarpedStride} from '../combat/warpStep';
+import {settleReflection} from '../effects/mirrorSelf';
 import {quickstrikeWeapons} from '../effects/compiledCoatings';
 import {expireGunslingerOpeningMove} from './gunslingerOpeningMove';
 import {constructDebitAllowed} from './constructCompanion';
 import {hasDurationStun,liveQuickenedActions} from '../combat/conditionState';
 import {actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
 import {closePsychicWindow} from './psychicPsyche';
+import {closeGifts,giftPaying,spendGift} from './sustainedGifts';
 import type { Combatant } from '../../../types/pf2e';
+import {relinquishedActionIssue} from '../../animistPractices';
 import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 
 export interface CombatActionDebit {
  actorId:string;ownerId:string;regularCost:number;useQuickened:boolean;useTandem:boolean;mapIds:readonly string[];
  cost:number;addAttacks:number;kind:PlayerActionKind;weaponId?:string;
+ /** One of the Strides Warp Step already paid for. */
+ warped?:true;
+ /** The running spell whose Sustain pays for this action. */gift?:string;
 }
 /** Quickened permissions, with a quickstrike weapon's own Strike added. */
 function quickenedFor(actor:Combatant,weaponId?:string):readonly string[]|null{
@@ -20,7 +29,7 @@ function quickenedFor(actor:Combatant,weaponId?:string):readonly string[]|null{
  * the shared mount/eidolon group, but only when the caller authorizes it. */
 export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary',weaponId?:string):CombatActionDebit|null{
  const actor=state.find(c=>c.id===actorId);
- if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
+ if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||cost>0&&relinquishedActionIssue(actor,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
  const linked=actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId;
  if(linked&&!state.some(c=>c.id===actor.masterCombatantId&&c.side==='enemy'&&c.mountedOnId===actor.id&&!c.defeated))return null;
  const ownerId=linked||actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
@@ -28,6 +37,10 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(!owner)return null;
  if(cost===1&&(kind==='strike'||kind==='basic:strike')&&actor.chargeStrike&&actor.chargeStrike===actor.mountedOnId&&
     state.some(c=>c.id===actor.chargeStrike&&c.mountedRiderId===actor.id&&c.chargeStrides))cost=0;
+ const warped=cost===1&&isWarpedMove(actor,kind);
+ if(warped)cost=0;
+ const gift=cost===1?giftPaying(actor,kind):undefined;
+ if(gift)cost=0;
  const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,quickenedFor(actor,weaponId));
  if(!paid)return null;
  const mapIds=new Set([actor.id]);
@@ -35,17 +48,21 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
  const mounted=actor.mountedOnId??actor.mountedRiderId;
  if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side))mapIds.add(mounted);
- return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(weaponId===undefined?{}:{weaponId})};
+ return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(warped?{warped:true as const}:{}),...(weaponId===undefined?{}:{weaponId}),...(gift?{gift}:{})};
 }
+/** Saoc Astrology helps only the next action: that one takes the bonus up, and the one after it finds it gone. */
+const settleSaocAstrology=(conditions:Combatant['conditions'])=>conditions.flatMap(c=>c.name!=='Saoc Astrology'?[c]:c.note==='pending'?[{...c,note:'in use'}]:[]);
 /** Shared action-start invalidation. Payment, detection and root
  * completion remain owned by their existing settlement boundaries. */
 export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
  let next=expireGunslingerOpeningMove(actor);
  if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
- if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
- if(paid&&next.mostRecentAction)next={...next,mostRecentAction:undefined};
+ if(paid&&(next.lastActionStrike||next.strikeBeforeThisAction))next={...next,strikeBeforeThisAction:next.lastActionStrike,lastActionStrike:undefined};
+ if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
+ if(paid&&next.conditions?.some(c=>c.name==='Saoc Astrology'))next={...next,conditions:settleSaocAstrology(next.conditions)};
  if(paid){
-  next=closePsychicWindow(next);
+  next=closeMovementJunction(next);
+  next=endWarpedStrides(closeGifts(closePsychicWindow(next)));
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
   if(next.witchPuppetWindow)next={...next,witchPuppetWindow:false};
  }
@@ -58,14 +75,17 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
  if(!actor||!owner||hasDurationStun(actor)||!constructDebitAllowed(state,actor,debit.cost,debit.kind)||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
  if((actor.companionKind==='eidolon'||actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
  if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,quickenedFor(actor,debit.weaponId))?.useQuickened)throw Error('Quickened permission changed');
- return state.map(c=>{
+ return (debit.kind==='cast-a-spell'?noteCast(state,debit.actorId):state).map(c=>{
   let next=c;
   if(c.id===debit.actorId){
+   next=settleReflection(next);
    if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
    if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
    // Casting is an action consequence regardless of who submitted the request.
    // Actual breath expenditure remains owned by the turn boundary.
    if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};
+   if(debit.warped){if(!isWarpedMove(c,debit.kind))throw Error('Warped Stride already spent');next=spendWarpedStride(next);}
+   if(debit.gift)next=spendGift(next,debit.gift,debit.kind);
    if(debit.cost>0)next=settleActionStart(next,true);
    if(debit.cost>0&&actionBreaksBoundDetection(debit.kind)){
     const conditions=breakBoundDetection(next.conditions,c.id);

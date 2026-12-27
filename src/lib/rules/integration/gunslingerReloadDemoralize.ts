@@ -1,3 +1,4 @@
+import {rollSkillDie} from '../combat/attackMisfortune';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
@@ -23,7 +24,7 @@ export function raconteurTargetEligible(state:readonly Combatant[],actor:Combata
 export function raconteurDemoralizeChange(state:readonly Combatant[],actorId:string,targetId:string,tiles:Map<string,GridTile>,id:string,roll:DieRoller){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!actor||!target||!raconteurTargetEligible(state,actor,target,tiles))return;
- const natural=checkedDie(roll,20),check=resolveDemoralizeCheck(state,actor,target,()=>natural);
+ const natural=rollSkillDie(actor,sides=>checkedDie(roll,sides)),check=resolveDemoralizeCheck(state,actor,target,()=>natural);
  const change:StateChange={id,type:'equipment.raconteur-demoralize',entityId:actorId,source,data:{targetId,natural}};
  return {change,check};
 }

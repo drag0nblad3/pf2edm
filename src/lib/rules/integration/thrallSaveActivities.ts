@@ -1,3 +1,4 @@
+import {receivesVoidHealing} from '../../spellEffects';
 import type {Combatant,DamagePacket,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION} from './thrallSourceIds';
 import {selectedFascination,ownsLifeDeathMastery,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
@@ -18,7 +19,7 @@ import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {isImmuneToSpell} from './spellImmunity';
-import {consumeMonsterHunterReward} from './monsterHunter';
+import {spendNextSave} from './monsterHunter';
 import {dieRollerFromRandom,checkedDie} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 import type {RandomSource} from '../core/contracts';
@@ -42,7 +43,7 @@ const weight={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damage
 
 export function planThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,g?:GroundGeometry){
  const recipe=recipeFor(actionId),owner=state.find(c=>c.id===actorId),strike=g?.strike;
- if(!recipe||!g||!strike||!owner||owner.id!==strike.turnOwnerId||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.legacyDynamicStrike||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing'))return;
+ if(!recipe||!g||!strike||!owner||owner.id!==strike.turnOwnerId||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing'))return;
  if(!thrallProfile(owner)||recipe.fascination&&selectedFascination(owner)!==recipe.fascination)return;
  const spells=owner.focusSpells?.filter(s=>s.publishedSpellSourceId===actionId&&s.isFocus&&!s.isCantrip);
  const spell=spells?.[0],caster=owner.spellcasters?.filter(c=>c.castingSource==='class'&&c.tradition==='occult'&&c.ability==='int');
@@ -73,11 +74,9 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
   const area=resolveSpellArea({targetType:recipe.shape,rangeFt:recipe.distance,areaRadiusFt:recipe.distance},origin,choice.aim,recipe.distance,g.encounter,g.tileMap,false);
   if(!area)return;
   // Other owned entities do not yet have an incoming damage/save authority.
-  // Never silently omit one from an area effect. Likewise avoid inventing
-  // a vertical volume for the current planar geometry.
+  // Never silently omit one from an area effect.
   if(snapshot.thralls.some(t=>t.id!==origin.id&&occupiedSquareKeys(t).some(k=>area.cells.has(k))))return;
   const hit=spellAreaTargets(area,state,origin.id,true);
-  if(hit.some(t=>(t.zFt??0)!==origin.zFt))return;
   targets=hit.map(t=>({id:t.id,cover:recipe.save==='reflex'?getAreaCoverBonus(t,origin.x,origin.y,g.tileMap):0}));
  }
  const switched='vitalityTargetIds' in choice?choice.vitalityTargetIds:undefined;
@@ -117,7 +116,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
   if(actionId===LIFE_TAP){
    const value=check.degree==='criticalSuccess'?0:check.degree==='success'?1:check.degree==='failure'?2:3;
    const now=g.strike!.nowSeconds!;
-   combatants=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
+   combatants=combatants.map(c=>c.id===row.id?spendNextSave(c,actorId):c);
    if(value){
     const before=combatants.find(c=>c.id===row.id)!;
     combatants=settleCombatConditionGrants(combatants,row.id,[{name:'Drained',value,sourceId:LIFE_TAP,applicationId:occurrenceId,expiresAtSeconds:now+60}]);
@@ -133,7 +132,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
    checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType});continue;
   }
   if(actionId===BLOOD_INFUSION){
-   combatants=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
+   combatants=combatants.map(c=>c.id===row.id?spendNextSave(c,actorId):c);
    if(check.degree!=='criticalSuccess'){
     // Grant the recipient-owned suppression BEFORE the existing persistent
     // damage admission checks immunity. No immediate damage or dice roll.
@@ -144,9 +143,9 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
    checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType:'untyped'});continue;
   }
   // Vitality damage affects undead and creatures with void healing, not ordinary living targets.
-  const targetPackets=damageType==='vitality'&&!target.voidHealing&&!target.traits?.includes('undead')?[]:packets.map(packet=>({...packet,type:damageType}));
+  const targetPackets=damageType==='vitality'&&!receivesVoidHealing(target)?[]:packets.map(packet=>({...packet,type:damageType}));
   const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,targetPackets,{originId:actorId,targetId:row.id,rank});
-  const consumed=combatants.map(c=>c.id===row.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',actorId)}:c);
+  const consumed=combatants.map(c=>c.id===row.id?spendNextSave(c,actorId):c);
   const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:damageType,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
   combatants=result.state;
   checks.push({targetId:row.id,save:recipe.save,check,damage:result.damage,hpDamage:result.hpDamage,damageType});

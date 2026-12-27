@@ -1,6 +1,5 @@
 import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from './weaponDeliveredSave';
 import {areaAllyRiskAcceptable,ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
-import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/contracts';
@@ -9,22 +8,26 @@ import {equalJson} from '../core/predicates';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {packTargetKnown} from './packAnimalSeek';
 import {projectEnemyTemplate} from '../../pf2eRules';
-import {templateSaveProfile} from '../core/creatureTemplate';
-import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
+import {templateDC,templateSaveProfile} from '../core/creatureTemplate';
+import {saveAbilityKey} from './reviewedSaveAbilityDefinition';
+import {kinWithin,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveSpellId,isPreparedEnemySave,ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
+import {chooseGrabRenewal} from './monsterGrab';
 import {validAbilityFrequency} from './abilityResources';
-import {freshlyRechargedBreath} from './publishedCriticalRecharge';
-import {visualSaveProfiles} from './publishedVisualSaveProfiles';
+import {enemyAIProfile} from '../combat/enemyCognition';
+import {areaWorth,strikesWorth,strikeWorth,type ActivityEffect,type Knowledge} from '../combat/activityUtility';
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries} from './publishedStrikeSeries';
 import dni from '../../../data/compendium/content-dni.json';
-import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
+import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
+import {compiledSaveActivities,type SaveActivity} from '../imports/compiledSaveActivities';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 const slug=(s:{name:string;slug?:string|null})=>s.slug??s.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 export const PUBLISHED_MONSTER_SAVE_PREFIX='monster-save:';
 export const AUTHORED_MONSTER_SAVE_PREFIX=PUBLISHED_MONSTER_SAVE_PREFIX+'authored:';
-type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>};
-// Source-reviewed supplemental profile; the generated catalog remains untouched.
+type CatalogRecord=SaveActivity;
+// Source-reviewed profiles for text the compiler does not read yet.
 const shriekRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
 const shriekRow:CatalogRecord={id:shriekRoot+'/item:w0XMZ6GmkzJcCRyO',parentId:shriekRoot,name:'Piercing Shriek',slug:null,level:4,mechanics:{actions:1,traits:['auditory','mental','primal'],save:'will',dc:23,magical:true,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},excludeSourceRoot:shriekRoot,damage:[],frequency:{kind:'scope',scope:'day',limit:1},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Sickened',value:1}]},failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Slowed',value:1,expiresWhileCondition:'Sickened',conditionFloor:true}]}}}};
 const kelpieRoot='pathfinder-monster-core-2:QAa0xdLT9cBxw2zh';
@@ -47,34 +50,26 @@ const dustRow:CatalogRecord={id:draxieRoot+'/item:5eqtzIqWpDscyCIh',parentId:dra
   branch([{name:'Unconscious',magicalSleep:true,durationRounds:10}],[{name:'Unconscious',magicalSleep:true,durationRounds:600}]),
   branch([{name:'Stupefied',value:2,durationRounds:10},{name:'Slowed',value:1,durationRounds:10}])
  ]}};
-const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,lureRow,dustRow,...visualSaveProfiles];
+const records=[...compiledSaveActivities,shriekRow,lureRow,dustRow];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
-const byAction=new Map(records.map(r=>[actionId(r),r]));
-const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
-const swarmAction=(root:string)=>PUBLISHED_MONSTER_SAVE_PREFIX+root+'/swarming-bites';
-function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
- const row=swarmRows.find(r=>swarmAction(r.root)===id);
- if(!row||actor.side!=='enemy'||!actor.traits?.includes('swarm'))return;
- const projection=projectEnemyTemplate(actor,g.encounter,row.level);
- if(!projection||projection.placed.compendiumId!==row.root||projection.template!==(actor.effectiveCreatureTemplate??'none'))return;
- const {placed:placement,effective,template}=projection;
- const b=publishedAffliction(row.root),root=lookupCreature(row.root);
- if(!b||!('abilityItemId' in b.source)||!root)return;
- const expected=root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.traits.length===0);
- const authored=effective.abilities.filter(a=>a.name==='Swarming Bites'),owned=actor.abilities?.filter(a=>a.name==='Swarming Bites')??[];
- if(expected.length!==1||authored.length!==1||owned.length!==1||!same(authored[0],owned[0])||owned[0].actions!==1||owned[0].type!=='manual'||owned[0].description!=='Published rule (manual unless separately automated): '+expected[0].text)return;
- const venom=root.abilities.filter(a=>a.action==='passive'&&a.traits.includes(b.review.definition.kind));
- if(venom.length!==1)return;
- const passive=actor.abilities?.filter(a=>a.name===venom[0].name)??[],placedPassive=effective.abilities.filter(a=>a.name===venom[0].name);
- if(passive.length!==1||placedPassive.length!==1||!same(passive[0],placedPassive[0])||passive[0].type!=='passive'||passive[0].description!=='Published rule (manual unless separately automated): '+venom[0].text)return;
- const sourceItemId=b.source.rootId+'/item:'+b.source.itemId;
- const {dc,damage}=templateSaveProfile(template,row.dc,[{formula:row.formula,type:'piercing'}]);
- return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:catalog.revision,fingerprint:JSON.stringify(template==='none'?[b.source,expected[0].text,row]:[b.source,expected[0].text,row,template,dc,damage]),creatureId:placement.id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage,frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
-}
+/** Each action cost of a troop's attack is its own choice, dearest first.
+ * "@2" and "@3" name the higher costs of the ability with the bare id. */
+const byAction=new Map(records.flatMap(row=>[...(row.mechanics.damageByActions??[row.mechanics.damage]).keys()].reverse().map(i=>{
+ const base=actionId(row);
+ return [i?base+'@'+(i+1):base,{row,extra:i as 0|1|2}] as const;
+})));
+/** Used on a creature already in its grip, so often after the Strike that led
+ * to the hold. A grip about to lapse is renewed first. */
+const heldKeys:readonly string[]=records.filter(r=>r.mechanics.held).map(actionId);
+const unheldKeys=[...byAction.keys()].filter(k=>!heldKeys.includes(k));
+/** Below the lower of its two Hit Point thresholds a troop keeps two segments. */
+const twoSegments=(troop:Combatant)=>troop.currentHp*3<troop.maxHp;
+/** The live action behind a compiled save activity's source item. */
+export const publishedSaveAction=(sourceId:string):string|undefined=>{const r=records.find(x=>x.id===sourceId);return r&&actionId(r);};
 
 /** Default-on (AGENTS.md plan step 3): every bestiary save ability the
- * generic Foundry reader consumed in full (runtime-monster-save-abilities.json,
- * built by scripts/build-runtime-monster-save-abilities.mjs). Binding is by
+ * prose extractor consumed in full and the headless run verified
+ * (compiled-entries.json, read by scripts/extract-prose-ir.mjs). Binding is by
  * the actual encounter placement's compendium root plus the authored
  * ability's name, never by its prose: the mechanics come from the pinned
  * item, and the receipt supplies only an ID and aim. A baked or explicitly
@@ -84,9 +79,9 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX)||id.startsWith(ENEMY_SAVE_INNATE_PREFIX)||id.startsWith(ENEMY_SAVE_PREPARED_PREFIX))return bindEnemySaveCantrip(actor,id,g);
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  if(id===FILTH_WAVE_ACTION)return bindPublishedPenaltySave(actor,id,g);
- if(swarmRows.some(r=>swarmAction(r.root)===id))return bindSwarmSave(actor,id,g);
- const row=byAction.get(id);
- if(!row)return;
+ const choice=byAction.get(id);
+ if(!choice)return;
+ const {row,extra}=choice;
  const placed=ownedEnemyPlacement(actor,g.encounter),root=lookupCreature(row.parentId);
  if(!placed||!root||placed.compendiumId!==row.parentId||root.level!==row.level)return;
  const projection=projectEnemyTemplate(actor,g.encounter,root.level);
@@ -97,21 +92,26 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
- if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity||m.randomOutcomes){
+ if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity||m.randomOutcomes||m.damageByActions||m.reducedSizeFt){
   const expected=root.abilities.filter(v=>v.name===row.name&&slug(v)===key&&v.action==='action'&&v.actions===m.actions);
-  if(dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name&&!('clause' in e))))||
+  if(dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name&&!('clause' in e))))||
      expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
      (m.excludeRecipientTrait&&!root.traits.includes(m.excludeRecipientTrait)))return;
  }
- if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
+ if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),m.traits.filter(t=>!m.gains?.includes(t)).sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
- if(validateExplicitSaveOutcomes(m.outcomes))return;
+ if(validateExplicitSaveOutcomes(m.outcomes,undefined,true))return;
  // Canonical mechanics are projected once, before the native transaction.
- const {dc,damage}=templateSaveProfile(template,m.dc,m.damage,m.frequency);
- return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
-  actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
+ const {dc,damage}=templateSaveProfile(template,m.dc,m.damageByActions?.[extra]??m.damage,m.frequency);
+ const target=structuredClone(m.target);
+ if(m.reducedSizeFt&&target.kind==='area'&&twoSegments(actor)){
+  if(target.shape!=='burst')target.rangeFt=m.reducedSizeFt;
+  target.sizeFt=m.reducedSizeFt;
+ }
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',...(m.gains?{gains:[...m.gains]}:{}),
+  actions:m.actions+extra as 1|2|3,traits:[...m.traits],save:m.save,dc,magical:m.magical,...(extra?{costOf:actionId(row)}:{}),
+  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.toKin?{toKin:true as const}:{}),...(m.drowns?{drowns:true as const}:{}),...(m.escapeDC?{escapeDC:templateDC(template,m.escapeDC)}:{}),...(m.onlyAgainst?{onlyAgainst:structuredClone(m.onlyAgainst)}:{}),...(m.held?{held:m.held}:{}),...(m.leaves?{leaves:{...m.leaves}}:{}),...(m.exposure?{exposure:{...m.exposure}}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -132,24 +132,26 @@ function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry
  // All explicit resource policies use the same encounter ledger as the
  // legacy action, including a receipt-backed recharge delay.
  if(ab.frequency!==undefined&&!validAbilityFrequency(ab.frequency))return;
- const common=['name','description','type','actions','rangeFt','saveType','dc','traits','ruleSlug','frequency','oncePerTargetPerEncounter'];
- const direct=ab.type==='debuff'&&!!ab.conditionApplied;
- const area=ab.type==='aoe'&&!!ab.areaShape&&!!ab.areaRadiusFt&&!!ab.damageFormula&&!!ab.damageType&&!ab.oncePerTargetPerEncounter;
+ const common=['name','description','type','actions','rangeFt','saveType','dc','traits','ruleSlug','frequency','oncePerTargetPerEncounter','oncePerTargetPerRound'];
+ const explicitDirect=ab.type==='debuff'&&!ab.conditionApplied&&!!ab.saveOutcomes&&!!ab.damageFormula===!!ab.damageType;
+ const direct=explicitDirect||ab.type==='debuff'&&!!ab.conditionApplied;
+ const harmless=!ab.damageFormula&&!ab.damageType&&!!ab.saveOutcomes;
+ const area=ab.type==='aoe'&&!!ab.areaShape&&!!ab.areaRadiusFt&&(harmless||!!ab.damageFormula&&!!ab.damageType)&&!ab.oncePerTargetPerEncounter&&!ab.oncePerTargetPerRound;
  const legacyBurst=area&&ab.areaShape==='burst'&&ab.frequency!==undefined&&ab.frequency!=='unlimited'&&!ab.conditionApplied;
  const explicitArea=area&&ab.saveOutcomes!==undefined;
- const permitted=direct?[...common,'conditionApplied']:explicitArea?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','conditionApplied','persistentDamage','saveOutcomes']:legacyBurst?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','persistentDamage']:[];
+ const permitted=explicitDirect?[...common,'damageFormula','damageType','saveOutcomes']:direct?[...common,'conditionApplied']:explicitArea?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','conditionApplied','persistentDamage','saveOutcomes','sharesSpace']:legacyBurst?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','persistentDamage']:[];
  if(!permitted.length||Object.entries(ab).some(([k,v])=>v!==undefined&&!permitted.includes(k)))return;
  if(direct&&ab.oncePerTargetPerEncounter!==undefined&&typeof ab.oncePerTargetPerEncounter!=='boolean')return;
- const failed=direct?[ab.conditionApplied!]:[];
+ const failed=direct&&!explicitDirect?[ab.conditionApplied!]:[];
  const persistent=legacyBurst&&ab.persistentDamage?[{...ab.persistentDamage}]:undefined;
- const outcomes=explicitArea?structuredClone(ab.saveOutcomes!):{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:legacyBurst?0.5:0,conditions:[]},
+ const outcomes=explicitArea||explicitDirect?structuredClone(ab.saveOutcomes!):{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:legacyBurst?0.5:0,conditions:[]},
   failure:{damageMultiplier:legacyBurst?1:0,conditions:failed,...(persistent?{persistent}:{})},
   criticalFailure:{damageMultiplier:legacyBurst?2:0,conditions:failed,...(persistent?{persistent}:{})}} as ReviewedSaveAbility['outcomes'];
  if(validateExplicitSaveOutcomes(outcomes))return;
- return {id,source:{id,kind:'creature',name:ab.name,origin:placed.id},revision:catalog.revision,fingerprint:JSON.stringify([g.encounter.id,placed.id,index,ab]),creatureId:placed.id,nativeAbility:ab,authoredIndex:index,review:'complete',
+ return {id,source:{id,kind:'creature',name:ab.name,origin:placed.id},revision:dni.archiveRevision,fingerprint:JSON.stringify([g.encounter.id,placed.id,index,ab]),creatureId:placed.id,nativeAbility:ab,authoredIndex:index,review:'complete',
   actions:ab.actions,traits:[...(ab.traits??[])],save:ab.saveType,dc:ab.dc,magical:(ab.traits??[]).some(t=>['magical','arcane','divine','occult','primal'].includes(t)),frequency:'unlimited',
   target:area?{kind:'area',shape:ab.areaShape!,rangeFt:ab.rangeFt,sizeFt:ab.areaRadiusFt!,includeOrigin:false}:{kind:'single-hostile',rangeFt:ab.rangeFt},
-  damage:area?[{formula:ab.damageFormula!,type:ab.damageType!}]:[],outcomes};
+  damage:(area||explicitDirect)&&!harmless?[{formula:ab.damageFormula!,type:ab.damageType!}]:[],...(ab.sharesSpace?{sharesSpace:true as const,hostileOnly:true as const}:{}),outcomes};
 }
 
 /** Until shared save-outcome choice windows cover these, preserve their
@@ -191,16 +193,22 @@ export function nativeSaveAbilityIndices(actor:Combatant,g:SaveAbilityGeometry):
  return (actor.abilities??[]).flatMap((_,index)=>nativeSaveAbilityOwned(actor,index,g)?[index]:[]);
 }
 
+const immune=(d:ReviewedSaveAbility,target:Combatant,actor:Combatant,g:SaveAbilityGeometry)=>!!d.immunity&&
+ temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:d.immunity.scope},target.id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})===true;
 /** AI chooses an aim, not a damage amount or recipient list. Use the same
  * target plan and availability as execution; avoid friendly fire without
  * reading opponent HP, saves or damage defenses. */
 export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<ActionRequest>{
+ for(const {d,request} of plannedMonsterSaves(snapshot,actorId,id,g))if(previewReviewedSaveAbility(snapshot,d,request,g).allowed)yield request;
+}
+interface PlannedSave {d:ReviewedSaveAbility;request:ActionRequest;reached:readonly Combatant[]}
+function* plannedMonsterSaves(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<PlannedSave>{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(!actor)return;
- const recharged=actor.attacksThisTurn!==0?freshlyRechargedBreath(actor,g):undefined;
- // Save-based activities do not increment MAP and remain legal after a Strike.
- // The source and remaining action/resource checks still apply.
- const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ const who=(ids:readonly {id:string}[])=>ids.map(p=>snapshot.state.find(a=>a.id===p.id)!);
+ // A save activity takes no multiple attack penalty, so it stays legal after a
+ // Strike while its actions and uses last.
+ const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a,actor)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const spells=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&(a.spell?.isInnate||isPreparedEnemySave(a))).map(a=>enemySaveSpellId(placed.id,a)):[];
@@ -211,13 +219,22 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
   for(const target of targets){
    if(d.outcomes.failure.conditions.length&&d.outcomes.failure.conditions.every(c=>target.conditions.some(k=>k.name===c.name)))continue;
    const request=weaponDeliveredSaveRequest(reviewedSaveAbilityRequest(id,actor.id,key,{kind:'direct',targetId:target.id}),delivery.weaponId);
-   if(!planIssue(snapshot,d,request,g)&&previewReviewedSaveAbility(snapshot,d,request,g).allowed)yield request;
+   if(!planIssue(snapshot,d,request,g))yield {d,request,reached:[target]};
   }
  }
- const risky:ActionRequest[]=[];
- for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...authored,...spells])]){
+ const risky:PlannedSave[]=[],between:PlannedSave[]=[];
+ for(const key of [...new Set([...unheldKeys,FILTH_WAVE_ACTION,...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
+  if(d.toKin){
+   for(const kin of kinWithin(snapshot.state,actor,d,g)){
+    const request=reviewedSaveAbilityRequest(id,actor.id,d.id,{kind:'area',aim:{x:kin.x,y:kin.y}}),plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,request,g);
+    if(!plan?.length||planIssue(snapshot,d,request,g))continue;
+    const reached=who(plan),allies=reached.filter(t=>t.side===actor.side).length;
+    if(areaAllyRiskAcceptable(reached.length-allies,allies))yield {d,request,reached};
+   }
+   continue;
+  }
   for(const target of targets){
    // Preserve ordinary debuff tactics: don't repeatedly spend actions on an
    // already-present condition. Selection is a policy, not outcome logic.
@@ -232,21 +249,73 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
      const next={...group,targetIds:[...group.targetIds,other.id]};
      if(planReviewedSaveAbilityTargets(snapshot.state,actor,d,next,g)&&previewReviewedSaveAbility(snapshot,d,next,g).allowed)group=next;
     }
-    if(group.targetIds.length>1)yield group;
+    if(group.targetIds.length>1)yield {d,request:group,reached:who(group.targetIds.map(id=>({id})))};
    }
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||planIssue(snapshot,d,r,g))continue;
-   const allies=plan.filter(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side)).length;
-   if(!areaAllyRiskAcceptable(plan.length-allies,allies)||!previewReviewedSaveAbility(snapshot,d,r,g).allowed)continue;
+   // Temporarily immune creatures gain nothing from another exposure, so they
+   // are no reason to use it.
+   if(immune(d,target,actor,g))continue;
+   const reached=who(plan).filter(t=>!immune(d,t,actor,g)),allies=reached.filter(t=>t.side===actor.side).length;
+   if(!areaAllyRiskAcceptable(reached.length-allies,allies))continue;
    // Discouraged: an aim that also catches allies waits behind every clean one.
-   if(allies)risky.push(r);else yield r;
+   if(allies)risky.push({d,request:r,reached});else yield {d,request:r,reached};
+  }
+  // A square between two foes can catch both where neither foe's own does.
+  if(d.target.kind==='area'&&d.target.shape!=='emanation'&&!d.held&&enemyAIProfile(actor).sentience!=='mindless')for(const aim of midpoints(targets)){
+   const request=reviewedSaveAbilityRequest(id,actor.id,d.id,{kind:'area',aim}),plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,request,g);
+   if(!plan||planIssue(snapshot,d,request,g))continue;
+   const reached=who(plan).filter(t=>!immune(d,t,actor,g)),allies=reached.filter(t=>t.side===actor.side).length;
+   if(reached.length-allies>1&&areaAllyRiskAcceptable(reached.length-allies,allies))between.push({d,request,reached});
   }
  }
+ yield* between;
  yield* risky;
 }
+export function midpoints(foes:readonly Combatant[]):{x:number;y:number}[]{
+ const taken=new Set(foes.map(f=>f.x+','+f.y)),out:{x:number;y:number}[]=[];
+ for(const [i,a] of foes.entries())for(const b of foes.slice(i+1)){
+  const x=Math.round((a.x+b.x)/2),y=Math.round((a.y+b.y)/2),key=x+','+y;
+  if(!taken.has(key)){taken.add(key);out.push({x,y});}
+ }
+ return out;
+}
 
-/** Keep the current tactical priority; enumeration is shared with the census
- * so one available ability cannot mask another valid authored action. */
-export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):ActionRequest|undefined{
- return publishedMonsterSaveCandidates(snapshot,actorId,id,g).next().value;
+/** The use that makes the most of this turn, counting the Strikes that the
+ * actions left over still allow. None, when Strikes alone would do more: the
+ * ability stays available for a later action or turn. A mindless creature
+ * weighs nothing and uses the first that works on whoever is nearest. */
+export const choosePublishedMonsterSave=(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry,known:Knowledge={}):ActionRequest|undefined=>
+ bestPublishedMonsterSave(snapshot,actorId,id,g,known)?.request;
+export function bestPublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry,known:Knowledge={}):{request:ActionRequest;turn:number}|undefined{
+ const actor=snapshot.state.find(a=>a.id===actorId),plans=[...plannedMonsterSaves(snapshot,actorId,id,g)];
+ if(!actor||!plans.length)return;
+ const usable=(p:PlannedSave)=>previewReviewedSaveAbility(snapshot,p.d,p.request,g).allowed;
+ // A spell sent through a weapon keeps its place ahead of both.
+ const delivered=plans.find(p=>p.request.choices?.deliveryWeaponId&&usable(p));
+ if(delivered)return {request:delivered.request,turn:Infinity};
+ const told:Knowledge={difficulty:g.encounter.enemyDifficulty,round:g.round,...known};
+ if(enemyAIProfile(actor,told.difficulty).sentience==='mindless'){const first=plans.find(usable);return first&&{request:first.request,turn:0};}
+ const strikes=turnStrikes(actor,snapshot.state,g,told);
+ const alone=strikes(actor.actionsRemaining);
+ const best=plans.flatMap(p=>{
+  const own=areaWorth(actor,p.reached,saveEffect(p.d),told)*(recharges(p.d)?1.1:1),turn=own+strikes(actor.actionsRemaining-p.d.actions);
+  return own>0&&turn>=alone?[{p,turn}]:[];
+ }).sort((a,b)=>b.turn-a.turn).find(c=>usable(c.p));
+ return best&&{request:best.p.request,turn:best.turn};
+}
+/** What a number of actions is worth to the creature if it only Strikes. */
+export function turnStrikes(actor:Combatant,state:readonly Combatant[],g:SaveAbilityGeometry,told:Knowledge):(actions:number)=>number{
+ const foes=state.filter(a=>ordinaryEnemyHostileTarget(a,actor)&&packTargetKnown(actor,a)),series=seriesWorth(actor,state,g);
+ return actions=>strikesWorth(actor,foes,actions,told,series);
+}
+/** An ability that recharges is better used early: waiting wastes its clock. */
+const recharges=(d:ReviewedSaveAbility)=>d.frequency!=='unlimited'&&d.frequency.kind==='recharge';
+const saveEffect=(d:ReviewedSaveAbility):ActivityEffect=>({save:d.save,damage:d.damage,outcomes:d.randomOutcomes??[d.outcomes],exposure:!!d.exposure,leaves:!!d.leaves});
+/** A Strike activity the creature could use now, as `strikesWorth` counts it. */
+function seriesWorth(actor:Combatant,state:readonly Combatant[],g:SaveAbilityGeometry){
+ const series=choosePublishedStrikeSeries(actor,state,g),bound=series&&bindPublishedStrikeSeries(actor,g);
+ if(!series||!bound)return;
+ const weapons=series.weaponIds.map(id=>actor.weapons.find(w=>w.id===id)!);
+ return {cost:bound.cost,attacks:weapons.length,worth:weapons.reduce((sum,w,i)=>sum+strikeWorth(actor,w,bound.mapTiming==='sequential'?i:0),0)};
 }

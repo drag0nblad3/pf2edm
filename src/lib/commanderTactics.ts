@@ -1,6 +1,7 @@
 import type {CharacterSheet,DailyResources,ImportedFeat,InventoryItemEntry,ProficiencyRank} from '../types/pf2e';
 import {classLevelFeatureRequirements,characterSourceRevision} from './characterSourceFacts';
 import {lookupTactic} from './pf2eRulesCompendium';
+import {isDniFeat} from './compendium/contentDni';
 import {COMMANDER_BANNER_ITEM,projectCommanderBanner} from './rules/integration/commanderBanner';
 
 /** Reviewed Battlecry! tactic action IDs and their pinned ChoiceSet tags.
@@ -65,7 +66,7 @@ function ownsTacticParent(pc:CommanderOwner,id:string,level:number){
  return !!edge&&matches.length===1&&pc.level>=level&&f.category==='Feature'&&f.level===level&&f.actions==='passive'&&
   !f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision);
 }
-export function ownedCommanderTacticNames(pc:CommanderOwner):string[]{
+function baseCommanderTacticNames(pc:CommanderOwner):string[]{
  if(pc.source!=='builder'||pc.className!=='Commander'||!ownsTacticParent(pc,COMMANDER_TACTICS,1))return [];
  return pc.feats.flatMap(f=>{
   const entry=all.find(e=>f.publishedFeatSourceId==='actions:'+e[1]&&f.name===e[0]);
@@ -78,13 +79,40 @@ export function ownedCommanderTacticNames(pc:CommanderOwner):string[]{
   if(!tagged&&f.id!=='commander-tactic:'+entry[1])return [];
   const canonical=tacticRecord(entry,f.level);
   return canonical&&canonical.actions===f.actions?[entry[0]]:[];
- });
+ }).slice(0,5+[7,15,19].filter(l=>pc.level>=l).length*2);
+}
+export const TACTICAL_EXPANSION='feats:7CbjQCIEiGRp9Q2n';
+/** Each repeatable acquisition records exactly two distinct eligible tactics.
+ * Do not silently fill a missing selection or accept names from the daily ledger. */
+export function expandedCommanderTacticNames(pc:CommanderOwner):string[]{
+ const base=baseCommanderTacticNames(pc),seen=new Set(base),added:string[]=[];
+ if(base.length<5||isDniFeat('Tactical Expansion',TACTICAL_EXPANSION))return [];
+ const feats=pc.feats.filter(f=>f.category==='Class'&&f.level>=2&&f.level<=pc.level&&f.publishedFeatSourceId===TACTICAL_EXPANSION&&
+   f.name==='Tactical Expansion'&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===TACTICAL_EXPANSION&&f.sourceLink.revision===characterSourceRevision)).sort((a,b)=>a.level-b.level);
+ for(const f of feats){
+  const pair=f.extra?.split(' + '),pool=commanderTacticChoices(f.level);
+  if(!pair||pair.length!==2||pair[0]===pair[1]||pair.some(n=>seen.has(n)||!pool.some(t=>t.name===n)))continue;
+  for(const n of pair){seen.add(n);added.push(n);}
+ }
+ return added;
+}
+export function ownedCommanderTacticNames(pc:CommanderOwner):string[]{return [...baseCommanderTacticNames(pc),...expandedCommanderTacticNames(pc)];}
+export function commanderExpansionOptions(pc:CommanderOwner):string[]{
+ const base=baseCommanderTacticNames(pc);
+ if(base.length<5||pc.level<2||isDniFeat('Tactical Expansion',TACTICAL_EXPANSION))return [];
+ const owned=new Set(ownedCommanderTacticNames(pc));
+ const pool=commanderTacticChoices(pc.level).filter(t=>!owned.has(t.name));
+ return pool.flatMap((a,i)=>pool.slice(i+1).map(b=>a.name+' + '+b.name));
+}
+export function expandedCommanderTacticGranted(pc:CommanderOwner,id:string,cost:number):boolean{
+ const names=expandedCommanderTacticNames(pc),entry=all.find(e=>'actions:'+e[1]===id&&names.includes(e[0]));
+ return !!entry&&tacticRecord(entry,pc.level)?.actions===cost;
 }
 function pairs(pc:CharacterSheet){
  if(pc.source!=='builder'||pc.className!=='Commander'||pc.level!==6)return [];
  const names=new Set(ownedCommanderTacticNames(pc));
  const owned=new Set(all.filter(e=>names.has(e[0])).map(e=>'actions:'+e[1]));
- if(basic.filter(e=>owned.has('actions:'+e[1])).length!==5)return [];
+ if(basic.filter(e=>owned.has('actions:'+e[1])).length<5)return [];
  const available=[...expert,...basic].filter(e=>!owned.has('actions:'+e[1])&&tacticRecord(e,7));
  return available.flatMap((first,i)=>available.slice(i+1).map(second=>({value:first[0]+' + '+second[0],entries:[first,second]})));
 }

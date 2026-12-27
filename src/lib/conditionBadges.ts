@@ -4,7 +4,7 @@ export type ModifierKind = 'status' | 'circumstance' | 'item' | 'untyped';
 
 export interface StatBadgeItem {
   id: string;
-  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP' | 'ATH';
+  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP' | 'ATH' | 'SPD' | 'SKILL';
   deltaLabel: string;
   polarity: 'debuff' | 'buff' | 'warning';
   modType?: ModifierKind;
@@ -145,6 +145,18 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           tooltip: `${c.name}: Off-Guard (-2 circumstance penalty to AC) and Immobilized.`,
         },
       ];
+    case 'Drowning':
+      return [{ id: 'drowning', stat: 'ACT', deltaLabel: 'Water', polarity: 'debuff', sourceName: 'Drowning',
+        tooltip: 'Drowning: holding its breath. The only action it can take is Expel Water, a Fortitude save.' }];
+    case 'Stuck Weapon':
+      return [{ id: 'stuck-weapon', stat: 'ACT', deltaLabel: 'Stuck', polarity: 'debuff', sourceName: 'Stuck Weapon',
+        tooltip: 'Stuck Weapon: a creature holds one weapon fast. It cannot Strike until an Athletics check (1 action, attack) pulls it free.' }];
+    case 'Dust Form':
+      return [{ id: 'dust-form', stat: 'SPD', deltaLabel: 'Dust', polarity: 'buff', sourceName: 'Dust Form',
+        tooltip: 'Dust Form: a cloud of dust. It flies and can cast spells, and it cannot Strike.' }];
+    case 'Attached Larva':
+      return [{ id: 'attached-larva', stat: 'HP', deltaLabel: 'Larva', polarity: 'debuff', sourceName: 'Attached Larva',
+        tooltip: 'Attached Larva: persistent bleed cannot end until it is removed with an Escape or by area damage.' }];
     case 'Slowed':
     case 'Stunned':
       return [
@@ -320,6 +332,27 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           sourceName: 'Aided',
           tooltip: `Aided: +${val} circumstance bonus to your next attack roll or skill check this round.`,
         },
+      ];
+    case 'Item Effect':
+      return [
+        ...(c.checkModifiers ?? []).filter((m, i, all) => all.findIndex(o => o.value === m.value && (o.selector === 'ac') === (m.selector === 'ac')) === i).map((m): StatBadgeItem => ({
+          id: `item-effect-${m.selector}-${m.value}`,
+          stat: m.selector === 'attack' ? 'ATK' : m.selector === 'skill' ? 'SKILL' : m.selector === 'ac' ? 'AC' : 'SAVE',
+          deltaLabel: String(m.value),
+          polarity: m.value < 0 ? 'debuff' : 'buff',
+          modType: m.type,
+          sourceName: 'Item effect',
+          tooltip: `${m.value} ${m.type} penalty to ${m.selector === 'attack' ? 'attack rolls' : m.selector === 'skill' ? 'skill checks' : m.selector === 'ac' ? 'AC' : 'saves'}${m.anyEffectTraits ? ` against ${m.anyEffectTraits.join(', ')}` : ''}${c.escapeBound ? ` until it Escapes (DC ${c.spellDC})` : ''}.`,
+        })),
+        ...(c.conditionSpeedPenaltyFt ? [{
+          id: 'item-effect-speed',
+          stat: 'SPD' as const,
+          deltaLabel: String(c.conditionSpeedPenaltyFt),
+          polarity: 'debuff' as const,
+          modType: 'status' as const,
+          sourceName: 'Item effect',
+          tooltip: `${c.conditionSpeedPenaltyFt} ft status penalty to Speed${c.endsWhenHealed ? ' until it regains a Hit Point' : ''}.`,
+        }] : []),
       ];
     default:
       return [];

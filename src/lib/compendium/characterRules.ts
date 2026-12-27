@@ -1,4 +1,4 @@
-import {MONK_STANCES} from '../earlyClassFeatures';
+import {MONK_STANCES,isArchetypeStance} from '../earlyClassFeatures';
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -106,6 +106,10 @@ function classifyFeatDisplay(
   if(stance){
     const source=lookupCompendiumFeat(name),attack=stance[1].attack!;
     return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
+  }
+  if((category==='Class'||category==='Archetype')&&isArchetypeStance(name)){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:name==='Golden Erinys Stance'?"Stance: fury's fang Strikes (1d6 P, agile, backstabber, finesse, forceful); critical melee piercing Strikes leave the target sickened 1.":'Stance: +1 fire damage on your first unarmed or knuckle duster Strike each turn; a critical Shove pushes 5 feet farther.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
     const source=lookupCompendiumFeat(name);
@@ -215,8 +219,8 @@ function classifyFeatDisplay(
     'power attack': { actions: 2, summary: 'Make a melee Strike adding +1 weapon damage die. Counts as 2 attacks for MAP.', combatActionKey: 'vicious_swing' },
     'twin feint': { actions: 2, summary: 'Strike with each of two melee weapons against one target; the second Strike treats the target as off-guard.', combatActionKey: 'twin_feint' },
     'double slice': { actions: 2, summary: 'Make two melee Strikes at your current MAP (combine damage vs resistances).', combatActionKey: 'double_slice' },
-    'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
-    'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
+    'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits and deals damage, you can Trip that creature at the same multiple attack penalty.', combatActionKey: 'slam_down' },
+    'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits and deals damage, you can Trip that creature at the same multiple attack penalty.', combatActionKey: 'slam_down' },
     'intimidating strike': { actions: 2, summary: 'Make a melee Strike that inflicts Frightened 1 on hit (Frightened 2 on crit).', combatActionKey: 'intimidating_strike' },
     'rage': { actions: 1, summary: 'Gain temp HP and bonus melee damage with no AC penalty. Quick-Tempered can activate Rage on initiative.', combatActionKey: 'rage' },
     'hunt prey': { actions: 1, summary: 'Designate a visible foe as your Hunted Prey to activate your Ranger Edge.', combatActionKey: 'hunt_prey' },
@@ -242,15 +246,39 @@ function classifyFeatDisplay(
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
+    'spiritual expansion spell': { actions: 1, summary: 'Spellshape: Your next burst, cone or line spell with no duration covers a larger area, or your next lasting emanation spell that is an aura spreads 5 feet farther while your primary apparition is dedicated to it.', combatActionKey: 'widen_spell' },
+    'grasping spirits spell': { actions: 1, summary: 'Spellshape, once per 10 minutes: your next spell on one creature reaches 30 feet farther, and the creature is pulled up to 30 feet toward you if it fails a Fortitude save.', combatActionKey: 'grasping_spirits_spell' },
     'melodious spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'melodious_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
+    'poison weapon': { actions: 1, summary: 'Apply an injury poison to a wielded weapon, drawing it with a free hand. Each day you also have one simple injury poison per level: 1d4 poison damage, no save.', combatActionKey: 'poison_weapon' },
+    'knowledge of shapes': { actions: 'free', summary: 'Cursebound: use Reach Spell or Widen Spell as a free action on your next spell.', combatActionKey: 'knowledge_of_shapes' },
+    'restorative strike': { actions: 2, summary: 'Heal yourself with a 1-action Heal or Harm that has no manipulate trait, then make a melee Strike (+1 status with your deity’s favored weapon). On a hit, a second willing creature next to the target regains the same Hit Points.', combatActionKey: 'restorative_strike' },
+    'divine infusion': { actions: 1, summary: 'Spellshape: the one creature your next Heal or Harm restores deals an extra 1d6 vitality (heal) or void (harm) damage with melee Strikes until the end of its next turn; 2d6 at spell rank 5, 3d6 at rank 8.', combatActionKey: 'divine_infusion' },
+    'cast down': { actions: 1, summary: 'Spellshape: if your next Heal or Harm damages one creature, it is knocked Prone (and takes a -10-foot status penalty to Speed for 1 minute on a critical failure).', combatActionKey: 'cast_down' },
+    'snowdrift spell': { actions: 1, summary: 'Spellshape: your next air, water or cold spell buries the ground under and around one creature it affects in snow: difficult terrain until your next turn starts.', combatActionKey: 'snowdrift_spell' },
+    'tender ministrations': { actions: 1, summary: 'Spellshape: your next non-cantrip spell on a single creature also lowers its frightened value by 1.', combatActionKey: 'tender_ministrations' },
+    'in tune': { actions: 1, summary: 'Spellshape: the emanation of your next composition spreads from a willing ally within 60 feet instead of you.', combatActionKey: 'in_tune' },
+    'elemental defense': { actions: 1, summary: 'Spellshape: your next spell with an element trait gives you resistance to that element equal to twice its rank until your next turn starts.', combatActionKey: 'elemental_defense' },
+    'vampiric spell': { actions: 1, summary: 'Spellshape: your next damaging spell gives you temporary Hit Points equal to half the damage its most damaged creature takes.', combatActionKey: 'vampiric_spell' },
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
     'bleed out': { actions: 1, summary: 'Requirement: your most recent action cast a non-cantrip spell that granted you blood magic. Ranged spell attack within 60 feet; persistent bleed equal to that spell\'s rank.', combatActionKey: 'bleed_out' },
     'desperate prayer': { actions: 'free', summary: 'Once per day, when you begin your turn with no Focus Points: gain 1 Focus Point for a devotion spell, lost at the end of this turn.', combatActionKey: 'desperate_prayer' },
     'even the odds': { actions: 'free', summary: 'Once per 10 minutes, when your turn begins while you are flanked: gain panache until the end of your turn.', combatActionKey: 'even_the_odds' },
+    'incredible aim': { actions: 2, summary: "Concentrate. Ranged weapon Strike with a +2 circumstance bonus to the attack roll that ignores the target's Concealed condition.", combatActionKey: 'incredible_aim' },
+    "sniper's aim": { actions: 2, summary: "Concentrate. Ranged weapon Strike with a +2 circumstance bonus to the attack roll that ignores the target's concealment and your kickback penalty.", combatActionKey: 'snipers_aim' },
+    "archer's aim": { actions: 2, summary: "Concentrate. Bow or crossbow Strike with a +2 circumstance bonus to the attack roll that ignores the Concealed condition; the flat check against a hidden target is DC 5.", combatActionKey: 'archers_aim' },
+    'deadly aim': { actions: 1, summary: 'Flourish. Ranged Strike against your hunted prey with a -2 circumstance penalty to the attack roll and a +4 circumstance bonus to damage (+6 at 11th level, +8 at 15th).', combatActionKey: 'deadly_aim' },
+    'hell-lancer shot': { actions: 2, summary: 'Firearm Strike against a fiend that ignores its Concealed condition and lesser cover, with a circumstance bonus to damage equal to twice the number of weapon damage dice; counts as two attacks for the multiple attack penalty.', combatActionKey: 'hell_lancer_shot' },
+    'blessed sentinel': { actions: 2, summary: 'Flourish. Holy weapon Strike that deals an extra 1d4 spirit damage, or 2d4 against a fiend; counts as two attacks for the multiple attack penalty.', combatActionKey: 'blessed_sentinel' },
+    'enchanting shot': { actions: 2, summary: 'Bow or crossbow Strike that deals an extra 2d6 mental damage (3d6 with greater striking, 4d6 with major striking); a critical hit also makes the target stunned 1.', combatActionKey: 'enchanting_shot' },
+    'grudge strike': { actions: 2, summary: 'Requires an apparition that grants Heraldry or Underworld Lore. Melee Strike with a +2 circumstance bonus to the attack roll and an extra 2d6 void damage, or vitality damage against undead and creatures with void healing.', combatActionKey: 'grudge_strike' },
     'head stomp': { actions: 1, summary: 'Unarmed melee Strike against a prone target; a hit makes it stupefied 1 (2 on a critical hit) and off-guard until the end of your next turn.', combatActionKey: 'head_stomp' },
     'dual-handed assault': { actions: 1, summary: 'Flourish. Strike with a one-handed melee weapon using your free hand too: the damage die increases one step, or with two-hand the two-hand die plus a bonus equal to the number of damage dice.', combatActionKey: 'dual_handed_assault' },
+    'piercing doom': { actions: 2, summary: 'Requires doomed 2 or greater. Melee Strike; a hit deals an extra 1d10 void damage and lowers your doomed value by 1.', combatActionKey: 'piercing_doom' },
+    'perfect finisher': { actions: 1, summary: 'Finisher. Strike, rolling the attack roll twice and using the better result.', combatActionKey: 'perfect_finisher' },
     'twirling throw': { actions: 1, summary: 'Finisher. Thrown weapon Strike ignoring the penalty for the second and third range increments; Precise Strike dice apply only within the first increment.', combatActionKey: 'twirling_throw' },
+    'oversized throw': { actions: 2, summary: 'Rage. With a free hand, hurl a piece of your surroundings: a ranged Strike for 1d10 bludgeoning (2d10 with weapon specialization, 3d10 with greater), thrown, range increment 20 feet.', combatActionKey: 'oversized_throw' },
+    'impaling finisher': { actions: 1, summary: 'Finisher. One bludgeoning or piercing melee attack compared to the AC of a foe adjacent to you and the foe directly behind it; one damage roll. Counts as two attacks for the multiple attack penalty.', combatActionKey: 'impaling_finisher' },
     'swipe': { actions: 2, summary: 'Flourish. One melee attack roll compared to the AC of two adjacent enemies in reach; counts as two attacks for the multiple attack penalty.', combatActionKey: 'swipe' },
     'double shot': { actions: 2, summary: 'Flourish. Two Strikes with a reload 0 ranged weapon against two different targets, each at -2; the multiple attack penalty increases only after both.', combatActionKey: 'double_shot' },
     'quick reversal': { actions: 1, summary: 'Flourish, press. While flanked by two enemies: melee Strike one, then Strike the other at the same multiple attack penalty; the second Strike does not count toward it.', combatActionKey: 'quick_reversal' },
@@ -280,6 +308,7 @@ function classifyFeatDisplay(
     'tumble behind': { actions: 'passive', summary: 'A successful Tumble Through makes that foe Off-Guard to your next attack.' },
     'animal companion': { actions: 1, summary: 'Command your Animal Companion (1◆) to grant it 2 actions, Support Benefits, or Mounted movement.' },
     'mature animal companion': { actions: 'passive', summary: 'Companion upgrades to Mature stats and gains 1 free Stride or Strike on your turn if not Commanded.' },
+    'living nexus dedication': { actions: 1, summary: 'Overflowing Blade: after Absorb Magic, one melee Strike with extra force damage. You are asked about Absorb Magic when magic is used within 30 feet.', combatActionKey: 'custom_active' },
     'beastmaster dedication': { actions: 1, summary: 'Gain a loyal Animal Companion you can Command (1◆) for 2 actions.' },
     'cavalier dedication': { actions: 1, summary: 'Gain a Mount Animal Companion with Mounted Combat synergy.' },
     'act together': { actions: 'free', summary: 'Summoner Tandem (1/rd): Spend 1–3 actions on yourself or your Eidolon and grant +1 bonus action to the other.' },

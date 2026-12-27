@@ -298,10 +298,10 @@ export const PcSpriteStudioPicker: React.FC<{
   );
 };
 
-export function useBuilderPcSprite(livePreview: CharacterSheet) {
+export function useBuilderPcSprite(livePreview: CharacterSheet, chosen = false) {
   const [selection, setSelection] = useState<PcSpriteSelection>(() => selectionFromSheet(livePreview));
   const bakedUrl = usePcSprite(selection, 320);
-  const [manualOverride, setManualOverride] = useState(false);
+  const [manualOverride, setManualOverride] = useState(chosen);
 
   const autoKey = `${livePreview.ancestry}|${livePreview.heritage}|${livePreview.className}|${livePreview.subclass ?? ''}|${livePreview.shield?.name ?? ''}|${livePreview.weapons[0]?.name ?? ''}|${livePreview.spellcasters[0]?.tradition ?? ''}`;
   useEffect(() => {

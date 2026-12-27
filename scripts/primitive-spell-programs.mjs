@@ -1,22 +1,29 @@
 import {sharedSaveSteps as buildSharedSaveSteps} from './primitive-spell-area-programs.mjs';
 import {conditionOnlyProgramRow} from './primitive-spell-condition-only.mjs';
 import {specialSpellProgramRow} from './primitive-spell-special-modes.mjs';
-import {compileLinkedModifiers,compileLinkedCheckModifier} from './primitive-spell-linked-modifiers.mjs';
+import {compileLinkedModifiers} from './primitive-spell-linked-modifiers.mjs';
 import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spell-combined-vitality.mjs';
+import {calmingAreaRows,compiledBenefitRows,compiledGroundRows,compiledSaveRows,conditionCounteractRows,linkedConditionRows,sustainedAttackRows} from './primitive-spell-compiled.mjs';
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,balanceSurfaceAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,balanceSurfaceAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow,weaponInfusionProgramRow} from './primitive-spell-grouped.mjs';
+import { willingPushRows, graspingVineRows, shelteringMistRows } from './primitive-spell-own-moves.mjs';
+import { guardianTreeRows, ignitingGroundRows, volleyRows, animatedTreeRows, repeatedAttackRows, quickeningRows, tidalRows, deliveryRows, casterOnlyRows, learningDamageRows, barrierRows, selfConditionRows, spellShieldRows, castWoundRows, secondSaveRows, lethalTemporaryHpRows, chosenEnergyRows } from './primitive-spell-own-text.mjs';
 import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
+import {maneuverRows} from './primitive-spell-maneuvers.mjs';
+import {eidolonLinkRows} from './primitive-spell-eidolon.mjs';
+import {homingBeaconRows,psiFormRows,psychicCantripRows,ordinaryCantrip} from './primitive-spell-psi.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const requireThat=(ok,reason)=>{if(!ok)throw Error(reason);};
 function formulaParts(s){const m=/^(\d+)d(\d+)(?:\+(\d+))?$/.exec(s);requireThat(m,'Unsupported structured formula '+s);return m.slice(1).map(x=>Number(x??0));}
 const degrees=['criticalFailure','failure','success','criticalSuccess'];
+const SPECIAL_MATERIAL=/\b(?:adamantine|orichalcum|cold[ -]iron|silver|dawnsilver|djezet|peachwood|siccatite|abysium|inubrix|noqual|skymetal)\b|properties of the metal/i;
 function checkProgram(steps,id,rank){
  const compiled=compilePrimitiveSteps(steps);
  requireThat(compiled.status==='compiled-unbound'&&!compiled.issues.length,'Uncompilable source '+id+' rank '+rank+': '+JSON.stringify(compiled.issues));
@@ -30,9 +37,10 @@ function saveProgram(save,branches,packet){
  return steps;
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
-export function generatePrimitiveSpellPrograms(sources,effects,reviews){
- const rows=[];
+export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map(),dni=new Set(),features=new Map()){
+ const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...linkedConditionRows(sources,dni,hash,checkProgram),...calmingAreaRows(sources,dni,hash,checkProgram),...volleyRows(sources,dni,hash,checkProgram),...guardianTreeRows(sources,dni,hash,checkProgram),...animatedTreeRows(sources,dni,hash,checkProgram),...ignitingGroundRows(sources,dni,hash,checkProgram),...repeatedAttackRows(sources,dni,hash,checkProgram),...quickeningRows(sources,dni,hash,checkProgram),...tidalRows(sources,dni,hash,checkProgram),...willingPushRows(sources,dni,hash,checkProgram),...graspingVineRows(sources,dni,hash,checkProgram),...shelteringMistRows(sources,dni,hash,checkProgram),...deliveryRows(sources,dni,hash,checkProgram),...casterOnlyRows(sources,dni,hash,checkProgram),...learningDamageRows(sources,dni,hash,checkProgram),...barrierRows(sources,dni,hash,checkProgram),...selfConditionRows(sources,dni,hash,checkProgram),...spellShieldRows(sources,dni,hash,checkProgram),...castWoundRows(sources,dni,hash,checkProgram),...chosenEnergyRows(sources,dni,hash,checkProgram),...secondSaveRows(sources,dni,hash,checkProgram),...lethalTemporaryHpRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
+ requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){
   const s=sources.get(review.sourceId);
   requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&(s.publication.remaster?review.legacy!==true:review.legacy===true&&s.publication.license==='OGL'&&s.license==='OGL'),'Stale or unreviewed spell source '+review.sourceId);
@@ -42,7 +50,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.skillDiversion){
    requireThat(cantrip&&cost===2&&rangeFt===30&&sys.target.value===''&&sys.duration.sustained&&sys.description.value.includes('+2 circumstance bonus'),'Invalid illusion diversion review');
    const profiles={};for(let rank=1;rank<=10;rank++){const steps=[{primitive:'check.skill-diversion',input:{mode:'visual',circumstanceBonus:2}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true,sustainRepeat:{rounds:100}});continue;
   }
   if(review.directConditionRanks){
    const ranks=review.directConditionRanks;
@@ -84,17 +92,9 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(typeof review.nextAttackFortune==='string'){rows.push(nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.weaponStrike==='string'){rows.push(weaponStrikeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.weaponRunes===true){rows.push(weaponRuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
+  if(review.weaponInfusion===true){rows.push(weaponInfusionProgramRow(s,effects,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.illumination===true){rows.push(illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.stabilize===true){rows.push(stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
-  if(review.linkedCheckModifier===true){
-   const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
-   const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
-   requireThat((self||ally)&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&!sys.duration?.sustained&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary linked check spell');
-   const end=review.lastRank??10,profiles={};
-   requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid linked modifier rank limit');
-   for(let rank=baseRank;rank<=end;rank++){const steps=compileLinkedCheckModifier(review,effects,sys,rank,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
-  }
   if(review.linkedDefense){
    const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
    const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
@@ -151,7 +151,6 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    if(t)requireThat(t.initialDamage===true&&t.difficult===true&&(t.dismissible===true||t.dismissible===false&&(sys.description.value.includes('difficult terrain that lasts for the duration of the spell')||sys.description.value.includes('all surfaces in the area, which become difficult terrain'))&&review.manualFollowups?.length)&&Object.keys(t).length===3&&area?.type==='burst'&&sys.duration?.value==='1 minute'&&save?.basic===true&&!sys.rules.length&&!sys.counteraction,'Unsupported mixed area terrain source');
    requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&(!area.details||multi)&&(sys.target.value===''||!!textualCone)&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value===''||!!textualCone)&&!attack&&save&&(save.basic===true||save.basic===false&&review.explicitDamageDegrees===true)&&['fortitude','reflex','will'].includes(save.statistic)&&(!sys.duration?.value||t||review.immediateAreaOnly===true&&sys.duration.value==='1 round'&&area.type==='emanation'&&sys.description.value.includes('Each creature except you in the area when you Cast the Spell')&&review.manualFollowups?.length||sustainedRepeat||initialOnly)&&(!sys.duration?.sustained||sustainedRepeat||initialOnly)&&!sys.requirements&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&(fixedBaseRanks||height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!height.area)&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary shared area source');
    if(review.areaWorseSaveTraits)requireThat((s.id==='spells:s8gTmnNMg4H4bHEF'&&JSON.stringify(review.areaWorseSaveTraits)===JSON.stringify({any:['water','plant']})&&sys.description.value.includes('Water creatures and plant creatures use the outcome one degree of success worse'))||(s.id==='spells:v4QHuVOhFD1JMAqu'&&JSON.stringify(review.areaWorseSaveTraits)===JSON.stringify({all:['air','elemental']})&&sys.description.value.includes('Creatures made of air (such as air elementals)')),'Uncorroborated recipient save degree adjustment');
-   requireThat(!review.areaTimedModifiers||review.explicitDamageDegrees===true&&Object.values(review.saveBranches??{}).some(leaves=>leaves.some(l=>l.primitive==='effect.check-modifier')),'Invalid area modifier review');
    const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=fixedBaseRanks?[0,die,0]:formulaParts(height.damage[id]);requireThat(die===dd,'Unsupported shared area heightening');
    const profiles={};
    for(let rank=baseRank;rank<=(fixedBaseRanks?review.lastRank:10);rank++){
@@ -172,7 +171,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     }
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(textualCone?{rangeText:sys.range.value}:{}),...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(sustainedRepeat?{areaTerrain:true,areaTerrainDamage:true,sustainedArea:true}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,...(t.dismissible?{manualFollowups:['Dismiss the terrain early at the caster’s choice.']}:{})}: {}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{}),...(review.areaTimedModifiers?{areaTimedModifiers:true}:{}),...(review.areaUndeadOnly?{areaUndeadOnly:true}:{}),...(review.areaLivingOnly?{areaLivingOnly:true}:{}),...(review.areaTraitPersistent?{areaTraitPersistent:true}:{}),...(review.areaBreathingOnly?{areaBreathingOnly:true}:{}),...(review.areaSaveWeakness?{areaSaveWeakness:true}:{}),...(review.areaWorseSaveTraits?{areaWorseSaveTraits:review.areaWorseSaveTraits}:{}),...(multiArea?{multiArea,multiAreaRankCounts}:{})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(textualCone?{rangeText:sys.range.value}:{}),...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{}),...(sustainedRepeat?{areaTerrain:true,areaTerrainDamage:true,sustainedArea:true}:{}),...(t?{areaTerrain:true,areaTerrainDamage:true,...(t.dismissible?{manualFollowups:['Dismiss the terrain early at the caster’s choice.']}:{})}: {}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{}),...(review.areaUndeadOnly?{areaUndeadOnly:true}:{}),...(review.areaLivingOnly?{areaLivingOnly:true}:{}),...(review.areaTraitPersistent?{areaTraitPersistent:true}:{}),...(review.areaBreathingOnly?{areaBreathingOnly:true}:{}),...(review.areaWorseSaveTraits?{areaWorseSaveTraits:review.areaWorseSaveTraits}:{}),...(multiArea?{multiArea,multiAreaRankCounts}:{})});
    continue;
   }
   const special=specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps);
@@ -202,11 +201,13 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    for(let rank=baseRank;rank<=end;rank++){
     const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);appendGroupedRiders(steps,review,sys,effects,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.groupedTimedModifiers?{groupedTimedModifiers:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.groupedChosenMovement?{directionChoice:'forced-movement'}:{}),...(review.livingRecipientOnly?{livingRecipientOnly:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.lightCounteraction?{lightCounteraction:review.lightCounteraction}:{}),...(review.conditionalDice?{conditionalDice:true}:{}),...(review.manualConditionRemoval?{manualConditionRemoval:true}:{}),...(review.groupedChosenMovement?{directionChoice:'forced-movement'}:{}),...(review.livingRecipientOnly?{livingRecipientOnly:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
    continue;
   }
   const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys,requireThat):review.after??[];
-  if(!packets.length){rows.push(conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram));continue;}
+  if(!packets.length){
+   requireThat(review.orderChoice===undefined||review.orderChoice==='command'&&sys.description.value.includes('You can command the target to approach you, run away (as if it had the ')&&sys.description.value.includes("release what it's holding, drop ")&&sys.description.value.includes('or stand in place'),'Unread orders');
+   rows.push({...conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram),...(review.orderChoice?{orderChoice:review.orderChoice}:{})});continue;}
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');
   const p=packets[0],healing=p.kinds.length===1&&p.kinds[0]==='healing';
   requireThat((healing||p.kinds.length===1&&p.kinds[0]==='damage')&&!p.category&&!p.applyMod&&!p.materials?.length&&!(healing&&attack),'Unsupported native packet');
@@ -244,13 +245,19 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
- return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:rows.map(row=>sources.get(row.sourceId).publication.remaster?row:{...row,legacy:true})};
+ if(features.size)rows.push(...maneuverRows(sources,hash,requireThat,checkProgram),...eidolonLinkRows(sources,hash,requireThat,checkProgram),...psychicCantripRows(sources,hash,requireThat,checkProgram));
+ const psiRows=all=>{
+  if(!features.size)return [];
+  const forms=psiFormRows(all,features,requireThat,checkProgram,ordinaryCantrip(sources,hash));
+  return [...forms,...homingBeaconRows([...all,...forms],features,requireThat,checkProgram)];
+ };
+ return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows,...psiRows([...rows,...compiledRows])].map(row=>{const s=sources.get(row.sourceId.split('#')[0]);return {...row,...(s.publication.remaster?{}:{legacy:true}),...(SPECIAL_MATERIAL.test(s.system.description.value)?{namesMaterial:true}:{})};})};
 }
 const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));
 const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));
 requireThat(manifest.revision===reviews.archiveRevision,'Pinned archive changed');
 const index=xs=>new Map(xs.map(x=>[x.id,x]));
-const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews);
+const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews,JSON.parse(read('../src/data/compendium/compiled-entries.json')),index(archive('../data/pf2e-source/conditions-001.jsonl')),new Set(JSON.parse(read('../src/data/compendium/content-dni.json')).entries.map(e=>e.id)),new Map([...archive('../data/pf2e-source/class-features-001.jsonl'),...archive('../data/pf2e-source/feats-001.jsonl').filter(x=>x.name==='Homing Beacon')].map(x=>[x.name,x])));
 const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated,null,1)+'\n';
 if(process.argv.includes('--check'))requireThat(readFileSync(destination,'utf8')===output,'Published spell programs differ from compiled reviewed source');
 else writeFileSync(destination,output);

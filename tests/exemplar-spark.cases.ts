@@ -128,7 +128,9 @@ import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_F
  const rifle:WeaponAttack={...weapon,id:'rifle',name:'Rifle',group:'firearm',isRanged:true,handsRequired:2,reload:1,traits:['parry']};
  const gunslinger={...actor,className:'Gunslinger',level:1,feats:sniper.feats,initiativeStatistic:'stealth' as const,weapons:[rifle],heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2};
  const geometry={encounter:{id:'deed-test',gridWidth:8,gridHeight:8} as import('../src/types/pf2e').CombatEncounterData,tileMap:new Map()};
- const deed=settleInitiativeDeed([gunslinger],gunslinger,geometry)!;
+ const ten10={key:'ten-paces',option:'pistol'};
+ const drawn=(a:Combatant,key:string,option:string)=>{const d=settleInitiativeDeed([a],a,geometry,{key,option});assert.ok(d&&'actor' in d,key);return d;};
+ const deed=drawn(gunslinger,'one-shot','rifle');
  assert.equal(deed.actor.heldWeaponHands?.rifle,2);
  assert.equal(oneShotDice(deed.actor,rifle),1);
  assert.equal(oneShotDice(deed.actor,{...rifle,id:'other'}),0);
@@ -136,26 +138,27 @@ import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_F
  assert.equal(oneShotDice(consumeSuccessfulStrikeRiders(deed.actor,enemy,weapon),rifle),1);
  const vanguard=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Vanguard'}:c)});
  const v={...gunslinger,feats:vanguard.feats,initiativeStatistic:'perception' as const};
- const fortified=settleInitiativeDeed([v],v,geometry)!;
+ const fortified=drawn(v,'living-fortification','rifle');
  assert.deepEqual(livingFortificationAC(fortified.actor),[{source:LIVING_FORTIFICATION,type:'circumstance',value:2}]);
  assert.deepEqual(livingFortificationAC({...fortified.actor,sourceScopedEffects:advanceScopedEffects(fortified.actor.sourceScopedEffects??[],{kind:'turn',actorId:v.id,boundary:'end'}).active}),[]);
  const pistolero=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Pistolero — deception'}:c)});
  const pistol:WeaponAttack={...rifle,id:'pistol',name:'Pistol',handsRequired:1};
  const p={...gunslinger,feats:pistolero.feats,initiativeStatistic:'perception' as const,weapons:[pistol,rifle]};
- const ten=settleInitiativeDeed([p],p,geometry)!;
+ const ten=drawn(p,'ten-paces','pistol');
  assert.equal(ten.name,'Ten Paces');
  assert.deepEqual(ten.actor.heldWeaponHands,{pistol:1});
- assert.equal(settleInitiativeDeed([p],{...p,weapons:[rifle]},geometry),undefined);
- assert.equal(settleInitiativeDeed([p],{...p,packedEquipmentLinks:[{itemId:'pack-pistol',weaponId:pistol.id}]},geometry),undefined);
- assert.equal(settleInitiativeDeed([p],{...p,feats:[]},geometry),undefined);
+ assert.equal(settleInitiativeDeed([p],{...p,weapons:[rifle]},geometry,ten10),undefined);
+ assert.equal(settleInitiativeDeed([p],{...p,packedEquipmentLinks:[{itemId:'pack-pistol',weaponId:pistol.id}]},geometry,ten10),undefined);
+ assert.equal(settleInitiativeDeed([p],{...p,feats:[]},geometry,ten10),undefined);
+ assert.equal(settleInitiativeDeed([p],p,geometry,undefined),undefined,'nothing is drawn unless the player chose it');
  const drifter=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Drifter'}:c)});
  const blade:WeaponAttack={...weapon,id:'blade',handsRequired:1,isRanged:false};
  const d={...p,feats:drifter.feats,weapons:[pistol,blade]};
- const fray=settleInitiativeDeed([d],d,geometry)!;
+ const fray=drawn(d,'into-the-fray','pistol+blade');
  assert.equal(fray.name,'Into the Fray');
  assert.deepEqual(fray.actor.heldWeaponHands,{pistol:1,blade:1});
  assert.equal(fray.actor.freeHands,0);
- assert.equal(settleInitiativeDeed([d],{...d,weapons:[blade]},geometry),undefined);
+ assert.equal(settleInitiativeDeed([d],{...d,weapons:[blade]},geometry,{key:'into-the-fray',option:'pistol+blade'}),undefined);
 }
 
 

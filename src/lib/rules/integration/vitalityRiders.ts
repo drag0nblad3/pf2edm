@@ -1,9 +1,12 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import {isLiving} from '../../spellEffects';
+import {isLiving,vitalityEffectMode,type Castigation} from '../../spellEffects';
 import {applyCombatHealing} from './combatHealing';
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {vitalSpellDice} from '../../spellEffects';
+import {buildCastOptions} from '../spellcasting/castOptions';
+import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 
 /** Cleric Heal/Harm riders (Player Core): settled after the spell's own
  * outcome in the same cast transaction.
@@ -13,6 +16,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
  * equal to the spell rank to the (living) cleric. */
 export const HEAL_SOURCE='spells:rfZpqmj0AIIdkVIs',HARM_SOURCE='spells:wdA52JJnsuQWeyqz';
 export const VITALITY_RIDER='spell.vitality-rider';
+export const VITALITY_RIDER_NAMES:Readonly<Record<string,string>>={'communal-healing':'Communal Healing','sap-life':'Sap Life','restorative-strike':'Restorative Strike'};
 const owns=(a:Combatant,name:string)=>acquiredClassFeat(a,'cleric',name,2);
 
 export function communalHealingIssue(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],recipientId:unknown,rangeFt:number,single:boolean):string|undefined{
@@ -33,9 +37,9 @@ export function planVitalityRiders(initial:readonly Combatant[],casterId:string,
  return out;
 }
 export function applyVitalityRider(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
- const {recipientId,amount}=change.data;
+ const {recipientId,amount}=change.data,polarity=change.data.healingPolarity==='void'?'void':'vitality';
  if(typeof recipientId!=='string'||typeof amount!=='number')throw Error('Invalid vitality rider');
- return applyCombatHealing([...state],recipientId,amount,{magical:true,healingPolarity:'vitality',nowSeconds}).state;
+ return applyCombatHealing([...state],recipientId,amount,{magical:true,healingPolarity:polarity,nowSeconds}).state;
 }
 /** Every creature Communal Healing may heal; the player picks. */
 export function communalHealingOptions(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],rangeFt:number):Combatant[]{
@@ -50,7 +54,34 @@ export function castigationKind(caster:Pick<Combatant,'side'|'className'|'level'
  return t.includes('holy')&&!t.includes('unholy')?'holy':t.includes('unholy')&&!t.includes('holy')?'unholy':undefined;
 }
 const spiritSteps=(x:unknown):unknown=>Array.isArray(x)?x.map(spiritSteps):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,k==='type'&&(v==='vitality'||v==='void')?'spirit':spiritSteps(v)])):x;
-export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';castigation?:'holy'|'unholy'};row:{traits:readonly string[]};steps:unknown}>(profile:P,kind:'holy'|'unholy'):P{
+export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';castigation?:Castigation};row:{traits:readonly string[]};steps:unknown}>(profile:P,kind:'holy'|'unholy'):P{
  if(!profile.vitality)return profile;
  return {...profile,vitality:{...profile.vitality,castigation:kind},row:{...profile.row,traits:[...new Set([...profile.row.traits,kind])]},steps:spiritSteps(profile.steps)};
 }
+/** Lay on Hands against a creature the champion swore vengeance on: it takes the damage as spirit. */
+export function withVengeanceOath<P extends {vitality?:{energy:'vitality'|'void';castigation?:Castigation};row:{traits:readonly string[]};steps:unknown}>(profile:P,oath:{adds:readonly string[];drops:readonly string[]}):P{
+ if(!profile.vitality)return profile;
+ return {...profile,vitality:{...profile.vitality,castigation:'sworn'},row:{...profile.row,traits:[...new Set([...profile.row.traits.filter(t=>!oath.drops.includes(t)),...oath.adds])]},steps:spiritSteps(profile.steps)};
+}
+/** Channel Smite (cleric 4): a melee Strike that spends a prepared Heal or Harm.
+ * The slot goes hit or miss. On a hit the target takes the 1-action spell as if
+ * it failed the save, or critically failed on a critical hit. */
+export const CHANNEL_SMITE='feats:o5q9FBrPsAYqEl5w';
+export interface SmiteSlot {key:string;optionKey:string;rank:number;spell:'heal'|'harm'}
+/** Slots the smite may spend; `key` names one in a request. A font slot goes
+ * before an ordinary one of the same spell and rank, which can hold others. */
+export function channelSmiteSlots(a:Combatant):SmiteSlot[]{
+ const slots=buildCastOptions(a).filter(o=>(o.kind==='prepared'||o.kind==='spontaneous')&&o.usable&&!o.bondedRecall&&[HEAL_SOURCE,HARM_SOURCE].includes(o.spell.publishedSpellSourceId??''))
+  .flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({key:r.rank+'|'+o.key,optionKey:o.key,rank:r.rank,spell:o.spell.publishedSpellSourceId===HEAL_SOURCE?'heal' as const:'harm' as const,font:o.preparedPool==='divine-font'})));
+ return slots.filter(s=>!slots.some(x=>x!==s&&x.spell===s.spell&&x.rank===s.rank&&(x.font&&!s.font||x.font===s.font&&slots.indexOf(x)<slots.indexOf(s)))).map(({font:_,...s})=>s);
+}
+export const channelSmiteSlot=(a:Combatant|undefined,key:unknown)=>a&&typeof key==='string'?channelSmiteSlots(a).find(s=>s.key===key):undefined;
+/** The spell's damage, or nothing for a creature that energy does not hurt. */
+export function channelSmiteDamage(a:Combatant,t:Combatant,key:string|undefined):ActivatedStrikeDamage[]{
+ const slot=channelSmiteSlot(a,key),energy=slot?.spell==='harm'?'void':'vitality',castigation=castigationKind(a);
+ if(!slot||vitalityEffectMode(energy,t,false,false,castigation)!=='damage')return [];
+ const opposed=castigation&&t.traits?.some(x=>x.toLowerCase()===(castigation==='holy'?'unholy':'holy'));
+ return [{category:'ordinary',formula:vitalSpellDice(a,slot.spell,slot.rank),damageType:opposed?'spirit':energy}];
+}
+/** Whether healing of this energy restores the creature. */
+export const creatureCanBeHealedBy=(energy:string|undefined,a:Combatant)=>(energy==='vitality'||energy==='void')&&vitalityEffectMode(energy,a,true)==='heal';

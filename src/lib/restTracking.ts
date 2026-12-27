@@ -168,6 +168,12 @@ export function isFatiguedFromAwakeTime(clock: RestClock,pcId?:string): boolean 
   return (pcId===undefined?clock.minutesSinceDailyPrep:clock.awakeMinutesByPc?.[pcId]??clock.minutesSinceDailyPrep) >= FATIGUE_THRESHOLD_MINUTES;
 }
 
+/** One creature got a full night's rest without the night: only their own awake clock starts over. */
+export function wakeRested(clock:RestClock,pcId:string,partyIds:readonly string[]):RestClock{
+ const awakeMinutesByPc=Object.fromEntries(partyIds.map(id=>[id,id===pcId?0:clock.awakeMinutesByPc?.[id]??clock.minutesSinceDailyPrep]));
+ return {...clock,awakeMinutesByPc,minutesSinceDailyPrep:Math.max(0,...Object.values(awakeMinutesByPc))};
+}
+
 export function resolveNodeRestRules(node: SessionNode): ResolvedNodeRestRules {
   if (node.type === 'debrief') {
     return { availability: 'none', maxShortRests: 0, reason: 'Session complete.', recommendLongRest: false };
@@ -262,10 +268,6 @@ export function formatDuration(minutes: number): string {
   return [h?`${h} h`:'',m?`${m} min`:'',s?`${s} sec`:''].filter(Boolean).join(' ')||'0 min';
 }
 
-export function formatClock(clock: RestClock): string {
-  return `Day ${clock.day} · ${formatDuration(clock.minutesSinceDailyPrep)} since daily preparations`;
-}
-
 type HillockPatient = Pick<CharacterSheet,'level'> & Partial<Pick<CharacterSheet,'ancestry'|'heritage'>>;
  /** Pinned Hillock Halfling heritage Mj7uHxxVkRUlOFwJ. Exact pairing only. */
 export function hillockHealingBonus(pc:HillockPatient):number {
@@ -297,6 +299,8 @@ export interface DailyFeatChoice {
   /** Picker limits. */
   className?: string;
   maxFeatLevel: number;
+  /** Offer only spellshape feats. */
+  spellshapeOnly?: true;
 }
 
 export interface DailyPrepOptions {
@@ -342,6 +346,18 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
       description: 'Choose a second fighter feat, of 14th level or lower.',
       className: 'fighter',
       maxFeatLevel: 14,
+    });
+  }
+  // Experimental Spellshaping (class-features:89zWKD2CN7nRu2xp).
+  if (pc.className === 'Wizard' && pc.wizardThesis === 'Experimental Spellshaping' && pc.level >= 4) {
+    const maxFeatLevel = Math.floor(pc.level / 2);
+    featChoices.push({
+      id: 'experimental-spellshaping',
+      label: 'Experimental Spellshaping',
+      description: `Choose one wizard spellshape feat of level ${maxFeatLevel} or lower. You can use it until your next daily preparations.`,
+      className: 'wizard',
+      maxFeatLevel,
+      spellshapeOnly: true,
     });
   }
 

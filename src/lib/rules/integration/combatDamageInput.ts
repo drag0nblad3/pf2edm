@@ -2,6 +2,12 @@ import type {DamagePacket,PersistentDamageComponent,ConditionInstance,GridTile} 
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {BoneArmorPlan} from './ruggedTravel';
 
+/** Resistance a reaction gives against the damage that set it off. */
+export interface ReactionResistance {
+ readonly type:string;readonly value:number;
+ /** It does nothing against persistent damage the effect leaves behind. */
+ readonly initialOnly?:true;
+}
 export interface CombatDamageInput {
  targetId:string;
  rawDamage:number;
@@ -35,10 +41,11 @@ export interface CombatDamageInput {
   magicShieldHardness?:number;
   criticalAttack?:boolean;
   nonlethal?:boolean;
-  orcFerocity?:boolean;
+  orcFerocity?:true|string;
   damageSource?:DamageSourceContext;
   boneArmor?:BoneArmorPlan;
   reactionResistance?:number;
+  reactionResistances?:readonly ReactionResistance[];
   reactionDamageIncrease?:number;
   phaseFamiliarResistance?:number;
   lifelinkOwnerId?:string;

@@ -1,5 +1,4 @@
 import type { Combatant, GridTile } from '../../../types/pf2e';
-import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import { occupiedSquareKeys } from './gridGeometry';
 
 const HAMPERING_STANCE_SOURCE = 'feats:UKXaMhb9qlPYw1HD';
@@ -16,7 +15,7 @@ export function hamperingStanceDifficultKeys(
   const keys = new Set<string>();
   for (const guardian of state) {
     if (guardian.defeated || guardian.side === mover.side) continue;
-    if (!exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, HAMPERING_STANCE_SOURCE)) continue;
+    if (guardian.stanceState?.active?.id !== HAMPERING_STANCE_SOURCE) continue;
     const ownSquares = occupiedSquareKeys(guardian);
     const ownSet = new Set(ownSquares);
     for (const sq of ownSquares) {

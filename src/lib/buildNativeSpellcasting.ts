@@ -1,5 +1,6 @@
+import {nativeEidolonPreset} from './eidolonPresets';
 import {championDevotionSpell,championDomainSpell} from './rules/progression/championDeity';
-import {filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
+import {resolveDragonArcanaSpell,filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
 import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
 import {appendClassFeatFocusGrants,reviewedWardenSpell,isWardenSpell} from './rules/spellcasting/classFeatFocusGrants';
@@ -9,7 +10,7 @@ import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGrav
 import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
 import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
-import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
 import { mainClassPreparationAccess } from './rules/spellcasting/preparationAccess';
 import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
@@ -22,8 +23,9 @@ import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } fr
 import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName } from './rulesFilter';
-import { ancestryFeatInnateCasters, adaptedCantripSpell, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
+import { ancestryFeatInnateCasters, adaptedCantripSpell, withAdaptedCantrip, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
 import { heritageInnateCaster } from './ancestryHeritageRules';
+import { palatineInnateCasters } from './palatineDetective';
 import { type DedicationResult } from './archetypeDedications';
 import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
@@ -77,7 +79,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
 
     // Validate explicitly selected Dragon Arcana spells before any class
     // grant/repertoire budget is applied. Class gifts are added independently.
-    const owner={level:lvl,feats},pool={castingType:cls.castingType,tradition,slotsMax};
+    const owner={level:lvl,feats,className:cls.name,companions:nativeEidolonPreset(draft.subclassName)?[{kind:'eidolon' as const,subtype:nativeEidolonPreset(draft.subclassName)!.subtype}]:[]},pool={castingType:cls.castingType,tradition,slotsMax};
     const pickFields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
     draft={...draft,...Object.fromEntries(pickFields.map((field,rank)=>[field,filterDragonArcanaDraftChoices(draft[field]??[],rank,owner,pool)]))};
     const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
@@ -114,14 +116,15 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       : pickedRank(draft.selectedRank1Spells,1);
     const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : mystery ? oracleRank(2,draft.selectedRank2Spells) : lowWizard ? wizardRank2
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : pickedRank(draft.selectedRank2Spells,2);
+    const resolved=(n:string,rank:number)=>resolveDragonArcanaSpell(owner,pool,n,rank)??resolveSpellEntry(n,rank,tradition,lvl);
     const spells: SpellEntry[] = [
-      ...(knownCantripNames??cantripNames).map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
-      ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
-      ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
-      ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
-      ...(maxRank >= 3 ? (bloodline?sorcererGiftRepertoire(bloodline,3,lvl,draft.selectedRank3Spells):mystery?oracleRank(3,draft.selectedRank3Spells):pickedRank(draft.selectedRank3Spells,3)).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
-      ...(maxRank >= 4 ? (bloodline?sorcererGiftRepertoire(bloodline,4,lvl,draft.selectedRank4Spells ?? []):mystery?oracleRank(4,draft.selectedRank4Spells ?? []):pickedRank(draft.selectedRank4Spells ?? [],4)).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
-      ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
+      ...(knownCantripNames??cantripNames).map((n) => resolved(n,0)),
+      ...firstRankNames.map((n) => resolved(n,1)),
+      ...(museSpell?[resolved(museSpell,1)]:[]),
+      ...(maxRank >= 2 ? secondRankNames.map((n) => resolved(n,2)) : []),
+      ...(maxRank >= 3 ? (bloodline?sorcererGiftRepertoire(bloodline,3,lvl,draft.selectedRank3Spells):mystery?oracleRank(3,draft.selectedRank3Spells):pickedRank(draft.selectedRank3Spells,3)).map((n) => resolved(n,3)) : []),
+      ...(maxRank >= 4 ? (bloodline?sorcererGiftRepertoire(bloodline,4,lvl,draft.selectedRank4Spells ?? []):mystery?oracleRank(4,draft.selectedRank4Spells ?? []):pickedRank(draft.selectedRank4Spells ?? [],4)).map((n) => resolved(n,4)) : []),
+      ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolved(n,5)) : []),
     ];
 
     if(magus)for(const grant of magusStudiousBookGrants(draft.subclassName,lvl)??[]){
@@ -133,8 +136,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       for(const n of psiNames) spells.push(resolvePsiAcquisition(n,lvl)??{...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
       for(const [key,n] of Object.entries(mindSchedule?.gifts??{})){
         const rank=Number(key);if(rank>maxRank)continue;
-        const granted=resolveSpellEntry(n,rank,tradition,lvl);
-        spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
+        // A granted spell is acquired whatever lists it is on.
+        const sourceId=lookupCompendiumSpell(n)?.sourceId;
+        spells.push({...resolveSpellEntry(n,rank,tradition,lvl),...(sourceId?{publishedSpellSourceId:sourceId}:{})});
       }
     }
     const signatureSpells:string[]=[];
@@ -149,7 +153,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       }
     }
     const adapted=adaptedCantripSpell(feats,lvl,tradition,versatile.choices.adaptedCantrip);
-    if(adapted&&!spells.some(s=>s.name.toLowerCase()===adapted.name.toLowerCase()))spells.push(adapted);
+    spells.splice(0,spells.length,...withAdaptedCantrip(spells,cls.castingType,adapted,versatile.choices.adaptedCantrip?.replaces));
     const tupilaq=tupilaqCarverSpellGrant(feats,lvl,tradition);
     if(tupilaq&&!spells.some(s=>s.name.toLowerCase()===tupilaq.name.toLowerCase()))spells.push(tupilaq);
     spellcasters.push({
@@ -183,6 +187,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   if(innate)spellcasters.push(innate);
   const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
   if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
+  spellcasters.push(...palatineInnateCasters(cls.name,draft.subclassName,draft.palatineCantrips,lvl,mods.int));
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2,versatile.choices));
 
   // School selection, not a generic wizard default, grants the initial focus spell.

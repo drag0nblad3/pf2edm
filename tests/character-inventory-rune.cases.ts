@@ -524,6 +524,13 @@ import {persistentRecoveryDC,quenchingAutomaticAssistedRecovery} from '../src/li
  assert.ok(sessionSkillModifiers(rogueRuned,'acrobatics','squeeze').some(m=>m.type==='item'&&m.value===1));
  assert.equal(sessionSkillModifiers(rogueRuned,'acrobatics','balance').some(m=>m.source==='equipment:uQOaRpfkUFVYD0Gx'),false);
 
+ // Convincing (+2 Diplomacy to Make an Impression and Request only), also under the names negotiations use.
+ const convincing:CampaignVaultItem={id:'v-convincing',name:'Convincing (Greater) Rune',description:'Convincing',gpValue:450,originSession:1,equipmentSourceId:'equipment:QyR2zHM3tChs6I6M'};
+ const rConvincing=executeArmorPropertyRuneTransfer({...camp,roster:[rogue],vaultItems:[convincing]},{mode:'vault_to_armor',vaultItemId:convincing.id,runeKey:'convincing-greater',targetPcId:rogue.id});
+ assert.ok(rConvincing.ok&&rConvincing.updatedCampaign,rConvincing.error);
+ const charming=rConvincing.updatedCampaign.roster[0],diplomacy=(use?:string)=>sessionSkillModifiers(charming,'diplomacy',use).filter(m=>m.type==='item').map(m=>m.value);
+ assert.deepEqual(['make-an-impression','make-impression','make-impression-noble','request','gather-information',undefined].map(diplomacy),[[2],[2],[2],[2],[],[]]);
+
  const enc:CombatEncounterData={id:'armor-rune-enc',title:'AR',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:[]};
  const combatPcs=initializeCombatants([rogueRuned,fighterRuned],enc,[]).filter(c=>c.side==='pc');
  const rc=combatPcs.find(c=>c.name===rogueRuned.name)!;

@@ -1,13 +1,16 @@
+import {bodiesOf} from '../effects/mirrorSelf';
+import {nextAttackOffGuard} from './nextAttack';
 import {containedById} from '../effects/internalContainment';
 import {clingingHolderOffGuard} from '../integration/clingingAttachment';
 import {publishedAllAroundVision} from '../integration/monsterAllAroundVision';
-import {ignoresAlliedLesserCover} from './classFeatPassives';
+import {ignoresAlliedLesserCover,thousandVisionsReach} from './classFeatPassives';
 import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffects';
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import type {Combatant} from '../../../types/pf2e';
 import {meleeReachFt} from './sizeEffects';
-import {footprintCenter,footprintWidth,creatureSizeRank,withinCreatureReach,oppositeSides} from './gridGeometry';
+import {footprintCenter,footprintWidth,creatureDistanceFt,creatureSizeRank,withinCreatureReach,oppositeSides} from './gridGeometry';
+import {illusionFlanks,spendIllusion,withoutIllusions,FLANKING_ILLUSION} from './flankingIllusion';
 import {hasCondition,cannotAct,unseenStateFor,conditionWithinSourceReach} from './conditionState';
 import {soloDancerAvailable,ownedArchetypeGrant,alwaysReadyProtects} from '../imports/archetypeGrants';
 import {hasSurpriseAttack} from '../integration/dedicationCombatEffects';
@@ -29,7 +32,10 @@ function tinyHasReach(c: Combatant): boolean {
   return c.weapons.some((w) => !w.isRanged && meleeReachFt(c,w)>0);
 }
 
-export function isFlankedBy(
+const ownsBackToBack=(c:Combatant)=>c.side==='pc'&&!c.defeated&&!cannotAct(c)&&(c.level??0)>=8&&!!c.feats?.some(f=>f.publishedFeatSourceId==='feats:E7eceezD3NDmBVBb'||f.name.trim().toLowerCase()==='back to back');
+const ownsBlindFight=(c:Combatant)=>(c.level??0)>=8&&!!c.feats?.some(f=>f.publishedFeatSourceId==='feats:y2XeMe1F18lIyo59'||f.name.trim().toLowerCase()==='blind-fight');
+
+function rawFlankedBy(
   target: Combatant,
   attacker: Combatant,
   allCombatants: Combatant[]
@@ -38,10 +44,11 @@ export function isFlankedBy(
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 
-  const allies = allCombatants.filter(
+  // A mirror self flanks from its second space, even with its own user.
+  const allies = allCombatants.flatMap((c) => bodiesOf(c).slice(c.id === attacker.id ? 1 : 0)).filter(
     (c) =>
       c.side === attacker.side &&
-      c.id !== attacker.id &&
+      !(c.rivalry && attacker.rivalry && c.id !== attacker.id) &&
       (c.size !== 'Tiny' || tinyHasReach(c) || c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')) &&
       !cannotAct(c) &&
       !hasCondition(c, 'Restrained') &&
@@ -66,26 +73,56 @@ export function isFlankedBy(
       return false;
     }
     return attackerGangsUp||oppositeSides(attacker,ally,target)||ownedGangUp(ally);
-  })||liveThrallFlankers(allCombatants,attacker.side).some(t=>t.id!==attacker.id&&withinCreatureReach(t,target,5)&&(attackerGangsUp||oppositeSides(attacker,t,target)));
+  })||liveThrallFlankers(allCombatants,attacker.side).some(t=>t.id!==attacker.id&&withinCreatureReach(t,target,5)&&(attackerGangsUp||oppositeSides(attacker,t,target)))||illusionFlanks(target,attacker,allCombatants,attackerGangsUp);
+}
+
+function isFlankedByAny(creature: Combatant, allCombatants: Combatant[]): boolean {
+  return allCombatants.some((foe) => foe.side !== creature.side && !foe.defeated && rawFlankedBy(creature, foe, allCombatants));
+}
+
+function backToBackProtects(target: Combatant, allCombatants: Combatant[]): boolean {
+  const adjAllies = allCombatants.filter((a) => a.id !== target.id && a.side === target.side && !a.defeated && !a.mergedFamiliar && creatureDistanceFt(target, a) <= 5);
+  if (!adjAllies.length) return false;
+  if (ownsBackToBack(target) && adjAllies.every((a) => !isFlankedByAny(a, allCombatants))) return true;
+  return adjAllies.some((a) => ownsBackToBack(a) && !isFlankedByAny(a, allCombatants));
+}
+
+export function isFlankedBy(
+  target: Combatant,
+  attacker: Combatant,
+  allCombatants: Combatant[]
+): boolean {
+  return rawFlankedBy(target, attacker, allCombatants) && !backToBackProtects(target, allCombatants);
+}
+
+/** A melee attack that only an illusion let flank uses that illusion up. */
+export function spendFlankingIllusion(state:readonly Combatant[],targetId:string,attackerId:string):Combatant[]{
+  const target=state.find(c=>c.id===targetId),attacker=state.find(c=>c.id===attackerId);
+  if(!target||!attacker||!state.some(c=>c.conditions?.some(k=>k.name===FLANKING_ILLUSION))||!isFlankedBy(target,attacker,[...state])||isFlankedBy(target,attacker,withoutIllusions(state)))return [...state];
+  return spendIllusion(state,target,attacker,ownedGangUp(attacker));
 }
 
 /** Cover by intervening creatures uses the center-to-center line through
  * their spaces. A creature two or more size categories larger than both
  * participants grants standard cover instead of lesser cover. */
+/** The line between the centers of the two passes through this creature. Only
+ * creatures on the same level count; 3D volumes remain unsupported. */
+export function standsBetween(attacker:Combatant,target:Combatant,c:Combatant):boolean{
+  if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)return false;
+  const a=footprintCenter(attacker),b=footprintCenter(target),n=footprintWidth(c);
+  let lo=0,hi=1;
+  for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
+    if(Math.abs(delta)<1e-9){if(start<=min||start>=max)return false;continue;}
+    const t1=(min-start)/delta,t2=(max-start)/delta;
+    lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+  }
+  return !(hi-lo<=1e-9||hi<=0||lo>=1);
+}
 export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[],ignoreAlliedLesserCover=false,ignoreLesserCoverActorId?:string):number {
-  const a=footprintCenter(attacker),b=footprintCenter(target);
   let cover=0;
   for(const c of all){
     if(c.id===attacker.mountedOnId||c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
-    if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
-    const n=footprintWidth(c);
-    let lo=0,hi=1;
-    for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
-      if(Math.abs(delta)<1e-9){if(start<=min||start>=max){lo=1;hi=0;}continue;}
-      const t1=(min-start)/delta,t2=(max-start)/delta;
-      lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
-    }
-    if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
+    if(!standsBetween(attacker,target,c))continue;
     const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
     const contribution=c.id===target.mountedOnId?1:rank-largest>=2?2:1;
     if(contribution===1&&c.id===ignoreLesserCoverActorId)continue;
@@ -131,12 +168,15 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
   const deniesHiddenOrFlank=denies||!!attacker&&alwaysReadyProtects(target,attacker);
   const flanked = attacker&&meleeAttack ? !deniesHiddenOrFlank&&isFlankedBy(target, attacker, allCombatants) : false;
-  const hidden=!!attacker&&!deniesHiddenOrFlank&&unseenStateFor(attacker,target)!==null;
+  const unseen = attacker ? unseenStateFor(attacker, target) : null;
+  const blindFightBlocksHidden = !!attacker && ownsBlindFight(target)
+    && (unseen === 'hidden' || (unseen === 'undetected' && creatureDistanceFt(target, attacker) <= 5 && (attacker.level ?? 0) <= target.level));
+  const hidden=!!attacker&&!deniesHiddenOrFlank&&!blindFightBlocksHidden&&thousandVisionsReach(target,attacker)!=='inside'&&unseen!==null;
   // Source-linked class Surprise Attack settles through the owned registry;
   // only the archetype grant and legacy class sheets resolve natively here.
   const surprise=!!attacker&&!denies&&(!hasLinkedSurpriseAttack(attacker)||!!ownedArchetypeGrant(attacker,'assassinSurprise'))&&surpriseAttackApplies(attacker,target);
   const screech=allCombatants.some(c=>c.supportBenefitActive && c.screechTargetIds?.includes(target.id));
-  const offGuard=!!attacker&&containedById(attacker)===target.id||screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const offGuard=!!attacker&&!denies&&nextAttackOffGuard(target,attacker,allCombatants)||!!attacker&&containedById(attacker)===target.id||screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 

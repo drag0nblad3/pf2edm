@@ -1,20 +1,24 @@
+import {ownsPracticeFeat} from '../../animistPractices';
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
-import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
-import {ancestryScentRange} from '../../ancestryCombatPassives';
-import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
+import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
+import {auraTremorsense} from '../integration/kineticistAuraJunctions';
+import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
+import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
+import {classFeatRangedStrikeTargetDC,thousandVisionsReach} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
-import { invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
+import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
+import {verticalDistanceFt, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
+import {ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -117,7 +121,7 @@ export function computeSquareLightLevel(
     if (dz.concealCells) continue;
     const dist = getPf2eDistanceFt(dz.x, dz.y, x, y);
     if (dist <= dz.radiusFt) {
-      level = dz.level;
+      if(!dz.reducesOnly||level!=='dark')level = dz.level;
     }
   }
 
@@ -162,13 +166,22 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
+ if(target.traits?.some(t=>['spirit','undead'].includes(t.toLowerCase()))&&ownsPracticeFeat(observer,'apparitionSense')&&!checkCreatureLine(observer,target,tiles,30).blocked)return 'apparition sight';
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
- const baseline=Math.max(native??0,draconic??0)||undefined;
+ const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
  const scent=nocturnalScentRange(observer,baseline);
  if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
+ const tremor=Math.max(ownedRuleSenseRange(observer,'tremorsense')??0,auraTremorsense(observer)??0)||undefined;
+ if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
+ // Echolocation reads returning sound, so a deafened creature gets nothing.
+ const echo=Math.max(ownedRuleSenseRange(observer,'echolocation')??0,ancestryEcholocationRange(observer)??0);
+ if(echo&&!observer.conditions.some(c=>c.name==='Deafened')&&!checkCreatureLine(observer,target,tiles,echo).blocked)return 'echolocation';
+ // Living and undead creatures both have the energy this sense reads.
+ const life=ownedRuleSenseRange(observer,'lifesense');
+ if(life!==undefined&&!target.traits?.some(t=>t.toLowerCase()==='construct')&&!checkCreatureLine(observer,target,tiles,life).blocked)return 'lifesense';
 }
 export function spellsenseDetects(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>){
  return detectionFor(target.conditions,observer.id)!=='undetected'&&invisibleUnseenFor(target,observer)!=='undetected'&&
@@ -182,7 +195,7 @@ export function preciseSightPossible(a:Combatant,t:Combatant,encounter:CombatEnc
  return getTargetVisibilityState(a,visible,encounter,tiles,lights,zones,false,false,nowSeconds).state!=='hidden';
 }
 
-export function getTargetVisibilityState(
+function sensedVisibilityState(
   attacker: Combatant,
   target: Combatant,
   encounter: CombatEncounterData,
@@ -192,14 +205,20 @@ export function getTargetVisibilityState(
   rangedAttack=false,
   forStealthShelter=false,
   nowSeconds?:number
-): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string; /** The light that causes it. */ light?: 'dim' | 'dark'; /** Fog, haze, mist or smoke causes it. */ vapor?: true } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
   const dc=(detection:Detection,concealed:boolean)=>{
     const check=targetingRequirement({detection,concealed,area:false,guessedSpace:true}).check;
     return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
-  const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
+  const senseAllies=attacker.side===target.side&&attacker.id!==target.id&&!attacker.defeated&&!target.defeated&&(attacker.level??0)>=5&&
+    !!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:m5JYglEObpWC3dhP'||f.name.trim().toLowerCase()==='sense allies')&&
+    creatureDistanceFt(attacker,target)<=60;
+  const blindFight=(attacker.level??0)>=8&&!!attacker.feats?.some(f=>f.publishedFeatSourceId==='feats:y2XeMe1F18lIyo59'||f.name.trim().toLowerCase()==='blind-fight');
+  const blindFightAdjacent=blindFight&&creatureDistanceFt(attacker,target)<=5&&(target.level??0)<=attacker.level;
+  const hiddenDC=(senseAllies||blindFight?Math.min(dc('hidden',false),5):dc('hidden',false)) as TargetingFlatDC;
+  const concealedDC=(blindFight?0:dc('observed',true)) as TargetingFlatDC;
   if(attacker.id!==target.id&&(attacker.burrowDepthFt||target.burrowDepthFt))return {state:'hidden',flatCheckDC:hiddenDC,reason:'Underground'};
   const internal=interiorLine(attacker,target);
   if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
@@ -216,6 +235,8 @@ export function getTargetVisibilityState(
   const independent=detectionFor(target.conditions,attacker.id);
   const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
+    if (senseAllies) return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Sense Allies: ally is Hidden instead of Undetected (DC ${hiddenDC} flat check)` };
+    if (blindFightAdjacent) return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Blind-Fight: adjacent Undetected creature is Hidden (DC ${hiddenDC} flat check)` };
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')&&!nonvisualPrecise) {
@@ -230,26 +251,29 @@ export function getTargetVisibilityState(
   const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
   const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
-  const spellRevealed=hasCondition(target,'Revealing Light');
+  const beacon=hasCondition(target,'Homing Beacon'),spellRevealed=beacon||hasCondition(target,'Revealing Light');
   const revealed=spellRevealed||hasCondition(target,'Champion Revealing Light');
-  if(revealed&&invisibleState(target)&&!seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
+  if(revealed&&invisibleState(target)&&!seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:beacon?'A psychic beacon marks the invisible creature.':'Revealing light makes the invisible creature concealed.'};
   if (!nonvisualPrecise&&sqLight === 'dark' && vision !== 'darkvision') {
     return {
       state: 'hidden',
       flatCheckDC: hiddenDC,
+      light: 'dark',
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
+  if(!seeWisp&&clingingPowder(target)===2&&invisibleState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Powder clings to the invisible creature'};
   if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
-  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&elementalRageConceals(target)) {
+  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&(elementalRageConceals(target)||hasCondition(target,'Banner Twirl'))) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
   // everything is concealed to a creature inside.
   if(!nonvisualPrecise){
-    const inCloud=(c:Footprint)=>darknessZones.some(z=>z.concealCells&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
-    if(!spellRevealed&&inCloud(target))return {state:'concealed',flatCheckDC:concealedDC,reason:`Target is in smoke (DC ${concealedDC} flat check)`};
-    if(!spellRevealed&&inCloud(attacker))return {state:'concealed',flatCheckDC:concealedDC,reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
+    const smokeSight=ignoresSmoke(attacker),clouds=(c:Footprint)=>darknessZones.filter(z=>z.concealCells&&!(z.smoke&&smokeSight)&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y)))),
+     over=clouds(target),around=clouds(attacker),vapor=(zones:readonly DarknessZone[])=>zones.some(z=>!z.dust)?{vapor:true as const}:{};
+    if(!spellRevealed&&over.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(over),reason:`Target is in smoke (DC ${concealedDC} flat check)`};
+    if(!spellRevealed&&around.length)return {state:'concealed',flatCheckDC:concealedDC,...vapor(around),reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
   }
   if (!nonvisualPrecise&&!spellRevealed&&hasCondition(attacker, 'Dazzled')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
@@ -258,16 +282,25 @@ export function getTargetVisibilityState(
     return {
       state: 'concealed',
       flatCheckDC: concealedDC,
+      light: 'dim',
       reason: `Target is in Dim Light (Normal vision → Concealed, DC ${concealedDC} flat check)`,
     };
   }
 
   // Evaluate independent concealment (lighting, conditions, observer senses)
   // first; restricted concealment never removes a valid stealth shelter.
-  if(!forStealthShelter&&!spellRevealed&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id,{nowSeconds}))){
+  if(!spellRevealed&&(!forStealthShelter&&timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id,{nowSeconds},forStealthShelter))){
     return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
   }
   return { state: 'observed', flatCheckDC: 0 };
+}
+/** What the attacker perceives of the target. Thousand Visions, when active,
+ * replaces the flat checks within 30 feet and blurs everything beyond it. */
+export function getTargetVisibilityState(...args:Parameters<typeof sensedVisibilityState>):ReturnType<typeof sensedVisibilityState>{
+  const seen=sensedVisibilityState(...args),visions=thousandVisionsReach(args[0],args[1]);
+  if(!visions)return seen;
+  if(visions==='outside')return seen.state==='hidden'?seen:{state:'hidden',flatCheckDC:11,reason:'Beyond the 30-foot reach of Thousand Visions (DC 11 flat check)'};
+  return seen.state==='hidden'?{...seen,flatCheckDC:5,reason:(seen.reason??'Hidden')+' · DC 5 with Thousand Visions'}:seen.state==='concealed'?{...seen,flatCheckDC:0,reason:'Thousand Visions ignores concealment'}:seen;
 }
 
 /** Trace occupied squares instead of treating a large creature as a point. */
@@ -276,8 +309,9 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
   const internal=interiorLine(a,b);
   if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
+  const height=verticalDistanceFt(a,b);
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
-    if((melee?!withinCreatureReach({...p,zFt:a.zFt},{...q,zFt:b.zFt},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
+    if((melee?!withinCreatureReach({...p,zFt:0},{...q,zFt:height},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,0,q.x,q.y,height)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
     const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap);
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }

@@ -1,8 +1,9 @@
 import {containedById} from '../effects/internalContainment';
+import {waterInLungs} from './waterInLungs';
 import {publishedMonsterBreathCapacity} from './publishedMonsterBreath';
 import {timedConsumableWaterBreathing} from './timedConsumableEffects';
 import {floodStanceRemaining,endFloodStance} from '../../earlyClassFeatures';
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,GridTile} from '../../../types/pf2e';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,settleBreathLoss,extendBreathCapacity,type BreathEffect} from '../effects/breath';
 import {ownedBreathCapacity} from '../imports/ownedVitalityRuntime';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -13,17 +14,19 @@ import type {DieRoller} from '../resolution/checks';
 
 const source=(a:Combatant)=>'aquatic:breath:'+a.id;
 export const FLOOD_BREATH_SOURCE='feats:lqStZou2d2WMLJxz';
+/** Cannot breathe wherever it stands: swallowed whole, or with water in its lungs. */
+const airless=(a:Combatant)=>!!containedById(a)||!!waterInLungs(a);
 function con(a:Combatant){return recordedActorAttribute(a,'con');}
 /** Authoritative physiology is required; a Swim Speed alone is not breathing.
  * Unreviewed, linked-HP, summoned and regeneration lifecycles stay outside
  * this first native admission cohort until they have explicit source facts. */
 function admittedAirBreather(a:Combatant):boolean{
- return (!!containedById(a)||!timedConsumableWaterBreathing(a.conditions))&&a.aquaticBreathing==='air'&&!a.defeated&&!a.masterCombatantId&&!a.companionKind&&!a.isSummoned&&
+ return (airless(a)||!timedConsumableWaterBreathing(a.conditions))&&a.aquaticBreathing==='air'&&!a.defeated&&!a.masterCombatantId&&!a.companionKind&&!a.isSummoned&&
  !a.regenerationState&&!a.traits?.some(t=>['construct','undead','incorporeal','amphibious','aquatic'].includes(t.toLowerCase()))&&
  Number.isSafeInteger(con(a));
 }
 export function aquaticBreathRequired(a:Combatant,tiles:Map<string,GridTile>):boolean{
- return admittedAirBreather(a)&&(!!containedById(a)||submergedWaterFootprint(a,tiles));
+ return admittedAirBreather(a)&&(airless(a)||submergedWaterFootprint(a,tiles));
 }
 export function ensureAquaticUnconscious(a:Combatant):Combatant{
  const s=a.aquaticBreath;
@@ -44,12 +47,20 @@ function effects(a:Combatant,changes:readonly BreathEffect[]):Combatant{
  }
  return a;
 }
+/** Fills the lungs of a creature that breathes air: it holds its breath, or
+ * suffocates at once. Nothing happens to one that needs no air or can breathe water. */
+export const canDrown=(a:Combatant):boolean=>admittedAirBreather(a);
+export function fillLungs(a:Combatant,grant:ConditionInstance,suffocating:boolean):Combatant{
+ if(!canDrown(a))return a;
+ const held=reconcileBreathState({...a,conditions:[...a.conditions.filter(c=>c.name!=='Drowning'),grant]},true),s=held.aquaticBreath;
+ return !suffocating||!s||s.remaining===0?held:ensureAquaticUnconscious({...held,aquaticBreath:{...s,remaining:0}});
+}
 /** Reconcile on actual placement and at turn boundaries. No dice or damage
  * here; water exit only removes the source-owned unconscious grant. */
 export function reconcileAquaticBreath(a:Combatant,tiles:Map<string,GridTile>|undefined):Combatant{
- if(!tiles&&!containedById(a)&&!a.aquaticBreath)return a;
- if(!tiles&&!containedById(a))return a;
- return reconcileBreathState(a,!!containedById(a)||!!tiles&&submergedWaterFootprint(a,tiles));
+ if(!tiles&&!airless(a)&&!a.aquaticBreath)return a;
+ if(!tiles&&!airless(a))return a;
+ return reconcileBreathState(a,airless(a)||!!tiles&&submergedWaterFootprint(a,tiles));
 }
 function reconcileBreathState(a:Combatant,submerged:boolean):Combatant{
  if(a.defeated||a.aquaticBreath?.dead)return a;
@@ -85,7 +96,7 @@ export function applyAquaticAirLoss(a:Combatant,tiles:Map<string,GridTile>|undef
 export function applySubmergedAirLoss(a:Combatant,submerged:boolean,eventId:string,event:'critical-hit'|'critical-damaging-save'|'speech'):Combatant{
  const flood=floodStanceRemaining(a)>0;
  if(event==='speech'&&flood)a=endFloodStance(a);
- if(!submerged&&!containedById(a))return a;
+ if(!submerged&&!airless(a))return a;
  const current=reconcileBreathState(a,true);
  if(flood&&event!=='speech')return current;
  if(!admittedAirBreather(current)||!current.aquaticBreath)return current;
@@ -94,10 +105,13 @@ export function applySubmergedAirLoss(a:Combatant,submerged:boolean,eventId:stri
 }
 export function settleAquaticBreathTurn(a:Combatant,tiles:Map<string,GridTile>|undefined,roll:DieRoller,nowSeconds?:number){
  const current=reconcileAquaticBreath(a,tiles),s=current.aquaticBreath;
- if(!s||s.dead||!(containedById(current)||tiles&&aquaticBreathRequired(current,tiles)))return {actor:current,damage:0,check:undefined};
+ if(!s||s.dead||!(airless(current)||tiles&&aquaticBreathRequired(current,tiles)))return {actor:current,damage:0,check:undefined};
  const fortitude=resolveEffectSave(current,'fortitude',undefined,[],undefined,undefined,{nowSeconds});
  const result=endBreathTurn(s,{actorId:a.id,turn:s.lastTurn+1,attackedOrCast:floodStanceRemaining(current)===0&&(current.attacksThisTurn>0||current.aquaticCastThisTurn===true),mustHoldBreath:true,fortitude:{baseModifier:fortitude.total}},roll);
  if(!result)return {actor:current,damage:0,check:undefined};
- const actor=effects({...current,aquaticBreath:result.state},result.effects);
+ let actor=effects({...current,aquaticBreath:result.state},result.effects);
+ // Its save against suffocating also brings the water up.
+ if(waterInLungs(actor)&&(result.check?.degree==='success'||result.check?.degree==='criticalSuccess'))
+  actor=reconcileBreathState({...actor,conditions:actor.conditions.filter(c=>c.name!=='Drowning')},!!containedById(actor)||!!tiles&&submergedWaterFootprint(actor,tiles));
  return {actor:result.state.remaining===0?endFloodStance(actor):actor,damage:result.effects.reduce((n,e)=>n+(e.kind==='suffocation-damage'?e.amount:0),0),check:result.check};
 }

@@ -57,7 +57,7 @@ function validateDefinition(review:ReviewedAffliction):void{
  const d=review?.definition;
  if(!d||!id(d.id)||!['poison','disease','curse','other'].includes(d.kind)||!Array.isArray(d.stages)||!d.stages.length||d.stages.length>20||
    d.onsetSeconds!==undefined&&!time(d.onsetSeconds)||d.maximumSeconds!==undefined&&!positive(d.maximumSeconds)||
-   d.virulent!==undefined&&typeof d.virulent!=='boolean'||!Array.isArray(review.effects))throw Error('Invalid reviewed affliction');
+   d.virulent!==undefined&&typeof d.virulent!=='boolean'||d.repeatExposure!==undefined&&(d.repeatExposure!=='ignored'||d.kind!=='poison')||!Array.isArray(review.effects))throw Error('Invalid reviewed affliction');
  const effects=review.effects as readonly AfflictionEffectBinding[];
  if(effects.some(e=>!e||!id(e.effectId)||!['instant','stage-bound','independent','affliction-bound'].includes(e.lifetime))||new Set(effects.map(e=>e.effectId)).size!==effects.length)throw Error('Invalid affliction effect binding');
  const known=new Set(effects.map(e=>e.effectId));
@@ -127,20 +127,24 @@ const recoveryFeats=[
  {feat:'Wash Out',sourceId:'feats:lwzspz4dktZLgqlY',ancestry:'poppet',minimumLevel:1,kind:'poison'},
  {feat:'Inoculation Subroutine',sourceId:'feats:rp3mjgFXBVZYCleU',ancestry:'android',minimumLevel:5,kind:'disease'},
 ] as const;
+// Inured to Alchemy covers only poisons and drugs that come from alchemical items.
+const ownsInured=(p:Pick<AfflictionPartyMember,'level'|'feats'>)=>!!p.feats?.some(f=>f.category==='Class'&&f.level<=p.level&&p.level>=4&&
+ (f.publishedFeatSourceId?f.publishedFeatSourceId==='feats:gL7QZsSMldjwE6te':f.name.trim().toLowerCase()==='inured to alchemy'));
 /** Same recovery contribution for campaign and native combat owners; only
  * ongoing affliction saves consume this, never initial exposure. */
-export function enhancedAfflictionRecovery(p:Pick<AfflictionPartyMember,'level'|'feats'>&Partial<Pick<AfflictionPartyMember,'ancestry'|'heritage'>>,kind:AfflictionDefinition['kind']):'enhanced-poison'|'enhanced-disease'|undefined{
+export function enhancedAfflictionRecovery(p:Pick<AfflictionPartyMember,'level'|'feats'>&Partial<Pick<AfflictionPartyMember,'ancestry'|'heritage'>>,kind:AfflictionDefinition['kind'],definitionId=''):'enhanced-poison'|'enhanced-disease'|undefined{
  if(!(kind==='poison'||kind==='disease')||!Number.isSafeInteger(p.level)||p.level<1||p.level>20)return;
  if(ownsFastRecovery(p))return kind==='poison'?'enhanced-poison':'enhanced-disease';
+ if(kind==='poison'&&definitionId.startsWith('equipment:')&&ownsInured(p))return 'enhanced-poison';
  if(!p.ancestry||!p.heritage)return;
  if(kind==='poison'&&enhancedPoisonRecoveryHeritages.has(heritageSourceFacts(p.ancestry,p.heritage)?.id??''))return 'enhanced-poison';
  const acquired=recoveryFeats.some(r=>r.kind===kind&&ancestryIdentity(p.ancestry!)===r.ancestry&&
    (ownedFixedAncestrySource(p.feats??[],p.level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
  return acquired?(kind==='poison'?'enhanced-poison':'enhanced-disease'):undefined;
 }
-function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind']){
+function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind'],definitionId:string){
  const matches=party.filter(p=>!!p.id&&recipientId==='comb-pc-'+p.id);
- return matches.length===1?enhancedAfflictionRecovery(matches[0],kind):undefined;
+ return matches.length===1?enhancedAfflictionRecovery(matches[0],kind,definitionId):undefined;
 }
 export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[],roll?:DieRoller):AfflictionBoundaryPlan{
  const {requiresSave}=prepare(review,command,groups);
@@ -152,7 +156,7 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  const result=command.kind==='expose'?exposeAffliction(d,command.instanceId,command.nowSeconds,degree!,roll):
    command.kind==='repeat-poison'?repeatPoisonExposure(d,command.occurrence.lifecycle,degree!):
    advanceAffliction(d,command.occurrence.lifecycle,command.nowSeconds,degree,
-     enhancedRecoveryRecipient(recipientId,authoritativeParty,d.kind),roll);
+     enhancedRecoveryRecipient(recipientId,authoritativeParty,d.kind,d.id),roll);
  const held=previous?.afflictionGroupIds??{};
  const apply=result.applyStage===undefined?[]:stageIds(d,result.applyStage).map(e=>({...review.effects.find(b=>b.effectId===e)!})).filter(e=>e.lifetime!=='affliction-bound'||!held[e.effectId]);
  const added=result.state?apply.filter(e=>e.lifetime==='affliction-bound').map(e=>({effectId:e.effectId,groupId:JSON.stringify(['affliction-locked',result.state!.instanceId,e.effectId])})):[];
@@ -165,13 +169,31 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  return {next,reason:result.reason,apply,...(result.removeStageEffects&&previous?.stageGroupId?{removeGroup:{groupId:previous.stageGroupId,ownerId}}:{}),...(newGroup?{stageGroupId:newGroup}:{}),...(added.length?{afflictionGroups:added}:{}),...(!result.state&&Object.keys(held).length?{removeAfflictionGroups:Object.values(held).map(groupId=>({groupId,ownerId}))}:{})};
 }
 
+const damageTypes=['poison','acid','cold','electricity','fire','sonic','spirit','void'] as const;
+export type AfflictionDamageType=typeof damageTypes[number];
+const lastingConditions=['Drained','Frightened','Sickened'] as const;
+const bleedFormula=/^[1-9]\d*(?:d(?:4|6|8|10|12))?$/;
+type LastingCondition=typeof lastingConditions[number];
 /** Typed operations for the EXISTING affliction planner. No second stage
  * clock, exposure policy or condition store. The native transaction owner
  * still proves acquisition, damage/reaction authority and persistent groups. */
 export type AfflictionStageOperation=
- | {effectId:string;kind:'damage';formula:string;damageType:'poison'}
- | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number}
- | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused';value?:never}
+ | {effectId:string;kind:'damage';formula:string;damageType:AfflictionDamageType}
+ /** Applied on entering the stage, then left to its own recovery. */
+ | {effectId:string;kind:'condition';conditionId:string;name:LastingCondition;value:number;lasting:true}
+ /** Blindness with a time of its own, which the stage does not cut short. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Blinded';rounds:number;value?:never;lasting:true}
+ /** Bleeding goes on until the creature recovers from it. `holdsSickened` keeps sickened at 1 for as long. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Persistent Damage';formula:string;damageType:'bleed';holdsSickened?:true;value?:never;lasting:true}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number;lasting?:never}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused'|'Blinded';value?:never;lasting?:never}
+ /** Unconsciousness also knocks prone, which outlasts it. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Prone';value?:never;lasting:true}
+ | {effectId:string;kind:'condition';conditionId:string;name:'No Reactions';value?:never;lasting?:never}
+ /** Added to the DC of the flat check that ends persistent bleed damage. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Recovery Penalty';bleedDC:number;value?:never;lasting?:never}
+ /** A status penalty in feet. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Speed Penalty';feet:number;speeds:'all'|'land';value?:never;lasting?:never}
  | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
@@ -189,8 +211,9 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  const byId=new Map(review.operations.map(o=>[o.effectId,o]));
  for(const e of review.effects){
   const o=byId.get(e.effectId);
-  if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||o.damageType!=='poison'||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)||(['Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+  if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||!damageTypes.includes(o.damageType)||!isReviewedAmountFormula(o.formula))||
+    o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||(o.name==='Prone'?o.value!==undefined:o.name==='Blinded'?!positive(o.rounds):o.name==='Persistent Damage'?o.damageType!=='bleed'||!bleedFormula.test(o.formula)||o.holdsSickened!==undefined&&o.holdsSickened!==true:!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','Blinded','No Reactions','Speed Penalty','Recovery Penalty'].includes(o.name)||(o.name==='Recovery Penalty'?o.value!==undefined||!positive(o.bleedDC)||o.bleedDC>9:o.name==='Speed Penalty'?o.value!==undefined||![5,10,15,20,25,30].includes(o.feet)||!['all','land'].includes(o.speeds):['No Reactions','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','Blinded'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }
@@ -206,8 +229,8 @@ export function planAfflictionStageOperations(review:ReviewedAfflictionOperation
  * ordinary IWR; damage never becomes a persistent stage group member. */
 export function rollAfflictionStageDamage(operations:readonly AfflictionStageOperation[],roll:DieRoller,template:CreatureTemplate='none'){
  const damages=operations.filter((o):o is Extract<AfflictionStageOperation,{kind:'damage'}>=>o.kind==='damage');
- if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!=='poison'||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
+ if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!==damages[0].damageType||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
  const base=damages.reduce((n,o)=>n+rollReviewedFormula(o.formula,roll),0);
  const amount=template==='none'?base:Math.max(1,base+templateDamageBonus(template,false));
- return damages.length?[{type:'poison' as const,amount}]:[];
+ return damages.length?[{type:damages[0].damageType,amount}]:[];
 }

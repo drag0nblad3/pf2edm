@@ -1,5 +1,6 @@
 import type {Combatant,ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {itemEntries} from '../imports/compiledEntries';
 import {counteract,validCounteractTarget,type CounteractTarget} from '../effects/counteract';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -10,33 +11,16 @@ import {heldStatisticCandidates} from './monsterGrab';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {levelBasedDC} from '../resolution/levelBasedDC';
 
-interface CounteractDoseRow {
- rank:number;
- modifier:number;
- conditions:readonly ConditionInstance['name'][];
- effectTraits?:readonly string[];
- evidence:readonly string[];
-}
-const clumsyEnfeebledEvidence=['each effect that\'s inflicting','Item.Clumsy]','Item.Enfeebled]'] as const;
-const catharsisEvidence=['each effect on you that has the emotion trait or is inflicting the @UUID[Compendium.pf2e.conditionitems.Item.Stupefied] condition on you'] as const;
-const rows:Readonly<Record<string,CounteractDoseRow>>={
- 'equipment:yE7PPagK0wsHMA8l':{rank:1,modifier:6,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
- 'equipment:1TWHN8RbimPVXM0U':{rank:2,modifier:8,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
- 'equipment:tslVf3qtQE7V1YvG':{rank:4,modifier:14,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
- 'equipment:62HxCEDwhlZaeR0Q':{rank:6,modifier:19,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
- 'equipment:YIgIF1845n5UBFnE':{rank:9,modifier:28,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
- 'equipment:e2II4yMBFBqVivnk':{rank:1,modifier:6,conditions:['Stupefied'],effectTraits:['emotion'],evidence:catharsisEvidence},
- 'equipment:8KbayiwrUJtvif0a':{rank:2,modifier:8,conditions:['Stupefied'],effectTraits:['emotion'],evidence:catharsisEvidence},
-};
-export function conditionCounteractDoseSource(id:string|undefined){
- if(!id||!Object.hasOwn(rows,id))return;
- const row=rows[id],source=lookupEquipment(id);
- if(!source||source.type!=='consumable'||source.license!=='ORC'||!source.t.includes('elixir')||
-  !['other','elixir'].includes(source.category??'')||source.usage!=='held-in-one-hand'||
-  (source.stats.uses as {max?:number}|undefined)?.max!==1||
-  !row.evidence.every(text=>source.d.includes(text))||
-  !source.d.includes('1d20+'+row.modifier+' #Counteract'))return;
- return row;
+export const ITEM_COUNTERACT='item.counteract';
+/** The drinks whose own entry counteracts what ails the drinker. */
+const rows:Readonly<Record<string,DoseRow>>=Object.fromEntries(itemEntries.flatMap(entry=>{
+ const effect=entry.actions.find(a=>a.automation==='automated')?.effects.find(e=>e.type===ITEM_COUNTERACT);
+ if(!effect)return [];
+ const {rank,modifier,conditions,effectTraits}=effect.data;
+ return [[entry.sourceId,{rank:Number(rank),modifier:Number(modifier),conditions:conditions as string[],...(effectTraits?{effectTraits:effectTraits as string[]}:{})}]];
+}));
+export function conditionCounteractDoseSource(id:string|undefined):DoseRow|undefined{
+ return id&&Object.hasOwn(rows,id)&&lookupEquipment(id)?rows[id]:undefined;
 }
 /** Invigorating Elixir (PC2 alchemist L4 additive, feats:AhrF360kZt0QJIub):
  * a healing elixir made with it counteracts one effect imposing a condition of
@@ -86,7 +70,7 @@ function creatureEffectTarget(condition:ConditionInstance,recipient:Combatant,st
 }
 // Only condition-list-owned groups are admitted. Never fabricate a source DC
 // or remove a whole compiled, affliction, polymorph or resource effect.
-const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Fascinated','Grabbed','Paralyzed']);
+const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Fascinated','Grabbed','Paralyzed','Drained','Doomed']);
 function matchesDoseTarget(condition:ConditionInstance,row:DoseRow):boolean{
  if((condition.value??1)<=0)return false;
  if(row.conditions.some(name=>name===condition.name))return true;
@@ -128,13 +112,19 @@ export function settleConditionCounteractDose(item:ConsumableItem,recipient:Comb
  if(!row)throw Error('Unbound counteract dose');
  return settleConditionCounteract(row,recipient,dice,chosen,state);
 }
-export function settleConditionCounteract(row:DoseRow,recipient:Combatant,dice:readonly number[],chosen?:string,state?:readonly Combatant[]):Combatant{
+/** `suppressorId`: whoever's next turn ends the suppression of an effect that was 2 ranks too strong. */
+export function settleConditionCounteract(row:DoseRow,recipient:Combatant,dice:readonly number[],chosen?:string,state?:readonly Combatant[],suppressorId?:string):Combatant{
  const plan=planConditionCounteract(row,recipient,chosen,state);
  if(!plan.groups||dice.length!==plan.groups.length)throw Error(plan.issue??'Invalid counteract dose dice');
+ const suppressed:Group[]=[];
  const removed=plan.groups.filter((g,i)=>{
   const natural=dice[i];
   if(!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid counteract die');
-  return counteract(row.rank,g.target,evaluateDegreeOfSuccess(natural,natural+row.modifier,g.target.dc)).counteracted;
+  const result=counteract(row.rank,g.target,evaluateDegreeOfSuccess(natural,natural+row.modifier,g.target.dc));
+  if(suppressorId&&!result.counteracted&&result.maxRank!==null&&result.targetRank-2<=result.maxRank)suppressed.push(g);
+  return result.counteracted;
  });
- return settleCombatConditionList(recipient,recipient.conditions.filter(c=>!removed.some(g=>sameGroup(c,g))));
+ const held=recipient.conditions.filter(c=>suppressed.some(g=>sameGroup(c,g)));
+ return settleCombatConditionList(recipient,[...recipient.conditions.filter(c=>!held.includes(c)&&!removed.some(g=>sameGroup(c,g))),
+  ...(held.length?[{name:'Suppressed Effect' as const,suppressed:held,note:held.map(c=>c.name).join(', '),sourceId:suppressorId!,durationRounds:1,expiresOnId:suppressorId!,expiresAt:'start' as const}]:[])]);
 }
