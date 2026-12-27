@@ -1,3 +1,4 @@
+import {ownsForcedEntry} from './pryingTools';
 import {oiledLockDegrees,oiledLockModifiers} from '../effects/compiledUtilityOils';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
@@ -270,11 +271,16 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
-const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree]);
+const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree,'feats:uwJQUFLymAWtJu1a']);
 export function authoredSkillDC(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey,dc:number):number{
  const surcharge=h.socialContext?.outrageousRequestDcIncrease;
  return baseAuthoredSkillAction(h.checkAction)==='request'&&skill==='diplomacy'&&Number.isSafeInteger(surcharge)&&surcharge!>0&&surcharge!<dc&&
   (effectiveExplorationSkillRank(actor,skill)??0)>=6&&ownsActionSource(actor,'feats:KIK2Eza9TK47MEb2',7)?dc-Math.min(2,surcharge!):dc;
+}
+export function emeraldBoughsEligible(actor:CharacterSheet):boolean{
+ const owner={...actor,side:'pc' as const};
+ return (effectiveExplorationSkillRank(actor,'society')??0)>=4&&!!ownedArchetypeGrant(owner,'emeraldBoughsAccustomation')&&
+  ownedArchetypeGrant(owner,'magaambyan')?.feat.extra?.trim().toLowerCase()==='emerald boughs';
 }
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
@@ -284,7 +290,13 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
 function nativeDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):DegreeAdjustment[]{
  if(!h.checkAction)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
- const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments,...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
+ const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments.filter(a=>a.source!=='feats:uwJQUFLymAWtJu1a'),...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
+ if(h.checkAction==='force-open-pry'&&skill==='athletics'&&ownsForcedEntry(actor))shared.push({source:'feats:uwJQUFLymAWtJu1a',from:'success',to:'criticalSuccess'});
+ if(skill==='society'&&emeraldBoughsEligible(actor)){
+  const source='feats:EZ24QwnFteLCrgLg';
+  if(h.checkAction==='subsist')shared.push({source,from:'success',to:'criticalSuccess'},{source,from:'criticalFailure',to:'failure'});
+  else if(h.checkAction.startsWith('recall-knowledge-')&&h.culturalPractices===true)shared.push({source,from:'criticalFailure',to:'failure'});
+ }
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
  if(['sense-direction','subsist','cover-tracks'].includes(h.checkAction)&&skill==='survival'&&h.terrain==='forest'&&h.inSettlement!==true&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});

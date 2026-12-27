@@ -24,7 +24,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredSkillDC,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
+import {emeraldBoughsEligible,ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredSkillDC,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
@@ -309,7 +309,9 @@ function attemptOnce(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined
  }
  const pair=dubious&&Array.isArray(facts)&&facts.length===2&&facts.every(f=>typeof f==='string'&&f.trim())&&facts[0].trim()!==facts[1].trim();
  const authoredAction=baseAuthoredSkillAction(hotspot.checkAction);
- const additional=authoredAction==='subsist'&&check.actionSkill==='survival'&&degree==='criticalSuccess'?Math.max(1,wornPassiveValue(check.actor,'subsistMultiplier')):undefined;
+ const additional=authoredAction==='subsist'&&degree==='criticalSuccess'?
+  check.actionSkill==='survival'?Math.max(1,wornPassiveValue(check.actor,'subsistMultiplier')):
+  check.actionSkill==='society'&&emeraldBoughsEligible(check.actor)?2:undefined:undefined;
  const retryMinutes=authoredAction==='track'&&degree==='failure'?(wornPassiveValue(check.actor,'trackRetryMinutes')||60):undefined;
  const resultNarrative=pair?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts!.join(' / '):degree==='criticalFailure'&&falseFact?falseFact.text:sequence?.note?`${sequence.note} ${outcome}`:outcome;
  return {succeeded,narrative:additional!==undefined&&additional>1?resultNarrative+' On this critical success you can also feed '+additional+' additional creatures.':resultNarrative,attemptMinutes:sequence?.minutes,trackRetryAfterMinutes:retryMinutes,subsistAdditionalCreatures:additional,check:{natural:result.natural,total:result.total,degree,modifier:sequence?.modifier??check.modifier,dc:check.dc}};

@@ -431,3 +431,17 @@ import {resolveCombatPerceptionDC as ordinaryWildernessDC,resolveStealthPercepti
  assert.equal(resolveDialogueAttempt({...motive,targetTraits:['humanoid','elf']},[purist],'auto',()=>1)?.narrative,'Misread');
  assert.equal(resolveDialogueAttempt({...motive,targetTraits:undefined},[purist],'auto',()=>1)?.narrative,'Misread');
 }
+
+{
+ const root={...classifyImportedFeat('Magaambyan Attendant Dedication','Archetype',2),extra:'Emerald Boughs'};
+ const feat=classifyImportedFeat('Emerald Boughs Accustomation','Skill',6);
+ const scholar={...base,level:6,skills:{...base.skills,society:{profRank:4 as const,modifier:12}},feats:[root,feat]};
+ const h:ExplorationHotspot={id:'subsist-bough',label:'Subsist',description:'Find shelter',skill:'society',checkAction:'subsist',inSettlement:true,dc:20,outcomes:{success:'Shelter found',criticalSuccess:'Ample shelter',failure:'No shelter'}};
+ const outcome=resolveExplorationAttempt(h,resolveExplorationCheck(h,[scholar],'auto'),()=>8);
+ assert.equal(outcome?.check?.degree,'criticalSuccess');
+ assert.equal(outcome?.subsistAdditionalCreatures,2);
+ assert.equal(resolveExplorationAttempt(h,resolveExplorationCheck(h,[{...scholar,feats:[{...root,extra:'Rain-Scribes'},feat]}],'auto'),()=>8)?.check?.degree,'success');
+ const writingMaster={...scholar,level:8,skills:{...scholar.skills,society:{profRank:6 as const,modifier:15}},feats:[classifyImportedFeat('Scrollmaster Dedication','Archetype',6),classifyImportedFeat('Unravel Mysteries','Skill',8)]};
+ assert.equal(hotspotMinutes({...writing,timeMinutes:4},writingMaster,'society'),2);
+ assert.equal(hotspotMinutes({...writing,timeMinutes:4},{...writingMaster,feats:writingMaster.feats.slice(1)},'society'),4);
+}

@@ -1,6 +1,6 @@
 import {ampedGuidanceBonus,ampedGuidancePayment,failed,guidedChoices} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
-import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
+import {ownedRuleSenseRange,bloodBearingTarget} from '../imports/ownedSenseRules';
 import {PACK_SEEK,DISCOVER_LOOSE_ITEM} from './unattendedItemIdentity';
 import {looseItemKnownTo,looseObjectSearchRange} from './unattendedItems';
 import type {GroundGeometry} from './groundMovement';
@@ -50,7 +50,7 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:bo
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
  if(packSeekIssue(actor,g,state))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
- const motion=publishedMotionSenseRange(actor),blood=publishedBloodScentRange(actor);
+ const motion=publishedMotionSenseRange(actor),blood=publishedBloodScentRange(actor),ownedBlood=ownedRuleSenseRange(actor,'bloodsense');
  const senses=actor.senseRanges;
  const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
  const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=farther(senses?.scent??publishedScentRange(actor),ownedRuleSenseRange(actor,'scent')),tremor=farther(senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state),ownedRuleSenseRange(actor,'tremorsense'));
@@ -70,7 +70,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
   const life=senses?.lifesense!==undefined&&!t.traits?.some(x=>x.toLowerCase()==='construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
-  const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
+  const imprecise=bloodAcuity==='imprecise'||ownedBlood!==undefined&&bloodBearingTarget(t)&&creatureDistanceFt(actor,t)<=ownedBlood||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
   out.push({target:t,previous,precise,nonvisual:imprecise||preciseSurface||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!preciseSurface&&!imprecise&&bloodAcuity!=='precise'});
  }

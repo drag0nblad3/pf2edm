@@ -3,7 +3,7 @@ import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {auraTremorsense} from '../integration/kineticistAuraJunctions';
-import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
+import {ownedRuleSenseRange,bloodBearingTarget} from '../imports/ownedSenseRules';
 import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC,thousandVisionsReach} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
@@ -167,6 +167,8 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
  if(target.traits?.some(t=>['spirit','undead'].includes(t.toLowerCase()))&&ownsPracticeFeat(observer,'apparitionSense')&&!checkCreatureLine(observer,target,tiles,30).blocked)return 'apparition sight';
+ const blood=ownedRuleSenseRange(observer,'bloodsense');
+ if(blood!==undefined&&bloodBearingTarget(target)&&!checkCreatureLine(observer,target,tiles,blood).blocked)return 'bloodsense';
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
  const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
