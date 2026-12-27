@@ -1,17 +1,17 @@
 import {isReviewedTemporaryTincture} from './tinctureStock';
-import {reviewedRetaliationPotion} from './retaliationPotions';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
 import {deadweightManeuverModifiers} from './deadweightMutagenRules';
 import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
-import {storedMutagenChoice,temporaryMutagenSkillRules,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
+import {storedMutagenChoice,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
 import {stagedChoiceSkillModifiers,stagedChoiceWeaponAttackDrawbacks} from './temporaryMutagenSkills';
 import {sereneAttackModifiers,sereneSkillModifiers,sereneStrikeDamageModifiers} from './sereneMutagenRules';
 import type {ConditionInstance,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier} from '../resolution/damagePerDie';
-import {reviewedMutagens,isPublishedMutagen} from './reviewedMutagenLifecycle';
+import {mutagenSkillRule} from '../effects/compiledMutagens';
+import {isPublishedMutagen} from './reviewedMutagenLifecycle';
 
 import {definitions} from './timedConsumableDefinitions';
 
@@ -20,49 +20,67 @@ export function healingDoseEffect(item:ConsumableItem){
  const def=source&&Object.hasOwn(definitions,source)?definitions[source]:undefined;
  return def?.formula&&item.category===(def.category??'elixir')&&item.healFormula?.replace(/\s/g,'')===def.formula?def:undefined;
 }
+/** Food, a treat or a lozenge: not a drink, but used the same way. */
 export function reviewedTimedFoodSource(id:string|undefined){
- if(!id||!Object.hasOwn(definitions,id))return false;
- const def=definitions[id],source=lookupEquipment(id);
- return !!def.foodEvidence&&def.category==='other'&&source?.type==='consumable'&&source.category==='other'&&source.license==='ORC'&&source.usage==='held-in-one-hand'&&source.t.includes('consumable')&&
-  (source.stats.uses as {max?:number}|undefined)?.max===1&&(/^Activate ?1 \(manipulate\)\n/.test(source.d)||def.implicitLozengeActivation===true&&source.t.includes('lozenge')&&source.d.startsWith('This chewy ginger candy'))&&source.d.includes(def.foodEvidence);
+ return !!id&&Object.hasOwn(definitions,id)&&definitions[id].category==='other'&&!!lookupEquipment(id);
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(!def.foodEvidence||reviewedTimedFoodSource(id)&&lookupEquipment(id)?.n===item.name)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(def.category!=='other'||lookupEquipment(id)?.n===item.name)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(mutagenSkillRule(id)?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??'elixir')&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
 }
+/** The damage types a potion like this can be made against. */
+export const resistanceChoices=(item:ConsumableItem|undefined):readonly string[]=>item?.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId)?definitions[item.equipmentSourceId].chosenResistance?.types??[]:[];
+/** Shops and loot do not say which, so its owner records the type once. */
+export const needsResistance=(item:ConsumableItem|undefined):boolean=>{const types=resistanceChoices(item);return types.length>0&&!types.includes(item!.resists??'');};
+export const recordResistance=(items:readonly ConsumableItem[],id:string,type:string):ConsumableItem[]=>items.map(i=>i.id===id&&needsResistance(i)&&resistanceChoices(i).includes(type)?{...i,resists:type}:i);
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
  // do not silently consume them or execute only their bonus.
- return !!id&&(isPublishedMutagen(id)||id==='equipment:njXFDv63y1w0qvz0'||id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH','equipment:2hc1EEcb3pfr7Hac','equipment:i4D4B7tpYv9vMvQY'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
+ return !!id&&(isPublishedMutagen(id)||id==='equipment:njXFDv63y1w0qvz0'||id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||Object.hasOwn(definitions,id)&&!definitions[id].formula&&definitions[id].category!=='worn');
 }
 export function hasReviewedHealingDoseEffectSource(item:ConsumableItem){
  return !!item.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId);
 }
+const doseApplication=(def:(typeof definitions)[string])=>def.category==='worn'?'activation:worn-item':def.formula?'activation:healing-dose':'activation:preventive-dose';
+/** The grant a worn item gives its wearer, kept by the same clock as a drink's. */
+export function wornItemGrant(sourceId:string,nowSeconds:number|undefined,recipientId:string):ConditionInstance|undefined{
+ const def=Object.hasOwn(definitions,sourceId)?definitions[sourceId]:undefined;
+ return def?.category==='worn'?grantFrom(def,sourceId,nowSeconds,recipientId):undefined;
+}
+const elapsedOnly=(def:(typeof definitions)[string])=>!!(def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist||def.lentActivity);
+const usableClock=(def:(typeof definitions)[string],now:number|undefined):now is number=>typeof now==='number'&&Number.isSafeInteger(now)&&now>=0&&Number.isSafeInteger(now+def.seconds);
+function grantFrom(def:(typeof definitions)[string],sourceId:string,nowSeconds:number|undefined,recipientId:string):ConditionInstance|undefined{
+ const clock=usableClock(def,nowSeconds);
+ if(elapsedOnly(def)&&!clock)return;
+ return {name:def.quickenedActions?'Quickened':'Consumable Effect',...(def.quickenedActions?{extraActions:[...def.quickenedActions]}:{}),sourceId,applicationId:doseApplication(def),value:def.bonus,
+  ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start' as const,expiresOnId:recipientId})};
+}
 export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undefined,recipientId:string,choice?:TemporaryMutagenSkillGrant):ConditionInstance|undefined{
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
- const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- if((def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist)&&!clock)return;
+ const clock=usableClock(def,nowSeconds);
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
- const result:ConditionInstance={name:def.quickenedActions?'Quickened':'Consumable Effect',...(def.quickenedActions?{extraActions:[...def.quickenedActions]}:{}),sourceId:item.equipmentSourceId,applicationId:def.formula?'activation:healing-dose':'activation:preventive-dose',value:def.bonus,
-  ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start',expiresOnId:recipientId}),...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
+ const grant=grantFrom(def,item.equipmentSourceId!,nowSeconds,recipientId);
+ if(!grant)return;
+ if(def.chosenResistance&&!def.chosenResistance.types.includes(item.resists??''))return;
+ const result:ConditionInstance={...grant,...(def.chosenResistance?{resists:item.resists}:{}),...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
  return !def.choice||validTemporaryMutagenGrant(result)?result:undefined;
 }
 function reviewedGrant(c:ConditionInstance){
  if(!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
  if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
- if(!def.formula&&!lookupEquipment(c.sourceId)||def.foodEvidence&&!reviewedTimedFoodSource(c.sourceId))return;
- if(def.retaliation&&!reviewedRetaliationPotion(c.sourceId))return;
+ if(!def.formula&&!lookupEquipment(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
- if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
+ if(def.chosenResistance?!def.chosenResistance.types.includes(c.resists??''):c.resists!==undefined)return;
+ if(c.value!==def.bonus||c.applicationId!==doseApplication(def))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist)return def;
+ if(absolute||rounds&&!elapsedOnly(def))return def;
 }
 /** The same physical mouth slot is shared by all reviewed active lozenges.
  * Source identity and the live grant are authoritative, not a mutable stock trait. */
@@ -97,10 +115,10 @@ export function timedConsumableCheckModifiers(c:ConditionInstance):readonly Effe
 
 /** Only read validated live source grants; never write baked Speed or IWR. */
 export function timedConsumableSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.landSpeed?[{source:c.sourceId!,type:'status' as const,value:def.bonus}]:[];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c),bonus=def?.quicksilverSpeed?{type:'status' as const,value:def.quicksilverSpeed}:def?.landSpeed;return bonus?[{source:c.sourceId!,...bonus}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.damageResistances?[...def.damageResistances]:def?.stoneBody?['piercing','slashing'].map(type=>({type,value:def.bonus})):def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing','bleed'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[],...(def?.chosenResistance?[{type:c.resists!,value:def.chosenResistance.value}]:[])];});
 }
 
 /** Printed weaknesses are projected through the same ordinary IWR stack. */
@@ -140,7 +158,7 @@ export function timedConsumablePerceptionModifiers(conditions:readonly Condition
 /** A printed general Perception penalty also affects the corresponding DC.
  * Context-limited bonuses never enter this projection. */
 export function timedConsumablePerceptionPenalties(conditions:readonly ConditionInstance[],dcOnly=false):NumericModifier[]{
- return conditions.flatMap(c=>{const d=reviewedGrant(c),value=dcOnly&&d?.perceptionDCBonus?d.bonus:d?.perceptionPenalty;return value!==undefined?[{source:c.sourceId!,type:'item' as const,value}]:[];});
+ return conditions.flatMap(c=>{const d=reviewedGrant(c),value=dcOnly&&d?.perceptionDCBonus?d.bonus:undefined;return value!==undefined?[{source:c.sourceId!,type:'item' as const,value}]:[];});
 }
 /** Restricted concealment leaves the recipient's position obvious. */
 export function timedConsumableTargetingConcealment(conditions:readonly ConditionInstance[]):boolean{
@@ -157,13 +175,19 @@ export function timedConsumableSkillModifiers(conditions:readonly ConditionInsta
  return [...(skill==='athletics'?deadweightManeuverModifiers(conditions,action):[]),...stagedEquipmentModifiers(conditions,'skill-check',action),...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
   if(d.scopedSkillBonuses?.some(s=>(s.skill===undefined||s.skill===skill)&&!!action&&s.actions.includes(action)))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.skillBonuses?.includes(skill))return [{source:c.sourceId!,type:'item',value:d.bonus}];
-  if(d.gecko)return skill==='athletics'&&action==='climb'||skill==='thievery'&&action==='palm-an-object'?[{source:c.sourceId!,type:'item',value:d.bonus}]:[];
+  // Initiative rolled with a skill; Perception has its own path.
+  if(d.juggernautHp)return action==='initiative'?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
-  return d.climbSpeed&&d.disarmDCBonus===undefined&&skill==='athletics'&&action==='climb'||d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
+  return d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
 }
 
+/** Save activities a live dose lends its user, each until its own expiry. */
+export function lentSaveActivities(conditions:readonly ConditionInstance[],nowSeconds:number|undefined){
+ return conditions.flatMap(c=>{const lent=reviewedGrant(c)?.lentActivity;
+  return lent&&nowSeconds!==undefined&&c.expiresAtSeconds!==undefined&&c.expiresAtSeconds>nowSeconds?[{sourceId:c.sourceId!,expiresAtSeconds:c.expiresAtSeconds,...lent}]:[];});
+}
 export function timedConsumableStepIntoDifficult(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.stepIntoDifficult===true);
 }
@@ -190,7 +214,7 @@ export function timedConsumableOutcomeSaveModifiers(conditions:readonly Conditio
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.saveConditions?.some(name=>outcomes?.includes(name))&&(!d.conditionSave||d.conditionSave===save)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
 }
 export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:d?.quicksilverSpeed?[{source:c.sourceId!,type:'status' as const,value:d.quicksilverSpeed}]:[];});
+ return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:[];});
 }
 
 /** Untyped mutagen drawbacks are not coerced into a typed penalty. */
@@ -244,7 +268,7 @@ export function timedConsumableAttackRollModifiers(conditions:readonly Condition
 /** Pinned afterDerived additive reach.base; ranged increments and footprint
  * size are separate. Major is +15 in the item and rule, despite stale effect prose. */
 export function timedConsumableReachBonus(conditions:readonly ConditionInstance[]):number{
- return Math.max(0,...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.bendyArm?[d.bonus<=2?5:d.bonus===3?10:15]:[];}));
+ return Math.max(0,...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.reachBonus===undefined?[]:[d.reachBonus];}));
 }
 /** Foundry uses @weapon.system.damage.dice, not total damage expression dice. */
 export function timedConsumableStrikeDamageModifiers(conditions:readonly ConditionInstance[],weaponDice:number):NumericModifier[]{
@@ -252,7 +276,7 @@ export function timedConsumableStrikeDamageModifiers(conditions:readonly Conditi
 }
 
 export function timedConsumableManeuverDefense(conditions:readonly ConditionInstance[],save:string,action:string):NumericModifier[]{
- return conditions.flatMap(c=>{const d=reviewedGrant(c);const value=d?.disarmDCBonus??(d?.gecko?d.bonus:undefined);return value!==undefined&&save==='reflex'&&action==='disarm'?[{source:c.sourceId!,type:'item' as const,value}]:[];});
+ return conditions.flatMap(c=>{const value=reviewedGrant(c)?.disarmDCBonus;return value!==undefined&&save==='reflex'&&action==='disarm'?[{source:c.sourceId!,type:'item' as const,value}]:[];});
 }
 /** Blood Booster resistance applies only during a proven persistent tick.
  * Ordinary poison/bleed damage and unverified recovery flags get nothing. */
@@ -261,8 +285,6 @@ export function timedPersistentDamageResistance(conditions:readonly ConditionIns
  return Math.max(0,...conditions.map(c=>{const d=reviewedGrant(c);return d?.bloodBooster?d.bonus:0;}));
 }
 
-/** A dose grants the same no-run-up Long Jump option as Quick Jump without
- * requiring training or granting the feat. Vertical High Jump remains manual. */
 /** Duplicate doses do not stack their identical recovery benefit. */
 export function timedConsumableRecoveryDCDecrease(conditions:readonly ConditionInstance[]):number{
  return Math.max(0,...conditions.map(c=>reviewedGrant(c)?.recoveryDCDecrease??0));
@@ -270,17 +292,6 @@ export function timedConsumableRecoveryDCDecrease(conditions:readonly ConditionI
 /** Fixed magical Leap distance; use the existing movement and landing owner. */
 export function timedConsumableLeapDistance(conditions:readonly ConditionInstance[]):number{
  return Math.max(0,...conditions.map(c=>reviewedGrant(c)?.leapDistance??0));
-}
-export function timedConsumableJumpActivity(conditions:readonly ConditionInstance[]):boolean{
- return conditions.some(c=>reviewedGrant(c)?.leaper===true);
-}
-/** This printed bonus is untyped; it is not a generic poison or affliction save. */
-export function timedPersistentPoisonSaveModifiers(conditions:readonly ConditionInstance[],save:string,inflictsPersistentPoison:boolean):NumericModifier[]{
- if(save!=='fortitude'||!inflictsPersistentPoison)return [];
- return conditions.flatMap(c=>reviewedGrant(c)?.antivenom?[{source:c.sourceId!,type:'untyped' as const,value:1}]:[]);
-}
-export function outcomeInflictsPersistentPoison(outcomes:Readonly<Record<string,{persistent?:readonly {type:string}[]}>>|undefined):boolean{
- return Object.values(outcomes??{}).some(o=>o.persistent?.some(p=>p.type.trim().toLowerCase()==='poison'));
 }
 
 /** Source-owned elapsed grants; use the existing breath, movement and weapon

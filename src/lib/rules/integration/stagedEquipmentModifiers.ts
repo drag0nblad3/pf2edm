@@ -3,30 +3,32 @@ import {composeArmorClass,verifiedArmorClassBasis,type DexterityCap} from '../re
 import type {NumericModifier,NumericModifierAdjustment} from '../resolution/modifiers';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import {activeClassStance,isMonkStance,MONK_STANCES} from '../../earlyClassFeatures';
+import {createdArmor,createdArmorBasis} from '../effects/createdArmor';
 import {coatedArmorTier} from '../effects/compiledCoatings';
-import data from '../../../data/compendium/staged-drakeheart-rules.json';
+import {compiledMutagen} from '../effects/compiledMutagens';
 
-const profiles=new Map(data.items.map(p=>[p.sourceId,p]));
 /** Source data is admitted through the native drink owner's independent gates.
  * These adapters consume only the exact reviewed effect shape. The existing
  * elapsed-condition lifecycle removes expired grants before normal checks. */
 export function stagedEquipmentProfile(conditions:readonly ConditionInstance[]){
- const matches=conditions.filter(c=>!!c.sourceId&&profiles.has(c.sourceId));
+ const matches=conditions.filter(c=>compiledMutagen(c.sourceId)?.family==='drakeheart');
  if(matches.length!==1||activeReviewedMutagens(conditions).some(c=>c!==matches[0]))return;
- const c=matches[0],profile=profiles.get(c.sourceId!)!;
- const value=profile.modifiers.find(m=>m.selector==='perception')?.value;
- if(c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose'||c.value!==value||
+ const c=matches[0],profile=compiledMutagen(c.sourceId)!;
+ if(c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose'||c.value!==profile.value||
     !Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined)return;
- return {condition:c,profile};
+ return {condition:c,sourceId:c.sourceId!,profile};
 }
 export function stagedEquipmentModifiers(conditions:readonly ConditionInstance[],selector:string,action?:string):NumericModifier[]{
- const p=stagedEquipmentProfile(conditions)?.profile;
- if(!p)return [];
- return p.modifiers.filter(m=>m.selector===selector&&(!m.action||m.action===action)).map(m=>({source:p.sourceId,type:m.type==='item'?'item':'untyped',value:m.value}));
+ const active=stagedEquipmentProfile(conditions);
+ if(!active)return [];
+ const {sourceId:source,profile}=active;
+ if(selector==='ac')return [{source,type:'item',value:profile.armorBonus!}];
+ if(selector==='perception')return [{source,type:'item',value:profile.value}];
+ return selector==='reflex'||selector==='will'||selector==='skill-check'&&action==='recall-knowledge'?[{source,type:'untyped',value:-1}]:[];
 }
 export function stagedEquipmentDexterityCaps(conditions:readonly ConditionInstance[]):DexterityCap[]{
- const p=stagedEquipmentProfile(conditions)?.profile;
- return p?[{source:p.sourceId,value:p.dexterityCap}]:[];
+ const active=stagedEquipmentProfile(conditions);
+ return active?[{source:active.sourceId,value:active.profile.dexterityCap!}]:[];
 }
 export function actorVerifiedArmorClassBasis(actor:Combatant){
  const b=actor.armorClassBasis;
@@ -44,13 +46,13 @@ export function coatedArmorModifiers(actor:Combatant):NumericModifier[]{
 /** Rebuild the entire item candidate pool, not a delta that could stack
  * with potency or other item bonuses. Unsupported alternative stat bases
  * are excluded at future activation admission. */
-export function stagedEquipmentArmorClass(actor:Combatant,candidates:readonly NumericModifier[],adjustments?:readonly NumericModifierAdjustment[]){
- const caps=stagedEquipmentDexterityCaps(actor.conditions),verified=actorVerifiedArmorClassBasis(actor);
- if(!caps.length||!verified)return;
- const basis={...verified,potency:Math.max(verified.potency,coatedArmorTier(actor))};
+export function stagedEquipmentArmorClass(actor:Combatant,candidates:readonly NumericModifier[],adjustments?:readonly NumericModifierAdjustment[],worn:{readonly competing:readonly NumericModifier[];readonly caps:readonly DexterityCap[]}={competing:[],caps:[]},live?:{readonly caps:readonly DexterityCap[];readonly unarmored:boolean}){
+ const caps=[...stagedEquipmentDexterityCaps(actor.conditions),...worn.caps,...live?.caps??[]],verified=actorVerifiedArmorClassBasis(actor);
+ if(!caps.length&&!worn.competing.length&&!live&&!createdArmor(actor)||!verified)return;
+ const basis={...createdArmorBasis(actor,verified),...(live?.unarmored&&verified.unarmoredRank!==undefined?{rank:verified.unarmoredRank}:{}),potency:Math.max(verified.potency,coatedArmorTier(actor))};
  const stance=activeClassStance(actor),def=stance&&isMonkStance(stance)?MONK_STANCES[stance]:undefined;
  const numeric=candidates.filter(m=>m.source!=='Stance (item AC, Dex cap)'&&m.source!==COATED_ARMOR);
  if(def?.acItemBonus!==undefined)numeric.push({source:def.sourceId,type:'item',value:def.acItemBonus});
  if(def?.dexCap!==undefined)caps.push({source:def.sourceId,value:def.dexCap});
- return composeArmorClass(basis,[...stagedEquipmentModifiers(actor.conditions,'ac'),...numeric],caps,adjustments);
+ return composeArmorClass(basis,[...stagedEquipmentModifiers(actor.conditions,'ac'),...worn.competing,...numeric],caps,adjustments);
 }

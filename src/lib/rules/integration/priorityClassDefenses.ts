@@ -1,6 +1,6 @@
 import type { Combatant } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
-import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import { exclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 
 /** Leaf-only read helpers for AC, save, and resistance-bypass projections so
@@ -15,11 +15,19 @@ const BREACHED_DEFENSE_SOURCE = 'feats:5EzJVhiHQvr3v72n';
 export function coveringStanceAcBonusLeaf(state: readonly Combatant[], ally: Combatant): number {
   for (const guardian of state) {
     if (guardian.defeated || guardian.side !== ally.side) continue;
-    if (!exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, COVERING_STANCE_SOURCE)) continue;
+    if (guardian.stanceState?.active?.id !== COVERING_STANCE_SOURCE) continue;
     const mark = exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, COVERED_ALLY_SOURCE);
     if (mark?.targetId === ally.id && creatureDistanceFt(guardian, ally) <= 5) return 1;
   }
   return 0;
+}
+
+/** "That ally loses this benefit if they move to a space that is no longer adjacent to you." */
+export function dropLapsedCover(state: Combatant[], movedId: string): Combatant[] {
+  const ally = state.find((c) => c.id === movedId);
+  return !ally ? state : state.map((c) => (c.sourceScopedEffects?.some((e) => e.ownerId === c.id && e.sourceId === COVERED_ALLY_SOURCE && e.targetId === movedId) && creatureDistanceFt(c, ally) > 5
+    ? { ...c, sourceScopedEffects: removeScopedSource(c.sourceScopedEffects, c.id, COVERED_ALLY_SOURCE) }
+    : c));
 }
 
 export function spellParryBonusLeaf(actor: Combatant): number {
@@ -33,6 +41,13 @@ export function esotericWardenBonusLeaf(actor: Combatant, attackerId: string | u
   if (!mark || mark.targetId !== attackerId) return 0;
   const bonus = Number(mark.option);
   return bonus === 1 || bonus === 2 ? bonus : 0;
+}
+
+/** The bonus covers the creature's next attack and the next save against it, each once. */
+export function spendEsotericWarden(actor: Combatant, againstId: string, kind: 'ac' | 'save'): Combatant {
+  return esotericWardenBonusLeaf(actor, againstId, kind)
+    ? { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, ESOTERIC_WARDEN_SOURCE + ':' + kind) }
+    : actor;
 }
 
 export function breachedDefenseForTargetLeaf(actor: Combatant, targetId: string): string | undefined {

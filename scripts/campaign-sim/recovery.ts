@@ -7,7 +7,7 @@ import type {DieRoller} from '../../src/lib/rules/resolution/checks';
 
 const dying=(pc:CharacterSheet)=>pc.persistentConditions?.some(c=>c.name==='Dying')&&!pc.persistentConditions.some(c=>c.name==='Dead');
 const down=(pc:CharacterSheet)=>pc.currentHp<=0&&!pc.persistentConditions?.some(c=>c.name==='Dead');
-const preference:Record<EmergencyAction['kind'],number>={heal:0,stabilize:1,dose:2,'first-aid':3};
+const preference:Record<EmergencyAction['kind'],number>={heal:0,stabilize:1,dose:2,scroll:2,'first-aid':3};
 
 /** The same post-encounter recovery the live Session Vitality gate requires
  * before the expedition continues: one round at a time, each conscious helper

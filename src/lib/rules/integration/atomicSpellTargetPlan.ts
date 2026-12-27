@@ -1,6 +1,11 @@
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
+import {spellReachFt} from '../combat/distortionLens';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {getAreaCoverBonus} from '../../combatEngine';
-import {primitiveAreaEnemiesOnly} from '../../compendium/primitiveSpellDisplay';
+import {nearestFirst} from '../combat/gridGeometry';
+import {isAirborne} from '../combat/groundContact';
+import {isLiving} from '../../spellEffects';
+import {primitiveAreaLimits} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint,type SpellArea} from './spellTargeting';
 import {resolveSpellTargetSelection,spellTargetCount,validateSpellTargetCount} from './spellTargetSelection';
 import {selectRecipientGroup} from '../core/recipientGroups';
@@ -35,17 +40,17 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
    if(!Number.isFinite(range)||range<=0)return fail('Invalid area range');
    const area=resolveSpellArea(spell,caster,choice.aim,range,encounter,tileMap);
    if(!area)return fail('Invalid area geometry');
-   const enemiesOnly=primitiveAreaEnemiesOnly(spell);
-   const candidates=spellAreaTargets(area,state,caster.id).filter(t=>!enemiesOnly||(t.side==='enemy')!==(caster.side==='enemy'));
+   const {enemiesOnly,groundedOnly,livingOnly,drawsIn,sparesTrait}=primitiveAreaLimits(spell);
+   const candidates=spellAreaTargets(area,state,caster.id).filter(t=>(!enemiesOnly||(t.side==='enemy')!==(caster.side==='enemy'))&&(!groundedOnly||!isAirborne(t))&&(!livingOnly||isLiving(t))&&(!sparesTrait||!t.traits?.some(k=>k.toLowerCase()===sparesTrait)));
    if((choice.selectedIds!==undefined)!==(selection!==undefined))return fail('Area subset requires reviewed selection authority and explicit IDs');
    const selected=selectRecipientGroup(candidates,choice.selectedIds??candidates.map(t=>t.id),selection??{min:0,max:128});
    if(!selected.ok)return fail(selected.reason);
-   if(selected.targets.some(t=>caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===t.id)))return fail('Charmed: hostile action against the source forbidden');
-   const targets=selected.targets.map(t=>({id:t.id,coverBonus:spell.saveType==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,tileMap):0}));
+   if(selected.targets.some(t=>charmedBy(caster,t.id)))return fail(CHARMED_ISSUE);
+   const targets=(drawsIn&&choice.aim?nearestFirst(selected.targets,choice.aim,t=>t):selected.targets).map(t=>({id:t.id,coverBonus:spell.saveType==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,tileMap):0}));
    return {ok:true,plan:{area,targets}};
  }
  if(selection||choice.kind!=='direct'||!Array.isArray(choice.targetIds))return fail('Invalid target selection');
- if(choice.targetIds.some(id=>caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===id)))return fail('Charmed: hostile action against the source forbidden');
+ if(choice.targetIds.some(id=>charmedBy(caster,id)))return fail(CHARMED_ISSUE);
  if(spell.targetType==='multiEnemy'){
    if(!spellTargetCount(spell))return fail('Explicit multi-target count unavailable');
    const result=resolveSpellTargetSelection(caster,spell,choice.targetIds,state,spell.rangeFt,encounter,tileMap);
@@ -54,7 +59,7 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
  if(spell.targetType!=='singleEnemy'||choice.targetIds.length!==1)return fail('Single hostile target required');
  const target=state.find(c=>c.id===choice.targetIds[0]);
  if(!target||target.mergedFamiliar||target.defeated||target.id===caster.id||(target.side==='enemy')===(caster.side==='enemy'))return fail('Invalid hostile target');
- const result=validateSpellPoint(caster,target,spell.rangeFt,encounter,tileMap);
+ const result=validateSpellPoint(caster,target,spellReachFt(state,caster,target,spell,spell.rangeFt),encounter,tileMap);
  return result.ok?{ok:true,plan:{targets:[{id:target.id,coverBonus:0}]}}:fail(result.reason);
 }
 

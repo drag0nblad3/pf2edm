@@ -1,6 +1,8 @@
 /** Agent D: explicit boundary clocks. Dispatch each boundary once, after the
  * appropriate lifecycle work; effects created during a boundary must not be
  * included in that boundary's input snapshot. No wall-clock time. */
+/** The action whose committed receipt ends a combatant's turn. */
+export const END_TURN='basic:end-turn';
 export type Boundary = 'start' | 'end';
 export type EffectDuration =
   | { kind: 'until-removed' }

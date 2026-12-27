@@ -363,6 +363,24 @@ const afterDefense={...afterAttack,conditions:consumeMonsterHunterReward(afterAt
 assert.equal(monsterHunterCandidates(afterDefense,'Monster Warden',target.id).length,0);
 assert.deepEqual(grantMonsterHunterRewards([assessed[0],afterDefense,...assessed.slice(2)],identifying.id,target.id,'criticalSuccess',[ally.id])[1],afterDefense);
 
+// Known Weaknesses: the recall check inside Devise a Stratagem shares the next-attack bonus.
+import {grantKnownWeaknesses,ownsKnownWeaknesses,withStratagemRoll} from '../src/lib/rules/integration/monsterHunter';
+{
+ const sleuth={...actor,id:'sleuth',ac:18,className:'Investigator',level:1,feats:[classFeat('Known Weaknesses',1)]};
+ assert.equal(ownsKnownWeaknesses(sleuth),true);assert.equal(ownsKnownWeaknesses({...sleuth,className:'Rogue'}),false);
+ const told=(degree:'success'|'criticalSuccess')=>grantKnownWeaknesses([sleuth,ally,untold,target,alternate],sleuth.id,target.id,degree,[ally.id]);
+ assert.deepEqual(told('success').map(c=>c.conditions.length),[sleuth,ally,untold,target,alternate].map(c=>c.conditions.length));
+ const known=told('criticalSuccess'),bonus=(c:Combatant,t:Combatant)=>getEffectiveAttackBonus(c,weapon,t,0).bonus;
+ assert.equal(bonus(known[1],target),bonus(ally,target)+1);assert.equal(bonus(known[1],alternate),bonus(ally,alternate));assert.equal(bonus(known[2],target),bonus(untold,target));
+ const [mark]=known[1].conditions.filter(c=>c.name==='Known Weaknesses');
+ assert.deepEqual([mark.expiresAt,mark.expiresOnId],['start',sleuth.id]);
+ assert.equal(monsterHunterCandidates({...known[1],conditions:consumeMonsterHunterReward(known[1].conditions,'Monster Hunter',target.id)},'Monster Hunter',target.id).length,0);
+ const rolled=withStratagemRoll({...known[0],combatAssessmentOffer:{id:'k',targetId:target.id,bonus:0,stratagem:true}},target.id,17,2);
+ assert.deepEqual([rolled.devisedRoll,rolled.devisedRound,rolled.combatAssessmentOffer,rolled.stratagemMode],[17,2,undefined,'pending']);
+ assert.equal(monsterHunterCandidates({...rolled,stratagemMode:'attack'},'Monster Hunter',target.id)[0].source,'Known Weaknesses');
+ assert.equal(monsterHunterCandidates({...rolled,stratagemMode:'skill'},'Monster Hunter',target.id).length,0,'only an attack stratagem gains the bonus');
+}
+
 import {ignoresRangerTerrain} from '../src/lib/rules/integration/rangerTerrain';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import type {CombatEncounterData,GridTile} from '../src/types/pf2e';

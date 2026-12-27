@@ -16,7 +16,7 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {hasCondition} from '../combat/conditionState';
 import {actionDisruption} from '../effects/conditionChecks';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resolution/checks';
-import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import type {StrikeGeometry} from './atomicStrike';
 import type {GroundGeometry} from './groundMovement';
 
@@ -70,7 +70,7 @@ function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g:StrikeGe
  return i.action.context.targetIds.length===1&&i.targetId===undefined?plan(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g):undefined;
 }
 function outcome(p:NonNullable<ReturnType<typeof plan>>,natural:number){
- const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)},...p.ancestryModifiers],'repair',p.effectClock);
+ const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:skillGuidanceBonus(p.actor.conditions)},...p.ancestryModifiers],'repair',p.effectClock);
  const degree=repairFailureDegree(p.actor,p.fixed?.degree??evaluateCheckDegree(natural,total,p.dc));
  return {total,degree};
 }
@@ -108,7 +108,7 @@ export function applyCombatRepairChange(state:readonly Combatant[],change:StateC
  if(!p||p.itemSource!==itemSource||p.shield.currentHp!==previousHp||assured&&natural!==10||outcome(p,natural).degree!==degree||(degree==='criticalFailure'?(damage<2||damage>12):damage!==0))throw Error('Unbound Repair mutation');
  const hp=Math.max(0,Math.min(p.shield.maxHp,p.shield.currentHp+repairHpDelta(p.rank,degree as DegreeOfSuccess,p.shield.hardness,damage,p.actor)));
  return state.map(a=>{
-  let next=a.id===p.actor.id&&!assured?{...a,conditions:consumeGuidance(a.conditions)}:a;
+  let next=a.id===p.actor.id&&!assured?{...a,conditions:consumeSkillGuidance(a.conditions)}:a;
   if(a.id===p.target.id)next={...next,shield:settleEquipmentHp(p.shield,hp),conditions:next.conditions.filter(c=>c.name!=='Shield Raised')};
   return next;
  });

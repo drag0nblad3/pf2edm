@@ -1,4 +1,9 @@
+import {supportMark} from '../lib/optionSupport';
+import {freeArchetypeRule} from '../lib/rules/core/campaignArchetypePolicy';
 import {newApparitionOptions} from '../lib/campaigns/animistAdvancement';
+import {FEAT_FILTERS,featPick} from '../lib/builderPickerOptions';
+import {dedicationsLast} from '../lib/compendium/featFiltering';
+import {FilterPicker} from './FilterPicker';
 import {useMemo,useState} from 'react';
 import type {AttributeKey,CampaignState,CharacterSheet,SkillKey} from '../types/pf2e';
 import {ALL_SKILLS} from '../lib/pf2eRules';
@@ -6,6 +11,10 @@ import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvan
 import {projectLevelFeatStage,type LevelUpPreview} from '../lib/campaigns/characterAdvancement';
 import {nextAdvancementFeatOptions} from '../lib/advancementFeatChoices';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../lib/skillAdvancement';
+import {SkillKitOffers} from './SkillKitOffers';
+import {offeredSkillKits,ownsSkillKit} from '../lib/skillKits';
+import {FormulaGrantFields} from './FormulaGrantFields';
+import {FeatChoiceFields} from './FeatChoiceFields';
 import {OracleAccessFields} from './OracleAccessFields';
 import {PreparedBookAdvancementFields} from './PreparedBookAdvancementFields';
 import {RepertoireAdvancementFields} from './RepertoireAdvancementFields';
@@ -35,7 +44,8 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  const [message,setMessage]=useState('');
  const [featId,setFeatId]=useState('');
  const [extra,setExtra]=useState('');
- const freeArchetype=!!campaign.variantRules?.freeArchetype;
+ const [choiceComplete,setChoiceComplete]=useState(false);
+ const freeArchetype=useMemo(()=>freeArchetypeRule(campaign.variantRules),[campaign.variantRules]);
  const requirements=draft?levelAdvancementRequirements(pc,draft,freeArchetype):undefined;
  const training=useMemo(()=>draft?.intelligenceTraining?trainIntelligenceSkill(pc,draft.intelligenceTraining):undefined,[pc,draft?.intelligenceTraining]);
  const skillRequirements=draft&&training?.ok?levelAdvancementRequirements(training.character,draft,freeArchetype):requirements;
@@ -51,6 +61,9 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
    revise({boosts,...(!int?{intelligenceTraining:undefined,intelligenceLanguage:undefined}:{})});
  };
  const eligible=options?.ok?options.candidates.filter(c=>c.feat.sourceId&&(c.status==='eligible'||c.status==='choice-required'&&!!c.parameterChoices)):[];
+ const picks=eligible.map(c=>c.feat).sort(dedicationsLast).map(featPick);
+ const projected=options?.ok?options.character:stage?.ok?stage.character:skillRequirements&&training?.ok?training.character:undefined;
+ const newKits=projected?offeredSkillKits(projected,pc).filter(kit=>!ownsSkillKit(pc,kit)):[];
  const candidate=eligible.find(c=>c.feat.sourceId===featId);
  const parameter=candidate?.parameterChoices;
  const pickFeat=()=>{
@@ -70,9 +83,9 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
     <SkillChoice label="New Intelligence training" value={draft.intelligenceTraining} options={ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0).map(s=>s.key)} allowLore onChange={value=>revise({intelligenceTraining:value,skillChoices:[]})}/>
     <label className="block text-xs text-[#B4BAC6]">New language<select className={field} value={draft.intelligenceLanguage??''} onChange={e=>revise({intelligenceLanguage:e.target.value||undefined})}><option value="">Choose language</option>{requirements.intelligenceLanguageOptions.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
   </>}
-  {requirements.classChoices.map(choice=><label key={choice.sourceId+choice.flag} className="block text-xs text-[#B4BAC6]">{choice.label}<select className={field} value={draft.classChoices?.find(c=>c.sourceId===choice.sourceId&&c.flag===choice.flag)?.value??''} onChange={e=>revise({classChoices:[...(draft.classChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag),...(e.target.value?[{sourceId:choice.sourceId,flag:choice.flag,value:e.target.value}]:[])]})}><option value="">Choose option</option>{choice.options.map(v=><option key={v} value={v}>{v}</option>)}</select></label>)}
+  {requirements.classChoices.map(choice=><label key={choice.sourceId+choice.flag} className="block text-xs text-[#B4BAC6]">{choice.label}<select className={field} value={draft.classChoices?.find(c=>c.sourceId===choice.sourceId&&c.flag===choice.flag)?.value??''} onChange={e=>revise({classChoices:[...(draft.classChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag),...(e.target.value?[{sourceId:choice.sourceId,flag:choice.flag,value:e.target.value}]:[])]})}><option value="">Choose option</option>{choice.options.map(v=><option key={v} value={v}>{supportMark('feature',v)}{v}</option>)}</select></label>)}
   {(skillRequirements?.skillSlots??requirements.skillSlots).map((slot,i)=><SkillChoice key={i} label={'Skill increase '+(i+1)+(slot.restriction?' · '+slot.restriction:'')} disabled={i>draft.skillChoices.length} value={draft.skillChoices[i]} options={slot.candidates} allowLore={!slot.restriction} onChange={value=>revise({skillChoices:[...draft.skillChoices.slice(0,i),...(value?[value]:[])]})}/>)}
-  {newApparitionOptions(pc,draft.toLevel).length>0&&<label className="block text-xs text-[#B4BAC6]">New attuned apparition<select className={field} value={draft.newApparition??''} onChange={e=>revise({newApparition:e.target.value||undefined})}><option value="">Choose apparition</option>{newApparitionOptions(pc,draft.toLevel).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+  {newApparitionOptions(pc,draft.toLevel).length>0&&<label className="block text-xs text-[#B4BAC6]">New attuned apparition<select className={field} value={draft.newApparition??''} onChange={e=>revise({newApparition:e.target.value||undefined})}><option value="">Choose apparition</option>{newApparitionOptions(pc,draft.toLevel).map(a=><option key={a.id} value={a.id}>{supportMark('feature',a.name)}{a.name}</option>)}</select></label>}
   <OracleAccessFields pc={pc} draft={draft} onChange={oracleAccessChoice=>revise({oracleAccessChoice,repertoireChoices:undefined})}/>
   <PreparedBookAdvancementFields pc={pc} draft={draft} onChange={preparedBookChoices=>revise({preparedBookChoices})}/>
   <RepertoireAdvancementFields pc={pc} draft={draft} onChange={repertoireChoices=>revise({repertoireChoices})}/>
@@ -85,12 +98,15 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
    {stage&&!stage.ok&&<p role="status" className="text-xs text-[#E5B85C]">{stage.reason}</p>}
    {options&&!options.ok&&<p role="status" className="text-xs text-[#E5B85C]">{options.reason}</p>}
    {options?.ok&&!options.complete&&<>
-     <label className="block text-xs text-[#B4BAC6]">{requirements.featSlots[options.slotIndex]?.kind} feat<select aria-label="Next advancement feat" className={field} value={featId} onChange={e=>{setFeatId(e.target.value);setExtra('');setMessage('');}}><option value="">Choose feat</option>{eligible.map(c=><option key={c.feat.sourceId} value={c.feat.sourceId}>{c.feat.n} (level {c.feat.l})</option>)}</select></label>
+     {eligible.length>0&&<FilterPicker key={options.slotIndex} label={(requirements.featSlots[options.slotIndex]?.kind??'').replace('-',' ')+' feat'} placeholder="Choose feat" value={featId} filters={FEAT_FILTERS} options={picks} onChange={id=>{setFeatId(id);setExtra('');setMessage('');}}/>}
      {!eligible.length&&<p className="text-xs text-[#E5B85C]">No supported eligible choices. Unsupported requirements are not silently bypassed.</p>}
-     {parameter&&<label className="block text-xs text-[#B4BAC6]">Feat option<select className={field} value={parameter.options.includes(extra)?extra:parameter.allowNewLore?'__lore':''} onChange={e=>setExtra(e.target.value==='__lore'?'':e.target.value)}><option value="">Choose option</option>{parameter.options.map(v=><option key={v} value={v}>{v}</option>)}{parameter.allowNewLore&&<option value="__lore">{featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'}</option>}</select>{parameter.allowNewLore&&!parameter.options.includes(extra)&&<input className={field} aria-label={featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'} placeholder={featId==='feats:R7BO8br4BjCmpjit'?'Settlement | prevalent language':featId==='feats:l1eCHNahsBb7rUkT'?'Coastal city (e.g. Port Peril)':featId==='feats:u6SDVWbzHnBBPNMo'?'Four new languages, separated by | (more with master/legendary Society)':'Lore category'} value={extra} onChange={e=>setExtra(e.target.value)}/>}</label>}
-     <button type="button" className={button} disabled={!candidate||!!parameter&&!extra.trim()} onClick={pickFeat}>Add feat choice</button>
+     {candidate&&parameter&&!parameter.allowNewLore&&<FeatChoiceFields key={featId} pc={options.character} feat={candidate.feat} options={parameter.options} value={extra} className={field} onChange={(value,complete)=>{setExtra(value);setChoiceComplete(complete);}}/>}
+     {parameter?.allowNewLore&&<label className="block text-xs text-[#B4BAC6]">Feat option<select className={field} value={parameter.options.includes(extra)?extra:parameter.allowNewLore?'__lore':''} onChange={e=>setExtra(e.target.value==='__lore'?'':e.target.value)}><option value="">Choose option</option>{parameter.options.map(v=><option key={v} value={v}>{v}</option>)}{parameter.allowNewLore&&<option value="__lore">{featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'}</option>}</select>{parameter.allowNewLore&&!parameter.options.includes(extra)&&<input className={field} aria-label={featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'} placeholder={featId==='feats:R7BO8br4BjCmpjit'?'Settlement | prevalent language':featId==='feats:l1eCHNahsBb7rUkT'?'Coastal city (e.g. Port Peril)':featId==='feats:u6SDVWbzHnBBPNMo'?'Four new languages, separated by | (more with master/legendary Society)':'Lore category'} value={extra} onChange={e=>setExtra(e.target.value)}/>}</label>}
+     <button type="button" className={button} disabled={!candidate||!!parameter&&(!extra.trim()||!parameter.allowNewLore&&!choiceComplete)} onClick={pickFeat}>Add feat choice</button>
    </>}
   </div>
+  {options?.ok&&options.complete&&<FormulaGrantFields pc={options.character} choices={draft.formulaChoices} onChange={formulaChoices=>update({...draft,formulaChoices})}/>}
+  <SkillKitOffers kits={newKits} choices={draft.skillKits} onChange={skillKits=>update({...draft,skillKits})}/>
   {message&&<p role="status" className="text-xs text-[#E5B85C]">{message}</p>}
   {preview&&<div className="rounded bg-[#11141B] p-2 text-xs"><strong>Level {preview.toLevel} · HP +{preview.hpGain} · AC {preview.newAc}</strong><p>{preview.highlights.join(' · ')}</p></div>}
   <div className="flex flex-wrap gap-2">

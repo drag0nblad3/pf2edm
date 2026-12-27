@@ -1,5 +1,17 @@
-import {startCoatingFastHealing} from '../effects/compiledCoatings';
+import {shatterCreatedArmor} from '../effects/createdArmor';
+import {closeVessels} from './emptyVessel';
+import {markFallenAllies} from './conditionResponses';
+import {noteDealtDamage} from '../combat/dealtDamage';
+import {invokeVengeanceOaths} from '../combat/championOaths';
+import {isDismissing} from '../combat/eidolonTether';
+import {markSplit} from './creatureSplit';
+import {answerWeakness} from './weaknessAnswer';
+import {doused} from './waterAversion';
+import {rollFormula} from '../../pf2eRules';
+import {wakeFromAffliction} from './afflictionSleep';
+import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
+import {igniteGround} from './ignitingGround';
 import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
@@ -7,6 +19,7 @@ import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource,recordAttackRetaliation,consumeAttackRetaliation} from './monsterDamageHistory';
 import {resolveCombatDamageMitigation,resolveTransferredDamageAmount} from './combatDamageMitigation';
+import {constructArmorBreaks} from './publishedDamagePassives';
 import {projectCombatConditionGrants} from './combatConditionGrants';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
@@ -23,7 +36,6 @@ import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
 import {releaseDefeatedMonsterHolds} from './monsterGrab';
 import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
@@ -34,10 +46,12 @@ import {temporaryPsychicDefenses} from './psychicDefenses';
 import {expireRestoreMind} from './psychicActions';
 import {reconcilePsychicUnconscious} from './psychicPsyche';
 import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
+import {nemesisBlocks} from './oldNemesis';
+import {settleBoundCreatures} from './calledCreatures';
 import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
-import {paySurvivalReaction,survivalReactionEligible} from '../effects/survivalReaction';
+import {paySurvivalReaction,spendSurvivalTalisman,survivalChoices} from '../effects/survivalReaction';
 import {pyrophilicRecoveryAmount} from '../../ancestryCombatPassives';
 import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
@@ -45,12 +59,17 @@ import { removeCondition, getConditionValue, hasCondition } from '../../combatEn
 import { canonicalDamageType, physicalDamage } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
+import { endJuryRig } from './mutagenWeapons';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
 
+const FORCE_BARRAGE='spells:gKKqvLohtrSJj3BM';
 import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
-import type {CombatDamageInput} from './combatDamageInput';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import type {CombatDamageInput,ReactionResistance} from './combatDamageInput';
+import {wearsAway} from '../../compendium/compiledSpells';
+import {shortenCompiledEffect} from '../effects/compiledEffects';
 export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
@@ -60,6 +79,8 @@ export interface RegenerationDamageAuthority {
  clock?:DurationClockContext;
 }
 export interface DamageTransition {
+ /** A warding salve answered this damage and is used up. */
+ wardSpent?:true;
  regenerationSuppressions?:readonly RegenerationSuppression[];
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  /** Types proven to have reached the original recipient after IWR, blocking and transfers. */
@@ -82,14 +103,39 @@ export function definiteSettledDamageTypes(packets:readonly DamagePacket[],physi
  }
  return [...amounts].filter(([type,amount])=>Number.isSafeInteger(amount)&&amount>anyPrevention+(physicalDamage(type)?physicalPrevention:0)).map(([type])=>type);
 }
+/** A reaction's resistance to a whole effect also meets the persistent damage it leaves. */
+function lingeringResistance(given:readonly ReactionResistance[]|undefined,type:string):{persistentResistance?:number}{
+ const value=Math.max(0,...(given??[]).filter(r=>!r.initialOnly&&(r.type==='all'||canonicalDamageType(r.type)===canonicalDamageType(type))).map(r=>r.value));
+ return value?{persistentResistance:value}:{};
+}
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
- return settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer);
+ const opened=!input.extra?.persistentRecovery?.length&&(input.extra?.packets?.some(p=>p.type==='mental')??input.damageType==='mental');
+ const hurt=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),first=opened?{...hurt,state:closeVessels(hurt.state,input.targetId) as Combatant[]}:hurt,water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
+ const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
+ const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
+ if(!blocked){const state=[...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))];return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
+ return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
+}
+/** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
+function wearAway(c:Combatant,{rawDamage,damageType,extra}:CombatDamageInput,{damage,mitigation}:DamageTransition):Combatant{
+ const attacked=!extra?.alchemicalSplash&&(extra?.strike===true||!!extra?.damageSource?.directEffectTraits?.includes('attack')),struck=(extra?.packets??[{amount:rawDamage,type:damageType}]).filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)),taken=damage>0?(mitigation?.mitigatedPackets??[]).filter(p=>p.amount>0).map(p=>canonicalDamageType(p.type)):[];
+ let state=c.compiledEffects;
+ for(const g of state?.groups??[]){
+  const wears=wearsAway(g.sourceId);if(!wears)continue;
+  const by=wears.on==='hit'?attacked?struck.filter(t=>wears.damageTypes.includes(t)):[]:taken.filter(t=>state!.damageDefenses?.some(d=>d.groupId===g.id&&d.member.defense!=='immunity'&&d.member.damageType===t));
+  if(by.length)state=shortenCompiledEffect(state!,g.id,wears.seconds);
+ }
+ return state===c.compiledEffects?c:{...c,compiledEffects:state!.groups.length?state:undefined};
 }
 /** Every damaged creature, transfers included, starts an oil that was waiting. */
 function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTransition{
- const result=settleDamagePacket(...args),id=args[1].targetId;
- return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
+ const settled=answerWeakness(args[0],args[1],markSplit(args[0],args[1],settleDamagePacket(...args))),id=args[1].targetId;
+ const spent=settled.wardSpent,struck=settled.state.find(c=>c.id===id),worn=struck&&wearAway(struck,args[1],settled);
+ const result=spent||worn!==struck?{...settled,state:settled.state.map(c=>c!==struck?c:spent?{...worn!,conditions:endCoatingWard(worn!.conditions)}:worn!)}:settled;
+ if(!(result.damage>0))return result;
+ const shattered=args[1].isCrit&&args[1].extra?.criticalAttack===true;
+ return {...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(shattered?shatterCreatedArmor(c):c,args[2]):c)};
 }
 // A transferred amount already includes the original recipient's defenses.
 function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>,unmitigatedTransfer=false):DamageTransition{
@@ -121,13 +167,16 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const blockable=magicHardness!==undefined?result.total:physical;
   const hardness=magicHardness??extra?.blockHardness;
   const blocked=hardness!==undefined&&blockable>0?resolveShieldBlock({blockableDamage:blockable,otherDamage:result.total-blockable,hardness}):undefined;
-  const beforeTransfer=blocked?.creatureDamage??result.total;
-  const sacrifice=extra?.sacrifice;
-  if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.amount>beforeTransfer||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||regeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
+  // A warding salve prevents part of the first physical attack or Force Barrage.
+  const ward=!transferred&&!unmitigatedTransfer&&((extra?.strike||extra?.physicalAttack)&&result.mitigatedPackets.some(p=>physicalDamage(p.type)&&p.amount>0)||extra?.spellSourceId===FORCE_BARRAGE)?coatingWard(target.conditions):undefined;
+  const beforeTransfer=Math.max(0,(blocked?.creatureDamage??result.total)-(ward?.prevents??0));
+  // Never more than what is left once this creature's own defences are settled.
+  const sacrifice=extra?.sacrifice&&beforeTransfer>0?{...extra.sacrifice,amount:Math.min(extra.sacrifice.amount,beforeTransfer)}:undefined;
+  if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||hasRegeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
   const settledDamage=beforeTransfer-(sacrifice?.amount??0);
-  // Destructive Vengeance increases this hit, not a separate hit.
+  // Destructive Vengeance increases this hit, not a separate hit; Reactive Dismissal lessens it.
   const increase=extra?.reactionDamageIncrease;
-  const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
+  const dmg=settledDamage>0&&Number.isSafeInteger(increase)?Math.max(0,settledDamage+increase!):settledDamage;
   let regenerationState:RegenerationActorState|undefined=target.regenerationState;
   let regenerationSuppressions=regenerationState?.suppressions;
   let protectedByRegeneration=false;
@@ -173,13 +222,17 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
-  if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
+  const enormous=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
+  // An effect with the death trait slays outright whom it takes to 0 Hit Points, as massive damage does.
+  const massive=enormous||!link&&!sharedPartnerId&&!protectedByRegeneration&&!isPrototypeConstruct(target)&&remDmg>0&&wouldDrop===0&&extra?.damageSource?.directEffectTraits?.includes('death')===true;
+  if(enormous&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
-  const pcFerocity=!massive&&extra?.orcFerocity===true&&survivalReactionEligible(target,dmg,isCrit,nonlethal);
-  if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
+  const survivalChoice=massive?undefined:extra?.orcFerocity,pcFerocity=survivalChoice===true;
+  if(survivalChoice!==undefined&&!survivalChoices(target,dmg,isCrit,nonlethal).includes(survivalChoice))throw Error('Orc Ferocity no longer eligible');
+  // A talisman keeps its wearer up with fresh healing, and no Wounded.
+  const talisman=typeof survivalChoice==='string'?spendSurvivalTalisman(target,dmg,isCrit,nonlethal):undefined;
   const anyFerocity=ferocity||pcFerocity;
-  const newHp=massive?0:anyFerocity?1:wouldDrop;
+  const newHp=massive?0:talisman?Math.min(sharedEffectiveMaxHp(target,peer),rollFormula(talisman.healing,roll).total):anyFerocity?1:wouldDrop;
 
   // Both lethal and nonlethal first knockouts change initiative.
   let newlyKnockedOutPcId: string | null = null;
@@ -187,12 +240,13 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     if(c.id===targetId&&dynamicRecipient!==target)c={...c,compiledEffects:dynamicRecipient.compiledEffects};
-    let nextConditions = c.id===targetId&&dmg>0?c.conditions.filter(grant=>!grant.magicalSleep):[...c.conditions];
+    let nextConditions = c.id===targetId&&dmg>0?wakeFromAffliction(c.conditions.filter(grant=>!grant.magicalSleep)):[...c.conditions];
     const grant=(condition:ConditionInstance)=>{
       const projected=projectCombatConditionGrants(c,[condition],undefined,nextConditions,extra?.nowSeconds);
       c=projected.actor;nextConditions=projected.conditions;
     };
     if(anyFerocity&&c.id===targetId)nextConditions=vitalityWoundedConditions(nextConditions,getConditionValue(c,'Wounded')+1);
+    if(talisman&&c.id===targetId)grant({name:'Enfeebled',value:talisman.enfeebled,sourceId:talisman.sourceId,applicationId:talisman.applicationId,durationRounds:turnOwnerId===c.id?2:1,expiresOnId:c.id,expiresAt:'end'});
     if(c.id===targetId&&source&&source.id!==targetId&&extra?.strike===true&&dmg>0&&
       (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
@@ -200,11 +254,16 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear'],'limited').length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
+      // A condition that lasts as long as this damage needs to know which damage that is.
+      const owned=origin??(p.whilePersistent&&source?{sourceId:source.id,applicationId:source.id+':persistent-'+p.type}:undefined);
+      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.ignoresResistance?{ignoresResistance:true as const}:{}),...lingeringResistance(extra?.reactionResistances,p.type),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...owned});
+      if(p.whilePersistent&&owned)grant({name:p.whilePersistent.name,value:p.whilePersistent.value,...owned,expiresWithCondition:{name:'Persistent Damage',damageType:p.type,...owned}});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
+    if(c.id===targetId&&dmg>0&&constructArmorBreaks(target,newHp,extra?.criticalAttack===true||extra?.criticalAttack===undefined&&isCrit&&(extra?.strike===true||extra?.physicalAttack===true)))nextConditions=[...nextConditions,{name:'Broken Construct Armor'}];
     if(c.id===targetId&&newHp>0&&remDmg>0){
       const fireAmount=result.mitigatedPackets.filter(p=>canonicalDamageType(p.type)==='fire').reduce((n,p)=>n+p.amount,0);
+      if(fireAmount>0&&remembersFire(prev))nextConditions=[...nextConditions,recentFireMarker(c.id,Math.min(dmg,fireAmount))];
       const pyroHeal=pyrophilicRecoveryAmount(c,Math.min(remDmg,fireAmount));
       if(pyroHeal>0){
         const prevPyro=nextConditions.find(k=>k.name==='Pyrophilic Recovery')?.value??0;
@@ -252,6 +311,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       }
     }
 
+    if(c.id===targetId&&isDismissing(c))defeated=true;
     if(newHp===0){
       nextActions=0;
       if(!defeated&&c.side==='pc'&&!c.masterCombatantId&&c.currentHp>0)newlyKnockedOutPcId=c.id;
@@ -269,6 +329,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
       ...(dyingDaily?{daily:dyingDaily}:{}),
+      ...(talisman&&c.id===targetId?{consumables:talisman.consumables}:{}),
       ...(pcFerocity&&c.id===targetId?{daily:paySurvivalReaction(target,dmg,isCrit,nonlethal).daily}:{}),
       actionsRemaining: nextActions,
       conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
@@ -279,6 +340,23 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const shifted=newlyKnockedOutPcId?shiftKnockedOutInitiative(updatedList,newlyKnockedOutPcId,turnOwnerId):{state:updatedList};
   updatedList=shifted.state;
   let initiativeShift:DamageTransition['initiativeShift']='shift' in shifted?shifted.shift:undefined;
+  // Surging Focus (L8 Cleric, feats:MRxQDZFNPpUKC0CL, 1/day): when an ally falls to 0 HP, regain 1 Focus Point.
+  const fellToZero=updatedList.filter(after=>{
+    const before=prev.find(b=>b.id===after.id);
+    return !!before&&before.currentHp>0&&after.currentHp===0;
+  });
+  if(remDmg>0)updatedList=invokeVengeanceOaths(updatedList,target,source);
+  if(fellToZero.length){
+    const SURGING_FOCUS_ID='feats:MRxQDZFNPpUKC0CL';
+    updatedList=updatedList.map(c=>{
+      if(c.defeated||c.currentHp<=0||hasCondition(c,'Unconscious')||hasCondition(c,'Blinded'))return c;
+      if(!fellToZero.some(f=>f.id!==c.id&&f.side===c.side))return c;
+      const max=c.focusPointsMax??0,cur=c.focusPointsCurrent??0;
+      if(max<=0||cur>=max||c.daily?.actionReadyAt?.[SURGING_FOCUS_ID]!==undefined)return c;
+      if(!ownsPublishedFeat(c,SURGING_FOCUS_ID,['Class']))return c;
+      return {...c,focusPointsCurrent:Math.min(max,cur+1),daily:{...c.daily,actionReadyAt:{...c.daily?.actionReadyAt,[SURGING_FOCUS_ID]:Number.MAX_SAFE_INTEGER}}};
+    });
+  }
 
   // Record observed damage, HP bounds and triggered IWR.
   if (target.side === 'enemy') {
@@ -336,13 +414,15 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  // Transferred damage does not establish a typed hit on the original recipient.
  const settledDamageTypes=settledDamage>0&&!link&&!transferred&&!unmitigatedTransfer
   ?definiteSettledDamageTypes(result.mitigatedPackets,magicHardness===undefined?(blocked?.prevented??0):0,(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0)):[];
- if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c);
+ if(settledDamageTypes.includes('fire'))updatedList=igniteGround(updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c),targetId,extra?.nowSeconds);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
  if(source&&extra?.strike===true&&dmg>0){
    updatedList=extendMartialPerformance(updatedList,source.id,targetId,dmg);
    updatedList=recordCompanionSupport(updatedList,source.id,target);
+   const used=source.weaponAttemptsThisTurn?.at(-1)?.weaponId??source.lastActionStrike?.weaponId;
+   if(used)updatedList=updatedList.map(c=>c.id===source.id?endJuryRig(c,used):c);
  }
  const armor=extra?.boneArmor,reactor=updatedList.find(c=>c.id===targetId);
  const bludgeoning=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='bludgeoning').reduce((n,p)=>n+p.amount,0);
@@ -368,6 +448,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  if(source&&extra?.strikeWeaponId&&extra.strike===true)updatedList=updatedList.map(c=>c.id===source.id?consumeAttackRetaliation(c,extra.strikeWeaponId!,targetId):c);
  if(dmg>0&&source&&(extra?.strike===true||extra?.physicalAttack===true))updatedList=updatedList.map(c=>c.id===targetId?recordAttackRetaliation(c,source.id,turnOwnerId):c);
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?recordEncounterDamageSource({...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]},source.id,dmg):c);
+ if(dmg>0&&source&&(extra?.strike===true||extra?.spell===true))updatedList=noteDealtDamage(updatedList,source.id,target,turnOwnerId);
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
    // Only the settled, source-matched tick can end a condition. A higher
@@ -397,5 +478,5 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
  updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes,extra?.nowSeconds);
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),...(ward?{wardSpent:true as const}:{}),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }

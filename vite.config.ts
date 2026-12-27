@@ -1,7 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {execFile} from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import {promisify} from 'util';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
@@ -12,6 +14,28 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // How much of each option plays, worked out from the app's own code. A child process, so the dev server stays free.
+      {
+        name: 'option-support',
+        resolveId: (id: string) => (id === 'virtual:option-support' ? '\0' + id : undefined),
+        async load(id: string) {
+          if (id !== '\0virtual:option-support') return;
+          const script = path.resolve(__dirname, 'scripts/option-support/generate.mjs');
+          const {stdout} = await promisify(execFile)(process.execPath, [script], {maxBuffer: 16 * 1024 * 1024});
+          return `export default JSON.parse(${JSON.stringify(stdout)})`;
+        },
+      },
+      // Rules text for names the app shows, opened by holding them. Fetched on first use, in a chunk of its own.
+      {
+        name: 'rules-glossary',
+        resolveId: (id: string) => (id === 'virtual:rules-glossary' ? '\0' + id : undefined),
+        async load(id: string) {
+          if (id !== '\0virtual:rules-glossary') return;
+          const script = path.resolve(__dirname, 'scripts/rules-glossary.mjs');
+          const {stdout} = await promisify(execFile)(process.execPath, [script], {maxBuffer: 16 * 1024 * 1024});
+          return `export default JSON.parse(${JSON.stringify(stdout)})`;
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
@@ -54,7 +78,7 @@ export default defineConfig(() => {
           // silently downloading hundreds of MB over cellular connections.
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2,webmanifest}', 'pwa-*.png', 'apple-touch-icon.png'],
           cleanupOutdatedCaches: true,
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallbackDenylist: [/\/api\//, /\/creature-browser(?:\/|$)/],
           runtimeCaching: [
             {
@@ -134,6 +158,8 @@ export default defineConfig(() => {
               // Keep them independent of campaign chunks and the offline size gate.
               { name: 'pf2e-owned-rule-inventory', test: /src[\\/]data[\\/]compendium[\\/]owned-rule-inventory\.json/ },
               { name: 'pf2e-content-dni', test: /src[\\/]data[\\/]compendium[\\/]content-dni\.json/ },
+              // Grows with every slice that moves content to compiled entries.
+              { name: 'pf2e-compiled-entries', test: /src[\\/]data[\\/]compendium[\\/]compiled-entries\.json/ },
               { name: 'pf2e-class-feature-edges', test: /src[\\/]data[\\/]compendium[\\/]class-feature-edges\.json/ },
               // Keep each mechanical supplement independently cacheable offline.
               { name: 'pf2e-creature-facts', test: /src[\\/]data[\\/]compendium[\\/]creature-facts[\\/]/ },

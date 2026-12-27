@@ -1,3 +1,5 @@
+import {expandedEmanation} from './spellshapes';
+import {spellReachFt} from '../combat/distortionLens';
 import {deliveryFamiliar,deliveryRoute} from './spellDelivery';
 import {primitiveSpellRow} from './primitiveSpellProfile';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -12,6 +14,7 @@ import {jumpCells} from '../combat/jumping';
 import {runUpJumpCells} from './runUpJump';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
+import { picksRecipientWeapon } from '../../compendium/primitiveSpellDisplay';
 import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
@@ -48,7 +51,7 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
       };
     }
     const { actionCost } = pendingSpellCast;
-    const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
+    const spell=widenSpellActive?applyWidenSpell(expandedEmanation(activeCombatant,pendingSpellCast.spell)):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
     const courier=!spell.itemActivation&&!reachSpellActive&&!widenSpellActive&&combatants.some(c=>!c.mergedFamiliar&&c.spellDelivery&&c.masterCombatantId===activeCombatant.id)
       ?deliveryFamiliar(combatants,activeCombatant,primitiveSpellRow(spell,activeCombatant,actionCost,programChoice)):undefined;
@@ -75,22 +78,26 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
         : spell.targetType === 'aoeLine'
         ? `${effectiveRangeFt}-ft Line`
         : spell.targetType === 'aoeBurst'
-        ? `${spell.areaRadiusFt ?? 15}-ft Burst`
+        ? spell.areaSquare?'One square':`${spell.areaRadiusFt ?? 15}-ft Burst`
+        : spell.targetType === 'emanation' && spell.areaRadiusFt
+        ? `${spell.areaRadiusFt}-ft Emanation`
+        : spell.targetType === 'self'
+        ? 'Self'
         : '';
 
     const validTargets = combatants.filter((c) => {
       if (!visiblePlanningTarget(activeCombatant,c)||mode==='fixed') return false;
       if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
       if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
-      if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
+      if(picksRecipientWeapon(spell)&&!c.weapons.some(runicWeaponEligible))return false;
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
       } else {
-        if (mode === 'ally' && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
+        if (mode === 'ally' && !spell.anyCreature && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
       if(delivering)return !!courier&&pendingSpellCast.deliveryId===courier.id&&!!deliveryRoute(combatants,activeCombatant,courier,c,encounter,tileMap);
-      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
+      return validateSpellPoint(activeCombatant,c,spellReachFt(combatants,activeCombatant,c,spell,effectiveRangeFt),encounter,tileMap).ok;
     });
 
     const fixedArea=mode==='fixed'&&(spell.targetType==='emanation'||(['heal','harm'].includes(lower)&&actionCost===3))?resolveSpellArea({...spell,targetType:'emanation'},activeCombatant,undefined,spell.areaRadiusFt??(actionCost===3&&['heal','harm'].includes(lower)?30:effectiveRangeFt),encounter,tileMap):undefined;

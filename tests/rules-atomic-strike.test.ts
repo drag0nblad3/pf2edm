@@ -1,9 +1,17 @@
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './rules-atomic-strike.core-reactions-checkpoints.cases';
 import './rules-affixed-weapon-activation.cases';
+import './rules-affixed-armor-activation.cases';
+import './rules-snares.cases';
 import './rules-item-coating.cases';
+import './rules-special-ammunition.cases';
+import './rules-item-activities.cases';
 import './rules-atomic-strike.outcome-and-paired-actions.cases';
 import './rules-atomic-strike.dual-thrower.cases';
+import './rules-atomic-strike.gun-gambles.cases';
+import './rules-atomic-strike.combination-weapons.cases';
+import './rules-atomic-strike.barbarian-rage.cases';
+import './rules-atomic-strike.investigator-l4.cases';
 import './rules-atomic-strike.scouts-charge.cases';
 import './rules-atomic-strike.sequential-and-equipment-actions.cases';
 import './rules-atomic-strike.carried-gear.cases';
@@ -108,5 +116,9 @@ import './rules-atomic-strike.inevitable-return.cases';
 
 import './rules-retaliation-potions.cases';
 import './rules-atomic-strike.class-feats-l4.cases';
+import './rules-atomic-strike.class-feats-l4-books.cases';
+import './published-strike-variants.cases';
 import './rules-atomic-strike.devotion-spells.cases';
 import './rules-atomic-strike.property-runes.cases';
+import './rules-spellhearts.cases';
+import './rules-item-activations.cases';

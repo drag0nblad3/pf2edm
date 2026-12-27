@@ -1,4 +1,4 @@
-import {settleForcedTerrainContacts} from './forcedTerrainContacts';
+import {mayTouchForced,settleForcedTerrainContacts} from './forcedTerrainContacts';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import type {Combatant,SpellForcedMovement} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,RuleEvent} from '../core/contracts';
@@ -7,6 +7,7 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
+import {waterFootprint} from '../combat/waterMovement';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {settleAuthoredForcedMovement,type AuthoredForcedPath} from '../combat/authoredForcedMovement';
 
@@ -22,17 +23,17 @@ function policy(v:unknown):RadialPolicy|PathPolicy|undefined{
  if(exact(v,['recipient','pathBinding','endpoint'])&&v.recipient==='recipient'&&v.pathBinding==='source-reviewed-route'&&typeof v.endpoint==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(v.endpoint))return {pathBinding:v.pathBinding,endpoint:v.endpoint};
  // A caster-chosen grid direction is one of the eight unit steps, pushed away along it.
  const vector=isRecord(v)&&Array.isArray(v.vector)&&v.vector.length===2&&v.vector.every(x=>x===-1||x===0||x===1)&&(v.vector[0]!==0||v.vector[1]!==0)?[v.vector[0] as number,v.vector[1] as number] as const:undefined;
- if(!exact(v,['recipient','direction','feet',...(isRecord(v)&&Object.hasOwn(v,'vector')?['vector']:[])])||isRecord(v)&&Object.hasOwn(v,'vector')&&(!vector||v.direction!=='away')||v.recipient!=='recipient'||(v.direction!=='away'&&v.direction!=='toward')||typeof v.feet!=='number'||!Number.isSafeInteger(v.feet)||v.feet<5||v.feet>60||v.feet%5)return;
- return {direction:v.direction,feet:v.feet,...(vector?{vector}:{})};
+ if(!exact(v,['recipient','direction','feet',...(isRecord(v)&&Object.hasOwn(v,'vector')?['vector']:[]),...(isRecord(v)&&Object.hasOwn(v,'center')?['center']:[]),...(isRecord(v)&&Object.hasOwn(v,'waterFeet')?['waterFeet']:[])])||Object.hasOwn(v,'waterFeet')&&(v.direction!=='away'||typeof v.waterFeet!=='number'||!Number.isSafeInteger(v.waterFeet)||v.waterFeet>60||v.waterFeet%5!==0||!(v.waterFeet>Number(v.feet)))||isRecord(v)&&Object.hasOwn(v,'vector')&&(!vector||v.direction!=='away')||v.recipient!=='recipient'||(v.direction!=='away'&&v.direction!=='toward')||typeof v.feet!=='number'||!Number.isSafeInteger(v.feet)||v.feet<5||v.feet>60||v.feet%5||Object.hasOwn(v,'center')&&(v.center!==true||v.direction!=='toward'))return;
+ return {direction:v.direction,feet:v.feet,...(vector?{vector}:{}),...(v.center?{center:true as const}:{}),...(typeof v.waterFeet==='number'?{waterFeet:v.waterFeet}:{})};
 }
 /** A single source-reviewed radial displacement. Existing movement geometry,
  * restraint and placement owners settle the path, without spending actions,
  * advancing voluntary movement counters or synthesizing triggers. */
-export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Pick<StrikeGeometry,'encounter'|'tileMap'>&Partial<Pick<StrikeGeometry,'turnOwnerId'|'nowSeconds'>>,finishPaidArea=false,routeFor?:RouteProvider):{contract:PrimitiveNativeContract<Combatant[],NativeForcedMovementReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Pick<StrikeGeometry,'encounter'|'tileMap'>&Partial<Pick<StrikeGeometry,'turnOwnerId'|'nowSeconds'>>,finishPaidArea=false,routeFor?:RouteProvider,center?:{x:number;y:number}):{contract:PrimitiveNativeContract<Combatant[],NativeForcedMovementReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,movement:RadialPolicy|PathPolicy,settling=false,roll?:DieRoller){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const authored='pathBinding' in movement;
-  if(!recipient||originId===recipientId||new Set(state.map(a=>a.id)).size!==state.length||
+  if(!recipient||originId===recipientId&&!('center' in movement)||new Set(state.map(a=>a.id)).size!==state.length||
      (authored?!!origin||action.source.kind!=='hazard'||!routeFor:!origin)||
      (!settling||!finishPaidArea)&&origin?.defeated||!settling&&recipient.defeated)throw Error('Invalid forced movement recipient');
   // An earlier leaf of the same settled transaction (such as critical damage)
@@ -41,10 +42,14 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   if(!eligible(state,originId,recipientId,action.source))throw Error('Invalid forced movement recipient');
   const route=authored?routeFor!(state,originId,recipientId,action.source,movement.endpoint):undefined;
   if(authored&&!route)throw Error('Source-owned route unavailable');
-  const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,{direction:movement.direction,feet:movement.feet},g.encounter,g.tileMap,movement.vector?{vector:movement.vector}:{});
+  const radial=(m:RadialPolicy,feet:number,waterOnly=false)=>settleRadialForcedMovement(state,originId,recipientId,{direction:m.direction,feet,...(m.center?{center:true as const}:{})},g.encounter,g.tileMap,{...(m.vector?{vector:m.vector}:{}),...(m.center&&center?{center}:{}),...(waterOnly?{waterOnly}:{})});
+  // In the water it goes farther, as far as the water does; over ground, the ordinary distance.
+  const swept=!authored&&movement.waterFeet!==undefined&&waterFootprint(recipient,g.tileMap)?radial(movement,movement.waterFeet,true):undefined;
+  const plain=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):radial(movement,movement.feet);
+  const result=swept?.status==='moved'&&(plain.status!=='moved'||swept.distanceFt>plain.distanceFt)?swept:plain;
   if(result.status==='manual'||result.status==='absent')throw Error(result.reason??'Forced movement requires adjudication');
   const path=result.path??[];
-  return state.some(a=>a.temporaryTerrain?.length)?settleForcedTerrainContacts(('startState' in result&&result.startState)||state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};
+  return mayTouchForced(state)?settleForcedTerrainContacts(('startState' in result&&result.startState)||state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};
  }
  function invocation(state:readonly Combatant[],v:EffectInvocation,settling=false,roll?:DieRoller){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id),movement=policy(v.effect.data);
@@ -59,7 +64,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
    const evidence:Record<string,Json>=result.hits.length?{terrain:{path:json(result.path),dice:json(dice),hits:json(result.hits)}}:{};
    const events:RuleEvent[]=[];
    for(const [i,hit] of result.hits.entries()){
-    const event={transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[targetId]};
+    const event={transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[hit.recipientId??targetId]};
     if(hit.check)events.push({...event,id:v.occurrenceId+':terrain-save:'+i,type:'check.degree',data:{...hit.check,grantId:hit.grantId}});
     events.push({...event,id:v.occurrenceId+':terrain-damage:'+i,type:'damage.after',data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
    }
@@ -68,6 +73,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
  },bind(op,_review,authority){
   const movement=policy(op.data);
   if(!authority?.ordinaryForcedMovement||!movement)return {ok:false,reason:'Reviewed forced displacement required'};
+  if('center' in movement&&!center)return {ok:false,reason:'The center of the placed area is required'};
   if('pathBinding' in movement&&(!routeFor||_review.action.source.kind!=='hazard'||authority.reviewedEndpoint!==movement.endpoint))return {ok:false,reason:'Independently reviewed environmental route authority required'};
   return {ok:true,data:op.data};
  }},mutate(state,change){

@@ -27,7 +27,7 @@ function read(state:readonly Combatant[],actorId:string,targetId:string,g?:Strik
  if(!g||!a||!t||g.turnOwnerId!==actorId||a.side!=='pc'||t.side!==a.side||a.masterCombatantId||cannotAct(a)||!constructSparking(t)||
   creatureDistanceFt(a,t)>5||checkCreatureLine(a,t,g.tileMap).blocked||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||
   combatActionRestrictions(a,{id:CONSTRUCT_FIRST_AID,traits:['manipulate']}).length||actionDisruption(projectCombatConditions(a),{id:CONSTRUCT_FIRST_AID,traits:['manipulate']})||
-  !battleMedicineToolkit(a)||!Number.isSafeInteger(a.skills?.crafting)||g.regeneration?.grants.length||g.legacyDynamicStrike||
+  !battleMedicineToolkit(a)||!Number.isSafeInteger(a.skills?.crafting)||g.regeneration?.grants.length||
   reactiveStrikeCandidates(a,a,state,'manipulate',(reactor,point)=>!checkCreatureLine(reactor,{...a,...point},g.tileMap).blocked).length)return;
  // The published First Aid requirement remains a healer's toolkit.
  // Its Medicine-only item bonus does not apply to the substituted Crafting check.

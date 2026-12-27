@@ -1,12 +1,15 @@
+import {mudOn} from './impulseAftermath';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {fleeingFrom} from '../combat/compelledMovement';
 import {independentPassenger} from '../combat/mountedPair';
 import {ownsAstralPounce} from './astralBlink';
 import {clingingFollowers} from './clingingAttachment';
 import {independentActionActive} from './minionCommand';
-import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
+import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {roundUseIssue} from './abilityResources';
-import {hasMovementTerrain,combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {hasMovementTerrain,hasCombatTerrain,combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {routeMeetsBalanceSurface} from './terrainBalance';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn,reviewedSwimSpeed} from '../combat/waterMovement';
@@ -14,6 +17,7 @@ import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {assuranceResult} from '../exploration/medicineFeats';
+import {snaresSprung} from './snares';
 import {movementConsequenceIssue,enteredHazardTiles,type MovementConsequenceAuthority} from './movementEntryConsequences';
 import { scoundrelCanStepAfterFeint } from '../../playerRules';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
@@ -77,7 +81,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     return {route:'rejected',reason:burst.name+' requires an unused round activation'};
   const jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
   const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
-  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
+  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||derivedSpeedFraction(actor,'climb')!==undefined);
   if(nativeClimb&&(constructClimb&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires its valid source and does not use Assurance'};
   const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
@@ -95,14 +99,15 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   // A path with any actual ground consequence must not fall through to
   // the old board placement (which only checked its final tile).
   const points=(jumping?[cell.path[0],cell.path.at(-1)!]:cell.path).map(key=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,tileMap)};});
-  const zones=state.some(a=>a.temporaryTerrain?.length)?combatTerrainRoster(state,encounter):[];
+  const zones=hasCombatTerrain(state)?combatTerrainRoster(state,encounter):[];
   const terrainContact=contactsGroundDuringMove(actor,mode)&&zones.length>0&&points.slice(1).some((to,i)=>planTemporaryTerrainDamage(zones,encounter,tileMap,{kind:'movement-entry',previous:{...actor,...points[i]},actor:{...actor,...to}}).length>0);
   const terrainCost=contactsGroundDuringMove(actor,mode)&&zones.some(z=>z.difficult);
   // Balance surfaces (Grease) are settled only by the native square-by-square resolver; a jump landing is not modeled yet.
   const balanceSurface=zones.length>0&&routeMeetsBalanceSurface(state,actor,mode,points,geometry);
   if(balanceSurface&&jumping)return {route:'rejected',reason:'Landing on a Balance surface is not supported'};
   // The mount enters ground hazards. Its rider is carried by the same placement.
-  const groundConsequences=terrainContact||balanceSurface||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
+  const snareContact=contactsGroundDuringMove(actor,mode)&&points.slice(1).some((to,i)=>snaresSprung(state,encounter,tileMap,actor,points[i],to,mode,nowSeconds).length>0);
+  const groundConsequences=!!mudOn(actor,mode)||snareContact||terrainContact||balanceSurface||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
   if(attached&&groundConsequences)return {route:'rejected',reason:'Attachment terrain consequences require joint settlement'};
   const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
@@ -110,7 +115,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const preserveHidden=mode==='stride'&&geometry.preserveHiddenMovementActorId===actor.id&&ownsAstralPounce(actor);
   if(!preserveHidden&&mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
-  if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
+  const feared=fleeingFrom(state,actor);
+  if(hasCondition(actor,'Fleeing')&&!(feared&&mode==='stride'&&creatureDistanceFt({...actor,x,y,zFt:getTileElevationFt(x,y,tileMap)},feared)>creatureDistanceFt(actor,feared))||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
     if(mode==='fly'||!geometry.movementConsequences)return {route:'rejected',reason:'Path requires native falling or hazard handling'};
     if(rider&&(cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5))){
@@ -120,7 +126,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const alternate=mode==='fly'&&reviewedFlySpeed(actor,nowSeconds)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||classFeatSwimEqualsLand(actor)||classFeatAthleteSpeedFraction(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions));
+  const alternate=mode==='fly'&&reviewedFlySpeed(actor,nowSeconds)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||derivedSpeedFraction(actor,'swim')!==undefined);
   const suppressReactions=forceSuppressReactions||movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor,nowSeconds):undefined,5,nowSeconds),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){

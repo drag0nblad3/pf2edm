@@ -1,3 +1,5 @@
+import {spendCheckMisfortune} from '../combat/attackMisfortune';
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {resolveCombatSkillCheck,resolveWillDefenseDC} from '../combat/statistics';
@@ -30,22 +32,22 @@ export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant){
   !target.immunities?.some(i=>[glare?'visual':'auditory'].includes(i.toLowerCase()))&&
   !hasCondition(target,glare?'Blinded':'Deafened');
 }
-export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>){
+export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>,rangeFt=30){
  return !!target&&ordinaryDemoralizeEligible(actor,target)&&unseenStateFor(target,actor)!=='undetected'&&
-  creatureDistanceFt(actor,target)<=30&&!checkCreatureLine(actor,target,tiles,30).blocked;
+  creatureDistanceFt(actor,target)<=rangeFt&&!checkCreatureLine(actor,target,tiles,rangeFt).blocked;
 }
 export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller,circumstanceBonus=0){
  const shared=shareCreatureLanguage(actor,target);
  const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared||threatDisplay(state,actor,target)?0:-4;
- const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty},...(circumstanceBonus?[{source:'Demoralize bonus',type:'circumstance' as const,value:circumstanceBonus}]:[])],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
- return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
+ const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty},...(circumstanceBonus?[{source:'Demoralize bonus',type:'circumstance' as const,value:circumstanceBonus}]:[])],'rolled-skill','demoralize',{traits:target.traits}).total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
+ return {...check,degree:ownedSkillDegree(actor,'intimidation','demoralize',check.degree,temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree),target)};
 }
 export function settleDemoralize(state:readonly Combatant[],actorId:string,targetId:string,natural:number,applicationId:string,circumstanceBonus=0){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!actor||!target||!ordinaryDemoralizeEligible(actor,target))throw Error('Invalid Demoralize receipt');
  const check=resolveDemoralizeCheck(state,actor,target,()=>checkedDie(()=>natural,20),circumstanceBonus);
  const value=check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
- const next=state.map(c=>c.id===actor.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:c);
+ const next=state.map(c=>c.id===actor.id?spendCheckMisfortune({...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}):c);
  const condition={name:'Frightened' as const,value};
  return {check,state:value&&!explicitConditionImmunity(target,condition)?applyAntagonize(settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}),actor.id,target.id):next};
 }

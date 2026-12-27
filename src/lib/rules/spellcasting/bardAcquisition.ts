@@ -1,4 +1,5 @@
-import type { ImportedFeat, SpellEntry } from '../../../types/pf2e';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import type { ImportedFeat, SpellEntry, SpellcasterProfile } from '../../../types/pf2e';
 import { normalizeRulesName } from '../../pf2eRulesCompendium';
 
 // Player Core Bard: native builder grants, not inferred imported ownership.
@@ -47,3 +48,20 @@ export function bardSignatureSpells(spells:readonly SpellEntry[],level:number,ch
   }
   return names;
 }
+
+const VERSATILE_SIGNATURE={source:'feats:toFhkS9QbObxg6cp',name:'Versatile Signature',className:'bard',level:4};
+export interface SignatureSwap {from:string;to:string;rank:number}
+/** Versatile Signature: during daily preparations, one signature spell can
+ * become another repertoire spell of the same rank. Choices are always read
+ * from the signatures held before today's preparations, so only one changes. */
+export function versatileSignatureSwaps(owner:Omit<Parameters<typeof ownsReviewedClassFeat>[0],'side'>,before:SpellcasterProfile):SignatureSwap[]{
+  if(before.castingType!=='spontaneous'||before.castingSource==='archetype'||!ownsReviewedClassFeat({...owner,side:'pc'},VERSATILE_SIGNATURE,true))return [];
+  const held=before.signatureSpells??[],holds=(name:string)=>held.some(n=>normalizeRulesName(n)===normalizeRulesName(name));
+  const ranked=before.spells.filter(s=>s.rank>0&&!s.isCantrip&&!s.isFocus&&!s.isInnate);
+  return held.flatMap(from=>{
+    const rank=ranked.find(s=>normalizeRulesName(s.name)===normalizeRulesName(from))?.rank;
+    return ranked.filter(s=>s.rank===rank&&!holds(s.name)).map(s=>({from,to:s.name,rank:s.rank}));
+  });
+}
+export const swapSignature=(before:SpellcasterProfile,swap:SignatureSwap|undefined):string[]=>
+  (before.signatureSpells??[]).map(n=>n===swap?.from?swap.to:n);

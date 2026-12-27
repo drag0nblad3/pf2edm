@@ -1,6 +1,6 @@
 import {ADVENTURERS_KIT_ID} from '../data/campaigns/adventurersKit';
 import {isAeonStone} from './aeonStoneSockets';
-import {activatesFromWeapon} from './rules/integration/talismanStock';
+import {activatesWhenAffixed} from './rules/integration/talismanStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
 import type {CreatureSize} from './rules/combat/gridGeometry';
@@ -86,7 +86,8 @@ export function inferCategoryFromRecord(name: string, rec?: EquipmentRecord): In
     if (rec.type === 'shield') return 'shield';
     if (rec.type === 'consumable') return 'consumable';
     if (rec.type === 'backpack') return 'container';
-    if (rec.usage?.startsWith('worn')) return 'worn';
+    // A graft is part of its owner's body.
+    if (rec.usage?.startsWith('worn') || rec.usage === 'implanted') return 'worn';
     if (rec.usage?.startsWith('held')) return 'held';
   }
   if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.id !== 'unarmored')) {
@@ -106,7 +107,7 @@ export function inferHandsFromUsage(usage: string | undefined): 0 | 1 | 2 {
 }
 
 function isPhysicalCarriedWeapon(w: WeaponAttack): boolean {
-  if (w.bestialRageAttack || w.requiresStance) return false;
+  if (w.bestialRageAttack || w.requiresStance || w.onlyForAction) return false;
   if (w.id.startsWith('ancestry-heritage-') || w.id.startsWith('ancestry-feat-') || w.id.startsWith('witch-armament-')) return false;
   return weaponHands(w) > 0;
 }
@@ -201,10 +202,11 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       name: c.name,
       quantity: remaining,
       category: 'consumable',
-      carryState: remaining===0?'stowed':prev?.carryState ?? (c.category === 'talisman'&&!activatesFromWeapon(c) ? 'worn' : 'stowed'),
+      carryState: remaining===0?'stowed':prev?.carryState ?? (c.category === 'talisman'&&!activatesWhenAffixed(c) ? 'worn' : 'stowed'),
       affixedToWeaponId:remaining===1&&prev?.carryState==='stowed'&&!prev.containerId?prev.affixedToWeaponId:undefined,
+      ...(remaining===1&&prev?.carryState==='stowed'&&!prev.containerId&&prev.affixedToArmorId?{affixedToArmorId:prev.affixedToArmorId}:{}),
       hands: prev?.hands ?? 1,
-      wornSlot: prev?.wornSlot ?? (c.category === 'talisman'&&!activatesFromWeapon(c) ? 'worn' : undefined),
+      wornSlot: prev?.wornSlot ?? (c.category === 'talisman'&&!activatesWhenAffixed(c) ? 'worn' : undefined),
       bulk: prev?.bulk ?? parseCompendiumBulk(rec?.bulk ?? 'L'),
       itemLevel: prev?.itemLevel ?? c.itemLevel ?? rec?.l,
       priceGp: prev?.priceGp ?? c.priceGp ?? equipmentUnitPrice(rec),
@@ -293,7 +295,9 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       ...(prev?.weaponRunes ? { weaponRunes: prev.weaponRunes } : {}),
       bulkVerified:prev?.bulkVerified,
       containerId:prev?.containerId,
+      ...(prev?.affixedToWeaponId?{affixedToWeaponId:prev.affixedToWeaponId}:prev?.affixedToArmorId?{affixedToArmorId:prev.affixedToArmorId}:{}),
       aeonSocketId:prev?.aeonSocketId,
+      ...(prev?.madeFor ? { madeFor: prev.madeFor } : {}),
     });
   }
 

@@ -135,7 +135,7 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
  * owns all rolls, mitigation and target changes. No temporary actor persists. */
 function nativeThrallStrikePlan(state:readonly Combatant[],actorId:string,choice:ThrallStrikeChoice,g?:GroundGeometry){
  const strike=g?.strike;
- if(!g||!strike||strike.legacyDynamicStrike||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
+ if(!g||!strike||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  const plan=planCommandThrallStrike(liveThrallSnapshot(state),g,{ownerId:actorId,turnOwnerId:strike.turnOwnerId,encounterId:g.encounter.id,thrallId:choice.thrallId,targetId:choice.strikeTargetId,damageType:choice.damageType},true);
  const target=state.find(c=>c.id===choice.strikeTargetId);
  if(!plan||!target||target.side!=='enemy'||phaseFamiliarCandidate(state,target.id)||choice.damageType==='bludgeoning'&&boneArmorTemplate(target)!==undefined)return;

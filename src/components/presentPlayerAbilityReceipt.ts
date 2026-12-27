@@ -13,7 +13,7 @@ export function presentPlayerAbilityReceipt(receipt:Receipt,actor:Combatant,stat
           if(!target)continue;
           const amount=Number(damage?.data.amount??0);
           spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');
-          pushLog({actorName:actor.name,side:actor.side,actorId:actor.id,targetIds:[target.id],saves:{[target.id]:save.data.degree as DegreeOfSuccess},action:source.name,detail:target.name+' '+degreeLabel(save.data.degree as DegreeOfSuccess)+' · '+amount+' '+String(damage?.data.damageType??'')+' damage.'});
+          pushLog({actorName:actor.name,side:actor.side,actorId:actor.id,targetIds:[target.id],saves:{[target.id]:save.data.degree as DegreeOfSuccess},action:source.name,detail:target.name+' '+degreeLabel(save.data.degree as DegreeOfSuccess)+' · '+(damage?amount+' '+String(damage.data.damageType??'')+' damage.':'no damage.')});
         }
         for(const skipped of receipt.events.filter(e=>e.type==='check.after'&&e.data.reason)){
           const target=state.find(c=>c.id===skipped.targetIds[0]);

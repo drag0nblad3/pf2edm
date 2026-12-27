@@ -12,6 +12,7 @@
  * critical hits, Knockdowns, and checkpoint replay), then naturally re-plans
  * on the remaining actions.
  */
+import {lensDistanceFt} from './distortionLens';
 import type {
   Combatant,
   CombatEncounterData,
@@ -789,11 +790,11 @@ function generateCandidateSteps(
     const pack = reviewedPackAttack(actor);
     const meleeSteps: CandidateStep[] = [];
     for (const pc of sortedByDist) {
-      const legalWeapons = meleeWeapons.filter(
+      const legalWeapons = byWorthInReach(meleeWeapons.filter(
         (w) =>
           withinCreatureReach(actor, pc, meleeReachFt(actor, w)) &&
           !checkCreatureLine(actor, pc, tileMap).blocked,
-      );
+      ));
       if (legalWeapons.length === 0) continue;
 
       const appraisal = evaluateTargetTacticalBonus(
@@ -851,7 +852,7 @@ function generateCandidateSteps(
         tacticalBonus: appraisal.scoreDelta,
       });
 
-      const mapMult = mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(bestWeapon));
+      const mapMult = bestWeapon.hazardRoutine ? 1 : mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(bestWeapon));
       const baseDebuffSynergy = state.debuffSynergyBonusByTarget.get(pc.id) ?? 0;
       const debuffSynergy =
         state.debuffedTargetIds.has(pc.id)
@@ -903,7 +904,8 @@ function generateCandidateSteps(
       const rangedSteps: CandidateStep[] = [];
       for (const pc of sortedByDist) {
         const d = creatureDistanceFt(actor, pc);
-        if (d > limitFt || checkCreatureLine(actor, pc, tileMap).blocked) continue;
+        const shot = d + lensDistanceFt(virtualCombatants, actor, pc);
+        if (shot > limitFt || checkCreatureLine(actor, pc, tileMap).blocked) continue;
         const appraisal = evaluateTargetTacticalBonus(
           actor,
           pc,
@@ -934,13 +936,13 @@ function generateCandidateSteps(
           attackedThisTurn: Boolean(actor.targetsAttackedThisTurn?.includes(pc.id)) || state.attacksMade > 0,
           tacticalBonus: appraisal.scoreDelta,
         });
-        const mapMult = mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(rangedWeapon));
+        const mapMult = rangedWeapon.hazardRoutine ? 1 : mapPenaltyMultiplier(state.attacksMade, isAgileWeapon(rangedWeapon));
         const baseDebuffSynergy = state.debuffSynergyBonusByTarget.get(pc.id) ?? 0;
         const debuffSynergy =
           state.debuffedTargetIds.has(pc.id)
             ? Math.max(5.5, baseDebuffSynergy) * Math.max(0.5, weights.saveAndDamageReasoning)
             : 0;
-        const rangePenalty = d > rangedPreferredFt ? -4 : 0;
+        const rangePenalty = shot > rangedPreferredFt ? -4 : 0;
         const strikeValue =
           (13.5 + targetScore + wEval.scoreDelta * 0.65 + debuffSynergy + rangePenalty) * mapMult -
           provokePenalty;
@@ -994,10 +996,20 @@ function generateCandidateSteps(
     };
 
     const actorTierRank = TIER_RANK[weights.tier];
+    // Setting up takes at most the first action: with a target in reach, or one
+    // Stride away, the rest of the turn has to hold an attack.
+    const attackNext =
+      state.actionsLeft < 3 &&
+      state.attacksMade === 0 &&
+      (steps.some((s) => s.decision.type === 'strike') ||
+        (state.actionsLeft === 2 &&
+          meleeWeapons.length > 0 &&
+          creatureDistanceFt(actor, nearestPc) <= meleeReachFt(actor, meleeWeapons[0]) + actor.speedFt));
     for (const hook of activeHooks) {
       const requiredRank = TIER_RANK[hook.minTier ?? 'baseline_sapient'];
       if (actorTierRank < requiredRank) continue;
       if (state.usedHookIds.has(hook.id)) continue;
+      if (attackNext && (hook.role === 'setup' || hook.role === 'opener')) continue;
       if (hook.isEligible && !hook.isEligible(hookCtx)) continue;
 
       const proposed = hook.propose(hookCtx);
@@ -1184,6 +1196,13 @@ function bestContinuationScore(
   return best;
 }
 
+/** Best first among Strikes that all reach the target: once it is in reach,
+ * extra reach is worth nothing, so damage breaks a tie on the attack bonus. */
+export function byWorthInReach(weapons: WeaponAttack[]): WeaponAttack[] {
+  const average = (w: WeaponAttack) => (w.damageDice * (w.damageDie + 1)) / 2 + w.damageBonus;
+  return [...weapons].sort((a, b) => b.attackBonus - a.attackBonus || average(b) - average(a));
+}
+
 /**
  * Evaluate ordered 1-, 2-, and 3-action turn plans for a sapient enemy and
  * return the first legal action of the best plan.
@@ -1202,7 +1221,8 @@ export function planEnemyTurnAction(params: EnemyTurnPlanParams): EnemyDecision 
     attacksMade: enemy.attacksThisTurn,
     usedAbilityIndices: new Set<number>(),
     usedHookIds: new Set<string>(),
-    debuffedTargetIds: new Set<string>(),
+    // A target frightened earlier this turn is what the setup was for.
+    debuffedTargetIds: new Set(params.livePcs.filter((pc) => hasCondition(pc, 'Frightened')).map((pc) => pc.id)),
     debuffSynergyBonusByTarget: new Map<string, number>(),
     shieldRaised: hasCondition(enemy, 'Shield Raised'),
     rangedLoaded: rangedWeapon ? rangedWeapon.loaded !== false : true,

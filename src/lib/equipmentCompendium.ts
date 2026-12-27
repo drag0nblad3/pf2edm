@@ -7,19 +7,8 @@ export interface EquipmentRecord {
  price:Record<string,number>;priceGp?:number;pricePer:number;bulk?:number|string;usage?:string;category?:string;group?:string;baseItem?:string;
  d:string;stats:Record<string,unknown>;manual:boolean;
 }
-/** Narrow, hand-authored compatibility facts for the published kineticist
- * progression items absent from the ORC-only generated snapshot. No legacy
- * source prose is imported and the generated snapshot remains unchanged.
- * The source identity and OGL provenance are preserved, not relabeled ORC.
- * Only the passive attack bonus is supported; activations remain manual.
- */
-const gateAttenuatorFacts:EquipmentRecord[] = [
- {id:'equipment:ioiMUDqv85BI4shY',n:'Gate Attenuator',type:'equipment',l:3,t:['invested','magical'],ra:'common',src:'Pathfinder Rage of Elements',rm:true,license:'OGL',price:{gp:60},pricePer:1,priceGp:60,bulk:0,usage:'worn',d:'While invested, grants +1 item bonus to your impulse attack modifier (but not to your impulse DC). Elemental attunement and spell activation are not automated.',stats:{},manual:true},
- {id:'equipment:RC3axCXEWwiSEEUl',n:'Gate Attenuator (Greater)',type:'equipment',l:11,t:['invested','magical'],ra:'common',src:'Pathfinder Rage of Elements',rm:true,license:'OGL',price:{gp:1400},pricePer:1,priceGp:1400,bulk:0,usage:'worn',d:'While invested, grants +2 item bonus to your impulse attack modifier (but not to your impulse DC). Elemental attunement and spell activation are not automated.',stats:{},manual:true},
-];
 const published=raw as unknown as EquipmentRecord[];
-const publishedIds=new Set(published.map(e=>e.id));
-const all=[...published,...gateAttenuatorFacts.filter(e=>!publishedIds.has(e.id)),ADVENTURERS_KIT];
+const all=[...published,ADVENTURERS_KIT];
 const byId=new Map(all.map(e=>[e.id,e]));
 const byName=new Map<string,EquipmentRecord[]>();
 for(const e of all){
@@ -47,6 +36,9 @@ export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:numbe
   &&(!opts.commonOnly||e.ra==='common')
   &&(!q||[e.n,e.src,e.category??'',...e.t].some(v=>normalize(v).includes(q))));
 }
+/** ORC records before OGL ones, each in catalog order, so that where only one
+ * version of a base item can be offered, the ORC one is. */
+export const orcFirst=(records:readonly EquipmentRecord[]):EquipmentRecord[]=>[...records.filter(e=>e.license==='ORC'),...records.filter(e=>e.license!=='ORC')];
 export function equipmentPrice(e:EquipmentRecord){
  return Object.entries(e.price).filter(([,v])=>v!==0).map(([k,v])=>v+' '+k).join(' ')+(e.pricePer>1?' / '+e.pricePer:'');
 }
@@ -77,8 +69,7 @@ export function isPublishedBomb(e:EquipmentRecord|undefined):e is EquipmentRecor
 }
 /** Pinned divine splash vials (Holy Water, Unholy Water) are simple thrown weapon consumables, not alchemical bombs. */
 export function isPublishedSplashVial(e:EquipmentRecord|undefined):e is EquipmentRecord & {type:'weapon';category:'simple'}{
- return !!e&&e.type==='weapon'&&e.category==='simple'&&e.t.includes('consumable')&&e.t.includes('splash')&&e.t.includes('thrown')&&e.t.includes('divine')&&
-  ['equipment:z9T4c1hXwOotsMCp','equipment:EGhUorZhB7nV73Ev'].includes(e.id);
+ return !!e&&e.type==='weapon'&&e.category==='simple'&&e.t.includes('consumable')&&e.t.includes('splash')&&e.t.includes('thrown')&&e.t.includes('divine');
 }
 export function resolveConsumableReference(id:unknown,label:string):EquipmentRecord|undefined{
  const eligible=(e:EquipmentRecord)=>e.type==='consumable'||isPublishedBomb(e)||isPublishedSplashVial(e);
@@ -145,4 +136,18 @@ export function mundaneArmorRecord(e:EquipmentRecord|undefined){
     r?.potency!==0||r.resilient!==0||!Array.isArray(r.property)||r.property.length||
     m?.grade!=null||m?.type!=null)return;
  return {id:e.id,name:e.n,category:e.category as 'unarmored'|'light'|'medium'|'heavy',acBonus,dexCap};
+}
+type RuneTier=0|1|2|3;
+const resilientNames=['','resilient ','greater resilient ','major resilient '];
+/** A specific magic suit. Its record gives the suit's own numbers and its
+ * fundamental runes; the runes count only when its text prints the same ones. */
+export function specificArmorRecord(e:EquipmentRecord|undefined):{armor:NonNullable<ReturnType<typeof mundaneArmorRecord>>;runes:{potency:RuneTier;resilient:RuneTier;property?:string[]}}|undefined{
+ const r=e?.stats.runes as {potency?:unknown;resilient?:unknown;property?:unknown}|undefined,potency=Number(r?.potency),resilient=Number(r?.resilient);
+ if(!e||![0,1,2,3].includes(potency)||![0,1,2,3].includes(resilient)||!Array.isArray(r?.property)||e.t.some(t=>t==='artifact'||t==='rune'))return;
+ // A suit without runes prints no "+1" beyond the bonuses it grants.
+ const printed=!potency&&!resilient?/^(?!.*\+[1-3] (?!item\b|status\b|circumstance\b))/i:new RegExp('\\+'+potency+' '+resilientNames[resilient]+'(?!(?:greater |major )?resilient)','i');
+ const armor=printed.test(e.d.replace(/\s+/g,' '))?mundaneArmorRecord({...e,t:e.t.filter(t=>t!=='magical'&&t!=='invested'),stats:{...e.stats,runes:{potency:0,resilient:0,property:[]},material:{grade:null,type:null}}}):undefined;
+ if(!armor)return;
+ const property=(r.property as unknown[]).map(p=>String(p).replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
+ return {armor,runes:{potency:potency as RuneTier,resilient:resilient as RuneTier,...(property.length?{property}:{})}};
 }

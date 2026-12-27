@@ -1,3 +1,4 @@
+import {freeForImpulses} from '../effects/createdArmor';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,StateChange,RuleEvent} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -8,14 +9,14 @@ import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {isDniFeat} from '../../compendium/contentDni';
 import {knownKineticElements} from '../../playerRules';
 import {availableHands} from '../../playerEquipmentRules';
-import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {occupiedSquareKeys} from '../combat/gridGeometry';
 import {validateSpellPoint} from './spellTargeting';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {actionDisruption} from '../effects/conditionChecks';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {availableBlastJunction,settleBlastJunction} from './kineticistJunctions';
-import {TIMBER_SENTINEL,placeTimberTree,timberTrees} from './timberSentinelStock';
+import {TIMBER_SENTINEL,groundTree,placeTimberTree,timberTrees} from './timberSentinelStock';
 import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import type {StrikeGeometry} from './atomicStrike';
@@ -36,14 +37,13 @@ export function routeTimberSentinel(snapshot:RuleSnapshot<Combatant[]>,id:string
  const clock={encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},key=aim.x+','+aim.y;
  const issue=(state:readonly Combatant[],paid=false):string|undefined=>{
   const a=state.find(c=>c.id===actorId),tile=g.tileMap.get(key);
-  if(!a||a.side!=='pc'||a.masterCombatantId||a.className!=='Kineticist'||a.id!==g.turnOwnerId||!a.kineticAuraActive||availableHands(a)<1||a.feats?.filter(isTimberSentinelFeat).length!==1||
+  if(!a||a.side!=='pc'||a.masterCombatantId||a.className!=='Kineticist'||a.id!==g.turnOwnerId||!a.kineticAuraActive||availableHands(a)<1&&!freeForImpulses(a)||a.feats?.filter(isTimberSentinelFeat).length!==1||
    !knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('wood')||combatActionRestrictions(a,{id:source.id,traits}).length||!paid&&!planCombatActionDebit(state,a.id,2))return 'Invalid Timber Sentinel owner or action cost';
   if(!Number.isSafeInteger(aim.x)||!Number.isSafeInteger(aim.y)||!validateSpellPoint(a,aim,30,g.encounter,g.tileMap).ok||tile?.terrain==='wall'||tile?.terrain==='water'||state.some(c=>!c.defeated&&occupiedSquareKeys(c).includes(key))||timberTrees(state).some(t=>t.tree.x===aim.x&&t.tree.y===aim.y))return 'Choose an unoccupied ground square within 30 feet';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration);
  };
  const treeFor=(a:Combatant)=>{
-  const tile=g.tileMap.get(key),maxHp=10*Math.ceil(a.level/2);
-  return {id:'timber:'+id,x:aim.x,y:aim.y,zFt:getTileElevationFt(aim.x,aim.y,g.tileMap),hp:maxHp,maxHp,soil:tile?.floorMaterial==='earth'||tile?.floorMaterial===undefined&&(!tile||tile.terrain==='open'),encounterId:g.encounter.id};
+  return groundTree(id,aim,10*Math.ceil(a.level/2),g);
  };
  const registry=new RuleRegistry();registry.registerAction(definition);
  const issues=(s:readonly Combatant[])=>{const why=issue(s);return why?[{code:'timber-unavailable',ruleId:TIMBER_SENTINEL,message:why,source}]:[];};

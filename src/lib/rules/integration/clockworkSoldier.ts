@@ -24,7 +24,7 @@ export function reviewedClockworkDefenses(a:Combatant):boolean{
 }
 type Plate=Combatant['conditions'][number];
 const validPlate=(c:Plate,ownerId:string)=>c.name==='Clockwork Defenses'&&c.sourceId===ACTIVATE_DEFENSES&&c.value===2&&c.durationRounds===1&&c.expiresOnId===ownerId&&c.expiresAt==='start';
-const adjacent=(a:Combatant,t:Combatant)=>a.id===t.id||a.zFt===t.zFt&&withinCreatureReach(a,t,5);
+const adjacent=(a:Combatant,t:Combatant)=>a.id===t.id||withinCreatureReach(a,t,5);
 const living=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 export function clockworkDefenseIssue(a:Combatant,state:readonly Combatant[]=[a]):string|undefined{
  if(!reviewedClockworkDefenses(a)||!living(a))return 'Exact living Clockwork Soldier source required';

@@ -1,3 +1,4 @@
+import {shiftSpellEnergy} from '../spellcasting/spellEnergy';
 import type {SpellEntry,SpellCastVariant} from '../../../types/pf2e';
 import {effectiveSpellRank} from './spellChecks';
 import {validateSpellSaveOutcomes} from './spellSaveOutcomes';
@@ -23,7 +24,7 @@ function validVariant(v:unknown):v is SpellCastVariant{
  if(v.targetType==='aoeBurst'&&v.areaRadiusFt===undefined)return false;
  if(v.saveType!==undefined&&!['fortitude','reflex','will'].includes(String(v.saveType)))return false;
  if(v.isSpellAttack!==undefined&&typeof v.isSpellAttack!=='boolean')return false;
- if(v.isSpellAttack&&(v.saveType!==undefined||area||v.targetType!=='singleEnemy'))return false;
+ if(v.isSpellAttack&&(v.saveType!==undefined||area||!['singleEnemy','multiEnemy'].includes(v.targetType)))return false;
  if(v.damageFormula!==undefined&&(!formula(v.damageFormula)||!damageType(v.damageType)))return false;
  if(v.damageType!==undefined&&!damageType(v.damageType))return false;
  if(v.healFormula!==undefined&&(!formula(v.healFormula)||!['self','singleAlly'].includes(v.targetType)||v.saveType!==undefined||v.isSpellAttack||v.damageFormula!==undefined||v.damageComponents!==undefined))return false;
@@ -39,11 +40,12 @@ function validVariant(v:unknown):v is SpellCastVariant{
  if(v.saveType!==undefined&&!['singleEnemy','multiEnemy','aoeBurst','aoeCone','aoeLine','emanation'].includes(v.targetType))return false;
  if(v.saveType!==undefined&&v.saveOutcomes===undefined)return false;
  if(v.compiledEffect!==undefined){
-  if(!['self','singleAlly'].includes(v.targetType)||v.targetType==='self'&&v.rangeFt!==0||v.targetType==='singleAlly'&&v.rangeFt<=0||
-    ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','targetCount','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
+  if(!['self','singleAlly','emanation'].includes(v.targetType)||(v.targetType==='self')!==(v.rangeFt===0)||v.targetCount!==undefined&&v.targetType!=='singleAlly'||
+    ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
   try{return !liveCompiledEffectIssue(v.compiledEffect as SpellCastVariant['compiledEffect']&{});}catch{return false;}
  }
- return !!(v.saveType||v.isSpellAttack||v.healFormula);
+ // A cast that only changes the ground (Earthworks) has an area and nothing more; the engine's program is what plays it.
+ return !!(v.saveType||v.isSpellAttack||v.healFormula||v.targetType==='aoeBurst');
 }
 /** Replace all variant-owned mechanics, including absent fields. Retain
  * spell identity, provenance, traits, resource flags and rank. */
@@ -59,6 +61,7 @@ function materialize(base:SpellEntry,v:SpellCastVariant):SpellEntry{
  return resolved;
 }
 export function validateCastVariants(spell:SpellEntry,casterLevel:number):string|undefined{
+ if(spell.shiftedFrom)return validateCastVariants(spell.shiftedFrom,casterLevel);
  const table:unknown=spell.castVariants;
  if(table===undefined)return;
  if(spell.actions!=='variable'||spell.lightEffect||spell.summonSubtype)return 'Unsupported cast variant source';
@@ -85,6 +88,11 @@ export function availableCastCosts(spell:SpellEntry,casterLevel:number):readonly
  return [];
 }
 export function resolveCastVariant(spell:SpellEntry,cost:Cost,casterLevel:number):{ok:true;spell:SpellEntry}|{ok:false;reason:string}{
+ // A shifted spell reads its actions from the published one, then takes its energy.
+ if(spell.shiftedFrom&&spell.energyShift){
+  const read=resolveCastVariant(spell.shiftedFrom,cost,casterLevel);
+  return read.ok?{ok:true,spell:shiftSpellEnergy(read.spell,spell.energyShift)}:read;
+ }
  const issue=validateCastVariants(spell,casterLevel);
  if(issue)return {ok:false,reason:issue};
  if(!availableCastCosts(spell,casterLevel).includes(cost))return {ok:false,reason:'Unsupported action cost'};

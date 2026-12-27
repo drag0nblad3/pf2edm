@@ -9,11 +9,10 @@ const ALLOWED = new Set(['list', 'catalog', 'id', 'name', 'text', 'limit', 'full
 const CATALOGS = {
   'runtime-spell-save-rules': 'src/data/compendium/runtime-spell-save-rules.json',
   'runtime-creature-action-rules': 'src/data/compendium/runtime-creature-action-rules.json',
-  'runtime-worn-item-rules': 'src/data/compendium/runtime-worn-item-rules.json',
+  'compiled-entries': 'src/data/compendium/compiled-entries.json',
   'runtime-monster-maneuvers': 'src/data/compendium/runtime-monster-maneuvers.json',
   'runtime-monster-physical-modes': 'src/data/compendium/runtime-monster-physical-modes.json',
   'runtime-monster-save-rules': 'src/data/compendium/runtime-monster-save-rules.json',
-  'runtime-monster-save-abilities': 'src/data/compendium/runtime-monster-save-abilities.json',
   'runtime-check-feat-rules': 'src/data/compendium/runtime-check-feat-rules.json',
   'primitive-spell-program-reviews': 'scripts/primitive-spell-program-reviews.json',
   'primitive-feat-actions': 'src/data/compendium/primitive-feat-actions.json',

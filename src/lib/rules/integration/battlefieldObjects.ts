@@ -1,3 +1,4 @@
+import {DEBRIS_CLEAR_CHANGE} from './temporaryBattlefieldTerrain';
 import {OBJECT_STRIKE_ACTIVITY,OBJECT_STRIKE_CHANGE,projectBattlefieldObjectStrike} from './battlefieldObjectStrike';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
@@ -9,7 +10,7 @@ import {ACTIVATE_OBJECT_ITEM,isObjectItemReceipt,projectObjectItemReceipt} from 
 
 export const HEFT_CRATE='creature:dockhand-heft-crate';
 export const CLEAR_DEBRIS='basic:clear-debris';
-export const DEBRIS_CLEAR_CHANGE='battlefield.clear-debris';
+export {DEBRIS_CLEAR_CHANGE};
 export const debrisClearSource={id:CLEAR_DEBRIS,kind:'basic' as const,name:'Clear debris'};
 export const CRATE_TERRAIN_CHANGE='battlefield.heft-crate';
 export type CrateThrow={crateX:number;crateY:number;x:number;y:number};
@@ -76,9 +77,11 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
    if(r.status==='disrupted')continue;
    const c=clears[0],d=c?.data,actor=actors.find(a=>a.id===r.request.actorId);
    if(r.status!=='completed'||clears.length!==1||!actor||c.entityId!==actor.id||JSON.stringify(c.source)!==JSON.stringify(debrisClearSource)||
-    !d||!integer(d.x)||!integer(d.y)||!integer(d.originX)||!integer(d.originY)||d.originZFt!==0||
+    !d||!integer(d.x)||!integer(d.y)||!integer(d.originX)||!integer(d.originY)||(d.barriers===true?typeof d.originZFt!=='number':d.originZFt!==0)||
     d.x!==r.request.choices?.x||d.y!==r.request.choices?.y||
     getPf2eDistanceFt(d.originX,d.originY,d.x,d.y)>5||checkLineAndCover(d.originX,d.originY,d.x,d.y,tiles).blocked)throw Error('Invalid recorded debris clearing');
+   // A spell's barriers are in its caster's terrain, which has its own history.
+   if(d.barriers===true)continue;
    const cleared=clearDebrisTerrain(tiles,d.x,d.y);if(!cleared)throw Error('No remaining debris to clear');tiles=cleared;continue;
   }
   if(clears.length)throw Error('Foreign debris clearing receipt');

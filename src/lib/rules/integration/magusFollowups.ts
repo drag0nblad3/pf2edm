@@ -18,7 +18,6 @@ export const MAGUS_FEAT_IDS = {
   burningCascade: 'feats:WtZ5I3ZSERE3hiW0',
   devastatingSpellstrike: 'feats:amPQHO9O86G6AC4P',
   distractingSpellstrike: 'feats:tIeVe9jOmxW7NgCK',
-  runningRecharge: 'feats:Q47qXtK2cevjYUXe',
   studentOfTheStaff: 'feats:3R9l2t1ycN8iwmdU',
 } as const;
 
@@ -49,36 +48,6 @@ export function arcaneFistsRemovesLethalPenalty(actor: Combatant): boolean {
 }
 
 // --- Magus's Analysis (L1, 1 action) ---
-export function resolveMagusAnalysis(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  hitTargetThisTurn: boolean,
-): { state: Combatant[]; circumstanceBonus: number; recharged: boolean } | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  if (!actor || !target || target.defeated || target.side === actor.side) return undefined;
-  if (!ownsMagus(actor, MAGUS_FEAT_IDS.magusAnalysis, "Magus's Analysis", 1)) return undefined;
-  const immuneKey = ANALYSIS_IMMUNITY_PREFIX + targetId;
-  if (exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actorId, immuneKey)) return undefined;
-  const debit = planCombatActionDebit(state, actorId, 1);
-  if (!debit) return undefined;
-  const next = applyCombatActionDebit(state, debit).map((c) =>
-    c.id === actorId
-      ? {
-          ...c,
-          spellstrikeSpent: false,
-          sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, immuneKey, {
-            targetId,
-            option: 'immune',
-            duration: { kind: 'daily-preparations', actorId: c.id },
-          }),
-        }
-      : c,
-  );
-  return { state: next, circumstanceBonus: hitTargetThisTurn ? 1 : 0, recharged: true };
-}
-
 // --- Raise a Tome (L1, passive) ---
 export function raiseATomeStats(actor: Combatant, bookRaised: boolean): { acBonus: number; recallBonus: number; hardness: number; maxHp: number; brokenThreshold: number } | undefined {
   if (!ownsMagus(actor, MAGUS_FEAT_IDS.raiseATome, 'Raise a Tome', 1)) return undefined;
@@ -210,15 +179,6 @@ export function distractingSpellstrikeFeintBonus(actor: Combatant): { allowed: b
   if (!allowed) return { allowed: false, statusBonus: 0 };
   const statusBonus = activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0;
   return { allowed: true, statusBonus };
-}
-
-// --- Running Recharge (L4, 1 action) ---
-export function resolveRunningRecharge(state: readonly Combatant[], actorId: string): Combatant[] | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  if (!actor || !ownsMagus(actor, MAGUS_FEAT_IDS.runningRecharge, 'Running Recharge', 4)) return undefined;
-  const debit = planCombatActionDebit(state, actorId, 1);
-  if (!debit) return undefined;
-  return applyCombatActionDebit(state, debit).map((c) => (c.id === actorId ? { ...c, spellstrikeSpent: false } : c));
 }
 
 // --- Student of the Staff (L4, passive, Twisting Tree) ---

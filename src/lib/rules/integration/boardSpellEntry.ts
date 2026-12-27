@@ -1,3 +1,4 @@
+import {warpSquares} from './warpSpace';
 import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
 import {settleDevastatingSpellstrikeSplash} from './magusFollowups';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -26,6 +27,7 @@ import {openWitchPatronTrigger} from './witchPatronEffects';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
 import type { CastOption } from '../../spellcasting';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../../compendium/primitiveSpellDisplay';
+import {reactionSpellOf} from '../../compendium/reactionSpells';
 import { planCastResources, type CastSelection } from './spellCastResources';
 import { resolveCastVariant, availableCastCosts } from './spellCastVariants';
 import { getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
@@ -71,10 +73,12 @@ interface BoardSpellEntryContext {
   setRunicTargetId: (id: string | null) => void;
   setMultiSpellTargetIds: (ids: string[]) => void;
   focusActionAndReturn: (points: Point[], holdMs?: number) => void;
+  /** Has the player pick one square on a small map. */
+  pickSquare?: (title: string, group: string, squares: readonly Point[], onPick: (square: Point) => void) => void;
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn, pickSquare }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -84,12 +88,15 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
     const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank,...(programChoice!==undefined?{programChoice}:{})}:null;
     const plan=selection?planCastResources(activeCombatant,selection):null;
-    if(plan&&!plan.ok)return;
+    if(plan&&!plan.ok){if(plan.reason==='relinquished-control')pushLog({actorName:activeCombatant.name,side:'pc',action:'Relinquish Control',detail:'Your apparition only casts its own spells.'});else if(plan.reason==='dedicated-apparition')pushLog({actorName:activeCombatant.name,side:'pc',action:requestedOption!.spell.name,detail:'This apparition is dedicated to an expanded spell until that spell ends.'});return;}
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
     if(spell.publishedSpellSourceId==='spells:Yph1UqZU8vMc9bJG'){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Use the Entreat Spirit skill selector above the command deck; it verifies the bonded creature and pays resources atomically.'});return;
+    }
+    if(reactionSpellOf(spell.publishedSpellSourceId)){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This spell is a reaction. The game asks you when its trigger happens.'});return;
     }
     // A restricted point must pass the authoritative option/debit path.
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
@@ -171,7 +178,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       for(const result of results)pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:result.name+' — '+(result.degree?degreeLabel(result.degree):'Immune')+(result.value?' (Frightened '+result.value+')':''),degree:result.degree});
       return;
     }
-    if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
+    if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell,activeCombatant.level)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.mergedFamiliar&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
@@ -210,10 +217,10 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       return;
     }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
-    if (!canPay(activeCombatant,cost)) return;
+    if (!canPay(activeCombatant,cost,'cast-a-spell')) return;
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
 
-    if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
+    if (spell.isFocus && !spell.isCantrip && !spell.sustainedRepeat && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
@@ -237,8 +244,18 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
 
     setMoveMode('none');
     setRunicTargetId(null);setMultiSpellTargetIds([]);
-    setPendingSpellCast({ spell, actionCost: cost });
     setSpellHoverTile(null);
+    // Warp Space: the player picks the square first, then targets from there.
+    if(spell.warpSpace){
+      const caster=activeCombatant,squares=warpSquares(caster,{encounter,tileMap}),pending=castChoiceRef.current;
+      if(!pickSquare||!pending||!squares.length){pushLog({actorName:caster.name,side:'pc',action:'Warp Space',detail:'No square within 30 feet that you can see.'});return;}
+      pickSquare('Warp Space: where '+spell.name+' comes from','Warp',squares,from=>{
+        castChoiceRef.current={...pending,warpFrom:{x:from.x,y:from.y}};
+        setPendingSpellCast({ spell, actionCost: cost });
+      });
+      return;
+    }
+    setPendingSpellCast({ spell, actionCost: cost });
 
     // Smoothly zoom/pan if needed so the caster & closest potential targets are clearly visible
     const isAlly =
@@ -248,7 +265,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       spell.targetType !== 'aoeLine' &&
       spell.targetType !== 'aoeCone' &&
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-    const cands = combatants.filter((c) => !c.mergedFamiliar&&!c.defeated && (isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
+    const cands = combatants.filter((c) => !c.mergedFamiliar&&!c.defeated && (spell.anyCreature ? true : isAlly ? (c.side==='enemy')===(activeCombatant.side==='enemy') : (c.side==='enemy')!==(activeCombatant.side==='enemy')));
     if (cands.length > 0) {
       focusActionAndReturn(
         [{ x: activeCombatant.x, y: activeCombatant.y }, ...cands.slice(0, 3).map((c) => ({ x: c.x, y: c.y }))],

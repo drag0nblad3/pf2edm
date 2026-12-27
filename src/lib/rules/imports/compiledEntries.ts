@@ -11,6 +11,8 @@ export function compiledEntry(sourceId:string):CompiledEntry{
  if(!entry)throw Error('Not a compiled entry: '+sourceId);
  return entry;
 }
+/** Spells played as an aura around their caster. */
+export const compiledAuraSources:readonly string[]=rows.filter(e=>(e as CompiledEntry).actions[0]?.effects[0]?.type==='spell.aura').map(e=>e.sourceId);
 /** Items played from their own entry. */
 export const itemEntries:readonly CompiledEntry[]=rows.filter(e=>e.sourceKind==='item');
 /** Abilities that belong to one stat block, by creature ID. */

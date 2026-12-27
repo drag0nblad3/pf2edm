@@ -1,3 +1,8 @@
+import {ownsEidolonFeature} from './eidolonFeatures';
+import {actsOnOwnerTurn} from './constructCompanion';
+import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
+import {UNSTABLE_EFFECT} from './inventorInnovation';
+import {unstableReady} from './inventorUnstable';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -9,6 +14,7 @@ import {strikeRangeIncrement} from '../../playerRules';
 import {farThrowPenalty} from '../combat/levelSixClassFeats';
 import {normalizeTraits} from '../traits/traitRegistry';
 
+export const FURIOUS_STRIKE='actions:06frwOOuo4HJtivl',TENDRIL_STRIKE='actions:YpuEmI1fJBZD3kMc';
 /** Single-target Strike variants declared as data: a feat that is "make a
  * Strike" with an ownership/requirement check, optional attack or damage
  * contributions and on-hit target conditions. The Strike itself (MAP,
@@ -26,21 +32,68 @@ export interface StrikeVariant {
  /** Requirement and ownership; undefined when the Strike may proceed. */
  issue(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
  attackModifiers?(attacker:Combatant,target:Combatant,weapon:WeaponAttack):NumericModifier[];
- damage?(attacker:Combatant,weapon:WeaponAttack):StrikeDamageContributions;
+ damage?(attacker:Combatant,weapon:WeaponAttack,target:Combatant):StrikeDamageContributions;
+ /** How many attacks it counts as for the multiple attack penalty. */
+ attacks?:2;
+ /** What the aim ignores. `hiddenDC` replaces the flat check against a hidden target. */
+ ignores?:{concealed?:true;hiddenDC?:5;lesserCover?:true};
+ /** Attack modifiers, by source, that do not apply to this Strike. */
+ suppresses?:readonly string[];
+ /** The weapon as this one Strike uses it. */
+ weapon?(weapon:WeaponAttack):WeaponAttack;
  /** Conditions placed on the target by a hit (critical when the Strike crits). */
- onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
- /** Board key (characterRules combatActionKey) that dispatches this variant. */
- boardKey:string;
+ onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string,weapon?:WeaponAttack):ConditionInstance[];
+ /** What the target does about it before the roll: AC for this attack, and conditions it takes on hit or miss. */
+ targetAC?(target:Combatant,hasCover:boolean):NumericModifier[];
+ targetTakes?(target:Combatant):ConditionInstance[];
+ /** Roll the attack twice and keep the better result. */
+ rollTwice?:true;
+ /** Reach for this one Strike, when the feat sets it. */
+ reachFt?:number;
+ /** Reach beyond the weapon's own, for this one Strike. */
+ extraReachFt?:number;
+ /** A subordinate action attempted after the Strike, even on a miss. The shared owner rechecks its legal target without another action debit. */
+ afterStrike?: {actionId:string;mode:string};
+ /** A hit also raises the attacker's shield. */
+ raisesShield?:true;
+ /** An inventor's unstable action: the flat check follows the Strike. */
+ unstable?:true;
+ /** What tells this version from the feat's other one, when the player picks between them. */
+ version?:string;
+ /** A condition of the attacker's own that a hit lowers by 1. */
+ lowersOwn?:ConditionInstance['name'];
+ /** A hit offers a free Recall Knowledge about the target, with +2 on a critical hit. */
+ recalls?:true;
+ /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
+ snapsAllyOut?:true;
+ /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
+ boardKey?:string;
+ /** Extra damage of a hit only. */
+ hitDamage?(attacker:Combatant,weapon:WeaponAttack):NonNullable<StrikeDamageContributions['activatedDamage']>;
+ /** A failure, though not a critical one, still deals the Strike's damage. */
+ damagesOnFailure?:true;
 }
+export const FOCUSED_STRIKE='creature:focused-strike';
+const focusedRule=(a:Combatant)=>a.side==='enemy'?compiledFocusedStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
+export const LONG_STRIKE='creature:long-strike';
+export const longStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledLongStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
 const thrown=(w:WeaponAttack)=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()));
 /** "Until the end of your next turn" from your own turn: two turn ends. */
 const untilEndOfNextTurn=(a:Combatant,turnOwnerId:string)=>({durationRounds:turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end' as const});
+export const RESTORATIVE_STRIKE='feats:xUlRLkWnfZ7reej6';
 export const HEAD_STOMP='feat:head-stomp';
 export const SYMPATHETIC_STRIKE='feat:sympathetic-strike';
 export const DUAL_HANDED_ASSAULT='feat:dual-handed-assault';
 import {TWIRLING_THROW} from './swashbucklerFinishers';
 export {TWIRLING_THROW};
+import {OVERSIZED_THROW} from './classFeatAttacks';
+import {availableHands} from '../../playerEquipmentRules';
+import {creatureCanBeHealedBy} from './vitalityRiders';
+import {isFavoredWeapon} from '../imports/ownedCheckFacts';
+import {LIVING_NEXUS,OVERFLOWING_BLADE} from './skillFeatIds';
+import {overflowingDice,ownsLivingNexus} from './livingNexus';
+import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
  // a hit makes it stupefied 1 (2 on a crit) and off-guard until the end of your next turn.
@@ -78,27 +131,77 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
   issue:(a,_t,w)=>!acquiredClassFeat(a,'witch','sympathetic strike',4)?'Acquired Sympathetic Strike required':!w.id.startsWith('witch-armament-')?"Sympathetic Strike uses one of your witch's armaments":undefined,
   onHit:(a,critical)=>{const value=critical?-2:-1;return [{name:'Sympathetic Strike',value:-value,vsId:a.id,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start',
    checkModifiers:(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,type:'circumstance' as const,value,anyEffectTraits:['hex']}))}];}},
+ // Oversized Throw (PC2 barbarian L4, rage): the seized object is the feat's own attack (classFeatAttacks).
+ {id:OVERSIZED_THROW,source:{id:OVERSIZED_THROW,kind:'feat',name:'Oversized Throw'},cost:2,traits:['attack','barbarian','rage'],boardKey:'oversized_throw',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'barbarian','oversized throw',4)?'Acquired Oversized Throw required':w.onlyForAction!==OVERSIZED_THROW?'Oversized Throw hurls a piece of the surroundings':
+   !hasCondition(a,'Raging')?'You must be raging':availableHands(a)<1?'You need a free hand':undefined},
+ // Restorative Strike (PC1 cleric L4): the melee Strike that must directly
+ // follow its own healing spell (a spellshape-style rider on that cast).
+ {id:RESTORATIVE_STRIKE,source:{id:RESTORATIVE_STRIKE,kind:'feat',name:'Restorative Strike'},cost:1,traits:['attack','cleric'],boardKey:'restorative_strike',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'cleric','restorative strike',4)?'Acquired Restorative Strike required':!hasCondition(a,'Restorative Strike')?'Heal yourself with Restorative Strike first':w.isRanged?'Restorative Strike is a melee Strike':undefined,
+  attackModifiers:(a,_t,w)=>isFavoredWeapon(a,w)===true?[{source:'Restorative Strike (favored weapon)',type:'status',value:1}]:[]},
+ // Every limb of a creature at one target. The penalty cannot pass its third
+ // step, so any number of limbs from two up counts the same.
+ {id:FOCUSED_STRIKE,source:{id:FOCUSED_STRIKE,kind:'creature',name:'Focused Strike'},cost:2,traits:[],attacks:2,damagesOnFailure:true,
+  issue:(a,_t,w)=>{const rule=focusedRule(a);return !rule||w.name!==rule.weapon||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;},
+  hitDamage:(a,w)=>{const rule=focusedRule(a);return rule?[{category:'ordinary',damageType:rule.type??w.damageType,formula:rule.formula}]:[];}},
+ {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
+  issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
+ // Overflowing Blade (Living Nexus Dedication): the magic stored by Absorb Magic goes into one melee Strike, hit or miss.
+ {id:OVERFLOWING_BLADE,source:{id:LIVING_NEXUS,kind:'feat',name:'Overflowing Blade'},cost:1,traits:['attack','concentrate','force','magical'],oncePerTurn:true,
+  issue:(a,_t,w)=>!ownsLivingNexus(a)?'Acquired Living Nexus Dedication required':!hasCondition(a,'Overflowing')?'Absorb Magic first: you must be overflowing':w.isRanged?'Overflowing Blade is a melee Strike':undefined,
+  damage:a=>({activatedDamage:[{category:'ordinary',damageType:'force',formula:overflowingDice(a.level)}]})},
+ ...PUBLISHED_STRIKE_VARIANTS,
+ // The starting activity of two eidolon types.
+ {id:FURIOUS_STRIKE,source:{id:FURIOUS_STRIKE,kind:'class',name:'Furious Strike'},cost:2,traits:['attack','eidolon'],attacks:2,
+  issue:(a,_t,w)=>!ownsEidolonFeature(a,'class-features:IwkAP2FBiU63aUgb')?'Furious Strike belongs to an anger phantom':w.isRanged?'Furious Strike is a melee Strike':undefined,
+  damage:a=>{const extra=(a.level??1)>=18?3:(a.level??1)>=10?2:1;return {extraDice:extra,damageModifiers:[{source:'Furious Strike',type:'circumstance',value:extra}]};}},
+ {id:TENDRIL_STRIKE,source:{id:TENDRIL_STRIKE,kind:'class',name:'Tendril Strike'},cost:1,traits:['attack','eidolon'],extraReachFt:5,
+  issue:(a,_t,w)=>!ownsEidolonFeature(a,'class-features:lfwdsx5uJTNw6rF3')?'Tendril Strike belongs to a plant eidolon':w.isRanged?'Tendril Strike is a melee Strike':undefined},
 ];
+/** Strikes an eidolon has from its own type, for its command strip. */
+export const eidolonStrikes=(actor:Combatant)=>STRIKE_VARIANTS.filter(v=>(v.id===FURIOUS_STRIKE&&ownsEidolonFeature(actor,'class-features:IwkAP2FBiU63aUgb'))||(v.id===TENDRIL_STRIKE&&ownsEidolonFeature(actor,'class-features:lfwdsx5uJTNw6rF3')));
+/** Willing creatures a Restorative Strike hit on this foe can also heal. */
+export const restorativeAllies=(state:readonly Combatant[],attacker:Combatant,target:Combatant)=>{
+ const energy=attacker.conditions.find(c=>c.name==='Restorative Strike')?.damageType;
+ return state.filter(a=>a.id!==attacker.id&&a.side===attacker.side&&!a.defeated&&creatureDistanceFt(a,target)<=5&&creatureCanBeHealedBy(energy,a));
+};
 export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);
 export const strikeVariant=(id:string)=>STRIKE_VARIANTS.find(v=>v.id===id);
-export const strikeVariantByKey=(key:string)=>STRIKE_VARIANTS.find(v=>v.boardKey===key);
-export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined):string|undefined{
+/** The flat check a Strike needs once the variant's aim is taken into account. */
+export function variantFlatCheckDC(id:string,state:string,dc:number):number{
+ const ignores=strikeVariant(id)?.ignores;
+ return state==='concealed'&&ignores?.concealed?0:state==='hidden'&&dc>5&&ignores?.hiddenDC?ignores.hiddenDC:dc;
+}
+export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.lesserCover===true;
+/** Every version of the Strike a feat's button offers. */
+export const strikeVariantsOf=(feat:{combatActionKey?:string;publishedFeatSourceId?:string})=>
+ STRIKE_VARIANTS.filter(v=>v.boardKey?v.boardKey===feat.combatActionKey:v.source.id===feat.publishedFeatSourceId);
+export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;
- if(mode!=='ordinary'||turnOwnerId!==attacker.id)return v.source.name+' is an action on your own turn';
+ if(mode!=='ordinary'||!actsOnOwnerTurn(attacker,turnOwnerId))return v.source.name+' is an action on your own turn';
  if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
+ if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';
+ if(v.unstable&&!unstableReady(attacker))return 'Your innovation cannot take an unstable action now';
  if(v.oncePerTurn&&attacker.turnSourceUses?.includes(v.source.id))return v.source.name+' was already used this round';
- return v.issue(attacker,target,weapon);
+ // Paying for this Strike moved the record of the action before it.
+ return v.issue(paid?{...attacker,lastActionStrike:attacker.strikeBeforeThisAction}:attacker,target,weapon);
 }
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
- effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}}]}));
-export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId}};
+ effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}},...(v.unstable?[{id:v.id+':unstable',type:UNSTABLE_EFFECT,data:{}}]:[])]}));
+export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{})}};
 }
 /** Merge a variant's damage contributions into the activity's. */
+/** Extra damage from what was activated for this Strike, on top of any before it. */
+export function withActivatedDamage(base:StrikeDamageContributions|undefined,extra:NonNullable<StrikeDamageContributions['activatedDamage']>):StrikeDamageContributions|undefined{
+ return extra.length?{...base,activatedDamage:[...base?.activatedDamage??[],...extra]}:base;
+}
 export function withVariantDamage(base:StrikeDamageContributions|undefined,extra:StrikeDamageContributions|undefined):StrikeDamageContributions|undefined{
  if(!extra)return base;
- return {...base,...extra,diceOverrides:[...base?.diceOverrides??[],...extra.diceOverrides??[]],
+ const damageModifiers=[...base?.damageModifiers??[],...extra.damageModifiers??[]],activatedDamage=[...base?.activatedDamage??[],...extra.activatedDamage??[]];
+ return {...base,...extra,...(damageModifiers.length?{damageModifiers}:{}),...(activatedDamage.length?{activatedDamage}:{}),diceOverrides:[...base?.diceOverrides??[],...extra.diceOverrides??[]],
   ...(base?.baseDamageAdjustment!==undefined||extra.baseDamageAdjustment!==undefined?{baseDamageAdjustment:(base?.baseDamageAdjustment??0)+(extra.baseDamageAdjustment??0)}:{})};
 }

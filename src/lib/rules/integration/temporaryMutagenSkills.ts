@@ -1,3 +1,5 @@
+import {runningSpellRank} from '../imports/liveEffectRules';
+import {WORKSHOP} from './sustainedGifts';
 import {archetypeApparitionLores} from '../spellcasting/archetypeApparitionAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
@@ -10,8 +12,7 @@ import {preparedSkillProjection} from '../../ancestryPreparedChoices';
 type Rank=0|2|4|6|8;
 type ChoicePhase='creation'|'activation';
 export type TemporarySkillKey=SkillKey|`lore:${string}`;
-import {temporaryMutagenSkillRules,type TemporaryMutagenSkillRule as Rule} from './temporaryMutagenSkillRules';
-export {temporaryMutagenSkillRules} from './temporaryMutagenSkillRules';
+import {mutagenSkillRule as ruleFor,type MutagenSkillRule as Rule} from '../effects/compiledMutagens';
 export interface TemporaryMutagenSkillChoice{
  sourceId:string;itemId:string;skill:TemporarySkillKey;selectedAt:ChoicePhase;
 }
@@ -19,7 +20,6 @@ export interface TemporaryMutagenSkillGrant extends TemporaryMutagenSkillChoice{
  recipientId:string;originalRank:Rank;
 }
 const rank=(r:unknown):r is Rank=>typeof r==='number'&&[0,2,4,6,8].includes(r);
-const ruleFor=(id:string)=>Object.hasOwn(temporaryMutagenSkillRules,id)?temporaryMutagenSkillRules[id]:undefined;
 const skillRow=(s:string)=>ALL_SKILLS.find(k=>k.key===s);
 /** Stable ordinary Lore subject, matching saved Lore names without guessing
  * from creature names. Special class statistics retain their own owners. */
@@ -36,7 +36,7 @@ export function parseTemporarySkillKey(raw:string):TemporarySkillKey|undefined{
  return subject?'lore:'+subject as TemporarySkillKey:undefined;
 }
 export function creationMutagenSkillChoices(sourceId:string|undefined){
- const rule=sourceId?ruleFor(sourceId):undefined;
+ const rule=ruleFor(sourceId);
  return rule?.phase==='creation'?ALL_SKILLS.filter(s=>!rule.intOnly||s.ability==='int'):undefined;
 }
 function validSkillForRule(rule:Rule,skill:TemporarySkillKey){
@@ -89,11 +89,20 @@ export function projectTemporarySkill(conditions:readonly ConditionInstance[],ba
  const delta=temporarySkillProficiency(basis.level,effective)-old;
  return {rank:effective,base:basis.base+delta,sourceId:g.sourceId,proficiencyDelta:delta};
 }
+/** Traveling Workshop makes its caster trained in Crafting and Thievery, or better at higher ranks. */
+function workshopSkillRank(actor:object,skill:SkillKey):Rank|undefined{
+ const cast=skill==='crafting'||skill==='thievery'?runningSpellRank(actor,WORKSHOP):undefined;
+ return cast===undefined?undefined:cast>=9?8:cast>=5?6:cast>=3?4:2;
+}
 export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'|'className'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]},skill:SkillKey,base=actor.skills?.[skill]??0){
  const row=skillRow(skill);
  if(!row)return;
  const attribute=actor.playerAttributes?.[row.ability],original=actor.skillRanks?.[skill];
- return projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:original,base,attribute})??(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId?preparedSkillProjection({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,feats:actor.feats,level:actor.level,daily:actor.daily,className:actor.className},skill,original,base,attribute):undefined);
+ const projected=projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:original,base,attribute})??(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId?preparedSkillProjection({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,feats:actor.feats,level:actor.level,daily:actor.daily,className:actor.className},skill,original,base,attribute):undefined);
+ const lent=workshopSkillRank(actor,skill),rank=projected?.rank??original;
+ if(!lent||!Number.isSafeInteger(rank)||rank!>=lent)return projected;
+ const more=temporarySkillProficiency(actor.level,lent)-temporarySkillProficiency(actor.level,rank as Rank);
+ return {rank:lent,base:(projected?.base??base)+more,sourceId:WORKSHOP,proficiencyDelta:(projected?.proficiencyDelta??0)+more};
 }
 export function projectExplorationTemporarySkill(actor:CharacterSheet,skill:SkillKey){
  const row=skillRow(skill),stat=actor.skills?.[skill];

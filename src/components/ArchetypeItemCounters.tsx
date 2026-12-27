@@ -1,7 +1,8 @@
 import React from 'react';
 import type { DailyResources } from '../types/pf2e';
+import { isLeshyFruit } from '../lib/ancestryDailyFruit';
 
-/** Today's archetype daily items (herbal items, poisons, temporary talismans, snares) with a "use one" control. */
+/** Today's daily items (herbal items, poisons, temporary talismans, snares) with a "use one" control. */
 export const ArchetypeItemCounters: React.FC<{
   daily: DailyResources | undefined;
   onUse?: (key: string, label: string) => void;
@@ -30,7 +31,7 @@ export const ArchetypeItemCounters: React.FC<{
             </div>
             <div className="text-[10px] text-[#9CA3AF]">{i.source}: {i.note}</div>
           </div>
-          {onUse && (
+          {onUse && !isLeshyFruit(i.key) && (
             <button
               type="button"
               disabled={i.current <= 0}

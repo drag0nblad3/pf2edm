@@ -1,3 +1,5 @@
+import {skillIncreaseRanks} from './builderSkillIncreases';
+import {commanderExpansionOptions,TACTICAL_EXPANSION} from './commanderTactics';
 import {detectMagicExplorationRank} from './rules/exploration/utilitySpellAccess';
 import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
 import {grantPilgrimToken} from './rules/exploration/pilgrimToken';
@@ -5,7 +7,7 @@ import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalPro
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
 import {linkInvestigatorMethodologyGrant} from './compendium/investigatorMethodologyGrants';
 import {projectPirateTrainingChoice} from './pirateTraining';
-import {shamanEnhancedFamiliar} from './animistShaman';
+import {shamanEnhancedFamiliar} from './animistPractices';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
 import {applyNativeChampionDeity,championStartingWeaponAllowed} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
@@ -13,7 +15,7 @@ import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
 import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
 import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
-import {classLoreFloors} from './animistApparitions';
+import {classLores} from './animistApparitions';
 import {authoredTorchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../data/campaigns/adventurersKit';
@@ -42,7 +44,7 @@ import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaum
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
+import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunesFor } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
@@ -56,28 +58,38 @@ import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/sk
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, ensurePreparedSlots } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
+import { offeredSkillKits, pickedSkillKits, withSkillKits } from './skillKits';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { withCreatedPalatineFeats } from './archetypeDomainInnateFollowups';
+import { withCreatedDevotion } from './archetypeLevelFourExistingGrants';
+import { withCreatedArchetypeFocus } from './rules/spellcasting/archetypeChosenFocus';
+import { withCreatedMakeshiftStaff } from './rules/spellcasting/makeshiftStaff';
 import { wizardThesisChoice, wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
 
 import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import {chosenHeritageFeat,chosenHeritageLandSpeed,chosenHeritageTraits,heritageSkillChoice} from './heritageChoices';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import {validRangerTerrain} from './rules/integration/rangerTerrain';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
+import { withFormulaChoices } from './campaigns/formulas';
+import { builderWeaponRank } from './builderGearProficiency';
+import { classArmorCategories, dedicationExtra, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
-import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
+import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
-import { isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
+import { withCreatedThresholds } from './campaigns/kineticistThresholdAdvancement';
+import { kineticGateSummary } from './kineticGate';
+import { isArchetypeStance, isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerFavoredTerrainGranted, computeDraftAttributes } from './characterBuilderChoices';
@@ -177,7 +189,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat('Mystic Strikes','Feature',3);
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
-  if (cls.name==='Kineticist') { addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1); }
+  if (cls.name==='Kineticist') {
+    addFeat('Kinetic Gate','Feature',1);
+    const gate=feats.find(f=>f.name==='Kinetic Gate');
+    if(gate)Object.assign(gate,{extra:draft.subclassName,summary:kineticGateSummary(draft.subclassName),ruleStatus:'resolved'});
+    addFeat('Kinetic Aura','Feature',1); addFeat('Base Kinesis','Feature',1);
+  }
   if (lvl>=3&&cls.name==='Kineticist') addFeat('Extract Element','Feature',3);
   if (lvl>=5&&cls.name==='Monk') addFeat('Expert Strikes','Feature',5);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
@@ -208,6 +225,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
+  const heritageFeat=chosenHeritageFeat(anc.name,heritage.name,draft.versatileChoices?.heritage);
+  if(heritageFeat)addFeat(heritageFeat.name,heritageFeat.category,1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
@@ -220,7 +239,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
-    const kind = featKind(cls.name==='Gunslinger'?hit:additionalArchetypeFeat(hit));
+    const kind = featKind(additionalArchetypeFeat(hit,cls.name));
     // Until the draft records actual per-slot choices, preserve the published
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
@@ -241,6 +260,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       if(key==='enhanced familiar'&&order.companion!=='familiar')continue;
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
+    if(cls.name==='Commander'&&hit.sourceId===TACTICAL_EXPANSION&&assigned&&draft.commanderExpansionChoice){
+      const f=feats.find(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION);
+      if(f&&commanderExpansionOptions({source:'builder',className:'Commander',level:assigned.level,feats}).includes(draft.commanderExpansionChoice))f.extra=draft.commanderExpansionChoice;
+    }
   }
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
   if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
@@ -334,12 +357,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
   const rogueRanks=cls.name==='Rogue'?rogueSkillRanksThrough(draft,lvl,ancestrySkills.locked,builderFreeSkillBudget(draft,mods.int)+training.replacements):undefined;
   for(const feat of feats){const skill=skillTrainingChoice(feat.name,feat.extra);if(skill&&feat.category==='Skill'&&feat.slot&&!feat.isFreeArchetype)baseTrained.add(skill);}
+  const heritageExpertSkill=heritageSkillChoice(anc.name,heritage.name)?.expertAt5?ancestrySkills.heritageChoice:undefined;
+  const chosenRanks=cls.name!=='Rogue'&&draft.skillIncreases?skillIncreaseRanks(draft,baseTrained,heritageExpertSkill).ranks:undefined;
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
   for (const sk of ALL_SKILLS) {
     const isTrained=baseTrained.has(sk.key);
-    const heritageExpert=lvl>=5&&ancestrySkills.heritageChoice===sk.key;
+    const heritageExpert=lvl>=5&&heritageSkillChoice(anc.name,heritage.name)?.expertAt5&&ancestrySkills.heritageChoice===sk.key;
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
-    baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
+    baseSkillRanks[sk.key] = (chosenRanks ? chosenRanks[sk.key] : rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
       : isTrained ? (heritageExpert||lvl >= 3 && !isAdditionalClass(cls.name) && cls.name!=='Thaumaturge' && cls.name!=='Summoner' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }
@@ -492,9 +517,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item||!championStartingWeaponAllowed(draft,item.id)) return null;
-    const profCategory = familiarCategory(dedications, item);
-    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName,draft.versatileChoices)) as ProficiencyRank;
-    const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
+    const weaponProf = builderWeaponRank(item, { className: cls.name, level: lvl, subclassName: draft.subclassName, fighterWeaponGroup, feats, versatileChoices: draft.versatileChoices, dedications });
     const fistTraits=item.id==='fist'&&(ironFists||ferrousoul)?[...new Set([...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),...(ironFists?['Shove']:[]),...(ferrousoul?['Modular']:[])])]:undefined;
     return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade||ferrousoul?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:fistTraits,lethalUnarmed:otherLethalUnarmed});
   };
@@ -512,9 +535,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const innovationBase=cls.name==='Inventor'&&item&&record?.type==='weapon'&&record.l===0&&record.category===item.category&&record.group===item.group?{...w1,equipmentSourceId:record.id,sourceItemLevel:record.l}:w1;
     weapons.push(giant?{...innovationBase,titanMaulerOversized:true}:innovationBase);
   }
-  if (draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId) {
-    const w2 = makeWeapon(draft.secondaryWeaponId);
-    if (w2) weapons.push(w2);
+  if (draft.secondaryWeaponId) {
+    // The same choice twice is a pair of that weapon, one for each hand.
+    const w2 = makeWeapon(draft.secondaryWeaponId),pair=draft.secondaryWeaponId === draft.primaryWeaponId;
+    if (w2&&!(pair&&w2.weaponCategory==='unarmed')) weapons.push(pair?{...w2,id:w2.id+PAIRED_WEAPON}:w2);
   }
   for(const id of new Set(draft.additionalWeaponIds??[])){
     if(id===draft.primaryWeaponId||id===draft.secondaryWeaponId)continue;
@@ -524,15 +548,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons.push(makeWeapon('dagger')!);
   }
   // Monk stance feats grant a stance-only unarmed attack built on the fist's statistics.
-  if (cls.name === 'Monk') {
+  if (cls.name === 'Monk' || feats.some(f => isArchetypeStance(f.name))) {
     const fist = makeWeapon('fist');
-    for (const f of feats) if (fist && isMonkStance(f.name) && MONK_STANCES[f.name].attack) weapons.push(monkStanceAttack(f.name, fist, mods));
+    for (const f of feats) if (fist && (cls.name === 'Monk' || isArchetypeStance(f.name)) && isMonkStance(f.name) && MONK_STANCES[f.name].attack) weapons.push(monkStanceAttack(f.name, fist, mods));
   }
   if(cls.name==='Champion'&&lvl>=3&&draft.championBlessingChoice==='armament'){
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
     if(idx>=0){
-      const rune=draft.championArmamentRune&&championArmamentRunes.includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
+      const rune=draft.championArmamentRune&&championArmamentRunesFor(weapons[idx]).includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
       weapons[idx]=blessedArmamentFromNativeBase(weapons[idx],rune);
       championBlessing={kind:'armament',weaponId:weapons[idx].id,rune,grantTracked:true};
       addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
@@ -547,7 +571,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if(!existing)weapons.push(attack);
   }
   weapons.push(...archetypeNaturalWeapons(feats,cls.name,lvl,mods,fighterWeaponGroup,draft.subclassName,isThief));
-  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats));
+  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats,draft.versatileChoices?.heritage));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
   if(iruxiClawUpgrade(feats,lvl,anc.name.toLowerCase(),versatile.choices.iruxiArmaments)){
@@ -621,11 +645,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
     ...(cls.name === 'Alchemist'||hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? ["Alchemist's Toolkit", 'Formula Book'] : []),
-    ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
+    ...(featLower.has('battle medicine')&&draft.skillKits?.healing!==false ? ["Healer's Toolkit"] : []),
   ];
 
   const specials: string[] = [
-    ...(ancestrySkills.heritageChoice ? ['Skilled Human: '+ancestrySkills.heritageChoice] : []),
+    ...(ancestrySkills.heritageChoice ? [heritage.name+': '+ancestrySkills.heritageChoice] : []),
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(exploration?[exploration.orderName]:[]),
     ...(wizardThesis?[wizardThesis]:[]),
@@ -652,7 +676,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     name: cleanName,
     ancestry: anc.name,
     versatileChoices: versatile.choices,
-    ancestryTraits: versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),
+    ancestryTraits: [...versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),...chosenHeritageTraits(anc.name,heritage.name,versatile.choices.heritage)],
     ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
     size: projectOwnedAncestrySize(anc.name,feats,lvl,archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name)),
     heritage: heritage.name,
@@ -677,7 +701,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ac,
     armorPotency,
     armorResilient: 0,
-    speedFt: projectOwnedAncestryBaseSpeed(anc.name,feats,lvl,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),heritage.name) + nativeBuilderSpeedBonus(feats),
+    speedFt: projectOwnedAncestryBaseSpeed(anc.name,feats,lvl,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),heritage.name) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
@@ -709,7 +733,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
     hasShieldBlock: directShieldGrant || featLower.has('shield block'),
     hasNimbleDodge: featLower.has('nimble dodge'),
-    hasChampionsReaction: cls.name === 'Champion',
+    hasChampionsReaction: cls.name === 'Champion' || (lvl >= 6 && featLower.has("champion's reaction") && featLower.has('champion dedication')),
     hasBattleMedicine: featLower.has('battle medicine'),
     hasGangUp: featLower.has('gang up'),
     hasCatFall: featLower.has('cat fall'),
@@ -732,11 +756,18 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     sessionsPlayed: [],
   });
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
+  sheet=withCreatedArchetypeFocus(sheet);
+  sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
+  sheet=withCreatedPalatineFeats(sheet,draft.dedicationChoices?.['Esoteric Spellcasting']?.option);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
+  sheet=withCreatedMakeshiftStaff(sheet,draft.makeshiftStaff);
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
-  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
-  sheet.lores=classLoreFloors(sheet);
+  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
+  Object.assign(sheet,classLores(sheet,[]));
+  sheet=withCreatedThresholds(sheet,draft.kineticistThresholds,level=>buildCharacterSheetFromDraft({...draft,level}));
+  sheet=withFormulaChoices(sheet,draft.grantedFormulas);
+  sheet=withSkillKits(sheet,pickedSkillKits(offeredSkillKits(sheet),draft.skillKits,draft.startingGearFunding==='personal-15-gp'));
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

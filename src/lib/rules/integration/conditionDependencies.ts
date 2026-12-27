@@ -33,25 +33,36 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
  return next.length===conditions.length?conditions:next;
 }
 
+/** Whether this creature itself has that one in its grip. What a spell or snare it made holds with is not its hands. */
+export const heldBy=(c:Pick<ConditionInstance,'name'|'sourceId'|'escapeBound'>,id:string|undefined):boolean=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===id&&!c.escapeBound;
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
- if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty')return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)&&c.automaticRetch===undefined;
+ if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty'){
+  const held=['Immobilized','Grabbed','Restrained','Slowed','Item Effect','Persistent Damage','Attached Larva'].includes(c.name),timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
+  if(c.endsOutsideArea!==undefined&&(c.endsOutsideArea!==true||held&&c.name!=='Grabbed'&&c.name!=='Restrained'||c.durationRounds!==undefined))return false;
+  return c.escapeBound===true&&(held||c.name==='Escape-bound Speed Penalty')&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&c.automaticRetch===undefined&&
+   // A hold with no Speed penalty of its own may last until the Escape, and so may a slower Speed.
+   (timed||c.durationRounds===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);
+ }
+ if(c.endsOutsideArea!==undefined)return false;
  if(c.persistentRecoveryInteract!==undefined&&(c.name!=='Persistent Damage'||c.damageType!=='bleed'||!c.sourceId||!c.applicationId||c.conditionSpeedPenaltyFt!==-5||
   (c.persistentRecoveryInteract==='pending'?c.interactRecovery!=='self':c.persistentRecoveryInteract==='removed'?c.interactRecovery!==undefined:true)))return false;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
+ if(c.name==='Item Effect')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!);
+ if(c.name==='Speed Penalty')return !!c.afflictionGrant&&c.automaticRetch===undefined&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!);
  // A source-owned persistent damage grant can carry its own status Speed penalty.
  if(c.name==='Persistent Damage')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&!!c.damageType&&Number.isSafeInteger(c.conditionSpeedPenaltyFt)&&c.conditionSpeedPenaltyFt!<0&&c.conditionSpeedPenaltyFt!>=-30&&c.conditionSpeedPenaltyFt!%5===0;
  return c.name==='Sickened'&&!!c.sourceId&&!!c.applicationId&&(c.value===1||c.value===2)&&c.conditionSpeedPenaltyFt===-10&&c.durationRounds===undefined&&c.expiresAtSeconds===undefined&&(c.automaticRetch===undefined||c.automaticRetch===true&&c.value===1);
 }
 /** Land Speed riders of a source-owned condition (Sickened); `allSpeeds` selects persistent damage riders, which apply to every Speed. */
 export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
- return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+ return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?c.speedPenaltyType??'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
 }
 
 /** A floor is an independent valued grant which remains irreducible while its
  * effective parent exists. Other contributions can still be reduced normally. */
 export function isConditionFloor(c:ConditionInstance):boolean{
- return (c.name==='Drained'&&embeddedInjuryGrant(c))||c.name==='Slowed'&&c.conditionFloor===true&&(!!c.expiresWhileCondition&&c.expiresWhileCondition!==c.name||c.expiresWithCondition?.name==='Grabbed'&&!!c.expiresWithCondition.sourceId&&!!c.expiresWithCondition.applicationId)&&Number.isSafeInteger(c.value)&&c.value!>0&&!!c.sourceId&&!!c.applicationId;
+ return (c.name==='Drained'&&embeddedInjuryGrant(c))||c.name==='Sickened'&&c.conditionFloor===true&&c.value===1&&c.expiresWithCondition?.name==='Persistent Damage'&&!!c.sourceId&&!!c.applicationId||c.name==='Slowed'&&c.conditionFloor===true&&(!!c.expiresWhileCondition&&c.expiresWhileCondition!==c.name||c.expiresWithCondition?.name==='Grabbed'&&!!c.expiresWithCondition.sourceId&&!!c.expiresWithCondition.applicationId)&&Number.isSafeInteger(c.value)&&c.value!>0&&!!c.sourceId&&!!c.applicationId;
 }
 export function preserveConditionFloors(previous:readonly ConditionInstance[],next:ConditionInstance[]):ConditionInstance[]{
  const floors=previous.filter(isConditionFloor);

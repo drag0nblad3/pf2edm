@@ -381,13 +381,13 @@ for(const template of ['none','weak','elite'] as const){
  assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),[]);
 }
 
-import {ownsSedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';
+import {playsConstantAbility} from '../src/lib/rules/imports/creatureConstants';
 for(const template of ['none','weak','elite'] as const){
  const {actor,enc}=templateFixture('pathfinder-monster-core:NAKHn3jzuaZTerir',template,true);
  const ability=actor.abilities!.find(a=>a.name==='Exploit Weakness')!;
  assert.ok(ability);
- assert.ok(ownsSedacthyExploitWeakness(actor));
- assert.equal(ownsSedacthyExploitWeakness({...actor,abilities:[...actor.abilities!,{...ability,name:'Duplicate rider',ruleSlug:'exploit-weakness'}]}),false);
- assert.equal(ownsSedacthyExploitWeakness({...actor,abilities:actor.abilities!.map(a=>a===ability?{...a,ruleSlug:'other'}:a)}),false);
+ assert.ok(playsConstantAbility(actor,'exploit-weakness'));
+ assert.equal(playsConstantAbility({...actor,abilities:[...actor.abilities!,{...ability,name:'Duplicate rider',ruleSlug:'exploit-weakness'}]},'exploit-weakness'),false);
+ assert.equal(playsConstantAbility({...actor,abilities:actor.abilities!.map(a=>a===ability?{...a,ruleSlug:'other'}:a)},'exploit-weakness'),false);
  assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),[]);
 }

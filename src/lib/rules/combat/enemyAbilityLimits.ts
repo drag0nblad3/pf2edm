@@ -1,8 +1,9 @@
+import {charmedBy} from './charmed';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
 import type { DieRoller } from '../resolution/checks';
-import { creatureDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { creatureDistanceFt } from './gridGeometry';
 import { checkCreatureLine, checkLineAndCover, getTargetVisibilityState } from './visibility';
 import { hasCondition, unseenStateFor } from './conditionState';
 import type { CombatEncounterData, DarknessZone, MapLightSource } from '../../../types/pf2e';
@@ -10,21 +11,24 @@ import type { GridTile } from '../../../types/pf2e';
 
 /** Target selection only, never a damage-recipient restriction: an area
  * aimed at an active hostile may still affect unconscious creatures and allies. */
-export function ordinaryEnemyHostileTarget(target:Combatant):boolean{
- return (target.side==='pc'||target.side==='ally')&&!target.mergedFamiliar&&!target.defeated&&target.currentHp>0&&!hasCondition(target,'Dying')&&!hasCondition(target,'Unconscious');
+/** `enemy` leaves out whoever charmed it. */
+export function ordinaryEnemyHostileTarget(target:Combatant,enemy?:Combatant):boolean{
+ return !charmedBy(enemy,target.id)&&(target.side==='pc'||target.side==='ally')&&!target.mergedFamiliar&&!target.defeated&&target.currentHp>0&&!hasCondition(target,'Dying')&&!hasCondition(target,'Unconscious');
 }
 const targetPolicy: AbilityFrequency = { kind: 'scope', scope: 'encounter', limit: 1 };
+const targetRoundPolicy: AbilityFrequency = { kind: 'scope', scope: 'round', limit: 1 };
 export const authoredEnemyAbilityResourceKey=(ab:EnemyAbility,index:number)=>JSON.stringify(['authored-enemy',index,ab.name]);
 function policies(ab: EnemyAbility, index: number, targetId?: string): {key:string;policy:AbilityFrequency}[] {
   const key=authoredEnemyAbilityResourceKey(ab,index);
   const result: {key:string;policy:AbilityFrequency}[]=[];
   if(ab.frequency && ab.frequency!=='unlimited') result.push({key,policy:ab.frequency});
   if(ab.oncePerTargetPerEncounter && targetId) result.push({key:JSON.stringify([key,targetId]),policy:targetPolicy});
+  if(ab.oncePerTargetPerRound && targetId) result.push({key:JSON.stringify([key,targetId,'round']),policy:targetRoundPolicy});
   return result;
 }
 export function enemyAbilityIssue(actor:Combatant,ab:EnemyAbility,index:number,encounterId:string,round:number,targetId?:string):string|undefined {
   if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ab))return 'DNI: excluded from gameplay';
-  if(ab.oncePerTargetPerEncounter&&!targetId)return 'Target required';
+  if((ab.oncePerTargetPerEncounter||ab.oncePerTargetPerRound)&&!targetId)return 'Target required';
   // Current board gives each enemy one turn per round. Recharge is ready at the start of the due round.
   const clock={encounterId,round,actorTurnIndex:round};
   for(const {key,policy} of policies(ab,index,targetId)){
@@ -78,7 +82,7 @@ function areaCount(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly
 /** Nearest legal debuff recipient: in range and line, not already affected,
  * and observed (direct targeting of a hidden or undetected foe is not offered). */
 export function debuffTarget(enemy:Combatant,ab:EnemyAbility,i:number,sorted:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,round:number,light:MapLightSource[],dark:DarknessZone[]):Combatant|undefined{
-  return sorted.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=(ab.rangeFt??30)&&!hasCondition(pc,ab.conditionApplied?.name??'Frightened')&&
+  return sorted.find(pc=>creatureDistanceFt(enemy,pc)<=(ab.rangeFt??30)&&(!ab.conditionApplied&&!!ab.saveOutcomes||!hasCondition(pc,ab.conditionApplied?.name??'Frightened'))&&
     !checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&getTargetVisibilityState(enemy,pc,encounter,tileMap,light,dark).state!=='hidden'&&
     unseenStateFor(pc,enemy)!=='undetected'&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round,pc.id));
 }

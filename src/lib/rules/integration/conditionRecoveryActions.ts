@@ -1,9 +1,10 @@
+import type {NumericModifier} from '../resolution/modifiers';
 import {releaseContainment,type ContainmentGeometry} from './internalContainment';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
 import {cooperationModifiers,consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
-import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {computeMAP} from '../../pf2eRules';
 import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import {ancestrySickenedRecoveryBonus} from '../../ancestryCombatPassives';
@@ -15,7 +16,7 @@ import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
-import {reconcileConditionDependencies,validConditionRecoveryRiders} from './conditionDependencies';
+import {isConditionFloor,reconcileConditionDependencies,validConditionRecoveryRiders} from './conditionDependencies';
 import {impalementGrantValid,linkedImpalementParent,releaseImpalement} from './impalement';
 import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
@@ -43,10 +44,14 @@ export function planRetch(state:readonly Combatant[],actorId:string,turnOwnerId:
  return {state:next,degree:result.degree,remaining:result.remaining,dc:result.dc};
 }
 
+/** "Can't reduce its sickened condition until it Escapes." */
+const heldTogether=(c:ConditionInstance,all:readonly ConditionInstance[])=>c.lockedByHold===true&&all.some(h=>h!==c&&h.escapeBound===true&&h.sourceId===c.sourceId&&h.applicationId===c.applicationId);
+/** Sickened that an affliction's stage, its bleeding or a hold keeps in place. */
+const heldSickened=(c:ConditionInstance,all:readonly ConditionInstance[])=>c.name==='Sickened'&&(!!c.afflictionGrant||isConditionFloor(c)||heldTogether(c,all));
 /** Pure Retch outcome; the action owner pays exactly once. */
 export function settleRetch(actor:Combatant,natural:number,floor=0){
  if(!Number.isInteger(natural)||natural<1||natural>20)return null;
- const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!c.afflictionGrant?.recoveryLocked?[{
+ const effects:ConditionEffect[]=actor.conditions.flatMap((c,index)=>c.name==='Sickened'&&!heldSickened(c,actor.conditions)?[{
    id:String(index),sourceId:c.sourceId??'legacy',name:'sickened',value:c.value??1,duration:{kind:'until-removed' as const},
    ...(Number.isSafeInteger(c.spellDC)&&c.spellDC!>0?{recoveryDC:c.spellDC}:{})
  }]:[]);
@@ -59,32 +64,39 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
   const conditions=reconcileConditionDependencies(actor.conditions.filter((_,index)=>String(index)!==plan.sourceId));
   return {conditions,degree:'success' as const,remaining:Math.max(0,...conditions.filter(c=>c.name==='Sickened').map(c=>c.value??1)),dc:plan.dc};
  }
- if(value<=floor)return null;
+ // What an affliction keeps in place is as low as Retching can go.
+ const held=Math.max(0,...actor.conditions.filter(c=>heldSickened(c,actor.conditions)).map(c=>c.value??1));
+ if(value<=Math.max(floor,held))return null;
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor,ancestrySickenedRecoveryBonus(actor));
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
- const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(c=>c.name==='Sickened'&&c.afflictionGrant?.recoveryLocked).map(c=>c.value??1));
+ const remaining=Math.max(held,...recovered.map(e=>e.value??0));
  const conditions=actor.conditions.flatMap((k,index)=>{
-   if(k.name!=='Sickened'||k.afflictionGrant?.recoveryLocked)return [k];
+   if(k.name!=='Sickened'||heldSickened(k,actor.conditions))return [k];
    const value=byIndex.get(String(index));
    return value?[{...k,value}]:[];
  });
  return {conditions:reconcileConditionDependencies(conditions),degree:check.degree,remaining,dc:plan.dc};
 }
 
+const sameEscapeHold=(a:ConditionInstance,b:ConditionInstance)=>a!==b&&a.escapeBound===true&&b.escapeBound===true&&a.sourceId===b.sourceId&&a.applicationId===b.applicationId;
 /** A restraint is selected by its live source, never by proximity to another
  * creature. Unknown DCs require adjudication rather than an invented value. */
 export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly Combatant[],
   sourceDC:(source:Combatant,target:Pick<Combatant,'conditions'>)=>number){
  return actor.conditions.flatMap((c,index)=>{
    if(c.name==='Impaled'){return impalementGrantValid(c)?[{condition:c,index,dc:c.spellDC!}]:[];}
+   // One hold can both slow and immobilize: it is a single Escape.
+   const rank=(k:ConditionInstance,i:number)=>(k.name==='Escape-bound Speed Penalty'?1000:0)+i;
+   if(actor.conditions.some((o,i)=>sameEscapeHold(o,c)&&rank(o,i)<rank(c,index)))return [];
    if(c.escapeBound||c.name==='Escape-bound Speed Penalty')return validConditionRecoveryRiders(c)?[{condition:c,index,dc:c.spellDC!}]:[];
    if(!['Grabbed','Restrained','Immobilized'].includes(c.name)||linkedImpalementParent(c,actor.conditions))return [];
    const source=state.find(x=>x.id===c.sourceId&&(!x.defeated||!!c.internalContainment));
    const dc=c.spellDC??(source?sourceDC(source,actor):undefined);
    if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
    return [{condition:c,index,dc}];
- });
+ // Whoever holds it comes before what merely clings to it.
+ }).sort((a,b)=>Number(a.condition.name==='Attached Larva')-Number(b.condition.name==='Attached Larva'));
 }
 /** Only a live creature's actual hold establishes a creature-specific Escape
  * task. Environmental restraints and unrelated spell DCs remain independent. */
@@ -92,12 +104,26 @@ function escapeCreature(condition:ConditionInstance,state:readonly Combatant[]){
  if(condition.environmentalRestraint||condition.name==='Impaled'||condition.spellDC&&!condition.combatGrabHold&&!condition.holdingReachFt)return;
  return state.find(c=>c.id===condition.sourceId&&!c.defeated);
 }
-export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics'){
+export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics',bonus:readonly NumericModifier[]=[]){
  const target=escapeCreature(condition,state);
- const extra=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},
+ const extra=[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...bonus,
   ...(target?[...cooperationModifiers(actor,target.id,'escape',skill),...recallSubjectCheckModifiers(actor,target.id),...targetScopedRollModifiers(actor,'skill',target.id)]:[])];
  const map=escapeMapPenalty(actor,skill,actor.attacksThisTurn,computeMAP(actor.attacksThisTurn,[]));
  return {skill,map,total:resolveCombatSkillCheck(actor,skill,extra,'escape','escape',target?{traits:target.traits}:undefined).total+map};
+}
+const MAGICAL=new Set(['magical','arcane','divine','occult','primal']);
+/** End every magical hold of this rank or lower without a check. A creature's
+ * own magical ability has half its level, rounded up, as its rank. */
+export function releaseMagicalHolds(actor:Combatant,state:readonly Combatant[],rank:number):Combatant{
+ const rankOf=(c:ConditionInstance)=>{
+  if(c.counteractTarget?.kind==='spell')return c.counteractTarget.rank;
+  const level=c.effectTraits?.some(t=>MAGICAL.has(t))?c.counteractTarget?.level??state.find(a=>a.id===c.sourceId)?.level:undefined;
+  return level===undefined?undefined:Math.ceil(level/2);
+ };
+ const held=()=>next.conditions.find(c=>!refused.has(c)&&['Immobilized','Grabbed','Restrained'].includes(c.name)&&(rankOf(c)??Infinity)<=rank),refused=new Set<ConditionInstance>();
+ let next=actor;
+ for(let c=held();c;c=held()){next=settleEscapeConditions(next,c,'success');if(next.conditions.includes(c))refused.add(c);}
+ return next;
 }
 /** Settle roll-owned effects after the selected restraint's outcome. Fixed
  * proficiency checks never spend Guidance or a modifier-only task reward. */
@@ -105,7 +131,7 @@ export function settleEscapeRollRewards(actor:Combatant,condition:ConditionInsta
  if(assured)return actor;
  const target=escapeCreature(condition,state);
  const conditions=target?consumeCriticalCooperation({...actor,conditions:consumeRecallSubjectCheck(actor,target.id)},target.id,'escape',skill):actor.conditions;
- return {...actor,conditions:consumeGuidance(conditions)};
+ return {...actor,conditions:consumeSkillGuidance(conditions)};
 }
 export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,context?:{skill:string;creatureId?:string}):Combatant{
  const index=actor.conditions.indexOf(selected);
@@ -123,6 +149,7 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));
+ if(!remaining.has(String(chosen)))actor.conditions.forEach((c,i)=>{if(sameEscapeHold(c,selectedGrant))remaining.delete(String(i));});
  let next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
  const escapedCondition=actor.conditions[chosen];
  if(!remaining.has(String(chosen))&&context?.creatureId&&context.creatureId===escapedCondition.sourceId&&

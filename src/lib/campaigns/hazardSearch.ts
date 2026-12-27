@@ -20,7 +20,7 @@ import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {isDniFeat} from '../compendium/contentDni';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {EXPLORATION_TIME} from './explorationTime';
-import {resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
+import {activeWornItems,resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
 type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'explorationCompiledEffects'|'subclass'|'specials'|'feats'|'skills'|'ancestry'|'heritage'|'equipment'|'inventory'|'passiveItemBase'|'wornItemRules'|'attributes'|'daily'>>;
@@ -36,7 +36,7 @@ function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonl
  const candidates=[...conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'}),...classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).modifiers,...timedConsumablePerceptionModifiers(conditions[pc.id]??pc.persistentConditions??[],traits?.includes('trap')===true),...explorationCompiledModifiers(pc,'perception'),...extra];
  // Search uses Seek checks; automatic detection from a feat does not by
  // itself establish a Seek action or a sensory/target-distance predicate.
- if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.equipment&&pc.wornItemRules?.length){
+ if(pc.equipment&&activeWornItems({...pc,equipment:pc.equipment}).active.length){
   return resolveWornItemModifier({...pc,equipment:pc.equipment},'perception',pc.perception,candidates,{action:pc.explorationActivity==='Search'?'seek':undefined}).total;
  }
  return pc.perception+stackModifiers(candidates).total;

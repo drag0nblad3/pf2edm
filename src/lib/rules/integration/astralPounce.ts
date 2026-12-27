@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
@@ -12,7 +13,6 @@ import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
 import {buildBaselineActivityPlan} from '../resolution/activityPlans.mjs';
 import {computeReachableCells} from '../combat/reachability';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
 
 export {ASTRAL_POUNCE,ownsAstralPounce};
@@ -121,8 +121,8 @@ function candidatePoints(state:readonly Combatant[],a:Combatant,mode:Mode,g:Grou
 export function chooseAstralPounce(a:Combatant,state:readonly Combatant[],target:Combatant,g:GroundGeometry):PounceSelection|undefined{
  if(a.actionsRemaining<2||a.attacksThisTurn!==0||!g.strike||!ownsAstralPounce(a)||astralBlinkActorIssue(a,{encounterId:g.encounter.id,round:g.strike.round},true))return;
  const w=reviewedWeapon(a,'gCj4jckwLaBUrTPE');
- if(!w||getPf2eDistanceFt3D(a.x,a.y,a.zFt,target.x,target.y,target.zFt)<=w.reachFt)return;
- const distance=(p:Point,z=a.zFt)=>getPf2eDistanceFt3D(p.x,p.y,z,target.x,target.y,target.zFt);
+ if(!w||creatureDistanceFt(a,target)<=w.reachFt)return;
+ const distance=(p:Point,z=a.zFt)=>creatureDistanceFt({...a,x:p.x,y:p.y,zFt:z},target);
  for(const firstMode of ['blink','stride'] as const){
   for(const first of candidatePoints(state,a,firstMode,g)){
    if(distance(first)>w.reachFt)continue;

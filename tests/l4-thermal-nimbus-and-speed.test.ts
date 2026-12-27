@@ -1,10 +1,10 @@
+import { SAFE_ELEMENTS, designateSafeElements } from '../src/lib/rules/integration/safeElements';
 import assert from 'node:assert/strict';
 import type { Combatant, GridTile } from '../src/types/pf2e';
 import { refreshScopedEffect } from '../src/lib/rules/effects/sourceScopedEffects';
 import {
-  SAFE_ELEMENTS_SOURCE,
   activeThermalNimbusMode,
-  enterThermalNimbus,
+  markThermalNimbus,
   kineticAuraDamageDefenses,
   thermalNimbusTurnStartDamage,
 } from '../src/lib/rules/integration/kineticistAuraJunctions';
@@ -20,6 +20,10 @@ for (let x = 0; x < 10; x++) {
     tileMap.set(`${x},${y}`, { x, y, terrain: 'open' });
   }
 }
+
+// The stance itself is entered through the shared stance slot.
+const inNimbus = (state: Combatant[], id: string, mode: 'fire' | 'cold') =>
+  markThermalNimbus(state, id, mode).map((c) => (c.id === id ? { ...c, stanceState: { active: { id: 'feats:XJCsa3UbQtsKcqve', effectIds: ['feats:XJCsa3UbQtsKcqve'] } } } : c));
 
 function makeActor(overrides: Partial<Combatant>): Combatant {
   return {
@@ -59,7 +63,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
   const farAlly = makeActor({ id: 'far', side: 'pc', x: 8, y: 8, kineticAuraActive: false });
   const foe = makeActor({ id: 'foe', side: 'enemy', x: 2, y: 3, kineticAuraActive: false });
 
-  const [kin] = enterThermalNimbus([baseKin], 'kin', 'fire');
+  const [kin] = inNimbus([baseKin], 'kin', 'fire');
   assert.equal(activeThermalNimbusMode(kin), 'fire');
 
   const selfDef = kineticAuraDamageDefenses([kin, ally, foe], kin, foe, undefined, tileMap, true);
@@ -76,17 +80,18 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
   assert.equal(dmg.length, 2);
   assert.deepEqual(dmg.find((d) => d.targetId === 'foe'), { targetId: 'foe', sourceId: 'kin', amount: 2, damageType: 'fire' });
 
-  // Safe Elements exempts ally from turn-start damage
+  // Safe Elements spares only the creatures its owner named from turn-start damage
   const safeKin: Combatant = {
     ...kin,
-    feats: [{ id: SAFE_ELEMENTS_SOURCE, publishedFeatSourceId: SAFE_ELEMENTS_SOURCE, name: 'Safe Elements', category: 'Class', level: 4, summary: '', ruleStatus: 'resolved' }],
+    feats: [{ id: SAFE_ELEMENTS, publishedFeatSourceId: SAFE_ELEMENTS, name: 'Safe Elements', category: 'Class', level: 4, summary: '', ruleStatus: 'resolved' }],
   };
-  const safeDmg = thermalNimbusTurnStartDamage([safeKin, ally, foe], ['ally', 'foe'], tileMap);
+  assert.equal(thermalNimbusTurnStartDamage([safeKin, ally, foe], ['ally', 'foe'], tileMap).length, 2);
+  const safeDmg = thermalNimbusTurnStartDamage([...designateSafeElements([safeKin], 'kin', ['ally']), ally, foe], ['ally', 'foe'], tileMap);
   assert.equal(safeDmg.length, 1);
   assert.equal(safeDmg[0].targetId, 'foe');
 
   // Cold mode switches resistance to cold
-  const [coldKin] = enterThermalNimbus([kin], 'kin', 'cold');
+  const [coldKin] = inNimbus([kin], 'kin', 'cold');
   assert.deepEqual(kineticAuraDamageDefenses([coldKin], coldKin, foe, undefined, tileMap, true).resistances, [{ type: 'cold', value: 4 }]);
 }
 

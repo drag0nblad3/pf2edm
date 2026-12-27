@@ -1,3 +1,5 @@
+import {PALATINE_DEDICATION} from '../palatineDetectiveSource';
+import { waivesDedicationAttributes, type FreeArchetypeRule } from '../rules/core/campaignArchetypePolicy';
 import {permanentPcSwimSpeed} from '../rules/combat/waterMovement';
 import {adoptedFeatAccess} from '../generalAncestryAccess';
 import type {ImportedFeat} from '../../types/pf2e';
@@ -8,7 +10,7 @@ import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '..
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { memoizeText } from '../textKeys';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
-import { classSourceFacts, classProficiencyFloor } from '../characterSourceFacts';
+import { classSourceFacts, classProficiencyFloor, heritageSourceFacts } from '../characterSourceFacts';
 
 const CLASS_SET = new Set<string>(CLASS_NAMES);
 
@@ -76,6 +78,14 @@ export interface CharacterFilterContext {
   perceptionRank?: ProficiencyRank;
   armorRanks?: Partial<Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>>;
   weaponRanks?: Partial<Record<'simple'|'martial'|'advanced'|'unarmed',ProficiencyRank>>;
+  size?: string;
+  hasVersatileHeritage?: boolean;
+  /** Names of the unarmed attacks the character always has. */
+  unarmedAttacks?: readonly string[];
+  /** Innate spells by the ancestry whose heritage or feat gave them, and their tradition. */
+  innateMagic?: readonly { ancestry: string; tradition: string }[];
+  castingTraditions?: ReadonlySet<string>;
+  focusTraditions?: ReadonlySet<string>;
 }
 
 const WING_ANCESTRIES = new Set(['strix', 'dragonet']);
@@ -97,6 +107,17 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
   for (const s of pc.specials ?? []) owned.add(normalizeRulesName(s));
   for (const s of extraOwned) owned.add(normalizeRulesName(s));
   if (pc.subclass) owned.add(normalizeRulesName(pc.subclass));
+  if (pc.className?.trim().toLowerCase() === 'cleric') {
+    owned.add('divine font');
+    const font = pc.spellcasters?.find((s) => s.fontSpell)?.fontSpell;
+    if (font === 'harm' || pc.sanctification === 'Unholy') owned.add('harmful font');
+    else owned.add('healing font');
+  }
+  if (pc.className?.trim().toLowerCase() === 'thaumaturge') {
+    owned.add('exploit vulnerability');
+    owned.add('mortal weakness');
+    owned.add('personal antithesis');
+  }
   const skills: Partial<Record<SkillKey, ProficiencyRank>> = {};
   for (const [k, v] of Object.entries(pc.skills ?? {})) skills[k as SkillKey] = v.profRank;
   const knownSpells = new Set<string>();
@@ -142,7 +163,18 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     WING_ANCESTRIES.has((pc.ancestry ?? '').trim().toLowerCase()) ||
     /\bwinged\b/i.test(pc.heritage ?? '') ||
     (pc.feats ?? []).some((f) => f.level <= pc.level && !!f.publishedFeatSourceId && WING_FEAT_IDS.has(f.publishedFeatSourceId));
+  const innateMagic = (pc.spellcasters ?? []).filter((sc) => sc.castingType === 'innate' && sc.name.endsWith(' (Innate)')).flatMap((sc) => {
+    const from = sc.name.slice(0, -' (Innate)'.length).trim().toLowerCase(), ofFeat = (pc.feats ?? []).find((f) => f.category === 'Ancestry' && f.name.trim().toLowerCase() === from);
+    const ancestries = ofFeat ? (ofFeat.traits ?? lookupCompendiumFeat(ofFeat.name)?.t ?? []) : from === pc.heritage?.trim().toLowerCase() ? [pc.ancestry] : [];
+    return ancestries.map((a) => ({ ancestry: a.trim().toLowerCase(), tradition: sc.tradition }));
+  });
   return {
+    size: pc.size,
+    hasVersatileHeritage: heritageSourceFacts(pc.ancestry ?? '', pc.heritage ?? '')?.ancestry === null,
+    unarmedAttacks: (pc.weapons ?? []).filter((w) => w.weaponCategory === 'unarmed' && !w.requiresStance && !w.requiresBeastkinHybrid).map((w) => w.name.trim().toLowerCase()),
+    innateMagic,
+    castingTraditions: new Set((pc.spellcasters ?? []).map((sc) => sc.tradition)),
+    focusTraditions: new Set((pc.focusSpells ?? []).map((s) => s.tradition)),
     level: pc.level,
     constructProgression:{innovation:!!selectedConstructChoice(pc),stage:acquiredConstructStage(pc)},
     className: pc.className,
@@ -179,11 +211,23 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
 
 export type FeatKind = 'class' | 'ancestry' | 'skill' | 'general' | 'archetype' | 'bonus';
 
-// The pinned class record and its additional archetype route share identity.
-// Project the alternate slot level and prerequisite without changing Gunslinger.
-export function additionalArchetypeFeat(f:CompendiumFeat):CompendiumFeat{
- if(f.sourceId!=='feats:sjChYEuEWPqndCSK'||f.n!=='Dual-Weapon Reload')return f;
- return {...f,l:4,t:['archetype'],pre:'Dual-Weapon Warrior Dedication'};
+// Feats an archetype lists as "additional": the class record at the archetype's own
+// level, without its class traits. Add a row from the archetype's published list.
+const additionalFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
+ 'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
+ 'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
+ 'feats:w0nSRBNwexM5Dh0D':{name:'Whirling Throw',level:6,dedication:'Wrestler Dedication'},
+};
+/** The archetype route is shown to a character who has the dedication for it. */
+function additionalForOwner(f:CompendiumFeat,ctx?:CharacterFilterContext|null):CompendiumFeat{
+ const row=f.sourceId?additionalFeats[f.sourceId]:undefined;
+ return row&&ctx?.owned.has(normalizeRulesName(row.dedication))?additionalArchetypeFeat(f,ctx.className):f;
+}
+/** The class whose own feat this is takes it as a class feat instead. */
+const ownClass=(f:CompendiumFeat,className?:string)=>!!className&&f.t.includes(className.toLowerCase());
+export function additionalArchetypeFeat(f:CompendiumFeat,className?:string):CompendiumFeat{
+ const row=f.sourceId?additionalFeats[f.sourceId]:undefined;
+ return row&&f.n===row.name&&!ownClass(f,className)?{...f,l:row.level,t:['archetype'],pre:row.dedication}:f;
 }
 export function featKind(f: CompendiumFeat): FeatKind {
   if (f.t.includes('archetype')) return 'archetype';
@@ -212,7 +256,7 @@ export const canonicalFeatName = memoizeText((name): string => {
 });
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take|choose) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
+  return /(?:can|may) (?:select|take|choose) this (?:ancestry )?feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -334,6 +378,35 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
   if (lower === 'darkvision') return { met: ctx.vision === 'darkvision', label: c };
 
+  const innate = /^at least one innate spell from an? ([\w-]+) heritage or ancestry feat( that shares a tradition with at least one of your focus spells)?$/i.exec(c);
+  if (innate) {
+    const own = ctx.innateMagic?.filter((m) => m.ancestry === innate[1].toLowerCase());
+    return { met: own ? own.some((m) => !innate[2] || !!ctx.focusTraditions?.has(m.tradition)) : null, label: c };
+  }
+  if (/^you have a versatile heritage\.?$/i.test(c)) return { met: ctx.hasVersatileHeritage ?? null, label: c };
+  const sized = /^(tiny|small|medium|large) size$/i.exec(c);
+  if (sized) return { met: ctx.size ? ctx.size.toLowerCase() === sized[1].toLowerCase() : null, label: c };
+  // Every vishkanya has the Envenom action.
+  if (lower === 'envenom') return { met: ctx.ancestry.trim().toLowerCase() === 'vishkanya', label: c };
+  const attack = /^(\w+) unarmed attack$/i.exec(c);
+  if (attack && ctx.unarmedAttacks) return { met: ctx.unarmedAttacks.some((n) => n.split(/[^a-z]+/).some((w) => w.replace(/s$/, '') === attack[1].toLowerCase().replace(/s$/, ''))), label: c };
+  const armament = /^(.+) \((claws?|fangs?|tail)\)$/i.exec(c);
+  if (armament && ctx.unarmedAttacks) return { met: prereqClauseStatus(armament[1], ctx).met === true && prereqClauseStatus(armament[2] + ' unarmed attack', ctx).met === true, label: c };
+  const casts = /^the ability to cast an? (arcane|divine|occult|primal) or (arcane|divine|occult|primal) spell$/i.exec(c);
+  if (casts) return { met: ctx.castingTraditions ? [casts[1], casts[2]].some((t) => ctx.castingTraditions!.has(t.toLowerCase())) : null, label: c };
+  // A heritage named without the word: "windweb tripkee".
+  if (ctx.heritage && (lower === ctx.heritage.trim().toLowerCase() || lower === ctx.heritage.trim().toLowerCase() + ' heritage')) return { met: true, label: c };
+  // "Budding Speaker heritage or the ability to cast a divine or primal spell"
+  const eitherCasts = /^(.+? heritage) or (the ability to cast .+)$/i.exec(c);
+  if (eitherCasts) return { met: [prereqClauseStatus(eitherCasts[1], ctx).met, prereqClauseStatus(eitherCasts[2], ctx).met].includes(true) ? true : null, label: c };
+  // A list of feats: "Arcane Dragonblood, Divine Dragonblood, ..., or Primal Dragonblood".
+  if (/, or /i.test(c) && !/\s+and\s+/i.test(c)) {
+    const met = c.split(/,\s*(?:or\s+)?/i).map((p) => prereqClauseStatus(p, ctx).met);
+    return { met: met.includes(true) ? true : met.every((m) => m === false) ? false : null, label: c };
+  }
+  const skillFeat = /^(.+) (?:skill|general|class|ancestry) feat$/i.exec(c);
+  if (skillFeat && lookupCompendiumFeat(skillFeat[1])) return { ...prereqClauseStatus(skillFeat[1], ctx), label: c };
+
   // Explicit alternatives, including different feat names. Preserve unknown
   // alternatives for GM verification instead of incorrectly blocking the feat.
   if (/\s+or\s+/i.test(c) && !/\s+and\s+/i.test(c)) {
@@ -390,14 +463,15 @@ function titleCase(s: string) {
 const LOCK_CACHE = new WeakMap<CharacterFilterContext, string | null>();
 let ARCHETYPE_FEATS_CACHE: CompendiumFeat[] | null = null;
 function allArchetypeFeats() {
-  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats().map(additionalArchetypeFeat).filter(f=>f.t.includes('archetype'));
+  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats().map(f=>additionalArchetypeFeat(f)).filter(f=>f.t.includes('archetype'));
   return ARCHETYPE_FEATS_CACHE;
 }
 
+const ATTRIBUTE_MINIMUM = /^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+\d$/i;
 export function checkFeatEligibility(
   f: CompendiumFeat,
   ctx: CharacterFilterContext,
-  opts: { slotLevel?: number; ignoreDedicationLock?: boolean } = {}
+  opts: { slotLevel?: number; ignoreDedicationLock?: boolean; freeArchetype?: FreeArchetypeRule } = {}
 ): FeatEligibility {
   const reasons: string[] = [];
   const unknown: string[] = [];
@@ -415,6 +489,7 @@ export function checkFeatEligibility(
       reasons.push(`${titleCase(classTraits.join('/'))} feat`);
     }
   }
+  const waivesAttributes = waivesDedicationAttributes(f.n, opts.freeArchetype ?? false);
   let special: string | null = null;
   if (kind === 'class' && !f.t.some((t) => CLASS_SET.has(t))) {
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
@@ -437,6 +512,12 @@ export function checkFeatEligibility(
       if(lock&&exception)lock=dedicationLock(ctx,allArchetypeFeats(),exception);
       if (lock) reasons.push(lock);
     }
+    // Class archetype: only the character who took it at 1st level.
+    if (f.sourceId === PALATINE_DEDICATION && !owned && !ctx.owned.has('palatine detective')) reasons.push('Needs the Palatine Detective class archetype, chosen at 1st level');
+  } else if (kind === 'archetype' && !f.pre) {
+    // Treasure Vault's artifact archetypes publish no prerequisite: the artifact
+    // itself grants access, so an ordinary feat slot can't verify them.
+    unknown.push('the artifact that grants this archetype');
   }
 
   let prerequisiteContext=kind==='skill'&&ctx.owned.has('versatile performance')?{...ctx,skills:{...ctx.skills,...Object.fromEntries((['deception','diplomacy','intimidation'] as const).map(sk=>[sk,Math.max(ctx.skills[sk]??0,ctx.skills.performance??0)]))} as CharacterFilterContext['skills']}:ctx;
@@ -452,6 +533,7 @@ export function checkFeatEligibility(
   }else if (f.pre) {
     for (const clause of f.pre.split(/;\s*/)) {
       if (!clause.trim()) continue;
+      if (waivesAttributes && ATTRIBUTE_MINIMUM.test(clause.trim())) continue;
       const res = prereqClauseStatus(clause, prerequisiteContext);
       if (res.met === false) reasons.push(`Needs ${res.label}`);
       else if (res.met === null) unknown.push(res.label);
@@ -513,17 +595,20 @@ export interface FeatResult {
   score: number;
 }
 
+export const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
+/** Lists that offer class feats keep dedications at the bottom, below every other choice. */
+export const dedicationsLast = (a: CompendiumFeat, b: CompendiumFeat) => Number(isDedicationFeat(a)) - Number(isDedicationFeat(b));
+
 export function filterFeats(
   query: FeatQuery,
   ctx: CharacterFilterContext | null,
-  opts: { pool?: CompendiumFeat[]; slotLevel?: number; ignoreDedicationLock?: boolean } = {}
+  opts: { pool?: CompendiumFeat[]; slotLevel?: number; ignoreDedicationLock?: boolean; freeArchetype?: FreeArchetypeRule } = {}
 ): FeatResult[] {
   const tokens = tokenizeSearch(query.text);
   const pool = opts.pool ?? listCompendiumFeats();
   const out: FeatResult[] = [];
   for (const raw of pool) {
-    const f=query.archetype!=='any'||query.kinds.includes('archetype')&&!query.kinds.includes('class')||
-      ctx&&ctx.className!=='Gunslinger'&&ctx.owned.has('dual-weapon warrior dedication')?additionalArchetypeFeat(raw):raw;
+    const f=query.archetype!=='any'||query.kinds.includes('archetype')&&!query.kinds.includes('class')?additionalArchetypeFeat(raw):additionalForOwner(raw,ctx);
     if (f.l < query.levelMin || f.l > query.levelMax) continue;
     const kind = featKind(f);
     if (query.kinds.length && !query.kinds.includes(kind)) continue;
@@ -538,7 +623,7 @@ export function filterFeats(
     if (score < 0) continue;
     const eligibility = ctx ? checkFeatEligibility(f, ctx, opts) : null;
     if (eligibility) {
-      if (query.hideOwned && eligibility.owned) continue;
+      if (query.hideOwned && eligibility.owned && !isRepeatableFeat(f)) continue;
       if (query.eligibility === 'eligible' && eligibility.status === 'blocked') continue;
     }
     out.push({ feat: f, kind, eligibility, score });

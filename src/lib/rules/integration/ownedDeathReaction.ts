@@ -32,9 +32,9 @@ function ownsReturn(owner:Combatant):boolean{
  const root='class-edge:'+edge.classId+':'+edge.edge;
  return !!owner.feats?.some(f=>f.id===root&&f.publishedFeatSourceId===feature&&f.level===3&&f.actions==='passive')&&!!owner.feats?.some(f=>f.id===root+':grant:'+INEVITABLE_RETURN&&f.publishedFeatSourceId===INEVITABLE_RETURN&&f.level===3&&f.actions==='reaction');
 }
-export type DeathPlacementGeometry=Pick<StrikeGeometry,'tileMap'|'regeneration'|'reviewedAuras'|'reviewedStrikeRiders'|'legacyDynamicStrike'>&{encounter:Pick<StrikeGeometry['encounter'],'id'|'gridWidth'|'gridHeight'>};
+export type DeathPlacementGeometry=Pick<StrikeGeometry,'tileMap'|'regeneration'|'reviewedAuras'|'reviewedStrikeRiders'>&{encounter:Pick<StrikeGeometry['encounter'],'id'|'gridWidth'|'gridHeight'>};
 function plan(state:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g?:DeathPlacementGeometry){
- if(!g?.encounter.id||g.regeneration?.grants.some(grant=>grant.recipientId===targetId)||g.reviewedAuras||g.reviewedStrikeRiders||g.legacyDynamicStrike||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
+ if(!g?.encounter.id||g.regeneration?.grants.some(grant=>grant.recipientId===targetId)||g.reviewedAuras||g.reviewedStrikeRiders||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  const owner=state.find(c=>c.id===ownerId),dead=state.find(c=>c.id===targetId);
  if(!owner||!ownsReturn(owner)||!combatReactionEligible(owner,action)||!corpse(dead))return;
  const snapshot=liveThrallSnapshot(state);

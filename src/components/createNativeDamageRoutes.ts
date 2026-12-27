@@ -1,8 +1,7 @@
-import {saveImpulseDefinition,isSaveImpulseKind,type SaveImpulseChoice} from '../lib/rules/integration/kineticistSaveImpulses';
-import {planReviewedSaveAbilityTargets,reviewedSaveAbilityRequest} from '../lib/rules/integration/reviewedSaveAbility';
 import {resumeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {routeForceFling} from '../lib/rules/integration/nativeForceFling';
 import {routeThunderousStrike} from '../lib/rules/integration/magusThunderousStrike';
+import {attemptedAction,lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import type {ActionRequest} from '../lib/rules/core/contracts';
 import {routeForceFang} from '../lib/rules/integration/magusForceFang';
 import type {CastSelection} from '../lib/rules/integration/spellCastResources';
@@ -11,6 +10,7 @@ import {routeNativeDamageRequest,chooseNativeEnemyActivity} from '../lib/rules/i
 import {isNativeDrinkConsumable,routeNativeHealingConsumable} from '../lib/rules/integration/nativeHealingConsumable';
 import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
+import {routeAnimatedTreeStrike,type AnimatedTreeChoice} from '../lib/rules/integration/animatedTreeStrike';
 import type {ReactionDecision} from '../lib/rules/core/contracts';
 import type {StrikeGeometry} from '../lib/rules/integration/atomicStrike';
 import type {Combatant} from '../types/pf2e';
@@ -18,12 +18,17 @@ import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {GroundGeometry} from '../lib/rules/integration/groundMovement';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
 import {isCompiledEffectSpellAction,resumeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {routeNativeSpellgun,spellgunIssue} from '../lib/rules/integration/nativeSpellgun';
+import {compiledSpellgun} from '../lib/rules/effects/compiledSpellguns';
 import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
 import {counteractDoseChoices} from '../lib/rules/integration/conditionCounteractDose';
+import type {EnemyBattleMemory} from '../lib/rules/combat/enemyBattleMemory';
 import type {BoardChoice} from './useTacticalBoardPresentationState';
 interface Ports {
+ /** Commits an ordinary action of the creature whose turn it is. */
+ dispatchBoardTransaction?:(request:ActionRequest,geometry:GroundGeometry)=>boolean;
  activeCombatant:Combatant|null|undefined;turnOwner:Combatant|undefined;
  combatantSnapshot:RuleSnapshot<Combatant[]>;boardStrikeGeometry:()=>GroundGeometry;
  blocked:()=>boolean;pilotSequence:{current:number};pilotBusyRef:{current:boolean};pilotOwnerRef:{current:string|undefined};
@@ -31,8 +36,10 @@ interface Ports {
  setCombatantSnapshot:(fn:(prev:RuleSnapshot<Combatant[]>)=>RuleSnapshot<Combatant[]>)=>void;
  setConsumablesUsedByPc:(fn:(prev:Record<string,string[]>)=>Record<string,string[]>)=>void;
  setBoardChoice?:(choice:BoardChoice)=>void;
+ /** What the enemies have seen of the party so far. */
+ enemyBattleMemoryRef?:{readonly current:EnemyBattleMemory};
 }
-export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice}:Ports){
+export function createNativeDamageRoutes({dispatchBoardTransaction,activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice,enemyBattleMemoryRef}:Ports){
   const publishNativeActivity=(result:import('../lib/rules/core/resolverContracts').ExecutionResult<Combatant[]>)=>{
     if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){setPilotError('Native activity was not committed.');return false;}
     pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
@@ -55,19 +62,17 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
   const tryNativeAbility=(choice:PlayerSaveChoice)=>{
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||blocked())return false;
-    if(isSaveImpulseKind(choice.kind)){
-      const d=saveImpulseDefinition(activeCombatant,{encounterId:g.encounter.id,round:g.round},choice as SaveImpulseChoice);
-      const targets=d&&planReviewedSaveAbilityTargets(combatantSnapshot.state,activeCombatant,d,reviewedSaveAbilityRequest('preview:impulse',activeCombatant.id,d.id,{kind:'area',aim:(choice as SaveImpulseChoice).aim,aim2:(choice as SaveImpulseChoice).aim2,path:(choice as SaveImpulseChoice).path}),g);
-      if(!targets)return false;
-      const names=targets.map(t=>combatantSnapshot.state.find(c=>c.id===t.id)?.name??t.id);
-      if(!window.confirm(d!.source.name+': '+(names.join(', ')||'no creatures')+'. Area can hit allies. '+(d!.traits.includes('overflow')?'Overflow ends the kinetic aura. ':'')+'Use '+d!.actions+' actions?'))return true;
-    }
     const route=routePlayerSaveAbility(combatantSnapshot,'board:ability:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(route.kind==='unsupported')return false;
-    const result=route.result;
-    publishNativeActivity(result);
+    publishNativeActivity(route.result);
     return true;
   };
+ const tryAnimatedTree=(choice:AnimatedTreeChoice)=>{
+    const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
+    const route=routeAnimatedTreeStrike(combatantSnapshot,'board:tree:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported'){setPilotError(route.reason);return false;}
+    return publishNativeActivity(route.result);
+ };
  const tryNativeForceFling=(request:ActionRequest)=>{
     const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked()||request.actorId!==activeCombatant.id)return false;
     const route=routeForceFling(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
@@ -91,6 +96,19 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     const route=routeNativeBlast(combatantSnapshot,'board:blast:'+(++pilotSequence.current),activeCombatant.id,targetId,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(route.kind==='unsupported')return false;
     publishNativeActivity(route.result);return true;
+ };
+ /** Shoot a spellgun; a string says why it cannot be shot. */
+ const tryFireSpellgun=(itemId:string,targetId:string|undefined,night?:boolean):string|undefined=>{
+    const g=boardStrikeGeometry().strike,item=activeCombatant?.consumables?.find(i=>i.id===itemId);
+    if(!g||!activeCombatant||!item||blocked())return 'Finish the current choice first';
+    const reason=spellgunIssue(combatantSnapshot.state,activeCombatant.id,targetId,itemId,g);
+    if(reason||!targetId)return reason;
+    if(compiledSpellgun(item.equipmentSourceId)?.night&&night===undefined&&setBoardChoice){setBoardChoice({title:item.name,text:'Moonlight is stronger at night. Is it night?',options:[{label:'Night'},{label:'Any other time'}],onPick:i=>{const late=tryFireSpellgun(itemId,targetId,i===0);if(late)setPilotError(late);}});return;}
+    const route=routeNativeSpellgun(combatantSnapshot,'board:spellgun:'+(++pilotSequence.current),activeCombatant.id,targetId,{itemId,...(night?{night}:{})},g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return route.reason;
+    const pc=activeCombatant.sourceCharacterId;
+    if(publishNativeActivity(route.result)&&route.result.status==='completed'&&pc)setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
+    return;
  };
  const tryNativeDamageItem=(itemId:string,targetId:string)=>{
     const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
@@ -129,14 +147,17 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||activeCombatant.side!=='enemy'||blocked())return false;
     const id='board:monster-ability:'+(pilotSequence.current+1);
-    const request=chooseNativeEnemyActivity(combatantSnapshot,activeCombatant.id,id,g);
+    const request=chooseNativeEnemyActivity(combatantSnapshot,activeCombatant.id,id,g,{memory:enemyBattleMemoryRef?.current});
     if(!request)return false;
+    // A forbidden thought is surmounted first; the foe's turn then goes on.
+    const lock=lockBefore(activeCombatant,attemptedAction(request),g.turnOwnerId,id+':surmount');
+    if(lock&&dispatchBoardTransaction)return dispatchBoardTransaction(lock,boardStrikeGeometry());
     ++pilotSequence.current;
     const native=routeNativeDamageRequest(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(native?.route.kind!=='native')return false;
     return publishNativeActivity(native.route.result);
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
+ return {tryAnimatedTree,tryFireSpellgun,tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
 }
 
 /** Reconstruct only known native binders from the original committed state

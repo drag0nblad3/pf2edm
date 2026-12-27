@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import type { Combatant, ImportedFeat } from '../src/types/pf2e';
 import { resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
-import { CORE_FINISH_FEAT_SPECS, placeSpellProtectionArray } from '../src/lib/rules/integration/classFeatsL4CoreFinish';
+import { replaceExclusiveScopedEffect } from '../src/lib/rules/effects/sourceScopedEffects';
+import { CORE_FINISH_FEAT_SPECS } from '../src/lib/rules/integration/classFeatsL4CoreFinish';
 
 const mkFeat = (spec: { id: string; name: string; level: number }): ImportedFeat => ({
   id: spec.id,
@@ -43,7 +44,7 @@ const base = (o: Partial<Combatant>): Combatant =>
 const wizard = base({ id: 'w1', className: 'Wizard', feats: [mkFeat(CORE_FINISH_FEAT_SPECS.spellProtectionArray)] });
 const ally = base({ id: 'a1', className: 'Fighter', x: 2, y: 1 });
 const baseSave = resolveRolledEffectSave(ally, 'reflex', 10, 20, ['fire'], [], [], { magical: true, allCombatants: [wizard, ally] }).total;
-const arrayed = placeSpellProtectionArray([wizard, ally], 'w1', 'a1')!;
+const arrayed = [{ ...wizard, sourceScopedEffects: replaceExclusiveScopedEffect([], 'w1', CORE_FINISH_FEAT_SPECS.spellProtectionArray.id, { targetId: 'w1', option: '3,2,1', duration: { kind: 'turns', actorId: 'w1', boundary: 'end', remaining: 2 } }) }, ally];
 assert.equal(resolveRolledEffectSave(arrayed[1], 'reflex', 10, 20, ['fire'], [], [], { magical: true, allCombatants: arrayed }).total, baseSave + 1);
 // Non-magical save does NOT get Spell Protection Array bonus.
 assert.equal(resolveRolledEffectSave(arrayed[1], 'reflex', 10, 20, ['fire'], [], [], { allCombatants: arrayed }).total, baseSave);

@@ -6,14 +6,16 @@ import type {ImplementationBinding,BindingStage} from './implementation-coverage
 import {normalizeRulesName} from '../src/lib/pf2eRulesCompendium';
 import {legacyAncestryStrikeRows,legacyAncestryFamiliarityRows,ancestryTrainingRows,legacyAncestryBonusGrants} from '../src/lib/ancestryFeatEffects';
 import {legacyAncestryLoreRows,fixedAncestrySkillGrants,fixedAncestryBonusGrants,naturalAttackChoices} from '../src/lib/ancestryAcquisition';
-import {fixedAncestryCantrips,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
+import {fixedAncestryCantrips,chosenAncestrySpells,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
 import {fixedWeaponFamiliarity} from '../src/lib/ancestryWeaponFamiliarity';
 import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES,HERITAGE_PASSIVES} from '../src/data/characterBuilder/ancestryArchive';
-import {heritageNaturalStrikeBindings,heritageMagicBindings,heritageSaveRows,heritageSaveDegreeRows} from '../src/lib/ancestryHeritageRules';
+import ruleInventory from '../src/data/compendium/owned-rule-inventory.json';
+import {heritageNaturalStrikeBindings,heritageMagicBindings} from '../src/lib/ancestryHeritageRules';
 import {DEDICATIONS} from '../src/data/archetypes/dedications';
 import {archetypeGrantBindings,archetypeCheckBindings} from '../src/lib/rules/imports/archetypeGrants';
 import {classFeatFocusGrantBindings} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
 import {classSkillFloorBindings,classSkillRankFloors} from '../src/lib/classSkillFloors';
+import {publishedRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {MAGUS_HYBRID_STUDIES} from '../src/lib/earlyClassFeatures';
 import {allClassSourceNames,classSourceFacts,classLevelFeatureRequirements,classLiteralActionGrantTargets,classProficiencyFloor,classAdvancementEntitlements,classCriticalRules} from '../src/lib/characterSourceFacts';
 import {classLiteralFeatGrantRecords} from '../src/lib/compendium/directClassFeatureGrants';
@@ -52,6 +54,7 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  }
  for(const r of fixedAncestryCantrips)add(r.sourceId,'acquisition:innate-cantrip:'+normalizeRulesName(r.spell),'integrated');
  for(const r of [...chosenAncestryCantrips,...multiTraditionAncestryCantrips])add(r.sourceId,'acquisition:innate-cantrip-choice','integrated');
+ for(const r of chosenAncestrySpells)add(r.sourceId,'acquisition:innate-spell-choice','integrated');
  for(const r of rankedAncestryGrants)add(r.sourceId,'acquisition:innate-spell:'+r.spellId,'integrated');
  // Ancestry sheet facts, not a claim that every ancestry feature is executed.
  for(const r of ARCHIVE_ANCESTRIES){
@@ -72,8 +75,13 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  }
  for(const r of heritageNaturalStrikeBindings)add(r.sourceId,'acquisition:heritage-natural-strike:'+r.id,'integrated');
  for(const r of heritageMagicBindings)add(heritageId(r.ancestry,r.heritage),'acquisition:heritage-innate-spell');
- for(const r of heritageSaveRows)add(heritageId(r.ancestry,r.heritage),'combat:heritage-save-modifier');
- for(const r of heritageSaveDegreeRows)add(r.sourceId,'combat:heritage-save-degree','integrated');
+ // Heritage and ancestry feature checks play from the published rules themselves.
+ const originFeatures=new Set(Object.values(ruleInventory.origins.ancestryFeatures).flat());
+ for(const r of ruleInventory.records)if(r.type==='heritage'||originFeatures.has(r.id))for(const rule of r.system.rules){
+  if(rule.key!=='FlatModifier'&&rule.key!=='AdjustDegreeOfSuccess'||rule.ignored===true)continue;
+  const save=[rule.selector].flat().some(s=>['saving-throw','fortitude','reflex','will'].includes(String(s)));
+  if(save)add(r.id,rule.key==='FlatModifier'?'combat:heritage-save-modifier':'combat:heritage-save-degree','integrated');
+ }
  // Count only fields with a modeled acquisition benefit, not options,
  // description/reminder text or dedication membership alone.
  for(const d of DEDICATIONS){
@@ -88,7 +96,8 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  for(const r of classFeatFocusGrantBindings)add(r.featId,'acquisition:class-focus:'+r.spellId,'integrated');
  for(const r of Object.values(MAGUS_HYBRID_STUDIES))add(r.sourceId,'acquisition:hybrid-study:conflux');
  for(const r of classSkillFloorBindings){
-  if(r.parentId||classSkillRankFloors(r.className,r.level)[r.skill]===r.rank)add(r.sourceId,'acquisition:class-skill-floor:'+r.skill);
+  const rank=publishedRankFloor(r.sourceId,'system.skills.'+r.skill+'.rank',r.level);
+  if(rank&&(r.parentId||classSkillRankFloors(r.className,r.level)[r.skill]===rank))add(r.sourceId,'acquisition:class-skill-floor:'+r.skill);
  }
  // Use actual class progression consumers, not every mandatory feature
  // identity. Plain passive wrapper records never earn a mechanic count.

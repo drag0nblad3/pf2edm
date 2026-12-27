@@ -1,19 +1,24 @@
+import {borrowedLores} from '../../animistApparitions';
+import {withAncestralMind} from '../spellcasting/psychicCantrips';
+import {withCombinationForm} from '../../inventoryWeapon';
+import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
-import {chosenInitiativeCircumstance,applySwaggeringPanache,applyFavoredPrey} from '../integration/initiativeFreeActions';
-import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
+import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey,applyQuickTempered,settleOpeningInitiativeActions} from '../integration/initiativeFreeActions';
+import {ownedArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
-import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
+import {withTurnStartTriggers} from '../integration/turnStartTriggers';
+import {loreInitiatives} from '../integration/loreInitiative';
 import {assignDefaultInvestigation} from '../integration/investigatorLead';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
-import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
+import {grantTurnReactions} from '../integration/extraReactions';
 import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
-import {nativeEidolonEvolutionStats,faithfulSteedTrait} from '../../pf2eCompanions';
+import {nativeEidolonEvolutionStats,faithfulSteedTrait,acclimatedMountTerrain} from '../../pf2eCompanions';
 import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant,soloDancerAvailable} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -36,6 +41,7 @@ import {ancestryInitiativeModifiers} from '../../ancestryCombatPassives';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
+import { sheetItemActivators } from '../spellcasting/itemActivators';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
@@ -44,7 +50,7 @@ import {wildernessSpotterInitiative,unnaturalWildernessInitiative,lowLevelSkillS
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import { encounterEnemySpawns, spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import {settleOpeningDemoralize} from '../integration/openingDemoralize';
-import { resolveChampionCause } from '../progression/champion';
+import { archetypeChampionCause, ownsArchetypeChampionsReaction, resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
@@ -53,8 +59,9 @@ import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState,
 import { resolveInitiativeModifier, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import {alwaysReadyInitiative} from '../imports/archetypeGrants';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
+import { classFeatAttacks } from '../integration/classFeatAttacks';
 import { bestialRageWeapons } from '../integration/bestialRage';
-import { playerClassFeatures, canQuickTemper } from '../../playerRules';
+import { playerClassFeatures } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
 import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, encounterArmorFacts, encounterPartyDailyResources, encounterPlayerSpecials, encounterImplementFacts, settleClassInitiative, classEquipmentFacts } from './encounterPartyFacts';
@@ -76,11 +83,17 @@ import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables, knownAlchemicalFormulas, hasAlchemicalSciences } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
+import {ownedCheckModifiers} from '../imports/ownedCheckRules';
 import type {EncounterInitResult} from './encounterInitResult';
 export type {EncounterInitResult} from './encounterInitResult';
 
 export { attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 
+/** Sanctification chosen with the class, or granted by The Hallowed Dead or The Unholy Dead. */
+const characterSanctification=(pc:CharacterSheet):string[]=>{
+ const dead=thrallSanctification({side:'pc',className:pc.className,level:pc.level,feats:pc.feats});
+ return pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:dead?[dead]:[];
+};
 export function initializeEncounterWithExploration(
   party: CharacterSheet[],
   encounter: CombatEncounterData,
@@ -164,7 +177,7 @@ export function initializeEncounterWithExploration(
       const dose=statistic==='perception'?timedConsumablePerceptionModifiers(conditions,false):timedConsumableSkillModifiers(conditions,skill??'lore','initiative');
       const armorRuneCandidates=statistic==='stealth'?armorPropertySkillCandidates(armorPropertyRunes,'stealth'):[];
       const included=(dose.some(m=>m.type==='item')||contextualItems.some(m=>m.type==='item')||conditionCandidates.some(m=>m.type==='item')||armorRuneCandidates.some(m=>m.type==='item'))&&statistic!=='warfare-lore'?(wornSkillStates.get(pc.id)?.included[statistic]??0):0;
-      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...armorRuneCandidates,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...twitchy,...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...armorRuneCandidates,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...twitchy,...ownedCheckModifiers({...pc,side:'pc'},{kind:statistic==='perception'?'perception':'skill',statistic:statistic==='warfare-lore'?'lore':statistic,initiative:true}),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
     };
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
       initiativeStatistic=statistic;
@@ -292,15 +305,14 @@ export function initializeEncounterWithExploration(
         : pc.className==='Barbarian'?'barbarian' as const
         : pc.className==='Swashbuckler'?'swashbuckler' as const:undefined
       :undefined;
-    const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
-    const playerWeapons=availableEncounterWeapons(pc).map(base=>{const w=innovationWeaponTraits(pc,base);
+    const playerWeapons=availableEncounterWeapons(pc).map(base=>{const w=innovationWeaponTraits(pc,withCombinationForm(pc,base));
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
     const bestial=bestialRageWeapons(pc);
-    playerWeapons.push(...bestial);
+    playerWeapons.push(...bestial,...classFeatAttacks(pc));
     const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
@@ -317,7 +329,7 @@ export function initializeEncounterWithExploration(
     const lightHands=lightHandCount(conditions);
     if(downed||held.freeHands<lightHands)conditions=conditions.filter(c=>!illuminationGrant(c)?.heldHands);
     else held.freeHands-=lightHands;
-    const carriedItems=ordinaryCombatItems(pc);
+    const carriedItems=ordinaryCombatItems(pc),lentLores=borrowedLores(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -326,7 +338,7 @@ export function initializeEncounterWithExploration(
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
       // A sanctified character gains the holy or unholy trait (Player Core).
-      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...(pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:[])],
+      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...characterSanctification(pc)],
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
@@ -348,7 +360,7 @@ export function initializeEncounterWithExploration(
       speedFt: nativeArmorSpeed(pc,armorCheck),
       ...(armorCheck?{armorCheck}:{}),
       ...(armorPropertyRunes.length?{wornArmorPropertyRunes:armorPropertyRunes}:{}),
-      resistances: [...characterAncestryResistances(pc),...championArmorSpecializationResistances(pc)],
+      resistances: [...characterAncestryResistances(pc),...ownedArmorSpecializationResistances(pc)],
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
@@ -360,7 +372,7 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
+      lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank,...(lentLores.includes(l.name)?{fromApparition:true as const}:{})})),
       weapons: playerWeapons,
       ...held,
       carriedItems,
@@ -370,11 +382,11 @@ export function initializeEncounterWithExploration(
       ...encounterImplementFacts(pc,thaumaturgeImplement),
       thaumaturgeImplementWeaponId,
       shield: availableEncounterShield(pc)?{...pc.shield!}:undefined,
-      spellcasters: pc.spellcasters.map((sc) => ({
+      spellcasters: withAncestralMind(pc,pc.spellcasters).map((sc) => ({
         ...sc,
         slotsUsed: { ...sc.slotsUsed },
         spells: [...sc.spells],
-      })),
+      })).concat(sheetItemActivators(pc)),
       focusPointsMax: pc.focusPointsMax,
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
@@ -387,7 +399,7 @@ export function initializeEncounterWithExploration(
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,
-      hasChampionsReaction: pc.hasChampionsReaction,
+      hasChampionsReaction: pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc),
       hasBattleMedicine: pc.hasBattleMedicine,
       hasGangUp: pc.hasGangUp,
       hasCatFall: pc.hasCatFall,
@@ -411,10 +423,12 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:encounterPlayerSpecials(pc),playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,...(pc.source==='builder'?{nativeArchetypeSpeedBaseline:true as const}:{}),
       languages: pc.languages,
       championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
-      championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
+      championCause: (pc.hasChampionsReaction || ownsArchetypeChampionsReaction(pc))
+        ? (resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) ?? archetypeChampionCause(pc))
+        : undefined,
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,
@@ -451,7 +465,7 @@ export function initializeEncounterWithExploration(
         if(comp.stabled&&comp.kind==='animal_companion')continue;
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
-        const evolution=nativeEidolonEvolutionStats(pc,comp);
+        const {weapons:evolvedWeapons,...evolution}=nativeEidolonEvolutionStats(pc,comp);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
@@ -482,9 +496,10 @@ export function initializeEncounterWithExploration(
           saves: familiarStats?.saves ?? {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
-          skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
-          weapons: comp.weapons.map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
+          skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(evolution.skills??comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
+          weapons: (evolvedWeapons??comp.weapons).map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
           ...(steedTrait?{traits:[steedTrait]}:{}),
+          ...acclimatedMountTerrain(pc,comp),
           hasReactiveStrike: false,
           hasShieldBlock: false,
           hasNimbleDodge: false,
@@ -497,7 +512,7 @@ export function initializeEncounterWithExploration(
           demoralizedTargetIds: [],
           sneakAttackDice: 0,
           actionsRemaining: 0,
-          reactionAvailable: !!comp.purchasedMount,
+          reactionAvailable: !!comp.purchasedMount || isEidolon && combatants.some((c) => c.id === masterId && c.reactionAvailable),
           attacksThisTurn: 0,
           conditions: [],
           heroPoints: 0,
@@ -530,23 +545,25 @@ export function initializeEncounterWithExploration(
   // The enemy's detection state is known only after spawn and exploration.
   // Substitute the better eligible statistic on the original d20, before turn ordering.
   // Keep explicit alternate exploration initiative rolls and their detection outcomes.
+  const scouted=!encounter.isAmbush&&mobileParty.some(p=>p.explorationActivity==='Scout');
   for(const pc of mobileParty){
     const i=initiativeObservations.findIndex(o=>o.characterId===pc.id);
-    const old=initiativeObservations[i];
-    if(!old||old.statistic!=='perception')continue;
-    const actor=combatants.find(c=>c.id===old.combatantId);
-    if(!actor)continue;
-    const warfare=warfareExpertiseInitiativeStatistic(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
-    if(!warfare)continue;
-    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural||m.source==='feats:vUQ3XwCT0i3ydX1U');
-    const result=resolveInitiativeModifier(pc,warfare.base,[...existing,...warfare.modifiers,...combatConditionCandidates(actor,'skill-mental','int')],'warfare-lore');
-    if(result.total<=old.result.total)continue;
-    const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',result,total:old.die+result.total};
-    const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
-    initiativeObservations[i]=observation;
-    initiativeSettlements[i]={characterId:pc.id,combatantId:actor.id,selection};
-    combatants=combatants.map(c=>c.id===actor.id?{...c,initiative:selection.total,initiativeStatistic:'warfare-lore' as const}:c.masterCombatantId===actor.id?{...c,initiative:selection.total}:c);
-    explorationLogs.push({actorName:pc.name,summary:'Initiative · Warfare Expertise',detail:'Observed opponent: Warfare Lore replaces Perception ('+selection.total+').'});
+    const first=initiativeObservations[i],actor=first&&combatants.find(c=>c.id===first.combatantId);
+    if(!first||!actor||first.statistic!=='perception')continue;
+    const existing=first.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural||m.source==='feats:vUQ3XwCT0i3ydX1U');
+    for(const row of loreInitiatives(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],scouted)){
+      const old=initiativeObservations[i];
+      const result=resolveInitiativeModifier(pc,row.base,[...existing,...row.modifiers,...combatConditionCandidates(actor,'skill-mental','int')],'warfare-lore');
+      // A plan is rolled before the fight and used when it beats an average roll (fortune).
+      const die=row.planned?d20():old.die;
+      if(row.planned?2*(die+result.total)<=2*old.result.total+21:result.total<=old.result.total)continue;
+      const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',die,result,total:die+result.total};
+      const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
+      initiativeObservations[i]=observation;
+      initiativeSettlements[i]={characterId:pc.id,combatantId:actor.id,selection};
+      combatants=combatants.map(c=>c.id===actor.id?{...c,initiative:selection.total,initiativeStatistic:'warfare-lore' as const}:c.masterCombatantId===actor.id?{...c,initiative:selection.total}:c);
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · '+row.name,detail:row.planned?'The battle plan holds: the '+row.lore+' result rolled beforehand is the initiative ('+selection.total+', fortune).':'Observed opponent: '+row.lore+' replaces Perception ('+selection.total+').'});
+    }
   }
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
@@ -554,9 +571,12 @@ export function initializeEncounterWithExploration(
 
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs,mobileParty,initiativeActions).map((c,_,all)=>c.firstTurnStarted&&!c.masterCombatantId?withTurnStartTriggers(grantTurnReactions(c,encounter.id),1,all):c);
+  combatants=applyHappenedBefore(combatants,mobileParty,initiativeActions,explorationLogs);
+  combatants=applyQuickTempered(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyFavoredPrey(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
+  combatants=settleOpeningInitiativeActions(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],d20,()=>random?.next()??Math.random(),explorationLogs);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

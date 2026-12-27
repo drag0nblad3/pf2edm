@@ -1,4 +1,5 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {haftPair} from './haftStriker';
 import {spiritWarriorFist} from '../traits/weaponParry';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {canDualWield} from '../../playerRules';
@@ -25,6 +26,7 @@ function singleHand(actor:Combatant,w:WeaponAttack):'shield'|'weapon'|undefined{
 }
 export function pairedMeleeHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
  if(first.id===second.id)return false;
+ if(haftPair(actor,first,second))return weaponReady(actor,first)&&weaponReady(actor,second);
  const a=singleHand(actor,first),b=singleHand(actor,second);
  if(!a||!b)return false;
  if(a==='shield'||b==='shield')return a!==b&&Object.values(actor.heldWeaponHands??{}).reduce((sum,n)=>sum+n,0)===1;
@@ -64,6 +66,11 @@ function dualRangedHand(actor:Combatant,w:WeaponAttack):boolean{
   !w.traits.some(t=>/^(thrown|bomb|consumable|repeating|capacity|double[ -]barrel)([ -]|$)/i.test(t.trim()))&&
   weaponHands(w)===1&&weaponAttackHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&weaponReady(actor,w)&&
   (w.reload===0||w.loaded===true);
+}
+/** Two loaded one-handed firearms or crossbows (Paired Shots). */
+export function pairedShotHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
+ const shot=(w:WeaponAttack)=>(w.group==='firearm'||w.group==='crossbow')&&w.loaded!==false&&dualRangedHand(actor,w);
+ return first.id!==second.id&&!actor.shieldHeld&&shot(first)&&shot(second);
 }
 export function pairedDoubleSliceHands(actor:Combatant,first:WeaponAttack,second:WeaponAttack):boolean{
  if(pairedMeleeHands(actor,first,second))return true;

@@ -58,8 +58,7 @@ interface CombatantStandeeTokenProps {
   impactCue?: (TokenImpactCue & { id: string }) | null;
   isCasting?: boolean;
   richVfx?: boolean;
-  onSelect: () => void;
-  onInspect?: () => void;
+  onSelect: (at: { clientX: number; clientY: number }) => void;
 }
 
 export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
@@ -79,11 +78,10 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   isCasting=false,
   richVfx=true,
   onSelect,
-  onInspect,
 }) => {
   const transparentSrc = useTransparentTokenSrc(c.portraitUrl);
   const { longPressProps } = useInspect();
-  const tokenLongPress = longPressProps(() => (onInspect ? null : buildCombatantInspect(c, flanked)));
+  const tokenLongPress = longPressProps(() => buildCombatantInspect(c, flanked));
   const hpPct =
     c.side === 'enemy'
       ? getEnemyWoundStatus(c).barPct
@@ -167,26 +165,10 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       ref={tokenRef}
       data-combatant-id={c.id}
       title={tokenTitle+(airborne?' · Airborne':'')+(c.burrowDepthFt?' · Underground':'')}
-      onPointerDown={(e) => {
-        tokenLongPress.onPointerDown(e);
-      }}
-      onPointerMove={tokenLongPress.onPointerMove}
-      onPointerUp={tokenLongPress.onPointerUp}
-      onPointerCancel={tokenLongPress.onPointerCancel}
-      onPointerLeave={tokenLongPress.onPointerLeave}
-      onContextMenu={(e) => {
-        if (onInspect) {
-          e.preventDefault();
-          e.stopPropagation();
-          onInspect();
-        } else {
-          tokenLongPress.onContextMenu(e);
-        }
-      }}
-      onClickCapture={tokenLongPress.onClickCapture}
+      {...tokenLongPress}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect();
+        onSelect(e);
       }}
       style={{
         left: leftPx,

@@ -1,13 +1,13 @@
 // Default-on creature rules (AGENTS.md top priority 1, applied to enemies).
-// Every action item of every playable bestiary creature whose Foundry rule
-// elements are ALL of a type with a production RuleRegistry handler is
-// projected here, keyed by its pinned compendium occurrence ID. No reviewed
-// allowlist: unsupported types keep the whole item out (never run part of an
-// item). Runtime consumers still translate predicates and fail closed.
+// Every action item of every playable bestiary creature with a rule element of
+// a type some reader plays is projected here, keyed by its pinned compendium
+// occurrence ID. No reviewed allowlist. Passive abilities are read one rule at
+// a time by the reader that also plays feats (imports/creatureRules.ts), which
+// leaves out any rule or predicate it does not know.
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 
-export const SUPPORTED_RULE_KEYS=['FlatModifier','EphemeralEffect','RollOption','AdjustDegreeOfSuccess','DamageDice','Resistance','Weakness'];
+export const SUPPORTED_RULE_KEYS=['FlatModifier','EphemeralEffect','RollOption','AdjustDegreeOfSuccess','DamageDice','Resistance','Weakness','FastHealing','AdjustModifier'];
 
 export function buildCreatureActionCatalog(manifest,actors,creatures){
  const playable=new Map(creatures.map(c=>[c.id,c]));
@@ -20,7 +20,7 @@ export function buildCreatureActionCatalog(manifest,actors,creatures){
   for(const item of actor.items??[]){
    const rules=item.system?.rules;
    if(item.type!=='action'||!Array.isArray(rules)||!rules.length)continue;
-   if(rules.some(r=>!r||typeof r!=='object'||!supported.has(r.key)))continue;
+   if(rules.some(r=>!r||typeof r!=='object')||!rules.some(r=>r.key!=='RollOption'&&supported.has(r.key)))continue;
    // A duplicated name on one creature has no unique identity to bind.
    if(names.get(item.name)!==1)continue;
    records.push({id:actor.id+'/item:'+item.sourceId,parentId:actor.id,name:item.name,file:item.file??actor.file,

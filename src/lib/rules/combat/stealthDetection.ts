@@ -1,4 +1,4 @@
-import type { ConditionInstance, DegreeOfSuccess } from '../../../types/pf2e';
+import type { Combatant, ConditionInstance, DegreeOfSuccess } from '../../../types/pf2e';
 
 /** Observer-relative detection for Hide and Seek (Player Core). Hidden and
  * Undetected without a vsId apply to every observer; Hide and Seek only ever
@@ -73,3 +73,5 @@ export function actionBreaksBoundDetection(actionId:string,strike=false):boolean
 export function breakBoundDetection(conditions:ConditionInstance[],actorId:string):ConditionInstance[]{
  return conditions.some(c=>isActionBoundDetection(c,actorId))?conditions.filter(c=>!isActionBoundDetection(c,actorId)):conditions;
 }
+/** Anything but Hide, Sneak and Step shows a creature that was hidden. */
+export const revealed=<T extends Pick<Combatant,'conditions'>>(c:T):T=>c.conditions.some(isDetection)?{...c,conditions:c.conditions.filter(k=>!isDetection(k))}:c;

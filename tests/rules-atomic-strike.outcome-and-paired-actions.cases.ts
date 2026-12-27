@@ -275,11 +275,12 @@ console.log('Nested Shield Block preserves critical Manipulate disruption and pr
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
 import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
-import {MISSILE_DEFLECTION,MISSILE_DEFLECTION_ACTION,missileDeflectionReady} from '../src/lib/rules/integration/wornDailyActivations';
+import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady} from '../src/lib/rules/integration/wornUses';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {refreshDailyResources} from '../src/lib/dailyResources';
-{
- const source=lookupEquipment(MISSILE_DEFLECTION)!;
+// Once a day, or every 10 minutes for the greater bracers.
+for(const [sourceId,wait] of [['equipment:eurAnvH8bK0ZctOR',undefined],['equipment:P5nasaE0JgvkZyZp',600]] as const){
+ const source=lookupEquipment(sourceId)!;
  const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
  const owned=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});assert.ok(owned.ok);
  const item=ensureCharacterInventory(owned.sheet).find(i=>i.equipmentSourceId===source.id)!;
@@ -287,7 +288,7 @@ import {refreshDailyResources} from '../src/lib/dailyResources';
  const target={...hero,ac:15,currentHp:100,maxHp:100,carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},daily:invested.sheet.daily};
  const bow={...sword,isRanged:true,rangeIncrementFt:30,attackBonus:4,traits:[],reload:0};
  const shooter={...enemy,x:3,weapons:[bow]};
- const g={...outcomeGeometry,strike:{...outcomeGeometry.strike,turnOwnerId:shooter.id}};
+ const g={...outcomeGeometry,strike:{...outcomeGeometry.strike,turnOwnerId:shooter.id,nowSeconds:1000}};
  const random={next:()=>0.5}; // natural 11; total 15 vs AC 15
  const req=strikeRequest('missile-deflection',shooter.id,target.id,bow.id);
  const start=initialCombatantSnapshot([shooter,target]);
@@ -301,11 +302,13 @@ import {refreshDailyResources} from '../src/lib/dailyResources';
  assert.equal(after.currentHp,100);
  assert.equal(after.ac,15);
  assert.equal(after.reactionAvailable,false);
- assert.equal(missileDeflectionReady({...after,reactionAvailable:true}),false);
- assert.equal(missileDeflectionReady({...after,reactionAvailable:true,daily:refreshDailyResources(invested.sheet,after.daily)}),true);
+ assert.equal(missileDeflectionReady({...after,reactionAvailable:true},1000),false);
+ assert.equal(missileDeflectionReady({...after,reactionAvailable:true},1599),false);
+ assert.equal(missileDeflectionReady({...after,reactionAvailable:true},1600),wait===600);
+ assert.equal(missileDeflectionReady({...after,reactionAvailable:true,daily:refreshDailyResources(invested.sheet,after.daily)},1600),true);
  const declined=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,g,random);
  assert.ok(declined.snapshot.state.find(a=>a.id===target.id)!.currentHp<100);
- assert.equal(missileDeflectionReady(declined.snapshot.state.find(a=>a.id===target.id)!),true);
+ assert.equal(missileDeflectionReady(declined.snapshot.state.find(a=>a.id===target.id)!,1000),true);
  for(const noItem of [{...target,carriedItems:ordinaryCombatItems(owned.sheet)},{...target,reactionAvailable:false},{...target,conditions:[{name:'Off-Guard' as const}]}]){
   const run=dispatchCombatAction(initialCombatantSnapshot([shooter,noItem]),req,0,g,random);
   assert.ok(!run.snapshot.pending?.choices.some(c=>c.actionId===MISSILE_DEFLECTION_ACTION));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {RestrictedSpellSelectionPanel} from '../src/components/RestrictedSpellSelectionPanel';
 import {createRecommendedDraft} from '../src/lib/pf2eBuilderData';
-import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection} from '../src/lib/rules/integration/restrictedSpellSelection';
+import {restrictedSpellFailureMessage,restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection} from '../src/lib/rules/integration/restrictedSpellSelection';
 import {createRestrictedSpellRosterMember} from '../src/lib/rules/integration/restrictedSpellJournal';
 
 const wizard=createRecommendedDraft('Wizard',1),cleric=createRecommendedDraft('Cleric',1);
@@ -26,21 +26,27 @@ assert.equal(new Set(font.map(o=>o.key)).size,font.length);
 for(const label of ['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal','Iomedae — Heal','Pharasma — Heal','Urgathoa — Harm'])assert.ok(font.some(o=>o.label===label),label);
 assert.equal(font.some(o=>o.label==='Iomedae — Harm'),false,'only the deity font');
 const blank=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} onChange={()=>{}}/>);
-assert.match(blank,/No reviewed selection/);
+assert.match(blank,/None \(no curriculum spells\)/);
 assert.match(blank,/value="" selected=""/);
 const chosen=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} value={token} onChange={()=>{}}/>);
 assert.match(chosen,/One restricted prepared slot/);
-assert.match(chosen,/requires independent acquisition/i);
+assert.doesNotMatch(chosen,/approval|review/i);
 const stale=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={{...wizard,level:2}} value={token} onChange={()=>{}}/>);
 assert.match(stale,/value="" selected=""/);
 assert.doesNotMatch(stale,/One restricted prepared slot/);
 assert.equal(renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={createRecommendedDraft('Fighter',1)} onChange={()=>{}}/>),'');
 const campaign={id:'selection-fixture',roster:[] as import('../src/types/pf2e').CharacterSheet[]};
 assert.equal(createRestrictedSpellRosterMember(campaign,wizard,pick,()=>undefined).ok,false);
+// Failure messages name the choice that caused them.
+for(const [label,reason,expected] of [['Nethys — Heal','cleric-deity-mismatch',/Cleric with Nethys — Heal: your starting weapons/],['Shelyn — Heal','invalid-cleric-deity-benefits',/Shelyn — Heal: choose the deity skill/]] as const)
+ assert.match(restrictedSpellFailureMessage(cleric,font.find(o=>o.label===label)!.selection,reason),expected);
 assert.ok(createRestrictedSpellRosterMember(campaign,wizard,pick,a=>a).ok);
 
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {clericDomainOptions} from '../src/lib/rules/integration/clericDomains';
+import {publishedDeityGrantEligible,publishedDeityValueChoices,publishedValueChoices} from '../src/lib/rules/imports/ownedValueChoices';
+import {publishedFontChoices} from '../src/lib/rules/integration/fontChoice';
+import deityInventory from '../src/data/compendium/owned-rule-inventory.json';
 const cloistered={...cleric,subclassName:'Cloistered Cleric',selectedFeats:[]};
 assert.equal(buildCharacterSheetFromDraft(cleric).focusSpells.length,0);
 assert.equal(buildCharacterSheetFromDraft(cloistered).focusSpells.length,0);
@@ -54,6 +60,23 @@ assert.ok(chosenDomain.ok);
 assert.equal(chosenDomain.character.focusSpells[0].name,'Fire Ray');
 assert.equal(chosenDomain.character.focusPointsMax,1);
 assert.equal(chosenDomain.character.focusPointsCurrent,1);
+// All pinned deity choices retain their exact eligibility through the same
+// source predicate reader; neither missing context nor a forged grant opens options.
+for(const deity of deityInventory.deities){
+ assert.deepEqual([...publishedFontChoices(deity.id)].sort(),[...deity.font].sort(),deity.name);
+ for(const source of ['class-features:DutW12WMFPHBoLTH','class-features:ehL7mnkqxN5wIkgu']){
+  assert.equal(publishedDeityGrantEligible(source,deity.id),true,deity.name);
+  assert.deepEqual([...(publishedDeityValueChoices(source,{rollOption:'sanctification'},deity.id)??[])].sort(),deity.sanctification.map(s=>s.toLowerCase()).sort(),deity.name);
+ }
+ assert.deepEqual(publishedDeityValueChoices('feats:hT4INKGtly4QY8KN',{flag:'domainInitiate'},deity.id),deity.domains);
+ assert.deepEqual(publishedDeityValueChoices('feats:FXKIALDXAzEBfj5A',{flag:'deitysDomain'},deity.id),deity.domains);
+}
+assert.deepEqual(publishedFontChoices('forged-deity'),[]);
+assert.equal(publishedDeityGrantEligible('class-features:gblTFUOgolqFS9v4',sarenrae.deityId),false);
+assert.equal(publishedValueChoices('class-features:gblTFUOgolqFS9v4',{flag:'divineFont'},{options:{}}),undefined);
+assert.equal(publishedValueChoices('class-features:DutW12WMFPHBoLTH',{rollOption:'sanctification'},{options:{}}),undefined,'unknown negation cannot admit an option');
+assert.equal(publishedDeityValueChoices('feats:hT4INKGtly4QY8KN',{flag:'wrongChoice'},sarenrae.deityId),undefined);
+assert.deepEqual(publishedDeityValueChoices('feats:hT4INKGtly4QY8KN',{flag:'domainInitiate'},sarenrae.deityId,['fire','might']),['fire','might'],'the native owner supplies acquired primary domains');
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cleric,selectedFeats:[],clericDomain:domain},sarenrae,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,domain:'magic'}},sarenrae,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,deityId:'forged'}},sarenrae,a=>a).ok,false);
@@ -215,7 +238,7 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
  assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDeityId:'deities:forged'},sarenrae,a=>a).ok,false);
 }
 
-// Every domain of every offered deity yields its own focus spell, except delirium.
+// Every domain of every offered deity yields its own focus spell.
 {
  const {CHAMPION_DEITIES}=await import('../src/lib/rules/progression/championDeity');
  const missing=new Set<string>(),failed:string[]=[],done=new Set<string>();
@@ -233,7 +256,7 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
   }
  }
  assert.deepEqual(failed,[]);
- assert.deepEqual([...missing],['delirium']);
+ assert.deepEqual([...missing],[]);
  assert.ok(done.size>=60,String(done.size));
 }
 

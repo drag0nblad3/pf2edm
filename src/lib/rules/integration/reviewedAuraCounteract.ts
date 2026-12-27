@@ -16,6 +16,8 @@ export interface CounteractSourceStamp {
 export interface ReviewedAuraCounteractPolicy {
  readonly reviewId:string;
  readonly sourceSpell:CounteractSourceStamp;
+ /** The document that states the aura of the counteracting spell. */
+ readonly sourceParent:CounteractSourceStamp;
  readonly targetSpell:CounteractSourceStamp;
  readonly targetParent:CounteractSourceStamp;
 }

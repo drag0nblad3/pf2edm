@@ -1,7 +1,9 @@
 import type {CharacterSheet} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
-import {searchEquipment,lookupEquipmentByName,lookupEquipment,offeredEquipmentNamed} from '../src/lib/equipmentCompendium';
+import {searchEquipment,lookupEquipmentByName,lookupEquipment,lookupEquipmentSourceMechanics,offeredEquipmentNamed} from '../src/lib/equipmentCompendium';
+import {ADVENTURERS_KIT} from '../src/data/campaigns/adventurersKit';
+import {equipmentExclusion,removedRule,replacedByOrc} from '../scripts/equipment-admission.mjs';
 import {isDniCompendiumEquipment} from '../src/lib/compendium/contentDni';
 import {memoizeText} from '../src/lib/textKeys';
 const sword=lookupEquipmentByName('Longsword')!;
@@ -24,6 +26,21 @@ assert.ok(searchEquipment({includeDni:true}).length>4000);
  assert.deepEqual(searchEquipment().map(e=>e.id),first);
  let calls=0;const upper=memoizeText(s=>{calls++;return s.toUpperCase();});
  assert.deepEqual([upper('a'),upper('a'),upper('b')],['A','A','B']);assert.equal(calls,2);
+}
+for(const name of ['Serpent Oil (Lesser)','Beetle Gel','Oil of Dynamism','Oil of Ownership (Lesser)','Oil of Corpse Restoration','Obfuscation Oil'])assert.equal(offeredEquipmentNamed(name).length,0,name);
+// OGL items are offered unless an ORC item took over or a removed rule is needed.
+{
+ const orc=new Set(searchEquipment({includeDni:true}).filter(e=>e.license==='ORC').map(e=>e.id));
+ for(const name of ['Ghost Oil','Repeating Crossbow','Potion of Fire Resistance (Moderate)'])assert.equal(lookupEquipmentByName(name)?.license,'OGL',name);
+ for(const [old,now] of replacedByOrc){assert.equal(lookupEquipment('equipment:'+old),undefined,old);assert.ok(orc.has('equipment:'+now),now);}
+ for(const id of removedRule.keys())assert.equal(lookupEquipment('equipment:'+id),undefined,id);
+ assert.equal(equipmentExclusion('anything',undefined),'license');
+ // Every record keeps the mechanics its archive entry has.
+ assert.ok(searchEquipment({includeDni:true}).every(e=>e.id.startsWith('equipment:')===false||e.id===ADVENTURERS_KIT.id||lookupEquipmentSourceMechanics(e.id)),'a facts shard is not loaded');
+ // Base gear: OGL additions never displace an ORC choice.
+ assert.ok(WEAPON_CATALOG.some(w=>w.name==='Throwing Knife')&&ARMOR_CATALOG.some(a=>a.name==='Armored Cloak'));
+ for(const row of [...WEAPON_CATALOG,...ARMOR_CATALOG,...SHIELD_CATALOG]){const e=row.sourceId?lookupEquipment(row.sourceId):undefined;
+  if(e?.license==='OGL')assert.ok(!searchEquipment({type:e.type,maxLevel:0,commonOnly:true}).some(o=>o.license==='ORC'&&o.baseItem===e.baseItem&&!o.t.includes('magical')&&o.n===e.n),e.n);}
 }
 console.log('Equipment catalog tests passed');
 
@@ -254,12 +271,12 @@ assert.equal(bombWeaponProfile(bombHolder,fireDose).attackBonus,10);
 assert.deepEqual(releaseHeldConsumable(bombHolder,acidDose).heldItemHands,{});
 assert.equal(releaseHeldConsumable(bombHolder,acidDose).freeHands,2);
 
-import {activatesFromWeapon} from '../src/lib/rules/integration/talismanStock';
-assert.equal(activatesFromWeapon({equipmentSourceId:'equipment:ZCsksGf6NPUKz2Uw',name:'Renamed crystal'}),true);
-assert.equal(activatesFromWeapon({name:'Potency Crystal (Talisman)'}),true);
-assert.equal(activatesFromWeapon({name:'Potency Crystal'}),true);
-assert.equal(activatesFromWeapon({equipmentSourceId:'equipment:2RuepCemJhrpKKao',name:'Potency Crystal'}),false);
-assert.equal(activatesFromWeapon({name:'Other talisman'}),false);
+import {activatesWhenAffixed} from '../src/lib/rules/integration/talismanStock';
+assert.equal(activatesWhenAffixed({equipmentSourceId:'equipment:ZCsksGf6NPUKz2Uw',name:'Renamed crystal'}),true);
+assert.equal(activatesWhenAffixed({name:'Potency Crystal (Talisman)'}),true);
+assert.equal(activatesWhenAffixed({name:'Potency Crystal'}),true);
+assert.equal(activatesWhenAffixed({equipmentSourceId:'equipment:2RuepCemJhrpKKao',name:'Potency Crystal'}),false);
+assert.equal(activatesWhenAffixed({name:'Other talisman'}),false);
 
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {publishedBaseWeapon,acquiredPublishedBaseWeapon,favoredBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
@@ -741,7 +758,7 @@ for(const name of ['Bola','Gauntlet','Spiked Gauntlet','Blowgun','Capturing Spet
  assert.ok(acquired,name);
 }
 import {publishedFreeHandWeapon,publishedRangedTrip} from '../src/lib/weaponEquipmentFacts';
-import {raisedSkillActivation} from '../src/lib/rules/integration/wornDailyActivations';
+import {raisedSkillActivation} from '../src/lib/rules/integration/wornUses';
 import {projectWornFundamentalMirror} from '../src/lib/rules/integration/handwrapsRunes';
 {
  const record=lookupEquipmentByName('Gauntlet')!;
@@ -780,6 +797,30 @@ import {projectWornFundamentalMirror} from '../src/lib/rules/integration/handwra
  assert.equal(projectWornFundamentalMirror({...actor,carriedItems:[]}).weapons[1],secondary);
  assert.equal(projectWornFundamentalMirror({...actor,heldWeaponHands:{primary:1}}).weapons[1],secondary);
 }
+
+// Weapons above level 0 with ordinary traits, and magic staves, are Strikes like any other.
+import {isSpecificMagicWeapon} from '../src/lib/runeTransfer';
+import {weaponTraitProfile} from '../src/lib/rules/traits/weaponProfile';
+for(const [name,die] of [['Aldori Dueling Sword',8],['Boarding Pike',10],['Combat Grapnel',6],['Dueling Pistol',6],['Jezail',8],['Sukgung',8],['Exquisite Sword Cane',6],...searchEquipment({type:'weapon',maxLevel:4}).filter(e=>e.t.includes('staff')&&e.ra!=='unique').map(e=>[e.n,4] as const)] as const){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const w=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},source,source.n,'wpn-inv-dearer')!;
+ assert.ok(w,name);
+ assert.equal(w.damageDie,die,name);
+ assert.equal(w.potency??0,(source.stats?.runes as {potency?:number}|undefined)?.potency??0,name);
+ const a={id:'dearer',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.ok(weaponCanHoldFundamentalRunes(w),name);
+ assert.equal(isSpecificMagicWeapon(w),source.t.includes('magical'),name);
+}
+for(const name of ['Jezail','Sukgung']){
+ const w=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},lookupEquipmentByName(name)!,name,'wpn-inv-aim')!;
+ const facts={mode:'ranged',weaponId:w.id,weaponTypeId:w.id,actorId:'a',targetId:'b',turnId:'t',onOwnTurn:true,baseDamageType:'piercing',baseDie:8,rangeIncrementFeet:w.rangeIncrementFt} as const;
+ assert.equal(weaponTraitProfile(w.traits,{...facts,grip:'one-hand'},[]).fatalDie,undefined,name);
+ assert.equal(weaponTraitProfile(w.traits,{...facts,grip:'two-hand'},[]).fatalDie,12,name);
+ assert.ok(changeWeaponGrip({heldWeaponHands:{[w.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant,w,2),name);
+}
+for(const name of ['Switchscythe','Phalanx Piercer'])assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
 
 import {projectOwnedLengthMode} from '../src/lib/weaponEquipmentFacts';
 {

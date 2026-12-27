@@ -1,4 +1,5 @@
 import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
+import {supportMark} from '../lib/optionSupport';
 import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
@@ -44,12 +45,11 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const cbMax = maxCursebound(actor.level);
   const helper=assistant&&canAssistAlchemy(actor,assistant)&&assistant.actionsRemaining>0?assistant:undefined;
   const none = actionsRemaining < 1;
-  const additives=availableAdditives(actor,'bomb');
+  const additives=availableAdditives(actor,'bomb'),mixes=[...additives,...availableAdditives(actor,'poison'),...availableAdditives(actor,'healing-elixir')];
   const [additiveChoice,setAdditive]=useState('');
   const additive=additives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
-  const formulaKind=chosen?additiveKind(bestItemForFormula(chosen,actor.level)):undefined;
-  const poisonAdditives=availableAdditives(actor,'poison');
-  const formulaAdditive=formulaKind==='bomb'?additive:formulaKind==='poison'&&poisonAdditives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
+  const formulaItem=chosen?bestItemForFormula(chosen,actor.level):undefined;
+  const formulaAdditive=availableAdditives(actor,additiveKind(formulaItem),formulaItem?.name).some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
   if (!quick && !mystery && !tincture) return null;
   return (
     <div className="space-y-1.5">
@@ -64,10 +64,10 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
                 {types.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             )}
-            {additives.length+poisonAdditives.length>0&&(
-              <select aria-label="Bomb additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
+            {mixes.length>0&&(
+              <select aria-label="Additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
                 <option value="">No additive</option>
-                {[...additives,...poisonAdditives].map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
+                {mixes.map(x=><option key={x.sourceId} value={x.sourceId}>{supportMark('item',x.name)}{x.name}</option>)}
               </select>
             )}
             <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType, ...additive })}>Quick Vial</button>
@@ -79,7 +79,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
           {formulas.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <select aria-label="Formula" className={sel + ' flex-1 min-w-0'} value={chosen} onChange={e => setFormula(e.target.value)}>
-                {formulas.map(f => <option key={f} value={f}>{f}</option>)}
+                {formulas.map(f => <option key={f} value={f}>{supportMark('item',f)}{f}</option>)}
               </select>
               <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen, ...formulaAdditive })}>Create (1 vial)</button>
               {helper&&<button type="button" className={btn} disabled={!vials?.current} onClick={()=>chosen&&onQuickAlchemy({mode:'consumable',formula:chosen,...formulaAdditive},helper.id)}>Lab Assistant · Create (1◆, 1 vial)</button>}

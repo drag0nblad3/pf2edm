@@ -1,5 +1,8 @@
+import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
+import {liveGrantedSpeed,liveSpeedEqualsLand} from '../integration/liveCompiledEffects';
 import {floodedRiverAttack} from '../../earlyClassFeatures';
-import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {classFeatSwimSpeed,ownsStudentOfWater} from './classFeatPassives';
+import {derivedSpeedFraction} from './derivedSpeeds';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {marineThrownRangeExemption} from '../imports/archetypeWeaponRules';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
@@ -112,7 +115,7 @@ export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  const construct=actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction')?25:undefined;
  const native=ownedMonsterSwimSpeed(actor);
- const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
+ const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),ownedRuleSpeed(actor,'swim'),timedConsumableSwimSpeed(actor.conditions),liveGrantedSpeed(actor,'swim'),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
  const granted=speeds.length?Math.max(...speeds):undefined;
  const intrinsic=construct??native;
  return intrinsic===undefined?granted:Math.max(intrinsic,granted??0);
@@ -126,13 +129,15 @@ export function reviewedSwimTurn(state:readonly Combatant[],actor:Combatant,turn
  return !!owner&&!owner.defeated&&actor.commandedThisTurn===true&&isOwnedConstructInnovation(state,owner,actor);
 }
 export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
- return occupiedSquareKeys(actor).every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
+ const cells=occupiedSquareKeys(actor);
+ // A creature inside another has no square of its own, so it is not in the water either.
+ return cells.length>0&&cells.every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
 }
 
 /** Players can Swim in ordinary water without an acquired swim Speed.
  * Enemy movement remains limited to the reviewed native speed sources. */
 export function canUseSwim(actor:Combatant):boolean{
- return actor.side==='pc'&&!isPrototypeConstruct(actor)||reviewedSwimSpeed(actor)!==undefined||(!isPrototypeConstruct(actor)&&timedConsumableSwimEqualsLand(actor.conditions));
+ return actor.side==='pc'&&!isPrototypeConstruct(actor)||reviewedSwimSpeed(actor)!==undefined||(!isPrototypeConstruct(actor)&&(timedConsumableSwimEqualsLand(actor.conditions)||liveSpeedEqualsLand(actor,'swim')));
 }
 
 /** The horizontal board treats non-fordable water as its submerged space.
@@ -163,7 +168,7 @@ export function ownsUnderwaterMarauder(actor:Combatant):boolean{
 }
 export function aquaticOffGuard(actor:Combatant,tiles:Map<string,GridTile>):boolean{
  return submergedWaterFootprint(actor,tiles)&&!ownsUnderwaterMarauder(actor)&&reviewedSwimSpeed(actor)===undefined&&
-  !classFeatSwimEqualsLand(actor)&&classFeatAthleteSpeedFraction(actor)===undefined&&!timedConsumableSwimEqualsLand(actor.conditions);
+  derivedSpeedFraction(actor,'swim')===undefined;
 }
 /** Endpoint-backed horizontal-board aquatic context. No inferred water
  * volume for dry-to-dry rays, nor submerged state for fordable water. */

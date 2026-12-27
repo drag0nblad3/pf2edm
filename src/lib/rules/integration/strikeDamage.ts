@@ -1,11 +1,20 @@
+import {runningModifiers} from '../imports/liveEffectRules';
+import {isUnarmedAttack} from '../combat/borrowedTraining';
+import {canReceiveVitalDamage} from '../../spellEffects';
+import {strategicReposeChosen} from '../combat/classFeatPassives';
+import {crackShotPrecision} from '../combat/loadedShot';
+import {weaponHitDamage} from '../effects/weaponDamage';
+import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
+import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRiders';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
-import {hallowedSpiritDamage} from './eidolonFeatures';
+import {eidolonStrikeRider} from './eidolonFeatures';
+import {strikeTargetMarks} from './strikeTargetMarks';
 import {archetypePreciseStrike,backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {creatureSizeRank} from '../combat/gridGeometry';
@@ -19,12 +28,13 @@ import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import {twofoldTineIntensified} from './magusTwofoldTine';
-import {arcaneCascadeStrikeDamage,floodedRiverAttack} from '../../earlyClassFeatures';
+import {powderPunchDamage,arcaneCascadeStrikeDamage,floodedRiverAttack} from '../../earlyClassFeatures';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
 import {championStrikeSpiritDamage} from '../progression/champion';
+import {oathOfTheSlayerDamage} from '../combat/championOaths';
 import {implementsEmpowerment} from './thaumaturge';
-import {sedacthyExploitWeakness} from './sedacthy';
+import {constantStrikeDice} from '../imports/creatureConstants';
 import {sizeMeleeDamageBonus} from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {liveWeaponTraitProfile,gravityWeaponDamage} from './weaponHistory';
@@ -32,7 +42,7 @@ import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestr
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
 import {kinHunterDamageModifiers} from './ancestryRecallRewards';
-import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,celebrationModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
 import {collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision} from '../imports/strikeDamageRiders';
 import {inheritedStrikeDamage} from '../imports/strikeFeatModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -41,13 +51,15 @@ import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatCondition
 import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionName,GridTile} from '../../../types/pf2e';
 import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
 import {countAlliesWithMeleeReach} from './meleeReach';
+import {formAttacker,formModifiers} from './battleFormState';
 import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
 import {direWolfRootId,DIRE_WOLF_JAWS_ID} from './packAnimals';
-import {monsterStrikeRiders,monsterStrikeRiderApplies} from '../../monsterRules';
+import {monsterStrikeRiders} from '../../monsterRules';
 import {rollFormula} from '../../pf2eRules';
 import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
 import {effectiveShieldWeapon,rageDamageProfile,strategicDice,swashbucklerPrecision,rangerPrecisionDice,rangerPreyActive,rageAppliesToWeapon,preciseStrikeWeaponEligible,furiousFinishBonus,titanMaulerWeapon,witnessedSpellcaster} from '../../playerRules';
 import {rageInstinctText} from './dedicationCombatEffects';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {doubledDamageFormula} from '../resolution/damageFormula';
 import type {DamageDiceAlteration} from '../resolution/damageAlterations';
@@ -76,9 +88,13 @@ export interface StrikeDamageOptions {
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
  /** Damage a free activation adds to this hit, as its entry publishes it. */
  activatedDamage?:readonly ActivatedStrikeDamage[];
+ /** Typed bonuses and penalties to damage that the action itself states. */
+ damageModifiers?:readonly NumericModifier[];
  /** The current owner at the actual damage roll, after check-triggered reactions.
   * Earlier check snapshots still own other pre-roll modifiers. */
  damageRollOwner?:Combatant;
+ /** The target can't see the attacker, as this Strike was made. */
+ attackerUnseen?:boolean;
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -90,7 +106,9 @@ export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Com
 }
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
- weapon=effectiveShieldWeapon(attacker,weapon);
+ const owner=attacker;
+ attacker=formAttacker(attacker,weapon);
+ weapon=ownedTraitWeapon(attacker,effectiveShieldWeapon(attacker,weapon),isOffGuard);
  if(floodedRiverAttack(attacker,weapon)){
   const traits=weapon.traits.filter(t=>t.trim().toLowerCase()!=='forceful');
   weapon={...weapon,traits:options?.tileMap&&submergedWaterFootprint(attacker,options.tileMap)?[...traits,'Forceful']:traits};
@@ -133,17 +151,19 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       combatants.find(c=>c.id===attacker.mountedOnId&&c.mountedRiderId===attacker.id&&!c.defeated):undefined;
     const joust=mount&&traitsLower.some(t=>/^jousting(?:[- ]|$)/.test(t))?1:0;
     const support=mount?.supportBenefitActive&&mount.supportEffectKey==='horse_charge_bonus'?2:0;
-    const damageModifiers=stackModifiers([
+    const damageModifiers=stackModifiers(formModifiers(attacker,[
       ...((joust+support)?[{source:support?'Horse Support':'Jousting',type:'circumstance' as const,value:(joust+support)*baseProfile.count}]:[]),
       ...(options?.combination?kaijuOathDamage(attacker,target,weapon):[]),
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
+      ...affixedDamageModifiers(attacker,weapon.id,target.id),
       ...attackRetaliationModifiers(options?.damageRollOwner??attacker,weapon,target.id),
       ...maulerDamageModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...avengeInGloryDamageModifiers(attacker),
+      ...celebrationModifiers(attacker),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
@@ -160,9 +180,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
+      /** A form keeps the bonuses of the creature's own feats that may adjust it. */...ownedStrikeDamageModifiers(owner,weapon,target.traits),...runningModifiers(owner,isUnarmedAttack(weapon)?'unarmed-damage':'weapon-damage'),
+      ...(options?.damageModifiers??[]),
       ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
-    ]);
+    ]));
     baseDmg += damageModifiers.total;
     const classFlats=collectClassStrikeFlats(attacker,weapon);
     baseDmg+=classFlats.filter(m=>m.type==='base').reduce((sum,m)=>sum+m.amount,0);
@@ -191,10 +213,13 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += sneak.count;
       precisionDmg += formula(`${sneak.count}d${sneak.sides}`).total;
     }
+    // Strategic Repose: this precision damage is vitality instead.
+    let reposed=0;
     if(useInt){
       const sDice = strategicDice(attacker.level);
       baseDiceCount += sDice;
-      precisionDmg+=formula(`${sDice}d6`).total;
+      const amount=formula(`${sDice}d6`).total;
+      if(strategicReposeChosen(attacker))reposed=amount;else precisionDmg+=amount;
     }
     if(!options?.bonusPrecisionDice){
       precisionDmg+=preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?swashbucklerPrecision(attacker.level):archetypePreciseStrike(attacker,weapon);
@@ -208,11 +233,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
-    precisionDmg+=backstabberPrecision(attacker,weapon,isOffGuard);
+    for(const m of strikeTargetMarks(attacker,target,combatants)){baseDiceCount+=countFormulaDice(m.formula);precisionDmg+=formula(m.formula).total;}
+    const crackShot=crackShotPrecision(attacker,weapon,isOffGuard);
+    precisionDmg+=(crackShot?.amount??0)+(crackShot?.replacesBackstabber?0:backstabberPrecision(attacker,weapon,isOffGuard));
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
-      if(!monsterStrikeRiderApplies(rider,weapon))continue;
       // Preserve the detached Dire Wolf weapon safeguard. Linked Pack Attack is resolved once by monsterStrikeRiders.
       if(rider.predicate==='pack'&&weapon.id===DIRE_WOLF_JAWS_ID&&attacker.monsterSaveRoot?.parentId!==direWolfRootId)continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
@@ -222,9 +248,18 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(rider.category==='precision')precisionDmg+=amount;
       else baseDmg+=amount;
     }
+    // A creature's own constant dice: precision and more of the same damage join
+    // the Strike, and any other type is its own packet.
+    const constantDice=constantStrikeDice(attacker,weapon,target,isOffGuard);
+    for(const d of constantDice){
+      if(d.category==='persistent'||!d.weapon)continue;
+      baseDiceCount+=d.count;
+      const amount=formula(`${d.count}d${d.sides}`).total;
+      if(d.category==='precision')precisionDmg+=amount;
+      else baseDmg+=amount;
+    }
     const aquaticPredator=aquaticPredatorDamage(attacker,weapon,options?.tileMap);
     if(aquaticPredator){baseDiceCount+=countFormulaDice(aquaticPredator);baseDmg+=formula(aquaticPredator).total;}
-    if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
     // Only the actually doubled non-precision primary damage authorizes a
     // reduction here. Preserve independent precision and critical-only dice.
     const chainCut=target.wearingArmor&&target.chainSpecializationReduction?boundedCriticalDamageReduction(baseDmg,immediateMultiplier,target.chainSpecializationReduction):0;
@@ -262,12 +297,25 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       !c.defeated && creatureDistanceFt(c,target)<=5)){
       persistentOnHit.push({formula:'1d6',type:'bleed',category:'persistent'});
     }
+    for(const d of constantDice){
+      if(d.category==='persistent')persistentOnHit.push({formula:`${d.count}d${d.sides}`,type:d.type,category:'persistent'});
+      else if(!d.weapon){baseDiceCount+=d.count;extraPackets.push({amount:formula(`${d.count}d${d.sides}`).total*immediateMultiplier,type:d.type});}
+    }
+    for(const d of options?.activatedDamage??[])if(d.category==='ordinary'){
+      // More damage of the same Strike: the weapon's own source facts still cover the hit.
+      baseDiceCount+=countFormulaDice(d.formula!);
+      const amount=formula(d.formula!).total*immediateMultiplier;
+      extraPackets.push({amount,type:d.damageType!,...(d.trait?{tags:[d.trait]}:{})});weaponComponentPackets++;
+    }
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
+    if(reposed&&canReceiveVitalDamage('vitality',target)){extraPackets.push({amount:reposed*immediateMultiplier,type:'vitality',precision:reposed*immediateMultiplier});weaponComponentPackets++;}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
     if(cascade){extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});weaponComponentPackets++;}
+    const powder=powderPunchDamage(attacker,weapon,options?.weaponHistoryTurnId);
+    if(powder){extraPackets.push({amount:powder*immediateMultiplier,type:'fire'});weaponComponentPackets++;}
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     for(const d of options?.activatedDamage??[])if(d.category==='persistent'&&(d.requires!=='sneak-attack'||sneakDealt)){
       const published=d.formula??String(baseProfile.count*(isCrit?d.perWeaponDieOnCritical??2*d.perWeaponDie!:d.perWeaponDie!)),amount=isCrit&&d.formula?doubledDamageFormula(published):published;
@@ -276,7 +324,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
     if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
-    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
+    const riders=settleStrikeDamageRiders([...inheritedRiders.riders,...ownedStrikeDice(attacker,target,weapon,dieSides).filter(d=>isCrit||!d.criticalOnly)],isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
     baseDmg+=riders.precision;
     precisionDmg+=riders.precision;
     extraPackets.push(...riders.packets);
@@ -289,6 +337,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
+    if(powder)runeNotes.push(`+${powder*immediateMultiplier} fire (Powder Punch Stance)`);
     if(intrinsicPersistent)runeNotes.push(`${intrinsicPersistent.formula} persistent ${intrinsicPersistent.type}`);
     if(!weapon.isRanged&&inSpiritTrance(attacker)){
       extraPackets.push({amount:immediateMultiplier,type:'spirit'});
@@ -296,7 +345,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     const championSpirit=championStrikeSpiritDamage(attacker,target.id);
     if(championSpirit){extraPackets.push({amount:championSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Champion reaction spirit damage');}
-    for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
+    const oathSpirit=oathOfTheSlayerDamage(attacker,target);
+    if(oathSpirit){extraPackets.push({amount:oathSpirit*immediateMultiplier,type:'spirit'});runeNotes.push('Oath of the Slayer');}
+    for(const d of supportedAdditionalDamage([...weapon.damageDice===0?[{formula:'0',type:weapon.damageType}]:[],...weapon.damageComponents??[]])) {
       if(d.category==='persistent') {
         const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
         if(persistentFormula)persistentOnHit.push({...d,formula:persistentFormula});
@@ -308,14 +359,19 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(!d.category)weaponComponentPackets++;
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
     }
+    for(const d of weaponHitDamage(attacker,weapon,{critical:isCrit,unseen:options?.attackerUnseen===true})){
+      if(d.doubles)baseDiceCount+=countFormulaDice(d.formula);else critExtraDiceCount+=countFormulaDice(d.formula);
+      const amount=formula(d.formula).total*(d.doubles?immediateMultiplier:1);
+      if(d.type===weapon.damageType)baseDmg+=amount;
+      else{extraPackets.push({amount,type:d.type});weaponComponentPackets++;}
+      runeNotes.push(`+${amount} ${d.type} (${weapon.name})`);
+    }
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
     let propertyRunePackets = 0;
     let shockArcDamage = 0;
     for (const rune of weapon.propertyRunes) {
       const spec = lookupWeaponPropertyRune(rune.name);
-      const extra = propertyRuneExtraDamage(rune, weapon, target);
-      if (extra) {
-        const {formula: dmgFormula, type: dmgType} = extra;
+      for (const {formula: dmgFormula, type: dmgType} of propertyRuneExtraDamage(rune, weapon, target)) {
         baseDiceCount += countFormulaDice(dmgFormula);
         const rDmg = formula(dmgFormula).total * immediateMultiplier;
         // More of the weapon's own damage is part of that damage, not a second source.
@@ -378,12 +434,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
 
  // Only this same-Strike rider may share parent Strike sanctification and lethality.
- const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const nature=eidolonStrikeRider(attacker,weapon,target),hallowed=(nature?.amount??0)*immediateMultiplier;
  const cascadeOnly=!!cascade&&extraPackets.length===1&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
- const enemyRiderOnly=enemyRider?.category==='packet'&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
- if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
- const persistentWithAncestry=weaponHasPropertyRune(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
+ const enemyRiderOnly=(enemyRider?.category==='packet'||constantDice.some(d=>d.category==='ordinary'&&!d.weapon))&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
+ if(nature){extraPackets.push({type:nature.type,amount:hallowed});runeNotes.push('+'+hallowed+' '+nature.type+' ('+nature.label+')');}
+ const persistentWithAncestry=weaponRuneGrants(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
  return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,propertyRunePackets,shockArcDamage,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

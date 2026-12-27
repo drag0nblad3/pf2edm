@@ -133,7 +133,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   };
 
 
- return {noose,nooseActions,handleNoose,areaChoices,handleAreaApproach,hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,complex,complexActions,handleComplex,activeHazard:activePit||!!frozen||!!complex||!!noose};
+ return {askHazardReaction,noose,nooseActions,handleNoose,areaChoices,handleAreaApproach,hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,complex,complexActions,handleComplex,activeHazard:activePit||!!frozen||!!complex||!!noose};
 }
 
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){

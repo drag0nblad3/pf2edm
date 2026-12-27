@@ -1,8 +1,10 @@
+import {timberTrees} from './timberSentinelStock';
 import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
 import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
-import {requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {namesPrimitiveFoe,requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices} from '../../compendium/primitiveSpellDisplay';
 import {weaponStrikeChoices} from './weaponStrikeProgram';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
+import {compiledAllyArea,compiledSpellCoverageIssues} from '../../compendium/compiledSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
@@ -14,7 +16,9 @@ import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
-import {compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
+import {isBattleFormSpell} from './battleFormState';
+import {sendsItem} from './thoughtfulGift';
+import {anyBonusType,compiledAllySpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {HERO_POINT} from './nativePrimitiveSpellAttack';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
@@ -23,7 +27,8 @@ import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {advanceElapsedConditions} from './elapsedConditions';
 import {getEffectiveAC} from '../combat/statistics';
 import {carriedIlluminationLights} from './illumination';
-import {paidAuraReview,probePaidAuraCast} from './paidAuraGreenlight';
+import {paidAuraReview} from './compiledSpellAuras';
+import {probePaidAuraCast} from './paidAuraGreenlight';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
@@ -79,8 +84,8 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
    const costs=availableCastCosts(resources.spell,caster.level);
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
-    const secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
+    const forms=publishedCastChoices(resources.spell),secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(namesPrimitiveFoe(resources.spell)?{programChoice:foe.id}:secondary?{programChoice:ally.id}:programChoice?{programChoice}:forms?{programChoice:forms[0].key}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
@@ -136,9 +141,18 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
         continue;
        }
+       if(isBattleFormSpell(resolved)){
+        route='compiled-effect';
+        for(const form of forms?.map(f=>f.key)??[undefined]){
+         const alone=initialCombatantSnapshot([caster]),cast=executeCompiledEffectSpell(alone,compiledEffectSpellRequest('greenlight:form:'+seed+':'+form,{...selection,...(form?{programChoice:form}:{})},caster.id),alone.revision,geometry,random,resolved),after=cast.snapshot.state.find(c=>c.id===caster.id);
+         if(cast.status!=='completed')modeIssues.add('probe:battle-form-'+cast.status+(('issues' in cast&&cast.issues?.[0])?': '+cast.issues[0].message:''));
+         else if(!after?.battleForm||form&&after.battleForm.form!==form||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:battle-form-settlement');
+        }
+        continue;
+       }
        const primitiveProfile=primitiveSpellRow(resolved,caster,cost,selection.programChoice);
        const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
-       const second={...foe,id:'greenlight-foe-2',x:3};
+       const second={...foe,id:'greenlight-foe-2',x:3},volley=[foe,second,{...foe,id:'greenlight-foe-3',x:3,y:1}].slice(0,primitiveProfile?.row.exactTargets??2);
        const actionTargets=requiresPrimitiveActionTargets(resolved);
        const injuredAllies=[{...ally,currentHp:0,conditions:[{name:'Dying' as const,value:1},{name:'Wounded' as const,value:2},{name:'Unconscious' as const}]},{...ally,id:'greenlight-ally-2',x:0,y:1,currentHp:1},{...ally,id:'greenlight-ally-3',x:1,y:1,currentHp:1}];
        const selectedAllies=injuredAllies.slice(0,cost);
@@ -151,15 +165,27 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        const illuminates=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='effect.illumination');
        const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
        const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
-       const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       // Clearing a condition needs an ally who has it, and echoing a weapon one of the chosen damage type.
+       const cleared=(primitiveProfile?.steps as {primitive?:unknown;input?:{condition?:unknown;suppresses?:unknown}}[]|undefined)?.find(step=>step?.primitive==='effect.counteract-condition'&&step.input?.suppresses===true)?.input?.condition;
+       const afflicted={...ally,conditions:[{name:cleared,value:1,sourceId:foe.id}]} as Combatant;
+       const echoes=primitiveProfile&&'weaponEcho' in primitiveProfile.row&&primitiveProfile.row.weaponEcho===true,echoed=selection.programChoice;
+       const armed={...caster,weapons:[...caster.weapons,{...PROBE_WEAPON,...(echoed&&echoed!=='spirit'?{damageType:echoed}:{})}]};
+       // Sending an object needs one in hand, and a hand to receive it.
+       const sends=sendsItem(primitiveProfile?.steps),parcel={id:'greenlight-parcel',name:'Parcel',hands:1 as const,drawAllowed:true,equipmentSourceId:'equipment:2RuepCemJhrpKKao'};
+       const emptyHanded={heldWeaponHands:{},shieldHeld:false,combatGrabHands:0,combatBulkBasis:undefined,gearLoans:undefined};
+       const sender={...caster,...emptyHanded,carriedItems:[...caster.carriedItems??[],parcel],heldItemHands:{...caster.heldItemHands,[parcel.id]:1 as const}},receiver={...ally,...emptyHanded,carriedItems:[],heldItemHands:{},freeHands:2};
+       const primitiveSnapshot=sends?initialCombatantSnapshot([sender,receiver,foe]):cleared?initialCombatantSnapshot([caster,afflicted,foe]):echoes?initialCombatantSnapshot([armed,ally,foe]):stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,...volley]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
-       const primitiveRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const plainRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:primitiveProfile.row.areaSquare&&primitiveProfile.row.areaTerrain?{x:foe.x,y:foe.y+1}:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?volley.map(f=>f.id):vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const addressed=plainRequest&&sends?{...plainRequest,choices:{...plainRequest.choices,sendItem:parcel.id}}:plainRequest;
+       const primitiveRequest=addressed&&anyBonusType(primitiveSnapshot.state,addressed,geometry,resolved);
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=settleRequiredChoices(executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved),geometry,random);
         // One-use grants (Guidance, Sure Strike) must leave the grant and its immunity.
         const granted=grantedUseIssue(primitiveProfile!.steps,result.snapshot.state,caster.id,ally.id);
         const runes=runeUpgradeIssue(primitiveProfile!.steps,result.snapshot.state,ally.id);
+        if(sends&&result.status==='completed'&&!result.snapshot.state.some(c=>c.id===ally.id&&Object.keys(c.heldItemHands??{}).length===1))modeIssues.add('probe:sent-object-not-received');
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         else if(illuminates){
@@ -210,10 +236,13 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
         const zones=primitiveProfile?.areaTerrain&&result.status==='completed'?combatTerrainRoster(result.snapshot.state,geometry.encounter):[];
-        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain))modeIssues.add('probe:terrain-not-settled');
-        // A sustained zone must also be Sustainable through the native action.
+        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!timberTrees(result.snapshot.state).length&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain||!!z.contact||!!z.damage||z.concealment===true))modeIssues.add('probe:terrain-not-settled');
+        // A sustained zone must also be Sustainable through the native action: a
+        // spell's own area on the next turn, since the cast has sustained it for this one. What the
+        // area did to its own caster (Fleeing, say) is not what is asked here.
         for(const zone of zones.filter(z=>z.sustain&&z.originId===caster.id)){
-         const sustain=previewBasicAction(result.snapshot,sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
+         const later=result.snapshot.state.map(c=>c.temporaryTerrain?{...c,actionsRemaining:3,conditions:caster.conditions,temporaryTerrain:c.temporaryTerrain.map(z=>z.contact&&z.sustain?{...z,sustain:{remainingEnds:1 as const,spent:false}}:z)}:c);
+         const sustain=previewBasicAction({...result.snapshot,state:later},sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
          if(sustain.route!=='resolver'||!sustain.result.allowed)modeIssues.add('probe:sustain-terrain-preflight-rejected');
         }
         if(primitiveProfile?.row.manualFollowups?.length)modeIssues.add(primitiveProfile.areaTerrain?'bind:terrain-manual-followup':'bind:manual-followup');
@@ -221,7 +250,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         if(resolved.traits?.includes('attack')&&result.status==='completed'){
          // A caster with a Hero Point gets the fortune window: decline keeps
          // the roll, accept rerolls and spends exactly one Hero Point.
-         const heroCaster={...caster,heroPoints:1},heroState=primitiveSnapshot.state.map(c=>c.id===caster.id?heroCaster:c);
+         const heroState=primitiveSnapshot.state.map(c=>c.id===caster.id?{...c,heroPoints:1}:c);
          const heroSnapshot=initialCombatantSnapshot(heroState);
          const heroRequest={...primitiveRequest,id:'greenlight:hero:'+seed};
          const pending=executeCompiledEffectSpell(heroSnapshot,heroRequest,heroSnapshot.revision,geometry,new SeededRandom(seed),resolved);
@@ -229,7 +258,9 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
          for(const accept of [false,true]){
           const choice=pending.pending.choices[0];
           const rerollRandom=new SeededRandom(seed+1);
-          const resumed=settleRequiredChoices(resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
+          let resumed=settleRequiredChoices(resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
+          // Each later attack of a volley offers it again while one is left.
+          for(let n=1;resumed.status==='pending'&&n<3;n++)resumed=settleRequiredChoices(resumeCompiledEffectSpell(resumed.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept+':'+n,transactionId:heroRequest.id,windowId:resumed.pending.windowId,choiceId:null},resumed.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
           const after=resumed.status==='completed'?resumed.snapshot.state.find(c=>c.id===caster.id):undefined;
           if(!after||after.heroPoints!==(accept?0:1)||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:spell-attack-hero-point-'+(accept?'reroll':'decline')+'-settlement');
          }
@@ -239,11 +270,15 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        if(primitiveProfile?.nativeOnly){modeIssues.add('bind:reviewed-primitive-preflight-rejected');break;}
        if(resolved.compiledEffect!==undefined){
         route='compiled-effect';
-        const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe;
-        const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,resolved);
+        // A cast that must name several creatures gets as many allies.
+        const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe,crowd=[ally,{...ally,id:'greenlight-ally-2',x:0,y:1},{...ally,id:'greenlight-ally-3',x:1,y:1}].slice(0,resolved.targetCount?.min??1),
+         held=crowd.length>1?initialCombatantSnapshot([caster,...crowd,foe]):snapshot,
+         request=compiledAllyArea(resolved)?compiledAllySpellRequest('greenlight:'+seed,selection,held.state,resolved,geometry):compiledEffectSpellRequest('greenlight:'+seed,selection,crowd.length>1?crowd.map(a=>a.id):recipient.id);
+        if(!request){modeIssues.add('probe:compiled-effect-no-ally-in-area');continue;}
+        const result=executeCompiledEffectSpell(held,request,held.revision,geometry,random,resolved);
         if(!ok(result.status))modeIssues.add('probe:compiled-effect-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.status==='completed'&&result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
-        for(const issue of basicTimedBuffCoverageIssues(resolved,actualRank))modeIssues.add(issue);
+        for(const issue of [...compiledSpellCoverageIssues(resolved),...basicTimedBuffCoverageIssues(resolved,actualRank)])modeIssues.add(issue);
         continue;
        }
        const requests:[NonNullable<SpellProbe['route']>,ActionRequest|undefined][]=[

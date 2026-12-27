@@ -1,7 +1,8 @@
+import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
 import assert from 'node:assert/strict';
 import type {ConditionInstance,ConsumableItem} from '../src/types/pf2e';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {sereneMutagenTiers,sereneGrant,sereneSpellDamageFormula,sereneSharedSpellDamage} from '../src/lib/rules/integration/sereneMutagenRules';
+import {sereneGrant,sereneSpellDamageFormula,sereneSharedSpellDamage} from '../src/lib/rules/integration/sereneMutagenRules';
 import {damageFormulaDice,damageFormulaWithPerDiePenalty,adjustRolledDamagePerDie} from '../src/lib/rules/resolution/damagePerDie';
 import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveEffectSave,applySaveFeatures,getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
 import {resolveSpellDC,resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
@@ -21,7 +22,7 @@ assert.throws(()=>damageFormulaDice('2d6 garbage'));
 assert.equal(adjustRolledDamagePerDie(2,4,1),1);
 assert.equal(adjustRolledDamagePerDie(0,4,1),0);
 const clear={...hero,conditions:[],feats:[],className:undefined,skills:{medicine:5,nature:5,religion:5,survival:5,athletics:5},perception:5,saves:{will:5,fortitude:5,reflex:5}};
-for(const [id,d] of Object.entries(sereneMutagenTiers)){
+for(const [id,d] of Object.entries(mutagensOf('serene'))){
  const source=lookupEquipment(id)!;
  const item:ConsumableItem={id:'serene',name:source.n,equipmentSourceId:id,category:'elixir',quantity:1,usedThisSession:0};
  assert.equal(isNativeDrinkConsumable(item),true);

@@ -95,7 +95,7 @@ function resolver(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:StrikeGeo
   const targets=cone(owner,spell,aim,g,state);
   const checks=targets.flatMap(t=>{
    if(spellEffectImmunity(t,spell).length){emit(t.id,'check.after',{immune:true});return [];}
-   const result=resolveNativeSaveResponses(t,saveContext,(subject,natural,extra)=>resolveSpellSave(owner,subject,spell,'fortitude',natural,binding!.dc,extra),roll,responses,g.outcomeWindows===true);
+   const result=resolveNativeSaveResponses(t,saveContext,(subject,natural,extra)=>resolveSpellSave(owner,subject,spell,'fortitude',natural,binding!.dc,extra),roll,responses,g.outcomeWindows===true,state,g.tileMap);
    emit(t.id,'check.degree',{degree:result.degree,saveType:'fortitude',label:source.name});return [{id:t.id,result}];
   });
   let working=[...state];
@@ -104,7 +104,7 @@ function resolver(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:StrikeGeo
    working=[...applyNativeSaveResponses(working,id,saveContext,saveResponseData(result),g.outcomeWindows===true)];
    const outcome=thunderousOutcome(effectiveSpellRank(spell,owner.level),result.degree);
    if(!g.defensiveWindows&&damageReactionCandidate(working,id,true,outcome.packets[0].amount))throw Error('Damage reaction unavailable');
-   const settled=settleSaveOutcome(working,outcome,{originId:owner.id,targetId:id,applicationId:r.id,turnOwnerId:g.turnOwnerId,fallbackDamageType:'sonic',criticalDamage:false,criticalDamagingSave:result.degree==='criticalFailure',magical:true,spell:true,tileMap:g.tileMap,regeneration:g.regeneration,damageSource:{magical:true},protectDamage:g.defensiveWindows?(s,p,d,mitigated,lethality)=>responses.protect(s,id,true,p,source.name,d,mitigated,lethality):undefined},roll);
+   const settled=settleSaveOutcome(working,outcome,{originId:owner.id,targetId:id,applicationId:r.id,turnOwnerId:g.turnOwnerId,fallbackDamageType:'sonic',criticalDamage:false,criticalDamagingSave:result.degree==='criticalFailure',magical:true,spell:true,tileMap:g.tileMap,regeneration:g.regeneration,damageSource:{magical:true},protectDamage:g.defensiveWindows?(s,p,d,mitigated,lethality,spells)=>responses.protect(s,id,true,p,source.name,d,mitigated,lethality,spells):undefined},roll);
    working=settled.state;
    emit(settled.damageRecipientId,'damage.after',{amount:settled.damage,hpLost:settled.hpDamage,damageType:'sonic',itemName:source.name});
    if(outcome.conditions.length)emit(id,'condition.apply',{condition:'Prone'});

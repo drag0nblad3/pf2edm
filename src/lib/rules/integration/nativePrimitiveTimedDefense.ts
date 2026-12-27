@@ -14,20 +14,20 @@ const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid timed defense e
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 export interface NativeTimedDefenseReview {ordinaryTimedDefense:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
-function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
+export function timedDefenseDefinition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
  const d=effect.data;
- const nextRecipientStart=d.nextRecipientStart===true;
- if(!exact(d,['recipient','defenses',nextRecipientStart?'nextRecipientStart':'rounds'])||d.recipient!=='recipient'||!Array.isArray(d.defenses)||!d.defenses.length||d.defenses.length>8||!nextRecipientStart&&(typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600))return;
+ const edge=d.nextRecipientStart===true?'nextRecipientStart':d.nextOriginEnd===true?'nextOriginEnd':undefined,sustained=!edge&&d.sustained===true;
+ if(!exact(d,['recipient','defenses',edge??'rounds',...(sustained?['sustained']:[])])||d.recipient!=='recipient'||!Array.isArray(d.defenses)||!d.defenses.length||d.defenses.length>8||!edge&&(typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600))return;
  const members=d.defenses.map((row,i)=>isRecord(row)&&exact(row,['defense','damageType','value',...(Object.hasOwn(row,'exceptMaterials')?['exceptMaterials']:[])])?{...row,id:source.id+'/rule:'+effect.id+':'+i,kind:'damage-defense'}:null);
  if(!members.every(validCompiledDefense)||new Set(members.map(m=>m.defense+':'+m.damageType)).size!==members.length)return;
- const def:CompiledEffectDefinition={source,duration:nextRecipientStart?{kind:'next-turn-boundary',subject:'recipient',boundary:'start'}:{kind:'origin-start-or-elapsed',rounds:Number(d.rounds),seconds:Number(d.rounds)*6},members};
+ const def:CompiledEffectDefinition={source,duration:edge?{kind:'next-turn-boundary',...(edge==='nextRecipientStart'?{subject:'recipient',boundary:'start'}:{subject:'origin',boundary:'end'})}:sustained?{kind:'sustained',maximumSeconds:Number(d.rounds)*6}:{kind:'origin-start-or-elapsed',rounds:Number(d.rounds),seconds:Number(d.rounds)*6},members};
  return liveCompiledEffectIssue(def)?undefined:def;
 }
 /** One parameterized finite damage-defense group. Reuse existing compiled effect
  * ownership, stacking, expiry and checkpoint validation. */
 export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string;nowSeconds?:number},finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeTimedDefenseReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,rootId:string,settling=false){
-  const def=definition(action.source,effect);
+  const def=timedDefenseDefinition(action.source,effect);
   if(def&&finishPaidArea&&settling&&state.find(a=>a.id===recipientId)?.defeated)return [...state];
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound timed defense recipient');
   return applyLiveCompiledEffect(state,def,{...persistentPrimitiveApplication(action,rootId,recipientId,applicationId),originId,recipientId,...clock,independentPenalty:finishPaidArea,allowDefeatedOrigin:finishPaidArea&&settling});
@@ -46,7 +46,7 @@ export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition
   }
  },bind(op,review,authority){
   const effect={id:op.id,type,data:op.data};
-  if(!authority.ordinaryTimedDefense||!definition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed defense grant'};
+  if(!authority.ordinaryTimedDefense||!timedDefenseDefinition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed defense grant'};
   return {ok:true,data:op.data};
  }},mutate(state,change){
   const d=change.data;

@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {ChevronDown,ChevronLeft,ChevronRight,History,Play,X} from 'lucide-react';
+import {ChevronLeft,ChevronRight,History,Play,X} from 'lucide-react';
 import {shortNames,summarizeEffects,type CombatFeedbackEvent,type UnitCue} from '../lib/rules/combat/combatFeedback';
 import type {Combatant} from '../types/pf2e';
 import {CombatAvatarThumb} from './CombatBoardTokens';
@@ -59,42 +59,49 @@ function EventRow({event,units,names,detail,full=false}:{full?:boolean;names:Rea
   </div>;
 }
 
-/** What just happened, in one place on the map; tap for everything since the player's last turn. */
-export function CombatFeedPanel({context,feedback,replay}:{context:TacticalBoardViewContext;feedback:CombatFeedback;replay:TurnReplay}){
+/** What just happened, shown over the map for as long as it is news; tap for the full recap. */
+export function CombatFeedToast({context,feedback,openRecap}:{context:TacticalBoardViewContext;feedback:CombatFeedback;openRecap:()=>void}){
   const {events,latest,sinceLastTurn,playerTurn,playerHasActed}=feedback;
   const units=context.storedCombatants;
   const names=useMemo(()=>shortNames(units),[units]);
-  const [open,setOpen]=useState(false);
   const [,refresh]=useState(0);
   useEffect(()=>{if(!latest)return;const t=setTimeout(()=>refresh(n=>n+1),VISIBLE_MS+20);return ()=>clearTimeout(t);},[latest]);
-  useEffect(()=>{if(!playerTurn)setOpen(false);},[playerTurn]);
   if(!events.length)return null;
   const showing=!!latest&&Date.now()-latest.at<VISIBLE_MS;
   const summary=playerTurn&&!playerHasActed?summarizeEffects(sinceLastTurn).map(s=>s.side==='enemy'?{...s,parts:s.parts.filter(p=>!p.condition||!p.helpful)}:s).filter(s=>s.parts.length):[];
+  if(!showing&&!summary.length)return null;
   const recent=events.slice(playerTurn?-1:-2);
-  if(replay.position){
-    const button='min-h-9 min-w-9 inline-flex items-center justify-center rounded-md bg-white/10 text-[#F3F4F6] disabled:opacity-35 cursor-pointer';
-    return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg border border-[#F5C563]/60 bg-[#11141B]/96 shadow-xl" aria-label="Replay of enemy turns">
-      <div className="flex items-center gap-1.5 p-1.5 text-xs font-semibold text-[#F5C563]">
-        <Play className="w-3.5 h-3.5 ml-1"/>Replay<span className="font-normal tabular-nums text-[#B4BAC6]">{replay.position.index} of {replay.position.count}</span>
-        <button type="button" aria-label="Previous action" disabled={replay.position.index<1} onClick={()=>replay.go(-1)} className={button+' ml-auto'}><ChevronLeft className="w-4 h-4"/></button>
-        <button type="button" aria-label="Next action" disabled={replay.atEnd} onClick={()=>replay.go(1)} className={button}><ChevronRight className="w-4 h-4"/></button>
-        <button type="button" aria-label="Stop replay" onClick={replay.stop} className={button}><X className="w-4 h-4"/></button>
-      </div>
-      {replay.event&&<div className="border-t border-white/10"><EventRow event={replay.event} units={units} names={names} detail/></div>}
-    </div>;
-  }
-  const replayButton=playerTurn&&sinceLastTurn.length>0&&<button type="button" onClick={()=>{setOpen(false);replay.start();}} className="shrink-0 min-h-9 px-2.5 inline-flex items-center gap-1 rounded-md border border-[#F5C563]/50 bg-[#11141B]/92 text-xs font-semibold text-[#F5C563] shadow-xl cursor-pointer pointer-events-auto"><Play className="w-3.5 h-3.5"/>Replay</button>;
-  if(open){
-    const rows=sinceLastTurn.length?sinceLastTurn:events.slice(-8);
-    return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg border border-white/20 bg-[#11141B]/96 shadow-xl">
-      <div className="flex items-center gap-1 pr-1"><button type="button" onClick={()=>setOpen(false)} aria-expanded="true" className="flex-1 min-h-9 px-2 flex items-center gap-1.5 text-xs font-semibold text-[#F5C563] cursor-pointer"><History className="w-3.5 h-3.5"/>{sinceLastTurn.length?'During enemy turns':'Recent actions'}<ChevronDown className="ml-auto w-4 h-4"/></button>{replayButton}</div>
-      <div className="max-h-[210px] overflow-y-auto overscroll-contain divide-y divide-white/10 border-t border-white/10 touch-pan-y">{rows.map(e=><EventRow key={e.id} event={e} units={units} names={names} detail full/>)}</div>
-    </div>;
-  }
-  return <div className={'flex items-end gap-1 pointer-events-none '+(showing||summary.length?'w-full max-w-[460px]':'self-start')}><button type="button" onClick={()=>setOpen(true)} aria-expanded="false" title="Show recent actions" className={'pointer-events-auto text-left cursor-pointer rounded-lg border border-white/20 bg-[#11141B]/92 shadow-xl '+(showing||summary.length?'min-w-0 flex-1':'min-h-9 min-w-9 px-2 flex items-center gap-1.5 text-xs text-[#D1D5DB]')}>
+  return <button type="button" onClick={openRecap} title="Show recent actions" className="pointer-events-auto text-left cursor-pointer rounded-lg border border-white/20 bg-[#11141B]/92 shadow-xl w-full max-w-[460px]">
     {showing?<div className="divide-y divide-white/10" aria-live="polite">{recent.map((e,i)=><div key={e.id} className={i===recent.length-1?'combat-feed-row':'opacity-70'}><EventRow event={e} units={units} names={names} detail={i===recent.length-1}/></div>)}</div>
-    :summary.length?<div className="px-2 py-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#B4BAC6]"><History className="w-3.5 h-3.5 text-[#F5C563]"/><span>During enemy turns</span>{summary.map(s=><SummaryChip key={s.unitId} summary={s} units={units} names={names}/>)}</div>
-    :<><History className="w-3.5 h-3.5 text-[#F5C563]"/>Recap</>}
-  </button>{replayButton}</div>;
+    :<div className="px-2 py-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#B4BAC6]"><History className="w-3.5 h-3.5 text-[#F5C563]"/><span>During enemy turns</span>{summary.map(s=><SummaryChip key={s.unitId} summary={s} units={units} names={names}/>)}</div>}
+  </button>;
+}
+
+/** Steps through a replay of enemy turns, over the map it plays on. */
+export function CombatReplayBar({context,replay}:{context:TacticalBoardViewContext;replay:TurnReplay}){
+  const units=context.storedCombatants;
+  const names=useMemo(()=>shortNames(units),[units]);
+  if(!replay.position)return null;
+  const button='min-h-9 min-w-9 inline-flex items-center justify-center rounded-md bg-white/10 text-[#F3F4F6] disabled:opacity-35 cursor-pointer';
+  return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg border border-[#F5C563]/60 bg-[#11141B]/96 shadow-xl" aria-label="Replay of enemy turns">
+    <div className="flex items-center gap-1.5 p-1.5 text-xs font-semibold text-[#F5C563]">
+      <Play className="w-3.5 h-3.5 ml-1"/>Replay<span className="font-normal tabular-nums text-[#B4BAC6]">{replay.position.index} of {replay.position.count}</span>
+      <button type="button" aria-label="Previous action" disabled={replay.position.index<1} onClick={()=>replay.go(-1)} className={button+' ml-auto'}><ChevronLeft className="w-4 h-4"/></button>
+      <button type="button" aria-label="Next action" disabled={replay.atEnd} onClick={()=>replay.go(1)} className={button}><ChevronRight className="w-4 h-4"/></button>
+      <button type="button" aria-label="Stop replay" onClick={replay.stop} className={button}><X className="w-4 h-4"/></button>
+    </div>
+    {replay.event&&<div className="border-t border-white/10"><EventRow event={replay.event} units={units} names={names} detail/></div>}
+  </div>;
+}
+
+/** Everything since the player's last turn, opened from the bar under the map. */
+export function CombatRecapPanel({context,feedback,onReplay}:{context:TacticalBoardViewContext;feedback:CombatFeedback;onReplay:()=>void}){
+  const {events,sinceLastTurn,playerTurn}=feedback;
+  const units=context.storedCombatants;
+  const names=useMemo(()=>shortNames(units),[units]);
+  const rows=sinceLastTurn.length?sinceLastTurn:events.slice(-8);
+  return <>
+    <div className="px-2 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#F5C563]"><History className="w-3.5 h-3.5"/>{sinceLastTurn.length?'During enemy turns':'Recent actions'}{playerTurn&&sinceLastTurn.length>0&&<button type="button" onClick={onReplay} className="ml-auto shrink-0 min-h-9 px-2.5 inline-flex items-center gap-1 rounded-md border border-[#F5C563]/50 cursor-pointer"><Play className="w-3.5 h-3.5"/>Replay</button>}</div>
+    <div className="divide-y divide-white/10 border-t border-white/10">{rows.map(e=><EventRow key={e.id} event={e} units={units} names={names} detail full/>)}</div>
+  </>;
 }

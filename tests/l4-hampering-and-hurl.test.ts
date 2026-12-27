@@ -69,11 +69,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
     side: 'pc',
     x: 4,
     y: 4,
-    sourceScopedEffects: refreshScopedEffect(
-      [],
-      { ownerId: 'g', targetId: 'g', sourceId: 'feats:UKXaMhb9qlPYw1HD', option: 'active' },
-      { kind: 'until-removed' },
-    ),
+    stanceState: { active: { id: 'feats:UKXaMhb9qlPYw1HD', effectIds: ['feats:UKXaMhb9qlPYw1HD'] } },
   });
   const enemy = makeActor({ id: 'e', side: 'enemy', x: 6, y: 4 });
   const ally = makeActor({ id: 'ally', side: 'pc', x: 6, y: 4 });

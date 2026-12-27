@@ -1,8 +1,8 @@
 import {publishedBombItem} from '../lib/alchemistClass';
 import {resolveConsumableReference} from '../lib/equipmentCompendium';
 import {bindAuthoredScroll,scrollAcquisition} from '../lib/rules/spellcasting/scrollCasting';
-import {POTENCY_CRYSTAL_SOURCE,weaponTalismanStock} from '../lib/rules/integration/talismanStock';
-import {consumableLightStock} from '../lib/rules/integration/consumableLightDefinitions';
+import {POTENCY_CRYSTAL_SOURCE,affixedTalismanStock} from '../lib/rules/integration/talismanStock';
+import {compiledLightStock} from '../lib/rules/effects/compiledLights';
 import {reviewedOrdinaryDoseStock} from '../lib/rules/integration/healingConsumableAdmission';
 import {lookupEquipment} from '../lib/equipmentCompendium';
 import { ConsumableItem } from '../types/pf2e';
@@ -343,13 +343,15 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
  */
 /** Resolve an authored supply by its exact catalog ID. Legacy loot labels can
  * match an exact supply/template label; no partial name or rank guessing. */
+/** Rewards that saves still hold under an earlier authored name. */
+export const renamedRewards:Readonly<Record<string,string>>={'Ghost Oil & Vaelen Heirloom Locket':'Ghost Oil'};
 export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCatalogId?:string):ConsumableItem|null {
   const normalize=(v:string)=>v.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
   const suffix=lootName.match(/\s*\(?[×x]\s*(\d+)\)?\s*$/i);
   const prefix=lootName.match(/^\s*(\d+)\s*[×x]\s+/i);
   const quantity=Math.max(1,Number(suffix?.[1]??prefix?.[1]??1));
   if(!Number.isSafeInteger(quantity))return null;
-  const rawLabel=lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,'').trim();
+  const written=lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,'').trim(),rawLabel=renamedRewards[written]??written;
   const label=normalize(rawLabel);
   const matches=supplyCatalogId
     ? ABSALOM_OUTFITTER_CATALOG.filter(e=>e.catalogId===supplyCatalogId)
@@ -358,10 +360,10 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   if(matches.length!==1){
     if(matches.length||supplyCatalogId)return null;
     // The authored inscription must name a published spell and explicit rank.
-    const canonical=/^Scroll of (.+) \(Rank ([1-3])\)$/i.exec(rawLabel);
-    const alternate=/^(?:Scroll of (1st|2nd|3rd)-Rank (.+)|Spell Scroll \((1st|2nd|3rd)-Rank (.+)\))$/i.exec(rawLabel);
+    const canonical=/^Scroll of (.+) \(Rank ([1-9]|10)\)$/i.exec(rawLabel);
+    const alternate=/^(?:Scroll of (\d+)(?:st|nd|rd|th)-Rank (.+)|Spell Scroll \((\d+)(?:st|nd|rd|th)-Rank (.+)\))$/i.exec(rawLabel);
     const name=canonical?.[1]??alternate?.[2]??alternate?.[4];
-    const rank=Number(canonical?.[2]??(alternate?.[1]??alternate?.[3])?.[0]);
+    const rank=Number(canonical?.[2]??(alternate?.[1]??alternate?.[3]));
     if(name&&Number.isSafeInteger(rank)){
       const acquisition=scrollAcquisition(name,rank);
       if(!acquisition)return null;
@@ -370,16 +372,16 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
     }
     // Reuse native single-use stock authority for rewards beyond the starter catalog.
     const source=resolveConsumableReference(undefined,rawLabel);
-    const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity)??consumableLightStock(source,idPrefix+'-published-light',quantity);
+    const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity)??compiledLightStock(source,idPrefix+'-published-light',quantity);
     return dose?{...dose,priceGp:source?.priceGp}:null;
   }
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
-  if(entry.catalogId==='shop-potency-crystal')return weaponTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),item.id,quantity)??null;
-  const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
+  if(entry.catalogId==='shop-potency-crystal')return affixedTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),item.id,quantity)??null;
+  const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-9]|10)\)$/i);
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
   const source=resolveConsumableReference(item.equipmentSourceId,entry.name);
-  const dose=reviewedOrdinaryDoseStock(source,item.id,quantity)??consumableLightStock(source,item.id,quantity);
+  const dose=reviewedOrdinaryDoseStock(source,item.id,quantity)??compiledLightStock(source,item.id,quantity);
   if(dose&&dose.category===item.category)return {...dose,name:item.name,priceGp:item.priceGp};
   const bomb=entry.category==='bomb'&&source?publishedBombItem(source):undefined;
   return bomb&&!bomb.riderManual?{...item,...bomb,name:item.name}:item;

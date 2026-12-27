@@ -57,10 +57,6 @@
         "note": "Authored campaign bypass option (sessions 9 and 11)."
       },
       {
-        "name": "Shape Wood",
-        "note": "Authored campaign bypass option (session 6)."
-      },
-      {
         "name": "Hallucination",
         "note": "Authored campaign bypass option (session 12)."
       },
@@ -20127,6 +20123,1032 @@
       "status": "DNI",
       "reason": "campaign-suitability",
       "note": "Requires a ship or vehicle; not modeled."
+    },
+    {
+      "id": "equipment:4dSzBQPb68ik7ul8",
+      "name": "Majordomo Torc",
+      "status": "DNI",
+      "reason": "intelligent-item",
+      "note": "An intelligent item with its own personality and will, which the game does not model."
+    },
+    {
+      "id": "equipment:KSkIKaKM3n75BpUL",
+      "name": "Gaffe Glasses",
+      "status": "DNI",
+      "reason": "cursed-item",
+      "note": "Cursed: the bonus is a pretence that the GM secretly removes."
+    },
+    {
+      "id": "equipment:Y23lqGpVYNacdUUl",
+      "name": "Corruption Cassock",
+      "status": "DNI",
+      "reason": "cursed-item",
+      "note": "Cursed: it only pretends to grant its bonuses and works against the wearer through secret GM adjustments."
+    },
+    {
+      "id": "equipment:c9GaJKCxxqXKZokZ",
+      "name": "Broken Tusk Pendant",
+      "status": "DNI",
+      "reason": "narrative-requirement",
+      "note": "Only magical when gifted by a Broken Tusk follower, and tied to one kind of animal; neither is tracked."
+    },
+    {
+      "id": "equipment:hEIqSfSNBWwEkldc",
+      "name": "Broken Tusk Pendant (Greater)",
+      "status": "DNI",
+      "reason": "narrative-requirement",
+      "note": "Only magical when gifted by a Broken Tusk follower, and tied to one kind of animal; neither is tracked."
+    },
+    {
+      "id": "equipment:td9LuqG8jhQQloG7",
+      "name": "Sluggish Bracelet",
+      "status": "DNI",
+      "reason": "cursed-item",
+      "note": "Cursed: it poses as a Bracelet of Dashing and then slows the wearer."
+    },
+    {
+      "id": "equipment:uzNB9EVGujen0cnC",
+      "name": "Wrestler's Armbands",
+      "status": "DNI",
+      "reason": "intelligent-item",
+      "note": "An intelligent item with its own personality and will, which the game does not model."
+    },
+    {
+      "id": "equipment:1DmcPUZERWeKpiMM",
+      "name": "Serpent Oil (True)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:BnYABzPAgdU89nLk",
+      "name": "Serpent Oil (Greater)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:K6D2Ld8Md6PVsAaV",
+      "name": "Serpent Oil (Lesser)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:VTuKWBEGuBS3HqF4",
+      "name": "Serpent Oil (Major)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:l2M9P6kI3z3xPBOa",
+      "name": "Serpent Oil (Moderate)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:twoixuegpjAwbjld",
+      "name": "Beetle Gel (Greater)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:xBNg6XqMUM9jCuCN",
+      "name": "Beetle Gel",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:C0kSU5KWMzLngvTa",
+      "name": "Oil of Dynamism",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:EP8f2NL28vPlmX7k",
+      "name": "Oil of Dynamism (Greater)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:3TxupnJlz7qXfdIr",
+      "name": "Oil of Ownership (Greater)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Leaves a red stain on whoever touches the coated object; nothing in play reads it."
+    },
+    {
+      "id": "equipment:6XMuLT5QKkoznKz9",
+      "name": "Oil of Ownership (Lesser)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Leaves a red stain on whoever touches the coated object; nothing in play reads it."
+    },
+    {
+      "id": "equipment:dUREATQUwEOGiV13",
+      "name": "Oil of Ownership (Moderate)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Leaves a red stain on whoever touches the coated object; nothing in play reads it."
+    },
+    {
+      "id": "equipment:Ja0KlgXV8DsOEkif",
+      "name": "Oil of Corpse Restoration",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Cosmetically restores a dead body for a ceremony."
+    },
+    {
+      "id": "equipment:QD5rDuk0OHadPGuh",
+      "name": "Obfuscation Oil",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Wards an item against magical detection such as Locate, which has no use in play."
+    },
+    {
+      "id": "spells:idcBYnj4DUHL0IJt",
+      "name": "Weave Wood",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-25: weaves mundane objects over a minute. No campaign scene asks for one, and ordinary items are bought or found. No replacement."
+    },
+    {
+      "id": "spells:dileJ0Yxqg76LMvu",
+      "name": "One with Plants",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: stationary merging with or turning into a plant, the same exclusion as One with Stone (spells:vh1RpbWfqdNC4L3P). No replacement."
+    },
+    {
+      "id": "spells:7Ahssy0KDLzcQ2Ex",
+      "name": "Reed Whistle",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: one Point Out with a bonus to Seek the same creature. Point Out and Seek play without it, and placed encounters rarely hide a creature long enough to matter. No replacement."
+    },
+    {
+      "id": "spells:BX5UIAUarWG43Fg2",
+      "name": "Root Reading",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: senses unnoticed creatures and old tracks. Placed encounters begin with every creature known, and tracking is not a modeled scene. Seek plays without it. No replacement."
+    },
+    {
+      "id": "feats:Id6C7qTQ3EX4ui2o",
+      "name": "Bullet and a Broadside",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: needs a siege weapon beside the character. No campaign places one, and siege weapons are not modeled. No replacement."
+    },
+    {
+      "id": "feats:ppKEt8flkNJM7n0r",
+      "name": "Personalized Poisoning",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-25: needs study of a place where a creature lives before a poison is crafted for it. Scenes do not model that study. No replacement."
+    },
+    {
+      "id": "spells:CXICME10TkEJxz0P",
+      "name": "Shape Wood",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
+    },
+    {
+      "id": "feats:7WBIXGqZbAKbqEU6",
+      "name": "Named Artillery",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs a siege weapon. No campaign places one, and siege weapons are not modeled. No replacement."
+    },
+    {
+      "id": "feats:5ttqjN59TWIMImc3",
+      "name": "Myth Hunter",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: lowers mythic resistance, which is not modeled on any creature. No replacement."
+    },
+    {
+      "id": "feats:ZC9C6rxPJKrw6Ktx",
+      "name": "In Plain Sight",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs an Assumed Role, which is not modeled. No replacement."
+    },
+    {
+      "id": "feats:jDdOqFmZLwE4dblQ",
+      "name": "Pickpocket",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: Steal and Palm an Object against a guarded pocket are not modeled. No replacement."
+    },
+    {
+      "id": "feats:hVZbnsDuXihggylt",
+      "name": "Subtle Theft",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: changes who notices a Steal, which is not modeled. No replacement."
+    },
+    {
+      "id": "feats:7Hx0i4VchvwrIOV5",
+      "name": "Gear Gnash",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: enemies never try to disable a character's snares. No replacement."
+    },
+    {
+      "id": "feats:nowEaHgIyij7im8F",
+      "name": "Train Animal",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-26: the GM sets the DC, the time and what the animal can learn. No replacement."
+    },
+    {
+      "id": "feats:zdjPTg6vRwg8r2Lm",
+      "name": "Aura Sight",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: reads attitudes, moods and general health over a minute of watching, which scenes do not encode. No replacement."
+    },
+    {
+      "id": "feats:HWEtnPFdlQ6iumAd",
+      "name": "Inner Sea Privateer",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: recognizes ships, flags and false colors at sea. No campaign asks for it. No replacement."
+    },
+    {
+      "id": "feats:NADqgn78Rvl7TUG8",
+      "name": "Sociable Vow",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-26: depends on whether a social scene serves a freely worded vow. No replacement."
+    },
+    {
+      "id": "feats:NMbOfl885pn0Yzu9",
+      "name": "Prepare Elemental Medicine",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: the GM decides which elemental imbalance the patient has. No replacement."
+    },
+    {
+      "id": "feats:EmIV9haKFrBRB43E",
+      "name": "Pei Zing Adept",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only extends Prepare Elemental Medicine, which is DNI. No replacement."
+    },
+    {
+      "id": "feats:qaiwbAb1PaKrZ2O0",
+      "name": "Energy Fortification",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only extends Prepare Elemental Medicine, which is DNI. No replacement."
+    },
+    {
+      "id": "feats:7F3sTNRoNsQgD8tX",
+      "name": "Backup Disguise",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a personal disguise of the player's own design, with no use in the authored scenes. No replacement."
+    },
+    {
+      "id": "feats:SZ8J3NbtiizFaNzz",
+      "name": "Change of Face",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only replaces the disguise kit when Impersonating. No replacement."
+    },
+    {
+      "id": "feats:EZrxp0XxYh9rjghB",
+      "name": "Embed Aeon Stone",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only hides an aeon stone from notice and theft, which are not modeled. No replacement."
+    },
+    {
+      "id": "feats:8NnIrUijGD2Chl55",
+      "name": "Speedrun Strats",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: an April Fools blog joke, not a rule in ordinary play. No replacement."
+    },
+    {
+      "id": "feats:aAoFc10cOpxGypOY",
+      "name": "Sign Language",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed 2026-12-26: signed speech has no effect in play: scenes do not limit spoken language, and it is hard to use in combat. No replacement."
+    },
+    {
+      "id": "feats:nJ3EBRat9yUgeWwv",
+      "name": "Automatic Writing",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "User-directed 2026-12-26: answers any untrained Lore question of the player's choice after ten minutes. No replacement."
+    },
+    {
+      "id": "feats:f0s3WwaJN5f2UTYY",
+      "name": "Reverse Engineering",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: taking an item apart for its formula is not modeled. No replacement."
+    },
+    {
+      "id": "feats:61X88ODYwZtwH6np",
+      "name": "Charmed Sleep",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a disguise as an object while asleep, with no use in the authored scenes. No replacement."
+    },
+    {
+      "id": "feats:0YXRPqCaOQ3G73hh",
+      "name": "Folksy Patter",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed 2026-12-26: freely worded coded messages that only bystanders could fail to understand. No replacement."
+    },
+    {
+      "id": "feats:Pox93XMBaFmeLIDM",
+      "name": "Cheek Pouches",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to carry light items, drawn at the usual cost. No replacement."
+    },
+    {
+      "id": "feats:XVrpC00xqwm9mO9W",
+      "name": "Throat Pocket",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to carry light items, drawn at the usual cost. No replacement."
+    },
+    {
+      "id": "feats:nJTQIUGjzZcDsBHw",
+      "name": "Hoarder's Craw",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to hide coins, which nobody searches for. No replacement."
+    },
+    {
+      "id": "feats:kpn4R65YlD38iAIS",
+      "name": "Ritual Reversion",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: becoming an ordinary plant, like One with Plants, which is DNI. No replacement."
+    },
+    {
+      "id": "feats:tL3Xu0C981AdrjVh",
+      "name": "Immobile Form",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a disguise as a motionless object or plant. No replacement."
+    },
+    {
+      "id": "feats:0WPoejtMjqsahdyW",
+      "name": "Statue Form",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a disguise as a statue or sign. No replacement."
+    },
+    {
+      "id": "feats:WPz97m5FNlbLIQ6p",
+      "name": "Long-Nosed Form",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: a human disguise with no use in the authored scenes. No replacement."
+    },
+    {
+      "id": "feats:twnZopGlB392hmqH",
+      "name": "Project Persona",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: changes only how armor looks, to the player's design. No replacement."
+    },
+    {
+      "id": "feats:IsNs6hXQm9pJcXB1",
+      "name": "Clever Shadow",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: simple Interact actions within the usual reach. No replacement."
+    },
+    {
+      "id": "feats:VLCAFIXzUtiv1VuE",
+      "name": "Flexible Tail",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: simple Interact actions within the usual reach. No replacement."
+    },
+    {
+      "id": "feats:aVRuchEAJIvnd70k",
+      "name": "Skillful Tail",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: simple Interact actions within the usual reach. No replacement."
+    },
+    {
+      "id": "feats:EIbppwlEu11ltC7n",
+      "name": "Reflective Pocket",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only another place to carry one light item. No replacement."
+    },
+    {
+      "id": "feats:3uuP1MYBdLAXE7VL",
+      "name": "Call the First Tools",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-26: conjures any simple tool the player names. No replacement."
+    },
+    {
+      "id": "feats:lqZzStaRrX6WqQtd",
+      "name": "Ponpoko",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: only lets the belly stand in for an instrument. No replacement."
+    },
+    {
+      "id": "feats:wRIX0I4DPqebMGqh",
+      "name": "Coral Growth",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: food, drink and daily soaking are not modeled. No replacement."
+    },
+    {
+      "id": "feats:OslV3jav9PGFMB1A",
+      "name": "Metabolic Control",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: starvation and thirst over a week are not modeled. No replacement."
+    },
+    {
+      "id": "feats:QHmODlkNgCvcXqPz",
+      "name": "Chemical Trail",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: helps only with Sense Direction, which no scene calls for. No replacement."
+    },
+    {
+      "id": "feats:kCUG6ASYyXhu12lR",
+      "name": "Extend Self Into the World",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "User-directed 2026-12-26: senses all movement within 500 feet after ten minutes, beyond any map. No replacement."
+    },
+    {
+      "id": "feats:FGrIFDobGRFBPOuM",
+      "name": "Dwarven Reinforcement",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: an hour of work to harden a door or object, which encounters do not call for. No replacement."
+    },
+    {
+      "id": "feats:969mPoiYANzV2261",
+      "name": "Ratfolk Roll",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs a slope to roll down. Maps have no inclines. No replacement."
+    },
+    {
+      "id": "feats:jSZJWYHZU3hnGRcp",
+      "name": "Tunnel Roll",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-26: needs a slope to roll down. Maps have no inclines. No replacement."
+    },
+    {
+      "id": "feats:N6NRFuPvlBE1Awc2",
+      "name": "Unassuming Heroes",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-26: befriends a stray animal with a treat, which scenes do not model. No replacement."
+    },
+    {
+      "id": "feats:8MMYFIudSDkdo8cx",
+      "name": "Rat Magic",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed 2026-12-26: sends a message by rat to a distant place. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:cvfIkEF6xmWn2soN#DsvyLX53TeuZHMQ3",
+      "name": "Clawed Feet",
+      "root": "pathfinder-monster-core:cvfIkEF6xmWn2soN",
+      "ability": "Clawed Feet",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Approved by the user 2026-12-26: the board has no altitude, so a perched or landing gargoyle's Strike never differs."
+    },
+    {
+      "id": "pathfinder-monster-core:cvfIkEF6xmWn2soN#9bomxaBEHSLvRrkq",
+      "name": "Statue",
+      "root": "pathfinder-monster-core:cvfIkEF6xmWn2soN",
+      "ability": "Statue",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Approved by the user 2026-12-26: a statue disguise does nothing once a fight has started."
+    },
+    {
+      "id": "backgrounds:1W1MSkqSi7ysK6Hv",
+      "name": "Bachuan Revolutionary",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Sign Language (feats:aAoFc10cOpxGypOY), which is DNI."
+    },
+    {
+      "id": "backgrounds:2TImvKwcFLDVhzUC",
+      "name": "Circuit Judge",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:4II2KZpizlBBcfCy",
+      "name": "Borderlands Pioneer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:4lbfPXwZEf3eE0ip",
+      "name": "Snubbed Out Stoolie",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:5L2EYBOziW9Fqyav",
+      "name": "Wandering Libertine",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:5RGLAPi5sLykRcmm",
+      "name": "Animal Whisperer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:6abqATPjYoF946LD",
+      "name": "Bandit",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:76RK9WizWYdyhMy5",
+      "name": "Mammoth Speaker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:7fONTw7ykwEKwZqJ",
+      "name": "Scarnetti-Connected",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:84uVpQFCqn0Atfpo",
+      "name": "Legendary Parents",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:86TbxxwfpWjScwSQ",
+      "name": "Undercover Lotus Guard",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:89LEOv97ZwsjnhNx",
+      "name": "Gambler",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:8UEKgUkagUDixkL2",
+      "name": "Issian Partisan",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:8q4PhvpmIxZD7rsV",
+      "name": "Rostland Partisan",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:9LnXsMRwYcxi7nDO",
+      "name": "Bekyar Restorer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:9uTdwJaj27F18ZDX",
+      "name": "Razmiran Faithful",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:AqhHif8mzYjlGMxJ",
+      "name": "Sheriff",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:B3Z5gbhMDRUATTrE",
+      "name": "Gloriana's Fixer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:B6kNrX1y8XNbQYea",
+      "name": "Goldhand Arms Dealer",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:CKU1sbFofcwZUJMx",
+      "name": "Ex-Con Token Guard",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:D00NdG0WtUNMO546",
+      "name": "Mammoth Herder",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:DKuRnepoyl8qwjLX",
+      "name": "Party Scholar",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:GNidqGnSABx1rQUQ",
+      "name": "Missionary",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:HEd2Lxgvl080nRxx",
+      "name": "Shadow Lodge Defector",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:HMIfr9N4rco1dzBO",
+      "name": "Reclaimed",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:JfGVkZkaoz2lnmov",
+      "name": "Bright Lion",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:KaIeesLNmn3s1Y1I",
+      "name": "Fightbreaker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:LH2xktS54P9aa2uY",
+      "name": "Amateur Director",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:LWoPiYHAyLp8pvYx",
+      "name": "Broken Tusk Recruiter",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:M8EfhY6Knb2iQm6S",
+      "name": "Press-Ganged (G&G)",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Armor Assist (feats:Lc4dJZivRwU3QEmT), which is DNI."
+    },
+    {
+      "id": "backgrounds:MgiZ25JdT6O3fLbO",
+      "name": "Anti-Tech Activist",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:NXYce9NAHls2fcIf",
+      "name": "Pathfinder Recruiter",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:Phvnfdmz4bB7jrI3",
+      "name": "Barrister",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:Rcg4UorRkZi6zDfb",
+      "name": "Council of Thieves Agent",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:T537wo3aem8GvnmR",
+      "name": "Hounded Thief",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:TC7jpN5EA4UBIYep",
+      "name": "Truth Seeker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie To Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:TQBYPTRTVGLMv7cx",
+      "name": "Local Brigand",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:UdOUj7i8XGTI72Zc",
+      "name": "Servant",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Read Lips (feats:yUuU9xyotrpwpTyC), which is DNI."
+    },
+    {
+      "id": "backgrounds:YyzIzLxn2UCFubj4",
+      "name": "Menagerie Dung Sweeper",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:ap25MWBuFGwwhYIG",
+      "name": "Aspiring Free-Captain",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:b1588nhgRoYMef44",
+      "name": "Wanderlust",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Express Rider (feats:gArdEleFCvUHtdGk), which is DNI."
+    },
+    {
+      "id": "backgrounds:bdeuzUMiPjEdlPS8",
+      "name": "Crown of Chaos",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:dAvFZ5QmbAHgXcNp",
+      "name": "Outrider",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Express Rider (feats:gArdEleFCvUHtdGk), which is DNI."
+    },
+    {
+      "id": "backgrounds:dQxmaPCHTor36bll",
+      "name": "Report Runner",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Express Rider (feats:gArdEleFCvUHtdGk), which is DNI."
+    },
+    {
+      "id": "backgrounds:dy0D2mkooBgt06VW",
+      "name": "Eagle Hunter",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:eYY3bX7xSH7aicqT",
+      "name": "Atteran Rancher",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:fML6YrXYDqQy0g7L",
+      "name": "Iolite Trainee Hobgoblin",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Sign Language (feats:aAoFc10cOpxGypOY), which is DNI."
+    },
+    {
+      "id": "backgrounds:fyKPDYFeIrgzADJB",
+      "name": "Alkenstar Outlaw",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:gyqIA8jb50AnYCvw",
+      "name": "Convocation Scout",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:h98cEl4DY75IL6KJ",
+      "name": "Teamster",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Train Animal (feats:nowEaHgIyij7im8F), which is DNI."
+    },
+    {
+      "id": "backgrounds:hqtL8A3LVrEFI46f",
+      "name": "Fey Friend",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:i6y4DiKvqitdE0PW",
+      "name": "Quick",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:i7q4Bjn2Eg7q0ssc",
+      "name": "Ravounelian Civil Servant",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:iaM6TjvijLCgiHeD",
+      "name": "Returning Descendant",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:jYhazaOT8FTrBFPx",
+      "name": "Militia Member",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Lie to Me (feats:Dvz54d6aPhjsmUux), which is DNI."
+    },
+    {
+      "id": "backgrounds:moVRsnpjB5THCwxE",
+      "name": "Street Urchin",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Pickpocket (feats:jDdOqFmZLwE4dblQ), which is DNI."
+    },
+    {
+      "id": "backgrounds:nhQKn1tVV6PKCurq",
+      "name": "Butcher",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Read Lips (feats:yUuU9xyotrpwpTyC), which is DNI."
+    },
+    {
+      "id": "backgrounds:qbvzNG8hMjb8f66D",
+      "name": "Squire",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Armor Assist (feats:Lc4dJZivRwU3QEmT), which is DNI."
+    },
+    {
+      "id": "backgrounds:t0t1ck8iKpaI4o5W",
+      "name": "Charlatan",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:tQ9t7uIssRCR2y3W",
+      "name": "Final Blade Survivor",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "backgrounds:uNvD4XK1kdvGjQVo",
+      "name": "Child of Westcrown",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:uS1T7SpCtT0lZxep",
+      "name": "Veteran",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Armor Assist (feats:Lc4dJZivRwU3QEmT), which is DNI."
+    },
+    {
+      "id": "backgrounds:vEl3OBUsSmPh8b4N",
+      "name": "Friendly Darkmoon Kobold",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:vMyMUZpg8MYZT2AZ",
+      "name": "Wish for Riches",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Subtle Theft (feats:hVZbnsDuXihggylt), which is DNI."
+    },
+    {
+      "id": "backgrounds:vgin9ff2sUBMpuaI",
+      "name": "Former Aspis Agent",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:wZikbWmCWYpjFxQF",
+      "name": "Wanted Witness",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Read Lips (feats:yUuU9xyotrpwpTyC), which is DNI."
+    },
+    {
+      "id": "backgrounds:wqzFhMzGYKsfrgyo",
+      "name": "Foreign Diplomat",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:yK40c3082U30BUX5",
+      "name": "Grand Council Bureaucrat",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Impression (feats:KpFetnUqTiweypZk), which is DNI."
+    },
+    {
+      "id": "backgrounds:z4cCsOT36MB7xldR",
+      "name": "Barker",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Group Coercion (feats:gUqvezs2zzoTXFAI), which is DNI."
+    },
+    {
+      "id": "backgrounds:zhSGlVwl75CfVKfR",
+      "name": "Company Agent",
+      "status": "DNI",
+      "reason": "grants-dni-feat",
+      "note": "Grants Charming Liar (feats:B6HbYsLBWb1RR6Fx), which is DNI."
+    },
+    {
+      "id": "feats:gKoNWXem1ikEqE2d",
+      "name": "Familiar's Language",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Free-form Speak with Animals dialogue and Diplomacy with creatures of the familiar's animal family, with a 1-week cooldown on familiar change; no modeled campaign trigger."
     }
   ],
   "clauseExclusions": [
@@ -20240,7 +21262,7 @@
     {
       "id": "equipment:25Otz4JdRm7Dus6N",
       "name": "One-Hour Flower",
-      "note": "Already implemented in src/lib/rules/integration/consumableLightDefinitions.ts; retain pending explicit user decision."
+      "note": "Plays from its compiled entry (src/lib/rules/effects/compiledLights.ts); retain pending explicit user decision."
     },
     {
       "id": "equipment:4cOXKB8NcL6JzGeI",
@@ -20351,6 +21373,196 @@
       "id": "equipment:ziESwPW9EostyeQn",
       "name": "Hero's Plate (Greater)",
       "note": "Authored Starstone Session 23 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:27huDHK9waL4V3jA",
+      "name": "Illusionist's Hat",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:8x8zqH4pJKJRlyAj",
+      "name": "Moonstone Diadem",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Ak5bxEDdFMnpYD2L",
+      "name": "Silvanshee Collar",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Bax4gtWcjgmqzr1M",
+      "name": "Crown of the Master",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:EHMGDwY0oSZAHz8Y",
+      "name": "Hairpin of Blooming Flowers",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Fc8uMYwTDQkeyeOF",
+      "name": "Cowl of Keys",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:H51pp5uZGykILFyw",
+      "name": "Gaze of the Mantis",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:IIG33n6yrNjz07Ir",
+      "name": "Uzunjati Storytelling Amulet",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:KQxSa2AihDXJewBG",
+      "name": "Kinetic Wraps of Strength",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:LfiGXU03Khb1o6fs",
+      "name": "Heedless Spurs",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Mi9zCb0x3M40C0kL",
+      "name": "Commander's Signet",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Mpx6IFq5xMOiZQZm",
+      "name": "Golden Gloves",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:OX71iN2SXMWMeI5R",
+      "name": "Secret-Keeper's Mask (Gray Master)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:OXZHwDQVxDXxEYTv",
+      "name": "Token of Salt and Earth",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:OsUMak2bLZ5H3lTY",
+      "name": "Angelic Opera Cloak",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Pa7wOKJfdSgMCtMg",
+      "name": "Gloves of Precision",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:RF12ziGVG9YKGaqU",
+      "name": "Secret-Keeper's Mask (Blackfingers)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:RgftC5CQWI57S2RD",
+      "name": "Cloak of Social Graces",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:StxHhiQ0FRWxJol6",
+      "name": "Crown of the Master (Greater)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:SxyhYuj3sl4CIxwJ",
+      "name": "General's Signet",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:W4BRklZIp5c3Nv77",
+      "name": "Cloak of Social Graces (Major)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:WW8uv3Nhg56UTZ35",
+      "name": "Sun Wheel",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:aiYkIeEfbuO8bvXx",
+      "name": "Kinetic Wraps of Strength (Greater)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:bQ68sHmEATwgmiyN",
+      "name": "Sash of Books",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:fw1lODFkJJk3umz0",
+      "name": "Cape of the Open Sky",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:gScuJzOR6B0D5sHV",
+      "name": "Secret-Keeper's Mask (Reaper of Reputation)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:gjigpt5xi68xm2ub",
+      "name": "Skirmisher's Coat",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:glAmMnHZEmlK7PB0",
+      "name": "Orm Choker",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:hKT6sixKQhu8f5zJ",
+      "name": "Mask of Shifting Monstrosity",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:hXcKRAMkiaZSUvEh",
+      "name": "Gloves of Precision (Greater)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:iS7hAQMAaThHYE8g",
+      "name": "Bort's Blessing",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:k8YWyDliEVj4iA0p",
+      "name": "Stag's Helm",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:n6ZmkKhxd0iuS1RG",
+      "name": "Bangles of Crowns",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:q3Eyp5ncO6lzvGnI",
+      "name": "Secret-Keeper's Mask (Father Skinsaw)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:sKyJDfHdKacfbNOG",
+      "name": "Whisper of the First Lie",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:tIta1GNQK6sSWnr6",
+      "name": "Bracers of Hammers",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:uHUQnRGSKy655bTt",
+      "name": "Spectacles of Piercing Sight",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:urneQVi0N613KnwP",
+      "name": "Coronet of Stars",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
     },
     {
       "id": "feats:3omfgwa6waDNj0Eg",
@@ -20526,6 +21738,11 @@
       "id": "spells:yuhhRjqBzFgkKYrq",
       "name": "Shining Starlight Attack",
       "note": "Paired focus spell choice in already-implemented Special Sentinel Technique in src/lib/archetypeDomainInnateFollowups.ts."
+    },
+    {
+      "id": "equipment:KnZL0xPWDzQx9vWQ",
+      "name": "Quickstrike",
+      "note": "Already plays through the engine, etched or from an oil; built content comes off DNI (user, 2026-12-16)."
     }
   ]
 }

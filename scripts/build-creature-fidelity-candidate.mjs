@@ -17,7 +17,7 @@ if(byId.size!==sources.length||new Set(current.map(r=>r.id)).size!==current.leng
 const toDoc=r=>({_id:r.sourceId,name:r.name,type:r.type,system:r.system,items:r.items?.map(toDoc)});
 const result=current.map(r=>{
  const source=byId.get(r.id);
- if(!source||source.name!==r.name||source.license!=='ORC'||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
+ if(!source||source.name!==r.name||source.license!==r.license||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
  const d=toDoc(source);
  return {...r,...creatureMechanicalFacts(d),rawRules:creatureRawRules(d)};
 });

@@ -6,7 +6,7 @@ import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest}
 import {executeReviewedAuraLifecycle} from '../src/lib/rules/integration/reviewedAuraTransactions';
 import {executeReviewedPaidAuraCast} from '../src/lib/rules/integration/reviewedAuraCast';
 import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from '../src/lib/rules/integration/reviewedAuraBoundary';
-import {paidAuraReview} from '../src/lib/rules/integration/paidAuraGreenlight';
+import {paidAuraReview} from '../src/lib/rules/integration/compiledSpellAuras';
 import {liveCompiledModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';

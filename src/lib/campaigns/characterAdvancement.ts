@@ -1,4 +1,7 @@
-import {reconcileArcaneSense,classAdvancementPools} from '../rules/spellcasting/arcaneSense';
+import {offeredSkillKits,ownsSkillKit,pickedSkillKits,withSkillKits} from '../skillKits';
+import {type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
+import {reconcileArcaneSense} from '../rules/spellcasting/arcaneSense';
+import {classAdvancementPools} from '../rules/spellcasting/advancementPools';
 import {cannyRankDelta,type CannyStatistic} from '../generalProficiencyFeats';
 import {sourceClassRankFloor} from '../sourceClassProgression';
 import {archetypeNaturalWeaponId} from '../archetypeNaturalWeapons';
@@ -10,10 +13,10 @@ import {acquiredConstructStage,projectedConstructStage,ownedPrototype,acquiredCo
 import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
 import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
 import {reconcileAnimistFeatRepertoire} from '../animistApparitions';
-import {classLoreFloors} from '../animistApparitions';
+import {borrowedLores,classLores} from '../animistApparitions';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
-import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
+import { skilledHumanAdvance, withSkilledHumanAdvance, levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
@@ -28,7 +31,7 @@ import {repertoireRequirements,suggestRepertoire,settleRepertoire} from './reper
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
-import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
+import { startingWeaponItem } from '../../data/characterBuilder/equipment';
 import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
 import { advanceSkills } from '../skillAdvancement';
 import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
@@ -43,6 +46,7 @@ import { normalizeRulesName } from '../pf2eRulesCompendium';
 import { rescaleCompanionToLevel, hasMatureCompanionFeat, reconcileClassFamiliarGrant } from '../pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus } from '../pf2eClassProgression';
 import {earlyClericWeaponProficiencyDelta} from '../rules/integration/clericDomains';
+import {openFormulaChoices,withFormulaChoices} from './formulas';
 import {advanceFromBlueprint} from './blueprintAdvancement';
 import { applyClassSpellRules } from '../spellcasting';
 import { applyFamiliarAbilities } from '../dailyResources';
@@ -67,7 +71,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false,inspectFeatStage=false,freeArchetype=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft; featStage?:CharacterSheet } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false,inspectFeatStage=false,freeArchetype:FreeArchetypeRule=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft; featStage?:CharacterSheet } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
@@ -190,10 +194,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     will: pc.saves.will + 1 + willProfBump + attrDeltas.wis,
   };
 
-  const skilledHuman=pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5
-    ? pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined:undefined;
-  const mandatorySkill=skilledHuman&&pc.skills[skilledHuman]?.profRank===2?skilledHuman:undefined;
-  const skillBase=draft&&mandatorySkill?{...pc,skills:{...pc.skills,[mandatorySkill]:{...pc.skills[mandatorySkill],profRank:4 as const,modifier:pc.skills[mandatorySkill].modifier+2}}}:pc;
+  const mandatorySkill=skilledHumanAdvance(pc,toLevel);
+  const skillBase=draft?withSkilledHumanAdvance(pc,toLevel):pc;
   let updatedSkills:CharacterSheet['skills'];
   let advancedLores:CharacterSheet['lores'];
   let languages=pc.languages;
@@ -241,7 +243,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
     const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs,selectedGroup);
     if(acquired)return acquired;
-    const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
+    const nativeItem=pc.source==='builder'?startingWeaponItem(w.id):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,selectedGroup,pc.subclass):undefined;
     const choiceDelta=fighterRankTransition?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
@@ -354,7 +356,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     companions: updatedCompanions,
     ...animist,
   };
-  if(pc.source==='builder')leveled.lores=classLoreFloors(leveled);
+  if(pc.source==='builder')Object.assign(leveled,classLores(leveled,borrowedLores(pc)));
   let planned:{character:CharacterSheet;highlights:string[]};
   if(draft){
     const mandatory=stageDirectClassFeatures(pc,applyOwnedDedicationSkillFloors(leveled),draft);
@@ -389,8 +391,13 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   // Existing current balances are preserved; this is not daily preparation.
   if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)
     projected.daily=reconcileDailyOwnedResources(projected,projected.daily??{});
-  const updated = {...projected,currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
+  const kits=pickedSkillKits(offeredSkillKits(projected,pc),draft?.skillKits).filter(kit=>!ownsSkillKit(projected,kit));
+  if(kits.length)highlights.push('Gear: '+kits.map(kit=>kit.name).join(', '));
+  const updated = {...withSkillKits(withFormulaChoices(projected,draft?.formulaChoices),kits),currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
     focusPointsCurrent:Math.max(0,Math.min(projected.focusPointsMax,pc.focusPointsCurrent))};
+
+  const formulas=openFormulaChoices(updated);
+  if(formulas>0)highlights.push(`${formulas} formula${formulas===1?'':'s'} still to choose`);
 
   const preview: LevelUpPreview = {
     fromLevel,
@@ -449,10 +456,10 @@ export function applyPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly A
 
 /** Explicit draft preview and commit use the same shared progression path.
  * Campaign authorization (milestone/XP) belongs to the caller. */
-export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):LevelUpPreview {
+export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false):LevelUpPreview {
   return computeLevelUpDelta(pc,undefined,draft,false,false,freeArchetype).preview;
 }
-export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):
+export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false):
  {ok:true;character:CharacterSheet;preview:LevelUpPreview}|{ok:false;character:CharacterSheet;reason:string} {
   const {updated,preview}=computeLevelUpDelta(pc,undefined,draft,false,false,freeArchetype);
   if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
@@ -461,7 +468,7 @@ export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDr
 
 /** Automatic selection is a producer of the very same serializable draft
  * consumed by manual settlement. It never publishes an incomplete actor. */
-export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[],freeArchetype=false):
+export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[],freeArchetype:FreeArchetypeRule=false):
  {ok:true;draft:LevelAdvancementDraft;preview:LevelUpPreview}|{ok:false;reason:string}{
  const draft=seedAutomaticLevelDraft(pc,selectedBoosts);
  if(!draft)return {ok:false,reason:'No automatic advancement draft available; finish or discard any saved draft'};
@@ -478,7 +485,7 @@ export function applyAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:read
 
 /** Read-only target-level projection for the feat picker, after validated
  * ability, skill, class and spell obligations. Never commits an incomplete actor. */
-export function projectLevelFeatStage(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):
+export function projectLevelFeatStage(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false):
  {ok:true;character:CharacterSheet}|{ok:false;reason:string}{
  const result=computeLevelUpDelta(pc,undefined,draft,false,true,freeArchetype);
  return result.featStage?{ok:true,character:result.featStage}:{ok:false,reason:result.preview.proficiencyNote};

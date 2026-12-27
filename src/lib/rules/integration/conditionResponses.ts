@@ -1,0 +1,267 @@
+import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {sizeEffect} from '../combat/sizeEffects';
+import {roundUseIssue,type AbilityClock} from './abilityResources';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {bestialRageActive} from './bestialRage';
+import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {FOOLED,KEEP_UP_APPEARANCES} from './keptAppearances';
+import {THEORETICAL_ACUMEN} from './theoreticalAcumen';
+import {ownsFeed} from './wispAbilities';
+import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
+import {REASSURING_PRESENCE} from './socialSkillSourceIds';
+import {nearMagic,ownsLivingNexus} from './livingNexus';
+import {ABSORB_MAGIC,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {spendTimedAction,timedActionReady} from './timedActionCooldown';
+
+/** Reactions and free actions whose trigger is something that just happened:
+ * the owner gained a condition, gave one to another creature, saw an ally get
+ * one or fall, cast a spell, had a shield break, identified a creature, was knocked down by a
+ * skill check, landed unhurt, drank something or stood near magic. The shared settlement
+ * of conditions, damage and casts leaves a mark on an
+ * owner who can answer; the board then asks the player, and the answer is an
+ * ordinary action row. */
+export const CREATURE_COMFORTS='feats:E6fkmjX6b8Nz5B0y';
+export const SAVOR_THE_HUNT='feats:jnXNqqRT5Qhw5Zau';
+export const RAZZLE_DAZZLE='feats:VcnOEAM3UR7oS0D5';
+export const POLYMORPHIC_ESCAPE='feats:d8lWzMTYq91wOgMN';
+export const KEEP_THE_PARTY_GOING='feats:AFEZ3PYAYCdyD1i9';
+export const AVENGE_IN_GLORY='feats:gKDRnsBPBdhJB0FI';
+export const LIFE_GIVING_MAGIC='feats:hSzNtRNwrma81Eeq';
+export const MAIDENS_MENDING='feats:Hmgy0GJKIawAiqHE';
+export const CARETAKERS_RESTORATION='feats:5lqVFVTA98M6E80o';
+export const VOMIT_STOMACH='feats:MFcsGkzPYaWxwW4d';
+export const THOUSAND_YEAR_GRUDGE='feats:TXWxuF8O44zNTUz8';
+export const HASTY_CELEBRATION='feats:Rb3ndqSyDUa6KvOL';
+type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
+interface ConditionResponse {
+ id:string;name:string;traits:readonly string[];
+ /** The feat that gives it, when the action has an id of its own. */
+ feat?:string;
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic';
+ conditions?:readonly ConditionName[];
+ free?:true;per?:'minute'|'hour'|'day';
+ owns(actor:Combatant):boolean;
+ requires?(actor:Combatant,mark?:Mark):boolean;
+ /** Whether what was given counts, beyond being new or worse. */
+ counts?(condition:Combatant['conditions'][number]):boolean;
+ /** How near the ally must be. */
+ within?:number;
+ /** Whether this fallen ally counts, beyond being at 0 Hit Points. */
+ fallen?(ally:Combatant):boolean;
+ /** Whether this spell counts. */
+ cast?(actor:Combatant,spell:SpellEntry,caster:SpellcasterProfile|undefined):boolean;
+ /** The creature that triggered it is immune to this owner's use of it (combatSourceImmunity.ts). */
+ immunity?:true;
+ text(actor:Combatant,mark:Mark,state:readonly Combatant[]):string;
+ /** Whether anyone here makes it worth asking. */
+ offer?(actor:Combatant,state:readonly Combatant[],clock?:AbilityClock):boolean;
+ /** What an earlier use left, which a new trigger ends. */
+ leaves?:string;
+ /** The ways to use it, when there is more than yes or no. */
+ uses?(actor:Combatant,state:readonly Combatant[]):readonly {label:string;mode:string}[];
+ /** The ways to use it are squares of the map, which the action itself lists. */
+ squares?:true;
+}
+/** A battle form, Bestial Rage (which gains the morph trait) or a changed size. */
+export const underShapeEffect=(actor:Combatant)=>!!actor.battleForm||bestialRageActive(actor)||!!sizeEffect(actor);
+const ancestryFeat=(id:string)=>(actor:Combatant)=>ownsPublishedFeat(actor,id,['Ancestry']);
+const named=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id)?.name??'A creature';
+export const savoredHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.ceil(actor.level/2));
+/** Temporary Hit Points from an innate or occult cast. */
+export const castHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.floor(actor.level/2));
+export const brokenAt=(s:NonNullable<Combatant['shield']>)=>s.brokenThreshold??Math.floor(s.maxHp/2);
+/** An innate spell that a heritage or ancestry feat with this trait gave; its caster carries that name. */
+function innateFrom(actor:Combatant,trait:string,caster:SpellcasterProfile|undefined):boolean{
+ if(caster?.castingType!=='innate'||!caster.name.endsWith(' (Innate)'))return false;
+ const from=caster.name.slice(0,-' (Innate)'.length).trim().toLowerCase(),is=(name?:string)=>name?.trim().toLowerCase()===from;
+ return is(actor.playerHeritage)&&actor.playerAncestry?.trim().toLowerCase()===trait||
+  !!actor.feats?.some(f=>f.category==='Ancestry'&&is(f.name)&&f.traits?.some(t=>t.trim().toLowerCase()===trait));
+}
+/** You or an ally within 30 feet, the fallen one included. */
+export const partyGoingRecipients=(actor:Combatant,state:readonly Combatant[])=>
+ state.filter(c=>c.side===actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=30);
+/** Whom Spit-Take could reach now. */
+export const spitTargets=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=5&&
+ !hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:c.id,sourceId:SPIT_TAKE,option:'immune'}));
+const RESPONSES:readonly ConditionResponse[]=[
+ {id:CREATURE_COMFORTS,name:'Creature Comforts',on:'gains',conditions:['Frightened'],traits:['barbarian','druid'],
+  owns:a=>['barbarian','druid'].some(className=>ownsReviewedClassFeat(a,{source:CREATURE_COMFORTS,name:'Creature Comforts',className,level:4},true)),
+  requires:a=>underShapeEffect(a)&&getConditionValue(a,'Frightened')>0,
+  text:a=>a.name+' became frightened '+getConditionValue(a,'Frightened')+'. Reduce it by 1 as a reaction?'},
+ {id:POLYMORPHIC_ESCAPE,name:'Polymorphic Escape',on:'gains',conditions:['Grabbed','Immobilized','Prone','Restrained'],traits:['yaoguai'],owns:ancestryFeat(POLYMORPHIC_ESCAPE),
+  requires:(a,m)=>!m||m.option.split(',').some(n=>hasCondition(a,n as ConditionName)),
+  text:(a,m)=>a.name+' became '+m.option.toLowerCase().replace(/,/g,' and ')+'. Change shape to escape? A DC 16 flat check ignores it and lets you Step.'},
+ {id:SAVOR_THE_HUNT,name:'Savor the Hunt',on:'causes',conditions:['Frightened'],traits:['bugbear'],per:'hour',owns:ancestryFeat(SAVOR_THE_HUNT),
+  requires:a=>savoredHp(a)>a.tempHp,
+  text:(a,m,s)=>a.name+' frightened '+named(s,m.targetId)+'. Gain '+savoredHp(a)+' temporary Hit Points until your next turn?'},
+ {id:RAZZLE_DAZZLE,name:'Razzle-Dazzle',on:'causes',conditions:['Blinded','Dazzled'],traits:['gnome'],free:true,per:'hour',owns:ancestryFeat(RAZZLE_DAZZLE),
+  counts:c=>Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0,
+  text:(_a,m,s)=>named(s,m.targetId)+' is '+m.option.toLowerCase()+'. Make it last 1 round longer?'},
+ {id:KEEP_THE_PARTY_GOING,name:'Keep the Party Going',on:'ally-falls',traits:['emotion','faun','mental'],owns:ancestryFeat(KEEP_THE_PARTY_GOING),
+  text:(_a,m,s)=>named(s,m.targetId)+' fell. Attempt a Performance check to grant temporary Hit Points?',
+  uses:(a,s)=>partyGoingRecipients(a,s).map(c=>({label:c.id===a.id?'Use the reaction on yourself':'Use the reaction on '+c.name,mode:c.id}))},
+ {id:AVENGE_IN_GLORY,name:'Avenge in Glory',on:'ally-falls',traits:['dwarf'],per:'day',owns:ancestryFeat(AVENGE_IN_GLORY),
+  within:30,fallen:c=>hasCondition(c,'Dying'),requires:a=>a.level>a.tempHp,
+  text:(a,m,s)=>named(s,m.targetId)+' is dying. Gain '+a.level+' temporary Hit Points for 1 minute, and +1 to attack and damage rolls while they last?'},
+ {id:REASSURING_PRESENCE,name:'Reassuring Presence',on:'ally-gains',conditions:['Frightened'],traits:['anadi','auditory','visual'],owns:ancestryFeat(REASSURING_PRESENCE),
+  within:30,immunity:true,
+  text:(_a,m,s)=>named(s,m.targetId)+' became frightened '+getConditionValue(s.find(c=>c.id===m.targetId)!,'Frightened')+'. Reduce it by 1?'},
+ {id:LIFE_GIVING_MAGIC,name:'Life-Giving Magic',on:'casts',traits:['gnome'],per:'minute',owns:ancestryFeat(LIFE_GIVING_MAGIC),
+  requires:a=>castHp(a)>a.tempHp,cast:(a,_s,c)=>innateFrom(a,'gnome',c),
+  text:a=>a.name+' cast an innate spell. Gain '+castHp(a)+' temporary Hit Points until the end of your next turn?'},
+ {id:MAIDENS_MENDING,name:"Maiden's Mending",on:'casts',traits:['changeling'],per:'minute',owns:ancestryFeat(MAIDENS_MENDING),
+  requires:a=>castHp(a)>a.tempHp,cast:(a,s,c)=>!s.isCantrip&&(c?.tradition??s.tradition)==='occult'||innateFrom(a,'changeling',c),
+  text:a=>a.name+' cast a spell that stirs changeling blood. Gain '+castHp(a)+' temporary Hit Points until the end of your next turn?'},
+ {id:CARETAKERS_RESTORATION,name:"Caretaker's Restoration",on:'shield-breaks',traits:['jotunborn'],free:true,per:'day',owns:ancestryFeat(CARETAKERS_RESTORATION),
+  requires:a=>!!a.shield&&a.shield.currentHp>0&&a.shield.currentHp<=brokenAt(a.shield),
+  text:a=>a.name+"'s "+a.shield!.name+' broke. Restore it to '+(brokenAt(a.shield!)+1)+' Hit Points?'},
+ {id:KEEP_UP_APPEARANCES,name:'Keep up Appearances',on:'gains',conditions:['Frightened'],traits:['human'],owns:ancestryFeat(KEEP_UP_APPEARANCES),leaves:FOOLED,
+  offer:(a,s)=>appearanceObservers(a,s).some(preysOnFear),
+  text:a=>a.name+' is frightened, and a foe here preys on fear. Attempt a Deception check against the Perception DC of each foe watching? Those you fool get nothing from your fear.'},
+ {id:THEORETICAL_ACUMEN,name:'Theoretical Acumen',on:'recalls',traits:['gnome'],free:true,per:'day',owns:ancestryFeat(THEORETICAL_ACUMEN),
+  text:(_a,m,s)=>'You identified '+named(s,m.targetId)+'. Until the end of your next turn, use that skill (+'+m.option+') once in place of another number against it?',
+  uses:()=>[{label:'Use it on my next Seek, Feint or Demoralize, or to defend',mode:'any'},{label:'Only to defend: a saving throw or AC',mode:'defense'}]},
+ {id:VOMIT_STOMACH,name:'Vomit Stomach',on:'gains',conditions:['Sickened'],traits:['tripkee'],per:'day',owns:ancestryFeat(VOMIT_STOMACH),
+  requires:a=>getConditionValue(a,'Sickened')>0,
+  text:a=>a.name+' became sickened '+getConditionValue(a,'Sickened')+'. Reduce it by 2? You are off-guard for 1 round.'},
+ {id:THOUSAND_YEAR_GRUDGE,name:'Thousand-Year Grudge',on:'demoralizes',traits:['occult','samsaran'],per:'day',owns:ancestryFeat(THOUSAND_YEAR_GRUDGE),
+  text:(_a,m,s)=>named(s,m.targetId)+' is demoralized. Make it sickened instead of frightened, with the same value?'},
+ {id:HASTY_CELEBRATION,name:'Hasty Celebration',on:'crits',traits:['emotion','tanuki','visual'],per:'hour',owns:ancestryFeat(HASTY_CELEBRATION),
+  offer:(a,s)=>celebrants(a,s).length>0,
+  text:(_a,m,s)=>'You critically hit '+named(s,m.targetId)+'. Give allies within 60 feet +2 to attack and damage rolls until the end of your next turn, and be off-guard as long?'},
+ {id:COMICAL_RECOVERY,name:'Comical Recovery',on:'toppled',traits:['general','manipulate','skill'],owns:a=>ownsLowLevelSource(a,COMICAL_RECOVERY,1,'Skill'),
+  requires:a=>hasCondition(a,'Prone'),
+  text:(a,m)=>a.name+' is about to fall prone. Attempt a Performance check against DC '+m.option+' to stay standing?'},
+ {id:ROLLING_LANDING,name:'Rolling Landing',on:'lands',traits:['general','skill'],owns:a=>ownsLowLevelSource(a,ROLLING_LANDING,2,'Skill'),squares:true,
+  requires:a=>!hasCondition(a,'Prone'),
+  text:(a,m)=>a.name+' landed unhurt from '+m.option+' feet. Use the reaction to roll on?'},
+ {id:SPIT_TAKE_DRINK,feat:SPIT_TAKE,name:'Spit-Take',on:'drinks',traits:['general','manipulate','skill'],free:true,owns:a=>ownsLowLevelSource(a,SPIT_TAKE,2,'Skill'),
+  offer:(a,s,clock)=>spitTargets(a,s).length>0&&(!clock||!roundUseIssue(a,SPIT_TAKE,clock)),
+  text:a=>a.name+' just drank. Spit the last of it at an adjacent creature? Performance against its Fortitude DC.',
+  uses:(a,s)=>spitTargets(a,s).map(c=>({label:'Spit it at '+c.name,mode:c.id}))},
+ {id:ABSORB_MAGIC,feat:LIVING_NEXUS,name:'Absorb Magic',on:'magic',traits:['concentrate','magical'],owns:a=>ownsLivingNexus(a),
+  requires:a=>!hasCondition(a,'Overflowing'),
+  text:(a,m,s)=>named(s,m.targetId)+' used magic within 30 feet. '+a.name+' can absorb some of it: +'+(a.level>=15?2:1)+' to saves against magic for a minute, and one Overflowing Blade.'},
+];
+/** Allies near enough to see the celebration. */
+export const celebrants=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=60&&!hasCondition(c,'Blinded'));
+/** A foe with an ability in play that needs a frightened target. */
+const preysOnFear=(foe:Combatant)=>ownsFeed(foe)||exploitsFrightened(foe);
+export const appearanceObservers=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&c.currentHp>0&&sees(c,actor));
+const PERIOD={minute:60,hour:3600} as const;
+/** Whether its frequency allows another use. Without a clock, timed limits are left to the action itself. */
+const frequencyReady=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock)=>!r.per||
+ (r.per==='day'?!actor.daily?.classFeatureDailyUses?.includes(r.id):!clock||timedActionReady(actor,r.id,clock,PERIOD[r.per]));
+const spendFrequency=(actor:Combatant,r:ConditionResponse,clock?:AbilityClock):Combatant=>!r.per?actor:
+ r.per==='day'?{...actor,daily:{...actor.daily,classFeatureDailyUses:[...actor.daily?.classFeatureDailyUses??[],r.id]}}:spendTimedAction(actor,r.id,clock!,PERIOD[r.per]);
+const ids=new Set(RESPONSES.map(r=>r.feat??r.id));
+const mayAnswer=(c:Combatant)=>c.side==='pc'&&!c.defeated&&!!c.feats?.some(f=>ids.has(f.publishedFeatSourceId??''));
+const action=(r:ConditionResponse)=>({id:r.id,traits:[...r.traits]});
+const able=(actor:Combatant,r:ConditionResponse,mark?:Mark)=>!actor.defeated&&actor.currentHp>0&&
+ (r.free?!cannotAct(actor):combatReactionEligible(actor,action(r)))&&r.requires?.(actor,mark)!==false;
+const markOf=(actor:Combatant,r:ConditionResponse)=>exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,r.id);
+const marked=(actor:Combatant,r:ConditionResponse,mark:Mark):Combatant=>({...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,r.id,
+ {...mark,duration:{kind:'turns',actorId:actor.id,boundary:'start',remaining:1}})});
+const sees=(actor:Combatant,other:Combatant)=>!hasCondition(actor,'Blinded')&&!['hidden','undetected'].includes(String(unseenStateFor(other,actor)));
+/** Called with what a grant changed: marks a new or worse condition of the owner's. */
+export function markConditionResponses(actor:Combatant,conditions:Combatant['conditions'],before:Combatant['conditions']):Combatant{
+ return RESPONSES.reduce((next,r)=>{
+  if(r.on!=='gains'||next.side!=='pc'||!next.feats?.length)return next;
+  const gained=r.conditions!.filter(n=>getConditionValue({...next,conditions},n)>getConditionValue({...next,conditions:before},n));
+  if(!gained.length||!r.owns(next))return next;
+  const fresh=r.leaves?{...next,sourceScopedEffects:removeScopedSource(next.sourceScopedEffects??[],next.id,r.leaves)}:next;
+  return !able({...fresh,conditions},r)?fresh:marked(fresh,r,{targetId:next.id,option:gained.join(',')});
+ },actor);
+}
+/** Marks owners who just gave another creature a new or worse condition, or saw an ally get one. */
+export function markCausedConditions<S extends readonly Combatant[]>(before:readonly Combatant[],after:S):S|Combatant[]{
+ const caused=answerers(after,'causes',(owner,r)=>{
+  for(const c of after){
+   const old=before.find(o=>o.id===c.id);
+   if(!old||c.id===owner.id||old.conditions===c.conditions||!sees(owner,c))continue;
+   const given=c.conditions.find(k=>k.sourceId===owner.id&&r.conditions!.includes(k.name)&&r.counts?.(k)!==false&&getConditionValue(c,k.name)>getConditionValue(old,k.name));
+   if(given)return {targetId:c.id,option:given.name};
+  }
+ });
+ return answerers(caused,'ally-gains',(owner,r)=>{
+  const ally=after.find(c=>c.id!==owner.id&&c.side===owner.side&&!c.defeated&&near(owner,c,r)&&r.conditions!.some(n=>getConditionValue(c,n)>getConditionValue(before.find(o=>o.id===c.id)??c,n)));
+  return ally&&{targetId:ally.id,option:r.conditions!.join(',')};
+ });
+}
+const near=(owner:Combatant,ally:Combatant,r:ConditionResponse)=>r.within===undefined||creatureDistanceFt(owner,ally)<=r.within;
+/** Marks a caster whose own spell can be answered. */
+export function markCast(actor:Combatant,spell:SpellEntry,caster:SpellcasterProfile|undefined):Combatant{
+ return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='casts'&&r.owns(next)&&able(next,r)&&r.cast!(next,spell,caster)?marked(next,r,{targetId:next.id,option:'cast'}):next,actor);
+}
+/** Marks an owner whose raised shield this damage just broke. */
+export function markBrokenShield(actor:Combatant):Combatant{
+ return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='shield-breaks'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId:next.id,option:'broken'}):next,actor);
+}
+/** Marks whoever just identified this creature with that skill modifier. */
+export function markRecall(actor:Combatant,targetId:string,modifier:number):Combatant{
+ return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='recalls'&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:String(modifier)}):next,actor);
+}
+/** Marks an owner who just demoralized this creature, or critically hit it. */
+export const markDeed=(state:readonly Combatant[],on:'demoralizes'|'crits',actorId:string,targetId:string):Combatant[]=>state.map(a=>a.id!==actorId||!mayAnswer(a)?a:
+ RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r)?marked(next,r,{targetId,option:on}):next,a));
+const markOne=(actor:Combatant,on:ConditionResponse['on'],mark:Mark):Combatant=>!mayAnswer(actor)?actor:
+ RESPONSES.reduce((next,r)=>r.on===on&&r.owns(next)&&able(next,r,mark)?marked(next,r,mark):next,actor);
+/** Marks a hero whom a skill check just knocked prone: `dc` is the check's own DC, or the skill DC of the enemy who made it. */
+export const markToppled=(before:readonly Combatant[],after:readonly Combatant[],id:string,dc:number):Combatant[]=>
+ after.map(c=>c.id===id&&hasCondition(c,'Prone')&&!before.some(o=>o.id===id&&hasCondition(o,'Prone'))?markOne(c,'toppled',{targetId:id,option:String(dc)}):c);
+/** Whether landing unhurt from this fall is worth recording. */
+export const landsRolling=(actor:Combatant|undefined,dropFt:number)=>!!actor&&dropFt>5&&actor.side==='pc'&&ownsLowLevelSource(actor,ROLLING_LANDING,2,'Skill');
+export const markLanding=(state:readonly Combatant[],id:string,dropFt:number):Combatant[]=>state.map(c=>c.id===id&&landsRolling(c,dropFt)?markOne(c,'lands',{targetId:id,option:String(dropFt)}):c);
+export const markDrink=(state:readonly Combatant[],id:string):Combatant[]=>state.map(c=>c.id===id?markOne(c,'drinks',{targetId:id,option:'drink'}):c);
+/** Marks owners who can breathe in the magic this creature just used. */
+export function markMagic<S extends readonly Combatant[]>(state:S,originId:string,spellId?:string):S|Combatant[]{
+ const origin=state.find(c=>c.id===originId);
+ return !origin?state:answerers(state,'magic',owner=>nearMagic(owner,origin)?{targetId:originId,option:spellId??'magic'}:undefined);
+}
+export const magicNoticed=(state:readonly Combatant[],originId:string)=>markMagic(state,originId)!==state;
+/** Marks owners who just saw an ally reduced to 0 Hit Points. */
+export function markFallenAllies<S extends readonly Combatant[]>(before:readonly Combatant[],after:S):S|Combatant[]{
+ return answerers(after,'ally-falls',(owner,r)=>{
+  const fallen=after.find(c=>c.id!==owner.id&&c.side===owner.side&&near(owner,c,r)&&r.fallen?.(c)!==false&&c.currentHp<=0&&(before.find(o=>o.id===c.id)?.currentHp??0)>0&&sees(owner,c));
+  return fallen&&{targetId:fallen.id,option:'fallen'};
+ });
+}
+function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse['on'],find:(owner:Combatant,r:ConditionResponse)=>Mark|undefined):S|Combatant[]{
+ if(!state.some(mayAnswer))return state;
+ const next=state.map(c=>!mayAnswer(c)?c:RESPONSES.reduce((owner,r)=>{
+  const mark=r.on===on&&r.owns(owner)&&able(owner,r)?find(owner,r):undefined;
+  return mark?marked(owner,r,mark):owner;
+ },c));
+ return next.some((c,i)=>c!==state[i])?next:state;
+}
+/** Answers waiting for the player. */
+export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;squares?:true;uses:readonly {label:string;mode:string}[]}[]{
+ return state.flatMap(actor=>!actor.sourceScopedEffects?.length?[]:RESPONSES.flatMap(r=>{
+  const mark=markOf(actor,r);
+  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state,clock)===false)return [];
+  const other=r.immunity&&state.find(c=>c.id===mark.targetId);
+  if(r.immunity&&(!other||sourceImmunityBlocks(other,r.id,actor.id,clock&&combatImmunityClock({encounter:{id:clock.encounterId},...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}))))return [];
+  return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),...(r.squares?{squares:true as const}:{}),uses:r.uses?.(actor,state)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
+ }));
+}
+/** Clears the mark and, when accepted, pays; undefined when the trigger has passed. */
+export function takeConditionResponse(actor:Combatant,actionId:string,accept:boolean,clock?:AbilityClock):{actor:Combatant;mark:Mark}|undefined{
+ const r=RESPONSES.find(r=>r.id===actionId),mark=r&&r.owns(actor)?markOf(actor,r):undefined;
+ if(!r||!mark)return;
+ const unmarked={...actor,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects??[],actor.id,r.id)};
+ if(!accept)return {actor:unmarked,mark};
+ if(!able(actor,r,mark)||r.per&&r.per!=='day'&&!clock||!frequencyReady(actor,r,clock))return;
+ const paid=r.free?unmarked:spendCombatReaction(unmarked,action(r));
+ return {actor:spendFrequency(paid,r,clock),mark};
+}
+/** Creature Comforts: frightened is 1 lower. */
+export function answerConditionResponse(actor:Combatant,actionId:string,accept:boolean):Combatant|undefined{
+ const taken=takeConditionResponse(actor,actionId,accept)?.actor;
+ return taken&&accept?{...taken,conditions:reduceLiveCondition(taken.conditions,'Frightened',1)}:taken;
+}

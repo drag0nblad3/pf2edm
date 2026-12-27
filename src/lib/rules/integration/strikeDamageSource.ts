@@ -1,5 +1,9 @@
+import {ownedStrikeFacts} from '../imports/ownedStrikeRules';
+import {ammunitionIsMagical} from '../effects/compiledAmmunition';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
-import {hallowedStrike} from './eidolonFeatures';
+import {empoweredStrikeTraits} from './afterHolyCast';
+import {infusedSanctification} from '../combat/weaponInfusions';
+import {demonicStrike,hallowedStrike,spiritTouch} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';
 import {constructStrikeIsMagical} from './constructCompanion';
@@ -15,9 +19,12 @@ import {isReviewedWispShock} from './wispAbilities';
 import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import {spiritRageGhostTouch} from '../../playerRules';
 import {activeClassStance} from '../../earlyClassFeatures';
-import {publishedEnemyGhostTouch,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
+import {publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
+import {constantGhostTouch} from '../imports/creatureConstants';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
+
+import {affixedGhostTouch} from './affixedWeaponActivation';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
 export const meleeDamageContextTraits=['magical','holy','unholy'] as const;
@@ -59,7 +66,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;verifiedPublishedRangedContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'traits'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;verifiedPublishedRangedContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -70,6 +77,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  if(options.mixed)return;
  const grantedMaterials=attacker.weaponInnovation&&attacker.weapons&&attacker.feats&&attacker.id&&attacker.level!==undefined?innovationWeaponMaterialGrants(attacker as Combatant,weapon):[];
  if(constructStrikeIsMagical(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
+ const lentGhostTouch=affixedGhostTouch(attacker as Partial<Combatant>&Pick<Combatant,'conditions'>,weapon.id,options.targetId);
  if(weapon.isRanged){
   // The pinned ranged Strike itself carries sanctification, not an inferred
   // ammunition material or an actor-wide trait. Ordinary damage only.
@@ -79,13 +87,13 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   }
   if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
-  const magicalStrike=mysticStrikeIsMagical(attacker,weapon)||exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
+  const magicalStrike=mysticStrikeIsMagical(attacker,weapon)||ammunitionIsMagical(attacker,weapon.id)||exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
   if(options.targetTraits?.includes('incorporeal')&&(ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')||ownsSpiritCoffin(attacker))){
    // Positive facts only: unknown ammunition materials and runes are not closed.
    const magical=magicalStrike||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
-  const rangedGhostTouch=weaponHasPropertyRune(weapon,'ghost-touch')||weaponHasPropertyRune(weapon,'astral');
+  const rangedGhostTouch=lentGhostTouch||weaponRuneGrants(weapon,'ghostTouch');
   const rangedMagicRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
   const source=rangedGhostTouch?{magical:true,ghostTouch:true}:magicalStrike||rangedMagicRune?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
   // Light Vulnerability changes this attack against the reviewed Shadow,
@@ -97,15 +105,16 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const traitSet=weapon.traits.map(runeKey);
- const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
+ const lent=attacker.side==='enemy'?empoweredStrikeTraits(attacker as Combatant):[];
+ const sanctification=lent.includes('holy')?'holy' as const:infusedSanctification(attacker,weapon.id)??(meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')||demonicStrike(attacker,weapon)?'unholy' as const:undefined:undefined);
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const hasMagicPropertyRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
- const ghostTouch=weaponHasPropertyRune(weapon,'ghost-touch')||weaponHasPropertyRune(weapon,'astral')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyGhostTouch(attacker as Combatant,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
+ const ghostTouch=lentGhostTouch||spiritTouch(attacker,weapon)||weaponRuneGrants(weapon,'ghostTouch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&constantGhostTouch(attacker as Combatant)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';
- const magical=meleeDamageContextSupported(weapon)&&traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||hasMagicPropertyRune||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
+ const magical=lent.includes('divine')||meleeDamageContextSupported(weapon)&&traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||hasMagicPropertyRune||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
@@ -120,6 +129,27 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  if(hunter)return {...metalSource,magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification&&!metal)return;
  return {...metalSource,...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+}
+const SPECIAL_MATERIAL=/\b(?:adamantine|orichalcum|cold[ -]iron|silver|dawnsilver|djezet|peachwood|siccatite|abysium|inubrix|noqual|skymetal|precious metals?|different metals?)\b/i;
+/** A stat block says so when a Strike is of a special material: in the Strike's
+ * traits or name, or in what the creature is or can do. One that names none has
+ * ordinary weapons; one that names one elsewhere leaves the Strike unknown. */
+function publishedStrikeMaterials(attacker:Parameters<typeof weaponDamageSource>[0]&Partial<Pick<Combatant,'name'>>,weapon:WeaponAttack):readonly string[]|undefined{
+ if(attacker.side!=='enemy'||!attacker.sourceEnemyId||!attacker.abilities||weapon.damageSourceInventory)return;
+ const own=weapon.traits.map(runeKey).filter(t=>materials.has(t));
+ const said=[weapon.name,attacker.name??'',...attacker.abilities.flatMap(a=>[a.name,a.description]),...attacker.conditions.map(c=>c.name)].some(t=>SPECIAL_MATERIAL.test(t));
+ return said&&!own.length?undefined:own;
+}
+/** The weapon's own source facts plus what the attacker's feats make of its
+ * Strikes. Feats only add facts; they never close an unknown inventory. */
+export function strikeDamageSource(...args:Parameters<typeof weaponDamageSource>):DamageSourceContext|undefined{
+ const [attacker,weapon,options]=args,known=weaponDamageSource(...args),made=known?.materials?undefined:publishedStrikeMaterials(attacker,weapon),base=made?{...known,materials:[...made]}:known;
+ if(attacker.side!=='pc'||options?.mixed||!attacker.feats||!attacker.id)return base;
+ const facts=ownedStrikeFacts({...attacker,id:attacker.id},weapon,options?.targetTraits);
+ if(!facts.magical&&!facts.ghostTouch&&!facts.sanctification&&!facts.materials.length)return base;
+ return {...base,...(facts.magical?{magical:true}:{}),...(facts.ghostTouch?{ghostTouch:true}:{}),
+  ...(facts.sanctification&&!base?.sanctification?{sanctification:facts.sanctification}:{}),
+  ...(facts.materials.length?{materials:[...new Set([...base?.materials??[],...facts.materials])]}:{})};
 }
 
 /** Monster Core Shadow: a melee attack made by a creature in magical

@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import {hasAlchemicalSciences,formulaFamily} from '../../alchemistClass';
 import {heldConsumableLink,releaseHeldConsumable,quickHealingDoseLink} from '../../combatCarriedItems';
-import {consumableLightProfile} from './consumableLightDefinitions';
+import {compiledLight} from '../effects/compiledLights';
 import {illuminationCondition,lightHandCount} from './illumination';
 import {isReviewedTemporaryTincture} from './tinctureStock';
 import {cannotAct} from '../combat/conditionState';
@@ -17,7 +17,7 @@ export function planCombatLightActivation(state:Combatant[],actorId:string,turnO
  if(!actor||actorId!==turnOwnerId||actor.masterCombatantId||actor.side!=='pc'||cannotAct(actor)||!hasAlchemicalSciences(actor)||combatActionRestrictions(actor,{id:'activate-light-tool',traits:['manipulate']}).length)return fail('Light activation unavailable');
  const matches=actor.consumables?.filter(i=>i.id===itemId)??[],item=matches[0];
  if(matches.length!==1||!item||!isReviewedTemporaryTincture(item)||item.category!=='other'||item.usedThisSession!==0||item.quickAlchemyRound!==round||item.itemLevel===undefined||item.itemLevel>actor.level||item.alchemicalCreatorId!==actor.sourceCharacterId||!actor.formulaBook?.some(f=>formulaFamily(f).toLowerCase()===formulaFamily(item.name).toLowerCase()))return fail('No valid temporary light tool');
- const source=item.equipmentSourceId,p=consumableLightProfile(source),link=heldConsumableLink(actor,item);
+ const source=item.equipmentSourceId,p=compiledLight(source),link=heldConsumableLink(actor,item);
  if(!p||!source||p.ignition!=='strike'||!link||JSON.stringify(link)!==JSON.stringify(quickHealingDoseLink(item))||lightHandCount(actor.conditions)||typeof now!=='number'||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(now+p.seconds))return fail('Requires a held light tool and a trusted game clock');
  const debit=planCombatActionDebit(state,actorId,1);
  if(!debit)return fail('Insufficient actions');

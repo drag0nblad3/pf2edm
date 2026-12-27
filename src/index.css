@@ -59,11 +59,54 @@
   display: none;
 }
 
+/* The display face is wide: section headings shrink a little on phones so most fit one line. */
+@media (max-width: 767px) {
+  h3.font-display {
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+}
+
+/* A sheet group whose every value is unrecorded shows no heading either. */
+.sheet-facts h4:has(+ div:empty) {
+  display: none;
+}
+
+/* During play phones show only the play bar: the app's top bar gives its space to the scene.
+   --play-chrome is what sits above the scene, plus the phone's own insets. */
+:root {
+  --play-chrome: calc(49px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+}
+.play-bar {
+  position: sticky;
+  top: 0;
+  padding-top: env(safe-area-inset-top);
+}
+.next-step {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+}
+.play-height {
+  height: calc(100dvh - var(--play-chrome) - 25px);
+}
+@media (min-width: 768px) and (min-height: 581px), (min-width: 768px) and (orientation: portrait) {
+  :root {
+    --play-chrome: 105px;
+  }
+  .play-bar {
+    top: 3.5rem;
+  }
+}
+@media (max-width: 767px), (orientation: landscape) and (max-height: 580px) {
+  .topbar-in-play {
+    display: none;
+  }
+}
+
 /* Mobile landscape & compact tactical workspace helpers */
 .combat-workspace {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 88px);
+  height: calc(100dvh - var(--play-chrome) - 12px);
   min-height: 460px;
 }
 
@@ -90,6 +133,24 @@
   flex-direction: column;
 }
 
+/* What the player is deciding or aiming lies over the dock, so the map never changes size or goes out of sight. */
+.combat-dock-pane { position: relative; }
+.combat-prompt-dock {
+  position: absolute;
+  inset: 0 0 auto;
+  max-height: 100%;
+  z-index: 20;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+.combat-choice-panel { position: absolute; inset: 0; z-index: 30; }
+
+/* On a player's turn the dock keeps one height, so changing tabs never moves the tabs under the thumb. */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .combat-dock-pane:has(.combat-command-deck) {
+    height: 46%;
+  }
+}
+
 .explore-split {
   display: flex;
   flex-direction: column;
@@ -101,7 +162,6 @@
 
 @media (min-width: 1024px) {
   .combat-workspace {
-    height: calc(100dvh - 102px);
     min-height: 580px;
   }
   .combat-stage-split {
@@ -143,7 +203,6 @@
     height: 2.25rem !important;
   }
   .combat-workspace {
-    height: calc(100dvh - 68px);
     min-height: 270px;
   }
   .combat-stage-split {
@@ -806,10 +865,11 @@
   background-image:
     repeating-linear-gradient(90deg, rgba(0,0,0,0.45) 0 2px, rgba(255,220,170,0.06) 2px 3px, transparent 3px 150px),
     repeating-linear-gradient(0deg, transparent 0 418px, rgba(0,0,0,0.35) 418px 420px, transparent 420px 900px),
-    repeating-linear-gradient(91deg, rgba(255,214,160,0.05) 0 1px, transparent 1px 6px, rgba(0,0,0,0.07) 6px 8px, transparent 8px 19px),
-    repeating-linear-gradient(89deg, transparent 0 31px, rgba(0,0,0,0.05) 31px 34px, transparent 34px 57px),
+    repeating-linear-gradient(91deg, rgba(255,214,160,0.05) 0 1px, transparent 1px 6px, rgba(0,0,0,0.07) 6px 8px, transparent 8px 20px),
+    repeating-linear-gradient(89deg, transparent 0 31px, rgba(0,0,0,0.05) 31px 34px, transparent 34px 60px),
     linear-gradient(90deg, #56371f 0 150px, #4a2d1a 150px 300px, #5d3c23 300px 450px, #44291a 450px 600px);
-  background-size: 150px 100%, 300px 900px, 19px 100%, 57px 100%, 600px 100%;
+  /* Repeats every 600 by 900 px: useTacticalCamera slides it by the remainder. */
+  background-size: 150px 900px, 300px 900px, 20px 900px, 60px 900px, 600px 900px;
 }
 .battle-paper {
   background-color: #2b2a26;
@@ -848,3 +908,10 @@
 .tabletop-vfx .vfx-icon-shake { animation-duration: 0.57s; }
 .tabletop-vfx .vfx-icon-shake-heavy { animation-duration: 0.76s; }
 .tabletop-vfx .vfx-overlay-pop { animation-duration: 1.62s; }
+
+/* While a finger holds something open, the phone must not start selecting text under it. */
+.inspect-held,
+.inspect-held * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}

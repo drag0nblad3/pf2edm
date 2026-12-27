@@ -1,3 +1,4 @@
+import {sheetChanceDeath} from './chanceDeath';
 import {wornHealingAmplification} from './wornResistanceEquipment';
 import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
@@ -106,7 +107,13 @@ export function planSessionRecoveryRound(party:readonly CharacterSheet[],hp:Reco
   const before=sessionVitality(pc,0,conditions[pc.id]??[]);
   let after:Vitality;
   if(heroic.includes(pc.id)){after=stabilizeVitality(before);heroes[pc.id]=0;messages.push(pc.name+' uses Heroic Recovery.');}
-  else{const dc=sessionRecoveryDc(pc,before.dying),check=resolveCheck({baseModifier:0,dc},roll);const maximum=sessionDeathMaximum(pc),settled=settleSheetDailyDying(pc,daily[pc.id]??pc.daily,before,resolveRecovery(before,check.degree,maximum),maximum);after=settled.vitality;if(settled.daily)daily[pc.id]=settled.daily;messages.push(pc.name+': '+check.total+' vs DC '+dc+' — '+(after.dead?'Dead':after.dying?'Dying '+after.dying:'Stable'));}
+  else{
+   const dc=sessionRecoveryDc(pc,before.dying),maximum=sessionDeathMaximum(pc);
+   const attempt=()=>{const check=resolveCheck({baseModifier:0,dc},roll);return {check,settled:settleSheetDailyDying(pc,daily[pc.id]??pc.daily,before,resolveRecovery(before,check.degree,maximum),maximum)};};
+   let {check,settled}=attempt();
+   const again=settled.vitality.dead?sheetChanceDeath(pc,daily[pc.id]??pc.daily):undefined;
+   if(again){daily[pc.id]=again;messages.push(pc.name+': '+check.total+' vs DC '+dc+' would be fatal. Chance Death rerolls it.');({check,settled}=attempt());}
+   after=settled.vitality;if(settled.daily)daily[pc.id]=settled.daily;messages.push(pc.name+': '+check.total+' vs DC '+dc+' — '+(after.dead?'Dead':after.dying?'Dying '+after.dying:'Stable'));}
   next[pc.id]=projectSessionVitality(conditions[pc.id]??[],after);
  }
  return {conditions:next,heroPoints:heroes,daily,messages};

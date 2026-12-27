@@ -1,3 +1,4 @@
+import {freeForImpulses} from '../effects/createdArmor';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,StateChange,RuleEvent} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -31,6 +32,10 @@ function balmSource(){
 export function isOceansBalmFeat(feat:ImportedFeat){
  const row=balmSource();return !!row&&feat.category==='Class'&&feat.publishedFeatSourceId===row.sourceId;
 }
+export function oceansBalmReaches(a:Combatant,t:Combatant,tiles:StrikeGeometry['tileMap']){
+ return t.side===a.side&&!t.defeated&&!t.mergedFamiliar&&isLiving(t)&&!receivesVoidHealing(t)&&!t.immunities?.includes('healing')&&
+  (a.id===t.id||withinCreatureReach(a,t,5)&&!checkCreatureLine(a,t,tiles,5,true).blocked);
+}
 export function routeOceansBalm(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const row=balmSource(),origin=snapshot.state.find(c=>c.id===actorId),now=g.nowSeconds;
  const unsupported=(reason:string)=>({kind:'unsupported' as const,reason});
@@ -42,10 +47,9 @@ export function routeOceansBalm(snapshot:RuleSnapshot<Combatant[]>,id:string,act
  const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  const issue=(state:readonly Combatant[],paid=false):string|undefined=>{
   const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
-  if(!a||!t||a.side!=='pc'||a.className!=='Kineticist'||a.masterCombatantId||a.id!==g.turnOwnerId||!a.kineticAuraActive||a.freeHands===0||a.feats?.filter(isOceansBalmFeat).length!==1||
+  if(!a||!t||a.side!=='pc'||a.className!=='Kineticist'||a.masterCombatantId||a.id!==g.turnOwnerId||!a.kineticAuraActive||!freeForImpulses(a)||a.feats?.filter(isOceansBalmFeat).length!==1||
    !knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('water')||combatActionRestrictions(a,{id:OCEANS_BALM,traits}).length||
-   !paid&&!planCombatActionDebit(state,a.id,1)||t.side!==a.side||t.defeated||t.mergedFamiliar||!isLiving(t)||receivesVoidHealing(t)||t.immunities?.includes('healing')||
-   a.id!==t.id&&(!withinCreatureReach(a,t,5)||checkCreatureLine(a,t,g.tileMap,5,true).blocked))return 'Ocean’s Balm needs an active water gate, free hand and willing living touch recipient';
+   !paid&&!planCombatActionDebit(state,a.id,1)||!oceansBalmReaches(a,t,g.tileMap))return 'Ocean’s Balm needs an active water gate, free hand and willing living touch recipient';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(!paid?rootManipulateReactionIssue(state,a,geometry):undefined);
  };
  const settle=(state:readonly Combatant[],dice:readonly number[])=>{

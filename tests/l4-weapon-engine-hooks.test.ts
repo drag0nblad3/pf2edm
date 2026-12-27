@@ -54,7 +54,7 @@ const hit = dispatchCombatAction(start, { id: 'af-strike', actorId: magus.id, ac
 const targetAfter = hit.snapshot.state.find((c) => c.id === enemy.id)!;
 assert.ok(50 - targetAfter.currentHp >= 9, `Expected d6 fist hit (>=9 damage), got ${50 - targetAfter.currentHp}`);
 
-// 2. Ghost Wrangler adds Ghost Touch to unarmed attacks only while Raging.
+// 2. Ghost Wrangler adds Ghost Touch to fists only after its action.
 const barb: Combatant = {
   ...hero,
   className: 'Barbarian',
@@ -63,7 +63,8 @@ const barb: Combatant = {
   conditions: [],
 };
 assert.equal(projectL4ClassWeapon(barb, fist).traits.includes('Ghost Touch'), false);
-assert.equal(projectL4ClassWeapon({ ...barb, conditions: [{ name: 'Raging' }] }, fist).traits.includes('Ghost Touch'), true);
+assert.equal(projectL4ClassWeapon({ ...barb, conditions: [{ name: 'Raging' }] }, fist).traits.includes('Ghost Touch'), false);
+assert.equal(projectL4ClassWeapon({ ...barb, sourceScopedEffects: replaceExclusiveScopedEffect([], barb.id, 'feats:00OnDt8UEMwfoYWH', { targetId: barb.id, option: 'fists', duration: { kind: 'turns', actorId: barb.id, boundary: 'start', remaining: 1 } }) }, fist).traits.includes('Ghost Touch'), true);
 
 // 3. Proud Nail grants 1 / 2 (L10+) / 3 (L18+) extra dice only against taunted Off-Guard target.
 const guardian: Combatant = {

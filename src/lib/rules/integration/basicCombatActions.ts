@@ -1,3 +1,5 @@
+import {closeVessels} from './emptyVessel';
+import {markHostileAct} from './publishedReactions';
 import {PACK_SEEK} from './unattendedItemIdentity';
 import {PICKUP_ITEM,RELEASE_ITEM,projectUnattendedItems,looseConsumableTag,looseItemGeometry as projectLooseGeometry} from './unattendedItems';
 import {projectLinkedCombatantEncounter} from './linkedCombatants';
@@ -10,7 +12,7 @@ import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest} from './ancestryActions';
 import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } from './suddenCharge';
-import { RUNNING_RELOAD } from './runningReload';
+import { RUNNING_RELOAD,TOUCH_AND_GO } from './runningReload';
 import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
 import { isFreeStrikeFollowup } from './strikeFollowupDefinitions';
@@ -23,6 +25,7 @@ export {battleMedicineRequest} from './nativeBattleMedicine';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
+import {isCreatureStrikeActivity} from './publishedStrikeSeries';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
@@ -66,13 +69,17 @@ export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number
 /** A zero-cost triggered action may not trust a mutable last-hit flag alone. */
 export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){
  const r=snapshot.receipts.at(-1);
- if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed'||r.request.actionId!==STRIKE||r.request.targetIds.length!==1)return;
- const {actorId,targetIds,choices,id}=r.request,targetId=targetIds[0],weaponId=choices?.weaponId;
- if(typeof weaponId!=='string')return;
+ if(snapshot.pending||!r||r.revision!==snapshot.revision||r.status!=='completed')return;
+ // Several Strikes in one activity: the free maneuver answers the last of them.
+ const activity=isCreatureStrikeActivity(r.request.actionId);
+ if(!activity&&(r.request.actionId!==STRIKE||r.request.targetIds.length!==1))return;
+ const {actorId,id}=r.request,last=activity?r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId).at(-1)?.data:undefined;
+ const targetId=activity?last?.targetId:r.request.targetIds[0],weaponId=activity?last?.weaponId:r.request.choices?.weaponId;
+ if(typeof weaponId!=='string'||typeof targetId!=='string')return;
  const a=snapshot.state.find(c=>c.id===actorId);
  if(a?.side!=='enemy'||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==weaponId)return;
- const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId);
- const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&v.actionId===STRIKE);
+ const checks=r.changes.filter(c=>c.type==='strike.check'&&c.entityId===actorId).slice(activity?-1:0);
+ const hits=r.events.filter(v=>v.type==='check.after'&&v.data.kind==='attack'&&v.actorId===actorId&&v.transactionId===id&&(activity?v.instance?.mode!=='reaction':v.actionId===STRIKE)).slice(activity?-1:0);
  if(checks.length!==1||hits.length!==1)return;
  const c=checks[0].data,h=hits[0];
  if(c.ordinary!==true||c.hit!==true||c.weaponId!==weaponId||c.targetId!==targetId||!['success','criticalSuccess'].includes(String(c.degree))||h.data.degree!==c.degree||h.data.weaponId!==weaponId||h.targetIds.length!==1||h.targetIds[0]!==targetId||h.data.natural!==c.nat||h.data.total!==c.total)return;
@@ -152,6 +159,15 @@ export function huntersAimRequest(id:string,actorId:string,targetId:string,weapo
 export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string,nonlethal?:boolean,damageType?:string):ActionRequest{
  return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId,...(nonlethal===undefined?{}:{nonlethal}),...(damageType===undefined?{}:{damageType})}};
 }
+/** Targeted actions that harm nobody. */
+const HARMLESS=new Set(['feats:kqW6d3Dfk4nApd7y','feats:B6jXVgfPuPWWLx2K','basic:recall-knowledge','basic:create-a-diversion','basic:hide','basic:tumble','basic:aid']);
+/** What an action leaves behind once it is complete: it was hostile to its targets (Strikes record that with
+ * their own check), and a reaction that covered only this effect is over. */
+function closeAction(before:CombatantSnapshot,after:CombatantSnapshot,request:ActionRequest|undefined):CombatantSnapshot{
+ if(!request||after.revision===before.revision)return after;
+ const state=after.pending?after.state:closeVessels(HARMLESS.has(request.actionId)?after.state:markHostileAct(after.state,request.actorId,request.targetIds));
+ return state===after.state?after:{...after,state:[...state]};
+}
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  // Feat actions on declarative primitive programs (Bleed Out) own their resolver.
  if(isFeatSpellProgramAction(request.actionId)&&geometry.strike){
@@ -160,7 +176,7 @@ export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRe
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),getOwnership()).dispatch(request,expectedRevision,random);
- return {route,snapshot:store.read()};
+ return {route,snapshot:closeAction(snapshot,store.read(),request)};
 }
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  // Enforce the same pending splash authority on live resume as on checkpoint import.
@@ -174,20 +190,24 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),getOwnership()).resume(decision,expectedRevision,random);
- return {route,snapshot:store.read()};
+ return {route,snapshot:closeAction(snapshot,store.read(),snapshot.pending?.request)};
 }
 
 export function pairedActivityRequest(id:string,activity:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],stunningBlows=false,stumblingFeint=false):ActionRequest{
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{}),...(stumblingFeint?{stumblingFeint:true}:{})}};
 }
 
+/** Recharging Flurry: a second target when the second Strike goes elsewhere. */
+export function rechargingFlurryRequest(id:string,actorId:string,targetIds:readonly string[],weaponIds:readonly string[]):ActionRequest{
+ return {id,actorId,actionId:pairedActionId('recharging-flurry'),targetIds:[...new Set(targetIds)],choices:{weaponIds:[...weaponIds]}};
+}
 /** Rebounding Toss: one thrown weapon, the first target, then an optional rebound target. */
 export function reboundingTossRequest(id:string,actorId:string,targetId:string,weaponId:string,reboundId?:string):ActionRequest{
  const targets=reboundId?[targetId,reboundId]:[targetId];
  return {id,actorId,actionId:pairedActionId('rebounding-toss'),targetIds:targets,choices:{weaponIds:targets.map(()=>weaponId)}};
 }
 /** Double Shot / Quick Reversal: one weapon, two different enemies in order. */
-export function twoTargetStrikesRequest(id:string,activity:'double-shot'|'quick-reversal'|'swipe',actorId:string,targetIds:readonly [string,string],weaponId:string):ActionRequest{
+export function twoTargetStrikesRequest(id:string,activity:'double-shot'|'quick-reversal'|'swipe'|'impaling-finisher',actorId:string,targetIds:readonly [string,string],weaponId:string):ActionRequest{
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[...targetIds],choices:{weaponIds:[weaponId,weaponId]}};
 }
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{
@@ -202,10 +222,18 @@ export function brandishingDrawRequest(id:string,actorId:string,targetId:string,
  return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{}),...(retreatStep?{retreatStep}:{})}};
 }
 
+/** Risky Reload and Alchemical Shot: an Interact on the gun, then its Strike. */
+export function gunGambleRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,bombId?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(bombId?{bombId}:{})}};
+}
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:QUICK_SHOT,targetIds:[targetId],choices:{weaponId}};
 }
 
+/** Touch and Go: `to` is the optional Step. */
+export function touchAndGoRequest(id:string,actorId:string,weaponId:string,switchForm:boolean,to?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId:TOUCH_AND_GO,targetIds:[],choices:{weaponId,switchForm,...(to?{mode:'step',x:to.x,y:to.y}:{mode:'stay'})}};
+}
 export function runningReloadRequest(id:string,actorId:string,weaponId:string,mode:GroundMoveMode,x:number,y:number):ActionRequest{
  return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
 }
@@ -217,4 +245,4 @@ export function suddenChargeRequest(id:string,s:ChargeSelection,beast=false):Act
  return {id,actorId:s.actorId,actionId:beast?BEAST_CHARGE:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }
 export { GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, LEECH_CLIP, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest };
-export { DRAGONET_BREATH, KOBOLD_BREATH, PERFECT_DIVE, ONE_TOED_HOP, PHANTOM_VISAGE, MORTAL_SHAPE, CRITTER_SHAPE, QUICK_SHAPE, CRAWLING_FORM, DIG_QUICKLY, INTERNAL_COMPARTMENT_STRIKE, BUSHWHACK, CLANS_EDGE, INVENTIVE_OFFENSIVE, SCAMPERING_SABOTAGE, SAOC_ASTROLOGY, LIGHTNING_TONGUE, FRIENDLY_NUDGE, ANCESTRAL_RECOLLECTION, dragonetBreathRequest, koboldBreathRequest, perfectDiveRequest, oneToedHopRequest, phantomVisageRequest, mortalShapeRequest, critterShapeRequest, quickShapeRequest, crawlingFormRequest, digQuicklyRequest, internalCompartmentStrikeRequest, bushwhackRequest, clansEdgeRequest, inventiveOffensiveRequest, scamperingSabotageRequest, saocAstrologyRequest, lightningTongueRequest, friendlyNudgeRequest, ancestralRecollectionRequest, resolveScamperingSabotageTrigger } from './ancestryActionsBatch';
+export { DRAGONET_BREATH, PERFECT_DIVE, ONE_TOED_HOP, PHANTOM_VISAGE, MORTAL_SHAPE, CRITTER_SHAPE, QUICK_SHAPE, CRAWLING_FORM, DIG_QUICKLY, INTERNAL_COMPARTMENT_STRIKE, BUSHWHACK, CLANS_EDGE, INVENTIVE_OFFENSIVE, SCAMPERING_SABOTAGE, SAOC_ASTROLOGY, LIGHTNING_TONGUE, FRIENDLY_NUDGE, ANCESTRAL_RECOLLECTION, dragonetBreathRequest, perfectDiveRequest, oneToedHopRequest, phantomVisageRequest, mortalShapeRequest, critterShapeRequest, quickShapeRequest, crawlingFormRequest, digQuicklyRequest, internalCompartmentStrikeRequest, bushwhackRequest, clansEdgeRequest, inventiveOffensiveRequest, scamperingSabotageRequest, saocAstrologyRequest, lightningTongueRequest, friendlyNudgeRequest, ancestralRecollectionRequest, resolveScamperingSabotageTrigger } from './ancestryActionsBatch';

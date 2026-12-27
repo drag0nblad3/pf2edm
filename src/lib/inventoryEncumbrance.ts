@@ -1,9 +1,10 @@
+import {weightlessItems} from './rules/effects/compiledUtilityOils';
 import {regimentArmorBulk} from './inventoryArmor';
 import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules';
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import {reviewedMutagenBulkReduction} from './rules/integration/reviewedMutagenLifecycle';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk,wornCapacityIssue } from './inventorySynthesis';
-import {containerRule,containerCapacityIssue,ordinaryItemDrawable,packedDrinkItem} from './inventoryContainers';
+import {containerRule,containerCapacityIssue,ordinaryItemDrawable,ownsPackRat,packedDrinkItem} from './inventoryContainers';
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -21,7 +22,7 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const carried=items.filter(i=>i.carryState!=='dropped');
  const present=carried.filter(i=>i.quantity>0);
  const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
- const bulkItems=present.map(i=>{
+ const bulkItems=weightlessItems(pc.persistentConditions,present).map(i=>{
   const regiment=regimentArmorBulk(pc,i);
   if(regiment!==undefined)return {...i,bulk:regiment};
   return warpriest&&i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i;
@@ -63,7 +64,7 @@ export function combatBulkBasis(pc:CharacterSheet):CombatBulkBasis|undefined{
  const {issue,bulkItems,capacityBonus}=characterBulkProjection(pc);
  if(issue||bulkItems.some(i=>i.containerId&&!i.linkedConsumableId&&!ordinaryItemDrawable(i)&&!i.linkedWeaponId&&!i.linkedShield)||pc.weapons.some(w=>w.traits.some(t=>/^thrown\b/i.test(t))))return;
  const packed=bulkItems.filter(i=>i.containerId);
- if(packed.some(i=>{const c=bulkItems.find(b=>b.id===i.containerId);return !c||!containerRule(c)||c.containerId||containerCapacityIssue(bulkItems,c.id);}))return;
+ if(packed.some(i=>{const c=bulkItems.find(b=>b.id===i.containerId);return !c||!containerRule(c)||c.containerId||containerCapacityIssue(bulkItems,c.id,ownsPackRat(pc));}))return;
  const ids=bulkItems.flatMap(i=>i.linkedConsumableId?[i.linkedConsumableId]:[]);
  if(!ids.length&&!packed.some(i=>ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield)&&!ownsAdrenalineRush({...pc,side:'pc'})||new Set(ids).size!==ids.length)return;
  const stock=ids.map(id=>pc.consumables.filter(c=>c.id===id));
@@ -82,7 +83,7 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
   if(c.name!==initial.name||c.quantity!==initial.quantity||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<initial.used||c.usedThisSession>initial.quantity)return;
   remaining.set(c.id,c.quantity-c.usedThisSession);
  }
- const unpacked=actor.unpackedItemIds??[];
+ const lent=new Set(actor.carriedItems?.filter(i=>i.borrowed).map(i=>i.id)),taken=actor.unpackedItemIds??[],unpacked=Array.isArray(taken)?taken.filter(id=>!lent.has(id)):taken;
  if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&(ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield||packedDrinkItem(i)&&actor.carriedItems?.some(c=>c.id===i.id&&c.consumableId===i.linkedConsumableId&&c.initialContainerId===i.containerId&&c.drawAllowed)))))return;
  const items=basis.items.map(i=>{
   const quantity=i.linkedConsumableId?remaining.get(i.linkedConsumableId)??i.quantity:i.quantity;

@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "bells-of-the-seven-fold-seal",
+  "bestiaryPolicy": {
+    "strictBestiaryOnly": true,
+    "pinnedRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+    "licensePreference": "ORC-first (100% Monster Core 1, Monster Core 2, and NPC Core)",
+    "rethemeRule": "Every creature may be renamed and visually rethemed in Tian Xia folklore dress while preserving exact sourceId, sourceName, pack, level, and traits for native rules-engine execution."
+  },
+  "actRosters": [
+    {
+      "actNumber": 1,
+      "levelBand": "1-4",
+      "creatures": [
+        { "displayName": "Startled Paper-Lantern Spirit", "role": "Session 0 practice opponent", "rethemeNotes": "Glowing vermilion paper-lantern sprite darting with festival sparks.", "sourceId": "pathfinder-monster-core:lUBkzsSqMfQBczU1", "sourceName": "Sprite", "pack": "pathfinder-monster-core", "level": -1, "traits": ["fey", "sprite"] },
+        { "displayName": "Tide-Pool Shrine Wisp", "role": "Minor elemental spirit", "rethemeNotes": "Floating celadon water-bead chiming like a temple bell.", "sourceId": "pathfinder-monster-core-2:PV8ex8ivTfD7bzEP", "sourceName": "Water Wisp", "pack": "pathfinder-monster-core-2", "level": 0, "traits": ["elemental", "water"] },
+        { "displayName": "Incense-Ember Wisp", "role": "Minor elemental spirit", "rethemeNotes": "Curling red-gold brazier spark trailing sandalwood smoke.", "sourceId": "pathfinder-monster-core-2:micllXbcz1eBcAoz", "sourceName": "Fire Wisp", "pack": "pathfinder-monster-core-2", "level": 0, "traits": ["elemental", "fire"] },
+        { "displayName": "Bell-Chip Gremlin", "role": "Shrine saboteur", "rethemeNotes": "Soot-smudged gremlin wearing scavenged bronze bell-shards.", "sourceId": "pathfinder-monster-core:lFDYJOIp2knQ0IRY", "sourceName": "Jinkin", "pack": "pathfinder-monster-core", "level": 1, "traits": ["fey", "gremlin"] },
+        { "displayName": "Disturbed River-Weir Kami", "role": "Appeasable shrine spirit", "rethemeNotes": "Flowing jade-silk water spirit crowned with reed-blossoms.", "sourceId": "pathfinder-monster-core:Cqi8jadYpUTajIC6", "sourceName": "Naiad", "pack": "pathfinder-monster-core", "level": 1, "traits": ["amphibious", "fey", "nymph", "water"] },
+        { "displayName": "Blood-Scroll Blade-Serpent", "role": "Fiendish spy-familiar", "rethemeNotes": "Crimson-scaled serpent disguising itself as a lacquered wakizashi.", "sourceId": "pathfinder-monster-core:nFhAJSpbJz1w71EU", "sourceName": "Raktavarna", "pack": "pathfinder-monster-core", "level": 1, "traits": ["rakshasa", "spirit", "unholy"] },
+        { "displayName": "Black-Feather Bell-Thief", "role": "Agile smuggler", "rethemeNotes": "Tengu rogue in indigo rain-cloak carrying a muffled pry-bar.", "sourceId": "pathfinder-monster-core:ClAXGpqu4ZsYuNle", "sourceName": "Tengu Sneak", "pack": "pathfinder-monster-core", "level": 2, "traits": ["humanoid", "tengu"] },
+        { "displayName": "Moss-Bowl Canal Guardian", "role": "Folkloric challenger", "rethemeNotes": "Turtle-shelled river kappa wearing a braided straw waistband.", "sourceId": "pathfinder-monster-core-2:hoqQ2x6x1tffC6wX", "sourceName": "Kappa", "pack": "pathfinder-monster-core-2", "level": 2, "traits": ["amphibious", "beast"] },
+        { "displayName": "Nine-Lantern Envoy", "role": "Social/combat trickster", "rethemeNotes": "Fox-masked kitsune carrying hanging paper foxfire lanterns.", "sourceId": "pathfinder-monster-core-2:uvzy6nHGS430DEfC", "sourceName": "Kitsune Trickster", "pack": "pathfinder-monster-core-2", "level": 2, "traits": ["humanoid", "kitsune"] },
+        { "displayName": "Mist-Estuary Lesser Wyrm", "role": "Aerial/aquatic predator", "rethemeNotes": "Jade-scaled estuary drake with whiskered snout.", "sourceId": "pathfinder-monster-core:nMC9d7ORMz3cdaHa", "sourceName": "River Drake", "pack": "pathfinder-monster-core", "level": 3, "traits": ["amphibious", "dragon", "water"] },
+        { "displayName": "Blood-Scroll Ink-Adept", "role": "Sect caster", "rethemeNotes": "Vermilion-inked robes wielding a calligraphy brush-wand.", "sourceId": "pathfinder-npc-core:x7Mnb3F4r6JvXD9C", "sourceName": "Mage for Hire", "pack": "pathfinder-npc-core", "level": 3, "traits": ["human", "humanoid"] },
+        { "displayName": "Corrupted Port-Shrine Spearman", "role": "Enthralled guard", "rethemeNotes": "Lacquered bamboo lamellar streaked with black ink-sigils.", "sourceId": "pathfinder-npc-core:3Hv0EXBkCOcSOTfp", "sourceName": "Tidewater Guard", "pack": "pathfinder-npc-core", "level": 4, "traits": ["humanoid", "lizardfolk"] },
+        { "displayName": "Hound of the Cracked Bell", "role": "Act I Boss", "rethemeNotes": "Horned wolf-fiend wearing a broken bronze temple collar sent by Kurogane.", "sourceId": "pathfinder-monster-core:8CYHgj4SV2LvlaUs", "sourceName": "Barghest", "pack": "pathfinder-monster-core", "level": 4, "traits": ["beast", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 2,
+      "levelBand": "5-7",
+      "creatures": [
+        { "displayName": "Renegade Blood-Scroll Exorcist", "role": "Sect priest", "rethemeNotes": "Black-and-vermilion robes strung with inverted paper ofuda.", "sourceId": "pathfinder-npc-core:wuniRDzgL6STnyPa", "sourceName": "Spirit Priest", "pack": "pathfinder-npc-core", "level": 5, "traits": ["dwarf", "humanoid"] },
+        { "displayName": "Bell-Tower Echo Spirit", "role": "Haunted shrine ghost", "rethemeNotes": "Translucent bronze-bell silhouette hurling shattered roof-tiles.", "sourceId": "pathfinder-monster-core:zpd6b6UPP72ZELCj", "sourceName": "Poltergeist", "pack": "pathfinder-monster-core", "level": 5, "traits": ["incorporeal", "spirit", "undead", "unholy"] },
+        { "displayName": "Cinder-Pelt Forest Spirit", "role": "Agitated woodland predator", "rethemeNotes": "Smoldering fox-lynx trailing golden cedar needles.", "sourceId": "pathfinder-monster-core:RJFpwZIGbuOuCtXr", "sourceName": "Elananx", "pack": "pathfinder-monster-core", "level": 6, "traits": ["fey", "fire"] },
+        { "displayName": "Lady of the Sovereign Waterfall", "role": "Proud spirit court host", "rethemeNotes": "Crowned cascade spirit draped in mist-silk.", "sourceId": "pathfinder-monster-core:H8lGFF3PKUv2yRL2", "sourceName": "Naiad Queen", "pack": "pathfinder-monster-core", "level": 7, "traits": ["amphibious", "fey", "nymph", "water"] },
+        { "displayName": "Blight-Quill Shrine Defiler", "role": "Act II Boss", "rethemeNotes": "Porcupine-spined curse-spirit corrupting Cedar-Peak's bell.", "sourceId": "pathfinder-monster-core:1ZRHjuGOluR4IUrs", "sourceName": "Pukwudgie", "pack": "pathfinder-monster-core", "level": 7, "traits": ["fey"] }
+      ]
+    },
+    {
+      "actNumber": 3,
+      "levelBand": "8-10",
+      "creatures": [
+        { "displayName": "Kurogane, First Bell-Breaker Oni", "role": "First true Oni General", "rethemeNotes": "Horned slate-skinned giant in lacquered iron plates bearing a bell-crushing tetsubo.", "sourceId": "pathfinder-monster-core:yVS5i5U28fQyGz99", "sourceName": "Mountain Oni", "pack": "pathfinder-monster-core", "level": 8, "traits": ["giant", "humanoid", "oni"] },
+        { "displayName": "Whispering Mist-Scroll Dragon", "role": "Imperial archive wyrm", "rethemeNotes": "Cloud-coiled long-bodied dragon draped in calligraphy ribbons.", "sourceId": "pathfinder-monster-core:YHoXWNZhIaZWdq0Y", "sourceName": "Conspirator Dragon (Young, Spellcaster)", "pack": "pathfinder-monster-core", "level": 8, "traits": ["dragon", "occult"] },
+        { "displayName": "Tainted Bog-Shrine Calamity", "role": "Corrupted water-fey", "rethemeNotes": "Skinless marsh horror leaking black lacquer mud.", "sourceId": "pathfinder-monster-core:dY1wqHKN6PV4oJ07", "sourceName": "Nuckelavee", "pack": "pathfinder-monster-core", "level": 9, "traits": ["amphibious", "fey"] },
+        { "displayName": "Unquiet Imperial Archivist", "role": "Ancestral ghost", "rethemeNotes": "Floating scholar clutching charred seal-scrolls.", "sourceId": "pathfinder-monster-core:LN7MXD38Zs2bDoW6", "sourceName": "Ghost Mage", "pack": "pathfinder-monster-core", "level": 10, "traits": ["ghost", "incorporeal", "spirit", "undead"] },
+        { "displayName": "Wrath-Mask Spirit Commander", "role": "Act III Boss", "rethemeNotes": "Multi-armed horned mask-fiend guarding the Wall of Heaven trail.", "sourceId": "pathfinder-monster-core:PcBcC9HZBrM4gWu3", "sourceName": "Raja-Krodha", "pack": "pathfinder-monster-core", "level": 10, "traits": ["rakshasa", "spirit", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 4,
+      "levelBand": "11-13",
+      "creatures": [
+        { "displayName": "Star-Gazing Celestial Wyrm", "role": "Mountain oracle dragon", "rethemeNotes": "Indigo-and-silver lung-patterned wyrm perched above cloud-stairs.", "sourceId": "pathfinder-monster-core:XO3qw7XPkgRq4H6I", "sourceName": "Omen Dragon (Adult, Spellcaster)", "pack": "pathfinder-monster-core", "level": 11, "traits": ["dragon", "occult"] },
+        { "displayName": "Cloud-Talon Storm-Fiend", "role": "Aerial temple raider", "rethemeNotes": "Eagle-crowned storm asura wrapped in shredded prayer-flags.", "sourceId": "pathfinder-monster-core-2:0pdv7wgjpnDsVIV1", "sourceName": "Garadasura", "pack": "pathfinder-monster-core-2", "level": 11, "traits": ["asura", "spirit"] },
+        { "displayName": "Master Jirou, Frost-Bridge Ronin", "role": "Honorable rival duelist", "rethemeNotes": "Frost-dusted indigo haori and pristine katana.", "sourceId": "pathfinder-npc-core:J6qH183OPXKfZ8qS", "sourceName": "Peerless Duelist", "pack": "pathfinder-npc-core", "level": 12, "traits": ["human", "humanoid"] },
+        { "displayName": "Heart-Cedar Sovereign Kami", "role": "Endangered shrine sovereign", "rethemeNotes": "Towering blossom-crowned cedar kami needing rescue or parley.", "sourceId": "pathfinder-monster-core:gRy6Ci6zb1s4Nvy5", "sourceName": "Dryad Queen", "pack": "pathfinder-monster-core", "level": 13, "traits": ["fey", "nymph", "plant", "wood"] },
+        { "displayName": "Yuki-General, Second Bell-Breaker Oni", "role": "Act IV Boss", "rethemeNotes": "Frost-horned Oni commander in white-lacquered brigandine.", "sourceId": "pathfinder-monster-core:CIQgNHkiUtBQR2NJ", "sourceName": "Snow Oni", "pack": "pathfinder-monster-core", "level": 13, "traits": ["cold", "giant", "humanoid", "oni"] }
+      ]
+    },
+    {
+      "actNumber": 5,
+      "levelBand": "14-16",
+      "creatures": [
+        { "displayName": "Kagutsuchi-Hand, Third Bell-Breaker Oni", "role": "Volcanic foundry warlord", "rethemeNotes": "Magma-veined Oni smith forging bell-bronze into glaives.", "sourceId": "pathfinder-monster-core:Wlupxz7dmKb6BYcr", "sourceName": "Caldera Oni", "pack": "pathfinder-monster-core", "level": 14, "traits": ["fire", "giant", "humanoid", "oni"] },
+        { "displayName": "Gilded Vault Imperial Dragon", "role": "Neutral/allied dragon court", "rethemeNotes": "Gold-and-jade serpent-dragon guarding Chu Ye's hidden archives.", "sourceId": "pathfinder-monster-core:ED9YZQYMGHuN5l8E", "sourceName": "Fortune Dragon (Adult, Spellcaster)", "pack": "pathfinder-monster-core", "level": 14, "traits": ["arcane", "dragon"] },
+        { "displayName": "Vessel-Stealing Calamity Spirit", "role": "Infiltrator fiend", "rethemeNotes": "Shadow-ink apparition animating stolen temple statues.", "sourceId": "pathfinder-monster-core:IrssIkWkW6fsbHJL", "sourceName": "Dybbuk", "pack": "pathfinder-monster-core", "level": 15, "traits": ["incorporeal", "spirit", "undead", "unholy"] },
+        { "displayName": "Crow-Mantled Chu Ye Usurper", "role": "Act V Boss", "rethemeNotes": "Raven-feathered fey lord ruling a provincial palace in disguise.", "sourceId": "pathfinder-monster-core:NxLQHUMs57TktiZa", "sourceName": "Vilderavn", "pack": "pathfinder-monster-core", "level": 16, "traits": ["fey"] }
+      ]
+    },
+    {
+      "actNumber": 6,
+      "levelBand": "17-19",
+      "creatures": [
+        { "displayName": "Lord Taikai, Fourth Bell-Breaker Oni", "role": "Sea-cliff Oni warlord", "rethemeNotes": "Coral-armored colossal Oni wielding a tide-hammer.", "sourceId": "pathfinder-monster-core:VGPtiSeeT7CYgWrv", "sourceName": "Island Oni", "pack": "pathfinder-monster-core", "level": 17, "traits": ["giant", "humanoid", "oni", "water"] },
+        { "displayName": "Cloud-Palace Illusion Sovereign", "role": "Labyrinth guardian dragon", "rethemeNotes": "Iridescent mist-dragon testing mortals for the First Tuning Mallet.", "sourceId": "pathfinder-monster-core:heMHnYShW7TCJCJb", "sourceName": "Mirage Dragon (Ancient, Spellcaster)", "pack": "pathfinder-monster-core", "level": 18, "traits": ["arcane", "dragon"] },
+        { "displayName": "Grandmaster Suien of the Blood-Scroll", "role": "Act VI Boss", "rethemeNotes": "Storm-wreathed grandmaster floating amidst swirling vermilion talismans.", "sourceId": "pathfinder-npc-core:rxBaSTbWJflJPfz5", "sourceName": "Tempest Incarnate", "pack": "pathfinder-npc-core", "level": 19, "traits": ["human", "humanoid"] },
+        { "displayName": "Eclipse-Blossom Spirit Regent", "role": "Corrupted shrine sovereign", "rethemeNotes": "Luminous twilight nymph weeping black-gold petals.", "sourceId": "pathfinder-monster-core-2:dA6UaeIi9wFgBAQO", "sourceName": "Hesperid Queen", "pack": "pathfinder-monster-core-2", "level": 19, "traits": ["fey", "light", "nymph"] }
+      ]
+    },
+    {
+      "actNumber": 7,
+      "levelBand": "20",
+      "creatures": [
+        { "displayName": "Primordial River-Calamity Aspect", "role": "Sanctum threshold guardian", "rethemeNotes": "Two-headed river wyrm coiled around drowned torii arches.", "sourceId": "pathfinder-monster-core:k0HUy6WdbZUNfG8X", "sourceName": "Tarn Linnorm", "pack": "pathfinder-monster-core", "level": 20, "traits": ["acid", "amphibious", "dragon"] },
+        { "displayName": "The Unbound Bell-Eater, Calamity Sovereign", "role": "Campaign Capstone Boss", "rethemeNotes": "Towering multi-haloed eclipse asura ringing with six shattered bronze chords.", "sourceId": "pathfinder-monster-core-2:D5bZbv6KOSyDqEmj", "sourceName": "Bikkhasura", "pack": "pathfinder-monster-core-2", "level": 20, "traits": ["asura", "spirit"] },
+        { "displayName": "Ash-Mountain World-Breaker", "role": "Optional mythic guardian (pacified if >=5 bells restored)", "rethemeNotes": "Volcanic ancient linnorm woken only if the outer seals remain fractured.", "sourceId": "pathfinder-monster-core:0H54u83vZ1w3xHcD", "sourceName": "Tor Linnorm", "pack": "pathfinder-monster-core", "level": 21, "traits": ["dragon", "fire"] }
+      ]
+    }
+  ],
+  "earlyEncounters": [
+    {
+      "id": "bells-enc-s0-lantern-spirit",
+      "sessionNumber": 0,
+      "partyLevel": 1,
+      "title": "Sparks Beneath the Torii",
+      "severity": "Trivial",
+      "expectedXp": 20,
+      "arena": "Mist-Cedar Harbor torii courtyard (16x12, wooden lantern posts and shallow reflection basin)",
+      "battlemapAssetId": "bells-map-torii-courtyard",
+      "battlemapSrc": "/assets/aistudio/bells-map-torii-courtyard_a5a5db3b.webp",
+      "gridSquares": { "cols": 16, "rows": 12 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:lUBkzsSqMfQBczU1", "displayName": "Startled Paper-Lantern Spirit", "level": -1, "count": 1 }
+      ],
+      "tacticalNotes": "Teaches movement, ranged/melee targeting, and nonlethal takedowns—calming or subduing the spirit without destroying it immediately sets Spirit-Court Harmony to Respectful."
+    },
+    {
+      "id": "bells-enc-s1-tide-weir-gremlins",
+      "sessionNumber": 1,
+      "partyLevel": 2,
+      "title": "Sabotage at the Tide-Weir",
+      "severity": "Moderate",
+      "expectedXp": 80,
+      "arena": "Wooden sluice-gate bridge over Mist-Cedar River (20x14, shallow rushing water difficult terrain, bell-shard cache)",
+      "battlemapAssetId": "bells-map-tide-weir-bridge",
+      "battlemapSrc": "/assets/aistudio/bells-map-tide-weir-bridge_2b0fb42c.webp",
+      "gridSquares": { "cols": 20, "rows": 14 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:lFDYJOIp2knQ0IRY", "displayName": "Bell-Chip Gremlin", "level": 1, "count": 2 },
+        { "sourceId": "pathfinder-monster-core-2:PV8ex8ivTfD7bzEP", "displayName": "Tide-Pool Shrine Wisp", "level": 0, "count": 1 }
+      ],
+      "tacticalNotes": "The Wisp is agitated, not malicious; defeating the Jinkins lets a Nature/Religion check (DC 16) pacify the Wisp and appease the River-Weir Kami."
+    },
+    {
+      "id": "bells-enc-s2-canal-wager",
+      "sessionNumber": 2,
+      "partyLevel": 2,
+      "title": "The Moss-Bowl Canal Bout",
+      "severity": "Moderate",
+      "expectedXp": 80,
+      "arena": "Stone harbor canal lock and moored sampans (18x14, deep canal channel, wooden walkways)",
+      "battlemapAssetId": "bells-map-canal-wager-pier",
+      "battlemapSrc": "/assets/aistudio/bells-map-canal-wager-pier_65169a7b.webp",
+      "gridSquares": { "cols": 18, "rows": 14 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core-2:hoqQ2x6x1tffC6wX", "displayName": "Moss-Bowl Canal Guardian", "level": 2, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:ClAXGpqu4ZsYuNle", "displayName": "Black-Feather Bell-Thief", "level": 2, "count": 1 }
+      ],
+      "tacticalNotes": "If the heroes honor the Kappa's water-bowl etiquette (Athletics/Diplomacy DC 16), the Kappa turns on the Tengu thief and awards a lacquer charm."
+    },
+    {
+      "id": "bells-enc-s3-estuary-smugglers",
+      "sessionNumber": 3,
+      "partyLevel": 3,
+      "title": "Barges in the Mist-Estuary",
+      "severity": "Moderate",
+      "expectedXp": 95,
+      "arena": "Fog-veiled reed-bar estuary (22x16, lashed smuggling skiffs, reed cover, shallow shoals)",
+      "battlemapAssetId": "bells-map-estuary-sandbar",
+      "battlemapSrc": "/assets/aistudio/bells-map-estuary-sandbar_257c1e86.webp",
+      "gridSquares": { "cols": 22, "rows": 16 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:nMC9d7ORMz3cdaHa", "displayName": "Mist-Estuary Lesser Wyrm", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-npc-core:x7Mnb3F4r6JvXD9C", "displayName": "Blood-Scroll Ink-Adept", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-monster-core-2:micllXbcz1eBcAoz", "displayName": "Incense-Ember Wisp", "level": 0, "count": 1 }
+      ],
+      "tacticalNotes": "Introduces aerial/aquatic mobility alongside a ranged caster—rewarding Recall Knowledge and flexible positioning."
+    },
+    {
+      "id": "bells-enc-s4-foundry-shrine-climax",
+      "sessionNumber": 4,
+      "partyLevel": 4,
+      "title": "Recasting the First Bell",
+      "severity": "Severe",
+      "expectedXp": 120,
+      "arena": "Sea-cliff bronze bell-foundry pavilion (18x18, central molten crucible pit, vermilion pillars, sea-cliff edge)",
+      "battlemapAssetId": "bells-map-foundry-pavilion",
+      "battlemapSrc": "/assets/aistudio/bells-map-foundry-pavilion_c7ee08e2.webp",
+      "gridSquares": { "cols": 18, "rows": 18 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:8CYHgj4SV2LvlaUs", "displayName": "Hound of the Cracked Bell", "level": 4, "count": 1 },
+        { "sourceId": "pathfinder-npc-core:3Hv0EXBkCOcSOTfp", "displayName": "Corrupted Port-Shrine Spearman", "level": 4, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:ClAXGpqu4ZsYuNle", "displayName": "Black-Feather Bell-Thief", "level": 2, "count": 2 }
+      ],
+      "tacticalNotes": "The Barghest leaps across pillars to disrupt the bell-casting chant while thieves flank; victory restores Ward-Bell 1 and exposes Kurogane's iron seal."
+    }
+  ]
+}

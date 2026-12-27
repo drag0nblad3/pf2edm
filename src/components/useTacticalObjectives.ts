@@ -7,22 +7,24 @@ import {degreeLabel,rollD20} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
 type Outcome='active'|'victory'|'defeat';
 interface ObjectivePorts {
+ /** Something that ends with the last death is still to come. */
+ unsettled:boolean;
  encounter:CombatEncounterData;combatants:Combatant[];battleOutcome:Outcome;setBattleOutcome:Dispatch<SetStateAction<Outcome>>;
  completedObjectiveIds:string[];setCompletedObjectiveIds:Dispatch<SetStateAction<string[]>>;round:number;
  pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void;setCombatants:Dispatch<SetStateAction<Combatant[]>>;
  activeCombatant:Combatant|undefined;objectiveProgress:Record<string,number>;setObjectiveProgress:Dispatch<SetStateAction<Record<string,number>>>;setHazardsDisabled:Dispatch<SetStateAction<boolean>>;
 }
 /** Owns board-level victory/defeat observation and scenario objective interaction. */
-export function useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled}:ObjectivePorts){
+export function useTacticalObjectives({unsettled,encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled}:ObjectivePorts){
   // Check victory / defeat (only primary PCs count toward party defeat, not minions/companions)
   useEffect(() => {
-    if (battleOutcome !== 'active') return;
+    if (battleOutcome !== 'active' || unsettled) return;
     const outcome=encounterOutcome(combatants,encounter,completedObjectiveIds);
     if(outcome!=='active'){
       setBattleOutcome(outcome);
       if(outcome==='victory')playSfx('victory');
     }
-  }, [combatants, battleOutcome,completedObjectiveIds,encounter.objectives]);
+  }, [combatants, battleOutcome,completedObjectiveIds,encounter.objectives,unsettled]);
 
   // Survive-rounds secondary objectives auto-complete once the target round is reached
   useEffect(() => {
@@ -54,9 +56,9 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
   const handleAttemptObjective = (obj: CombatObjective) => {
     if (!activeCombatant || battleOutcome !== 'active') return;
     if (objectiveAttemptIssue(obj, activeCombatant, combatants, round, completedObjectiveIds)) return;
-    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20());
+    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20(), round);
     const {skill:chosenSkill,total,dc,degree:deg,gain,progress:nextProg,required:req,complete:nowComplete} = attempt;
-    setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete));
+    setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete, round, gain));
 
     setObjectiveProgress((prev) => ({ ...prev, [obj.id]: nextProg }));
     if (nowComplete) {
@@ -78,7 +80,7 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
         action: obj.title,
         degree: deg,
         detail: `${chosenSkill.toUpperCase()} ${total} vs DC ${dc} (${degreeLabel(deg)}) — ${
-          gain > 0 ? `Progress ${nextProg}/${req}.` : 'No progress on the objective yet.'
+          obj.kind === 'sustain_rounds' ? (gain > 0 ? obj.completionText : objectiveProgress[obj.id] === round ? 'Already held this round.' : 'Not held yet this round.') : gain > 0 ? `Progress ${nextProg}/${req}.` : 'No progress on the objective yet.'
         }`,
       });
     }

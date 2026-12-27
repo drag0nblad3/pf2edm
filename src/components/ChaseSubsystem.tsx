@@ -1,9 +1,12 @@
-import {challengePointDelta,settleChaseCheck} from '../lib/campaigns/socialChallengeProgress';
+import { ReadMore } from './ReadMore';
+import {StoryText} from './StoryText';
+import {challengePointDelta,quarryObstacle,settleChaseCheck} from '../lib/campaigns/socialChallengeProgress';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {ChaseApproachCards} from './ChaseApproachCards';
 import {infiltrationApproachCheck,rollChaseApproach,type ChaseApproach} from '../lib/campaigns/infiltrationSkillChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
+import { Sheet, TapNotice } from './Sheet';
 import {
   ArrowRight,
   Check,
@@ -40,7 +43,7 @@ interface ChaseLogEntry {
   earnedPts?: number;
 }
 
-interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number;approachId?:string;securedAnchor?:boolean}
+interface PendingChaseReroll {pcId:string;label:string;skill?:SkillKey;dc:number;points?:number;approachId?:string;securedAnchor?:boolean}
 interface SavedChaseState {
   pendingReroll?:PendingChaseReroll|null;
   round: number;
@@ -82,6 +85,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
 
   useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('lost');}},[outcome,party]);
   const currentObstacle = scene.obstacles[obstacleIndex];
+  const quarryAt = quarryObstacle(scene, round);
   const isAutoBest = selectedPcId === 'auto';
   const unactedParty = party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id));
   const selectedPc = isAutoBest
@@ -170,7 +174,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
       {/* Header + Collapsible Rules */}
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
-          <div className="h-16 sm:h-28 w-full relative">
+          <div className="h-11 md:h-28 w-full relative">
             <img
               src={scene.backdropUrl}
               alt={scene.title}
@@ -178,10 +182,10 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
               className="w-full h-full object-cover opacity-75"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
-            <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
+            <div className="absolute bottom-1 md:bottom-2 left-3 right-3 flex items-end justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] truncate">{scene.location}</div>
-                <h2 className="font-display text-base sm:text-xl font-bold text-[#F3F4F6] truncate">{scene.title}</h2>
+                <h2 className="max-md:hidden font-display text-xl font-bold text-[#F3F4F6] truncate">{scene.title}</h2>
               </div>
               <div className="text-right tabular-nums shrink-0">
                 <div className="text-xs font-semibold text-[#F3F4F6]">
@@ -200,7 +204,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         )}
         <div className="px-3 py-2 space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-xs sm:text-sm text-[#D1D5DB] leading-snug">{scene.narration}</p>
+            <ReadMore lines={3} className="min-w-0 text-[13px] md:text-sm text-[#D1D5DB] leading-snug"><StoryText text={scene.narration}/></ReadMore>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="font-mono tabular-nums text-[11px] text-[#E5B85C] bg-[#11141B] border border-white/10 px-2 py-0.5 rounded">
                 {clearedCount}/{scene.obstacles.length}
@@ -221,6 +225,11 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
             </div>
           </div>
 
+          {outcome === 'active' && quarryAt !== undefined && (
+            <p className="text-xs text-[#E5B85C]" role="status">
+              {scene.quarryName} is {quarryAt - obstacleIndex} {quarryAt - obstacleIndex === 1 ? 'obstacle' : 'obstacles'} ahead, at {scene.obstacles[quarryAt]?.title}.
+            </p>
+          )}
           {showHelp && (
             <div className="rounded-lg bg-[#11141B] border border-white/10 px-2.5 py-1.5 text-[11px] text-[#B4BAC6] flex flex-wrap gap-x-3 gap-y-1">
               <span>Each agent attempts 1 obstacle approach per round</span>
@@ -228,7 +237,9 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                 <strong className="text-[#62C38E]">Success = +1 CP</strong> · <strong className="text-[#E5B85C]">Crit = +2 CP</strong>
               </span>
               <span>
-                Clear all {scene.obstacles.length} obstacles before Round {scene.maxRounds} ends
+                {scene.quarryPace
+                  ? `${scene.quarryName} clears one obstacle at the start of each round. Reach the same obstacle to win`
+                  : `Clear all ${scene.obstacles.length} obstacles before Round ${scene.maxRounds} ends`}
               </span>
             </div>
           )}
@@ -319,7 +330,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
           <div>
             <span className="font-mono text-[11px] text-[#9CA3AF] mr-1.5">Latest · R{latestLog.round}</span>
             <strong className="text-[#F3F4F6]">{latestLog.actor}:</strong>{' '}
-            <span className={latestLog.degree ? degreeColorClass(latestLog.degree) : ''}>{latestLog.text}</span>
+            <span className={latestLog.degree ? degreeColorClass(latestLog.degree) : ''}><StoryText text={latestLog.text}/></span>
           </div>
           {logs.length > 1 && (
             <button
@@ -333,8 +344,14 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         </div>
       )}
 
+      <TapNotice noticeKey={pendingReroll ? null : latestLog?.id} tone="plain">
+        {latestLog && <><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></>}
+      </TapNotice>
+
       {/* Hero Point Reroll Banner */}
       {pendingReroll && (
+        <Sheet title="Reroll with a Hero Point?">
+        {latestLog && <p className="text-sm text-[#D1D5DB]"><strong>{latestLog.actor}:</strong> <StoryText text={latestLog.text}/></p>}
         <div className="rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/55 p-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs md:text-sm text-[#F3F4F6]">
             <strong className="text-[#E5B85C]">Hero Point Available:</strong> Spend 1 Hero Point for{' '}
@@ -359,27 +376,28 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
             </button>
           </div>
         </div>
+        </Sheet>
       )}
 
       {/* Active Obstacle & Approaches */}
       {outcome === 'active' && currentObstacle && !pendingReroll && (
-        <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-white/10">
+        <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-2.5 md:p-3.5 space-y-2.5">
+          <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
             <div className="space-y-0.5">
-              <div className="text-xs text-[#E5B85C] flex items-center gap-1.5 font-semibold uppercase tracking-wider">
-                <Footprints className="w-3.5 h-3.5" />
+              <div className="text-sm text-[#E5B85C] flex items-center gap-1.5 font-semibold">
+                <Footprints className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  Active Obstacle {currentObstacle.stageNumber} of {scene.obstacles.length} · {currentObstacle.title}
+                  {currentObstacle.stageNumber}. {currentObstacle.title}
                 </span>
               </div>
-              <p className="text-xs md:text-sm text-[#D1D5DB]">{currentObstacle.description}</p>
+              <p className="text-xs md:text-sm text-[#D1D5DB]"><StoryText text={currentObstacle.description}/></p>
             </div>
             <div className="text-right shrink-0">
               <div className="text-xs font-mono font-bold tabular-nums text-[#E5B85C]">
-                {chasePoints} / {currentObstacle.chasePointsRequired} CP
+                {chasePoints}/{currentObstacle.chasePointsRequired}
               </div>
               <div className="text-[11px] text-[#9CA3AF]">
-                Need {Math.max(0, currentObstacle.chasePointsRequired - chasePoints)} more to clear
+                {Math.max(0, currentObstacle.chasePointsRequired - chasePoints)} to go
               </div>
             </div>
           </div>
@@ -466,7 +484,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
             <span>{outcome === 'won' ? `${scene.quarryName} Intercepted!` : `${scene.quarryName} Escaped`}</span>
           </div>
           <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed">
-            {outcome === 'won' ? scene.winSummary : scene.loseSummary}
+            <StoryText text={outcome === 'won' ? scene.winSummary : scene.loseSummary}/>
           </p>
           <button
             type="button"
@@ -485,7 +503,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
           {logs.map((l) => (
             <div key={l.id} className={`text-xs ${l.degree ? degreeColorClass(l.degree) : 'text-[#B4BAC6]'}`}>
               <span className="font-mono text-[#9CA3AF]">R{l.round} ·</span>{' '}
-              <strong className="text-[#F3F4F6]">{l.actor}:</strong> {l.text}
+              <strong className="text-[#F3F4F6]">{l.actor}:</strong> <StoryText text={l.text}/>
             </div>
           ))}
         </div>

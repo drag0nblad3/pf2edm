@@ -1,4 +1,4 @@
-import type { SkillKey, PfsFaction, RangerTerrain } from './core';
+import type { DegreeOfSuccess, SaveKey, SkillKey, PfsFaction, RangerTerrain } from './core';
 import type { CombatEncounterData, RecallQuestionKey } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
@@ -24,6 +24,8 @@ export interface StoryChoiceSpec {
   note?: string;
   /** GM-only guidance on how later chapters should pay this off. */
   dmHook?: string;
+  /** The summary describes a success, so a failed check records nothing. */
+  onSuccessOnly?: true;
 }
 
 export interface StoryChoiceRecord {
@@ -234,6 +236,14 @@ export interface NodeRestRules {
   restReason?: string;
   /** Highlights a safe overnight camp & Daily Preparations stop (e.g., right before an Extreme Act Finale). */
   recommendLongRest?: boolean;
+  /** A device each creature may wear here once for the benefit of a full night's rest, without the night. */
+  restorative?: {
+    name: string;
+    /** Minutes one creature wears it, attunement included. */
+    minutes: number;
+    /** Worn by a creature dead for at most this many hours, it returns them to life as raise dead. */
+    revivesWithinHours?: number;
+  };
 }
 
 export interface HubScene extends NodeRestRules {
@@ -328,7 +338,53 @@ export interface DialogueTurn {
   options: DialogueOption[];
 }
 
+/**
+ * A conversation judged by points: every check in it is worth 2 on a critical
+ * success, 1 on a success and -1 on a critical failure, never below 0. The
+ * highest total wins when the conversation ends.
+ */
+/** One way to build a tale, worth a check each time a hero reaches for it. */
+export interface TaleAspect {
+  id: string;
+  label: string;
+  hint: string;
+  /** The hero picks one of these for the check. */
+  skills: SkillKey[];
+  /** A lesson learned earlier makes this approach easier. */
+  easier?: { requiresFlag: string; dc: number; note: string };
+  /** `{animal}` and `{gift}` stand for what this hero's tale is about. */
+  lines: Record<DegreeOfSuccess, [string, ...string[]]>;
+}
+
+/**
+ * A judged storytelling contest. Each hero tells a tale of their own, one
+ * approach at a time, and may stop whenever they like. The scene's opening turn
+ * is played once the last tale is told, and its concluding option settles it.
+ */
+export interface ConversationContest {
+  /** What one point is called, such as "Story Point". */
+  pointName: string;
+  /** Who answers a line in the log. */
+  houseName: string;
+  dc: number;
+  /** How often one hero may use the same approach. */
+  aspectLimit: number;
+  animals: Array<{ id: string; name: string }>;
+  gifts: Array<{ id: string; clause: string }>;
+  aspects: TaleAspect[];
+  /** Rivals never share a total. */
+  rivals: Array<{ name: string; points: number; tale: string; /** DC of the check that breaks a tie with this rival. */ tieDc: number }>;
+  tieSkill: SkillKey;
+  /** Set when the contest ends, won or lost. */
+  finishedFlag: string;
+  winFlag: string;
+  /** `{winner}` is the hero who came first. */
+  winText: string;
+  loseText: string;
+}
+
 export interface ConversationScene extends NodeRestRules {
+  contest?: ConversationContest;
   /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
   travelFromMinutes?:Record<string,number>;
   id: string;
@@ -380,7 +436,7 @@ export interface ExplorationHotspot {
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'recall-knowledge-creature' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'conceal-object-passive' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation' | 'subsist' | 'cover-tracks';
+  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'seek' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'recall-knowledge-creature' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'conceal-object-passive' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation' | 'subsist' | 'cover-tracks';
   /** Authored carried-object size facts for a secret check against passive observers only. */
   concealObject?: {small:boolean;lightBulkOrLess:boolean};
   /** Optional immediate Recall Knowledge follow-up on a successful forensic examination. */
@@ -412,9 +468,19 @@ export interface ExplorationHotspot {
   skill?: SkillKey;
   dc?: number;
   isSecret?: boolean;
+  /** Lowest proficiency that may attempt the check: 1 trained, 2 expert, 3 master, 4 legendary. */
+  requiredRank?: 1|2|3|4;
+  /** Offered only once this flag is set. */
+  requiresFlag?: string;
+  /** Choosing this sets off the scene's trap. */
+  springsTrap?: true;
   setFlagOnSuccess?: string;
   noticesSeedId?: string;
   lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
+  /** The failure text still hands over the loot; only the flag needs a success. */
+  lootOnFailure?: true;
+  /** What a failed check does to the party. The option is still used up; it is not a trap to disable and earns no XP. */
+  failureTrap?: Omit<SceneTrap,'group'>;
   /** Independent items recovered by the same successful approach. */
   additionalLootFound?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;
   /** Actual currency, not the market value of recovered items. */
@@ -463,6 +529,42 @@ export interface OptionalPuzzle {
   failNarration?: string;
 }
 
+/** A trap a scene's options set off. The save, damage and lasting effects are
+ * played out on everyone it catches. */
+export interface SceneTrap {
+  name: string;
+  level: number;
+  /** A complex hazard is worth a creature of its level; a simple one a fifth of that. */
+  complex?: true;
+  traits: readonly string[];
+  /** Options in this exclusive group are the ways to deal with it. */
+  group: string;
+  /** Everyone, or only the character who was working on it. */
+  catches: 'party' | 'opener';
+  save: SaveKey;
+  dc: number;
+  /** Dealt once. A basic save scales it; otherwise a failure takes all of it and a success none. */
+  damage?: readonly { formula: string; type: string }[];
+  basicSave?: true;
+  /** Creatures that fail fall prone. */
+  prone?: true;
+  /** The character who set it off rolls twice and takes the worse result. */
+  openerMisfortune?: true;
+  /** Damage that repeats every round, by stage, with a new save each time. */
+  course?: {
+    maximumRounds?: number;
+    stages: readonly (readonly { formula: string; type: string }[])[];
+  };
+  /** Stays with creatures that fail, long after the trap is behind them. */
+  lasting?: {
+    name: string;
+    minutes: number;
+    clumsy?: number;
+    saveStatusPenalty?: { save: SaveKey; value: number };
+    weakness?: { type: string; value: number };
+  };
+}
+
 /** Source-backed authored hazard encounter; manual until the shared hazard
  * executor supports detection, disabling, triggers, routines and settlement. */
 export interface SceneHazardPlacement {
@@ -481,6 +583,8 @@ export interface SceneHazardPlacement {
 }
 
 export interface ExplorationScene extends NodeRestRules {
+  /** A trap this scene's options disable or set off. */
+  trap?: SceneTrap;
   /** Separate hazard encounters; not automatic tile damage or creature XP. */
   hazardPlacements?: SceneHazardPlacement[];
   /** Explicit travel minutes by originating node ID, including zero for adjoining rooms. */
@@ -565,7 +669,10 @@ export interface ChaseObstacle {
   approaches: Array<{
     id: string;
     label: string;
-    skill: SkillKey;
+    /** Absent for a Perception check (`checkAction: 'seek'`). */
+    skill?: SkillKey;
+    /** Offered only once this flag is set. */
+    requiresFlag?: string;
     dc: number;
     flavor: string;
     checkAction?: ExplorationHotspot['checkAction'];
@@ -586,6 +693,9 @@ export interface ChaseScene extends NodeRestRules {
   maxRounds: number;
   xpReward?:number;
   quarryLeadStart: number;
+  /** The quarry clears one obstacle at the start of every round. It is caught when
+   * the party stands at the same obstacle, and gone once it clears the last. */
+  quarryPace?: 'one-obstacle-a-round';
   /** In-game minutes elapsed for this chase (defaults to 10 min). */
   durationMinutes?: number;
   obstacles: ChaseObstacle[];
@@ -605,7 +715,7 @@ export interface CombatScene extends NodeRestRules {
   location: string;
   encounter: CombatEncounterData;
   victoryFlag: string;
-  victoryNarration: string;
+  victoryNarration?: string;
   noticesSeedOnVictoryId?: string;
   allowPostCombatRecovery?: boolean;
   nextNodeId: string;
@@ -621,6 +731,10 @@ export interface DebriefScene {
   baseSummary: string;
   xpAward: number;
   goldAwardPerPc: number;
+  /** Campaign flag earned by completing the chapter. */
+  setsFlag?: string;
+  /** Shorter record for the chronicle; defaults to baseSummary. */
+  chronicleSummary?: string;
   reputationAward: number;
   factionAffected: PfsFaction;
   nextArcTeaser: string;
@@ -705,7 +819,18 @@ export interface SessionAlternateRoute {
   label: string;
 }
 
+/** Something people hand the party for what it did, once its gate is met this session. */
+export interface SessionGift extends FlagGate {
+  id: string;
+  /** Who gives it, and why, in one sentence. */
+  thanks: string;
+  /** Given as soon as the party reaches this scene. */
+  atNodeId?: string;
+  items: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string; /** This many for every hero instead of one for the party. */ perHero?: number }>;
+}
+
 export interface SessionModule {
+  gifts?: readonly SessionGift[];
   advancementXp?: number;
   downtimeDays?: number;
   alternateRoutes?: SessionAlternateRoute[];

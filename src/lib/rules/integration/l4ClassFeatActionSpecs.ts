@@ -1,51 +1,205 @@
 export const L4_CLASS_FEAT_EFFECT = 'class.l4-feat-action';
 
 export interface L4ActionSpec {
+  /** Registered action id: the published feat id, or that id plus a variant suffix. */
   readonly id: string;
+  /** Published feat that grants the action (defaults to id). */
+  readonly feat?: string;
   readonly name: string;
+  /** creature: an enemy unless `ally` is set. */
   readonly target: 'self' | 'creature';
+  readonly ally?: true;
+  /** With `ally`: any willing creature, the actor included. */
+  readonly self?: true;
   readonly traits: readonly string[];
-  readonly cost?: 1 | 2;
+  /** 0 is a free action. */
+  readonly cost?: 0 | 1 | 2 | 3;
+  /** Dispatched by its own trigger (end of turn), not by the feat's button. */
+  readonly triggered?: true;
+  /** It lasts 10 minutes or more and costs only actions, so its user can keep it up between fights. */
+  readonly keepUp?: {
+    /** An impulse: only with the kinetic aura running. */
+    readonly aura?: true;
+    /** Choices to make beforehand. Without any, who receives it (`party`) or simply on. */
+    readonly modes?: readonly { readonly key: string; readonly label: string }[];
+    readonly party?: true;
+    /** The user's eidolon does it, choosing a smaller size. */
+    readonly eidolon?: true;
+  };
 }
 
 /**
  * Leaf-only manifest of L1-L4 class and archetype feat actions registered through ActionResolver.
  * Keep exact published IDs and zero imports so context/registry modules never form ESM cycles.
+ * The board offers every row that is not `triggered` from the feat's own button.
  */
 export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
+  // Barbarian
+  { id: 'class-features:WZUCvxqbigXos1L9', name: 'Rage', target: 'self', traits: ['barbarian', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', target: 'self', traits: ['barbarian', 'divine', 'rage'] },
+  { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', target: 'self', traits: ['barbarian', 'druid'], cost: 0, triggered: true },
+  // Ancestry reactions and a free action, asked for by the board right after their trigger (conditionResponses.ts)
+  { id: 'feats:jnXNqqRT5Qhw5Zau', name: 'Savor the Hunt', target: 'self', traits: ['bugbear'], cost: 0, triggered: true },
+  { id: 'feats:VcnOEAM3UR7oS0D5', name: 'Razzle-Dazzle', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  { id: 'feats:d8lWzMTYq91wOgMN', name: 'Polymorphic Escape', target: 'self', traits: ['yaoguai'], cost: 0, triggered: true },
+  { id: 'feats:AFEZ3PYAYCdyD1i9', name: 'Keep the Party Going', target: 'self', traits: ['emotion', 'faun', 'mental'], cost: 0, triggered: true },
+  { id: 'feats:gKDRnsBPBdhJB0FI', name: 'Avenge in Glory', target: 'self', traits: ['dwarf'], cost: 0, triggered: true },
+  { id: 'feats:95PmHIS041KiYIks', name: 'Reassuring Presence', target: 'self', traits: ['anadi', 'auditory', 'visual'], cost: 0, triggered: true },
+  { id: 'feats:hSzNtRNwrma81Eeq', name: 'Life-Giving Magic', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  { id: 'feats:Hmgy0GJKIawAiqHE', name: "Maiden's Mending", target: 'self', traits: ['changeling'], cost: 0, triggered: true },
+  { id: 'feats:5lqVFVTA98M6E80o', name: "Caretaker's Restoration", target: 'self', traits: ['jotunborn'], cost: 0, triggered: true },
+  { id: 'feats:pQQhrcj1u6hUUc8L', name: 'Keep up Appearances', target: 'self', traits: ['human'], cost: 0, triggered: true },
+  { id: 'feats:MXkklchuimVSHZyd', name: 'Theoretical Acumen', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
+  { id: 'feats:MFcsGkzPYaWxwW4d', name: 'Vomit Stomach', target: 'self', traits: ['tripkee'], cost: 0, triggered: true },
+  { id: 'feats:TXWxuF8O44zNTUz8', name: 'Thousand-Year Grudge', target: 'self', traits: ['occult', 'samsaran'], cost: 0, triggered: true },
+  { id: 'feats:Rb3ndqSyDUa6KvOL', name: 'Hasty Celebration', target: 'self', traits: ['emotion', 'tanuki', 'visual'], cost: 0, triggered: true },
+  // Reactions to your own skill check, pressed just before it (skillSurge.ts)
+  { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },
+  { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
+  { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },
+  // Skill feats (skillFeatActions.ts)
+  { id: 'feats:RlFZ648UR0Q0YECL', name: 'Chromotherapy', target: 'creature', ally: true, self: true, traits: ['general', 'healing', 'manipulate', 'skill'], cost: 2 },
+  { id: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'creature', traits: ['general', 'manipulate', 'skill'] },
+  { id: 'feats:ZKNQfZkJAKTrrbnp:drink', feat: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:uR62fVC9FyQAMCO1', name: 'Trick Magic Item', target: 'self', traits: ['general', 'manipulate', 'skill'] },
+  { id: 'feats:P9dVBWB8nYZt4AFA', name: 'Sanctify Water', target: 'self', traits: ['general', 'skill'] },
+  { id: 'feats:S4emcZI9KsvCjSvF', name: 'Comical Recovery', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:bJ4tF95Byy7wCS65', name: 'Rolling Landing', target: 'self', traits: ['general', 'skill'], cost: 0, triggered: true },
+  { id: 'actions:hB8AWOWSyHCupV8T', feat: 'feats:lYiRilGM8JUPo6ws', name: 'Absorb Magic', target: 'self', traits: ['concentrate', 'magical'], cost: 0, triggered: true },
+  // An ally's reaction to a jump; its button sits with the jumps.
+  { id: 'feats:rR4uViPbbKRzf9TE', name: 'Bounce Boost', target: 'creature', ally: true, traits: ['tripkee'], cost: 0, triggered: true },
+  // Investigator
+  { id: 'feats:3geVePXUZELDVQZG', name: 'Strategic Repose', target: 'self', traits: ['investigator'], cost: 0 },
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
+  { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },
   { id: 'feats:UKXaMhb9qlPYw1HD', name: 'Hampering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:qD5At83TIxznCwPg', name: 'Shielding Taunt', target: 'creature', traits: ['auditory', 'concentrate', 'guardian'] },
   { id: 'feats:eje2BkIpxCrf39E9', name: 'Armored Courage', target: 'self', traits: ['concentrate', 'guardian'] },
   // Magus
   { id: 'feats:X9AkydrMdFwg7qIn', name: 'Spell Parry', target: 'self', traits: ['magus'] },
-  { id: 'feats:Q47qXtK2cevjYUXe', name: 'Running Recharge', target: 'self', traits: ['magus'] },
   { id: 'feats:0yPbPVEESwB6Bdfw', name: "Magus's Analysis", target: 'creature', traits: ['concentrate', 'magus'] },
-  { id: 'feats:8uyo7y5zqRUT1kbt', name: 'Recharging Flurry', target: 'self', traits: ['magus'], cost: 2 },
   // Thaumaturge
   { id: 'feats:fUR72e3t7p2IcqqG', name: 'Divine Disharmony', target: 'creature', traits: ['esoterica', 'manipulate', 'thaumaturge'] },
-  { id: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life', target: 'creature', traits: ['manipulate', 'thaumaturge'] },
+  { id: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life', target: 'creature', ally: true, traits: ['manipulate', 'thaumaturge'] },
+  { id: 'feats:oQVp2UhXVBcELma5:blessing', feat: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life (2 actions)', target: 'creature', ally: true, traits: ['auditory', 'manipulate', 'thaumaturge'], cost: 2 },
+  { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
+  // The Mirror implement's initiate benefit; its buttons sit with the other implements.
+  { id: 'actions:Mh4Vdg6gu8g8RAjh', name: "Mirror's Reflection", target: 'self', traits: ['illusion', 'magical', 'manipulate', 'thaumaturge'] },
+  { id: 'actions:Mh4Vdg6gu8g8RAjh:swap', feat: 'actions:Mh4Vdg6gu8g8RAjh', name: 'Act from the other image', target: 'self', traits: [], cost: 0, triggered: true },
+  // Summoner and eidolon; their buttons sit with the eidolon.
+  { id: 'actions:2KV87ponbWXgGIhZ', name: 'Act Together', target: 'self', traits: ['summoner', 'tandem'], cost: 0, triggered: true },
+  { id: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
+  { id: 'actions:n5vwBnLSlIXL9ptp:dismiss', feat: 'actions:n5vwBnLSlIXL9ptp', name: 'Manifest Eidolon (unmanifest)', target: 'self', traits: ['concentrate', 'manipulate', 'summoner', 'teleportation'], cost: 3, triggered: true },
+  { id: 'feats:xlparPCGhkgjdhx2', name: 'Defend Summoner', target: 'self', traits: ['eidolon', 'evolution', 'summoner'], triggered: true },
+  { id: 'feats:qmx8QwVepqI9FqiD', name: 'Tandem Movement', target: 'self', traits: ['summoner', 'tandem'], triggered: true },
+  { id: 'feats:RonS3ZJs4poFTckH', name: 'Shrink Down', target: 'self', traits: ['concentrate', 'eidolon', 'evolution', 'summoner'], triggered: true, keepUp: { eidolon: true } },
+  { id: 'feats:RonS3ZJs4poFTckH:dismiss', feat: 'feats:RonS3ZJs4poFTckH', name: 'Return to normal size', target: 'self', traits: ['concentrate'], triggered: true },
   // Core L1-L4
-  { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'creature', traits: ['arcane', 'manipulate', 'wizard'] },
+  { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
+  { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:9j90iE61ZToFR8cu', name: 'Call Wizardly Tools', target: 'self', traits: ['concentrate', 'teleportation', 'wizard'] },
+  { id: 'feats:sM3nmDi3PHWI64SH', name: 'Astral Tether', target: 'creature', ally: true, traits: ['occult', 'psychic'] },
   { id: 'feats:N8mhYbr5xBI8jydb', name: 'Violent Unleash', target: 'self', traits: ['mindshift', 'occult', 'psychic'] },
   { id: 'feats:ZHPSASbvbbshq1zG', name: 'Leading Dance', target: 'creature', traits: ['bravado', 'move', 'swashbuckler'] },
-  { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', target: 'creature', traits: ['auditory', 'bard', 'emotion', 'fear', 'mental'] },
+  { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', target: 'self', traits: ['auditory', 'bard', 'emotion', 'fear', 'mental'] },
+  { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
+  { id: 'feats:cErltcAC7OVnIyO1', name: 'Predictable!', target: 'creature', traits: ['rogue'] },
+  { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', target: 'creature', traits: ['bard', 'secret'] },
+  // Used once the anthem has begun, so the ally who moves is one it already helps.
+  { id: 'feats:sv3ywEHaab9oZ3Nj', name: 'Courageous Advance', target: 'creature', ally: true, traits: ['auditory', 'bard', 'concentrate', 'spellshape'] },
+  { id: 'feats:KMVXUgFArcftg1jQ', name: 'Masquerade of Seasons Stance', target: 'self', traits: ['bard', 'rogue', 'stance', 'swashbuckler'] },
+  { id: 'feats:kYccIlNIDYFlJdSf', name: 'Thousand Visions', target: 'self', traits: ['cursebound', 'oracle', 'prediction'], cost: 0 },
   // Marshal (#1132)
   { id: 'feats:bvOsJNeI0ewvQsFa', name: 'Inspiring Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
   { id: 'feats:R7c4PyTNkZb0yvoT', name: 'Dread Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
-  { id: 'feats:4Y7wKFogGB0LZ5ZA', name: 'Steel Yourself!', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
-  { id: 'feats:zbnL5OP4zVaNFcq8', name: 'Snap Out of It! (Marshal)', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
-  { id: 'feats:BtZJJClWCpc31Ven', name: 'Push Back the Dead!', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:pKNnFOuHBkJEvmS1', name: 'Haft Striker Stance', target: 'self', traits: ['fighter', 'ranger', 'rogue', 'stance'] },
+  { id: 'feats:fJwsZM6WXwP8EStV', name: 'Strategist Stance', target: 'self', traits: ['archetype', 'stance'] },
+  { id: 'feats:4Y7wKFogGB0LZ5ZA', name: 'Steel Yourself!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:zbnL5OP4zVaNFcq8', name: 'Snap Out of It! (Marshal)', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:BtZJJClWCpc31Ven', name: 'Push Back the Dead!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
   // Commander (#1138)
   { id: 'feats:xEeCaJsQeDtRAVk1', name: 'Plant Banner', target: 'self', traits: ['commander', 'manipulate'] },
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
-  // Batch 3 (#1136/#1137)
-  { id: 'feats:hLchognQOno3KWr1', name: 'Bodyguard', target: 'creature', traits: ['guardian'] },
-  { id: 'feats:IQGx2nSNsyPGtzYt', name: 'Shielded Attrition', target: 'self', traits: ['guardian'] },
-  { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
-  { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
-  { id: 'feats:WtZ5I3ZSERE3hiW0', name: 'Burning Cascade', target: 'self', traits: ['arcane', 'magus'] },
+  { id: 'feats:6dpBiQ9lhgrAQzCd', name: 'Born to the Trees', target: 'creature', ally: true, self: true, cost: 2, traits: ['impulse', 'kineticist', 'morph', 'primal', 'wood'], keepUp: { aura: true, party: true } },
+  { id: 'feats:mHvkBdBN4gs6CH1g', name: 'Ravel of Thorns', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
+  { id: 'feats:cZa6br5C3Iyzqqi9', name: 'Hardwood Armor', target: 'self', traits: ['impulse', 'kineticist', 'primal', 'wood'], keepUp: { aura: true, modes: [{ key: 'armor', label: 'Armor only' }, { key: 'shield', label: 'Armor and a wooden shield' }] } },
+  { id: 'feats:cZa6br5C3Iyzqqi9:dismiss', feat: 'feats:cZa6br5C3Iyzqqi9', name: 'Dismiss Hardwood Armor', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:plEZoAyPwjAOdY4e', name: 'Armor in Earth', target: 'self', traits: ['earth', 'impulse', 'kineticist', 'primal'], keepUp: { aura: true } },
+  { id: 'feats:plEZoAyPwjAOdY4e:dismiss', feat: 'feats:plEZoAyPwjAOdY4e', name: 'Dismiss Armor in Earth', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:HbdOZ8YTtu8ykASc', name: 'Metal Carapace', target: 'self', traits: ['impulse', 'kineticist', 'metal', 'primal'], keepUp: { aura: true, modes: [{ key: 'armor', label: 'Armor only' }, { key: 'shield', label: 'Armor and a steel shield' }] } },
+  { id: 'feats:HbdOZ8YTtu8ykASc:dismiss', feat: 'feats:HbdOZ8YTtu8ykASc', name: 'Dismiss Metal Carapace', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:iySa8O4NaTdLPKQl', name: 'Four Winds', target: 'self', cost: 2, traits: ['air', 'impulse', 'kineticist', 'primal'] },
+  { id: 'feats:vS3GSv6ndGmh8FXz', name: 'Burning Jet', target: 'self', cost: 2, traits: ['fire', 'impulse', 'kineticist', 'primal'] },
+  { id: 'feats:IAo6UeLgWqG7KK1x', name: 'Magnetic Pinions', target: 'self', cost: 3, traits: ['attack', 'impulse', 'kineticist', 'metal', 'overflow', 'primal'] },
+  { id: 'feats:YRanyv890fLiyaOY', name: 'Geologic Attunement', target: 'self', traits: ['earth', 'impulse', 'kineticist', 'primal', 'stance'] },
+  // The boomerang comes back; its button sits with the impulses.
+  { id: 'feats:jSSN8WF65RqNcZhF:return', feat: 'feats:jSSN8WF65RqNcZhF', name: 'Return the boomerang', target: 'self', traits: ['concentrate'], triggered: true },
+  { id: 'feats:8GG4h6DbpAEGGETG', name: 'Lightning Dash', target: 'self', cost: 2, traits: ['air', 'electricity', 'impulse', 'kineticist', 'move', 'overflow', 'polymorph', 'primal'] },
+  { id: 'feats:OFCeTaAX99YbXOu0', name: 'Lava Leap', target: 'self', cost: 2, traits: ['earth', 'fire', 'impulse', 'kineticist', 'overflow', 'primal'] },
+  { id: 'feats:xn6EaAbQlAB5ZGe6', name: 'Winter Sleet', target: 'self', traits: ['cold', 'impulse', 'kineticist', 'primal', 'stance', 'water'] },
+  { id: 'feats:YJCAiNpFbX2MIc0G', name: 'Magnetic Field', target: 'self', traits: ['impulse', 'kineticist', 'metal', 'primal', 'stance'] },
+  { id: 'feats:YJCAiNpFbX2MIc0G:switch', feat: 'feats:YJCAiNpFbX2MIc0G', name: 'Switch the polarity', target: 'self', traits: [], cost: 0 },
+  { id: 'feats:ijsMs8iv9AsHQWrv', name: 'Torrent in the Blood', target: 'self', cost: 2, traits: ['healing', 'impulse', 'kineticist', 'manipulate', 'overflow', 'primal', 'vitality', 'water'] },
+  { id: 'feats:YUHSK1ivdT1nLJk3', name: 'Call the Hurricane', target: 'self', cost: 2, traits: ['impulse', 'kineticist', 'overflow', 'primal', 'water'] },
+  { id: 'feats:u9ZuPuXj0xA4dHxr', name: 'Cyclonic Ascent', target: 'self', cost: 2, traits: ['air', 'impulse', 'kineticist', 'primal'] },
+  { id: 'feats:MRT8BGiIiVYfVcXh', name: 'Eternal Torch', target: 'creature', ally: true, self: true, traits: ['fire', 'impulse', 'kineticist', 'light', 'manipulate', 'primal'], keepUp: { aura: true, party: true } },
+  { id: 'feats:MRT8BGiIiVYfVcXh:dismiss', feat: 'feats:MRT8BGiIiVYfVcXh', name: 'Dismiss Eternal Torch', target: 'creature', ally: true, self: true, traits: ['concentrate'] },
+  { id: 'feats:apKvJtD1Qpvt3O9f', name: 'Whisper on the Wind', target: 'creature', ally: true, traits: ['air', 'auditory', 'illusion', 'impulse', 'kineticist', 'linguistic', 'primal'] },
+  { id: 'feats:S3NFO9meH9b08oiN', name: 'Flashforge', target: 'self', cost: 2, traits: ['impulse', 'kineticist', 'metal', 'primal'] },
+  { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:air-first', name: 'Air junction', target: 'self', traits: ['air', 'kineticist'], cost: 0, triggered: true },
+  // The movement of an air or water gate, offered right after the impulse that opened it.
+  { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:air', name: 'Air junction', target: 'self', traits: ['air', 'kineticist'], cost: 0, triggered: true },
+  { id: 'class-features:IDBB44egwiQ4qZNh:impulse-junction:water', name: 'Water junction', target: 'creature', traits: ['kineticist', 'water'], cost: 0, triggered: true },
+  // Other books: alchemist, animist, commander, exemplar, gunslinger, inventor, rogue
+  { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', target: 'creature', ally: true, traits: ['alchemist', 'healing', 'manipulate'] },
+  { id: 'feats:Gw8tjM91F6i3fOnR', name: 'Relinquish Control', target: 'self', traits: ['animist', 'apparition'], cost: 0 },
+  { id: 'feats:oLE64eHT9sB82lTP', name: "Channeler's Stance", target: 'self', traits: ['animist', 'stance'] },
+  { id: 'feats:vgR68JyGFRCcTSew', name: 'Channeled Protection', target: 'self', traits: ['animist', 'apparition', 'aura'] },
+  { id: 'feats:9L0iFYeSCMvrzme4', name: 'Banner Twirl', target: 'self', traits: ['brandish', 'commander', 'manipulate'] },
+  { id: 'feats:KFM6XeDnQoYQsIM5', name: 'Vow of Mortal Defiance', target: 'creature', traits: ['auditory', 'concentrate', 'exemplar', 'linguistic', 'mental'] },
+  { id: 'feats:KU6nyh8DyQ7NoRQj', name: 'Ostentatious Reload', target: 'self', traits: ['gunslinger'] },
+  { id: 'feats:cexPKeX0kBKGd2TR', name: 'Oil Fire', target: 'creature', traits: ['fire', 'inventor', 'manipulate', 'unstable'] },
+  { id: 'feats:B6jXVgfPuPWWLx2K', name: 'Battle Assessment', target: 'creature', traits: ['rogue', 'secret'] },
+  // Archetype feats and skill feats of other books. The feat's published id is its ownership.
+  { id: 'feats:24LBBYT1op52Pm4J', name: "Hellbreaker's Resolve", target: 'self', traits: ['archetype'] },
+  { id: 'feats:SVdYJW5JsOMhAYd0', name: 'Fleet Tempo', target: 'self', traits: ['archetype', 'auditory'], cost: 2 },
+  { id: 'feats:tFoInIrUkGlWeNFF', name: 'Face Your Fears', target: 'self', traits: ['archetype', 'emotion', 'mental'] },
+  { id: 'feats:1RQLf09kpOO6ljmb', name: 'In Lightning, Life', target: 'creature', ally: true, traits: ['archetype', 'concentrate', 'electricity', 'healing', 'manipulate'] },
+  { id: 'feats:TMwqXqqggiblvEGZ', name: 'Commitment to Equality', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'mental', 'skill'], cost: 2 },
+  { id: 'feats:5op3m0gwZjL4udit', name: "Duelist's Challenge", target: 'creature', traits: ['archetype'] },
+  { id: 'feats:p2McwseYbPZrL5G3', name: 'Fabricate Truth', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'linguistic', 'mental'] },
+  { id: 'feats:FbzbZc4LGUTcz9tA', name: 'Gunpowder Gauntlet', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:81QUajz7ztbVayKK', name: 'Distracting Pratfall', target: 'creature', traits: ['general', 'mental', 'skill', 'visual'] },
+  { id: 'feats:xUaEpnfd1FMGNG1z', name: 'Frightful Moan', target: 'self', traits: ['archetype', 'auditory', 'divine', 'emotion', 'fear', 'mental'], cost: 2 },
+  { id: 'feats:JoFHG7NjJ6iUNnAY', name: 'Gossamer Blade', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:pKoW1X95LjmWn5Jq', name: "Poisoner's Twist", target: 'creature', traits: ['archetype'] },
+  { id: 'feats:9gEVyUjYrDLUWieq', name: 'Rend Mimicry', target: 'creature', traits: ['archetype', 'flourish'] },
+  { id: 'feats:37uOb0iaWCfTCvBZ', name: 'Harsh Judgement', target: 'creature', traits: ['archetype', 'vigilante'] },
+  { id: 'feats:c2UuV5n5leFx9vlU', name: 'Inspiring Recitation', target: 'self', traits: ['archetype', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:c2UuV5n5leFx9vlU:sustain', feat: 'feats:c2UuV5n5leFx9vlU', name: 'Sustain Inspiring Recitation', target: 'self', traits: ['concentrate'] },
+  { id: 'feats:obGGzuPcgO5Xiz6P', name: 'Searing Restoration', target: 'self', traits: ['fire', 'healing', 'inventor', 'manipulate', 'unstable'] },
+  // L5-L6 party choices (ancestry & archetype)
+  { id: 'feats:1yXmi6vKae6J1A0L', name: 'Stretching Reach', target: 'self', traits: ['minotaur', 'stance'] },
+  { id: 'feats:NBDwiz1NDioc2eMP', name: 'Energized Font', target: 'self', traits: ['gnome'] },
+  { id: 'feats:a9zzu4kb7vstq0HQ', name: 'Cadence Call', target: 'self', traits: ['archetype', 'auditory', 'flourish'] },
+  { id: 'feats:azyp4nQgAPDI6nKv', name: 'Dash of Herbs', target: 'creature', ally: true, traits: ['healing', 'impulse', 'kineticist', 'plant', 'primal', 'vitality', 'wood'], cost: 2 },
+  { id: 'feats:w0nSRBNwexM5Dh0D', name: 'Whirling Throw', target: 'creature', traits: ['attack', 'monk'] },
+  // L7-L8 party choices
+  { id: 'feats:ZXaDS4OJvsQYvhBZ', name: 'Submission Hold', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:7W5oubPLcxHJdcHX', name: 'Drifting Pollen', target: 'self', traits: ['impulse', 'kineticist', 'plant', 'primal', 'stance', 'wood'] },
+  { id: 'feats:pHBHQaqI77pYtaCU', name: 'Sanguivolent Roots', target: 'self', traits: ['impulse', 'kineticist', 'overflow', 'plant', 'primal', 'wood'], cost: 3 },
+  { id: 'feats:xtXWw3cUnVB25XSV', name: 'Sanctify Armament', target: 'creature', ally: true, self: true, traits: ['cleric', 'divine'] },
+  { id: 'feats:gxzTEt37M0z1WY1M', name: 'Spinebreaker', target: 'creature', traits: ['archetype'] },
+  { id: 'feats:oHra9QanDFpAZ4hh', name: "Warden's Boon", target: 'creature', ally: true, traits: ['ranger'] },
+  { id: 'feats:kPjBGlHMvBqFXNq2', name: 'Cursed Effigy', target: 'creature', traits: ['curse', 'esoterica', 'thaumaturge'] },
+  { id: 'feats:a2VAaXMzlQqALJeH', name: 'Share Weakness', target: 'creature', ally: true, traits: ['esoterica', 'manipulate', 'thaumaturge'] },
+  // What an animist's vessel spell does when cast or Sustained: free, and only while that moment is open (sustainedGifts.ts).
+  { id: 'spells:w4M6Vqvq8k6MOFvj:pulse', feat: 'spells:w4M6Vqvq8k6MOFvj', name: 'Garden of Healing', target: 'self', traits: ['animist', 'aura', 'emotion', 'healing', 'mental'], cost: 0, triggered: true },
+  { id: 'spells:h2DLv8TQV0Z83tQp:toxic-prophecy', feat: 'spells:h2DLv8TQV0Z83tQp', name: 'Toxic Prophecy', target: 'creature', traits: ['animist', 'poison'], cost: 0 },
+  { id: 'spells:PrlR2sLWeiuTcPF2:burst', feat: 'spells:PrlR2sLWeiuTcPF2', name: 'Earth\u2019s Bile', target: 'self', traits: ['animist', 'earth', 'fire'], cost: 0 },
+  { id: 'spells:BhJtCTLbngvZm8EA:change-shape', feat: 'spells:BhJtCTLbngvZm8EA', name: 'Darkened Forest Form', target: 'self', traits: ['animist'], cost: 0 },
 ];
+export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

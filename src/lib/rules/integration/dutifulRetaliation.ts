@@ -15,3 +15,10 @@ export function dutifulRetaliationEligible(state:readonly Combatant[],phantom:Co
  !weapon.isRanged&&attackIds.has(weapon.id)&&phantom.weapons.filter(w=>w.id===weapon.id&&!w.isRanged).length===1&&
  combatReactionEligible(phantom,{id:DUTIFUL_RETALIATION,traits:['attack']},paid);
 }
+export const SURPRISING_ANATOMY='actions:iwB73FV58uphEdtt',ABERRANT_EIDOLON='class-features:Y50TjLhgQmfLBupj';
+/** Surprising Anatomy (Aberrant Eidolon): an adjacent enemy damaged the eidolon, which Strikes it back. */
+export function surprisingAnatomyEligible(eidolon:Combatant,damaged:Combatant,enemy:Combatant,weapon:WeaponAttack,paid=false):boolean{
+ return damaged.id===eidolon.id&&eidolon.side==='pc'&&eidolon.companionKind==='eidolon'&&eidolon.eidolonFeatureSourceId===ABERRANT_EIDOLON&&
+ !eidolon.defeated&&eidolon.currentHp>0&&!enemy.defeated&&enemy.side==='enemy'&&creatureDistanceFt(eidolon,enemy)<=5&&
+ !weapon.isRanged&&eidolon.weapons.some(w=>w.id===weapon.id)&&combatReactionEligible(eidolon,{id:SURPRISING_ANATOMY,traits:['attack']},paid);
+}

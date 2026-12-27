@@ -1,22 +1,23 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {hero,enemy,sword,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {applyCoatingRequest,applyCoatingIssue,coatingTargets,chooseCoatingTarget} from '../src/lib/rules/integration/itemCoating';
 import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {recoverLiveActorTurn} from '../src/lib/rules/combat/conditionState';
 import {removePersistentDamageType} from '../src/lib/rules/integration/persistentDamage';
 import {isCoatingDose,recordBaneType} from '../src/lib/rules/effects/compiledCoatings';
 import {ownedDrinkStack} from '../src/lib/inventoryContainers';
-import {hasLegacyDynamicEffects,projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
+import {projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {projectAffixedWeaponRunes} from '../src/lib/rules/integration/affixedWeaponActivation';
 import {actorVerifiedArmorClassBasis,stagedEquipmentArmorClass} from '../src/lib/rules/integration/stagedEquipmentModifiers';
 import {persistentElapsedCondition,advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 import {tickConditionDurations,getEffectiveAC,getEffectiveSave} from '../src/lib/combatEngine';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {matchLootToConsumable} from '../src/data/outfitterCatalog';
-import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
-import drakeheart from '../src/data/compendium/staged-drakeheart-rules.json';
+import {wornRevision} from '../src/lib/rules/imports/wornCatalog';
+import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
 
 const POTENCY='equipment:j2CHumvbjmlLQX2i',BURIAL='equipment:M1rX9EahXV9pa0Ui',WOUNDING='equipment:lvGSfPbpAd9lHeX5',BALM='equipment:tspcGx4OrZEv2gQX';
 const w={...sword,attackBonus:12,potency:0,striking:0 as const,damageDice:1,propertyRunes:[],traits:[]};
@@ -24,14 +25,15 @@ const g={...geometry,strike:{...geometry.strike,nowSeconds:600,defensiveWindows:
 const owner=(id:string,over:Partial<Combatant>={}):Combatant=>{const dose=reviewedOrdinaryDoseStock(lookupEquipment(id),'oil',1)!;
  return {...hero,weapons:[w],consumables:[dose],heldWeaponHands:{},heldItemHands:{jar:1},freeHands:1,conditions:[],
   carriedItems:[{id:'jar',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],...over};};
+/** The jar as the request names it. */
+const jarOf=(equipmentSourceId:string)=>({id:'oil',equipmentSourceId});
 const completed=(x:ReturnType<typeof dispatchCombatAction>)=>x.route.route==='resolver'&&x.route.result.status==='completed';
-const coat=(id:string,over:Partial<Combatant>={})=>dispatchCombatAction(initialCombatantSnapshot([owner(id,over),{...enemy,currentHp:200,maxHp:200,ac:20}]),applyCoatingRequest('coat-'+id,'hero','oil',{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
+const coat=(id:string,over:Partial<Combatant>={})=>dispatchCombatAction(initialCombatantSnapshot([owner(id,over),{...enemy,currentHp:200,maxHp:200,ac:20}]),applyCoatingRequest('coat-'+id,'hero',jarOf(id),{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id)!;
 /** Strike with the coated weapon once it is back in hand. */
 const strike=(id:string,target:Partial<Combatant>,roll:number)=>{
  const coated=coat(id);assert.ok(completed(coated),JSON.stringify(coated.route));
  const state=[{...find(coated.snapshot.state,'hero'),heldWeaponHands:{[w.id]:1},actionsRemaining:3},{...enemy,currentHp:200,maxHp:200,ac:20,...target}];
- assert.equal(hasLegacyDynamicEffects(state),false,'an oil never needs the legacy Strike path');
  const run=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('coated-strike','hero','enemy',w.id),0,g,{next:()=>roll});
  assert.ok(completed(run),JSON.stringify(run.route));
  return {run,target:find(run.snapshot.state,'enemy')};
@@ -85,8 +87,8 @@ assert.equal(projectAffixedWeaponRunes([{...owner(POTENCY),conditions:[{name:'It
 // +1 resilient armor: +1 AC and saves, never beside an equal or better rune.
 const armored=(potency:number,resilient:number):Combatant=>owner(POTENCY,{sourceCharacterId:'sheet',level:5,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},ac:21+potency,saves:{fortitude:9+resilient,reflex:9+resilient,will:9+resilient},
  armorClassBasis:{ownerId:'sheet',level:5,rank:2,dexterity:2,armorSource:'equipment:armor',armorItemBonus:2,potency,dexterityCap:3},
- wornSaveState:{resilient,sourceIds:[]},wornSaveAcquisition:{actorId:'hero',characterId:'sheet',revision:wornSaves.revision,resilient,sourceIds:[]}} as unknown as Partial<Combatant>);
-const oiled=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),applyCoatingRequest('armor','hero','oil',{ownerId:'hero'}),0,g,{next:()=>.5});
+ wornSaveState:{resilient,sourceIds:[]},wornSaveAcquisition:{actorId:'hero',characterId:'sheet',revision:wornRevision,resilient,sourceIds:[]}} as unknown as Partial<Combatant>);
+const oiled=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),applyCoatingRequest('armor','hero',a.consumables![0],{ownerId:'hero'}),0,g,{next:()=>.5});
 for(const [potency,resilient] of [[0,0],[1,0]] as const){
  const run=oiled(armored(potency,resilient));assert.ok(completed(run),JSON.stringify(run.route));
  const a=run.snapshot.state[0];
@@ -95,8 +97,8 @@ for(const [potency,resilient] of [[0,0],[1,0]] as const){
  assert.equal(a.weapons[0].attackBonus,projectAffixedWeaponRunes([a])[0].weapons[0].attackBonus,'only the armor changed');
  assert.ok(actorVerifiedArmorClassBasis(a),'the stored armor itself is untouched');
  // Drakeheart's higher item bonus replaces the armor's, potency included.
- const drake=drakeheart.items[0],value=drake.modifiers.find(m=>m.selector==='ac')!.value;
- const both={...a,conditions:[...a.conditions,{name:'Consumable Effect' as const,applicationId:'activation:preventive-dose',sourceId:drake.sourceId,value:drake.modifiers.find(m=>m.selector==='perception')!.value,expiresAtSeconds:600}]};
+ const [drakeId,drake]=Object.entries(mutagensOf('drakeheart')).find(([,m])=>m.level===1)!,value=drake.armorBonus!;
+ const both={...a,conditions:[...a.conditions,{name:'Consumable Effect' as const,applicationId:'activation:preventive-dose',sourceId:drakeId,value:drake.value,expiresAtSeconds:600}]};
  const composed=stagedEquipmentArmorClass(both,[])!;
  assert.equal(composed.total,Math.max(value,3));
  assert.equal(getEffectiveAC(both,null,[both],new Map()).ac,composed.ac);
@@ -113,7 +115,7 @@ assert.match(why(TRICKY,'friend')!,/no verified suit of armor/);
 assert.match(why(MENTAL,'hero',w.id)!,/does not go on a weapon/);
 assert.deepEqual(coatingTargets([owner(MENTAL),friend],'hero','oil',g.strike).map(t=>t.label),[hero.name,'Friend']);
 // A hit from a live Strike starts the fast healing.
-const slick=dispatchCombatAction(initialCombatantSnapshot([owner(LIFE)]),applyCoatingRequest('life','hero','oil',{ownerId:'hero'}),0,g,{next:()=>.5});
+const slick=dispatchCombatAction(initialCombatantSnapshot([owner(LIFE)]),applyCoatingRequest('life','hero',jarOf(LIFE),{ownerId:'hero'}),0,g,{next:()=>.5});
 assert.ok(completed(slick),JSON.stringify(slick.route));
 const attacker:Combatant={...hero,id:'striker',x:hero.x+1,y:hero.y,weapons:[w],heldWeaponHands:{[w.id]:1},conditions:[],consumables:[],carriedItems:[]};
 const victim={...find(slick.snapshot.state,'hero'),side:'enemy' as const,reactionAvailable:false,ac:10};
@@ -125,7 +127,7 @@ assert.deepEqual(find(blow.snapshot.state,'hero').conditions.filter(c=>c.name===
 const BANE='equipment:F8jLnpBuvzM0nBp4',FUNDAMENTAL='equipment:bVsNvqhfvDKGbRhd',KEEN='equipment:1DHjXJEdJ7GlGSzg',SWIFT='equipment:TZJKwkvJD4NGXCG8',GREATER='equipment:UOt1kd4ccF9sX9bt';
 const jar=(id:string,type?:string)=>recordBaneType([reviewedOrdinaryDoseStock(lookupEquipment(id),'oil',1)!],'oil',type??'');
 const coated=(id:string,type?:string,weapon=w)=>{
- const run=dispatchCombatAction(initialCombatantSnapshot([owner(id,{consumables:jar(id,type),weapons:[weapon]})]),applyCoatingRequest('rune','hero','oil',{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
+ const run=dispatchCombatAction(initialCombatantSnapshot([owner(id,{consumables:jar(id,type),weapons:[weapon]})]),applyCoatingRequest('rune','hero',jarOf(id),{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
  assert.ok(completed(run),JSON.stringify(run.route));return {...find(run.snapshot.state,'hero'),heldWeaponHands:{[w.id]:1},actionsRemaining:3};};
 const hit=(a:Combatant,target:Partial<Combatant>,rolls:number[],fallback=.7)=>{
  const run=dispatchCombatAction(initialCombatantSnapshot([a,{...enemy,currentHp:200,maxHp:200,ac:20,...target}]),strikeRequest('rune-strike','hero','enemy',w.id),0,g,{next:()=>rolls.shift()??fallback});
@@ -147,7 +149,7 @@ const unlabelled=jar(BANE);
 assert.match(applyCoatingIssue([owner(BANE,{consumables:unlabelled})],'hero','oil',{ownerId:'hero',weaponId:w.id},g.strike)!,/creature type/);
 assert.equal(recordBaneType(jar(BANE,'dragon'),'oil','ooze')[0].baneType,'dragon');
 assert.equal(recordBaneType(unlabelled,'oil','undead')[0].baneType,undefined,'undead is never a bane type');
-const twice=dispatchCombatAction(initialCombatantSnapshot([{...coated(BANE,'dragon'),...owner(FUNDAMENTAL),conditions:coated(BANE,'dragon').conditions}]),applyCoatingRequest('second','hero','oil',{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
+const twice=dispatchCombatAction(initialCombatantSnapshot([{...coated(BANE,'dragon'),...owner(FUNDAMENTAL),conditions:coated(BANE,'dragon').conditions}]),applyCoatingRequest('second','hero',jarOf(FUNDAMENTAL),{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
 assert.deepEqual(find(twice.snapshot.state,'hero').conditions.map(c=>c.sourceId),[FUNDAMENTAL]);
 // Keen: a 19 that hits is a critical hit; a 19 that misses is not.
 const nineteen=18.5/20,edge={...w,damageType:'slashing'};
@@ -169,6 +171,61 @@ assert.ok(completed(strikeWith(w.id)));
 assert.equal(find(strikeWith(w.id).snapshot.state,'hero').quickenedAction,false);
 assert.ok(!completed(strikeWith('other')),'not for another weapon');
 assert.equal(recoverLiveActorTurn({...coated(SWIFT),heldWeaponHands:{}}).quickenedAction,false,'only while wielding it');
+
+// Shielding Salve against a real Strike: less damage once, then it is gone.
+const SHIELDING='equipment:EWujUs3YmlBu2jhm',SKATING='equipment:yUPRtHCpAPx3EBUq',CINDERGRASS='equipment:yYe4drMnjGWtUMb7',FREEDOM='equipment:ZEKmCg8K2hUHbmnT';
+const applied=(id:string,over:Partial<Combatant>={},rolls=.5)=>{const run=dispatchCombatAction(initialCombatantSnapshot([owner(id,over)]),applyCoatingRequest('salve','hero',jarOf(id),{ownerId:'hero'}),0,g,{next:()=>rolls});assert.ok(completed(run),JSON.stringify(run.route));return find(run.snapshot.state,'hero');};
+const warded=applied(SHIELDING);
+const struck=(target:Combatant)=>{const run=dispatchCombatAction(initialCombatantSnapshot([attacker,{...target,side:'enemy',reactionAvailable:false,currentHp:200,maxHp:200,ac:10}]),strikeRequest('ward','striker','hero',w.id),0,{...g,strike:{...g.strike,turnOwnerId:'striker'}},{next:()=>.6});assert.ok(completed(run),JSON.stringify(run.route));return find(run.snapshot.state,'hero');};
+const guarded=struck(warded);
+assert.equal(guarded.currentHp-struck({...warded,conditions:[]}).currentHp,5);
+assert.deepEqual(guarded.conditions,[]);
+assert.deepEqual(tickConditionDurations([warded],['hero'],'start').combatants[0].conditions,[],'one round');
+// Oil of Skating on a real Stride: 10 feet more, unless the route is rough.
+const oiledFeet={...applied(SKATING),x:0,y:0,speedFt:25,actionsRemaining:3};
+const lane={...g.encounter,gridWidth:12,gridHeight:1,terrainTiles:[]};
+const stride=(x:number,rough?:number)=>{const tiles=new Map(Array.from({length:12},(_,i)=>[i+',0',{x:i,y:0,terrain:i===rough?'difficult':'open',elevationFt:0}]));
+ const map=tiles as never;return completed(dispatchCombatAction(initialCombatantSnapshot([oiledFeet]),moveRequest('skate','hero','stride',x,0),0,{encounter:lane,tileMap:map,strike:{...g.strike,encounter:lane,tileMap:map}} as never,{next:()=>.5}));};
+assert.deepEqual([stride(7),stride(8),stride(5,2),stride(4,2)],[true,false,false,true]);
+// Cindergrass heals by the fire taken in the last minute, up to 10 more.
+const poultice=owner(CINDERGRASS,{currentHp:100,maxHp:200});
+const scorched=applyCombatDamage([poultice],{targetId:'hero',rawDamage:4,damageType:'fire'},'enemy',()=>1).state[0];
+assert.equal(scorched.currentHp,96);
+const treat=(a:Combatant)=>{const run=dispatchCombatAction(initialCombatantSnapshot([a]),applyCoatingRequest('salve','hero',a.consumables![0],{ownerId:'hero'}),0,g,{next:()=>.5});return find(run.snapshot.state,'hero').currentHp-a.currentHp;};
+assert.equal(treat(scorched)-treat(poultice),4);
+let minute=scorched;for(let turn=0;turn<10;turn++)minute=tickConditionDurations([minute],['hero'],'start').combatants[0];
+assert.equal(treat(minute),treat(poultice),'older burns no longer count');
+const nobody=applyCombatDamage([{...poultice,consumables:[]}],{targetId:'hero',rawDamage:4,damageType:'fire'},'enemy',()=>1).state[0];
+assert.deepEqual(nobody.conditions,[],'nothing is tracked without the salve');
+// Antiparalysis needs a paralyzed creature, so a jar is never wasted.
+assert.match(applyCoatingIssue([owner(FREEDOM)],'hero','oil',{ownerId:'hero'},g.strike)!,/not paralyzed/);
+
+// Ghost Oil: full damage to the incorporeal, none to anything with a body, and
+// only on the applier's own melee weapon.
+const GHOST='equipment:MIP28AmODXgyF2D2',STATUE='equipment:hWXRen2x3kBxeYlh',SAINTS='equipment:ktRGlgegUBZcr0aJ';
+const spirit=strike(GHOST,{traits:['incorporeal','undead']},.7),bodied=strike(GHOST,{traits:['undead']},.7);
+assert.ok(spirit.target.currentHp<200,'it harms a ghost');
+assert.equal((spirit.run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage')!.data as {damageSource?:{ghostTouch?:boolean}}).damageSource?.ghostTouch,true);
+assert.equal(bodied.target.currentHp,200,'it cannot harm a body');
+assert.equal(strike(GHOST,{traits:['undead']},.999).target.currentHp,200,'not even on a critical hit');
+const comrade={...owner(GHOST),id:'friend',sourceCharacterId:'friend-sheet',x:hero.x+1,consumables:[],heldItemHands:{},carriedItems:[]};
+assert.deepEqual(coatingTargets([owner(GHOST),comrade],'hero','oil',g.strike).map(t=>t.ownerId),['hero'],'nobody else\'s weapon');
+assert.match(applyCoatingIssue([owner(GHOST,{weapons:[{...w,isRanged:true}]})],'hero','oil',{ownerId:'hero',weaponId:w.id},g.strike)!,/own melee weapon/);
+// Statue Skin Salve takes all three actions and resists two damage types.
+const stony=(actionsRemaining:number)=>dispatchCombatAction(initialCombatantSnapshot([owner(STATUE,{actionsRemaining})]),applyCoatingRequest('stone','hero',jarOf(STATUE),{ownerId:'hero'}),0,g,{next:()=>.5});
+assert.ok(!completed(stony(2)));
+const statue=find(stony(3).snapshot.state,'hero');
+assert.equal(statue.actionsRemaining,0);
+const lost=(damageType:string)=>statue.currentHp-applyCombatDamage([statue],{targetId:'hero',rawDamage:10,damageType},'enemy',()=>1).state[0].currentHp;
+assert.deepEqual(['piercing','slashing','bludgeoning'].map(lost),[7,7,10]);
+assert.match(chooseCoatingTarget([owner(STATUE,{actionsRemaining:2})],'hero','oil',g as never,()=>assert.fail('no choice'),()=>assert.fail('not applied'))!,/three actions/);
+// The one-action activity cannot be used to apply it.
+assert.ok(!completed(dispatchCombatAction(initialCombatantSnapshot([owner(STATUE,{actionsRemaining:3})]),{...applyCoatingRequest('cheat','hero',jarOf(STATUE),{ownerId:'hero'}),actionId:'basic:apply-coating'},0,g,{next:()=>.5})));
+// Saints' Balm heals 3d8+10 and leaves nothing behind.
+const blessed=applied(SAINTS,{currentHp:10,maxHp:200});
+assert.deepEqual([blessed.currentHp,blessed.conditions],[10+15+10,[]]);
+// Session 2 gives a real jar, also to saves that hold the reward's old name.
+for(const name of ['Ghost Oil','Ghost Oil & Vaelen Heirloom Locket']){const jar=matchLootToConsumable(name,'cache')!;assert.ok(isCoatingDose(jar)&&jar.equipmentSourceId===GHOST,name);}
 
 // The shop and loot give the published oil, and it can be carried and drawn.
 const bought=matchLootToConsumable('Oil of Potency','test')!;

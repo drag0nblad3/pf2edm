@@ -1,3 +1,4 @@
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {archetypeRankOneGrants} from '../src/lib/rules/spellcasting/archetypeRankOneGrants';
 import assert from 'node:assert/strict';
 import type {CharacterSheet} from '../src/types/pf2e';
@@ -195,4 +196,13 @@ export function runCastingDedicationCases(base:CharacterSheet){
    }
   }
  }
+}
+
+// A character created at level 4 gets the same focus spell as one who levels into it.
+for(const [option,spell] of [['Animal Order','Heal Animal'],['Storm Order','Tempest Surge']] as const){
+ const draft={...createRecommendedDraft('Cleric',4),freeArchetypeFeats:['Druid Dedication','Order Spell'],dedicationChoices:{'Druid Dedication':{option}}};
+ const made=buildCharacterSheetFromDraft(draft),without=buildCharacterSheetFromDraft({...draft,freeArchetypeFeats:['Druid Dedication']});
+ assert.ok(made.focusSpells.some(s=>s.name===spell),option);
+ assert.equal(made.focusPointsMax,without.focusPointsMax+1);
+ assert.ok(!without.focusSpells.some(s=>s.name===spell));
 }

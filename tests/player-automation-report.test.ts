@@ -163,14 +163,12 @@ const reviewedCatalogs=readRuntimeCatalogBindings((path:string)=>{
  if(path.endsWith('/reviewed-enemy-strike-riders.json'))return JSON.stringify({records:[{root:'npc:root',item:'npc:root/item:damage'}]});
  if(path.endsWith('/reviewed-enemy-strike-save-riders.json'))return JSON.stringify({records:[{root:'npc:root',item:'npc:root/item:save'}]});
  if(path.endsWith('/reviewed-formula-grants.json'))return JSON.stringify({grants:[{feat:'feats:formula',pools:[{id:'base'}]}]});
- if(path.endsWith('/reviewed-item-spell-activations.json'))return JSON.stringify({records:[{equipmentId:'equipment:activation',spellSourceId:'spells:cast'}]});
  return JSON.stringify({records:[]});
 });
-assert.equal(reviewedCatalogs.bindings.length,7);
+assert.equal(reviewedCatalogs.bindings.length,6);
 assert.ok(reviewedCatalogs.bindings.every(b=>b.stage==='catalogued'));
-assert.ok(!reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root'||b.sourceId==='spells:cast'));
+assert.ok(!reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root'));
 assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root/item:damage'));
 assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root/item:save'));
 assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='feats:formula'));
-assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='equipment:activation'));
 assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='spells:save'&&b.route.endsWith(':rank:2')));

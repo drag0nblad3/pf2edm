@@ -1,3 +1,7 @@
+import {isMagic} from '../lib/rules/integration/livingNexus';
+import {markMagic,markToppled} from '../lib/rules/integration/conditionResponses';
+import {lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
+import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {chooseInnateAuraAction} from '../lib/rules/integration/reviewedInnateAuraAI';
@@ -7,7 +11,7 @@ import {nativeSaveAbilityIndices} from '../lib/rules/integration/publishedMonste
 import {immediateNativeFollowupHit} from '../lib/rules/integration/basicCombatActions';
 import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
 import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
-import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
+import {auraSaveModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
 import {enemyPickupGeometry} from '../lib/rules/integration/enemyPhysicalPickup';
 import {canNativeEnemyRetch} from '../lib/rules/integration/enemyRetch';
@@ -58,7 +62,6 @@ import {
   hasCondition,
   removeCondition,
   tileKey,
-  occupiedSquareKeys,
   creatureDistanceFt, withinCreatureReach, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
@@ -110,7 +113,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       if(!request||!dispatchBoardTransaction(request,freeGeometry))handleEndTurn();return;
     }
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
-    const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&(c.durationRounds===undefined||c.durationRounds>1));
+    const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&c.name!=='Immobilized'&&(c.durationRounds===undefined||c.durationRounds>1));
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
     if(ports.reviewedAuras&&!freeGeometry.strike?.regeneration){
       const value={snapshot:combatantSnapshot,authority:ports.reviewedAuras};
@@ -175,8 +178,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','swallow-whole','monster-grab','improved-grab','improved-knockdown','improved-push','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='trail-stride'||decision.type==='engulf'||decision.type==='rush'||decision.type==='landing'||decision.type==='dust-form'||decision.type==='creature-cloud'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','swallow-whole','monster-grab','improved-grab','improved-knockdown','improved-push','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -202,6 +205,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Interact (Pick Up)',detail:'Spent 1◆ to pick its dropped weapon back up from its space.'});return;
     }
     if(decision.type==='escape'){
+      const hold=conditionInteractChoices(activeCombatant).find(c=>c.name==='Immobilized');
+      if(hold&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-free:'+(++pilotSequence.current),activeCombatant.id,hold.applicationId!),freeGeometry))return;
       if(nativeEnemyEscapeChoice(combatants,activeCombatant.id)){if(!dispatchDecision('escape'))handleEndTurn();return;}
       if(strict){handleEndTurn();return;}
       const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
@@ -289,9 +294,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='wolf-worry'&&decision.targetId){
       if(!dispatchDecision('wolf-worry'))handleEndTurn();return;
     }
-    if(decision.type==='mist-constrict'&&decision.targetId){
-      if(!dispatchDecision('mist-constrict'))handleEndTurn();return;
-    }
     if((decision.type==='improved-grab'||decision.type==='improved-knockdown'||decision.type==='improved-push')&&decision.targetId){
       if(!dispatchDecision(decision.type))handleEndTurn();return;
     }
@@ -313,11 +315,11 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const dc=resolveAthleticsDefenseDC(target,kind==='grab'?'fortitude':'reflex');
         const deg=evaluateDegreeOfSuccess(nat,total,dc);
         spendActions(activeCombatant.id,1); // No MAP.
-        setCombatants(prev=>prev.map(c=>{
+        setCombatants(prev=>markToppled(prev,prev.map(c=>{
           if(c.id===activeCombatant.id)return {...(kind==='knockdown'&&deg==='criticalFailure'?applyCombatConditionGrants(c,[{name:'Prone'}]):c),lastStrikeHit:undefined};
           if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
           return applyCombatConditionGrants(c,[kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,holdingReachFt:meleeReachFt(activeCombatant,weapon),durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'}]);
-        }));
+        }),target.id,10+getEffectiveSkill(activeCombatant,'athletics')));
         if(kind==='knockdown'&&deg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Knockdown');
         pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
         enemyStepDelayRef.current=900;return;
@@ -382,6 +384,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
       const ab = activeCombatant.abilities?.[decision.abilityIndex];
       if (ab) {
+        const lock=ab.type==='spell'?lockBefore(activeCombatant,'cast-a-spell',activeCombatant.id,'board:surmount:'+(++pilotSequence.current)):undefined;
+        if(lock){if(!dispatchBoardTransaction(lock,boardStrikeGeometry()))handleEndTurn();return;}
         if(ab.type==='spell'&&ab.spell?.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId){handleEndTurn();return;}
         const cost = typeof ab.actions === 'number' ? ab.actions : 2;
         const monsterSpellPlan=ab.type==='spell'&&ab.spell?planMonsterSpellTargets(activeCombatant,ab.spell,combatants,encounter,tileMap):undefined;
@@ -411,6 +415,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             observedAbilities: Array.from(new Set([...intel.observedAbilities, ab.name])),
           }))
         );
+        if(ab.type==='spell'||isMagic(ab.traits))setCombatants(prev=>[...markMagic(prev,activeCombatant.id,ab.spell?.publishedSpellSourceId)]);
         if(ab.type==='spell'&&ab.spell){
           const spell=ab.spell;
           if(!monsterSpellPlan)return;
@@ -447,7 +452,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const save=spell.saveType??'will';
             const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
             const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
-            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
+            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...auraSaveModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
             const applyFor=(nat:number)=>{
               let deg:DegreeOfSuccess;
               let packets:DamagePacket[];
@@ -532,7 +537,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
               : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
 
           const victims = combatants.filter(
-            (c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some((k) => affectedCells.has(k))
+            (c) => c.side === 'pc' && !c.defeated && areaCatches({shape,sizeFt:shape==='line'?ab.rangeFt??30:radiusFt,origin:shape==='burst'?origin:activeCombatant,aim:aimPoint,cells:affectedCells},c,combatants)
           );
           const abDmgType = resolveMainDamageType(ab.damageType ?? 'fire');
           const abCol = vfxColorForDamageType(abDmgType);
@@ -569,7 +574,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const saveKey=ab.saveType??'reflex';
             const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
-            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...commanderBannerFearModifiers(combatants,pc,saveKey,ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
+            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...auraSaveModifiers(combatants,pc,saveKey,ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
             aoeTasks.push({pc,luckContext:{kind:'save',save:saveKey},label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),fortuneApplied:()=>counterAoeResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
             const deg=saveOf(n).degree;
             setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));
@@ -653,7 +658,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if (pc) {
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
             const counterDebuffResults=new Map<string,CounterPerformanceResult>();
-            const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,[{source:'Regalia aura',type:'status',value:regaliaBonus},...commanderBannerFearModifiers(combatants,pc,ab.saveType??'will',ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
+            const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,[{source:'Regalia aura',type:'status',value:regaliaBonus},...auraSaveModifiers(combatants,pc,ab.saveType??'will',ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
             const firstNat=rollD20();
             runCounterSaveBatch([{pc,luckContext:{kind:'save',save:ab.saveType??'will'},label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,fortuneApplied:()=>counterDebuffResults.has(pc.id),totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
             const {total:saveMod,degree:deg}=debuffSaveOf(nat);

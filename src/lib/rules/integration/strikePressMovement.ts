@@ -54,7 +54,7 @@ const sources:Record<PressMoveKind,RuleSource>={
 type Pusher=(state:readonly Combatant[],p:{feet:number;vector?:readonly [number,number]})=>ForcedMovementResult&{hits:readonly unknown[];terrain?:Json};
 /** A short voluntary move that does not trigger reactions: every intermediate
  * square must be legal, level ground without hazards. */
-function stepAlong(state:readonly Combatant[],actorId:string,offsets:readonly {x:number;y:number}[],g:StrikeGeometry):Combatant[]|undefined{
+export function stepAlong(state:readonly Combatant[],actorId:string,offsets:readonly {x:number;y:number}[],g:StrikeGeometry):Combatant[]|undefined{
  const a=state.find(c=>c.id===actorId);
  if(!a||a.defeated||a.mountedOnId||a.mountedRiderId||a.conditions.some(c=>['Grabbed','Restrained','Immobilized','Paralyzed','Petrified'].includes(c.name)))return;
  let prev=a;

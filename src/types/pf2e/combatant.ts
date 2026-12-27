@@ -25,6 +25,8 @@ export interface Combatant {
   /** Summoner/eidolon shared Hit Points: the greatest damage one effect has dealt the pair so far,
    * so a second hit from the same effect only adds the excess (the effect applies once). */
   sharedPoolDamage?: {effect:string;amount:number};
+  /** Snares this creature set in the current encounter that nothing has sprung. */
+  snares?: import('../../lib/rules/integration/snares').PlacedSnare[];
   temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
@@ -32,6 +34,8 @@ export interface Combatant {
   aquaticBreathing?:'air'|'water'|'amphibious'|'none';
   aquaticBreath?:import('../../lib/rules/effects/breath').BreathState;
   aquaticCastThisTurn?:boolean;
+  /** Creatures whose latest turn ended before it last cast a spell (recentCasts.ts). */
+  castSinceTurnOf?:readonly string[];
   regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
   ownedResources?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
   sourceCharacterId?: string;
@@ -39,7 +43,8 @@ export interface Combatant {
   playerAncestry?: string;
   playerHeritage?: string;
   /** Transaction-local selected Ferocity response, cleared by damage settlement. */
-  orcFerocityChoice?: boolean;
+  /** An accepted survival response, until its damage settles. */
+  orcFerocityChoice?: true|string;
   /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
   cringePenaltyAmount?: number;
   /** Deprecated compatibility field; current weapon modes use sourceScopedEffects. */
@@ -94,7 +99,7 @@ export interface Combatant {
   eidolonFeatureSourceId?: string;
   dragonBreathChoice?: import('../../lib/rules/integration/eidolonBreathChoice').DragonBreathChoice;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank; fromApparition?: true }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];
@@ -111,6 +116,13 @@ export interface Combatant {
   /** Alchemist formula book (Quick Alchemy choices). */
   formulaBook?: string[];
   abilities?: EnemyAbility[];
+  /** See EnemyStatblock; `settled` once its fall has healed the others. */
+  rivalry?: { healing: number; settled?: true };
+  turnEndVolley?: import('./combat').TurnEndVolley;
+  oldNemesis?: import('./combat').OldNemesis;
+  boundTo?: string;
+  /** Round of this creature's last attempt in each once-per-round objective group. */
+  objectiveRounds?: Record<string, number>;
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
@@ -170,7 +182,7 @@ export interface Combatant {
   rageSecondWind?:boolean;
   witnessedSpellcasters?:Record<string,number>;
   superstitionHealCooldown?:number;
-  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental';
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant'|'elemental'|'wooden'|'rotting';
   rageDamageType?: string;
   heavyArmor?: boolean;
   /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
@@ -189,7 +201,6 @@ export interface Combatant {
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   /** Builder base Speed excludes live archetype status bonuses. Imported or older opaque totals do not authorize another bonus. */
   nativeArchetypeSpeedBaseline?: true;
-  quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
   /** First implement selection and its held equipment identity. */
@@ -213,6 +224,12 @@ export interface Combatant {
   reserveReactiveStrike?: boolean;
   reserveAid?: boolean;
   attacksThisTurn: number;
+  /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
+  barrelsThroughIds?: string[];
+  /** Crosses enemies' spaces without Tumbling Through; it still cannot stop in one. */
+  passesThroughEnemies?: true;
+  /** How far the jump now being made goes (Explosive Leap, Black Powder Boost). */
+  activityLeap?: {readonly setFt?:number;readonly bonusFt?:number};
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];
@@ -235,7 +252,8 @@ export interface Combatant {
   valetRetrieved?:string[];
   itemDelivery?:boolean;
   deliveringItem?:string;
-  gearLoans?:{item:string;to:string}[];
+  /** `sent`: teleported by a spell. `dose`: one unit of a stack, by order. `at`: it lies in that square. */
+  gearLoans?:{item:string;to:string;sent?:true;dose?:number;at?:{x:number;y:number}}[];
   reservedDose?:string;
   innateSurge?:boolean;
   familiarAid?:string[];
@@ -274,6 +292,8 @@ export interface Combatant {
   isMature?: boolean;
   isMount?: boolean;
   creatureForm?: 'equine' | 'humanoid';
+  /** The battle form this creature has taken, and the statistics to give back. */
+  battleForm?: import('../../lib/rules/integration/battleFormState').BattleFormState;
   mountedWidth?:number;
   galloping?:boolean;
   chargeStrides?:boolean;
@@ -323,11 +343,17 @@ export interface Combatant {
   /** Cached count derived from live Combat Grab condition records. */
   combatGrabHands?: number;
   /** Single immediate optional Recall Knowledge, granted by a settled Combat Assessment Strike. */
-  combatAssessmentOffer?: {id:string;targetId:string;bonus:number};
+  /** A Recall Knowledge check that is part of another action. `stratagem` is the
+   * investigator's Known Weaknesses: Devise a Stratagem rolls its d20 afterwards. */
+  combatAssessmentOffer?: {id:string;targetId:string;bonus:number;stratagem?:true;/** Diabolic Certitude: a success is critical and a critical failure is a failure. */certain?:true};
   /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
   combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
+  /** The Strike that was this creature's most recent action; any later paid action clears it. */
+  lastActionStrike?: {readonly targetId:string;readonly weaponId:string;readonly hit:boolean;/** It hit a creature that was off-guard to it. */readonly offGuard?:true};
+  /** What lastActionStrike held when the current action was paid for. */
+  strikeBeforeThisAction?: Combatant['lastActionStrike'];
   /** Deprecated compatibility field; current shield mode is source-owned. */
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
@@ -366,7 +392,9 @@ export interface Combatant {
   /** Facts about this creature's most recent action, for "your most recent
    * action was..." requirements. Set by the action's settlement; cleared when
    * the next paid action starts and at turn boundaries. */
-  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean;readonly damageTypes?:readonly string[]};
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly spellName?:string;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
+  /** What mostRecentAction was when the action now being taken was paid for, for feats that ask what came just before. */
+  castBeforeThisAction?: Combatant['mostRecentAction'];
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;

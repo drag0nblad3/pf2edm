@@ -19,7 +19,7 @@ export function planInnerFireContact(state:readonly Combatant[],attackerId:strin
  const a=state.find(c=>c.id===attackerId),d=state.find(c=>c.id===defenderId);
  if(!a||!d||a.id===d.id||a.defeated||a.currentHp<=0||a.mergedFamiliar||d.defeated||d.currentHp<=0||d.mergedFamiliar||
   g.turnOwnerId!==a.id||!g.encounter.id||!Number.isSafeInteger(g.round)||g.round<1||
-  g.regeneration?.grants.length||a.regenerationState||d.regenerationState||g.legacyDynamicStrike||
+  g.regeneration?.grants.length||a.regenerationState||d.regenerationState||
   !ownsMonkFeat(d,'innerFire')||activeClassStance(d)!=='Stoked Flame Stance'||
   roundUseIssue(a,key(d.id),{encounterId:g.encounter.id,round:g.round}))return;
  const wisdom=d.playerAttributes?.wis??0;

@@ -8,7 +8,7 @@ import {activeIllumination,illuminationGrant,TORCH_SOURCE} from './illumination'
 import {settleCombatConditionList} from './combatConditionGrants';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {lookupCreature} from '../../bestiary';
-import {consumableLightProfile} from './consumableLightDefinitions';
+import {compiledLight} from '../effects/compiledLights';
 import {lookupEquipment} from '../../equipmentCompendium';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -35,7 +35,7 @@ function ordinaryFlame(c:Combatant['conditions'][number],ownerId:string):boolean
  const v=illuminationGrant(c);
  if(!v||v.ownerId!==ownerId||v.magical||c.sourceId!==v.sourceId||!c.applicationId)return false;
  if(v.sourceId===TORCH_SOURCE)return true;
- const p=consumableLightProfile(v.sourceId);
+ const p=compiledLight(v.sourceId);
  if(!p||p.magical)return false;
  return p.ignition==='fire'||v.sourceId==='equipment:hd8D1Dm6aVhMYpEL'&&p.name==='Sparkler'&&!!lookupEquipment(v.sourceId)?.d.includes('burning for 1 minute');
 }

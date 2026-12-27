@@ -1,3 +1,7 @@
+import {airImpulsePledged} from './kineticistJunctions';
+import {L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActionSpecs';
+import {relinquishedActionIssue} from '../../animistPractices';
+import {battleFormRestriction} from './battleFormState';
 import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
 import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {activeDeadweight} from './deadweightMutagenRules';
@@ -12,7 +16,9 @@ import { conditionRestrictions, effectiveConditions, type ConditionAction, type 
 
 type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'compiledEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'|'feats'|'skillRanks'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
-type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'|'burrowDepthFt'>>;
+type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'battleForm'|'currentHp'|'burrowDepthFt'|'sourceScopedEffects'|'id'>>;
+/** An air impulse of two or more actions. Elemental Blast has its own way to move first. */
+const isAirImpulse=(action:ConditionAction)=>action.traits.includes('impulse')&&action.traits.includes('air')&&(action.id.startsWith('kineticist:')||(L4_CLASS_FEAT_ACTION_SPECS.find(s=>s.id===action.id)?.cost??1)>1);
 
 /** Read-only bridge: the legacy list remains the persistence owner. The
  * synthetic IDs are local to this projection, not durable effect identities.
@@ -49,15 +55,21 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
 /** The same inherited restrictions govern preview, execution, and resume.
  * Conditions with an observer-specific scope must not become global. */
 export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
+ const form=battleFormRestriction(actor,action);if(form)return [{condition:'battle-form',reason:form}];
+ const relinquished=action.reaction||action.id.trim().toLowerCase()==='reaction'?relinquishedActionIssue(actor,'reaction',action.traits):undefined;if(relinquished)return [{condition:'relinquished-control',reason:relinquished}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&hasLiveTimedProperty(actor,'reactions-prohibited',{nowSeconds}))return [{condition:'timed-reaction-prohibition',reason:'Cannot use reactions during this effect'}];
  if(compiledSoundSuppressed(actor,{nowSeconds})&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
  return [];
 }
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
  if(actor.burrowDepthFt&&action.id!=='basic:burrow'&&action.id!=='enemy-turn')return [{condition:'underground',reason:'Surface before other actions'}];
+ if(!action.reaction&&airImpulsePledged(actor)&&!isAirImpulse(action))return [{condition:'air-junction',reason:'You moved with the air junction: next comes an air impulse of two or more actions'}];
+ if(action.traits?.some(t=>t.toLowerCase()==='teleportation')&&actor.conditions.some(c=>c.name==='Teleport Blocked'))return [{condition:'teleport-blocked',reason:'Teleportation effects cannot affect this creature'}];
+ if(actor.conditions.some(c=>c.name==='Collapsed')&&!['basic:stand','stand','enemy-turn'].includes(action.id))return [{condition:'collapsed',reason:'Collapsed into bones: Stand to re-form first'}];
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  const compiled=compiledActionRestrictions(actor,action,nowSeconds);if(compiled.length)return compiled;
+ if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&actor.conditions.some(c=>c.name==='No Reactions'))return [{condition:'no-reactions',reason:'Cannot use reactions during this effect'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&waterboundReactionBlocked(actor))return [{condition:'waterbound',reason:'Cannot use reactions while not touching water'}];
  return conditionRestrictions(projectCombatConditions(actor),action);

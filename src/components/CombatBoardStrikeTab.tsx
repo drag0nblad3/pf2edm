@@ -1,6 +1,9 @@
+import {haftReady} from '../lib/rules/integration/haftStriker';
+import {SupportDot} from './SupportMark';
 import {publishedRangedTrip,ownedModularWeapon,modularPhysicalDamageTypes} from '../lib/weaponEquipmentFacts';
 import {ArchetypeStrikeControls} from './ArchetypeStrikeControls';
 import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentControls';
+import {GunGambleControls} from './GunGambleControls';
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
 import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
@@ -63,11 +66,10 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   : 'No weapons equipped on this unit.'}
                               </p>
                             )}
-                            <StrikeEquipmentControls context={context}/>
-                            {activeCombatant.weapons.filter(w=>!w.requiresBeastkinHybrid||activeCombatant.beastkinForm==='hybrid').filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
+                            {activeCombatant.weapons.filter(w=>!w.haftOf||haftReady(activeCombatant,w)).filter(w=>!w.requiresBeastkinHybrid||activeCombatant.beastkinForm==='hybrid').filter(w=>!w.onlyForAction).filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
                               const lethality = nonlethalStrikes!==strikeLethality(w,undefined,activeCombatant).nonlethal?{nonlethal:nonlethalStrikes}:undefined;
-                              const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
-                              const needsReload = w.reload > 0 && w.loaded === false;
+                              const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{combatants:storedCombatants,weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
+                              const needsReload = w.reload > 0 && w.loaded === false && !w.jammed;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const freeGripPreview=grip===1&&twistingTreeRegripOwner(activeCombatant)&&twistingTreeGrip(activeCombatant,w)===1?previewBasicAction(combatantSnapshot,equipmentRequest('preview:free-grip:'+w.id,activeCombatant.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:w.id}),boardStrikeGeometry()):undefined;
@@ -88,12 +90,12 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   <button
                                     type="button"
                                     {...wLp}
-                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready||!!stanceStrikeProblem(activeCombatant,w)}
+                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||w.jammed||!ready||!!stanceStrikeProblem(activeCombatant,w)}
                                     onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w, lethality)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
                                     <div className="min-w-0">
-                                      <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆) {!held?' · Stowed':!ready?' · Needs free hand':''}</div>
+                                      <div className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="item" name={w.name}/> {w.name} (1◆) {w.jammed?' · Misfired':!held?' · Stowed':!ready?' · Needs free hand':''}</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {displayedDice.count}d{displayedDice.faces}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
@@ -155,6 +157,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                     const preview=request?previewBasicAction(combatantSnapshot,request,g):undefined;
                                     return <button type="button" className="px-2 min-h-[40px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40" disabled={!request||!canPay(activeCombatant,1)||preview?.route!=='resolver'||!preview.result.allowed} onClick={()=>request&&dispatchBoardTransaction({...request,id:'board:clear-path:'+(++pilotSequence.current)},boardStrikeGeometry())}>Clear a Path (1◆)</button>;
                                   })()}
+                                  <GunGambleControls context={context} weapon={w}/>
                                   {needsReload&&<ThoughtfulReloadActions context={context} weapon={w}/>}
                                   {needsReload && (
                                     <button
@@ -183,18 +186,20 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                 </div>
                                   {alternatives.length>0&&<div className="flex flex-wrap gap-1 text-xs" aria-label={w.name+' alternate Strike damage'}>
                                     {alternatives.map(type=>{
-                                      const geometry=boardStrikeGeometry(true);
+                                      const geometry=boardStrikeGeometry();
                                       const request=selectedTarget?strikeRequest('preview:versatile:'+w.id+':'+type,activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type):undefined;
                                       const preview=request&&selectedTarget?.side==='enemy'&&ready&&!needsReload&&!activeCombatant.finisherUsed&&!stanceStrikeProblem(activeCombatant,w)&&canPay(activeCombatant,1,'strike')?previewBasicAction(combatantSnapshot,request,geometry):undefined;
                                       const allowed=preview?.route==='resolver'&&preview.result.allowed;
                                       return <button key={type} type="button" className="min-h-[36px] rounded border border-white/20 px-2 disabled:opacity-40" disabled={!allowed}
-                                        onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type),boardStrikeGeometry(true))}>Strike · {type} (1◆)</button>;
+                                        onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type),boardStrikeGeometry())}>Strike · {type} (1◆)</button>;
                                     })}
                                   </div>}
                                 </div>
                               );
                             })}
                             <StrikeShieldControls context={context}/>
+                            {/* Strikes and the shield come first; what changes them or is rarely used follows. */}
+                            <StrikeEquipmentControls context={context}/>
                           </div>
                         )}
 

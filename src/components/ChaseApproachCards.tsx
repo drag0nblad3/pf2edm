@@ -2,6 +2,7 @@ import type {CharacterSheet,ChaseObstacle} from '../types/pf2e';
 import type {ChaseApproach,infiltrationApproachCheck} from '../lib/campaigns/infiltrationSkillChecks';
 import {formatMod} from '../lib/pf2eRules';
 import {useInspect} from './InspectOverlay';
+import { CheckLine } from './CheckLine';
 
 interface Props{
  currentObstacle:ChaseObstacle;
@@ -48,15 +49,8 @@ export function ChaseApproachCards({currentObstacle,approachCheck,handleAttempt,
             <div className="text-xs font-semibold text-[#F3F4F6]">{ap.label}</div>
             <p className="text-[11px] text-[#9CA3AF] leading-snug">{ap.flavor}</p>
           </div>
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5 text-[11px] font-mono tabular-nums">
-            <span className="text-[#9CA3AF] capitalize">
-              {check.label} DC {ap.dc}
-            </span>
-            <span className="text-[#E5B85C] font-semibold">
-              {isAutoBest ? `${actor.name} · ` : ''}
-              {formatMod(check.modifier)}
-            </span>
-          </div>
+          <CheckLine actor={isAutoBest ? actor.name : undefined} label={check.label} modifier={check.modifier} dc={ap.dc}
+            className="pt-1 border-t border-white/5 text-[11px] font-semibold text-[#E5B85C]"/>
         </button>
       );
     })}

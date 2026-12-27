@@ -1,247 +1,61 @@
+// Plays the whole archive once: this run is both the certificate for
+// compiled-entries.json and the fuzzer's own regression test.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
-import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
-import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
-import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
-import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
-import {linkedEffect} from '../scripts/fuzz-dose-grants';
-import {checkItemEntry} from '../scripts/fuzz-item-entries';
-import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
-import {lookupCreature} from '../src/lib/bestiary';
-import {afflictionStrikeEffects,publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
-import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
-import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
-import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
-import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
-import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
+import {archiveDocs,archiveGlossary,compileDocs,runtimeFile,serializeEntries} from '../scripts/compile-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
-import runtimeFile from '../src/data/compendium/compiled-entries.json';
+import {certify,effectDocs,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
+import {fuzzAcrossCores,playAcrossCores} from '../scripts/fuzz-parallel';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
-import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-
-const runtime=runtimeFile as unknown as CompiledEntry[];
-const wanted=new Set(Object.keys(overrides.entries).concat('equipment:hnbbqvzYDyhDiJnf','equipment:hg3IogR8ue2IWwgS','equipment:oVrVzML63VFvVfKk','equipment:KnZL0xPWDzQx9vWQ','feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
-const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
- for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
-  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
-const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
-const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),overrides.glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
-const rng=()=>new SeededRandom(3);
+import {runtime,docs,entries,entry} from './compiled-content.fixture';
 
 // The live reaction Strikes run with no contradiction, the same way every time.
-const report=fuzz(docs,entries,1,120);
+const archive=[...archiveDocs('data/pf2e-source')],compiled=compileDocs(archive,overrides.entries,archiveGlossary('data/pf2e-source'),overrides.glossary);
+const played=await playAcrossCores(archive,compiled),report=fuzz(archive,compiled,1,96,undefined,played);
 assert.deepEqual(report.failures,[]);
-assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
-assert.ok(report.executable.run>=runtime.length);
+// Only this evidence makes an entry automated, and play reads exactly what it certified.
+assert.ok(readFileSync(runtimeFile,'utf8')===serializeEntries(certify(compiled,report)),runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime, then bun scripts/fuzz-compiled-content.ts --certify');
+// Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
+// The effects, spells and runes that other entries name stay in, as in the full run;
+// a spell outside the sample is there to be cast but is not played on its own again.
+{
+ const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),sampled=new Set(docs.filter((_,i)=>i%8===0).map(d=>d.id));
+ const mine=entries.filter(e=>{const id=e.sourceId.split('/item:')[0];return sampled.has(id)||ids.has(id)&&!id.startsWith('spells:');});
+ // The run above is the forward pass: each entry must have played there exactly as it does here.
+ const reversed=[...some].reverse(),replayed=await playAcrossCores(reversed,mine),backward=fuzz(reversed,mine,1,96,undefined,replayed),ran=new Set(mine.map(e=>e.sourceId));
+ if(played&&replayed){
+  assert.ok(replayed.size>=60,String(replayed.size));
+  for(const [id,play] of replayed)assert.deepEqual(play,played.get(id),id+': order does not matter');
+ }
+ assert.ok(backward.executable.run>=60,String(backward.executable.run));
+ for(const list of ['verified','partly'] as const)assert.deepEqual(backward[list],report[list].filter(id=>ran.has(id)),'neighbors do not matter');
+}
+const constantOnly=(e:CompiledEntry)=>!e.worn&&!e.actions.length;
+assert.ok(report.executable.run>=runtime.filter(e=>!e.worn&&!constantOnly(e)).length);
+assert.deepEqual(report.constant.verified,runtime.filter(constantOnly).map(e=>e.sourceId).sort());
 assert.ok(report.executable.accepted&&report.executable.disrupted);
-assert.deepEqual(runtime.filter(e=>!report.verified.includes(e.sourceId)),[],'every live entry is verified');
+assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn.verified:[...report.verified,...report.partly]).includes(e.sourceId)),[],'every live entry is verified');
+// Splitting the work across cores changes nothing in the report.
+{
+ const ids=new Set(['actions:KAVf7AmRnbCAHrkT','feats:PlhPpdwIV0rIAJ8K','equipment:e0vSAQfxhHauiAoD','equipment:j2CHumvbjmlLQX2i']);
+ const some=docs.filter(d=>ids.has(d.id)||d.pack==='equipment-effects'),mine=entries.filter(e=>ids.has(e.sourceId)),alone=fuzz(some,mine,1,24);
+ assert.equal(alone.executable.run,ids.size);
+ assert.deepEqual(await fuzzAcrossCores(some,mine,1,24,2),alone);
+}
 // Every executable entry has one disposition, and none is the harness's fault.
 assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
-assert.equal(report.dispositions.verified,report.verified.length);
+assert.equal(report.dispositions.verified+report.constant.verified.length,report.verified.length);
 assert.deepEqual(['creature is not in the runtime bestiary','owner Strike not native: range','no headless harness for spell.new','never used','anything new'].map(gapKind),['data','engine','harness','harness','harness']);
 // An effect type nobody checks fails the run instead of being counted and forgotten.
 {
  const id='actions:KAVf7AmRnbCAHrkT',real=entry(id),strange:CompiledEntry={...real,actions:[{...real.actions[0],effects:[...real.actions[0].effects,{id:id+'/new',type:'spell.new',data:{}}]}]};
  assert.ok(fuzz(docs.filter(d=>d.id===id),[strange],1,8).failures.some(f=>f.startsWith(id)&&/not checked in full: no headless harness for spell\.new/.test(f)));
 }
-// Only this evidence makes an entry automated.
-assert.deepEqual(certify(entries,report),runtime);
-assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
-assert.throws(()=>certify(entries,{...report,failures:['x']}),/Not certified: x/);
-
-// A wrong expectation must be caught, or a pass would mean nothing.
-const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
-const caught=(id:string,expect:CompiledEntry,message:RegExp)=>{
- const {failures}=checkReactionEntry(entry(id),runtime,rng(),64,expect);
- assert.ok(failures.some(f=>message.test(f)),id+' '+String(message)+': '+failures.slice(0,3).join('; '));
-};
-const [reactive,standStill,disruptPrey]=['actions:KAVf7AmRnbCAHrkT','feats:Mj1KTiAwwovm7K9f','feats:qav9ec9cR4lFcz3C'];
-assert.deepEqual(checkReactionEntry(entry(reactive),runtime,rng(),64).failures,[]);
-caught(reactive,change(entry(reactive),e=>{e.triggers=e.triggers.filter(t=>t.event!=='check.before');}),/ranged.*without its published trigger/);
-caught(standStill,change(entry(standStill),e=>{e.triggers=structuredClone(entry(reactive).triggers) as never;}),/manipulate.*was not offered/);
-caught(disruptPrey,change(entry(disruptPrey),e=>{e.triggers=structuredClone(entry(reactive).triggers) as never;}),/was not offered/);
-caught(reactive,change(entry(reactive),e=>{e.actions[0].effects[1].data={};}),/departure.*did not disrupt/);
-caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.outcomes=['success'];}),/did not (?:disrupt|finish)/);
-// A weapon-limited reaction must Strike with that attack and no other.
-const limited=runtime.find(e=>e.actions[0].effects[0].data.weapon==='tail')!;
-assert.deepEqual(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40).failures,[]);
-// The engine refuses any other attack, so a wrong name is never credited.
-assert.ok(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40,change(limited,e=>{e.actions[0].effects[0].data.weapon='claw';})).gaps.some(g=>/limited to another attack/.test(g)));
-// Survival: the published trigger, daily limit and result each matter.
-const survival=entry('feats:PlhPpdwIV0rIAJ8K');
-const survivalCaught=(expect:CompiledEntry,message:RegExp)=>{
- const {failures}=checkSurvivalEntry(survival,rng(),80,expect);
- assert.ok(failures.some(f=>message.test(f)),String(message)+': '+failures.slice(0,3).join('; '));
-};
-assert.deepEqual(checkSurvivalEntry(survival,rng(),80).failures,[]);
-survivalCaught(change(survival,e=>{e.triggers[0].predicate={all:[{option:'event:target:self'},{option:'event:damage:reduces-to-0'}]};}),/was not offered/);
-survivalCaught(change(survival,e=>{e.actions[0].effects[0].data.wounded=2;}),/Wounded is/);
-survivalCaught({...survival,resources:[{...survival.resources[0],id:'other/pool'}]},/daily use debit/);
-assert.deepEqual(checkSurvivalEntry({...survival,sourceId:'feats:unknown'},rng()).gaps,['owner is not granted the live action']);
-// A creature's Ferocity, read from the reviewed glossary: it stops at Wounded 3.
-const ferocious=entries.find(e=>e.sourceKind==='creature'&&e.actions[0]?.effects[0]?.type==='reaction.survive'&&report.verified.includes(e.sourceId))!;
-assert.ok(ferocious.unresolvedClauses.length===1);
-const always=change(ferocious,e=>{(e.triggers[0].predicate as {all:unknown[]}).all.pop();});
-assert.ok(checkCreatureSurvival(ferocious,rng(),96,always).failures.some(f=>/Wounded 3.*did not fire/.test(f)));
-// AC reactions: visibility, the size of the bonus and the trigger all matter.
-const dodge=entry('pathfinder-monster-core:2k0JX3RFTVRf0KS2/item:3HkWPtBVUhYiB7al');
-const dodgeCaught=(expect:CompiledEntry,message:RegExp)=>{
- const {failures}=checkDefenseEntry(dodge,rng(),60,expect);
- assert.ok(failures.some(f=>message.test(f)),String(message)+': '+failures.slice(0,3).join('; '));
-};
-assert.deepEqual(checkDefenseEntry(dodge,rng(),60).failures,[]);
-dodgeCaught(change(dodge,e=>{e.actions[0].effects[0].data.value=1;}),/changes nothing|AC is/);
-dodgeCaught(change(dodge,e=>{e.triggers[0].predicate={option:'event:target:self'};}),/unseen.*was not offered/);
-// Mechanics no live action plays are a gap, not a pass.
-const alone=checkReactionEntry(entry(standStill),runtime.filter(e=>e.sourceId!==standStill),rng());
-assert.deepEqual([alone.trials,alone.gaps],[0,['no live action plays these mechanics']]);
-
-// Drinks: a wrong amount, action cost or copy count is caught.
-const potion=entry('equipment:e0vSAQfxhHauiAoD'),potionDoc=docs.find(d=>d.id===potion.sourceId)!;
-const drinks=(edit:(copy:CompiledEntry['actions'][number])=>object,d=potionDoc)=>{
- const expect={...potion,actions:[{...potion.actions[0],...edit(potion.actions[0])}]};
- return checkItemEntry(potion,d,rng(),64,expect as CompiledEntry).failures.join('; ');
-};
-assert.equal(drinks(()=>({})),'');
-const costs=(actions:number,copies:number)=>()=>({costs:potion.actions[0].costs.map(c=>({...c,amount:c.resource==='actions'?actions:copies}))});
-assert.match(drinks(costs(2,1)),/illegal use was allowed|action cost is wrong/);
-assert.match(drinks(costs(1,2)),/illegal use was allowed|one copy was not spent/);
-const stronger=structuredClone(potionDoc);stronger.system.damage.formula='9d8+90';
-assert.match(drinks(a=>({effects:[{...a.effects[0],data:{...a.effects[0].data,formula:'9d8+90'}}]}),stronger),/published 99–162/);
-assert.match(drinks(()=>({}),stronger),/differs from the source field/);
-assert.deepEqual(checkReferences(potion,potionDoc),[]);
-for(const [bad,message] of [[{costs:potion.actions[0].costs.slice(0,1)},/not debited/],[{costs:potion.actions[0].costs.slice(1)},/action cost/],[{traits:{}},/traits differ/]] as const)
- assert.ok(checkReferences({...potion,actions:[{...potion.actions[0],...bad}]},potionDoc).some(i=>message.test(i)),String(message));
-
-// Player defenses: a wrong trigger, bonus or prevention is caught.
-type Loose={triggers:{predicate:{all:{option?:string}[]}}[];actions:{effects:{data:Record<string,unknown>}[]}[]};
-const defends=(id:string,edit?:(e:Loose)=>void)=>{const expect=structuredClone(entry(id));edit?.(expect as unknown as Loose);return checkPlayerDefense(entry(id),rng(),120,expect).failures.join('; ');};
-const without=(option:string)=>(e:Loose)=>{for(const t of e.triggers)t.predicate.all=t.predicate.all.filter(p=>p.option!==option);};
-const [nimble,reactiveShield,block]=['feats:dNH8OHEvx3vI9NBQ','feats:w8Ycgeq2zfyshtoS','feats:jM72TjJ965jocBV8'];
-for(const id of [nimble,reactiveShield,block])assert.equal(defends(id),'');
-assert.match(defends(nimble,without('self:unencumbered')),/encumbered.*was not offered/);
-assert.match(defends(nimble,without('event:actor:visible')),/unseen.*was not offered/);
-assert.match(defends(nimble,e=>{e.actions[0].effects[0].data.value=1;}),/degree is/);
-assert.match(defends(reactiveShield,without('event:attack:melee-strike')),/ranged.*was not offered/);
-assert.match(defends(reactiveShield,without('self:shield-wielded')),/(?:stowed|broken).*was not offered/);
-assert.match(defends(reactiveShield,e=>{e.actions[0].effects[0].data.appliesTo='next-check';}),/degree is/);
-assert.match(defends(block,without('event:damage:physical-attack')),/fire.*was not offered/);
-assert.match(defends(block,without('self:shield-raised')),/was not offered/);
-assert.match(defends(block,e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
-
-// A creature blocks with the shield its stat block prints.
-const warrior='pathfinder-monster-core:IjFlp5eVVTEg902W/item:lVlVBDbI1hREH2cQ';
-const creatureBlocks=(edit?:(e:Loose)=>void)=>{const expect=structuredClone(entry(warrior));edit?.(expect as unknown as Loose);return checkCreatureBlock(entry(warrior),rng(),96,expect).failures.join('; ');};
-assert.equal(creatureBlocks(),'');
-assert.match(creatureBlocks(without('event:damage:physical-attack')),/fire.*was not offered/);
-assert.match(creatureBlocks(without('self:shield-raised')),/was not offered/);
-assert.match(creatureBlocks(e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
-// Not placed with a shield: it also carries a two-handed bow, which nothing would make it swap to.
-assert.deepEqual(checkCreatureBlock({...entry(warrior),sourceId:'pathfinder-monster-core:NW68bxCLC6oDHxL9/item:ZAfWR0kF2UEGEEDh'},rng()).gaps,['creature is placed without its shield']);
-
-// Timed drinks: the text, the pinned effect item and the live grant must agree.
-const tonic=(id:string,edit:(data:{seconds:number;grants:Record<string,unknown>[]})=>void,d=docs.find(x=>x.id===id)!)=>{
- const expect=structuredClone(entry(id)) as CompiledEntry;edit(expect.actions[0].effects.find(e=>e.type==='item.timed-effect')!.data as never);
- return checkItemEntry(entry(id),d,rng(),40,expect,docs);
-};
-const elixir='equipment:hDLbR56Id2OtU318',brew='equipment:sWPkbSlWAEAStBqD';
-for(const id of [elixir,brew])assert.deepEqual([tonic(id,()=>{}).failures,tonic(id,()=>{}).gaps],[[],[]]);
-for(const edit of [(d:{seconds:number})=>{d.seconds=60;},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].value=2;},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].traits=['disease'];},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].save='fortitude';}])
- assert.match(tonic(elixir,edit).failures[0]??'',/text grants .* effect item/);
-assert.match(tonic(brew,d=>{d.grants.pop();}).failures[0]??'',/effect item .*success upgraded against fear/);
-// When both published sources say more than play grants, play is what fails.
-const pinnedMore=docs.map(d=>d.name==='Effect: Elixir of Life'?structuredClone(d):d),raised=pinnedMore.find(d=>d.name==='Effect: Elixir of Life')!;
-raised.system.duration.value=20;
-const longer=structuredClone(entry(elixir)) as CompiledEntry;(longer.actions[0].effects[1].data as {seconds:number}).seconds=1200;
-assert.match(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40,longer,pinnedMore).failures[0]??'',/live grant is .*600.* published .*1200/);
-assert.deepEqual(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40).gaps,['no pinned effect item to compare with']);
-// Oil of Unlife heals undead and void healing only. Expecting it to heal anyone is caught.
-const oilId='equipment:fTQ5e4utVfgtXV1e',oil=entry(oilId),oilDoc=docs.find(d=>d.id===oilId)!;
-assert.deepEqual(checkItemEntry(oil,oilDoc,rng(),96).failures,[]);
-const anyone=structuredClone(oil) as unknown as {actions:{target:{kind:string}}[]};anyone.actions[0].target.kind='drinker';
-assert.ok(checkItemEntry(oil,oilDoc,rng(),64,anyone as unknown as CompiledEntry).failures.some(f=>/legal use was refused/.test(f)));
-
-// Coating oils: every number the pinned effect states is compared with play.
-for(const [id,edit,message] of [
- ['equipment:j2CHumvbjmlLQX2i',{potency:2},/published \+14|AC is/],['equipment:j2CHumvbjmlLQX2i',{striking:2},/published \+\d+ for 3/],['equipment:j2CHumvbjmlLQX2i',{resilient:2},/fortitude is/],
- ['equipment:j2CHumvbjmlLQX2i',{types:['weapon']},/illegal use was allowed/],['equipment:M1rX9EahXV9pa0Ui',{rune:'wounding'},/property runes are wrong/],['equipment:lvGSfPbpAd9lHeX5',{rounds:100},/duration is wrong/],
- ['equipment:tspcGx4OrZEv2gQX',{trait:'agile'},/traits are wrong/],
- ['equipment:MobYbxEL4KgxVi63',{escape:3},/to escape gains 2, published 3/],['equipment:yjo27OfqAW7qcR9O',{resistance:['fire',10]},/mental resistance is 10, published 0/],
- ['equipment:AFFaFaAW3IbbYqkL',{fastHealing:4},/healed 3, published 4/],['equipment:AFFaFaAW3IbbYqkL',{rounds:3},/healed on 4 turns, published 3/],['equipment:yjo27OfqAW7qcR9O',{rounds:90},/duration is wrong/],
-] as const){
- const d=docs.find(x=>x.id===id)!,pinned=pinnedCoating(d,linkedEffect(d,docs)!);
- assert.deepEqual(checkCoatingEntry(entry(id),d,rng(),96,docs).failures,[]);
- assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,{...pinned,...edit} as PinnedCoating).failures.join('; '),message);
-}
-// Oils without an effect item are held to the document of the rune they name.
-for(const id of ['equipment:F8jLnpBuvzM0nBp4','equipment:bVsNvqhfvDKGbRhd','equipment:TZJKwkvJD4NGXCG8','equipment:1DHjXJEdJ7GlGSzg','equipment:UOt1kd4ccF9sX9bt']){
- const run=checkCoatingEntry(entry(id),docs.find(d=>d.id===id)!,rng(),96,docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-')));
- assert.deepEqual([run.failures,run.gaps],[[],[]],id);
-}
-const runeDocs=docs.filter(d=>String(d.system.usage?.value).startsWith('etched-onto-')),specs=WEAPON_PROPERTY_RUNE_SPECS;
-assert.deepEqual(runeDisagreements(runeDocs),[]);
-for(const [key,edit,message] of [['bane-dragon',{damageFormula:'1d4'},/damage is "1d4", published "1d6"/],['bane-dragon',{targetTraits:['humanoid']},/bane types/],['keen',{criticalOn19:undefined},/keen threshold/],['quickstrike',{quickened:undefined},/quickstrike is/],['vitalizing-greater',{critWhilePersistent:['Enfeebled']},/greater vitalizing critical/]] as const)
- assert.match(runeDisagreements(runeDocs,{...specs,[key]:{...specs[key],...edit}} as typeof specs).join(),message);
-assert.deepEqual(checkCoatingEntry(entry('equipment:j2CHumvbjmlLQX2i'),docs.find(d=>d.id==='equipment:j2CHumvbjmlLQX2i')!,rng(),8).gaps,['no pinned effect item to compare with']);
-
-// Weapon talismans: each published number changes the same Strike.
-const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');
-const talisman=(id:string,expect?:PinnedTalisman)=>checkTalismanEntry(runtime.find(e=>e.sourceId===id)!,docs.find(d=>d.id===id)!,rng(),60,pinnedEffects,expect).failures.join('; ');
-const [crystal,talon,beak]=['equipment:ZCsksGf6NPUKz2Uw','equipment:rJqth4cFwWnSiCr1','equipment:k6D64EAjcKMf8NZB'];
-for(const id of [crystal,talon,beak])assert.equal(talisman(id),'',id);
-assert.match(talisman(crystal,{potency:2,striking:1}),/attack rose by 1, published 2/);
-assert.match(talisman(crystal,{potency:1,striking:2}),/2 dice, published 3/);
-assert.match(talisman(talon,{}),/bleed is .*, published 0/);
-assert.match(talisman(beak,{precision:[4,8]}),/published 4d8/);
-assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
-
-// Every Strike that prints a venom carries it, bows included, and no other Strike does.
-for(const [root,carriers] of [['pathfinder-monster-core:0jSkyGbnMiN6kzwH',['Fangs','Dagger','Shortbow']],['pathfinder-monster-core-2:RGxxXsAMHngLOsCk',['Fangs']]] as const){
- const venom=publishedAffliction(root)!;
- assert.deepEqual(lookupCreature(root)!.strikes.filter(w=>afflictionStrikeEffects(venom,w.id)).map(w=>w.name),carriers);
-}
-// Poisons: a creature's own venom and a character's dose, stage by stage.
-const adder='equipment:ScclzFrjyB0YJlrb',viper='pathfinder-monster-core:NRBgcu0LkXXp8mtp/item:PIjZTZsbQlriq5X3';
-for(const id of [adder,viper]){
- const d=docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,live=(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!,real=publishedPoison(d);
- const poison=(edit:(p:{dc:number;rounds:number;stages:{dice?:[number,number];conditions:Record<string,number>}[]})=>void)=>{const p=structuredClone(real);edit(p as never);return checkPoisonEntry(live,d,rng(),60,p as PublishedPoison).failures.join('; ');};
- assert.equal(poison(()=>{}),'',id);
- assert.match(poison(p=>{p.dc+=2;}),/save degree|gave stage/);
- assert.match(poison(p=>{p.rounds++;}),/dealt \[\]/);
- assert.match(poison(p=>{p.stages[0].dice=[20,4];}),/published 20d4/);
- assert.match(poison(p=>{p.stages[2].dice=[20,4];}),/round 2 dealt .*20d4/);
- assert.match(poison(p=>{p.stages[1].conditions.Clumsy=3;}),/round 1 has/);
- assert.throws(()=>publishedPoison({...d,system:{...d.system,description:{value:String(d.system.description.value).replace('(1 round)','and can\'t speak (1 round)')}}}),/says more/);
-}
-
-// Published costs, traits, pools and references.
-const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;
-assert.deepEqual(checkReferences(ferocity,source),[]);
-const [action]=ferocity.actions;
-for(const [bad,message] of [
- [{...ferocity,actions:[{...action,costs:action.costs.slice(1)}]},/reaction cost/],
- [{...ferocity,actions:[{...action,costs:action.costs.slice(0,1)}]},/not debited/],
- [{...ferocity,resources:[]},/missing pool/],
- [{...ferocity,resources:[{...ferocity.resources[0],max:2}]},/pool size/],
- [{...ferocity,actions:[{...action,traits:{}}]},/traits differ/],
- [{...ferocity,triggers:[{...ferocity.triggers[0],predicate:{option:'event:made-up'}}]},/unknown name/],
-] as const)assert.ok(checkReferences(bad,source).some(i=>message.test(i)),String(message));
-assert.deepEqual(checkManualRefusal([ferocity]),[]);
-assert.throws(()=>checkManualRefusal([ferocity,ferocity]),'IDs are unique');
-
-// Passive rules against an independent reading of the source rule.
-const ring=(rule:object)=>({id:'equipment:x',sourceId:'x',name:'X',type:'equipment',pack:'equipment',system:{rules:[rule]}}) as SourceDoc;
-const rule={key:'FlatModifier',selector:'saving-throw',type:'item',value:'max(1,floor(@actor.level/2))',predicate:[{or:['action:climb',{not:'armor:category:heavy'}]}]};
-const compiled=compileEntry(ring(rule))!;
-const passive=checkPassiveRules(compiled,ring(rule),rng());
-assert.deepEqual([passive.rules,passive.cases,passive.failures],[3,80,[]]);
-for(const wrong of [{...rule,value:'floor(@actor.level/2)'},{...rule,type:'status'},{...rule,selector:'fortitude'},{...rule,predicate:['action:climb']}])
- assert.equal(checkPassiveRules(compiled,ring(wrong),rng()).failures.length,1,JSON.stringify(wrong));
-assert.deepEqual([1,5,20].map(level=>sourceValue('clamp(floor((@actor.level - 1) / 4),2,4)',{level,rank:0})),[2,2,4]);
-assert.equal(sourceValue('5+2*3-1',{level:1,rank:0}),10);
-assert.throws(()=>sourceValue('@actor.system.hp',{level:1,rank:0}),/No oracle/);
-assert.deepEqual([{nor:['a','b']},{nand:['a','b']},{xor:['a','b']},{if:'a',then:'b'}].map(p=>sourcePredicate([p],new Set(['a']))),[false,true,true,false]);
-assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
-console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
+// Certification needs proof for each live entry.
+assert.throws(()=>certify(compiled,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
+assert.throws(()=>certify(compiled,{...report,worn:{...report.worn,verified:report.worn.verified.slice(1)}}),/live but unverified/,'worn items need their own proof');
+assert.throws(()=>certify(compiled,{...report,failures:['x']}),/Not certified: x/);
+// An entry that names a clause it does not play is live, but never called complete.
+assert.ok(report.partly.length>=10&&report.partly.every(id=>!report.verified.includes(id)&&runtime.find(e=>e.sourceId===id)!.status==='partial'));
+assert.throws(()=>certify(compiled,{...report,partly:report.partly.slice(1)}),/live but unverified/);
+console.log('Compiled content certified: '+report.executable.run+' entries, '+report.executable.trials+' live trials');

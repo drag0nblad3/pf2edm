@@ -287,12 +287,14 @@ import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingCon
 import {horizontalLeapDistance,jumpCells} from '../src/lib/rules/combat/jumping';
 import type {GridTile} from '../src/types/pf2e';
 
-// Archive-only OGL records must not become executable through a forged dose.
-for(const id of ['JAOWw2GhupaYoYg9','ieVRS2BjiWqauly6','6odVabL0WL2H89Ic','m99u0zXVbyPdK8Mf']){
+// OGL records without a compiled effect must not become executable through a forged dose.
+for(const id of ['JAOWw2GhupaYoYg9','ieVRS2BjiWqauly6','6odVabL0WL2H89Ic']){
  const sourceId='equipment:'+id;
- assert.equal(lookupEquipment(sourceId),undefined);
- assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:sourceId,category:id==='m99u0zXVbyPdK8Mf'?'potion':'elixir',healFormula:undefined}),false);
+ assert.equal(lookupEquipment(sourceId)?.license,'OGL');
+ assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:sourceId,category:'elixir',healFormula:undefined}),false);
 }
+// The one resistance potion under the OGL drinks like the rest of its family.
+assert.equal(isNativeDrinkConsumable(reviewedOrdinaryDoseStock(lookupEquipment('equipment:m99u0zXVbyPdK8Mf'),'fire-potion',1)!),true);
 {
  const source=lookupEquipment('equipment:rzEQvcWfhR3T4FNd')!;
  const dose=reviewedOrdinaryDoseStock(source,item.id,1);

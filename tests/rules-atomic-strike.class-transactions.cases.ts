@@ -1,3 +1,4 @@
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {activateCompiledEffect as activateClassSaveClock,emptyCompiledEffects as emptyClassSaveClock,type CompiledEffectDefinition as ClassSaveClockDefinition} from '../src/lib/rules/effects/compiledEffects';
 import assert from 'node:assert/strict';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -14,7 +15,7 @@ import {ownsCommanderTacticGrant} from '../src/lib/rules/integration/commanderTa
 import {pincerAttackOffGuard,pincerCheckpointIssue} from '../src/lib/rules/integration/commanderTacticAuthority';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
-import {commanderBannerFearModifiers} from '../src/lib/rules/integration/commanderBannerAura';
+import {auraSaveModifiers} from '../src/lib/rules/integration/commanderBannerAura';
 import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
 import {DEFENSIVE_RETREAT,defensiveRetreatOptions} from '../src/lib/rules/integration/commanderTactics';
 import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
@@ -147,17 +148,17 @@ const rng={next:()=>0.5};
  const banner:Combatant={...hero,id:'aura-commander',className:'Commander',level:1,feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),x:0,y:0};
  const ally:Combatant={...hero,id:'aura-ally',x:1,y:0,conditions:[],saves:{fortitude:5,reflex:5,will:5}};
  const g=defensiveGeometry.strike, state=[banner,ally];
- const candidates=commanderBannerFearModifiers(state,ally,'will',['fear','mental'],g);
+ const candidates=auraSaveModifiers(state,ally,'will',['fear','mental'],g);
  assert.equal(candidates.length,1);
  const base=resolveEffectiveSave(ally,'will').total;
  assert.equal(resolveEffectiveSave(ally,'will',candidates).total,base+1);
  assert.equal(resolveEffectiveSave(ally,'will',[...candidates,{source:'other-status',type:'status',value:2}]).total,base+2);
- assert.deepEqual(commanderBannerFearModifiers(state,ally,'reflex',['fear'],g),[]);
- assert.deepEqual(commanderBannerFearModifiers(state,ally,'will',['mental'],g),[]);
- assert.deepEqual(commanderBannerFearModifiers(state,{...ally,x:8},'will',['fear'],g),[]);
- assert.deepEqual(commanderBannerFearModifiers(state,{...ally,conditions:[{name:'Blinded'}]},'will',['fear'],g),[]);
- assert.deepEqual(commanderBannerFearModifiers([{...banner,commanderBanner:undefined},ally],ally,'will',['fear'],g),[]);
- assert.deepEqual(commanderBannerFearModifiers(state,{...ally,immunities:['mental']},'will',['fear'],g),[]);
+ assert.deepEqual(auraSaveModifiers(state,ally,'reflex',['fear'],g),[]);
+ assert.deepEqual(auraSaveModifiers(state,ally,'will',['mental'],g),[]);
+ assert.deepEqual(auraSaveModifiers(state,{...ally,x:8},'will',['fear'],g),[]);
+ assert.deepEqual(auraSaveModifiers(state,{...ally,conditions:[{name:'Blinded'}]},'will',['fear'],g),[]);
+ assert.deepEqual(auraSaveModifiers([{...banner,commanderBanner:undefined},ally],ally,'will',['fear'],g),[]);
+ assert.deepEqual(auraSaveModifiers(state,{...ally,immunities:['mental']},'will',['fear'],g),[]);
 }
 
 {
@@ -194,6 +195,10 @@ for(const armor of [false,true]){
  assert.equal(dispatchCombatAction(start,{...request,targetIds:[foe.id]},0,g,{next:()=>.45}).snapshot.revision,0);
  const result=dispatchCombatAction(start,request,0,g,{next:()=>.45});
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ // Variable Core: the chosen type replaces fire, so a fire-immune foe is still hurt.
+ const cold={...inventor,feats:[...pc.feats,{...classifyImportedFeat('Variable Core','Class',1),extra:'Cold'}]},blast=(who:Combatant,immunity:string)=>dispatchCombatAction(initialCombatantSnapshot([who,{...foe,immunities:[immunity]},ally]),request,0,g,{next:()=>.45}).snapshot.state[1].currentHp;
+ assert.deepEqual([blast(inventor,'fire'),blast(cold,'cold')],[foe.currentHp,foe.currentHp]);
+ assert.ok(blast(cold,'fire')<foe.currentHp);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.ok(result.snapshot.state[1].currentHp<foe.currentHp&&result.snapshot.state[2].currentHp<ally.currentHp);
  assert.equal(result.snapshot.state[0].daily?.unstableInnovationItemId,itemId);

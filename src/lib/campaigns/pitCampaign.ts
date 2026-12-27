@@ -1,8 +1,10 @@
+import {wakeFromAffliction} from '../rules/integration/afflictionSleep';
 import {hazardEffectClock} from './hazardEffectProjection';
 import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import {characterAquaticPhysiology} from '../rules/combat/aquaticPhysiology';
 import {reviewedSwimSpeed} from '../rules/combat/waterMovement';
 import {reviewedClimbSpeed} from '../rules/combat/movementTraversal';
+import {derivedSpeedFraction} from '../rules/combat/derivedSpeeds';
 import {movementAllowanceFt} from '../rules/combat/reachability';
 import type {CharacterSheet,ConditionInstance,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
@@ -105,7 +107,7 @@ function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter)
  * speed modifiers; the hazard still owns vertical bounds and paid actions. */
 function pitAlternateMovement(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter,mode:'swim'|'climb'){
  const actor=pitStrikeActor(p,pc,e);
- if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined)return;
+ if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined&&derivedSpeedFraction(actor,mode)===undefined)return;
  const distance=movementAllowanceFt(actor,[actor],mode,undefined,5,hazardEffectClock(pc,p.restClock));
  return Math.max(0,Math.floor(distance/5)*5);
 }
@@ -217,7 +219,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    const after=result.state[0],settled=settledEncounterVitality(after);
    p.partyHp[pc.id]=settled.hp;
    if(after.daily)p.partyDaily={...p.partyDaily,[pc.id]:after.daily};
-   p.partyConditions={...p.partyConditions,[pc.id]:[...native.actor.conditions.filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
+   p.partyConditions={...p.partyConditions,[pc.id]:[...wakeFromAffliction(native.actor.conditions).filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
   }
   const state=activatePitRoutine(pit,{actorId:pc.id,transactionId:action.transactionId,enteredTrapdoor:true,fallSettled:true,outcome:avoided?'avoided':'fell'},roll)!;
   const order=orderInitiativeSlots([{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+challengePerceptionModifier(live(p,a))}))]);

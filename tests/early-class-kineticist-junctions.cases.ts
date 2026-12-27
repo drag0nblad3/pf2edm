@@ -99,7 +99,7 @@ import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combat
 }
 
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement,extractedElementActive,extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement,extractElementCheckpointIssue} from '../src/lib/rules/integration/kineticistExtractElement';
-import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {aimAreaAbility,drawFlight,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 {
@@ -698,6 +698,13 @@ for(const element of ['earth','water'] as const){
   assert.equal(def.damage[0].formula,'2d8');
   assert.equal(def.save,element==='earth'?'fortitude':'reflex');
   const state=element==='water'?[actor,foe,other]:[actor,foe];
+  // Aimed on the map, two cones one after the other, it is the same use.
+  if(kind==='tidal-hands-split'){
+   const first=aimAreaAbility(state,actor,{kind},{aim:choice.aim},g)!;
+   assert.ok(first.canFixFirst&&!first.choice&&first.cells?.size);
+   assert.match(aimAreaAbility(state,actor,{kind},{first:choice.aim,aim:choice.aim},g)!.issue!,/overlap/);
+   assert.deepEqual(aimAreaAbility(state,actor,{kind},{first:choice.aim,aim:{x:1,y:3}},g)!.choice,choice);
+  }else assert.deepEqual(aimAreaAbility(state,actor,{kind},{aim:choice.aim},g)!.choice,choice);
   const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'area-'+kind,actor.id,choice,g,{next:()=>0});
   if(result.kind!=='native')throw Error(result.reason);
   assert.equal(result.result.status,'completed');
@@ -737,6 +744,13 @@ import {OVERFLOW_USE} from '../src/lib/rules/integration/kineticistJunctions';
  const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
  const choice={kind:'flying-flame' as const,aim:{x:3,y:2},path:[{x:2,y:1},{x:2,y:2},{x:2,y:1},{x:2,y:2},{x:3,y:2}]};
  const state=[actor,foe,second,outside];
+ // Drawn square by square; stepping back undoes, and squares apart are ignored.
+ const draw=(...to:{x:number;y:number}[])=>to.reduce((path,p)=>drawFlight(actor,path,p),[] as readonly {x:number;y:number}[]);
+ assert.deepEqual(draw({x:2,y:1},{x:2,y:2},{x:5,y:5},{x:3,y:2}),[{x:2,y:1},{x:2,y:2},{x:3,y:2}]);
+ assert.deepEqual(draw({x:2,y:1},{x:2,y:2},{x:2,y:1}),[{x:2,y:1}]);assert.deepEqual(draw({x:2,y:1},{x:1,y:1}),[]);
+ const flown=aimAreaAbility(state,actor,{kind:'flying-flame'},{path:draw({x:2,y:1},{x:2,y:2},{x:3,y:2})},g)!;
+ assert.deepEqual([flown.targetIds,flown.actions,!!flown.choice],[[foe.id,second.id],2,true]);
+ assert.match(aimAreaAbility(state,actor,{kind:'flying-flame'},{},g)!.issue!,/square by square/);
  const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
  assert.equal(def.damage[0].formula,'2d8');assert.ok(def.traits.includes('concentrate'));assert.ok(!def.traits.includes('manipulate'));
  const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'flying-flame-path',actor.id,choice,g,{next:()=>0});
@@ -956,4 +970,278 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
  const replay=routeNativeDamageRequest(initialCombatantSnapshot(start),{id:'tree-replay',actorId:actor.id,actionId:TIMBER_SENTINEL,targetIds:[],choices:{aimX:3,aimY:1}},g,{next:()=>0});
  assert.equal(replay?.route.kind,'native');
  if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+}
+
+// Tumbling Lumber: a 10-foot-wide line that pushes whoever fails out of it. Hardwood Armor: created armor and shield.
+{
+ const lumber=versatileFeatRecord('Tumbling Lumber','Class',4),hardwood=versatileFeatRecord('Hardwood Armor','Class',1);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Wood Gate'});
+ const pc={...base,feats:[...base.feats.filter(f=>![lumber,hardwood].some(x=>x.publishedFeatSourceId===f.publishedFeatSourceId)),lumber,hardwood]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,x:0,y:2,zFt:0,conditions:[]};
+ const foe={...actor,id:'log-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:2,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:0,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const second={...foe,id:'log-second-row',x:3,y:3},clear={...foe,id:'log-clear',x:3,y:1};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const aim={x:3,y:2},state=[actor,foe,second,clear];
+ const right=aimAreaAbility(state,actor,{kind:'tumbling-lumber'},{aim},g)!,left=aimAreaAbility(state,actor,{kind:'tumbling-lumber-left'},{aim},g)!;
+ assert.deepEqual([...right.targetIds].sort(),[foe.id,second.id].sort());
+ assert.deepEqual([...left.targetIds].sort(),[foe.id,clear.id].sort());
+ assert.ok([...right.cells!].every(k=>k.endsWith(',2')||k.endsWith(',3')));
+ const play=(d20:number)=>{
+  const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'logs-'+d20,actor.id,{kind:'tumbling-lumber',aim},g,{next:()=>(d20-0.5)/20});
+  if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  return result.result.snapshot.state;
+ };
+ const dc=actor.classDC!,failed=play(dc-5),pushed=failed.find(c=>c.id===foe.id)!;
+ assert.deepEqual([pushed.x,pushed.y],[2,1],'the shortest way out of the logs');
+ assert.ok(pushed.currentHp<100&&!pushed.conditions.some(k=>k.name==='Prone'));
+ // An ally's Bless or Runic Weapon does not stop an impulse.
+ for(const aura of [{name:'Bless Aura' as const,durationRounds:10},{name:'Runic Weapon' as const,durationRounds:10}]){
+  const helper={...actor,id:'log-helper',x:0,y:5,conditions:[aura]};
+  const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe,helper]),'logs-'+aura.name,actor.id,{kind:'tumbling-lumber',aim},g,{next:()=>0.5});
+  assert.ok(result.kind==='native'&&result.result.status==='completed');
+ }
+ const crushed=play(1).find(c=>c.id===foe.id)!;
+ assert.ok(crushed.conditions.some(k=>k.name==='Prone')&&crushed.x===2&&crushed.y===2);
+ assert.equal(failed.find(c=>c.id===actor.id)!.actionsRemaining,1);
+ assert.equal(saveImpulseDefinition({...actor,level:3},clock,{kind:'tumbling-lumber'}),undefined);
+
+ const ground={encounter,tileMap:new Map(),strike:{...g,nowSeconds:1000}} as import('../src/lib/rules/integration/groundMovement').GroundGeometry;
+ const act=(from:import('../src/types/pf2e').Combatant[],id:string,mode?:string)=>dispatchCombatAction(initialCombatantSnapshot(from),l4ClassFeatRequest('wear:'+id+mode,actor.id,id,[],mode?{mode}:undefined),0,ground,{next:()=>0.5}).snapshot;
+ const empty={...actor,shield:undefined,shieldHeld:false,heldWeaponHands:{},heldItemHands:{},freeHands:2,hasShieldBlock:false};
+ const worn=act([empty,foe],HARDWOOD_ARMOR,'shield');assert.equal(worn.receipts[0]?.status,'completed');
+ const armored=worn.state.find(c=>c.id===actor.id)!,ac=(c:import('../src/types/pf2e').Combatant)=>getEffectiveAC(c,foe,[c,foe],new Map()).ac;
+ const b=actor.armorClassBasis!;
+ assert.equal(ac(armored)-ac(empty),3+Math.min(b.dexterity,2)-(b.armorItemBonus+Math.min(b.dexterity,b.dexterityCap))+Math.max(b.rank,b.unarmoredRank!)-b.rank);
+ // One step of +3 levels: Hardness 4, 16 Hit Points, Broken Threshold 8.
+ assert.deepEqual([armored.shield?.hardness,armored.shield?.maxHp,armored.shield?.brokenThreshold,armored.hasShieldBlock,armored.freeHands],[4,16,8,true,1]);
+ assert.equal(freeForImpulses({...armored,freeHands:0}),true,'the shield hand counts as free for impulses');
+ assert.equal(freeForImpulses({...empty,freeHands:0}),false);
+ const broken=reconcileCreatedShield({...armored,shield:{...armored.shield!,currentHp:8}});
+ assert.deepEqual([broken.shield,broken.hasShieldBlock,broken.freeHands],[undefined,false,2]);
+ assert.equal(ac(broken),ac(armored),'the armor outlasts its shield');
+ const bare=act([{...armored,actionsRemaining:3},foe],HARDWOOD_ARMOR+':dismiss').state.find(c=>c.id===actor.id)!;
+ assert.deepEqual([ac(bare),bare.shield,bare.freeHands],[ac(empty),undefined,2]);
+ assert.equal(act([{...empty,kineticAuraActive:false},foe],HARDWOOD_ARMOR,'armor').receipts.length,0);
+}
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {HARDWOOD_ARMOR,freeForImpulses,reconcileCreatedShield} from '../src/lib/rules/effects/createdArmor';
+
+// The kineticist's choices named by a player: Fruit Leshy, Leshy Superstition, Hail of Splinters, Timber Sentinel,
+// Hardwood Armor, Fresh Produce, Champion Dedication, Ravel of Thorns, Devout Magic.
+{
+ const {moveRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {RAVEL_OF_THORNS,hasStanceTerrain}=await import('../src/lib/rules/integration/auraStanceTerrain');
+ const {combatTerrainRoster}=await import('../src/lib/rules/integration/temporaryBattlefieldTerrain');
+ const {settleForcedTerrainContacts}=await import('../src/lib/rules/integration/forcedTerrainContacts');
+ const {buildBoardEffectAreas}=await import('../src/lib/rules/integration/boardEffectPreview');
+ const {fruitChoices,produceChoices}=await import('../src/lib/rules/integration/nativeFreshProduce');
+ const {hasRipeFruit,pickRipeFruit}=await import('../src/lib/ancestryDailyFruit');
+ const {refreshDailyResources}=await import('../src/lib/dailyResources');
+ const {buildCastOptions}=await import('../src/lib/spellcasting');
+ const {createdDevotionOptions}=await import('../src/lib/archetypeLevelFourExistingGrants');
+ const {planAutomaticPf2eLevelUp}=await import('../src/lib/campaigns/characterAdvancement');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {ancestryMagicSaveReactions}=await import('../src/lib/ancestryReactions');
+ const {canEatFruit,ripeFruitOwner}=await import('../src/lib/campaigns/familiarRecoveryActions');
+ type Actor=import('../src/types/pf2e').Combatant;
+ const picks=['Leshy Superstition','Hail of Splinters','Timber Sentinel','Hardwood Armor','Fresh Produce','Ravel of Thorns'];
+ const made=(o:object)=>buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),name:'Moss',subclassName:'Wood Gate',ancestryName:'Leshy',heritageName:'Fruit Leshy',ancestryFreeBoosts:['str'],backgroundFixedBoost:'str',backgroundFreeBoost:'cha',freeBoostsLvl1:['con','str','cha','dex'],
+  selectedFeats:picks,freeArchetypeFeats:['Champion Dedication','Devout Magic'],...o});
+ const sheet=made({}),names=sheet.feats.map(f=>f.name);
+ for(const name of [...picks,'Champion Dedication',"Champion's Aura",'Devout Magic'])assert.ok(names.includes(name),name);
+ // Devout Magic: the chosen devotion spell, its Focus Point, and Charisma for its DC.
+ assert.deepEqual([sheet.focusSpells.map(s=>s.name),sheet.focusPointsMax],[['Lay on Hands'],1]);
+ assert.ok(createdDevotionOptions(sheet).includes('Shields of the Spirit'));
+ assert.deepEqual(made({dedicationChoices:{'Devout Magic':{option:'Shields of the Spirit'}}}).focusSpells.map(s=>s.name),['Shields of the Spirit']);
+ assert.equal(made({freeArchetypeFeats:['Champion Dedication']}).focusSpells.length,0);
+ assert.ok(planAutomaticPf2eLevelUp(sheet,undefined,true).ok,'its focus pool does not stop the next level');
+ const field={...encounter,id:'ravel',gridWidth:12,gridHeight:12,terrainTiles:[]};
+ const base={...initializeCombatants([sheet],field,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,reactionAvailable:true,heroPoints:0,heldWeaponHands:{},heldItemHands:{},freeHands:2,shieldHeld:false,x:5,y:5,zFt:0,conditions:[]} as Actor;
+ const foe={...base,id:'thorn-foe',name:'Foe',side:'enemy' as const,sourceCharacterId:undefined,className:'Fighter',feats:[],focusSpells:[],spellcasters:[],playerAncestry:undefined,playerHeritage:undefined,kineticAuraActive:false,x:9,y:5,speedFt:25,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:0,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]} as Actor;
+ const ally={...foe,id:'fruit-ally',side:'pc' as const,x:5,y:6,currentHp:40} as Actor;
+ const at=(turnOwnerId:string,tileMap=new Map<string,import('../src/types/pf2e').GridTile>())=>({encounter:field,tileMap,movementConsequences:{encounterLevel:4,hazardsDisabled:false,turnOwnerId},strike:{encounter:field,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId,nowSeconds:1000}});
+ // Ravel of Thorns: 2 damage in each square entered, doubled because the ground here is soil.
+ const stone=new Map([...Array(144)].map((_,i)=>{const x=i%12,y=Math.floor(i/12);return [x+','+y,{x,y,terrain:'open' as const,floorMaterial:'stone' as const}];}));
+ const ravel=(tiles?:typeof stone,from:Actor=base)=>dispatchCombatAction(initialCombatantSnapshot([from,foe]),l4ClassFeatRequest('ravel',from.id,RAVEL_OF_THORNS,[]),0,at(from.id,tiles),{next:()=>.5}).snapshot;
+ assert.equal(ravel(undefined,{...base,kineticAuraActive:false}).receipts.length,0,'needs the kinetic aura');
+ const grown=ravel(),ravelled=grown.state;
+ assert.equal(grown.receipts.at(-1)?.status,'completed');assert.equal(ravelled.find(c=>c.id===base.id)!.actionsRemaining,2);
+ assert.equal(combatTerrainRoster(ravelled,field)[0].damage?.formula,'4');
+ assert.equal(combatTerrainRoster(ravel(stone).state,field)[0].damage?.formula,'2');
+ assert.ok(buildBoardEffectAreas(ravelled,field,new Map(),[]).some(a=>a.label==='Ravel of Thorns'&&a.cells.includes('7,5')&&!a.cells.includes('8,5')));
+ const walk=(state:readonly Actor[],id:string,to:number,path:string[],tiles?:typeof stone)=>{const s=dispatchCombatAction(initialCombatantSnapshot([...state].map(c=>c.id===id?{...c,actionsRemaining:3}:c)),moveRequest('walk'+to+path.length,id,'stride',to,5,path),0,at(id,tiles),{next:()=>.5}).snapshot;assert.equal(s.receipts.at(-1)?.status,'completed',id+' '+to);return s.state;};
+ const near=walk(ravelled,foe.id,6,['9,5','8,5','7,5','6,5']);
+ assert.equal(near.find(c=>c.id===foe.id)!.currentHp,92,'two squares of thorns');
+ assert.equal(walk(ravel(stone).state,foe.id,6,['9,5','8,5','7,5','6,5'],stone).find(c=>c.id===foe.id)!.currentHp,96);
+ assert.equal(settleForcedTerrainContacts(ravelled.map(c=>c.id===foe.id?{...c,x:8}:c),foe.id,[{x:7,y:5,zFt:0,cost:5}],{encounter:field,tileMap:new Map(),turnOwnerId:base.id},()=>1).state.find(c=>c.id===foe.id)!.currentHp,96,'pushed in');
+ // Starting a turn in them: -10 feet until it leaves.
+ const turn=(state:readonly Actor[],owner:string)=>settleTurnBoundary([...state],owner,1,new Set([owner]),{sizeGeometry:{encounter:field,tileMap:new Map()},auraGeometry:{encounter:field,lightSources:[],darknessZones:[]},encounterStartSeconds:1000}).state;
+ const speed=(state:readonly Actor[])=>movementAllowanceFt(state.find(c=>c.id===foe.id)!,state,'stride');
+ const caught=turn(near,base.id);
+ assert.deepEqual([speed(near),speed(caught)],[25,15]);
+ const out=walk(caught,foe.id,8,['6,5','7,5','8,5']);
+ assert.equal(speed(out),25);assert.equal(speed(walk(out,foe.id,7,['8,5','7,5'])),25,'only from the start of a turn');
+ // They go when their owner moves and grow again where its turn ends; without the aura there are none.
+ const moved=walk(ravelled,base.id,3,['5,5','4,5','3,5']);
+ assert.equal(hasStanceTerrain(moved.find(c=>c.id===base.id)!),false);
+ assert.equal(moved.find(c=>c.id===base.id)!.currentHp,base.currentHp,'its own thorns never hurt it');
+ const again=turn(moved,base.id),cells=combatTerrainRoster(again,field)[0].cells;
+ assert.ok(cells.some(c=>c.x===1&&c.y===5)&&!cells.some(c=>c.x===6));
+ assert.equal(combatTerrainRoster(again.map(c=>c.id===base.id?{...c,kineticAuraActive:false}:c),field).length,0);
+ // The board's own end of turn: thorns grow where the kineticist stops, slow whoever starts in them, and are not stored as a zone.
+ {
+  const {endTurnRequest,executeEndTurn}=await import('../src/lib/rules/integration/nativeTurnBoundary');
+  const state=walk(ravelled,base.id,6,['5,5','6,5']).map(c=>c.id===foe.id?{...c,x:8}:c),snapshot=initialCombatantSnapshot(state);
+  const geometry={round:1,turnOwnerId:base.id,sizeGeometry:{encounter:field,tileMap:new Map()},auraGeometry:{encounter:field,lightSources:[],darknessZones:[]},encounterStartSeconds:1000};
+  const ended=executeEndTurn(snapshot,endTurnRequest('thorn-end',base.id),geometry,snapshot.revision,{next:()=>.5});
+  assert.equal(ended.status,'completed',JSON.stringify(ended));
+  assert.equal(speed(ended.snapshot.state),15);assert.equal(ended.snapshot.state.some(c=>c.temporaryTerrain),false);
+ }
+ // Leshy Superstition, offered against magic only.
+ assert.deepEqual(ancestryMagicSaveReactions(base,['primal'],true),['Leshy Superstition']);assert.deepEqual(ancestryMagicSaveReactions(base,['poison'],false),[]);
+ // The fruit: an ally picks it, eats it, and it is gone until tomorrow.
+ const act=(state:readonly Actor[],id:string,choice:Parameters<typeof routePlayerSaveAbility>[3],face=.99)=>{const r=routePlayerSaveAbility(initialCombatantSnapshot([...state]),'fruit-'+choice.kind+id,id,choice,at(id).strike,{next:()=>face});if(r.kind!=='native')throw Error(r.reason);assert.equal(r.result.status,'completed');return r.result.snapshot.state;};
+ assert.equal(hasRipeFruit(base),true);assert.equal(hasRipeFruit({...base,playerHeritage:'Leaf Leshy'}),false);
+ assert.deepEqual(fruitChoices([base,ally],{...ally,x:9},{tileMap:new Map()}),[],'out of reach');
+ const held=act([base,ally],ally.id,fruitChoices([base,ally],ally,{tileMap:new Map()})[0]);
+ assert.equal(hasRipeFruit(held.find(c=>c.id===base.id)!),false);
+ const eater=held.find(c=>c.id===ally.id)!;assert.equal(eater.carriedItems?.at(-1)?.name,'Leshy Fruit');assert.equal(eater.actionsRemaining,2);
+ const bite=produceChoices(held,eater,{tileMap:new Map(),nowSeconds:1000});assert.equal(bite.length,1);
+ const ate=act(held,ally.id,bite[0]).find(c=>c.id===ally.id)!;
+ assert.equal(ate.currentHp,56,'2d8 at 4th level');assert.equal(produceStock([ate]).length,0);assert.equal(produceFull(ate,1000),false);
+ assert.equal(produceStock([advanceCombatOwnedEffects(eater,{kind:'time',nowSeconds:4600})]).length,0,'an hour');
+ const spent=pickRipeFruit(sheet.daily,4);
+ assert.equal(ripeFruitOwner([{...sheet,daily:spent}],{}),undefined);assert.equal(ripeFruitOwner([sheet],{})?.name,'Moss');
+ assert.equal(refreshDailyResources(sheet,spent).archetypeItems?.find(i=>i.source==='Fruit Leshy')?.current,1);
+ assert.deepEqual([canEatFruit(sheet,10),canEatFruit(sheet,sheet.maxHp),canEatFruit(sheet,0)],[true,false,false]);
+ // Lay on Hands from Devout Magic heals an ally.
+ const hands=buildCastOptions(base).find(o=>o.spell.name==='Lay on Hands')!;
+ const healed=executeCompiledEffectSpell(initialCombatantSnapshot([base,ally]),compiledEffectSpellRequest('hands',{actorId:base.id,optionKey:hands.key,rank:hands.defaultRank??hands.spell.rank,actionCost:1},ally.id),0,at(base.id).strike,{next:()=>.5});
+ assert.equal(healed.status,'completed',JSON.stringify(healed));assert.equal(healed.snapshot.state.find(c=>c.id===ally.id)!.currentHp,52);assert.equal(healed.snapshot.state.find(c=>c.id===base.id)!.focusPointsCurrent,0);
+ // On this very sheet: splinters, tree, armor, produce.
+ const hail=act([base,{...foe,x:7}],base.id,{kind:'hail-of-splinters',aim:{x:7,y:5}},0);
+ assert.ok(hail.find(c=>c.id===foe.id)!.currentHp<100&&hail.find(c=>c.id===foe.id)!.conditions.some(k=>k.name==='Persistent Damage'));
+ assert.equal(timberTrees(act([base,ally],base.id,{kind:'timber-sentinel',aim:{x:6,y:6}})).length,1);
+ assert.equal(produceStock(act([base,ally],base.id,{kind:'fresh-produce',targetId:ally.id})).length,1);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([base,foe]),l4ClassFeatRequest('bark',base.id,HARDWOOD_ARMOR,[],{mode:'armor'}),0,at(base.id),{next:()=>.5}).snapshot.receipts.at(-1)?.status,'completed');
+ console.log('A kineticist with the named choices plays each of them.');
+ // More low-level options: Weapon Infusion, Safe Elements, Born to the Trees.
+ {
+  const {infusedBlast}=await import('../src/lib/rules/integration/weaponInfusion');
+  const {derivedSpeedFraction}=await import("../src/lib/rules/combat/derivedSpeeds");
+  const {horizontalLeapDistance}=await import('../src/lib/rules/combat/jumping');
+  const more=made({selectedFeats:['Leshy Superstition','Hail of Splinters','Weapon Infusion','Safe Elements','Born to the Trees','Ravel of Thorns']});
+  assert.ok(['Weapon Infusion','Safe Elements','Born to the Trees'].every(n=>more.feats.some(f=>f.name===n)),more.feats.map(f=>f.name).join());
+  const kin={...base,feats:more.feats} as Actor,g=at(kin.id).strike;
+  type Shape=NonNullable<Parameters<typeof routeNativeBlast>[4]['infusion']>;
+  const blast=(state:readonly Actor[],id:string,target:Actor,mode:'melee'|'ranged',infusion:Shape|undefined,face=.6)=>routeNativeBlast(initialCombatantSnapshot([...state]),id,kin.id,target.id,{element:'wood',damageType:blastDamageTypes(kin,'wood')[0],mode,cost:1,channel:false,...(infusion?{infusion}:{})},g,{next:()=>face});
+  const played=(...a:Parameters<typeof blast>)=>{const r=blast(...a);if(r.kind!=='native')throw Error(r.reason);return r.result.snapshot;};
+  const total=(s:ReturnType<typeof played>)=>s.receipts.at(-1)!.events.find(e=>e.type==='check.degree')!.data.total as number;
+  const near={...foe,x:6} as Actor,ten={...foe,x:7} as Actor,other={...foe,id:'other-foe',x:5,y:4} as Actor;
+  // Reach, and no reach.
+  assert.equal(blast([kin,ten],'short',ten,'melee',undefined).kind,'unsupported');
+  assert.ok(played([kin,ten],'reach',ten,'melee',{shape:'reach'},.9).state.find(c=>c.id===foe.id)!.currentHp<100);
+  // Agile halves less of the second attack; sweep and backswing look at the first.
+  const once=(shape:Shape,face:number)=>played([{...kin,actionsRemaining:3},near,other],'first',near,'melee',shape,face).state as Actor[];
+  const second=(shape:Shape,target:Actor,face=.05)=>total(played(once(shape,face),'second',target,'melee',shape));
+  const plain=second({shape:'reach'},near);
+  assert.deepEqual([second({shape:'agile'},near)-plain,second({shape:'sweep'},other)-plain,second({shape:'sweep'},near)-plain,second({shape:'backswing'},near)-plain,second({shape:'backswing'},near,.7)-plain],[1,1,0,1,0]);
+  const lost=(shape:Shape)=>{const s=once(shape,.05),b=s.find(c=>c.id===near.id)!.currentHp;return b-played(s,'second',near,'melee',shape,.7).state.find(c=>c.id===near.id)!.currentHp;};
+  assert.equal(lost({shape:'forceful'})-lost({shape:'reach'}),1,'one die, one more damage');
+  // The three ranged forms, and the chosen damage type.
+  const far={...foe,x:11} as Actor,str=kin.playerAttributes!.str;
+  assert.deepEqual([infusedBlast(kin,{shape:'volley'},far.id,30,'t').attack,infusedBlast(kin,{shape:'volley'},far.id,35,'t').attack,infusedBlast(kin,{shape:'thrown'},far.id,45,'t').attack,infusedBlast(kin,{shape:'thrown'},far.id,20,'t').strength],[-2,0,-4,str]);
+  const weak={...far,weaknesses:[{type:'slashing',value:7}]} as Actor,hp=(i:Shape)=>100-played([kin,weak],'type',weak,'ranged',i,.7).state.find(c=>c.id===weak.id)!.currentHp;
+  assert.equal(hp({shape:'propulsive',damageType:'slashing'})-hp({shape:'propulsive',damageType:'piercing'}),7);
+  assert.equal(blast([{...kin,feats:kin.feats!.filter(f=>f.name!=='Weapon Infusion')},near],'no',near,'melee',{shape:'agile'}).kind,'unsupported');
+  assert.equal(blast([kin,near],'mixed',near,'melee',{shape:'thrown'}).kind,'unsupported');
+  // A Reactive Striker answers a blast, infused or not; a critical hit disrupts it, and the actions are spent either way.
+  {
+   const guard={...near,heldWeaponHands:undefined,hasReactiveStrike:true,reactionAvailable:true,weapons:[{id:'axe',name:'Axe',attackBonus:10,damageDice:1,damageDie:6,damageBonus:2,damageType:'slashing',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[]}]} as unknown as Actor;
+   const wood={element:'wood' as const,damageType:blastDamageTypes(kin,'wood')[0],mode:'ranged' as const,cost:2 as const,channel:false,infusion:{shape:'thrown' as const}},gw={...g,defensiveWindows:true,outcomeWindows:true};
+   const answer=(accept:boolean,face:number)=>{
+    const begun=routeNativeBlast(initialCombatantSnapshot([kin,guard]),'provoked',kin.id,guard.id,wood,gw,{next:()=>.6});if(begun.kind!=='native')throw Error(begun.reason);
+    const pending=begun.result.snapshot.pending!;assert.equal(pending.choices[0].actionId,'reaction:reactive-strike');
+    let done=routeNativeBlast(begun.result.snapshot,'provoked',kin.id,guard.id,wood,gw,{next:()=>face},{id:'d',transactionId:'provoked',windowId:pending.windowId,choiceId:accept?pending.choices[0].id:null});
+    for(let n=0;done.kind==='native'&&done.result.snapshot.pending&&n<6;n++)done=routeNativeBlast(done.result.snapshot,'provoked',kin.id,guard.id,wood,gw,{next:()=>face},{id:'n'+n,transactionId:'provoked',windowId:done.result.snapshot.pending.windowId,choiceId:null});
+    if(done.kind!=='native')throw Error(done.reason);const s=done.result.snapshot.state;
+    return {status:done.result.snapshot.receipts.at(-1)!.status,kin:s.find(c=>c.id===kin.id)! as Actor,foe:s.find(c=>c.id===guard.id)! as Actor};
+   };
+   const let_be=answer(false,.7),hit=answer(true,.7),stopped=answer(true,.99);
+   assert.deepEqual([let_be.status,let_be.kin.currentHp===kin.currentHp,let_be.foe.currentHp<100,let_be.foe.reactionAvailable],['completed',true,true,true]);
+   assert.deepEqual([hit.status,hit.kin.currentHp<kin.currentHp,hit.foe.currentHp<100,hit.foe.reactionAvailable],['completed',true,true,false]);
+   assert.deepEqual([stopped.status,stopped.foe.currentHp],['disrupted',100]);
+   for(const r of [let_be,hit,stopped])assert.deepEqual([r.kin.actionsRemaining,r.kin.attacksThisTurn],[1,1]);
+  }
+  // Safe Elements: the thorns leave the named ally alone and still catch the foe.
+  const grow=(answers:string[])=>dispatchCombatAction(initialCombatantSnapshot([kin,{...ally,y:8},foe]),l4ClassFeatRequest('safe',kin.id,RAVEL_OF_THORNS,[]),0,at(kin.id),{next:()=>.5}).snapshot;
+  const asking=grow([]),window=asking.pending!;
+  assert.ok(window,'asks who is spared');
+  const {resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+  const answered=(key:string)=>{const pick=window.choices.find(c=>c.id.includes(key)||JSON.stringify(c).includes('"'+key+'"'))!;assert.ok(pick,JSON.stringify(window.choices));return resumeCombatAction(asking,{id:'spare',transactionId:'safe',windowId:window.windowId,choiceId:pick.id},asking.revision,at(kin.id),{next:()=>.5}).snapshot.state as Actor[];};
+  const path=['5,8','5,7','5,6'],hurt=(s:Actor[])=>40-walk(s,ally.id,5,path).find(c=>c.id===ally.id)!.currentHp;
+  void hurt;
+  const step=(s:Actor[])=>40-(dispatchCombatAction(initialCombatantSnapshot(s.map(c=>c.id===ally.id?{...c,actionsRemaining:3}:c)),moveRequest('safe-walk',ally.id,'stride',5,6,path),0,at(ally.id),{next:()=>.5}).snapshot.state.find(c=>c.id===ally.id)!.currentHp);
+  assert.deepEqual([step(answered('allies')),step(answered('none'))],[0,8]);
+  // Born to the Trees: a climb Speed, better jumps, on one creature at a time.
+  const adapt=(s:readonly Actor[],id:string,target:string)=>{const r=dispatchCombatAction(initialCombatantSnapshot(s.map(c=>c.id===kin.id?{...c,actionsRemaining:3}:c)),l4ClassFeatRequest(id,kin.id,'feats:6dpBiQ9lhgrAQzCd',[target]),0,at(kin.id),{next:()=>.5}).snapshot;assert.equal(r.receipts.at(-1)?.status,'completed',JSON.stringify(r.receipts.at(-1)));return r.state as Actor[];};
+  const of=(s:readonly Actor[],id:string)=>s.find(c=>c.id===id)!;
+  const climber=adapt([kin,ally,foe],'tree',ally.id),jump=(c:Actor)=>resolveCombatSkillCheck(c,'athletics',[],'rolled-skill','long-jump').total;
+  const climbs=(s:readonly Actor[],id:string)=>movementAllowanceFt(of(s,id),s,"climb"),plainClimb=climbs([kin,ally,foe],ally.id);
+  assert.deepEqual([derivedSpeedFraction(ally,"climb"),derivedSpeedFraction(of(climber,ally.id),"climb"),climbs(climber,ally.id)],[undefined,1,25]);assert.ok(plainClimb<25);
+  assert.equal(horizontalLeapDistance(of(climber,ally.id))-horizontalLeapDistance(ally),5);
+  assert.deepEqual([jump(of(climber,ally.id))-jump(ally),resolveCombatSkillCheck(of(climber,ally.id),'acrobatics',[],'rolled-skill','balance').total-resolveCombatSkillCheck(ally,'acrobatics',[],'rolled-skill','balance').total,resolveCombatSkillCheck(of(climber,ally.id),'athletics',[],'rolled-skill','climb').total-resolveCombatSkillCheck(ally,'athletics',[],'rolled-skill','climb').total],[1,1,0]);
+  const next=adapt(climber,'tree2',kin.id);
+  assert.deepEqual([derivedSpeedFraction(of(next,ally.id),"climb"),derivedSpeedFraction(of(next,kin.id),"climb")],[undefined,1]);
+  console.log('Weapon Infusion, Safe Elements and Born to the Trees play.');
+  // Kinetic Activation: scrolls and wands of wood magic, and no others, with the impulse statistics.
+  const {matchLootToConsumable}=await import('../src/data/outfitterCatalog');
+  const {ensureCharacterInventory}=await import('../src/lib/inventoryState');
+  const {equipmentRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+  const reader=(selectedFeats:string[])=>{
+   const pc=made({selectedFeats}),stocked={...pc,inventory:undefined,consumables:['Oaken Resilience (Rank 2)','Fear (Rank 1)'].map((n,i)=>({...matchLootToConsumable('Scroll of '+n,'r')!,id:'s'+i}))};
+   return {...initializeCombatants([{...stocked,inventory:ensureCharacterInventory(stocked)}],field,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,x:5,y:5,heldWeaponHands:{},shieldHeld:false,freeHands:2} as Actor;
+  };
+  const scrolls=(c:Actor)=>buildCastOptions(c).filter(o=>o.kind==='scroll');
+  const adept=reader(['Leshy Superstition','Hail of Splinters','Kinetic Activation','Hardwood Armor','Ravel of Thorns']);
+  assert.ok(adept.feats!.some(f=>f.name==='Kinetic Activation'));
+  assert.deepEqual(scrolls(adept).map(o=>o.spell.name),['Oaken Resilience']);
+  assert.equal(scrolls(reader(['Leshy Superstition','Hail of Splinters','Hardwood Armor','Ravel of Thorns'])).length,0);
+  const activator=adept.spellcasters!.find(c=>c.name==='Kinetic Activation')!;
+  assert.deepEqual([activator.spellDC,activator.attackBonus],[adept.classDC,adept.classDC!-10]);
+  const inHand=dispatchCombatAction(initialCombatantSnapshot([adept,foe]),equipmentRequest('draw-scroll',adept.id,'basic:draw',{kind:'item',itemId:adept.carriedItems!.find(i=>i.name.includes('Oaken'))!.id}),0,at(adept.id),{next:()=>.5}).snapshot.state;
+  const option=scrolls(of(inHand,adept.id) as Actor)[0];assert.ok(option.usable);
+  const barked=executeCompiledEffectSpell(initialCombatantSnapshot([...inHand]),compiledEffectSpellRequest('oaken',{actorId:adept.id,optionKey:option.key,rank:2,actionCost:2},adept.id),0,at(adept.id).strike,{next:()=>.5});
+  assert.equal(barked.status,'completed',JSON.stringify(barked).slice(0,600));
+  assert.equal(barked.snapshot.state.find(c=>c.id===adept.id)!.consumables!.find(c=>c.id==='s0')!.usedThisSession,1);
+  console.log('Kinetic Activation plays.');
+ }
+}
+
+// Impulses with one target are picked on the map as spells are: every legal creature is offered, and
+// nothing can be confirmed until one is chosen.
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,freeHands:1,x:1,y:1};
+ const ally={...actor,id:'ally',x:2,y:1},near={...actor,id:'near',side:'enemy' as const,x:2,y:2,masterCombatantId:undefined},mid={...near,id:'mid',x:5,y:1},far={...near,id:'far',x:7,y:7};
+ const state=[actor,ally,near,mid,far],g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const blast={element:'wood' as const,damageType:'vitality',mode:'melee' as const,cost:2 as const,channel:false},aim={x:2,y:2};
+ const melee=aimAreaAbility(state,actor,{kind:'elemental-blast',blast},{},g)!;
+ assert.deepEqual([melee.pickable,melee.issue,melee.blast,melee.actions],[['near'],'Choose a target',undefined,2]);
+ assert.deepEqual(aimAreaAbility(state,actor,{kind:'elemental-blast',blast},{aim},g)!.blast,{choice:blast,targetId:'near'});
+ assert.equal(aimAreaAbility(state,actor,{kind:'elemental-blast',blast},{aim:{x:7,y:7}},g)!.issue,'Choose an available target');
+ assert.deepEqual(aimAreaAbility(state,actor,{kind:'elemental-blast',blast:{...blast,mode:'ranged'}},{},g)!.pickable,['near','mid']);
+ const idle={...actor,kineticAuraActive:false};
+ assert.equal(aimAreaAbility([idle,near],idle,{kind:'elemental-blast',blast},{aim},g)!.issue,'Channel Elements first');
+ assert.ok(aimAreaAbility([idle,near],idle,{kind:'elemental-blast',blast:{...blast,cost:1,channel:true}},{aim},g)!.blast);
+ // A dedication's Channel Elements includes no blast.
+ const dabbler={...idle,className:'Fighter'};
+ assert.equal(aimAreaAbility([dabbler,near],dabbler,{kind:'elemental-blast',blast:{...blast,cost:1,channel:true}},{aim},g)!.issue,'Channel Elements first');
+ const food=aimAreaAbility(state,actor,{kind:'fresh-produce'},{aim:{x:2,y:1},targetId:'ally'},g)!;
+ assert.deepEqual([food.pickable,food.choice],[[actor.id,'ally'],{kind:'fresh-produce',targetId:'ally'}]);
+ // Two creatures in one square: the one that was tapped.
+ const pet={...ally,id:'pet'};
+ assert.deepEqual(aimAreaAbility([...state,pet],actor,{kind:'fresh-produce'},{aim:{x:2,y:1},targetId:'pet'},g)!.targetIds,['pet']);
+ console.log('Impulses with one target are aimed like spells.');
 }

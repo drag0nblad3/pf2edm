@@ -1,20 +1,34 @@
+import {treeLeapBonus} from '../integration/treeAdaptation';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
 import {staffAcrobatLeapBonus} from '../integration/staffAcrobat';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {timedConsumableJumpActivity,timedConsumableLeapDistance} from '../integration/timedConsumableEffects';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {timedConsumableLeapDistance} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {movementAllowanceFt} from './reachability';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {gustLeapFt} from '../integration/sustainedGifts';
+import {exclusiveScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
+/** Bounce Boost: an ally's reaction to this creature's High Jump or Long Jump. The mark on the
+ * jumper holds the bonus to the check; a success also carries it 5 feet farther, past its Speed. */
+export const BOUNCE_BOOST='feats:rR4uViPbbKRzf9TE';
+const BOUNCE_FT=5;
+export function bounceBoost(actor:Pick<Combatant,'id'|'sourceScopedEffects'>):number{
+ return actor.sourceScopedEffects?.length?Number(exclusiveScopedEffect(actor.sourceScopedEffects,actor.id,BOUNCE_BOOST)?.option??0):0;
+}
+export function spendBounceBoost<T extends Pick<Combatant,'id'|'sourceScopedEffects'>>(actor:T):T{
+ return bounceBoost(actor)?{...actor,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects!,actor.id,BOUNCE_BOOST)}:actor;
+}
 export type JumpMode='leap'|'quick_jump'|'long_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
- return timedConsumableJumpActivity(actor.conditions)||!!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
+ return !!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
 }
 /** Fixed Athletics check for the existing one-action Long Jump activity.
  * Eligibility is checked again at execution, not inferred from the preview. */
@@ -40,18 +54,27 @@ export function fantasticLeapBonus(actor:Combatant):number{
 function winglets(actor:Combatant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='kobold'&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Winglets',sourceId:'feats:juLtvliSzYPCmMa3'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
 }
+/** Malleable Movement (Mind Smith): the held mind weapon carries a Leap 5 feet farther, never past the Speed. */
+const MALLEABLE_MOVEMENT='feats:aMI39DZhWgNgJTAn',MIND_WEAPON='mind-weapon';
+function malleable(actor:Combatant,distance:number,speed:number):number{
+ return actor.weapons?.some(w=>w.id.endsWith(MIND_WEAPON)&&(actor.heldWeaponHands?.[w.id]??0)>0)&&ownsPublishedFeat(actor,MALLEABLE_MOVEMENT,['Skill','Archetype'])?Math.max(distance,Math.min(speed,distance+5)):distance;
+}
 export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number):number{
+ if(actor.activityLeap)return actor.activityLeap.setFt??horizontalLeapDistance({...actor,activityLeap:undefined},nowSeconds)+(actor.activityLeap.bonusFt??0);
  if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
  const speed=jumpLandSpeed(actor,nowSeconds);
  const magical=timedConsumableLeapDistance(actor.conditions);
  if(speed<15)return magical;
- const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
- return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
+ const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+treeLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
+ const winged=ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance;
+ return Math.max(magical,malleable(actor,winged,speed));
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess,nowSeconds?:number):number{
+ if(bounceBoost(actor)&&(degree==='success'||degree==='criticalSuccess'))return longJumpDistance(spendBounceBoost(actor),total,degree,nowSeconds)+BOUNCE_FT;
+ if(actor.activityLeap?.bonusFt&&(degree==='success'||degree==='criticalSuccess'))return longJumpDistance({...actor,activityLeap:undefined},total,degree,nowSeconds)+actor.activityLeap.bonusFt;
  if(degree!=='success'&&degree!=='criticalSuccess')return horizontalLeapDistance(actor,nowSeconds);
  const speed=jumpLandSpeed(actor,nowSeconds),base=Math.max(0,Math.min(speed,Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
- return winglets(actor)?Math.max(base,Math.min(speed,base+10)):base;
+ return malleable(actor,winglets(actor)?Math.max(base,Math.min(speed,base+10)):base,speed);
 }
 /** First horizontal slice: straight cardinal/diagonal trajectories, single
  * footprint, level ground, no crossing walls/creatures/water/unsupported
@@ -61,11 +84,11 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
  const result=new Map<string,ReachableCell>();
  if(mode==='leap'&&actor.leapDistanceFt&&tiles.get(tileKey(actor.x,actor.y))?.terrain==='water')return result;
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
-  ['Prone','Flying','Blinded','Confused','Fleeing'].some(c=>actor.conditions.some(e=>e.name===c))||
+  ['Prone','Flying','Blinded','Confused','Fleeing','Grounded'].some(c=>actor.conditions.some(e=>e.name===c))||
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?gustLeapFt(actor)??horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(actor.activityLeap?.bonusFt??0)+(bounceBoost(actor)?BOUNCE_FT:0));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];

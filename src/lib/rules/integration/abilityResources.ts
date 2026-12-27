@@ -21,7 +21,7 @@ export function validAbilityFrequency(v:unknown):v is AbilityFrequency {
  if(!object(v))return false;
  if(v.kind==='scope')return exact(v,['kind','scope','limit'])&&(v.scope==='round'||v.scope==='encounter'||v.scope==='day')&&positive(v.limit)&&v.limit<=100;
  if(v.kind!=='recharge'||!exact(v,v.clock==='round'?['kind','clock','delay']:['kind','delay'])||!object(v.delay))return false;
- return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=100:
+ return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=600:
   v.delay.kind==='die'&&exact(v.delay,['kind','sides'])&&[4,6,8,10,12].includes(Number(v.delay.sides))&&typeof v.delay.sides==='number';
 }
 const scopeId=(encounterId:string,scope:'round'|'encounter',round:number)=>JSON.stringify(scope==='round'?[encounterId,scope,round]:[encounterId,scope]);
@@ -84,11 +84,11 @@ function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:st
      if(!result.ok)return {issue:result.reason};
    }
  }else if(policy.clock==='round'){
-   if(clock.round>Number.MAX_SAFE_INTEGER-100)return {issue:'Invalid recharge round'};
+   if(clock.round>Number.MAX_SAFE_INTEGER-600)return {issue:'Invalid recharge round'};
    if(!entry?.reset&&entry?.readyRound!==undefined&&clock.round<entry.readyRound)return {issue:'Ability is recharging'};
  }else{
    const turn=clock.actorTurnIndex;
-   if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-100||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
+   if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-600||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
    if(!entry?.reset&&!rechargeReady(advanceRecharge(entry?.timers??[],turn),key))return {issue:'Ability is recharging'};
  }
  return {entry};
@@ -141,6 +141,14 @@ export function resetCoolingAbilityResource(state:AbilityResourceState|undefined
  if(!state||policy==='unlimited'||policy.kind!=='recharge'||abilityResourceIssue(state,ownerId,key,policy,clock)!=='Ability is recharging')return undefined;
  const reset=policy.clock==='round'?{round:clock.round}:{round:clock.round,actorTurnIndex:clock.actorTurnIndex!};
  return {...state,entries:state.entries.map(e=>e.key===key?{...e,reset}:e)};
+}
+
+/** Give back the latest use of a daily resource, such as an expended spell slot. */
+export function regainDailyUse(state:AbilityResourceState|undefined,key:string,policy:AbilityFrequency):AbilityResourceState|undefined{
+ const entry=state?.entries.find(e=>e.key===key);
+ if(!state||!entry?.uses.length||policy==='unlimited'||policy.kind!=='scope'||policy.scope!=='day'||!samePolicy(entry.policy,policy))return undefined;
+ const uses=entry.uses.slice(0,-1);
+ return {...state,entries:uses.length?state.entries.map(e=>e===entry?{...e,uses}:e):state.entries.filter(e=>e!==entry)};
 }
 
 /** Restore against the encounter's trusted round and, when available, exact

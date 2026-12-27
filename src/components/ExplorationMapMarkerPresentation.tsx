@@ -40,7 +40,7 @@ export const markerToneClass = (m: ExplorationMapMarker, resolved: boolean, isAc
     return `bg-[#F3D18A] ${ring}`;
   };
 
-export const buildMarkerInspect = (m: ExplorationMapMarker, isMarkerResolved:(m:ExplorationMapMarker)=>boolean, isMarkerSecret:(m:ExplorationMapMarker)=>boolean, hotspots:readonly ExplorationHotspot[], hubLeads:readonly HubLead[], location:string): InspectDetail => {
+export const buildMarkerInspect = (m: ExplorationMapMarker, isMarkerResolved:(m:ExplorationMapMarker)=>boolean, isMarkerSecret:(m:ExplorationMapMarker)=>boolean, hotspots:readonly ExplorationHotspot[], hubLeads:readonly HubLead[], location:string, segmentTime?:(segments:number)=>string): InspectDetail => {
     const resolved = isMarkerResolved(m);
     const isSecret = isMarkerSecret(m);
     const linkedHotspot = m.hotspotId ? hotspots.find((h) => h.id === m.hotspotId) : undefined;
@@ -59,7 +59,7 @@ export const buildMarkerInspect = (m: ExplorationMapMarker, isMarkerResolved:(m:
     }
     if (linkedLead) {
       stats.push({ label: 'Category', value: linkedLead.category });
-      stats.push({ label: 'Time Cost', value: `${linkedLead.timeCostSegments} Segment` });
+      stats.push({ label: 'Time Cost', value: segmentTime?.(linkedLead.timeCostSegments) ?? '—' });
     }
     const sections: Array<{ heading?: string; body: string }> = [];
     if (m.eventText) sections.push({ heading: 'Overview', body: m.eventText });

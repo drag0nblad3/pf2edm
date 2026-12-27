@@ -63,6 +63,8 @@ User-directed. Class, feat, deity and other build rules must work for any charac
 
 User-approved exception to the pinned-source rule. The pinned archive has no domain-to-spell table, so which initial spell belongs to which domain may be read from [Archives of Nethys](https://2e.aonprd.com). The spell itself must be a pinned record, referenced by stable ID, and DNI still applies. The exception covers this pairing only. A domain whose spell is not pinned stays unavailable.
 
+Superseded 2026-12-23: Foundry does have this table, in its Domains journal. It is now pinned as `data/pf2e-source/journal-domains.json`, matches every pairing taken from Archives of Nethys, and adds the advanced domain spells. No pairing is entered by hand any more.
+
 ## 2026-12-21 — Society boons, deity boons and deity curses are DNI
 
 User-directed. Pathfinder Society boons (157) depend on organized-play slotting and deity boons (120) and curses (120) on a divine intercession. None is ever active by default, so each is recorded DNI by exact source ID with no replacement.
@@ -86,3 +88,52 @@ User-directed. 21 earlier DNI entries that let characters or creatures communica
 Still DNI: speech with stones, objects or magic, long-distance or slow messages such as Sending and Dream Message, and Lesser Comprehension Elixir, which only reads text.
 
 The grants omitted while these were DNI are back (2026-12-22): Voice of Nature offers Animal or Plant Empathy, the Lore mystery grants Mindlink, and Pharasma grants it through the Cleric dedication.
+
+## 2026-12-22 — Rare worn items within normal scope are allowed
+
+User-directed. Rare content stays DNI by default, but 38 rare worn items with ordinary bonuses are listed in `rareAllowed`. Rare items stay DNI when they are cursed, intelligent, or only work under a story requirement the game does not track; seven are recorded with that reason.
+
+## 2026-12-24 — OGL content is allowed unless ORC content replaces or contradicts it
+
+User-directed: "allow OGL content globally where it does not conflict or get replaced by ORC content." This ends the ORC-only equipment catalog. The rule is the license and the two lists in `scripts/equipment-admission.mjs`:
+
+- **Replaced:** 62 OGL items whose effect an ORC item took over, each paired with that item. Foundry's Remaster Changes journal names some; the rest were matched by text.
+- **Removed rule:** 17 OGL items that cannot work without alignment or the old spell schools.
+
+A leftover drawback, name or trait from the old rules does not exclude an item. The "remastered" flag is no longer required to craft, buy formulas for, or choose an item, or to learn a spell, retrain or take a bonus skill feat. Ten spells that ORC spells replaced are left out of every spell list, character creation included (`src/lib/compendium/legacySpells.ts`); characters who have one keep it. DNI, including rare by default, applies to OGL content as before.
+
+Admission is the end of the OGL work for now (user, same day): automating OGL-only content comes after all eligible ORC content.
+
+Creatures: the generator accepts either license, but its three source books are all ORC, so the roster is unchanged. Adding older bestiaries is a separate choice of books.
+
+## 2026-12-24 — Summoning and story oils are DNI
+
+User-directed. Serpent Oil (5), Beetle Gel (2), Oil of Dynamism (2), Oil of Ownership (3), Oil of Corpse Restoration and Obfuscation Oil are recorded DNI by exact source ID with no replacement. Other summoning content stays eligible.
+
+## 2026-12-26 — Results open where the player taps
+
+User-directed. Content opened by a tap draws over the current screen with `Sheet`, and a tap's result shows with `TapNotice` (`src/components/Sheet.tsx`). Do not render it elsewhere on the page or scroll the player to it. A section that expands directly under its own heading, and a choice that redraws the panel next to it, may stay in the page.
+
+## 2026-12-26 — The battle map keeps its buttons off the squares
+
+User-directed: "Move some buttons off the combat map" and make dragging, zooming and picking squares smoother.
+
+- **Buttons:** recap, objectives and the view controls sit in one bar under the map (`CombatBoardMapBar.tsx`), and their panels open upward from it. What stays on the map is the slim target card, short-lived results, and the prompt for whatever is being aimed or decided. The old Actions menu on the target card is gone; it only repeated the dock's tabs.
+- **Camera:** `useTacticalCamera.ts` paints pan and zoom straight onto the map's layers. Never put the live pan or zoom in React state: it redraws every square on each finger movement. `tilePx` catches up once the camera is still. Anything that must follow the map registers with `boardLayerRef` or `watchCamera`.
+- **Squares:** the tilted plane around the paper must not take pointer events. It lies at the paper's own depth, so browsers gave it taps meant for squares.
+
+## 2026-12-26 — More low-level feats are DNI
+
+User-directed: "Everything you suggested or asked about should be DNI except Inspired Memory". 45 general, skill and ancestry feats up to level 5 joined `content-dni.json`.
+
+- Sign Language is now DNI. Other communication content stays eligible, as decided on 2026-12-21.
+- **A background is DNI when a feat it always grants is DNI** (user, same day). 70 published backgrounds joined the list, among them Street Urchin and Animal Whisperer. `query-dni.mjs --add-entry` records them along with the feat (`scripts/dni-backgrounds.mjs`), and `dni-rechoice.test.ts` fails if one is missing. A background that lets the player choose among feats stays while another choice is left.
+- Seelah is a War Orphan now: the same boosts and Thievery training as Street Urchin, with Underworld Lore and Dirty Trick. Characters already saved with one of these backgrounds keep it.
+
+## 2026-12-26 — Kits come with the skills that use them
+
+User-directed: offer characters the relevant kits when they gain a skill that uses one, and add them to existing saves once.
+
+- `src/lib/skillKits.ts` is the one table of skills and kits. The builder's skills step and the level-up editor offer a kit for each newly trained skill. Kits the game asks for (Healer's, Repair and Thieves' Toolkits) start ticked and are free; the Artisan's Toolkit and Disguise Kit are offered unticked because nothing in play needs them. A 15 gp starting budget ticks nothing and charges the printed price.
+- **Existing saves:** `campaigns/skillKitUpdate.ts` hands out the missing kits once, recorded by `CampaignState.skillKitsAdded`. It waits while a fight is saved, because a combat checkpoint compares what its characters carry. A kit sold later stays gone.
+- A kit that would leave its owner Encumbered goes into the backpack.

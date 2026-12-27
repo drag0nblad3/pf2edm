@@ -1,5 +1,11 @@
+import {extendsRange,spellshapeKind} from '../lib/rules/integration/spellshapes';
+import type {AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-export type BoardChoice={title:string;text?:string;options:readonly {label:string}[];onPick:(index:number)=>void};
+/** A square the option stands for; options of one group are drawn on one small map. */
+import type {MapChoiceOption,MapChoiceSquare} from '../lib/rules/integration/boardMapChoice';
+export type BoardChoiceSquare=MapChoiceSquare;
+/** `answerRequired`: play waits on this question and its options include declining, so it has no Cancel. */
+export type BoardChoice={title:string;text?:string;answerRequired?:boolean;options:readonly MapChoiceOption[];onPick:(index:number)=>void};
 import type { CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, PendingReaction, SpellEntry } from '../types/pf2e';
 import { partyTriggeredTrapKeys, projectVisibleTiles } from '../lib/rules/integration/mapHazardKnowledge';
 import { readMapPreference, writeMapPreference, isMapLayerPreference } from '../lib/battleMapPreferences';
@@ -8,7 +14,6 @@ import { terrainConcealmentZones } from '../lib/rules/integration/temporaryBattl
 import type { BoardMoveMode, ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
 import type { PsiBurstMode } from '../lib/rules/integration/psychicFeats';
 import type { CastSelection } from '../lib/rules/integration/spellCastResources';
-import { type ActionListQuery, DEFAULT_ACTION_LIST_QUERY } from '../lib/rulesFilter';
 import { loadPinnedActions } from './CombatActionFilter';
 import type { CombatResultBanner, CombatVfxEvent } from './CombatVfxLayer';
 import { useTacticalCamera } from './useTacticalCamera';
@@ -39,14 +44,12 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'|'quick_jump'|'sneak'}|null>(null);
   const setMoveMode=useCallback((mode:BoardMoveMode)=>{setMoveAssurance(null);setMoveModeRaw(mode);},[]);
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
-  const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
+  const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string;switchForm?:boolean}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [spellshapeActive,setSpellshapeActive]=useState<import('../lib/rules/spellcasting/wizardSpellshape').SpellshapeMode|null>(null);
-  const reachSpellActive=spellshapeActive==='reach',widenSpellActive=spellshapeActive==='widen';
+  const reachSpellActive=extendsRange(spellshapeKind(spellshapeActive)),widenSpellActive=spellshapeKind(spellshapeActive)==='widen';
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
-  const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
-  const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
   const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
@@ -66,7 +69,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [hazardsDisabled, setHazardsDisabled] = useState(()=>!!encounter.objectives?.some(o=>o.tacticalReward==='disable_hazards'&&restored?.completedObjectiveIds?.includes(o.id)));
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
-  const { viewportRef, tilePx, pan, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
+  const { viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
   const knownTrapKeys=useMemo(()=>partyTriggeredTrapKeys(combatantSnapshot),[combatantSnapshot]);
   const visibleTileMap=useMemo(()=>projectVisibleTiles(tileMap,knownTrapKeys,dmMode),[tileMap,knownTrapKeys,dmMode]);
   const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>(()=>readMapPreference('layer','art_rules',isMapLayerPreference));
@@ -100,11 +103,9 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [pendingSpellCast, setPendingSpellCast] = useState<{ deliveryId?:string; spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
   const [bloodMagicSelection,setBloodMagicSelection]=useState('');
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
-  const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
   const castChoiceRef = useRef<CastSelection | null>(null);
-  const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
-  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi';mode?:PsiBurstMode;aim:{x:number;y:number}|null}|null>(null);
+  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi'|'area';mode?:PsiBurstMode;ability?:AreaAbility;aim:{x:number;y:number}|null;targetId?:string;first?:{x:number;y:number};path?:readonly {x:number;y:number}[]}|null>(null);
   const [boardAim,setBoardAim]=useState<{x:number;y:number}|null>(null);
   const [spellAimTargetId,setSpellAimTargetId]=useState<string|null>(null);
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
@@ -170,17 +171,17 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     repositionDraft, setRepositionDraft, repositionAim, setRepositionAim, moveMode, setMoveModeRaw,
     nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft,
     setChargeDraft, reloadMoveChoice, setReloadMoveChoice, actionTab, setActionTab, spellshapeActive,
-    setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive, rageChoice,
-    setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId,
+    setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive,
+    medicineChoice, setMedicineChoice, runicTargetId,
     setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources, storedDarknessZones,
     setLightSources, lightSources, darknessZones, setDarknessZones, objectiveProgress, setObjectiveProgress,
     completedObjectiveIds, setCompletedObjectiveIds, hazardsDisabled, setHazardsDisabled, viewportRef, tilePx,
-    pan, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat,
+    getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat,
     onPointerDown, onPointerMove, onPointerUp, knownTrapKeys, visibleTileMap, mapLayerMode,
     setMapLayerMode, inspectedTile, setInspectedTile, logs, setLogs, floatingTexts,
     setFloatingTexts, movingUnits, setMovingUnits, vfxEvents, setVfxEvents, resultBanner,
     setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection,
-    setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery,
+    setBloodMagicSelection, castChoiceRef,
     pinnedActions, setPinnedActions, abilityAimDraft, setAbilityAimDraft, boardAim, setBoardAim,
     spellAimTargetId, setSpellAimTargetId, spellHoverTile, setSpellHoverTile, bannerTimerRef, enemyStepDelayRef,
     pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, consumablesUsedByPc, setConsumablesUsedByPc,

@@ -1,7 +1,15 @@
+import {relinquishedActionIssue} from '../../animistPractices';
+import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
-import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
-import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
-import {spellshapeName,spellshapeAction} from './spellshapes';
+import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
+import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRiders';
+import {strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoManeuver';
+import {SLAM_DOWN} from './ordinaryAthleticsActions';
+import {promptedReactionNote} from './promptedReactions';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
+import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
+import {curseboundProblem} from '../../oracleClass';
+import {applicablePoisons,applyPoisonIssue,applyPoisonRequest,poisonableWeapons,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft} from './injuryPoison';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
 import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
 import {evenTheOddsReady,evenTheOddsRequest} from './evenTheOdds';
@@ -9,10 +17,9 @@ import {raiseSymbolIssue,raiseSymbolRequest} from './raiseSymbol';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
-import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseChoice} from './kineticistSaveImpulses';
+import {saveImpulseActions,saveImpulseKinds,saveImpulseDefinition,type SaveImpulseKind} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
-import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
-import {applyCombatHealing} from './combatHealing';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
 import {stunningBlowsAvailable} from './stunningBlows';
 import {investigationCheckModifier} from './investigatorLead';
@@ -25,7 +32,7 @@ import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellsha
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
 import {createBoardBlast} from './boardElementalBlast';
-import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
+import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import {exploitRequest} from './thaumaturgeActions';
 import {isClassStance,stanceStrikeProblem} from '../../earlyClassFeatures';
 import {classStanceRequest} from './classStanceActions';
@@ -38,7 +45,7 @@ import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant,CombatEncounterData,CombatLogEntry,DamagePacket,DamageComponent,DarknessZone,GridTile,ImportedFeat,MapLightSource,PendingHeroReroll,SpellEntry,TurnWeaponAttempt,WeaponAttack} from '../../../types/pf2e';
 import type {PlayerActionKind} from '../../playerRules';
-import {devisedForStrike,forensicMedicine,knownKineticElements,consumeGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
+import {devisedForStrike,forensicMedicine,consumeGuidance,consumeSkillGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
 import {cannotAct,hasCondition,removeCondition,resolveRolledEffectSave,unseenStateFor} from '../../combatEngine';
 import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {buildCastOptions,type CastOption} from '../../spellcasting';
@@ -46,12 +53,12 @@ import {hasActionGrant} from '../imports/actionGrants';
 import {shortBattleMedicineImmunity} from '../exploration/medicineFeats';
 import {resolveScopedModifier} from '../imports/scopedModifiers';
 import {SUDDEN_CHARGE} from './suddenCharge';
-import {recordedDragonRageType,hasMomentOfClarity,canQuickTemper,elementalRageChoices,hasBarbarianFeat,canSecondWind,applyRageFatigue,shakeItOffReduction,lowerFrightened,superstitionRageHealing} from '../../playerRules';
-import {rageInstinctText,hasDedicationBlast} from './dedicationCombatEffects';
+import {hasMomentOfClarity,hasBarbarianFeat,applyRageFatigue,shakeItOffReduction,lowerFrightened } from '../../playerRules';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
 import {finisherRequest,reboundingTossRequest,twoTargetStrikesRequest} from './basicCombatActions';
+import {directlyBehind} from './pairedActivities';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
@@ -80,7 +87,6 @@ type StrikeOptions = {
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
-      autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
@@ -94,13 +100,10 @@ type StrikeOptions = {
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
     };
-type BlastChoice = {actorId:string;channel:boolean;targetId:string|null};
-type RageChoice = {actorId:string;free:boolean};
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
-  blastChoice: BlastChoice | null;
   tryNativeAbility?:(choice:PlayerSaveChoice)=>boolean;
   tryNativeDamageFeat?:(featId:string,targetId:string)=>boolean;
   tryNativeBlast?:(choice:import('./nativeElementalBlast').BlastActionChoice,targetId:string)=>boolean;
@@ -111,13 +114,11 @@ export interface BoardClassContext {
   setShowAdjudicate: (show: boolean) => void;
   spendActions: SpendActions;
   setCombatants: CombatantUpdater;
-  setBlastChoice: (choice: BlastChoice | null) => void;
   encounter: CombatEncounterData;
   lightSources: MapLightSource[];
   darknessZones: DarknessZone[];
   applyDamageToCombatant: (id: string, damage: number, type: string, crit?: boolean, source?: string, extra?: {magical?:boolean;attackerId?:string;criticalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];physicalAttack?:boolean;strike?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext}) => number;
   pushLog: PushLog;
-  setRageChoice: (choice: RageChoice | null) => void;
   pendingHeroReroll: PendingHeroReroll | null;
   initiateSpellCast: (spell: SpellEntry | CastOption, actionOverride?: 1|2|3, slotRank?:number) => void;
   selectedTarget: Combatant | null | undefined;
@@ -138,76 +139,53 @@ export interface BoardClassContext {
   /** Campaign elapsed time, when available. */
   nowSeconds?:number;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
-  setActionQuery: (query: ActionListQuery) => void;
+  setSpellQuery: (query: ActionListQuery) => void;
   setActionTab: (tab: 'spells'|'strikes') => void;
   openHuntRecall: (actorId:string,targetId:string)=>void;
   spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
   /** Player choice dialog (several eligible weapons, squares, ...). */
+  startAreaAim:(ability:import('./playerSaveAbilities').AreaAbility)=>void;
   setBoardChoice?:(choice:import('../../../components/useTacticalBoardPresentationState').BoardChoice|null)=>void;
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ setBoardChoice, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
-  const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
-  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
-    const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
-    const instinct=rageInstinctText(actor);
-    if(mode==='spirit'&&!/spirit/i.test(instinct)||mode==='dragon'&&(!damageType||damageType!==recordedDragonRageType(instinct))||mode==='giant'||mode==='elemental'&&(!damageType||!elementalRageChoices(actor).includes(damageType))||mode!=='elemental'&&elementalRageChoices(actor).length>0||secondWind&&!canSecondWind(actor))return;
-    const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
-    const healing=superstitionRageHealing(actor,rageTemp);
-    if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>{
-      const healed=healing>0?applyCombatHealing(prev,actor.id,healing).state:prev;
-      return healed.map(c=>{
-      if(c.id!==actor.id)return c;
-      const raging={name:'Raging' as const,durationRounds:10,expiresAt:'start' as const};
-      const accept=rageTemp>0&&rageTemp>=c.tempHp;
-      const granted=applyCombatConditionGrants(c,[raging],undefined,undefined,false,nowSeconds);
-      const next=accept?{...grantCombatTemporaryHp(granted,rageTemp,'rage:'+c.id,true,{name:raging.name}),rageTempHp:true}:granted;
-      return {...next,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown};
-      });
-    });
-    setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'+(healing?' Superstitious Resilience heals '+healing+' HP.':'')});
-  };
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',heroic_recovery:'heroic-recovery',defensive_recovery:'defensive-recovery',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations'};
+export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+  const castElementalBlast=createBoardBlast({activeCombatant,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round,boardStrikeGeometry});
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    // The engine plays these itself, so a button that cannot be used now says why instead of opening a manual ruling.
+    const refuse=(action:string,detail:string)=>pushLog({actorName:activeCombatant.name,side:'pc',action,detail});
+    const prompted=promptedReactionNote(feat);
+    if(prompted){refuse(feat.name,prompted);return;}
     if(isTimberSentinelFeat(feat)){
       if(!canPay(activeCombatant,2))return;
-      const input=window.prompt('Timber Sentinel: choose an unoccupied grid square x,y (zero-based).');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
-      if(!tryNativeAbility?.({kind:'timber-sentinel',aim:{x,y}})){setAdjNote('Timber Sentinel requires an active wood aura and an unoccupied square within 30 feet.');setShowAdjudicate(true);}
+      startAreaAim({kind:'timber-sentinel'});
       return;
     }
-    if(isFreshProduceFeat(feat)){
-      const recipient=selectedTarget??activeCombatant;
-      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){setAdjNote('Fresh Produce requires an active wood aura, free hand and an ally in the aura.');setShowAdjudicate(true);}
-      return;
-    }
-    if(isOceansBalmFeat(feat)){
-      const recipient=selectedTarget??activeCombatant;
-      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){setAdjNote('Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');setShowAdjudicate(true);}
+    const touch=isFreshProduceFeat(feat)?'fresh-produce' as const:isOceansBalmFeat(feat)?'oceans-balm' as const:undefined;
+    if(touch){
+      if(!canPay(activeCombatant,1)||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
+      startAreaAim({kind:touch});
       return;
     }
     const impulseKinds=saveImpulseKinds(feat);
     if(impulseKinds.length){
-      if(!selectedTarget&&!impulseKinds.includes('tremor')&&!impulseKinds.includes('flying-flame')&&!impulseKinds.includes('winters-clutch')&&!impulseKinds.includes('scorching-column')){setAdjNote('Select a creature to aim the impulse area.');setShowAdjudicate(true);return;}
-      if(!canPay(activeCombatant,2)||!activeCombatant.kineticAuraActive)return;
-      const kind=impulseKinds.includes('tidal-hands')?(window.confirm('Use one 30-foot cone? Cancel for two separate 15-foot cones.')?'tidal-hands':'tidal-hands-split'):impulseKinds.length===2?(window.confirm('Use a 15-foot cone of shards? Cancel for a 30-foot line of spines.')?'shard-strike-shards':'shard-strike-spines'):impulseKinds[0];
-      let aim=selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:undefined;
-      if(['tremor','winters-clutch','scorching-column'].includes(kind)){const input=window.prompt(feat.name+' burst center: enter zero-based grid x,y',aim?aim.x+','+aim.y:'');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;aim={x,y};}
-      let path:SaveImpulseChoice['path'];
-      if(kind==='flying-flame'){const input=window.prompt('Enter the flight path as consecutive grid squares x,y separated by semicolons, up to 30 feet.');if(!input?.trim())return;path=input.split(';').map(p=>{const [x,y]=p.split(',').map(Number);return {x,y};});if(path.some(p=>!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)))return;aim=path.at(-1);}
-      if(!aim||!['tremor','winters-clutch','scorching-column'].includes(kind)&&aim.x===activeCombatant.x&&aim.y===activeCombatant.y)return;
-      const choice:SaveImpulseChoice={kind,aim,...(path?{path}:{})};
-      if(kind==='tidal-hands-split'){const input=window.prompt('Second cone direction: enter grid x,y (zero-based), away from the first cone.');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;choice.aim2={x,y};}
-      const clock={encounterId:encounter.id,round};
-      if(kind.startsWith('shard-strike-')){const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));if(metals.length){const picked=window.prompt('Optional retaliation: '+metals.join(', ')+' (blank to decline)','');if(metals.includes(picked as typeof metals[number]))choice.metalType=picked as typeof metals[number];}}
-      if(!tryNativeAbility?.(choice)){setAdjNote(feat.name+' requires legal area geometry, active kinetic aura and supported save recipients.');setShowAdjudicate(true);}
+      if(!canPay(activeCombatant,saveImpulseActions(impulseKinds[0]))||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
+      const clock={encounterId:encounter.id,round},labels:Partial<Record<SaveImpulseKind,string>>={'tidal-hands':'One 30-foot cone','tidal-hands-split':'Two separate 15-foot cones','shard-strike-shards':'A 15-foot cone of shards','shard-strike-spines':'A 30-foot line of spines','tumbling-lumber':'Second row of logs to the right','tumbling-lumber-left':'Second row of logs to the left'};
+      const aimWith=(kind:SaveImpulseKind)=>{
+        const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));
+        if(!metals.length||!setBoardChoice){startAreaAim({kind});return;}
+        setBoardChoice({title:'Retaliate with metal?',options:[...metals.map(m=>({label:'Yes, '+m+' damage'})),{label:'No'}],onPick:i=>startAreaAim({kind,...(metals[i]?{metalType:metals[i]}:{})})});
+      };
+      if(impulseKinds.length>1)setBoardChoice?.({title:feat.name,options:impulseKinds.map(k=>({label:labels[k]??k})),onPick:i=>aimWith(impulseKinds[i])});
+      else aimWith(impulseKinds[0]);
       return;
     }
-    if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}))return;
+    if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}))return;
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
       const suppressed=!activeCombatant.championAuraSuppressed;
@@ -231,23 +209,40 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
         dispatchBoardTransaction(desperatePrayerRequest('board:desperate-prayer:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
-    {const variant=key?strikeVariantByKey(key):undefined;if(variant){
+    // Restorative Strike heals first (chosen like a spellshape below), then makes its Strike.
+    const variants=strikeVariantsOf(feat).filter(v=>v.id!==RESTORATIVE_STRIKE||hasCondition(activeCombatant,'Restorative Strike'));
+    if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
       const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false).allowed):[];
-      const strike=(w:WeaponAttack)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:'+key+':'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id),boardStrikeGeometry());};
-      if(!weapons.length){setAdjNote(variant.source.name+': '+(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');setShowAdjudicate(true);}
+      const go=(w:WeaponAttack,ally?:string,slot?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot),boardStrikeGeometry());};
+      const strike=(w:WeaponAttack)=>{
+        if(variant.id===CHANNEL_SMITE){
+          const slots=channelSmiteSlots(activeCombatant);
+          if(slots.length===1||!setBoardChoice)go(w,undefined,slots[0].key);
+          else setBoardChoice({title:variant.source.name,text:'Which spell do you expend? It is spent even if the Strike misses.',options:slots.map(s=>({label:(s.spell==='heal'?'Heal':'Harm')+', rank '+s.rank+(selectedTarget&&!channelSmiteDamage(activeCombatant,selectedTarget,s.key).length?' (does not hurt '+selectedTarget.name+')':'')})),onPick:i=>go(w,undefined,slots[i].key)});
+          return;
+        }
+        const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
+        if(!allies.length||!setBoardChoice){go(w);return;}
+        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)',targetId:a.id})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
+      };
+      if(!weapons.length){refuse(variant.source.name,(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
       else setBoardChoice({title:variant.source.name,text:'Choose the weapon for this Strike.',options:weapons.map(w=>({label:w.name})),onPick:i=>strike(weapons[i])});
+      };
+      if(variants.length===1||!setBoardChoice)playVariant(variants[0]);
+      else setBoardChoice({title:feat.name,options:variants.map(v=>({label:v.version??v.source.name})),onPick:i=>playVariant(variants[i])});
       return;
-    }}
-    if(key==='bespell_strikes'){
-      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId,types=bespellDamageTypes(activeCombatant);
-      const weapons=activeCombatant.weapons.filter(w=>!bespellIssue(activeCombatant,w.id,types[0],turnOwnerId));
-      if(!weapons.length){setAdjNote('Bespell Strikes: '+(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId)??'no weapon available')+'.');setShowAdjudicate(true);return;}
-      const go=(w:WeaponAttack,type:string)=>dispatchBoardTransaction(bespellStrikesRequest('board:bespell:'+(++pilotSequence.current),activeCombatant.id,w.id,type),boardStrikeGeometry());
-      const pickType=(w:WeaponAttack)=>types.length===1||!setBoardChoice?go(w,types[0]):setBoardChoice({title:'Bespell Strikes',text:'Choose the damage type.',options:types.map(t=>({label:t})),onPick:i=>go(w,types[i])});
+    }
+    const bespell=bespellRow(feat.name);
+    if(bespell){
+      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId,types=bespellDamageTypes(activeCombatant,bespell);
+      const weapons=activeCombatant.weapons.filter(w=>!bespellIssue(activeCombatant,w.id,types[0],turnOwnerId,bespell));
+      if(!weapons.length){refuse(bespell.source.name,(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId,bespell)??'no weapon available')+'.');return;}
+      const go=(w:WeaponAttack,type:string)=>dispatchBoardTransaction(bespellStrikesRequest('board:bespell:'+(++pilotSequence.current),activeCombatant.id,w.id,type,bespell),boardStrikeGeometry());
+      const pickType=(w:WeaponAttack)=>types.length===1||!setBoardChoice?go(w,types[0]):setBoardChoice({title:bespell.source.name,text:'Choose the damage type.',options:types.map(t=>({label:t})),onPick:i=>go(w,types[i])});
       if(weapons.length===1||!setBoardChoice)pickType(weapons[0]);
-      else setBoardChoice({title:'Bespell Strikes',text:'Choose the weapon or unarmed attack.',options:weapons.map(w=>({label:w.name})),onPick:i=>pickType(weapons[i])});
+      else setBoardChoice({title:bespell.source.name,text:'Choose the weapon or unarmed attack.',options:weapons.map(w=>({label:w.name})),onPick:i=>pickType(weapons[i])});
       return;
     }
     if(key==='raise_symbol'){
@@ -356,13 +351,6 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;
     }
-    if(key==='elemental_blast'){
-      if(activeCombatant.className?.toLowerCase()!=='kineticist'&&!hasDedicationBlast(activeCombatant)){setAdjNote(feat.name+': '+(feat.rulesText??feat.summary));setShowAdjudicate(true);return;}
-      const elements=knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]);
-      if(!elements.length){setAdjNote('Choose or record your kinetic elements in the character build before using Elemental Blast. No element was reliably identified.');setShowAdjudicate(true);return;}
-      const target=selectedTarget?.side==='enemy'&&!selectedTarget.defeated?selectedTarget:null;
-      setBlastChoice({actorId:activeCombatant.id,channel:!activeCombatant.kineticAuraActive,targetId:target?.id??null});return;
-    }
     if(key==='spellstrike'&&activeCombatant.spellstrikeSpent){if(isArchetypeSpellstrikeOnly(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Archetype Spellstrike can only be recharged as a 1-minute activity.'});return;}if(activeActionsRemaining<1)return;spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Spellstrike is ready again.'});return;}
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
@@ -404,7 +392,7 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed);
       if(target&&weapon&&canPay(activeCombatant,2)&&target.id===activeCombatant.huntedPreyId)
         dispatchBoardTransaction(huntersAimRequest('board:hunters-aim:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-      else {setAdjNote("Hunter's Aim needs two actions, a ready ranged weapon and your hunted prey.");setShowAdjudicate(true);}
+      else {refuse("Hunter's Aim","Hunter's Aim needs two actions, a ready ranged weapon and your hunted prey.");}
       return;
     }
     if(key==='furious_finish'){
@@ -441,18 +429,18 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
          dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
        return;
      }
-     if(key==='double_shot'||key==='quick_reversal'||key==='swipe'){
-       const activity=key==='double_shot'?'double-shot' as const:key==='swipe'?'swipe' as const:'quick-reversal' as const,cost=activity==='quick-reversal'?1:2;
-       const fits=(w:WeaponAttack)=>activity==='double-shot'?w.isRanged&&w.reload===0:!w.isRanged;
+     if(key==='double_shot'||key==='quick_reversal'||key==='swipe'||key==='impaling_finisher'){
+       const activity=key==='double_shot'?'double-shot' as const:key==='swipe'?'swipe' as const:key==='impaling_finisher'?'impaling-finisher' as const:'quick-reversal' as const,impaling=activity==='impaling-finisher',cost=impaling||activity==='quick-reversal'?1:2;
+       const fits=(w:WeaponAttack)=>activity==='double-shot'?w.isRanged&&w.reload===0:!w.isRanged&&(!impaling||['bludgeoning','piercing'].includes(w.damageType.toLowerCase())&&preciseStrikeWeaponEligible(activeCombatant,w,5));
        const reachable=(w:WeaponAttack,t:Combatant)=>!t.defeated&&t.side!==activeCombatant.side&&validateStrike(activeCombatant,t,w,combatants,tileMap,cost,false).allowed&&(activity!=='quick-reversal'||isFlankedBy(activeCombatant,t,combatants));
        const weapons=target?activeCombatant.weapons.filter(w=>fits(w)&&reachable(w,target)):[];
-       if(!target||!weapons.length||!canPay(activeCombatant,cost)||activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':activity==='swipe'?'Requires a melee weapon, an enemy in reach, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
+       if(!target||!weapons.length||!canPay(activeCombatant,cost)||(impaling?!hasCondition(activeCombatant,'Panache')||activeCombatant.finisherUsed:activeCombatant.flourishUsed)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:impaling?'Requires panache, a bludgeoning or piercing Precise Strike weapon, an adjacent foe and an action.':activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':activity==='swipe'?'Requires a melee weapon, an enemy in reach, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
        const second=(w:WeaponAttack)=>{
-         const others=combatants.filter(c=>c.id!==target.id&&reachable(w,c)&&(activity!=='swipe'||creatureDistanceFt(c,target)<=5));
+         const others=combatants.filter(c=>c.id!==target.id&&(impaling?!c.defeated&&c.side!==activeCombatant.side&&directlyBehind(activeCombatant,target,c):reachable(w,c))&&(activity!=='swipe'||creatureDistanceFt(c,target)<=5));
          const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
          if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
          if(others.length===1||!setBoardChoice)go(others[0]);
-         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name})),onPick:i=>go(others[i])});
+         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name,targetId:o.id})),onPick:i=>go(others[i])});
        };
        if(weapons.length===1||!setBoardChoice)second(weapons[0]);
        else setBoardChoice({title:feat.name,text:'Choose the weapon for both Strikes.',options:weapons.map(w=>({label:w.name})),onPick:i=>second(weapons[i])});
@@ -503,13 +491,6 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       setMoveMode('sudden_charge');
       return;
     }
-    if(key==='rage'){
-      if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
-      const instinct=rageInstinctText(activeCombatant).toLowerCase();
-      if(instinct.includes('spirit')||recordedDragonRageType(instinct)||canSecondWind(activeCombatant)||elementalRageChoices(activeCombatant).length>1)setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
-      else {const element=elementalRageChoices(activeCombatant)[0];startRage(element?'elemental':'normal',element,!!activeCombatant.quickTemperAvailable);}
-      return;
-    }
     if(key==='class_stance'){
       // Monk stances and Arcane Cascade: 1 action, stance trait, mutually exclusive, until the encounter ends.
       const stance=feat.name;
@@ -517,15 +498,38 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'||key==='nonlethal_spell'||key==='energy_ablation'||key==='melodious_spell'){
+    if(key==='poison_weapon'){
+      const weapons=poisonableWeapons(activeCombatant),simple=simplePoisonsLeft(activeCombatant);
+      const poisons=[...(simple?[{id:SIMPLE_POISON,name:'Simple injury poison ('+simple+' left today)'}]:[]),...applicablePoisons(activeCombatant)];
+      const apply=(weaponId:string,itemId:string)=>{
+        const issue=applyPoisonIssue(activeCombatant,itemId,weaponId,boardStrikeGeometry().strike?.turnOwnerId,POISON_WEAPON);
+        if(issue)pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:issue+'.'});
+        else dispatchBoardTransaction(applyPoisonRequest('board:poison-weapon:'+(++pilotSequence.current),activeCombatant.id,itemId,weaponId,POISON_WEAPON),boardStrikeGeometry());
+      };
+      if(!weapons.length||!poisons.length||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:!weapons.length?'Wield a weapon without a poison on it.':!poisons.length?'No injury poison left.':'No action left.'});return;}
+      const pairs=weapons.flatMap(w=>poisons.map(p=>({w,p})));
+      setBoardChoice?.({title:feat.name,options:pairs.map(({w,p})=>({label:p.name+(weapons.length>1?' on '+w.name:'')})),onPick:i=>apply(pairs[i].w.id,pairs[i].p.id)});
+      return;
+    }
+    const shapeMode=key&&SPELLSHAPE_KEYS[key];
+    if(shapeMode||key==='knowledge_of_shapes'){
       // The shape is chosen here and paid with the spell it shapes, so the
       // next action is that Cast a Spell by construction. Choosing it again cancels.
-      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':key==='conceal_spell'?'conceal':key==='nonlethal_spell'?'nonlethal':key==='melodious_spell'?'melodious':'energy-ablation';
-      const name=spellshapeName(mode);
-      if(spellshapeActive===mode){setSpellshapeActive(null);return;}
-      if(activeActionsRemaining<2||spellshapeActive||!canPay(activeCombatant,2)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,spellshapeAction(mode)).length)return;
-      setSpellshapeActive(mode);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Shapes the next spell you cast; its action is paid with the spell.'});
+      const choose=(mode:SpellshapeMode)=>{
+        const name=shapeMode?feat.name:spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
+        const healing=mode==='restorative-strike';
+        if(!canPay(activeCombatant,healing?2:1+cost,'cast-a-spell')||relinquishedActionIssue(activeCombatant,'spellshape',spellshapeAction(kind,activeCombatant).traits)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind,activeCombatant)).length)return;
+        const curse=cost||healing?undefined:curseboundProblem(activeCombatant);
+        if(curse){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:curse+'.'});return;}
+        setSpellshapeActive(mode);
+        pushLog({actorName:activeCombatant.name,side:'pc',action:healing?name+' (2◆)':cost?name+' (1◆)':feat.name+' (free)',detail:healing?'Cast a 1-action Heal or Harm on yourself, then use Restorative Strike again to make its melee Strike.':cost?'Shapes the next spell you cast; its action is paid with the spell.':name+' shapes the next spell you cast at no action; your cursebound value rises when you cast it.'});
+      };
+      if(spellshapeActive&&(shapeMode?spellshapeActive===shapeMode:spellshapeActive.endsWith(':known'))){setSpellshapeActive(null);return;}
+      if(spellshapeActive)return;
+      if(shapeMode){choose(shapeMode);return;}
+      // Knowledge of Shapes: the player picks which shape is free.
+      const free=['reach:known','widen:known'] as const;
+      setBoardChoice?.({title:feat.name,options:free.map(mode=>({label:spellshapeName(mode)})),onPick:i=>choose(free[i])});
       return;
     }
     if (key === 'battle_medicine') {
@@ -549,7 +553,7 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       const deg=check.degree;
       setMedicineChoice(null);
       spendActions(activeCombatant.id,1);
-      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeSkillGuidance(c.conditions)}:c));
       if(heal>0)healCombatant(ally.id,heal);
       if(hurt>0)applyDamageToCombatant(ally.id,hurt,'untyped',false,'Battle Medicine');
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleBattleMedicineUse(c,ally,plan,round,nowSeconds):c));
@@ -620,8 +624,14 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
         return;
       }
       combined('Double Slice',melee.slice(0,2),2,true,true);
-    } else if (key === 'slam_down' && activeActionsRemaining >= 2 && meleeWpn) {
-      if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, autoTripOnHit: true, labelOverride: 'Slam Down' })&&flourish)markFlourish();
+    } else if (key === 'slam_down') {
+      const geometry=boardStrikeGeometry(),why=(w:WeaponAttack)=>strikeIntoManeuverIssue(storedCombatants,activeCombatant.id,SLAM_DOWN,target.id,w.id,geometry.strike);
+      const weapons=canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!why(w)):[];
+      if(!weapons.length){setAdjNote('Slam Down: '+(canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!w.isRanged).map(why).find(Boolean)??'it needs a melee weapon':'it takes 2 actions')+'.');setShowAdjudicate(true);return;}
+      const options=weapons.flatMap(w=>[{label:w.name+', then Trip if it deals damage',w,attempt:true},{label:w.name+' without the Trip',w,attempt:false}]);
+      const go=(o:(typeof options)[number])=>dispatchBoardTransaction(strikeIntoManeuverRequest('board:slam-down:'+(++pilotSequence.current),activeCombatant.id,SLAM_DOWN,target.id,o.w.id,o.attempt),geometry);
+      if(!setBoardChoice)go(options[0]);
+      else setBoardChoice({title:'Slam Down',text:'The Trip uses the same multiple attack penalty as the Strike. A critical failure knocks you prone.',options:options.map(o=>({label:o.label})),onPick:n=>go(options[n])});
     } else if (key === 'intimidating_strike' && canPay(activeCombatant,2) && meleeWpn) {
       dispatchBoardTransaction(intimidatingStrikeRequest('board:intimidating:'+(++pilotSequence.current),activeCombatant.id,target.id,meleeWpn.id),boardStrikeGeometry());
     } else if (key === 'hunt_prey' && activeActionsRemaining >= 1) {
@@ -663,14 +673,20 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       const weapon=activeCombatant.weapons.find(w=>rangedSpellstrikeEligible(activeCombatant,target,w,tileMap)&&eligible(w))??activeCombatant.weapons.find(w=>!w.isRanged&&eligible(w));
       if(!weapon)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:weapon.id});
-      setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
+      setSpellQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem') {
       const cost=investigationCheckModifier(activeCombatant,target.id)>0||personOfInterestMarked(activeCombatant,target)?0:1;
       if(boardStrikeGeometry().strike?.turnOwnerId!==activeCombatant.id||activeCombatant.devisedRound===round||activeActionsRemaining<cost||!canPay(activeCombatant,cost)||combatActionRestrictions(activeCombatant,{id:'devise-stratagem',traits:['concentrate']}).length)return;
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked||getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
-      const preRoll = rollD20();
       if(cost)spendActions(activeCombatant.id, cost);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,stratagemTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
+      if(ownsKnownWeaknesses(activeCombatant)){
+        // The Recall Knowledge check comes first; closing its dialog rolls the d20.
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,devisedRound:round,combatAssessmentOffer:{id:'known-weaknesses:'+target.id+':'+round,targetId:target.id,bonus:0,stratagem:true}}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)',detail:'Known Weaknesses: attempt to Recall Knowledge about '+target.name+' first.'});
+        return;
+      }
+      const preRoll = rollD20();
+      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? withStratagemRoll(c,target.id,preRoll,round) : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       dispatchBoardTransaction(exploitRequest('board:exploit:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
@@ -693,5 +709,5 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: cr.notes });
     }
   };
-  return { castElementalBlast, startRage, handleClassFeat };
+  return { castElementalBlast, handleClassFeat };
 }

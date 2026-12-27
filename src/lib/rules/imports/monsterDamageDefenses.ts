@@ -19,7 +19,7 @@ export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {/** Actual direct effect traits, supplied by its reviewed action owner; not ongoing damage. */directEffectTraits?:readonly string[];metalWeapon?:true;replaceDamageResistance?:{type:string;immunityValue:number};physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
+export interface DamageSourceContext {/** Resistance or Hardness to one damage type that this damage ignores, up to a value. */resistanceBypass?:{type:string;value:number};/** Actual direct effect traits, supplied by its reviewed action owner; not ongoing damage. */directEffectTraits?:readonly string[];metalWeapon?:true;replaceDamageResistance?:{type:string;immunityValue:number};physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'compiledEffects'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
@@ -31,6 +31,10 @@ const sourceSelectors=['magical','non-magical','holy','unholy'];
 const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all',...sourceSelectors].includes(s)||materialTokens.has(s);
 /** Positive source context, not an additional damage type. Shared by both
  * native IWR routes. Missing facts are not evidence of a negative trait. */
+/** What a reviewed effect's own traits say about its damage. */
+export function traitDamageSource(traits:readonly string[]):DamageSourceContext{
+ return {directEffectTraits:traits,...(traits.includes('holy')?{sanctification:'holy' as const}:traits.includes('unholy')?{sanctification:'unholy' as const}:{})};
+}
 export function damageSourceTraitTags(context?:DamageSourceContext):string[]{
  if(context?.sanctification!==undefined&&context.sanctification!=='holy'&&context.sanctification!=='unholy')throw Error('Invalid sanctification source context');
  return [...(context?.magical===false?['non-magical']:context?.magical===true?['magical']:[]),...(context?.sanctification?[context.sanctification]:[])];
@@ -71,7 +75,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const tags=[...damageSourceTraitTags(context),...(context?.ghostTouch===true?['ghost-touch']:[])];
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
   const precision=p.precision??0;
-  const partTags=isPhysical(p.type)||context?.explicitMaterialDamage===true?(materials??[]).map(sourceTag):[];
+  const partTags=[...p.tags??[],...(isPhysical(p.type)||context?.explicitMaterialDamage===true?(materials??[]).map(sourceTag):[])];
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags,resistanceIgnores:p.resistanceIgnores,defenseAlternative:p.defenseAlternative}]:[]),
    ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags,resistanceIgnores:p.resistanceIgnores,defenseAlternative:p.defenseAlternative}]:[])];
  });

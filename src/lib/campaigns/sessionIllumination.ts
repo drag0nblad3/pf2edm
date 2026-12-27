@@ -1,4 +1,4 @@
-import {consumableLightProfile} from '../rules/integration/consumableLightDefinitions';
+import {compiledLight} from '../rules/effects/compiledLights';
 import {ownedAdventurersKit} from '../rules/exploration/adventurersKit';
 import {combatConditionCandidates} from '../rules/integration/combatConditionModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
@@ -59,7 +59,7 @@ export function sessionConsumableLightPlans(bearer:CharacterSheet,party:readonly
     bearer.className.toLowerCase()==='thaumaturge'||!initialHeldEquipmentFromSheet(bearer,availableEncounterWeapons(bearer)).freeHands||
     activeIllumination(bearer.persistentConditions??[],nowSeconds).some(c=>illuminationGrant(c)?.heldHands))return [];
  return stock.flatMap(item=>{
-  const p=consumableLightProfile(item.equipmentSourceId);
+  const p=compiledLight(item.equipmentSourceId);
   if(!p||item.name!==p.name||item.category!=='other'||!item.equipmentSourceId||item.infused||item.quickAlchemyExpiry||
      !Number.isSafeInteger(item.quantity)||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.quantity<=item.usedThisSession||
      stock.filter(i=>i.id===item.id).length!==1||!accessible(bearer,item.equipmentSourceId,item.id)||

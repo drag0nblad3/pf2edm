@@ -1,3 +1,5 @@
+import {repeatReady} from './repeatedCast';
+import type {PsychicPsycheState} from '../integration/psychicPsyche';
 import {arcaneSensePool,arcaneSenseSpell} from './arcaneSense';
 import {dragonArcanaAccess} from './dragonArcana';
 import {restrictedFocusExcluded} from '../integration/desperatePrayer';
@@ -6,16 +8,21 @@ import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
 import {chosenArchetypeFocusCasterIndex} from './archetypeChosenFocus';
 import {archetypeFocusCasterIndex} from './archetypeFocusGrants';
-import {scrollCastOptions,type ScrollHands} from './scrollCasting';
+import {scrollCastOptions,wandCastOptions,type ScrollHands} from './scrollCasting';
 import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
+import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
-import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
+import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
+import {psiFormOf} from '../../compendium/psiForms';
+import {energyShifts} from './energyConservation';
+import {shiftSpellEnergy} from './spellEnergy';
 import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
+import { preparedSlotRank, slotsAtRank } from './dailySlotUses';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
+import type { CharacterSheet, ConditionInstance, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
 import { lookupCompendiumSpell, normalizeRulesName } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {staffCastOptions} from './staffCasting';
@@ -26,7 +33,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'item';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'wand' | 'item' | 'repeat';
 
 export interface CastRankChoice {
   rank: number;
@@ -52,11 +59,19 @@ export interface CastOption {
   preparedPool?: 'ordinary' | 'divine-font' | 'curriculum';
   /** Drain Bonded Item and cast the previously expended preparation together. */
   bondedRecall?: true;
+  /** Cast from a feat's own extra slot (daily use), never from slotsMax. */
+  extraSlotSource?: string;
   isSignature?: boolean;
   psiAmp?: boolean;
+  /** The feat whose amp replaces the cantrip's own. */
+  ampFeat?: string;
+  /** Mental Balm: the cast also soothes a creature the player picks. */
+  balm?: true;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   scrollItemId?: string;
+  /** The carried wand that holds the spell. */
+  wandItemId?: string;
   /** Reviewed item activation: the carried item that produces the spell. */
   activationItemId?: string;
   usable: boolean;
@@ -68,6 +83,7 @@ export interface CasterLike extends ScrollHands {
   className?: string;
   subclass?: string;
   playerSubclass?: string;
+  psychicPsyche?: PsychicPsycheState;
   playerSpecials?: string[];
   wizardThesis?: CharacterSheet['wizardThesis'];
   feats?:ImportedFeat[];
@@ -77,6 +93,7 @@ export interface CasterLike extends ScrollHands {
   focusPointsCurrent?: number;
   focusPointsMax?: number;
   hexCastThisTurn?: boolean;
+  conditions?: ConditionInstance[];
   daily?: DailyResources;
   equipment?:CharacterSheet['equipment'];
   inventory?:CharacterSheet['inventory'];
@@ -90,7 +107,22 @@ export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):num
  if(!Number.isSafeInteger(total)||total<0)return 0;
  return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0)-(restrictedFocusExcluded(pc.daily,spell)?1:0));
 }
+/** One for each lasting spell whose attack the caster can repeat. */
+function sustainedRepeatOptions(pc:CasterLike,offered:readonly CastOption[]):CastOption[]{
+ return (pc.conditions??[]).flatMap(c=>{
+  const r=c.repeatCast,focus=r?.casterIndex===-1,sc=r&&pc.spellcasters?.[r.casterIndex];
+  if(!r||!sc&&!focus||!c.applicationId||!repeatReady(c))return [];
+  // A psychic's amp is no published spell of its own: read it as the psychic casts it. A focus spell is read as its owner knows it.
+  const spell=(focus||psiFormOf(r.sourceId)?offered.find(o=>o.spell.publishedSpellSourceId===r.sourceId):undefined)?.spell??resolveSpellEntry(c.name,r.rank,r.tradition,pc.level);
+  if(spell.publishedSpellSourceId!==r.sourceId)return [];
+  return [{key:'repeat:'+c.applicationId,kind:'repeat' as const,casterIndex:r.casterIndex,spell:{...spell,id:spell.id+'-repeat',actions:1 as const,sustainedRepeat:{applicationId:c.applicationId,...(r.targetId===undefined&&r.choice!==undefined?{choice:r.choice}:{}),...(r.casts?{ownTraits:r.casts.traits}:{})}},ranks:[],defaultRank:r.rank,remaining:Infinity,usable:true}];
+ });
+}
 /** Shared identity of the existing caster-local daily expenditure counter. */
+/** Daily uses spent on this spell, or on any spell it shares them with. */
+export const innateUses=(sc:SpellcasterProfile,casterIndex:number,spellId:string,daily:DailyResources|undefined):number=>
+ (sc.sharedDailyUse?rankedSpells(sc).map(s=>s.id):[spellId]).reduce((n,id)=>n+(daily?.innateUsed?.[innateResourceKey(casterIndex,id)]??0),0);
+const preparedToday=(sc:SpellcasterProfile,spell:SpellEntry,daily:DailyResources|undefined)=>!sc.preparedDailyBy||daily?.ancestryPreparationChoices?.[sc.preparedDailyBy]===spell.name;
 export function innateResourceKey(casterIndex:number,spellId:string):string {
  return `i${casterIndex}-${spellId}`;
 }
@@ -158,6 +190,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       if(psi&&isPsychicMainCaster(pc,sc)){
         const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0)-(pc.daily?.restrictedFocus?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
+        for(const amp of psiAmpFeats(pc,refreshed,pc.level))out.push({key:`c${ci}-${sp.id}:amp-${amp.key}`,kind:'cantrip',casterIndex:ci,spell:amp.spell,ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true,ampFeat:amp.label,...(amp.balm?{balm:true as const}:{})});
       }
     }
 
@@ -165,7 +198,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       for (const entry of rankedSpells(sc)) {
         const sp=refreshPublishedRanked(entry,pc.level);
         const key=innateResourceKey(ci,sp.id);
-        const remaining=sp.innateUsesPerDay===undefined?Infinity:Math.max(0,sp.innateUsesPerDay-(pc.daily?.innateUsed?.[key]??0));
+        const remaining=sp.innateUsesPerDay===undefined?Infinity:!preparedToday(sc,entry,pc.daily)?0:Math.max(0,sp.innateUsesPerDay-innateUses(sc,ci,entry.id,pc.daily));
         out.push({ key, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining, usable:remaining>0 });
       }
       return;
@@ -174,8 +207,9 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     if (isPreparedCaster(sc)) {
       // One row per (spell, slot rank), counting prepared copies and how many are left.
       const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' | 'curriculum' }>();
-      for (const r of slotRanks(sc)) {
-        for (const slot of sc.preparedSlots?.[r] ?? []) {
+      for (const listRank of slotRanks(sc)) {
+        for (const slot of sc.preparedSlots?.[listRank] ?? []) {
+          const r = preparedSlotRank(slot,listRank);
           if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)||!rankedAccess(slot.spellName,r)) continue;
           if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
           if(slot.font&&!fontSlotSpellAllowed(sc,slot.spellName,pc))continue;
@@ -203,9 +237,9 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         });
         // Only actual saved preparations establish prior use; legacy aggregate
         // counts reconstructed by ensurePreparedSlots cannot mint a recall.
-        const spent = rawSc.preparedSlots?.[g.rank]?.some(slot => slot.expended === true &&
+        const spent = Object.entries(rawSc.preparedSlots ?? {}).some(([r,list])=>list.some(slot => slot.expended === true && preparedSlotRank(slot,Number(r))===g.rank &&
           !slot.font && Boolean(slot.curriculum)===(g.pool==='curriculum') &&
-          slot.spellName && normalizeRulesName(slot.spellName)===normalizeRulesName(g.name));
+          slot.spellName && normalizeRulesName(slot.spellName)===normalizeRulesName(g.name)));
         const known = sc.spells.some(sp=>normalizeRulesName(sp.name)===normalizeRulesName(g.name)&&
           sp.rank>0&&sp.rank<=g.rank&&!sp.isFocus&&!sp.isInnate&&!sp.isCantrip&&sp.tradition==='arcane');
         if (spent && known && g.pool!=='divine-font' && arcaneBondAvailable(pc,rawSc,g.rank)) {
@@ -248,7 +282,19 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         usable: remaining > 0,
       });
     }
+    const extra=extraSlotOf(pc,sc);
+    for(const name of extra?.spells??[]){
+      const free=extraSlotSpent(pc,extra!.source)?0:1;
+      out.push({key:`x${ci}-${normalizeRulesName(name)}`,kind:'spontaneous',casterIndex:ci,spell:heightenSpell(findOrResolveSpell(sc,name,pc.level),extra!.rank),
+        ranks:[{rank:extra!.rank,free}],defaultRank:extra!.rank,remaining:free,extraSlotSource:extra!.source,usable:free>0});
+    }
   });
+
+  // Conservation of Energy: one row for each way the spell may go now.
+  for(const option of out.splice(0)){
+    const sc=option.casterIndex>=0?pc.spellcasters?.[option.casterIndex]:undefined,shifts=sc&&energyShifts(pc,sc,option.spell);
+    out.push(...(shifts?shifts.map(to=>({...option,key:option.key+':'+to,spell:shiftSpellEnergy(option.spell,to)})):[option]));
+  }
 
   out.push(...staffCastOptions(pc));
 
@@ -257,7 +303,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const graveCaster=archetypeGraveCasterIndex(pc,sp);
     if(isGraveSpell(sp)&&pc.className!=='Necromancer'&&graveCaster===undefined)continue;
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
-    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const resolved = isGraveSpell(sp)?(pc.className==='Necromancer'?refreshGraveSpell(sp,pc.level):refreshOwnedArchetypeGraveSpell(pc,sp))??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), sp.focusRankLower ? Math.max(1, focusRank - sp.focusRankLower) : Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     const fp=focusPointsAvailableForSpell(pc,focusSpell);
     out.push({
@@ -271,23 +317,23 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc),...itemActivationCastOptions(pc)];
+  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc),...sustainedRepeatOptions(pc,out)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
-  if (option.bondedRecall || (option.kind !== 'prepared' && option.kind !== 'spontaneous')) return spellcasters;
+  if (option.bondedRecall || option.extraSlotSource || (option.kind !== 'prepared' && option.kind !== 'spontaneous')) return spellcasters;
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
     const sc = ensurePreparedSlots(raw);
     if (option.kind === 'prepared' && sc.preparedSlots) {
-      const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
-      const target = list.find(
+      const lists = Object.entries(sc.preparedSlots).map(([r, l]) => [Number(r), l.map((s) => ({ ...s }))] as const);
+      const target = lists.flatMap(([r, l]) => l.filter((s) => preparedSlotRank(s, r) === rank)).find(
         (s) => !s.expended && Boolean(s.font) === (option.preparedPool === 'divine-font') && Boolean(s.curriculum) === (option.preparedPool === 'curriculum') && (!s.curriculum || isCurriculumChoice(sc,rank,s.spellName)) && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
       );
       if (!target) return raw;
       target.expended = true;
-      const preparedSlots = { ...sc.preparedSlots, [rank]: list };
+      const preparedSlots = Object.fromEntries(lists);
       return { ...sc, preparedSlots, slotsUsed: usedFromPrepared(preparedSlots, sc.slotsUsed) };
     }
     if(option.kind==='spontaneous'&&rank===10&&!sc.spells.some(s=>s.rank===10&&!s.isCantrip&&!s.isFocus&&!s.isInnate&&normalizeRulesName(s.name)===normalizeRulesName(option.spell.name)&&lookupCompendiumSpell(s.name)?.r===10))return raw;
@@ -297,12 +343,12 @@ export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOptio
   });
 }
 
-/** Daily preparations: every slot comes back. Prepared choices stay until changed. */
+/** Daily preparations: every slot comes back. Prepared choices stay until changed, and so do slots given up for something else. */
 export function refreshSlots(sc: SpellcasterProfile): SpellcasterProfile {
   const slotsUsed: Record<number, number> = {};
-  for (const r of Object.keys(sc.slotsMax ?? {})) slotsUsed[Number(r)] = 0;
+  for (const r of Object.keys(sc.slotsMax ?? {})) slotsUsed[Number(r)] = sc.preparedSlots?.[Number(r)]?.filter((s) => s.dayUse).length ?? 0;
   const preparedSlots = sc.preparedSlots
-    ? Object.fromEntries(Object.entries(sc.preparedSlots).map(([r, list]) => [r, list.map((s) => ({ ...s, expended: false }))]))
+    ? Object.fromEntries(Object.entries(sc.preparedSlots).map(([r, list]) => [r, list.map((s) => ({ ...s, expended: Boolean(s.dayUse) }))]))
     : undefined;
   return { ...sc, slotsUsed, ...(preparedSlots ? { preparedSlots } : {}) };
 }
@@ -315,7 +361,7 @@ export interface SlotSummary {
 
 export function slotSummary(sc: SpellcasterProfile): SlotSummary[] {
   const s = ensurePreparedSlots(sc);
-  return slotRanks(s).map((r) => ({ rank: r, max: s.slotsMax[r] ?? 0, free: freeSlots(s, r) }));
+  return slotRanks(s).map((r) => ({ rank: r, max: isPreparedCaster(s) && s.preparedSlots ? slotsAtRank(s, r).length : s.slotsMax[r] ?? 0, free: freeSlots(s, r) }));
 }
 
 /** True when any slot or Focus Point has been spent since the last daily preparations. */

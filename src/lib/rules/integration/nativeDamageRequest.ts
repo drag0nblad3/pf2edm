@@ -1,10 +1,11 @@
 import {chooseNpcHealingDose} from './publishedNpcDoses';
 import {healingDoseReadiness} from './healingConsumableAdmission';
-import {choosePublishedPreparedCast} from './publishedPreparedCandidates';
+import {bestPublishedCast} from './publishedPreparedCandidates';
 import {executeCompiledEffectSpell,isCompiledEffectSpellAction,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
+import {ANIMATED_TREE_STRIKE,routeAnimatedTreeStrike} from './animatedTreeStrike';
 import {TIMBER_SENTINEL} from './timberSentinelStock';
-import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
+import {PICK_FRUIT,FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
 import {OCEANS_BALM} from './kineticistHealingEffects';
 import {saveImpulseActionChoice} from './kineticistSaveImpulses';
 import {DIMENSIONAL_ASSAULT} from './magusDimensionalAssault';
@@ -16,7 +17,7 @@ import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON} from './eidolonBreathChoice';
 import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier,chooseEnemyModifier} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,routeStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
-import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave,choosePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave,bestPublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {ALLY_REACTION_STRIKE_PREFIX,routeAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {AUTHORED_ENEMY_HEAL_PREFIX,routeAuthoredEnemyHealing,chooseAuthoredEnemyHealing} from './authoredEnemyHealing';
 import {routeNativeHealingConsumable,USE_HEALING_CONSUMABLE} from './nativeHealingConsumable';
@@ -24,24 +25,29 @@ import {routeNativeAuthoredDamageFeat} from './nativeAuthoredDamageFeat';
 import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
+import {FIRE_SPELLGUN,routeNativeSpellgun} from './nativeSpellgun';
 import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
 import {routePlayerSaveAbility,ENERGY_MUTAGEN_BURST} from './playerSaveAbilities';
+import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
+import {LENT_ACTIVITY,WORN_ACTIVITY} from './reviewedSaveAbilityDefinition';
 import {DRAGONBLOOD_BREATH_KEY} from './ancestryAuthority';
 import type {ActionRequest,ReactionDecision,RandomSource} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
+import type {Knowledge} from '../combat/activityUtility';
 
 /** The live enemy turn and its execution probe use one ordered selection
  * policy; individual source-owned binders still establish legal recipients,
  * action economy and recharge. No generic ability is admitted by name. */
-export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry):ActionRequest|undefined{
+export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry,known?:Knowledge):ActionRequest|undefined{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(actor?.conditions.some(c=>c.name==='Sure Strike'))return;
  const dose=actor&&chooseNpcHealingDose(actor);
  if(actor&&dose&&actor.actionsRemaining>0&&healingDoseReadiness(actor,dose).held)return {id,actorId,actionId:USE_HEALING_CONSUMABLE,targetIds:[actorId],choices:{itemId:dose.id}};
- const save=choosePublishedMonsterSave(snapshot,actorId,id,g);
- return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(save?.choices?.deliveryWeaponId?save:undefined)??choosePublishedPreparedCast(snapshot,actorId,id,g)??save??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
+ // Breaths, save spells and every other spell compete on one scale.
+ const save=bestPublishedMonsterSave(snapshot,actorId,id,g,known),cast=bestPublishedCast(snapshot,actorId,id,g,known);
+ return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(cast&&(!save||cast.turn>=save.turn)?cast:save)?.request??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g,true);
 }
 
 /** Rebind an existing native action from authoritative owned state.
@@ -56,6 +62,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    if(!c||!['held','quick'].includes(c.kind))throw Error('Invalid pending bomb choice');
    if(c.kind==='held')itemId=c.itemId;
    route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===FIRE_SPELLGUN){
+   itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
+   if(!itemId||targetIds.length!==1||choices?.night!==undefined&&choices.night!==true)throw Error('Invalid spellgun request');
+   route=routeNativeSpellgun(snapshot,id,actorId,targetId,{itemId,...(choices?.night?{night:true}:{})},g,random,decision);
  }else if(actionId===USE_HEALING_CONSUMABLE){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId||targetIds.length!==1||typeof targetId!=='string')throw Error('Invalid healing consumable request');
@@ -91,15 +101,18 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===ANIMATED_TREE_STRIKE){
+   if(targetIds.length!==1||Object.keys(choices??{}).length!==2||typeof choices?.treeId!=='string'||typeof choices?.damageType!=='string')throw Error('Invalid animated tree Strike');
+   route=routeAnimatedTreeStrike(snapshot,id,actorId,{treeId:choices.treeId,targetId,damageType:choices.damageType},g,random,decision);
  }else if(actionId===TIMBER_STRIKE){
    if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.treeId!=='string'||typeof choices?.weaponId!=='string')throw Error('Invalid object Strike choice');
    route=routeTimberStrike(snapshot,id,actorId,{kind:'timber-strike',treeId:choices.treeId,weaponId:choices.weaponId},g,random,decision);
  }else if(actionId===TIMBER_SENTINEL){
    if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid tree placement');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'timber-sentinel',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
- }else if(actionId===FRESH_PRODUCE){
+ }else if(actionId===FRESH_PRODUCE||actionId===PICK_FRUIT){
    if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid produce creation target');
-   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'fresh-produce',targetId},g,random,decision);
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:actionId===PICK_FRUIT?'pick-fruit':'fresh-produce',targetId},g,random,decision);
  }else if(actionId===EAT_PRODUCE||actionId===PICKUP_PRODUCE){
    if(targetIds.length!==1||Object.keys(choices??{}).length!==1||typeof choices?.pieceId!=='string')throw Error('Invalid produce item request');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:actionId===EAT_PRODUCE?'eat-produce':'pickup-produce',targetId,pieceId:choices.pieceId},g,random,decision);
@@ -116,6 +129,14 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    if((snapshot.state.find(a=>a.id===actorId)?.eidolonFeatureSourceId===DRAGON_EIDOLON)!==(actionId===DRAGON_BREATH))throw Error('Invalid breath source');
    if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'breath',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
+ }else if(actionId===ENERGY_MUTAGEN_BURST||actionId.startsWith(LENT_ACTIVITY)||actionId.startsWith(ITEM_ACTIVITY)){
+   const aimed=typeof choices?.aimX==='number'&&typeof choices.aimY==='number'?{aim:{x:choices.aimX,y:choices.aimY}}:undefined,lent=actionId!==ENERGY_MUTAGEN_BURST,spent=actionId.startsWith(ITEM_ACTIVITY);
+   if(targetIds.length||Object.keys(choices??{}).length!==(aimed?2:0)||!aimed&&!lent)throw Error('Invalid pending area aim');
+   route=routePlayerSaveAbility(snapshot,id,actorId,spent?{kind:'item-activity',sourceId:actionId.slice(ITEM_ACTIVITY.length),...aimed}:lent?{kind:'lent-activity',sourceId:actionId.slice(LENT_ACTIVITY.length),...aimed}:{kind:'energy-mutagen',...aimed!},g,random,decision);
+ }else if(actionId.startsWith(WORN_ACTIVITY)){
+   const aimed=typeof choices?.aimX==='number'&&typeof choices.aimY==='number'?{aim:{x:choices.aimX,y:choices.aimY}}:undefined;
+   if(targetIds.length>1||aimed&&targetIds.length||Object.keys(choices??{}).length!==(aimed?2:0))throw Error('Invalid pending item activity');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'worn-activity',useId:actionId.slice(WORN_ACTIVITY.length),...aimed,...(targetIds.length?{targetId}:{})},g,random,decision);
  }else if(actionId==='actions:dwA0wfUaRf4aT0eB'){
    const mode=choices?.damageMode;
    if(mode!=='piercing'&&mode!=='bludgeoning'&&mode!=='slashing')throw Error('Invalid dart mode');

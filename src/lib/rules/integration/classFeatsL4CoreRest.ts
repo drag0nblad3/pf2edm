@@ -18,13 +18,11 @@ export const CORE_REST_FEAT_SPECS = {
   // Barbarian (3 unique)
   oversizedThrow: { id: 'feats:tIE2umG4rQOxm8D8', name: 'Oversized Throw', level: 4, classes: ['barbarian'] },
   woundedRage: { id: 'feats:CLKlavik0540j5bl', name: 'Wounded Rage', level: 4, classes: ['barbarian'] },
-  ghostWrangler: { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', level: 4, classes: ['barbarian'] },
   // Bard (8 unique)
   bestialSnarling: { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', level: 2, classes: ['bard'] },
   doubleTake: { id: 'feats:Zgau1J17u6WOzNfV', name: 'Double Take', level: 2, classes: ['bard'] },
   combatReading: { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', level: 4, classes: ['bard'] },
   inTune: { id: 'feats:6FCWkhOo9NqfLKqV', name: 'In Tune', level: 4, classes: ['bard'] },
-  misdirectingComposition: { id: 'feats:0HoViOwAXOAb6uBy', name: 'Misdirecting Composition', level: 4, classes: ['bard'] },
   ritualResearcher: { id: 'feats:DUuCOQ9FiZf7vS5b', name: 'Ritual Researcher', level: 4, classes: ['bard'] },
   versatileSignature: { id: 'feats:toFhkS9QbObxg6cp', name: 'Versatile Signature', level: 4, classes: ['bard'] },
   zoophonicComposition: { id: 'feats:bVPsAMxvUsSPHC1D', name: 'Zoophonic Composition', level: 4, classes: ['bard'] },
@@ -51,7 +49,6 @@ export const CORE_REST_FEAT_SPECS = {
   snowdriftSpell: { id: 'feats:ds9dNclMMiDBKRtm', name: 'Snowdrift Spell', level: 4, classes: ['druid'] },
   shelteringCave: { id: 'feats:RzElsoBGTjKWjPgY', name: 'Sheltering Cave', level: 4, classes: ['druid'] },
   // Ranger (5 unique; Favored Prey already landed in #1130)
-  relentlessStalker: { id: 'feats:e9NcDk6ds5YebGvb', name: 'Relentless Stalker', level: 2, classes: ['ranger'] },
   gallopingLaunch: { id: 'feats:asELpoofuVihcqJ1', name: 'Galloping Launch', level: 4, classes: ['ranger'] },
   naturalConduit: { id: 'feats:nLlbcEZ5w4bsgMye', name: 'Natural Conduit', level: 4, classes: ['ranger'] },
   wolfInSheepsClothing: { id: 'feats:Kxckxf4G9URXNc07', name: "Wolf in Sheep's Clothing", level: 4, classes: ['ranger'] },
@@ -84,39 +81,9 @@ export function ownsCoreRestFeat(actor: Partial<Combatant>, key: CoreRestFeatKey
 }
 
 // --- Alchemist ---
-/** @deprecated Tenacious Toxins extends poison maximum duration, not DC; use extendPoisonMaxDurationForTenaciousToxins in afflictions.ts. */
-export function tenaciousToxinsDcBonus(actor: Combatant): number {
-  return ownsCoreRestFeat(actor, 'tenaciousToxins') ? 2 : 0;
-}
-
-// --- Barbarian ---
-export function ghostWranglerHasGhostTouch(actor: Combatant): boolean {
-  return ownsCoreRestFeat(actor, 'ghostWrangler');
-}
-
 // --- Bard ---
 export function ritualResearcherCircumstanceBonus(actor: Combatant): number {
   return ownsCoreRestFeat(actor, 'ritualResearcher') ? 2 : 0;
-}
-
-export function resolveBestialSnarling(
-  state: readonly Combatant[],
-  actorId: string,
-  targetId: string,
-  skillModifier: number,
-  naturalRoll: number,
-): { state: Combatant[]; degree: DegreeOfSuccess } | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  const target = state.find((c) => c.id === targetId);
-  if (!actor || !target || target.defeated || creatureDistanceFt(actor, target) > 30 || !ownsCoreRestFeat(actor, 'bestialSnarling')) return undefined;
-  const debit = planCombatActionDebit(state, actorId, 1);
-  if (!debit) return undefined;
-  const degree = evaluateCheckDegree(naturalRoll, naturalRoll + skillModifier, 10 + target.saves.will);
-  let next = applyCombatActionDebit(state, debit);
-  if (degree === 'criticalSuccess' || degree === 'success') {
-    next = settleCombatConditionGrants(next, targetId, [{ name: 'Frightened', value: degree === 'criticalSuccess' ? 2 : 1 }], { sourceId: CORE_REST_FEAT_SPECS.bestialSnarling.id, applicationId: `bs:${actorId}:${targetId}` });
-  }
-  return { state: next, degree };
 }
 
 // --- Champion ---
@@ -125,15 +92,7 @@ export function acceleratingTouchSpeedBonusFt(actor: Combatant): number {
 }
 
 // --- Cleric ---
-export function divineInfusionDamageBonus(actor: Combatant, spellRank: number): number {
-  return ownsCoreRestFeat(actor, 'divineInfusion') && spellRank >= 1 ? spellRank : 0;
-}
-
 // --- Druid ---
-export function leshyFamiliarExtraAbilities(actor: Combatant): number {
-  return ownsCoreRestFeat(actor, 'leshyFamiliarSecrets') ? 1 : 0;
-}
-
 // --- Ranger ---
 export function snareSpecialistDailySnares(actor: Combatant, craftingProfRank: number): number {
   if (!ownsCoreRestFeat(actor, 'snareSpecialist') || craftingProfRank < 4) return 0;
@@ -141,11 +100,6 @@ export function snareSpecialistDailySnares(actor: Combatant, craftingProfRank: n
 }
 
 // --- Rogue ---
-export function predictableCheckBonus(actor: Combatant, degree: DegreeOfSuccess): number {
-  if (!ownsCoreRestFeat(actor, 'predictable')) return 0;
-  return degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0;
-}
-
 export function magicalTricksterSneakAttackAllowed(actor: Combatant, targetOffGuard: boolean): boolean {
   return targetOffGuard && ownsCoreRestFeat(actor, 'magicalTrickster');
 }

@@ -1,5 +1,7 @@
+import {type FreeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
+import {heritageSkillChoice} from '../heritageChoices';
 import {projectClassSkillFloors} from '../classSkillFloors';
-import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
+import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey } from '../../types/pf2e';
 import { classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
@@ -16,6 +18,8 @@ import {blessingChoiceEdge,settleChampionBlessing} from './championBlessingAdvan
 import {kineticistThresholdEdge,settleKineticistFork} from './kineticistThresholdAdvancement';
 import {secondImplementEdge,settleSecondImplement} from './secondImplementAdvancement';
 
+import type {FormulaChoices} from './formulas';
+import type {SkillKitChoices} from '../skillKits';
 import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
@@ -50,6 +54,10 @@ export interface LevelAdvancementDraft {
   preparedBookChoices?:PreparedBookChoices;
   oracleAccessChoice?:OracleAccessChoice;
   newApparition?:string;
+  /** Formulas chosen from grants open at the new level, by grant. */
+  formulaChoices?:FormulaChoices;
+  /** Kits taken or declined for skills first trained at this level. */
+  skillKits?:SkillKitChoices;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
@@ -66,14 +74,27 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
     draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
 }
 
+/** The skill a heritage lets the player choose (Skilled Human, Ancient Ash)
+ * becomes expert at level 5 by itself, before
+ * the level's own skill increase is chosen. */
+export function skilledHumanAdvance(pc:CharacterSheet,toLevel:number):SkillKey|undefined{
+ if(pc.source!=='builder'||toLevel!==5||!heritageSkillChoice(pc.ancestry,pc.heritage)?.expertAt5)return;
+ const skill=pc.specials.find(s=>s.startsWith(pc.heritage+': '))?.slice(pc.heritage.length+2) as SkillKey|undefined;
+ return skill&&pc.skills[skill]?.profRank===2?skill:undefined;
+}
+export function withSkilledHumanAdvance(pc:CharacterSheet,toLevel:number):CharacterSheet{
+ const skill=skilledHumanAdvance(pc,toLevel);
+ return skill?{...pc,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:4,modifier:pc.skills[skill].modifier+2}}}:pc;
+}
 function classSkillBase(pc:CharacterSheet,draft:LevelAdvancementDraft){
+ pc=withSkilledHumanAdvance(pc,draft.toLevel);
  const choice=resolveClassAdvancementChoices(pc,draft.toLevel,draft.classChoices);
  return projectClassSkillFloors(pc,draft.toLevel,choice.ok?[...choice.tagged.values()].flat():[]);
 }
 
 /** Recompute requirements from the current actor and pinned source on resume.
  * A draft can be incomplete; this view never advances the character. */
-export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false){
+export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype:FreeArchetypeRule=false){
   if(!levelDraftMatchesActor(pc,draft))return undefined;
   const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
   return {
@@ -128,7 +149,7 @@ export function stageLevelSkillChoices(
  * projection after skill and ability changes. The shared caller must complete
  * all mandatory feature/spell/resource choices and run final reconciliation. */
 export function stageLevelFeatChoices(
-  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,freeArchetype=false,
+  pc:CharacterSheet,draft:LevelAdvancementDraft,staged:CharacterSheet,freeArchetype:FreeArchetypeRule=false,
 ){
   if(!levelDraftMatchesActor(pc,draft)||staged.id!==pc.id||staged.className!==pc.className||
     staged.level!==draft.toLevel)return {ok:false as const,reason:'Stale or mismatched advancement projection'};

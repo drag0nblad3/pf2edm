@@ -1,4 +1,5 @@
-import { AUTHORED_CAMPAIGN_DEFINITIONS } from '../data/campaigns/definitions';
+import { Sheet } from './Sheet';
+import { listAuthoredCampaignDefinitions } from '../data/campaigns/definitions';
 import {
   ArrowRight,
   Check,
@@ -9,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { validatePartyForSession } from '../lib/pf2eRules';
+import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import {
   formatGpAmount,
 } from '../lib/campaignEngine';
@@ -17,44 +19,17 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
 export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {
-  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, treasuryGp, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
+  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
   return (<>
-      {/* ==================== FRONT-PAGE CAMPAIGN SAVE SLOTS ==================== */}
-      <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 md:p-4 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="font-display text-base md:text-lg font-bold text-[#F3F4F6]">
-              Campaign Library
-            </h2>
-            <p className="text-xs text-[#9CA3AF]">
-              Choose a campaign story, then resume or create an independent playthrough.
-            </p>
-          </div>
-          <span className="text-xs text-[#9CA3AF] tabular-nums">
-            {campaignLibrary.length} stories · {allCampaigns.length} {allCampaigns.length === 1 ? 'save' : 'saves'}
-          </span>
-        </div>
-
+      {/* Every playthrough on this device, shown in the Playthroughs sheet. */}
+      <section className="space-y-3">
         {/* Inline New Campaign Slot Creator */}
         {showNewSlotCreator && (
-          <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/45 p-3.5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="font-display text-sm md:text-base font-bold text-[#E5B85C]">
-                Create New Playthrough
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewSlotCreator(false)}
-                className="text-xs text-[#9CA3AF] hover:text-[#F3F4F6] cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-
+          <Sheet wide title="Create New Playthrough" onClose={() => setShowNewSlotCreator(false)}>
             <label className="block space-y-1 text-xs">
               <span className="text-[#B4BAC6] font-medium">Campaign</span>
               <select value={newDefinitionId} onChange={e => setNewDefinitionId(e.target.value)} className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]">
-                {AUTHORED_CAMPAIGN_DEFINITIONS.map(def => <option key={def.id} value={def.id}>{def.title}</option>)}
+                {listAuthoredCampaignDefinitions().map(def => <option key={def.id} value={def.id}>{def.title}</option>)}
               </select>
             </label>
             <label className="block space-y-1 text-xs">
@@ -253,7 +228,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                 </span>
               </button>
             </div>
-          </div>
+          </Sheet>
         )}
 
         {/* Story library: independent saves nested under their authored story. */}
@@ -277,6 +252,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
             const slotParty = slot.roster.filter((c) => slot.activePartyIds.includes(c.id));
             const slotActiveSession =
               slot.sessions.find((s) => s.id === slot.activeSessionId) ??
+              findNextRoadmapSessionInfo(slot)?.existingSession ??
               slot.sessions[slot.sessions.length - 1];
             const slotGate = slotActiveSession
               ? validatePartyForSession(slotParty, slotActiveSession.levelRange)
@@ -460,10 +436,9 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                         <Users className="w-3.5 h-3.5 text-[#D4A24C]" />
                         <span>Edit Party</span>
                       </button>
-                      {slotActiveSession && (
+                      {slotActiveSession && (slotGate.valid || hasInProgressSession) && (
                         <button
                           type="button"
-                          disabled={!slotGate.valid}
                           onClick={() => onStartSession(slotActiveSession.id)}
                           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer whitespace-nowrap"
                         >

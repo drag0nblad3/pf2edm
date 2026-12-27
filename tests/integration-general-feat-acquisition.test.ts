@@ -153,12 +153,79 @@ assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,repeated.feats)?.mediu
 assert.equal(repeated.sheetDetails?.proficiencies?.armor?.light,2);
 assert.equal(repeated.sheetDetails?.proficiencies?.armor?.medium,2);
 assert.equal(reviewedClassArmorRanks('Wizard',undefined,13,repeated.feats)?.medium,4);
+// The same preparation reader handles a forced acquisition choice, an
+// explicitly selected statistic, and a formula referencing another rank.
+import {forcedPublishedRankChoice,publishedRankFloor} from '../src/lib/rules/imports/ownedRankUpgrades';
+const baselineArmor={unarmored:2,light:0,medium:0,heavy:0} as const;
+assert.equal(forcedPublishedRankChoice(generalRankSources.armor,1,baselineArmor),'light');
+assert.equal(forcedPublishedRankChoice(generalRankSources.armor,3,{...baselineArmor,light:2}),'medium');
+assert.equal(forcedPublishedRankChoice(generalRankSources.armor,3,{...baselineArmor,light:2,medium:2}),'heavy');
+assert.equal(forcedPublishedRankChoice(generalRankSources.canny,3,baselineArmor),undefined,'never guess an optional statistic');
+const lightPath='system.proficiencies.defenses.light.rank',savePath='system.saves.reflex.rank';
+assert.equal(publishedRankFloor(generalRankSources.armor,lightPath,12,'light'),2);
+assert.equal(publishedRankFloor(generalRankSources.armor,lightPath,13,'light'),4);
+assert.equal(publishedRankFloor(generalRankSources.armor,lightPath,3,'medium'),undefined);
+assert.equal(publishedRankFloor(generalRankSources.armor,lightPath,3,'not-an-option'),undefined);
+assert.equal(publishedRankFloor(generalRankSources.canny,savePath,16,savePath),4);
+assert.equal(publishedRankFloor(generalRankSources.canny,savePath,17,savePath),6);
+assert.equal(publishedRankFloor(generalRankSources.canny,'system.attributes.hp.max',17,savePath),undefined);
+assert.equal(publishedRankFloor('feats:0XdK3BJBA66jBcbQ','system.proficiencies.defenses.heavy.rank',13,undefined,{...baselineArmor,medium:4}),4);
+assert.equal(publishedRankFloor('feats:0XdK3BJBA66jBcbQ','system.proficiencies.defenses.heavy.rank',13),undefined,'missing source rank fails closed');
+// A rank-dependent ChoiceSet can set its own roll option; unrelated choices on
+// the same source neither become active nor block the rank consumer.
+for(const id of ['feats:8foxmfC6FFT3oYpV','feats:0YjetnLVIUz9zQt5','feats:zNInvTqZrDdNJAS7']){
+ const fromHeavy={...baselineArmor,light:2,medium:2} as const;
+ assert.equal(forcedPublishedRankChoice(id,2,baselineArmor),'light-and-medium');
+ assert.equal(forcedPublishedRankChoice(id,2,fromHeavy),'heavy');
+ assert.equal(publishedRankFloor(id,lightPath,2,'light-and-medium',baselineArmor),2);
+ assert.equal(publishedRankFloor(id,lightPath,13,'light-and-medium',{...baselineArmor,unarmored:4}),4);
+ assert.equal(publishedRankFloor(id,lightPath,13,'heavy',fromHeavy),0);
+ assert.equal(publishedRankFloor(id,lightPath,13,undefined,fromHeavy),undefined);
+}
+assert.deepEqual(baselineArmor,{unarmored:2,light:0,medium:0,heavy:0},'preparation must not mutate the baseline');
+assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,[repeated.feats.find(f=>f.publishedFeatSourceId===generalRankSources.armor)!,repeated.feats.find(f=>f.publishedFeatSourceId===generalRankSources.armor)!])?.medium,0,'a duplicate slot is not a second grant');
+
 
 import {canAcquireGeneralMartialTraining,applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
 import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {generalMartialRankFloor} from '../src/lib/generalProficiencyFeats';
+import {rankUpgradeOperand,publishedSubfeatureRank,publishedTrainingWithUpgrade} from '../src/lib/rules/imports/ownedRankUpgrades';
 import {classifyImportedFeat as generalRankFeat} from '../src/lib/pf2eCompendium';
 const weaponFeat=lookupCompendiumFeat('Weapon Proficiency')!;
 const weaponGrant={...generalRankFeat('Weapon Proficiency','General',3),slot:'General Feat 3'};
 assert.equal(canAcquireGeneralMartialTraining(baseRankSheet),true);
 assert.equal(canAcquireGeneralMartialTraining({...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]}),false);
 assert.ok(applyArchetypeWeaponAcquisition(baseRankSheet,{...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]},weaponFeat));
+const martialPath='system.proficiencies.attacks.martial.rank';
+const longsword={name:'Longsword',category:'martial',group:'sword',traits:[]} as const;
+for(const [name,id] of [['Fighter Dedication','feats:mvNa9KfQooHYEXoA'],['Exemplar Dedication','feats:qvWmW5JWpVBDyGqe']]){
+ const acquired={...generalRankFeat(name,'Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(publishedSubfeatureRank(id,martialPath),2);
+ assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,[acquired]),2);
+ assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,[{...acquired,publishedFeatSourceId:'forged'}]),0);
+ assert.equal(nativeAncestryWeaponRank('Wizard',1,longsword,[acquired]),0);
+}
+assert.equal(publishedRankFloor(generalRankSources.weapon,martialPath,10),0);
+assert.equal(publishedRankFloor(generalRankSources.weapon,martialPath,11),4);
+assert.equal(generalMartialRankFloor([weaponGrant],10),2);
+assert.equal(generalMartialRankFloor([weaponGrant],11),4);
+assert.equal(generalMartialRankFloor([{...weaponGrant,slot:undefined}],11),0);
+assert.equal(nativeAncestryWeaponRank('Wizard',11,{name:'Longsword',category:'martial',group:'sword',traits:[]},[weaponGrant]),4);
+const skillPath='system.skills.arcana.rank',rankRule={key:'ActiveEffectLike',mode:'upgrade',path:skillPath,value:2};
+assert.equal(rankUpgradeOperand(rankRule,skillPath,{},true),4);
+assert.equal(rankUpgradeOperand(rankRule,skillPath,{},undefined),undefined);
+assert.equal(rankUpgradeOperand({...rankRule,value:5},skillPath,{},true),undefined);
+assert.equal(rankUpgradeOperand(rankRule,'system.attributes.hp.max',{},true),undefined);
+assert.equal(rankUpgradeOperand(rankRule,'system.skills.athletics.rank',{},true),undefined);
+
+// Rank-only roots are absent from the owned rule inventory. Reading a
+// subfeature is independent of executing an upgrade or awarding ownership.
+const rankOnly='feats:UH8pDxrq1xJq4Sid';
+assert.equal(publishedSubfeatureRank(rankOnly,'system.perception.rank'),6);
+assert.equal(publishedSubfeatureRank(rankOnly,'system.saves.will.rank'),undefined);
+assert.equal(publishedSubfeatureRank(rankOnly,'system.attributes.perception.rank'),undefined);
+assert.equal(publishedSubfeatureRank(rankOnly.split(':')[1],'system.perception.rank'),undefined);
+assert.equal(publishedTrainingWithUpgrade(rankOnly,'system.perception.rank',20),undefined);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,0),undefined);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,10),2);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,11),4);

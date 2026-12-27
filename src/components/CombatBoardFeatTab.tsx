@@ -1,12 +1,14 @@
 import {FanDancerFeintControls} from './FanDancerFeintControls';
+import {SupportDot} from './SupportMark';
 import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
 import {WingBounceControls} from './WingBounceControls';
 import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
-import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
-import {DualThrowerControls} from './DualThrowerControls';
+import {PairedWeaponControls} from './PairedWeaponControls';
 import {BeastChargeControls} from './BeastChargeControls';
 import {DefensiveAdvanceControls} from './DefensiveAdvanceControls';
 import {PartingShotControls} from './PartingShotControls';
+import {MoveActivityControls} from './MoveActivityControls';
+import {ManeuverFlurryControls} from './ManeuverFlurryControls';
 import {ScoutsChargeControls} from './ScoutsChargeControls';
 import {UnderhandedAssaultControls} from './UnderhandedAssaultControls';
 import {RevivalControls} from './RevivalControls';
@@ -15,7 +17,6 @@ import {ExemplarSparkActions} from './ExemplarSparkActions';
 import {TAUNT,tauntModes,guardianTauntRange} from '../lib/rules/integration/guardianActions';
 import {tauntRequest} from '../lib/rules/integration/guardianTauntAction';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING} from '../lib/rules/integration/exemplarSpark';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -27,7 +28,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}) {
-  const { boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence, inspect, longPressProps, setCombatants, actionTab, actionQuery, setActionQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
+  const { boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence, inspect, longPressProps, setCombatants, actionTab, featQuery, setFeatQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Class Feats */}
@@ -39,12 +40,13 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <BeastChargeControls key={'beast:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <DefensiveAdvanceControls key={'defensive-advance:'+activeCombatant.id} context={context}/>
                             <PartingShotControls key={'parting-shot:'+activeCombatant.id} context={context}/>
-                            <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <MoveActivityControls context={context}/>
+                            <ManeuverFlurryControls context={context}/>
+                            <ScoutsChargeControls key={'scouts:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <UnderhandedAssaultControls key={'ua:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <WingBounceControls key={'wing-bounce:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
-                            <DualThrowerControls context={context}/>
-                            {ownsExtractElement(activeCombatant)&&<button type="button" className="w-full rounded border border-white/20 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!selectedTarget||activeActionsRemaining<1||!canExtractElement(activeCombatant,selectedTarget)} onClick={()=>{if(selectedTarget&&!context.tryNativeAbility({kind:'extract',targetId:selectedTarget.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Extract Element',detail:'Unsupported target, range or reaction context; no actions spent.'});}}>Extract Element · 1 action</button>}
+                            <PairedWeaponControls key={'paired-weapons:'+activeCombatant.id} context={context}/>
                             {activeFeats.some(ft=>ft.publishedFeatSourceId===TAUNT)&&<div className="rounded border border-white/15 p-2 space-y-1">
                               <div className="text-xs font-semibold">Taunt · 1 action</div>
                               <div className="text-[10px] text-[#9CA3AF]">{selectedTarget?'Target: '+selectedTarget.name:'Select an enemy within '+guardianTauntRange(activeCombatant)+' ft'}</div>
@@ -102,7 +104,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                     className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-[#7C8CF0]/35 text-xs cursor-pointer disabled:opacity-40"
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="font-semibold text-[#F3F4F6] truncate">{name}</span>
+                                      <span className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="tactic" name={name}/> {name}</span>
                                       <span className="font-mono text-[#9DB4FF] shrink-0">{tactic?.a ?? ''} · tactic</span>
                                     </div>
                                     <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{tactic?.d ?? ''}</div>
@@ -112,8 +114,8 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             })}
                             {activeFeats.length > 5 && (
                               <CombatActionFilter
-                                query={actionQuery}
-                                onChange={setActionQuery}
+                                query={featQuery}
+                                onChange={setFeatQuery}
                                 actionKeys={['1', '2', '3', 'f']}
                                 shown={visibleFeats.length}
                                 total={activeFeats.length}
@@ -122,12 +124,12 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             )}
                             {activeFeats.length === 0 ? (
                               activeCombatant.daily?.vials || activeCombatant.daily?.archetypeItems?.length || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
-                                No active combat feats bound yet. Hold any action to inspect or use Adjudicate (gavel icon).
+                                {context.impulses.length>0?'Your impulses are in the Spells tab.':'No active combat feats bound yet.'} Hold any action to inspect or use Adjudicate (gavel icon).
                               </p>
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==EXTRACT_ELEMENT&&ft.publishedFeatSourceId!==TAUNT&&ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING&&ft.publishedFeatSourceId!=='feats:HXjDDIannDMNxMIz').map((ft) => (
+                              visibleFeats.map((ft) => (
                                 <div key={ft.id} className="flex items-stretch gap-1">
                                   <button
                                     type="button"
@@ -136,7 +138,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                     className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 text-xs cursor-pointer"
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="font-semibold text-[#F3F4F6] truncate">{ft.name}</span>
+                                      <span className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="feat" name={ft.name}/> {ft.name}</span>
                                       <span className="font-mono text-[#E5B85C] shrink-0">{ft.combatActionKey==='devise_stratagem'&&selectedTarget&&investigationCheckModifier(activeCombatant,selectedTarget.id)?'Free':ft.actions}</span>
                                     </div>
                                     <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{ft.summary}</div>

@@ -1,11 +1,13 @@
 import {wornPassiveValue} from './wornResistanceEquipment';
-import {consumableLightProfile} from './consumableLightDefinitions';
+import {compiledLight} from '../effects/compiledLights';
 import type {Combatant,ConditionInstance,MapLightSource} from '../../../types/pf2e';
 import {brightsoulRank} from '../../ancestryCombatPassives';
 
 export const TORCH_SOURCE='equipment:8Jdw4yAzWYylGePS';
 export const FLINT_SOURCE='equipment:UlIxxLm71UdRgCFE';
 export const LIGHT_SOURCE='spells:WBmvzNDfpwka3qT4';
+/** A flame of the kineticist's gate, with no end of its own. A fresh one costs an action, so it goes at daily preparations. */
+export const ETERNAL_TORCH='feats:MRT8BGiIiVYfVcXh';
 /** A source-owned light effect, stored in the existing condition application
  * ledger. Radii describe actual illuminated squares, not vision of the bearer. */
 export interface IlluminationGrant {
@@ -25,9 +27,10 @@ export function illuminationGrant(c:ConditionInstance):IlluminationGrant|undefin
     c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined)return;
  if(g.sourceId===TORCH_SOURCE&&g.brightRadiusFt===20&&g.dimRadiusFt===40&&!g.magical&&g.heldHands===1&&
     !g.untilDailyPreparations&&g.counteract===undefined&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0)return g;
- const p=consumableLightProfile(g.sourceId);
+ const p=compiledLight(g.sourceId);
  if(p&&c.sourceId===g.sourceId&&g.heldHands===1&&g.magical===p.magical&&!g.untilDailyPreparations&&!g.counteract&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&
     (p.fadeInterval?[10,20,30].includes(g.brightRadiusFt)&&g.dimRadiusFt===g.brightRadiusFt:g.brightRadiusFt===p.bright&&g.dimRadiusFt===p.dim))return g;
+ if(g.sourceId===ETERNAL_TORCH&&[20,60].includes(g.brightRadiusFt)&&g.dimRadiusFt===2*g.brightRadiusFt&&g.magical&&!g.heldHands&&g.untilDailyPreparations===true&&!g.counteract&&c.expiresAtSeconds===undefined)return g;
  if(g.sourceId===LIGHT_SOURCE&&[20,60].includes(g.brightRadiusFt)&&g.dimRadiusFt===2*g.brightRadiusFt&&g.magical&&
     !g.heldHands&&g.untilDailyPreparations===true&&c.expiresAtSeconds===undefined&&
     (g.counteract===undefined||Number.isSafeInteger(g.counteract.rank)&&g.counteract.rank>=1&&g.counteract.rank<=10&&Number.isSafeInteger(g.counteract.dc)&&g.counteract.dc>0&&g.brightRadiusFt===(g.counteract.rank>=4?60:20)))return g;
@@ -87,12 +90,12 @@ export function projectAttachedLights(lights:readonly MapLightSource[],state:rea
 }
 
 export function illuminationLabel(g:IlluminationGrant|undefined):string{
- return consumableLightProfile(g?.sourceId)?.name??(g?.sourceId===TORCH_SOURCE?'Torch':'Light');
+ return compiledLight(g?.sourceId)?.name??(g?.sourceId===TORCH_SOURCE?'Torch':g?.sourceId===ETERNAL_TORCH?'Eternal Torch':'Light');
 }
 /** Recompute the declining radius from the existing absolute expiry,
  * never from a second independent countdown. */
 export function advanceIlluminationRadius(c:ConditionInstance,now:number):ConditionInstance{
- const g=illuminationGrant(c),p=g&&consumableLightProfile(g.sourceId);
+ const g=illuminationGrant(c),p=g&&compiledLight(g.sourceId);
  if(!g||!p?.fadeInterval||!p.fadeStep||c.expiresAtSeconds===undefined)return c;
  const remaining=c.expiresAtSeconds-now;
  if(remaining<=0)return c;

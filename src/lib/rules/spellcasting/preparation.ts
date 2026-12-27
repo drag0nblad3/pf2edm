@@ -1,5 +1,7 @@
-import {isBasicTimedBuffSource} from '../../compendium/basicTimedBuffSpells';
+import { shiftSpellEnergy } from './spellEnergy';
+import {isPlayedFromEntry} from '../../compendium/compiledSpells';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
+import { blendedCantrips, slotsAtRank } from './dailySlotUses';
 import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
 import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
@@ -36,7 +38,7 @@ export function slotRanks(sc: SpellcasterProfile): number[] {
 
 export function freeSlots(sc: SpellcasterProfile, rank: number): number {
   if (isPreparedCaster(sc) && sc.preparedSlots?.[rank]) {
-    return sc.preparedSlots[rank].filter((s) => s.spellName && !s.expended).length;
+    return slotsAtRank(sc, rank).filter((s) => s.spellName && !s.expended).length;
   }
   return Math.max(0, (sc.slotsMax?.[rank] ?? 0) - (sc.slotsUsed?.[rank] ?? 0));
 }
@@ -226,9 +228,9 @@ export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'
   pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&f.level>=2&&f.level<=(pc.level??0))?2:0;
 }
 /** Prepared capacity plus separately acquired familiar benefit. */
-export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>): number {
+export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>, pool?: SpellcasterProfile): number {
   const fam = (pc.companions ?? []).find((c) => c.kind === 'familiar');
-  return (pc.className==='Animist'?2:5) + cantripExpansionBonus(pc) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
+  return (pc.className==='Animist'?2:5) + cantripExpansionBonus(pc) + blendedCantrips(pool) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
 }
 
 export function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<number, number> = {}) {
@@ -252,22 +254,22 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
-  return { ...preserveAcquiredSpellIdentity(spell,refreshed), id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!((refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'||isBasicTimedBuffSource(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
+  return { ...preserveAcquiredSpellIdentity(spell,refreshed), id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!((refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'||isPlayedFromEntry(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
   // Re-resolve only exact published timed-buff roots. A stored manual flag
   // must not override a now-supported canonical rank profile. Other custom
   // or malformed profiles retain their existing fail-closed handling.
-  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&(isBasicTimedBuffSource(spell.publishedSpellSourceId)||requiresPrimitiveCastChoice(spell)||requiresPrimitiveActionTargets(spell))){
+  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&(isPlayedFromEntry(spell.publishedSpellSourceId)||requiresPrimitiveCastChoice(spell)||requiresPrimitiveActionTargets(spell))){
     const canonical=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&(canonical.rankProfiles||requiresPrimitiveCastChoice(canonical)||requiresPrimitiveActionTargets(canonical)))
+    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&(canonical.rankProfiles||isPlayedFromEntry(canonical.publishedSpellSourceId)||requiresPrimitiveCastChoice(canonical)||requiresPrimitiveActionTargets(canonical)))
       return {...canonical,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
   }
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!((isBasicTimedBuffSource(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
+  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!((isPlayedFromEntry(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */
@@ -295,6 +297,7 @@ export function signatureMinimumRank(spell:SpellEntry):number{
 }
 
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
+ if(spell.shiftedFrom&&spell.energyShift)return shiftSpellEnergy(heightenSpell(spell.shiftedFrom,rank),spell.energyShift);
  const result=preserveAcquiredSpellIdentity(spell,heightenSpellDisplay(spell,rank));
  // Rank projection cannot turn an acquisition with unresolved casting
  // restrictions into an executable ordinary spell.
@@ -315,6 +318,11 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
+  // Each count of actions has its own program, and each of those heightens.
+  if (spell.castVariants && spell.ruleStatus === 'resolved') {
+    const scaled = resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2, spell.isFocus, spell.isInnate);
+    if (scaled.castVariants) return { ...scaled, id: spell.id, innateUsesPerDay: spell.innateUsesPerDay };
+  }
   const h = projectPrimitiveSaveSpell(spellFromCompendium(
     hit,
     {

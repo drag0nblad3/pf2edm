@@ -1,4 +1,6 @@
-import {reviewedItemSpellActivation} from '../spellcasting/itemSpellActivation';
+import type {WarpPoint} from './warpSpace';
+import { relinquishedCastIssue, dedicatedCastIssue } from '../../animistPractices';
+import {itemSpellIsDaily,itemSpellDrawsCard} from '../spellcasting/itemSpellActivation';
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
 import {restrictedFocusExcluded} from './desperatePrayer';
 import {witchHex} from './witchPatrons';
@@ -8,10 +10,11 @@ import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
+import {spendExtraSlot} from '../spellcasting/extraSlotCasting';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {curriculumChoices} from './curriculumResources';
-import {spendScrollDose} from '../spellcasting/scrollCasting';
-import {allowsPrimitiveSpellEffectChoice,primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {spendScrollDose,wandUseKey} from '../spellcasting/scrollCasting';
+import {allowsPrimitiveSpellEffectChoice,primitiveCastChoices,primitiveCastChoiceOptional,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
 /** Magus archetype Spellstriker (feats:16QBDinolgG2M66d) can only recharge
@@ -27,11 +30,11 @@ export function isArchetypeSpellstrikeOnly(actor: { className?: string; level: n
     d.level! >= 2 && s.level! >= 4 && d.level! < s.level! && s.level! <= actor.level && d.slot !== s.slot;
 }
 
-export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string}
+export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string;/** Warp Space's square. */warpFrom?:WarpPoint}
 type Actor=CasterLike&{id:string};
 type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
- | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
+ | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'|'relinquished-control'|'dedicated-apparition'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
 
 /** Rebuild the authoritative option from the current actor, rather than trusting
@@ -45,6 +48,8 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
  const option=matches[0],rank=selection.rank;
  if(!Number.isSafeInteger(rank)||rank<0||rank>10)return {ok:false,reason:'invalid-rank'};
  if(!option.usable)return {ok:false,reason:'unavailable'};
+ if(relinquishedCastIssue(actor,option))return {ok:false,reason:'relinquished-control'};
+ if(dedicatedCastIssue(actor,option))return {ok:false,reason:'dedicated-apparition'};
  const slotted=option.kind==='prepared'||option.kind==='spontaneous';
  if(slotted){
    if(!option.ranks.some(r=>r.rank===rank&&r.free>0))return {ok:false,reason:'unavailable'};
@@ -64,6 +69,10 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
       caster.spells.some(s=>s.name===spell.name&&s.rank<=rank&&curriculumChoices(caster,s.rank).some(([name])=>name===s.name))&&
       typeof current==='number'&&typeof max==='number'&&Number.isSafeInteger(current)&&Number.isSafeInteger(max)&&current>=0&&max<=3&&current<max)
      resources.focusPointsCurrent=current+1;
+ }else if(option.extraSlotSource){
+   const daily=spendExtraSlot(actor,option.extraSlotSource);
+   if(!daily)return {ok:false,reason:'resource-mismatch'};
+   resources.daily=daily;
  }else if(slotted){
    const casters=actor.spellcasters??[];
    const next=expendSlot(casters,option,rank);
@@ -83,16 +92,23 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
-   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
+   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit||option.remaining<1)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
- }else if(option.kind==='item'&&reviewedItemSpellActivation(spell.itemActivation?.equipmentId)?.frequency==='daily'){
+ }else if(option.kind==='item'&&itemSpellIsDaily(spell.itemActivation)){
    const used=actor.daily?.innateUsed?.[option.key]??0;
    if(used!==0)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:1}};
+ }else if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation)){
+   const itemId=option.activationItemId,drawn=itemId===undefined?undefined:actor.daily?.drawnCards?.[itemId]??[];
+   if(!drawn||option.remaining<1)return {ok:false,reason:'resource-mismatch'};
+   resources.daily={...actor.daily,drawnCards:{...actor.daily?.drawnCards,[itemId!]:[...drawn,spell.name]}};
  }else if(option.kind==='scroll'){
    const paid=option.scrollItemId&&spendScrollDose(actor,option.scrollItemId);
    if(!paid)return {ok:false,reason:'resource-mismatch'};
    Object.assign(resources,paid);
+ }else if(option.kind==='wand'){
+   if(!option.wandItemId||option.remaining!==1)return {ok:false,reason:'resource-mismatch'};
+   resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[wandUseKey(option.wandItemId)]:1}};
  }else if(option.kind==='staff'){
    const charges=actor.daily?.staff?.charges,cost=option.staffCost;
    if(typeof charges!=='number'||!Number.isSafeInteger(charges)||typeof cost!=='number'||!Number.isSafeInteger(cost)||cost<0||charges<cost)return {ok:false,reason:'resource-mismatch'};
@@ -111,8 +127,16 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
  if(!variant.ok)return variant;
  const requires=requiresPrimitiveCastChoice(variant.spell);
- if(requires?!primitiveCastChoices(variant.spell)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
+ if(requires?!(selection.programChoice===undefined&&primitiveCastChoiceOptional(variant.spell))&&!primitiveCastChoices(variant.spell,actor.level)?.some(c=>c.key===selection.programChoice):requiresPrimitiveSecondaryRecipient(variant.spell)||requiresPrimitiveWeaponChoice(variant.spell)||requiresPrimitiveCasterWeaponChoice(variant.spell)?!selection.programChoice:selection.programChoice!==undefined&&(!allowsPrimitiveSpellEffectChoice(variant.spell)||!selection.programChoice))return {ok:false as const,reason:'Invalid or missing cast choice'};
  return {...plan,spell:variant.spell};
+}
+
+/** What the player is shown while aiming: the weapon a spell changes is asked for only once they confirm. */
+export function previewCastExecution(actor:Actor,selection:CastExecutionSelection):ReturnType<typeof planCastExecution>{
+ const plan=planCastExecution(actor,selection);
+ if(plan.ok||selection.programChoice!==undefined)return plan;
+ const paid=planCastResources(actor,selection),variant=paid.ok&&resolveCastVariant(paid.spell,selection.actionCost,actor.level);
+ return paid.ok&&variant&&variant.ok&&requiresPrimitiveWeaponChoice(variant.spell)?{...paid,spell:variant.spell}:plan;
 }
 
 /** Presentation derives from the same authoritative plan as the cast debit. */
@@ -123,6 +147,9 @@ export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|unde
  if(option.kind==='prepared'||option.kind==='spontaneous')return 'Rank '+spell.rank+' slot';
  if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
  if(option.kind==='innate')return 'Innate casting';
+ if(option.kind==='repeat')return spell.sustainedRepeat?.ownTraits?'Repeat the attack':'Sustain';
  if(option.kind==='scroll')return '1 scroll';
+ if(option.kind==='wand')return "Today's use of the wand";
+ if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation))return '1 card';
  if(option.kind==='item')return spell.itemActivation?.mode==='innate-cantrip'?'Innate cantrip (worn item)':'Activate '+(spell.itemActivation?.activationName??'item');
 }

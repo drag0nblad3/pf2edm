@@ -3,7 +3,8 @@ import {elementalWispAidDegree} from './lowLevelMonsterPassives';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {accompanist} from './familiarSupport';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import type {Combatant,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,SkillKey,WeaponAttack} from '../../../types/pf2e';
+import type {NumericModifier} from '../resolution/modifiers';
 import {cannotAct,hasCondition,resolveCombatSkillCheck,statusPenalty} from '../../combatEngine';
 import {degreeLabel,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {resolveContextualFeatCheck} from '../imports/runtimeModifiers';
@@ -38,6 +39,16 @@ function eligible(aider:Combatant,helped:Combatant,skill?:SkillKey):boolean{
 export function findPreparedAider(state:readonly Combatant[],helped:Combatant,skill?:SkillKey,spent?:ReadonlySet<string>){
  return state.find(c=>!spent?.has(c.id)&&eligible(c,helped,skill));
 }
+const aidValue=(aider:Combatant,degree:DegreeOfSuccess,rank:number)=>
+ degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
+const aidHelp=(aider:Combatant,helped:Combatant)=>[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider),...ancestryAidCheckModifiers(aider,helped)];
+/** Aid by an attack roll with this weapon, for a reaction that needs no preparation. */
+export function planAttackAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,weapon:WeaponAttack,extra:NumericModifier[],roll:()=>number){
+ const mod=resolveContextualFeatCheck(aider,'aid','attack',weapon.attackBonus-statusPenalty(aider,weapon.isRanged?'attack-ranged':'attack-melee'),[...accompanist(state,aider,undefined),...aidHelp(aider,helped),...extra]).total;
+ const natural=roll(),degree=elementalWispAidDegree(aider,classFeatAidDegree(aider,inheritedActionCheckDegree(aider,'aid','attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree));
+ const value=aidValue(aider,degree,aider.attackProfRank??2);
+ return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
+}
 /** The caller supplies the check RNG and decides whether this action is
  * allowed to auto-use prepared Aid. This is the existing reserved-Aid policy. */
 export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll:()=>number,skill?:SkillKey,spent?:ReadonlySet<string>){
@@ -51,7 +62,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  if(!aider)return;
  const overture=overtureForSkill(aider,helped.id,skill);
  const usual=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
- const cooperationFor=(k:SkillKey|undefined)=>[...accompanist(state,aider,k),{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider),...ancestryAidCheckModifiers(aider,helped)];
+ const cooperationFor=(k:SkillKey|undefined)=>[...accompanist(state,aider,k),...aidHelp(aider,helped)];
  const fixed=usual===skill?preparedAidAssurance(aider,skill):undefined;
  const modFor=(k:SkillKey|undefined)=>k?resolveCombatSkillCheck(aider,k,cooperationFor(k),'aid').total:
    resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperationFor(k)).total;
@@ -65,7 +76,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
    natural===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree;
  const adjusted=elementalWispAidDegree(aider,classFeatAidDegree(aider,raw));
  const degree=overture?overtureAidDegree(adjusted,rank):adjusted;
- const value=degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
+ const value=aidValue(aider,degree,rank);
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';
  return {aider,degree,value,natural,detail,bravado,label:overture?'Uplifting Overture · Aid ↺':bravado?'One for All · Aid ↺':'Aid ↺'};
 }

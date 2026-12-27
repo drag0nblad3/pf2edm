@@ -15,13 +15,13 @@ import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rul
 import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/conditionState';
 import {giantMorayRootId} from '../src/lib/rules/integration/packAnimals';
 import {monsterGrabRequest,monsterGrabIssue} from '../src/lib/rules/integration/monsterGrab';
-import {mistConstrictRequest,chooseMistConstrict,applyHeldTargetDamage} from '../src/lib/rules/integration/monsterConstrict';
+import {chooseConstrict,constrict} from './monster-rules.published-constrict.cases';
 import {kroothRoot,painFrenzyActive} from '../src/lib/rules/integration/krooth';
 import {reactionWeaponAllowed} from '../src/lib/rules/integration/reactionStrikeWeapon';
 import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
 import {getEffectiveAttackBonus as kroothAttackBonus} from '../src/lib/rules/combat/statistics';
-import {wolfWorryRequest,chooseWolfWorry} from '../src/lib/rules/integration/monsterConstrict';
+import {wolfWorryRequest,chooseWolfWorry,applyHeldTargetDamage} from '../src/lib/rules/integration/monsterConstrict';
 import {reviewedMorayPharyngealJaws,pharyngealJawsBonus,holdModifiersCheckpointIssue,heldStatisticModifier,heldStatisticCandidates} from '../src/lib/rules/integration/monsterGrab';
 import {morayJawsRequest,chooseMorayJaws} from '../src/lib/rules/integration/morayJaws';
 import { guardTarget, watcherEncounter, watcher } from './monster-rules.guard-watcher-and-stalker.cases';
@@ -33,34 +33,29 @@ const mistFight={...packEncounter,enemies:[instantiateCreature({compendiumId:'pa
 const mistActor={...initializeCombatants([],mistFight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1};
 const mistPrey:Combatant={...guardTarget,id:'mist-victim',x:3,y:1,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,conditions:[{name:'Grabbed',sourceId:mistActor.id,durationRounds:2,expiresOnId:mistActor.id,expiresAt:'end'}]};
 const mistG={encounter:mistFight,tileMap:packTiles,strike:{...direG.strike,encounter:mistFight,tileMap:packTiles,turnOwnerId:mistActor.id}};
-assert.equal(chooseMistConstrict(mistActor,[mistActor,mistPrey],mistG.strike),mistPrey.id);
+assert.equal(chooseConstrict(mistActor,[mistActor,mistPrey],mistG.strike),true);
 // Existing holds need no new Grapple attack. A restrained holder may use the
 // non-attack Constrict, but cannot perform the attack-trait Worry.
 const restrainedMist:Combatant={...mistActor,conditions:[{name:'Restrained',sourceId:'other-holder'}]};
-assert.equal(chooseMistConstrict(restrainedMist,[restrainedMist,mistPrey],mistG.strike),mistPrey.id);
-const restrainedConstrict=dispatchCombatAction(initialCombatantSnapshot([restrainedMist,mistPrey]),mistConstrictRequest('restrained-constrict',mistActor.id,mistPrey.id),0,mistG,{next:()=>0});
-assert.ok(restrainedConstrict.route.route==='resolver'&&restrainedConstrict.route.result.status==='completed',JSON.stringify(restrainedConstrict.route));
+assert.equal(chooseConstrict(restrainedMist,[restrainedMist,mistPrey],mistG.strike),true);
+constrict(initialCombatantSnapshot([restrainedMist,mistPrey]),'restrained-constrict',mistActor,mistG.strike,{next:()=>0});
 const renewalWhileRestrained=dispatchCombatAction(initialCombatantSnapshot([restrainedMist,mistPrey]),monsterGrabRequest('restrained-renew',mistActor.id,mistPrey.id),0,mistG,{next:()=>{throw Error('Renewal must not roll');}});
 assert.ok(renewalWhileRestrained.route.route==='resolver'&&renewalWhileRestrained.route.result.status==='completed',JSON.stringify(renewalWhileRestrained.route));
 const freshMist:Combatant={...restrainedMist,lastStrikeHit:{targetId:mistPrey.id,weaponId:'XUM2GwLpvy7pxzQZ'}};
 assert.ok(monsterGrabIssue([freshMist,{...mistPrey,conditions:[]}],freshMist.id,mistPrey.id,mistG.strike));
-assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[]}],mistG.strike),undefined);
-assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,x:5}],mistG.strike),undefined);
-assert.equal(chooseMistConstrict(mistActor,[mistActor,{...mistPrey,conditions:[{...mistPrey.conditions[0],sourceId:'other'}]}],mistG.strike),undefined);
-assert.equal(decideEnemyAction(mistActor,[mistActor,mistPrey],mistFight,packTiles,1,[],[],mistG).type,'mist-constrict');
+assert.equal(chooseConstrict(mistActor,[mistActor,{...mistPrey,conditions:[]}],mistG.strike),false);
+assert.equal(chooseConstrict(mistActor,[mistActor,{...mistPrey,x:5}],mistG.strike),false);
+assert.equal(chooseConstrict(mistActor,[mistActor,{...mistPrey,conditions:[{...mistPrey.conditions[0],sourceId:'other'}]}],mistG.strike),false);
+// A grip about to lapse is renewed before it is used.
+const lapsing={...mistPrey,conditions:[{...mistPrey.conditions[0],durationRounds:1}]};
+assert.equal(chooseConstrict(mistActor,[mistActor,lapsing],mistG.strike),false);
+assert.equal(decideEnemyAction(mistActor,[mistActor,lapsing],mistFight,packTiles,1,[],[],mistG).type,'monster-grab');
 for(const [natural,expected] of [[0,10],[0.99,2],[0.6,5]] as const){
- const initial=initialCombatantSnapshot([mistActor,mistPrey]),req=mistConstrictRequest('mist-squeeze-'+natural,mistActor.id,mistPrey.id);
- let n=0;const result=dispatchCombatAction(initial,req,0,mistG,{next:()=>n++===0?0:natural});
- assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
- assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
- assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.actionsRemaining,2);
- assert.equal(result.snapshot.state.find(c=>c.id===mistActor.id)?.attacksThisTurn,1);
- assert.equal(result.snapshot.state.find(c=>c.id===mistPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
- const delta=result.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===HELD_TARGET_DAMAGE)!;
- assert.ok(delta);
- assert.throws(()=>applyHeldTargetDamage(initial.state,{...delta,source:{...delta.source,id:'foreign'}}));
- assert.equal(applyHeldTargetDamage(initial.state,JSON.parse(JSON.stringify(delta))).find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
- assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,mistG,{next:()=>0}).snapshot,result.snapshot);
+ let n=0;const result=constrict(initialCombatantSnapshot([mistActor,mistPrey]),'mist-squeeze-'+natural,mistActor,mistG.strike,{next:()=>n++===0?natural:0});
+ assert.equal(result.state.find(c=>c.id===mistPrey.id)?.currentHp,100-expected);
+ assert.equal(result.state.find(c=>c.id===mistActor.id)?.actionsRemaining,2);
+ assert.equal(result.state.find(c=>c.id===mistActor.id)?.attacksThisTurn,1);
+ assert.equal(result.state.find(c=>c.id===mistPrey.id)?.conditions.find(c=>c.name==='Grabbed')?.durationRounds,2);
 }
 console.log('Kelpie shared Grab and Mist Stalker Constrict, save degrees, held target, replay and no MAP passed.');
 
@@ -262,9 +257,8 @@ import {activateCompiledEffect as activateHeldDefense,emptyCompiledEffects as em
   const initial=initialCombatantSnapshot([mistActor,protectedTarget]);
   const g={...mistG,strike:{...mistG.strike,nowSeconds}};
   let rolls=0;
-  const result=dispatchCombatAction(initial,mistConstrictRequest('held-clock-test',mistActor.id,target.id),0,g,{next:()=>rolls++===0?0:.51});
-  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
-  assert.equal(result.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.degree,degree);
-  assert.equal(result.snapshot.state.find(c=>c.id===target.id)?.currentHp,hp);
+  const result=constrict(initial,'held-clock-test',mistActor,g.strike,{next:()=>rolls++===0?.51:0});
+  assert.equal(result.receipts[0].events.find(e=>e.type==='check.degree')?.data.degree,degree);
+  assert.equal(result.state.find(c=>c.id===target.id)?.currentHp,hp);
  }
 }

@@ -4,7 +4,7 @@ import {submergedWaterFootprint} from '../lib/rules/combat/waterMovement';
 import type {Combatant} from '../types/pf2e';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {settleLiberatingFollowup} from '../lib/rules/integration/liberatingStep';
-import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
+import {LAYERED_SHIELD,consumeMagicShieldBlock,magicShieldBlocks} from '../lib/rules/integration/magicShieldBlock';
 import {effectiveShieldHardness} from '../lib/playerRules';
 import {planPhaseFamiliar} from '../lib/rules/integration/witchHexEffects';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -24,6 +24,7 @@ import { playSfx } from '../lib/sfx';
 import { physicalDamage, reduceDamagePackets } from '../lib/damagePackets';
 import type { DefensiveReactionChoice } from '../types/pf2e';
 import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, recordOngoingSelfishness, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import {oathReactionResistance,recordOathReaction} from '../lib/rules/combat/championOaths';
 import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
@@ -47,15 +48,16 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
     let liberationFollowup:{allyId:string;foeId:string}|undefined;
     let packets=pr.damagePackets??[{amount:dmg,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
 
+    const holder=combatants.find(c=>c.id===targetId),shieldBlock=holder&&magicShieldBlocks(combatants,holder).find(b=>b.reactorId===reactor?.id);
     let phaseResistance=0;
     if (accept && reactor&&canOfferReaction(reactor)&&!cannotAct(reactor)) {
       if(pr.type==='phase_familiar'){
         const natural=rollD20(),result=planPhaseFamiliar(combatants,targetId,reactor.id,natural);
         if(result){phaseResistance=result.resistance;setCombatants(prev=>planPhaseFamiliar(prev,targetId,reactor.id,natural)?.state??prev);pushLog({actorName:reactor.name,side:'pc',action:'Phase Familiar',detail:result.disrupted?'Hex disrupted; Focus Point and reaction spent.':'Resistance '+phaseResistance+' to all triggering damage; precision immunity.'});}
-      } else if(pr.type==='magic_shield_block'&&reactor.reactionAvailable&&hasCondition(reactor,'Magic Shield')){
-        const hard=getConditionValue(reactor,'Magic Shield');packets=reduceDamagePackets(packets,hard,!pr.magicalDamage);dmg=packets.reduce((n,p)=>n+p.amount,0);
-        setCombatants(prev=>prev.map(c=>c.id===reactor.id?(consumeMagicShieldBlock(c)??c):c));
-        pushLog({actorName:reactor.name,side:'pc',action:'Shield spell — Block',detail:'Hardness '+hard+'; '+dmg+' damage remaining. Cannot cast Shield for 10 minutes.'});
+      } else if(pr.type==='magic_shield_block'&&reactor.reactionAvailable&&shieldBlock){
+        const hard=shieldBlock.hardness;packets=reduceDamagePackets(packets,hard,!pr.magicalDamage);dmg=packets.reduce((n,p)=>n+p.amount,0);
+        setCombatants(prev=>consumeMagicShieldBlock(prev,targetId,hard)??prev);
+        pushLog({actorName:reactor.name,side:'pc',action:'Shield spell — Block',detail:'Hardness '+hard+'; '+dmg+' damage remaining. '+(getConditionValue(holder!,LAYERED_SHIELD)>1?'One layer is broken.':'Cannot cast Shield for 10 minutes.')});
       } else if (pr.type === 'shield_block' && reactor.shield&&reactor.shieldHeld!==false&&hasCondition(reactor,'Shield Raised')&&!isShieldBroken(reactor.shield)) {
         const hard = effectiveShieldHardness(reactor);
         packets=reduceDamagePackets(packets,hard,true);
@@ -100,9 +102,9 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         });
       } else if (pr.type === 'champions_reaction') {
         const cause = reactor.championCause;
-        const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
+        const res = (cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level))+(foe?oathReactionResistance(reactor,foe):0);
         const preview=(target:Combatant,reactionResistance?:number)=>resolveCombatDamageMitigation(combatants,target,{targetId:target.id,rawDamage:dmg,damageType:pr.damageType??'slashing',isCrit:pr.isCrit,extra:{nowSeconds,packets,attackerId:foe?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,magical:pr.magicalDamage,reactionResistance,aquaticResistance:submergedWaterFootprint(target,tileMap)}}).total;
         if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && preview(protectedUnit)>0 &&
             (cause!=='obedience'||ironCommandEligible(foe)) &&
@@ -148,7 +150,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === reactor.id
-              ? { ...recordOngoingSelfishness(recordChampionSelfReaction(c,foe.id,turnOwner?.id===c.id),foe.id,turnOwner?.id), reactionAvailable: false }
+              ? { ...recordOngoingSelfishness(recordChampionSelfReaction(recordOathReaction(c,foe,turnOwner?.id===c.id),foe.id,turnOwner?.id===c.id),foe.id,turnOwner?.id), reactionAvailable: false }
               : c.id === pr.triggerActorId && cause==='grandeur'
               ? grandeurReveal(c,reactor,turnOwner?.id===reactor.id)
               : c.id === pr.triggerActorId && kneelFoe

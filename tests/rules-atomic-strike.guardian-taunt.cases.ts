@@ -67,3 +67,23 @@ import {guardianTauntRange} from '../src/lib/rules/integration/guardianActions';
  assert.ok(tauntIssue([distant,{...far,x:distant.x+25}],distant.id,far.id,distant.id,wideGeometry.strike,'auditory'));
  assert.equal(guardianTauntRange({...distant,feats:[...(guardian.feats??[]),{...feat,publishedFeatSourceId:'feats:wrong'}]}),30);
 }
+
+// Taunting Strike uses the same ownership, sensory and expiry rules even on a miss.
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const feat=classifyImportedFeat('Taunting Strike','Class',2);
+ const a={...guardian,level:2,feats:[...guardian.feats!,feat]};
+ const req=strikeVariantRequest('taunting-strike',a.id,'feats:Um5owecqPW17dtl2',mindless.id,a.weapons[0].id);
+ for(const natural of [1,20]){
+  const done=dispatchCombatAction(initialCombatantSnapshot([a,{...mindless,currentHp:100,maxHp:100}]),req,0,g,{next:()=> (natural-.5)/20});
+  assert.equal(done.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(done.route).slice(0,1000));
+  assert.equal(done.snapshot.state[0].actionsRemaining,2);
+  assert.equal(done.snapshot.state[0].attacksThisTurn,1);
+  assert.equal(tauntedEnemy(done.snapshot.state[0]),mindless.id);
+ }
+ const blinded=dispatchCombatAction(initialCombatantSnapshot([a,blind]),req,0,g,{next:()=>0});
+ assert.equal(blinded.snapshot.receipts.at(-1)?.status,'completed');
+ assert.equal(tauntedEnemy(blinded.snapshot.state[0]),undefined,'visual-only Taunt must be perceived');
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...a,feats:guardian.feats},mindless]),req,0,g,{next:()=>0}).snapshot.revision,0);
+}

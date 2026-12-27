@@ -1,3 +1,6 @@
+import { OUTLASTS_REST } from './rules/integration/timedActionCooldown';
+import {leshyFruitLimit} from './ancestryDailyFruit';
+import {ownsVersatileFont} from './rules/integration/fontChoice';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {emblazonArmamentOptions} from './rules/integration/emblazonArmament';
 import {validAncestryPreparationChoices,refreshAncestryPreparationChoices} from './ancestryPreparedChoices';
@@ -26,7 +29,9 @@ import {ownedCommanderTacticNames} from './commanderTactics';
 import { activeInvestmentCount } from './rules/imports/wornItemModifiers';
 import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond';
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
-import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
+import { lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
+import { MAKESHIFT_STAFF } from './rules/spellcasting/dailySlotUses';
+import { canPrepareStaff } from './rules/spellcasting/staffEquipment';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
 import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences, hasArchetypeAdvancedAlchemy } from './alchemistClass';
 
@@ -88,12 +93,25 @@ export function applyFamiliarAbilities(pc: CharacterSheet): CharacterSheet {
   return { ...pc, spellcasters, ...(companions ? { companions } : {}) };
 }
 
+/** Whether a character is healed by void energy instead of vitality. */
+export const sheetVoidHealing=(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'ancestryTraits'>)=>
+  !!versatileHeritage(pc.heritage)?.voidHealing&&versatileHeritageAllowed(pc.ancestry,pc.heritage)||!!pc.ancestryTraits?.some(t=>t.toLowerCase()==='undead');
+
+/** Sacred Ground (cleric L4, feats:cnTPUQS7zRiZMUdI): a minute of prayer, then
+ * whoever stays in the area for its 10 minutes regains HP equal to the
+ * cleric's level. A healing font heals the living and a harmful font those
+ * with void healing; Versatile Font does both. */
+export function sacredGroundHealing(pc:CharacterSheet,recipient:CharacterSheet):number{
+  const font=pc.spellcasters.find(sc=>sc.fontSpell)?.fontSpell;
+  if(!font||pc.currentHp<=0||!ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:cnTPUQS7zRiZMUdI',name:'Sacred Ground',className:'cleric',level:4},true)||recipient.ancestryTraits?.some(t=>t.toLowerCase()==='construct'))return 0;
+  return ownsVersatileFont(pc)||(font==='harm')===sheetVoidHealing(recipient)?pc.level:0;
+}
+
 export function familiarMedicDice(pc:CharacterSheet,daily:DailyResources|undefined){
   const familiar=familiarOf(pc);
   if(!familiar||companionHp(familiar)<=0||!hasFamiliarAbility(pc,'Medic')||
      (daily??pc.daily)?.familiarMedicUsed||pc.currentHp<=0||pc.currentHp>=pc.maxHp||
-     versatileHeritage(pc.heritage)?.voidHealing&&versatileHeritageAllowed(pc.ancestry,pc.heritage)||
-     pc.ancestryTraits?.some(t=>['undead','construct'].includes(t.toLowerCase())))return 0;
+     sheetVoidHealing(pc)||pc.ancestryTraits?.some(t=>t.toLowerCase()==='construct'))return 0;
   return Math.max(0,highestSlotRank(pc)-2);
 }
 
@@ -135,22 +153,27 @@ const stripStaffName = (s: string) =>
     .join(' ');
 
 /** Staves in the character's equipment that the compendium knows. */
-export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'>): CompendiumStaff[] {
+export function ownedStaves(pc: Pick<CharacterSheet, 'equipment' | 'className'>): CompendiumStaff[] {
   const out: CompendiumStaff[] = [];
   const all = listStaves();
   for (const item of pc.equipment ?? []) {
-    if (!/staff|stave/i.test(item)) continue;
     const name = item.replace(/\s*[x×]\s*\d+$/i, '').replace(/^\d+\s*[x×]?\s*/, '').trim();
-    const hit = lookupStaff(name) ?? all.find((s) => stripStaffName(s.n) === stripStaffName(name));
-    if (hit && !out.includes(hit)) out.push(hit);
+    const hit = lookupStaff(name) ?? (/staff|stave/i.test(item) ? all.find((s) => stripStaffName(s.n) === stripStaffName(name)) : undefined);
+    if (hit && canPrepareStaff(pc, hit) && !out.includes(hit)) out.push(hit);
   }
   return out;
 }
 
-export function prepareStaff(pc: Pick<CharacterSheet, 'spellcasters'>, staffName: string | null): DailyResources['staff'] {
+/** Staff Nexus: a makeshift staff holds only the charges its wizard puts in;
+ * any other staff also has charges equal to the preparer's highest slot rank. */
+const staffMaxCharges = (pc: Pick<CharacterSheet, 'spellcasters'>, staff: Pick<StaffState, 'name' | 'expendedRanks'>) =>
+  (staff.name === MAKESHIFT_STAFF ? 0 : staffChargesFor(pc)) + (staff.expendedRanks ?? []).reduce((n, r) => n + r, 0);
+type StaffState = NonNullable<DailyResources['staff']>;
+export function prepareStaff(pc: Pick<CharacterSheet, 'spellcasters'>, staffName: string | null, kept: Pick<StaffState, 'expendedRanks' | 'makeshift'> = {}): DailyResources['staff'] {
   if (!staffName) return undefined;
-  const max = staffChargesFor(pc);
-  return { name: staffName, charges: max, maxCharges: max };
+  const staff = { name: staffName, ...(kept.expendedRanks?.length ? { expendedRanks: kept.expendedRanks } : {}), ...(kept.makeshift && staffName !== MAKESHIFT_STAFF ? { makeshift: true as const } : {}) };
+  const max = staffMaxCharges(pc, staff);
+  return { ...staff, charges: max, maxCharges: max };
 }
 
 // ---------------------------------------------------------------------------
@@ -192,8 +215,8 @@ export function regainVials(daily: DailyResources | undefined, minutes = 10): Da
  * alchemical poisons, Talisman Dabbler 2 temporary talismans (item level ≤ half yours),
  * Snarecrafter 4 snares (6 at master Crafting, 8 at legendary; rangers may use Survival).
  */
-export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'level' | 'className' | 'skills'>, preparedInWilderness = true): Omit<ArchetypeDailyItem, 'current'>[] {
-  const out: Omit<ArchetypeDailyItem, 'current'>[] = [];
+export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'level' | 'className' | 'skills'> & Partial<Pick<CharacterSheet, 'ancestry' | 'heritage'>>, preparedInWilderness = true): Omit<ArchetypeDailyItem, 'current'>[] {
+  const out: Omit<ArchetypeDailyItem, 'current'>[] = pc.ancestry && pc.heritage ? leshyFruitLimit({ ancestry: pc.ancestry, heritage: pc.heritage, level: pc.level }) : [];
   if (hasFeatNamed(pc, 'Herbalist Dedication'))
     out.push({ key: 'herbal-items', label: 'Herbal items', source: 'Herbalist Dedication', max: preparedInWilderness ? 4 : 2,
       note: 'Alchemical healing consumables from advanced alchemy; 2 fewer if you didn\'t prepare in the wilderness.' });
@@ -209,6 +232,11 @@ export function archetypeDailyItemLimits(pc: Pick<CharacterSheet, 'feats' | 'lev
     const rank = Math.max(crafting, survival);
     out.push({ key: 'snares', label: 'Prepared snares', source: 'Snarecrafter Dedication', max: rank >= 8 ? 8 : rank >= 6 ? 6 : 4,
       note: 'Free quick-deploy snares from your formula book; snare DCs use your class DC if higher.' });
+  }
+  if (pc.feats.some((f) => f.publishedFeatSourceId === 'feats:zUtdBd3IbM7UX0AD' || (!f.publishedFeatSourceId && normalizeRulesName(f.name) === 'cauldron'))) {
+    const batch = pc.level >= 19 ? 3 : pc.level >= 15 ? 2 : 1;
+    out.push({ key: 'cauldron-brew', label: 'Temporary oil or potion', source: 'Cauldron', max: batch,
+      note: 'Temporary oil or potion brewed from a known formula during daily preparations; becomes inert at next daily preparations.' });
   }
   return out;
 }
@@ -257,7 +285,7 @@ export function folioSize(level: number): number {
  * Older imported characters still use the legacy sheet-name projection. */
 export function nativeCommanderFolio(pc: CharacterSheet): string[] | undefined {
   if (!isCommander(pc) || pc.source !== 'builder') return;
-  return ownedCommanderTacticNames(pc).slice(0,folioSize(pc.level));
+  return ownedCommanderTacticNames(pc);
 }
 
 /** Tactics the sheet already names (Pathbuilder lists them among specials or feats). */
@@ -270,8 +298,6 @@ function tacticsOnSheet(pc: CharacterSheet): string[] {
   }
   return out;
 }
-
-export const ALL_TACTICS = listTactics();
 
 // ---------------------------------------------------------------------------
 // Whole-day state
@@ -302,7 +328,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
     }
   }
   if (d.staff) {
-    const max = staffChargesFor(pc);
+    const max = staffMaxCharges(pc, d.staff);
     if (d.staff.maxCharges !== max) d.staff = { ...d.staff, maxCharges: max, charges: Math.min(d.staff.charges, max) };
   }
   const items = syncArchetypeItems(pc, d, false);
@@ -320,7 +346,9 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
-  delete d.actionReadyAt;
+  // Only limits longer than a day outlast the night.
+  const monthly=Object.entries(d.actionReadyAt??{}).filter(([id])=>id.startsWith(OUTLASTS_REST));
+  if(monthly.length)d.actionReadyAt=Object.fromEntries(monthly);else delete d.actionReadyAt;
   if(d.investigationCases){
     if(Array.isArray(d.investigationCases.active)&&d.investigationCases.active.length<=2&&d.investigationCases.active.every(id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=160)&&new Set(d.investigationCases.active).size===d.investigationCases.active.length)d.investigationCases={active:[...d.investigationCases.active],dismissedToday:[],...(typeof d.investigationCases.solidLead==='string'?{solidLead:d.investigationCases.solidLead}:{})};
     else delete d.investigationCases;
@@ -330,7 +358,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.rootMagicWards;
   delete d.rivethunSpiritBond;
   delete d.improviseAdmixtureUsed;
-  if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
+  if (d.staff) d.staff = prepareStaff(pc, d.staff.name, d.staff);
   d.innateUsed={};
   delete d.medicOverrideUsed;
   delete d.medicOverrideReadyAtSeconds;

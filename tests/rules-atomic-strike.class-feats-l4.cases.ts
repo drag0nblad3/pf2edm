@@ -119,9 +119,9 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
 
  const sword=hero.weapons[0];
  const fighter={...hero,className:'Fighter',level:4,feats:[feat('Dual-Handed Assault')],heldWeaponHands:{sword:1},freeHands:1} as Combatant;
- assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,sword),{diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]},'die step without two-hand');
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,sword,enemy),{diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]},'die step without two-hand');
  const bastard={...sword,id:'bastard',traits:['Two-Hand d12']} as typeof sword;
- assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,bastard),{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:12}],baseDamageAdjustment:1},'two-hand die plus dice-count bonus');
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,bastard,enemy),{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:12}],baseDamageAdjustment:1},'two-hand die plus dice-count bonus');
  const noHand=previewBasicAction(initialCombatantSnapshot([{...fighter,freeHands:0},enemy]),strikeVariantRequest('dha-0','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),geometry);
  assert.ok(noHand.route==='resolver'&&!noHand.result.allowed,'needs a free hand');
  const dha=dispatchCombatAction(initialCombatantSnapshot([fighter,enemy]),strikeVariantRequest('dha','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),0,geometry,new SeededRandom(42));
@@ -467,4 +467,183 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(done.state[1].conditions.some(c=>c.name==='Frightened'));
  const blocked=dispatchCombatAction(initialCombatantSnapshot([{...barb,feats:[]},foe]),request,0,geometry,{next:()=>{throw Error('Rejected action rolled');}}).snapshot;
  assert.equal(blocked.state[0].actionsRemaining,3);
+}
+
+// Impaling Finisher: one attack and one damage roll against an adjacent foe and the foe directly behind it.
+{
+ const {twoTargetStrikesRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const rapier={...hero.weapons[0],name:'Rapier',damageType:'piercing',traits:['finesse']};
+ const duelist={...hero,className:'Swashbuckler',level:4,x:2,y:2,feats:[feat('Impaling Finisher')],weapons:[rapier],conditions:[{name:'Panache'}]} as Combatant;
+ const e1={...enemy,id:'e1',x:3,y:2},e2={...enemy,id:'e2',x:4,y:2},aside={...enemy,id:'e2',x:4,y:3};
+ const ask=(state:Combatant[],weaponId=rapier.id)=>previewBasicAction(initialCombatantSnapshot(state),twoTargetStrikesRequest('if-0','impaling-finisher','hero',['e1','e2'],weaponId),geometry);
+ for(const [why,state] of [['in a straight line',[duelist,e1,aside]],['panache',[{...duelist,conditions:[]},e1,e2]],['a piercing weapon',[{...duelist,weapons:[{...rapier,damageType:'slashing'}]},e1,e2]],['the feat',[{...duelist,feats:[]},e1,e2]]] as [string,Combatant[]][]){
+  const no=ask(state);assert.ok(no.route==='resolver'&&!no.result.allowed,'needs '+why);
+ }
+ const done=dispatchCombatAction(initialCombatantSnapshot([duelist,e1,e2]),twoTargetStrikesRequest('if','impaling-finisher','hero',['e1','e2'],rapier.id),0,geometry,new SeededRandom(42));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,600));
+ const state=done.snapshot.state,me=state.find(c=>c.id==='hero')!,lost=['e1','e2'].map(id=>enemy.currentHp-state.find(c=>c.id===id)!.currentHp);
+ assert.deepEqual([me.actionsRemaining,me.attacksThisTurn,me.finisherUsed,me.conditions.some(c=>c.name==='Panache')],[2,2,true,false],'one action, two attacks, panache spent');
+ const checks=done.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(checks.length,2);assert.equal(checks[0].data.natural,checks[1].data.natural);
+ assert.ok(lost[0]>0&&lost[0]===lost[1],'one damage roll for both: '+lost);
+ const mortal=dispatchCombatAction(initialCombatantSnapshot([{...duelist,feats:[feat('Impaling Finisher'),{...feat('Finishing Follow-Through'),level:2}]},e1,{...e2,currentHp:1}] as Combatant[]),twoTargetStrikesRequest('if2','impaling-finisher','hero',['e1','e2'],rapier.id),0,geometry,new SeededRandom(42));
+ assert.ok(mortal.snapshot.state.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'),'Finishing Follow-Through gives panache back');
+ console.log('Impaling Finisher: one attack and one damage roll against two foes in a line');
+}
+
+// Oversized Throw: a raging barbarian with a free hand hurls a piece of the surroundings.
+{
+ const {OVERSIZED_THROW,classFeatAttacks}=await import('../src/lib/rules/integration/classFeatAttacks');
+ const {strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const sheet=(level:number)=>({className:'Barbarian',level,subclass:'Fury Instinct',feats:[feat('Oversized Throw')],attributes:{str:4,dex:1,con:2,int:0,wis:1,cha:0}}) as unknown as CharacterSheet;
+ assert.deepEqual([4,7,15].map(l=>classFeatAttacks(sheet(l)).map(w=>[w.damageDice,w.damageDie])),[[[1,10]],[[2,10]],[[3,10]]],'grows with weapon specialization');
+ assert.deepEqual(classFeatAttacks({...sheet(4),feats:[]}),[]);
+ const boulder=classFeatAttacks(sheet(4))[0];
+ const barb={...hero,className:'Barbarian',level:4,x:0,y:2,feats:[feat('Oversized Throw')],weapons:[hero.weapons[0],boulder],freeHands:1,conditions:[{name:'Raging'}]} as Combatant;
+ const foe={...enemy,id:'e1',x:4,y:2} as Combatant;
+ const allowed=(a:Combatant,actionId:string,weaponId=boulder.id)=>{const p=previewBasicAction(initialCombatantSnapshot([a,foe]),strikeVariantRequest('ot0','hero',actionId,'e1',weaponId),geometry);return p.route==='resolver'&&p.result.allowed;};
+ assert.ok(allowed(barb,OVERSIZED_THROW));
+ assert.ok(!allowed({...barb,conditions:[]},OVERSIZED_THROW),'needs rage');
+ assert.ok(!allowed({...barb,freeHands:0,heldWeaponHands:{[hero.weapons[0].id]:2}} as Combatant,OVERSIZED_THROW),'needs a free hand');
+ assert.ok(!allowed(barb,'basic:strike'),'only this action throws it');
+ const done=dispatchCombatAction(initialCombatantSnapshot([barb,foe]),strikeVariantRequest('ot','hero',OVERSIZED_THROW,'e1',boulder.id),0,geometry,{next:()=>.8});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,600));
+ const me=done.snapshot.state.find(c=>c.id==='hero')!,hit=done.snapshot.state.find(c=>c.id==='e1')!;
+ assert.deepEqual([me.actionsRemaining,me.attacksThisTurn],[1,1]);
+ assert.ok(hit.currentHp<foe.currentHp,'the boulder lands');
+ console.log('Oversized Throw: raging, free hand, 1d10 growing with weapon specialization');
+}
+
+// A ranger built with the choices a player named: Dromaar minotaur with Orc Ferocity, Twin Takedown (a
+// pair of shortswords), Initiate Warden (Slime Spit), Disrupt Prey, Untrained Improvisation, and Wrestler with Combat Grab.
+{
+ const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
+ const {initializeCombatants}=await import('../src/lib/combatEngine');
+ const {buildCastOptions}=await import('../src/lib/spellcasting');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {l4ClassFeatRequest}=await import('../src/lib/rules/integration/l4ClassFeatActions');
+ const {combatGrabRequest,moveRequest,pairedActivityRequest,resumeCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {resolveCombatSkillCheck,resolveAthleticsDefenseDC}=await import('../src/lib/rules/combat/statistics');
+ const field={id:'ranger-field',title:'',subtitle:'',description:'',severity:'Low' as const,xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:2,y:2}],ambientLight:'bright' as const,enemies:[]};
+ const sheetWith=(o:object)=>buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),name:'Tor',ancestryName:'Minotaur',heritageName:'Dromaar',ancestryFreeBoosts:['dex'],subclassName:'Flurry Edge',keyAbility:'str',
+  backgroundFixedBoost:'str',backgroundFreeBoost:'con',freeBoostsLvl1:['str','dex','con','wis'],trainedSkills:['athletics','survival','nature','stealth','intimidation'],primaryWeaponId:'shortsword',secondaryWeaponId:'shortsword',
+  selectedFeats:['Orc Ferocity','Untrained Improvisation','Twin Takedown','Initiate Warden','Disrupt Prey'],rangerWardenSpells:['Slime Spit'],freeArchetypeFeats:['Wrestler Dedication','Combat Grab'],...o});
+ const sheet=sheetWith({}),named=sheet.feats.map(f=>f.name);
+ for(const name of ['Orc Ferocity','Untrained Improvisation','Twin Takedown','Initiate Warden','Disrupt Prey','Wrestler Dedication','Titan Wrestler','Combat Grab'])assert.ok(named.includes(name),name);
+ assert.equal(sheetWith({freeArchetypeFeats:['Combat Grab']}).feats.some(f=>f.name==='Combat Grab'),false,'only through the wrestler archetype');
+ assert.equal(sheet.vision,'darkvision');assert.equal(sheet.skills.athletics?.profRank,4);
+ const swords=sheet.weapons.filter(w=>w.name==='Shortsword');
+ assert.equal(new Set(swords.map(w=>w.id)).size,2,'two of the same weapon');
+ const start=initializeCombatants([sheet],field,[]).find(c=>c.side==='pc')!;
+ const tor={...start,x:2,y:2,actionsRemaining:3,reactionAvailable:true,heroPoints:0,conditions:[]} as Combatant;
+ const foe={...enemy,id:'prey',name:'Prey',x:3,y:2,level:4,ac:15,currentHp:200,maxHp:200,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false,immunities:[],resistances:[],weaknesses:[],conditions:[],weapons:[{...enemy.weapons[0],attackBonus:40,damageBonus:0,damageDice:1,damageDie:6}]} as Combatant;
+ const geo=(turnOwnerId:string)=>({encounter:field,tileMap:new Map(),strike:{encounter:field,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId,nowSeconds:1000,defensiveWindows:true,outcomeWindows:true}});
+ const play=(state:Combatant[],request:ReturnType<typeof strikeRequest>,roll:number,want?:string)=>{
+  const g=geo(request.actorId);let s=dispatchCombatAction(initialCombatantSnapshot(state),request,0,g,{next:()=>roll}).snapshot,offered=false;
+  for(let n=0;s.pending&&n<8;n++){const c=s.pending.choices.find(c=>c.actionId===want);offered||=!!c;s=resumeCombatAction(s,{id:'d'+n,transactionId:request.id,windowId:s.pending.windowId,choiceId:c?.id??null},s.revision,g,{next:()=>roll}).snapshot;}
+  assert.equal(s.receipts.at(-1)?.status==='completed'||s.receipts.at(-1)?.status==='disrupted',true,request.actionId);
+  return {tor:s.state.find(c=>c.id===tor.id)!,prey:s.state.find(c=>c.id===foe.id)!,offered};
+ };
+ // Twin Takedown: one action, one Strike with each sword, against hunted prey only.
+ const twin=pairedActivityRequest('twin','twin-takedown',tor.id,foe.id,swords.map(w=>w.id)),hunting={...tor,huntedPreyId:foe.id};
+ const twice=play([hunting,foe],twin,.6),once=play([hunting,foe],strikeRequest('one',tor.id,foe.id,swords[0].id),.6);
+ assert.ok(200-twice.prey.currentHp>200-once.prey.currentHp);assert.deepEqual([twice.tor.actionsRemaining,twice.tor.attacksThisTurn],[2,2]);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([tor,foe]),twin,0,geo(tor.id),{next:()=>.6}).snapshot.receipts.length,0);
+ // Combat Grab: a press with one hand free holds the target.
+ const oneHand={...tor,attacksThisTurn:1,heldWeaponHands:{[swords[0].id]:1}} as Combatant;
+ assert.ok(play([oneHand,foe],combatGrabRequest('grab',tor.id,foe.id,swords[0].id),.9).prey.conditions.some(c=>c.name==='Grabbed'));
+ // Slime Spit: 4d6 at rank 2, from the ranger's own focus pool.
+ const spit=buildCastOptions(tor).find(o=>o.spell.name==='Slime Spit')!;assert.equal(spit.spell.manualOnly,false);
+ const cast=executeCompiledEffectSpell(initialCombatantSnapshot([tor,foe]),compiledEffectSpellRequest('spit',{actorId:tor.id,optionKey:spit.key,rank:spit.defaultRank??spit.spell.rank,actionCost:2},foe.id),0,geo(tor.id).strike,{next:()=>0});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));if(cast.status!=='completed')throw Error('Missing Slime Spit');
+ const slimed=cast.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(slimed.currentHp,192,'a critical failure doubles 4');assert.deepEqual(slimed.conditions.map(c=>c.name).sort(),['Blinded','Dazzled']);assert.equal(cast.snapshot.state.find(c=>c.id===tor.id)!.focusPointsCurrent,0);
+ // Disrupt Prey: a critical hit stops the prey's Stride.
+ const step=moveRequest('away',foe.id,'stride',6,2,['3,2','4,2','5,2','6,2']);
+ const stopped=play([hunting,foe],step,.999,'reaction:disrupt-prey');
+ assert.ok(stopped.offered);assert.equal(stopped.prey.x,3);assert.equal(play([tor,foe],step,.999,'reaction:disrupt-prey').offered,false,'only the hunted prey');
+ // Orc Ferocity: a killing blow leaves the ranger at 1 Hit Point, once a day.
+ const blow=strikeRequest('blow',foe.id,tor.id,foe.weapons[0].id),weak={...tor,currentHp:1};
+ const standing=play([weak,foe],blow,.5,'reaction:orc-ferocity');
+ assert.ok(standing.offered);assert.equal(standing.tor.currentHp,1);assert.equal(standing.tor.conditions.find(c=>c.name==='Wounded')?.value,1);
+ assert.equal(play([{...standing.tor,reactionAvailable:true},foe],blow,.5,'reaction:orc-ferocity').offered,false);
+ // Haft Striker Stance: a halberd and its haft are two weapons for Twin Takedown.
+ {
+  const poled=sheetWith({primaryWeaponId:'halberd',secondaryWeaponId:undefined,selectedFeats:['Orc Ferocity','Untrained Improvisation','Twin Takedown','Haft Striker Stance','Disrupt Prey']});
+  assert.ok(poled.feats.some(f=>f.name==='Haft Striker Stance'));assert.equal(poled.weapons.some(w=>w.haftOf),false,'the sheet keeps its own weapons');
+  const guard={...initializeCombatants([poled],field,[]).find(c=>c.side==='pc')!,id:tor.id,x:2,y:2,actionsRemaining:3,reactionAvailable:true,heroPoints:0,conditions:[],huntedPreyId:foe.id} as Combatant;
+  const halberd=guard.weapons.find(w=>w.name==='Halberd')!,haft=guard.weapons.find(w=>w.haftOf===halberd.id)!;
+  assert.deepEqual([haft.damageDie,haft.damageDice,haft.group,haft.traits,guard.heldWeaponHands![halberd.id]],[4,halberd.damageDice,'club',['Agile','Finesse'],2]);
+  const both=pairedActivityRequest('poles','twin-takedown',guard.id,foe.id,[halberd.id,haft.id]),refused=(c:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([c,foe]),both,0,geo(guard.id),{next:()=>.6}).snapshot.receipts.length;
+  assert.equal(refused(guard),0,'not before the stance');
+  const stanced=dispatchCombatAction(initialCombatantSnapshot([guard,foe]),l4ClassFeatRequest('haft',guard.id,'feats:pKNnFOuHBkJEvmS1',[]),0,geo(guard.id),{next:()=>.5}).snapshot.state.find(c=>c.id===guard.id)! as Combatant;
+  assert.equal(stanced.actionsRemaining,2);
+  const swung=play([stanced,foe],both,.6),single=play([stanced,foe],strikeRequest('pole',guard.id,foe.id,halberd.id),.6);
+  assert.ok(swung.prey.currentHp<single.prey.currentHp);assert.deepEqual([swung.tor.actionsRemaining,swung.tor.attacksThisTurn],[1,2]);
+  assert.ok(play([stanced,foe],strikeRequest('butt',guard.id,foe.id,haft.id),.6).prey.currentHp<200);
+  assert.equal(refused({...stanced,heldWeaponHands:{[halberd.id]:1}}),0,'both hands on the pole');
+  assert.equal(initializeCombatants([sheetWith({primaryWeaponId:'halberd'})],field,[]).find(c=>c.side==='pc')!.weapons.some(w=>w.haftOf),false);
+  console.log('Haft Striker Stance plays.');
+ }
+ // Disengaging Twist: a monster's Grab is answered with an Escape at +2.
+ {
+  const {instantiateCreature}=await import('../src/lib/bestiary');
+  const {monsterGrabRequest}=await import('../src/lib/rules/integration/monsterGrab');
+  const slippery=sheetWith({freeArchetypeFeats:['Wrestler Dedication','Disengaging Twist']});assert.ok(slippery.feats.some(f=>f.name==='Disengaging Twist'));
+  const fight={...field,enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core:H7z7VHzlHlEFev1r',id:'grabber',spawnX:1,spawnY:1})]};
+  const beast={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0} as Combatant,jaws=beast.weapons.find(w=>w.id==='B9C716BDIWeqDrLI')!;
+  const wrestler={...initializeCombatants([slippery],field,[]).find(c=>c.side==='pc')!,x:beast.size==='Large'?3:2,y:1,zFt:0,reactionAvailable:true,heroPoints:0,conditions:[],attacksThisTurn:2,currentHp:200,maxHp:200} as Combatant;
+  const g={...geo(beast.id),encounter:fight,strike:{...geo(beast.id).strike,encounter:fight,defensiveWindows:false,outcomeWindows:false}};
+  const bite=(prey:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([beast,prey]),strikeRequest('bite',beast.id,prey.id,jaws.id),0,g,{next:()=>.9}).snapshot;
+  const grabbed=(prey:Combatant,face:number|undefined)=>{
+   const hit=bite(prey),s=dispatchCombatAction(hit,monsterGrabRequest('hold',beast.id,prey.id),hit.revision,g,{next:()=>.97}).snapshot;
+   if(!s.pending)return {offered:false,prey:s.state.find(c=>c.id===prey.id)!,roll:undefined};
+   const choice=s.pending.choices.find(c=>c.actionId==='reaction:disengaging-twist')!;
+   const done=resumeCombatAction(s,{id:'twist',transactionId:'hold',windowId:s.pending.windowId,choiceId:face===undefined?null:choice.id},s.revision,g,{next:()=>face!}).snapshot;
+   assert.equal(done.receipts.at(-1)?.status,'completed');
+   return {offered:true,prey:done.state.find(c=>c.id===prey.id)!,roll:done.receipts.at(-1)!.events.find(e=>e.actionId==='reaction:disengaging-twist')?.data as {natural:number;total:number}|undefined};
+  };
+  const holds=(c:Combatant)=>c.conditions.some(k=>k.name==='Grabbed'||k.name==='Restrained');
+  const away=grabbed(wrestler,.99),stuck=grabbed(wrestler,.06),let_go=grabbed(wrestler,undefined);
+  assert.deepEqual([away.offered,holds(away.prey),away.prey.reactionAvailable],[true,false,false]);
+  assert.deepEqual([holds(stuck.prey),stuck.prey.reactionAvailable],[true,false]);
+  assert.deepEqual([holds(let_go.prey),let_go.prey.reactionAvailable],[true,true]);
+  assert.equal(stuck.roll!.total-stuck.roll!.natural,resolveCombatSkillCheck({...away.prey,conditions:[]},'athletics',[],'escape','escape').total+2,'no multiple attack penalty on someone else\'s turn');
+  assert.equal(grabbed({...wrestler,reactionAvailable:false},.99).offered,false);
+  assert.equal(grabbed({...wrestler,feats:wrestler.feats!.filter(f=>f.name!=='Disengaging Twist')},.99).offered,false);
+  console.log('Disengaging Twist plays.');
+ }
+ // Untrained Improvisation gives level - 2 to untrained skills; Wrestler +2 to resist a Grapple.
+ const plain=initializeCombatants([sheetWith({selectedFeats:['Orc Ferocity','Fleet','Twin Takedown','Initiate Warden','Disrupt Prey'],freeArchetypeFeats:[]})],field,[]).find(c=>c.side==='pc')!;
+ assert.equal(resolveCombatSkillCheck(tor,'acrobatics',[],'tumble-through').total,resolveCombatSkillCheck(plain,'acrobatics',[],'tumble-through').total+2);
+ assert.equal(resolveAthleticsDefenseDC(tor,'fortitude','grapple'),resolveAthleticsDefenseDC(plain,'fortitude','grapple')+2);
+ console.log('A ranger with the named choices plays each of them.');
+}
+
+// Commander: two optional initiative-trigger free actions, with checked choices.
+{
+ const {instantiateCreature}=await import('../src/lib/bestiary');
+ const {RAPID_ASSESSMENT,ADAPTIVE_STRATAGEM}=await import('../src/lib/rules/integration/initiativeFreeActions');
+ const {ensureDailyResources}=await import('../src/lib/dailyResources');
+ const {getEnemyKnowledge}=await import('../src/lib/rules/combat/enemyDeduction');
+ const wolf=instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'commander-wolf',spawnX:5,spawnY:1});
+ const arena:CombatEncounterData={id:'commander-init',title:'Initiative',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[wolf]};
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',4));
+ const pc={...sheet,id:'commander-init-pc',feats:[...sheet.feats,feat('Rapid Assessment',2),feat('Adaptive Stratagem',2)]};
+ pc.daily=ensureDailyResources(pc);
+ const offers=initiativeActionsFor([pc]);
+ assert.ok(offers.some(x=>x.profile.key===RAPID_ASSESSMENT));
+ const swap=offers.find(x=>x.profile.key===ADAPTIVE_STRATAGEM)!.profile.options!(pc)[0];
+ assert.ok(swap);
+ const [from,to]=JSON.parse(swap.id);
+ const init=(entries:string[],owner=pc)=>initializeEncounterWithExploration([owner],arena,[],'none',[],{next:()=>.999},[],undefined,entries);
+ const chosen=init([initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'0/lowest_save'),initiativeActionEntry(ADAPTIVE_STRATAGEM,pc.id,swap.id)]);
+ const actor=chosen.combatants.find(a=>a.side==='pc')!,foe=chosen.combatants.find(a=>a.side==='enemy')!;
+ assert.ok(actor.daily?.preparedTactics?.includes(to));assert.ok(!actor.daily?.preparedTactics?.includes(from));
+ assert.equal(actor.daily?.preparedTactics?.length,pc.daily.preparedTactics?.length);
+ assert.ok(getEnemyKnowledge(foe).rkAskedQuestions.includes('lowest_save'));
+ assert.equal(actor.actionsRemaining,init([]).combatants.find(a=>a.side==='pc')!.actionsRemaining);
+ const invalid=init([initiativeActionEntry(RAPID_ASSESSMENT,pc.id,'99/lowest_save'),initiativeActionEntry(ADAPTIVE_STRATAGEM,pc.id,JSON.stringify([from,'unowned']))]);
+ assert.deepEqual(invalid.combatants.find(a=>a.side==='pc')!.daily?.preparedTactics,pc.daily.preparedTactics);
+ assert.equal(getEnemyKnowledge(invalid.combatants.find(a=>a.side==='enemy')!).rkAskedQuestions.length,0);
 }

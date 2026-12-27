@@ -1,3 +1,5 @@
+import {riverBedChange} from './riverBed';
+import {fleeingFrom} from '../combat/compelledMovement';
 import {independentPassenger} from '../combat/mountedPair';
 import {combatEffectClock} from './reviewedAuraBoundary';
 import {gustingFlightChild} from './gustingSpell';
@@ -22,14 +24,14 @@ import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
 import {scamperUnderfoot} from '../../ancestryMovement';
-import {reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
+import {skateForPath,reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
 import {getTileElevationFt,tileKey,occupiedSquareKeys,canShareFootprint,footprintStepFits,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import {departureReactionPorts} from './movementDepartureReactions';
 import {resolveMovementEntry} from './movementEntryConsequences';
 import {ladderClimbDc} from './transformedObjectItems';
-import {beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
+import {mudAtMoveEnd,beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
 import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement,resolveJumpStep} from './specialMovementChecks';
 
 export function createBoardMovementHandler(geometry?:GroundGeometry){
@@ -54,7 +56,7 @@ return createMovementWindowHandler<Combatant[]>({
   position:(state,id)=>actorFor(state,id),
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
-    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')&&!fleeingFrom(state,actor))return false;
     if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
@@ -95,12 +97,13 @@ return createMovementWindowHandler<Combatant[]>({
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
-    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds);
+    const chosenPath=invocation.action.context.facts['movement.path'];
+    const ordinaryAllowance=movementAllowanceFt(skateForPath(actor,Array.isArray(chosenPath)?chosenPath.filter((k):k is string=>typeof k==='string'):undefined,mode,state,geometry.encounter,geometry.tileMap),state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds);
     const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
     const sprintSurface=mode==='stride'&&Array.isArray(rawRoute)&&rawRoute.every((k):k is string=>typeof k==='string')&&waterSprintLiveStep(actor,geometry.tileMap,rawRoute,tileKey(to.x,to.y),allowance,diagonalSteps(actor));
-    const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
+    const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived,progress.lensUsed);
     // A normal success on an optimistic route must afford the entire crossing
     // before entering the foe, including the first unoccupied square.
     if(mode==='tumble'&&foes.length&&!scamperUnderfoot(actor)&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
@@ -108,22 +111,22 @@ return createMovementWindowHandler<Combatant[]>({
       if(!Array.isArray(raw))return null;
       const index=raw.indexOf(tileKey(to.x,to.y));
       if(index<1)return null;
-      let previous=from,spent=progress.spentFt,diag=diagonalSteps(actor),rugged=progress.ruggedUsed,exit=false;
+      let previous=from,spent=progress.spentFt,diag=diagonalSteps(actor),rugged=progress.ruggedUsed,lens=!!progress.lensUsed,exit=false;
       for(const key of raw.slice(index)){
         if(typeof key!=='string')return null;
         const [x,y]=key.split(',').map(Number);
         const point={x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)};
         const blocked=blockingMovementEnemies(actor,point,state).length>0;
-        const part=movementTraversalStep(actor,previous,point,geometry.tileMap,profile,diag,rugged,blocked);
+        const part=movementTraversalStep(actor,previous,point,geometry.tileMap,profile,diag,rugged,blocked,lens);
         if(!part||(spent+=part.cost)>allowance)return null;
-        previous=point;diag=part.diagonalCount;rugged=part.ruggedUsed;
+        previous=point;diag=part.diagonalCount;rugged=part.ruggedUsed;lens=part.lensUsed;
         if(!blocked){exit=true;break;}
       }
       if(!exit)return null;
     }
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
-    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
+    return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed,...(step.lensUsed?{lensUsed:true as const}:{})}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random,progress)=>{
@@ -134,14 +137,18 @@ return createMovementWindowHandler<Combatant[]>({
     return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;
   },
   finish:(state,invocation,path,_status,random)=>{
-    const outcome=finishSpecialMovement(state,invocation,path,geometry,random);
+    const special=finishSpecialMovement(state,invocation,path,geometry,random),mover=actorFor(state,invocation.action.context.actorId);
+    const mud=mudAtMoveEnd(state,invocation,!!mover&&(mover.x!==path.points[0].x||mover.y!==path.points[0].y),random,geometry,movementMode(invocation.action.definition.id));
+    const settled=mud?{...special,changes:[...special.changes,...mud.changes],events:[...special.events,...mud.events]}:special;
+    const river=geometry&&riverBedChange(invocation.occurrenceId,actorFor(state,invocation.action.context.actorId),path.points,geometry.encounter);
+    const outcome=river?{...settled,changes:[...settled.changes,river]}:settled;
     const actor=actorFor(state,invocation.action.context.actorId);
     // Surface sprinting does not establish immersion mid-route. At the
     // actual endpoint (including disruption) apply ordinary immersion.
     if(!actor||extinguishSubmergedFire(actor,geometry?.tileMap)===actor&&reconcileAquaticBreath(actor,geometry?.tileMap)===actor)return outcome;
     return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
   },
-  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter,geometry.strike?.nowSeconds):{status:'continue',changes:[],events:[],trace:[]},
+  enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter,geometry.strike?.nowSeconds,geometry.strike):{status:'continue',changes:[],events:[],trace:[]},
   ...departure,
   candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry),...departure.candidates(state,action,event)]:[]:departure.candidates(state,action,event),
   beginReaction:(state,action,choice,event,random)=>{

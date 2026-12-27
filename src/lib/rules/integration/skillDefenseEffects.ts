@@ -1,8 +1,11 @@
+import {checkMisfortune,rollSkillDie} from '../combat/attackMisfortune';
+import {SQUAWK,SQUAWK_REACTION,canSquawk} from './squawk';
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {cooperationModifiers} from '../imports/archetypeGrants';
 import {planPreparedAid} from './preparedAid';
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
-import {recallSubjectCheckModifiers} from './ancestryRecallRewards';
+import {recallRewardCondition,recallSubjectCheckModifiers} from './ancestryRecallRewards';
 import {computeMAP} from '../../pf2eRules';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {bestBamboozlingSkill} from './bardFeatures';
@@ -11,7 +14,7 @@ import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
 import {accompanist} from './familiarSupport';
 import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
-import {commanderBannerFearModifiers} from './commanderBannerAura';
+import {auraSaveModifiers} from './commanderBannerAura';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, Json, RandomSource, RuleEvent, RuleIssue, StateChange, EventResolution } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -19,11 +22,11 @@ import type { StrikeGeometry } from './atomicStrike';
 import { equalJson, isJson } from '../core/predicates';
 import { resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionDC } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
-import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck,applyDegreeAdjustments } from '../resolution/checks';
+import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck,applyDegreeAdjustments,type DieRoller } from '../resolution/checks';
 import { projectCombatConditions } from './combatConditionProjection';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
 import links from '../../../data/compendium/feats-source-links.json';
-import { guidanceBonus } from '../../playerRules';
+import { skillGuidanceBonus } from '../../playerRules';
 import { detectionFor,ACTION_BOUND_DETECTION } from '../combat/stealthDetection';
 import type {NumericModifier} from '../resolution/modifiers';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
@@ -123,12 +126,22 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
     validate(state,i):RuleIssue[]{
       try{read(state,i);return [];}catch(e){return [{code:'skill-defense-unavailable',ruleId:i.effect.id,message:String(e),source:i.action.definition.source}];}
     },
-    begin(state,i,random){
+    begin:(state,i,random)=>settle(state,i,dieRollerFromRandom(random)),
+    resume(state,i,continuation,decision){
+      const dice=(continuation as {dice?:unknown}|null)?.dice;
+      const choice=decision.choiceId===null?false:decision.choiceId===JSON.stringify([i.occurrenceId+':squawk-check',i.action.context.actorId,SQUAWK]);
+      if(!Array.isArray(dice)||!dice.every(n=>Number.isSafeInteger(n)&&n>0)||decision.windowId!==i.occurrenceId+':squawk'||decision.choiceId!==null&&!choice)throw Error('Stale Squawk! decision');
+      const left=[...dice as number[]];
+      return settle(state,i,sides=>{const n=left.shift();if(n===undefined||n>sides)throw Error('Missing recorded die');return n;},choice);
+    },
+  };
+  /** One pass over the check. Without an answer yet, a critical failure that costs the actor may first ask for Squawk!; the dice rolled so far are kept. */
+  function settle(state:readonly Combatant[],i:EffectInvocation,die:DieRoller,squawked?:boolean):EventResolution{
+      const dice:number[]=[],roll:DieRoller=sides=>{const n=die(sides);dice.push(n);return n;};
       const {actor,c,binding,policy:basePolicy,recipient}=read(state,i),{definition}=binding,source=definition.source;
       const skill=bestBamboozlingSkill(actor,definition.id,basePolicy.skill);
       const policy={...basePolicy,skill};
       const performanceDiversion=definition.id==='basic:create-a-diversion'&&basePolicy.skill==='deception'&&skill==='performance';
-      const roll=dieRollerFromRandom(random);
       const disruption=actionDisruption(projectCombatConditions(actor),{id:definition.id,traits:definition.traits.action?.map(t=>t.id)??[]});
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
         return {status:'disrupted',changes:[],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Disrupted by Deafened flat check',source}]};
@@ -140,7 +153,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           if(!flat.success)return {status:'continue',changes:attackChanges,events:[{id:i.occurrenceId+':visibility',type:'check.after',transactionId:c.instance!.rootId,actorId:actor.id,actionId:definition.id,targetIds:[target.id],instance:c.instance,data:{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}}],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Failed target visibility check',source}]};
         }
       }
-      const gBonus=guidanceBonus(actor.conditions);
+      const gBonus=skillGuidanceBonus(actor.conditions);
       const totals:number[]=[];
       const changes:StateChange[]=[...attackChanges],events:RuleEvent[]=[],immunities:StateChange[]=[];
       const support=familiarAid(state,actor,policy.skill);
@@ -149,12 +162,13 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       const aid=!support&&c.targetIds.length===1?planPreparedAid(state,actor,()=>roll(20),policy.skill):undefined;
       if(aid)changes.push({id:i.occurrenceId+':prepared-aid',type:'ancestry.prepared-skill-aid',entityId:aid.aider.id,source,
         data:{helpedId:actor.id,targetId:c.targetIds[0],action:task,skill:policy.skill,natural:aid.natural,degree:aid.degree}});
-      const natural=roll(20);
+      const natural=rollSkillDie(actor,roll);
+      if(checkMisfortune(actor))changes.push({id:i.occurrenceId+':misfortune',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Ill Omen'}});
       if(support)changes.push({id:i.occurrenceId+':familiar-aid',type:'familiar.spend-aid',entityId:actor.id,source,
         data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
       for(const tid of c.targetIds){
-        if(recallSubjectCheckModifiers(actor,tid).length)changes.push({id:i.occurrenceId+':recall-reward:'+tid,type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Puzzle Solver',targetId:tid}});
+        if(recallSubjectCheckModifiers(actor,tid).length)changes.push({id:i.occurrenceId+':recall-reward:'+tid,type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:recallRewardCondition(actor,tid),targetId:tid}});
         if(cooperationModifiers(actor,tid,task,policy.skill).some(mod=>mod.value===2))changes.push({id:i.occurrenceId+':cooperation:'+tid,type:'ancestry.consume-cooperation',entityId:actor.id,source,data:{targetId:tid,action:task,skill:policy.skill}});
       }
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
@@ -168,11 +182,18 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
         const skillDefense=ancestryOpposedSkillDefenseModifiers(target,policy.skill);
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[]),...feyTrackerModifiers(target,actor.traits,history?.condition==='Diversion Alert'?'diversion':undefined)]).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[]),...feyTrackerModifiers(target,actor.traits,history?.condition==='Diversion Alert'?'diversion':undefined)],policy.skill).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...auraSaveModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
-        const degree=policy.totalThreshold?traitDegree:temporaryMutagenRolledDegree(actor.conditions,policy.skill,definition.id,traitDegree);
+        const checked=policy.totalThreshold?traitDegree:ownedSkillDegree(actor,policy.skill,definition.id,traitDegree,temporaryMutagenRolledDegree(actor.conditions,policy.skill,definition.id,traitDegree),target);
+        const squawk=policy.actorCriticalFailure!==undefined&&canSquawk(actor,target,policy.skill,checked,combatImmunityClock(geometry));
+        if(squawk&&squawked===undefined&&geometry.outcomeWindows&&c.instance!.mode==='ordinary')return {status:'pending',windowId:i.occurrenceId+':squawk',
+          choices:[{id:JSON.stringify([i.occurrenceId+':squawk-check',actor.id,SQUAWK]),eventId:i.occurrenceId+':squawk-check',reactorId:actor.id,actionId:SQUAWK_REACTION}],continuation:{dice},changes:[],trace:[],
+          events:[{id:i.occurrenceId+':squawk-check',type:'check.after',transactionId:c.instance!.rootId,actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data:{kind:'skill',skill:policy.skill,natural,total,dc,degree:checked,window:'squawk'}}]};
+        if(squawked&&!squawk)throw Error('Squawk! unavailable');
+        const degree:DegreeOfSuccess=squawked?'failure':checked;
+        if(squawked)changes.push({id:i.occurrenceId+':squawk',type:'ancestry.squawk',entityId:actor.id,source,data:{targetId:tid,...combatImmunityClock(geometry)}});
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
         const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
@@ -216,7 +237,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         if(self&&degree==='criticalFailure'){
           const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,...(self.rounds===null?{}:{durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start' as const})};
           if(!explicitConditionImmunity(actor,condition)){
-            changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
+            changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition),...(condition.name==='Prone'?{checkDC:dc}:{})}});
             events.push({...event('self-failure','condition.apply',{condition:condition.name,...(self.rounds===null?{}:{durationRounds:self.rounds})}),targetIds:[actor.id]});
           }
         }
@@ -233,8 +254,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       const detail=policy.shared?capitalize(policy.skill)+' '+reportedTotal+' ('+c.targetIds.length+' target'+(c.targetIds.length===1?'':'s')+')':
         capitalize(policy.skill)+' '+total+' vs '+capitalize(policy.defense)+' DC '+lastDc+' ('+lastDegree+')';
       return {status:'continue',changes,events,trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail,source}]};
-    },
-  };
+  }
 }
 
 

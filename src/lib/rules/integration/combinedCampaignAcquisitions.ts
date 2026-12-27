@@ -24,10 +24,10 @@ export function validateCombinedCampaignAcquisitions(state:Scope):Failure|{ok:tr
  * separate port. The host must publish only this success result in one
  * campaign update; no partial roster or journal writes. */
 export function createCombinedCampaignCharacter<T extends Scope>(state:T,draft:CharacterBuilderDraft,
- pick:RestrictedSpellSelection,review:RestrictedSpellReviewPort):Failure|{ok:true;state:T;character:CharacterSheet}{
+ pick:RestrictedSpellSelection,review:RestrictedSpellReviewPort,identity?:{id:string;createdAt:string}):Failure|{ok:true;state:T;character:CharacterSheet}{
  const before=validateCombinedCampaignAcquisitions(state);if(!before.ok)return before;
  const sources=REVIEWED_GENERAL_PILOT_SOURCES.map(({documentId,revision,fingerprint})=>({documentId,revision,fingerprint}));
- const staged=stageCombinedRestrictedRosterMember(state,draft,pick,review,sources);if(!staged.ok)return staged;
+ const staged=stageCombinedRestrictedRosterMember(state,draft,pick,review,sources,identity);if(!staged.ok)return staged;
  const records=recordGeneralCreation(staged.state,staged.character,staged.generalApprovals);
  const match=records.filter(r=>r.characterId===staged.character.id);
  if(staged.generalApprovals.length?match.length!==1||!same(match[0].approvals,staged.generalApprovals):match.length!==0)

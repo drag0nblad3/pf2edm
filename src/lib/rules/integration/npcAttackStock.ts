@@ -41,10 +41,10 @@ function finiteBinding(a:Combatant,w:WeaponAttack,enc:CombatEncounterData){
 }
 /** First finite-stock slice: authored ordinary standalone thrown attacks.
  * Published physical item modes retain their separate grip/recovery contract. */
-export function authoredNpcStockIssue(a:Combatant,w:WeaponAttack,g:{encounter:CombatEncounterData;round:number;turnOwnerId:string;legacyDynamicStrike?:boolean},mode:string,actionId:string):string|undefined{
+export function authoredNpcStockIssue(a:Combatant,w:WeaponAttack,g:{encounter:CombatEncounterData;round:number;turnOwnerId:string},mode:string,actionId:string):string|undefined{
  if(authoredNpcAttackStock(a,w,g.encounter)!=='finite')return;
  const b=finiteBinding(a,w,g.encounter);
- if(!b||mode!=='ordinary'||actionId!=='basic:strike'||g.turnOwnerId!==a.id||g.legacyDynamicStrike||a.heldWeaponHands!==undefined)return 'Explicit NPC stock requires supported ordinary thrown attack';
+ if(!b||mode!=='ordinary'||actionId!=='basic:strike'||g.turnOwnerId!==a.id||a.heldWeaponHands!==undefined)return 'Explicit NPC stock requires supported ordinary thrown attack';
  if(!b.quantity)return 'Explicit NPC attack stock exhausted';
  return abilityResourceIssue(a.abilityResources,a.id,b.key,b.policy,{encounterId:g.encounter.id,round:g.round});
 }

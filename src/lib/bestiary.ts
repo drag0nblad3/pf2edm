@@ -1,10 +1,12 @@
 import {publishedMonsterWeaponGroup} from './rules/integration/publishedWeaponSpecialization';
 import {publishedNaturalMagicTraits} from './rules/integration/publishedNaturalMagic';
-import {isHomunculusReservoir,publishedAffliction} from './rules/imports/publishedAfflictions';
+import {isHomunculusReservoir} from './rules/imports/publishedAfflictions';
 import {reactionWeaponRestriction} from './rules/integration/reactionStrikeWeapon';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
+import {embeddedEntries} from './rules/imports/compiledEntries';
+import {compiledAttachedYoung} from './rules/imports/compiledCreatureStrikes';
 import {standaloneThrownProfile} from './rules/integration/standaloneThrownProfiles';
 import physicalModes from '../data/compendium/runtime-monster-physical-modes.json';
 import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
@@ -28,6 +30,12 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const thrown=standaloneThrownProfile(c.id);
  const strikes=reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:[...c.strikes];
  if(thrown&&!strikes.some(w=>w.id===thrown.id))strikes.push(thrown as Strike);
+ // A Strike without damage of its own comes from the ability that says what it leaves.
+ const young=compiledAttachedYoung.get(c.id);
+ if(young&&!strikes.some(w=>w.id===young.weapon.id)){
+  const die=/^(\d+)d(\d+)$/.exec(young.bleed)!;
+  strikes.push({...young.weapon,damageDice:0,damageDie:Number(die[2]),damageBonus:0,damageType:'bleed',isRanged:true,reachFt:5,reload:0,traits:[],damageComponents:[{formula:young.bleed,type:'bleed',category:'persistent'}],attackEffects:[]} as unknown as Strike);
+ }
  // The compact importer defers broad defenses. Recover only unconditional
  // critical-hit immunity from the pinned facts for this exact source.
  const facts=creatureSourceFacts[c.id];
@@ -35,7 +43,7 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
   'type' in row&&row.type==='critical-hits'&&Object.entries(row).every(([key,value])=>
    key==='type'||(['exceptions','doubleVs'].includes(key)&&Array.isArray(value)&&!value.length)));
  const immunities=immune?[...new Set([...c.immunities,'critical-hits'])]:c.immunities;
- return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
+ return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:c.notes.filter(n=>n!=='Unsupported strike: '+thrown?.name&&n!=='Unsupported strike: '+young?.weapon.name)};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
@@ -56,7 +64,7 @@ export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:numb
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);
 }
-export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;startsAmbush?:boolean;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite';intelligenceMod?:number;sentience?:EnemyStatblock['sentience']}
+export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;startsAmbush?:boolean;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite';intelligenceMod?:number;sentience?:EnemyStatblock['sentience'];/** Weaknesses this placement has beyond the published entry. */addedWeaknesses?:readonly {type:string;value:number}[];rivalry?:EnemyStatblock['rivalry']}
 function knowledgeSkills(traits:string[]):SkillKey[]{
  const s=new Set<SkillKey>();
  for(const t of traits){
@@ -76,9 +84,9 @@ export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['
 }
 export function hasSupportedCombatAction(c:CreatureRecord):boolean{
  if(c.strikes.length)return true;
- // A reviewed occupied-space affliction action can be a creature's entire offense.
- const affliction=c.traits.includes('swarm')?publishedAffliction(c.id):undefined;
- return !!affliction&&'abilityItemId' in affliction.source;
+ // A troop or swarm may fight only with area attacks that ask for saves.
+ if(embeddedEntries.get(c.id)?.some(e=>e.actions[0]?.effects[0]?.type==='save.activity'))return true;
+ return false;
 }
 export function ruinousAcidStrike(root:string|undefined,weaponId:string){
  return root==='pathfinder-monster-core-2:AfubOmkdmPRctnLX'&&['UrsnNeUf9Oz45ALB','XwhnLemfNYhbo7V3'].includes(weaponId);
@@ -108,7 +116,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:c.notes.filter(n=>n!=='Large creature footprint requires adjudication.'),
   level:c.level,size:ref.size??normalizeCreatureSize(c.size),traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
-  saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
+  saves:{...c.saves},skills:{...c.skills},weaknesses:[...c.weaknesses,...ref.addedWeaknesses??[]].map(x=>({...x})),...(ref.rivalry?{rivalry:{...ref.rivalry}}:{}),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
   weapons,abilities:publishedCreatureAbilities(c.id),
   hasReactiveStrike:!!reactionWeaponRestriction(c.id)||c.abilities.some(a=>a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,

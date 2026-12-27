@@ -79,39 +79,6 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
     });
   };
 
-  const handleActTogether = () => {
-    if (!turnOwner || turnOwner.actTogetherUsedThisTurn) return;
-    const eidolon = linkedCompanions.find((c) => c.companionKind === 'eidolon');
-    if (!eidolon) return;
-    // Grant the +1 Tandem Bonus Action to whichever partner you are NOT currently focused on (default: Eidolon)
-    const recipient = activeCombatant?.id === eidolon.id ? turnOwner : eidolon;
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id === turnOwner.id) {
-          return {
-            ...c,
-            actTogetherUsedThisTurn: true,
-            tandemBonusAction: recipient.id === turnOwner.id ? true : c.tandemBonusAction,
-          };
-        }
-        if (c.id === eidolon.id) {
-          return {
-            ...c,
-            tandemBonusAction: recipient.id === eidolon.id ? true : c.tandemBonusAction,
-          };
-        }
-        return c;
-      })
-    );
-    playSfx('heal');
-    pushLog({
-      actorName: turnOwner.name,
-      side: 'pc',
-      action: 'Act Together (1/rd)',
-      detail: `Tandem bond activated! ${recipient.name} gains +1 bonus Tandem action (1◆) this turn.`,
-    });
-  };
-
   const handleCompanionSupport = (comp: Combatant) => {
     if (comp.chargeStrides || comp.purchasedMount || comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive || comp.carriedDistanceFt&&!comp.isMount) return;
     spendActions(comp.id, 1);
@@ -127,5 +94,5 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
     });
   };
 
-  return { handleCommandOrSustainMinion, handleMatureFreeAction, handleActTogether, handleCompanionSupport };
+  return { handleCommandOrSustainMinion, handleMatureFreeAction, handleCompanionSupport };
 }

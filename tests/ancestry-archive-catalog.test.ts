@@ -1,4 +1,5 @@
 import {versatileActorTraits,versatileHeritageAllowed} from '../src/data/characterBuilder/versatileHeritages';
+import {heritageSaveModifiers,heritageSaveDegree,heritageAthleticsModifiers,heritageMagicSkillModifiers,heritageAthleticsDegree} from './support/heritageChecks';
 import assert from 'node:assert/strict';
 import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES,archiveAncestry} from '../src/data/characterBuilder/ancestryArchive';
 import {BUILDER_ANCESTRIES} from '../src/data/characterBuilder/ancestries';
@@ -30,7 +31,7 @@ import rows from '../src/data/characterBuilder/ancestryNaturalStrikes.json';
 const mods={str:1,dex:4,con:0,int:0,wis:0,cha:0};
 for(const row of rows){
  const ancestry=row.ancestry??'Human',heritage=row.heritage??'';
- const weapons=heritageNaturalWeapons(ancestry,heritage,1,mods,2,0,true);
+ const weapons=heritageNaturalWeapons(ancestry,heritage,1,mods,2,0,true,[],'choice' in row?row.choice:undefined);
  const weapon=weapons.find(w=>w.id==='ancestry-heritage-'+row.id)!;
  assert.ok(weapon,row.sourceId);assert.equal(weapon.damageDie,row.die);assert.equal(weapon.damageType,row.type);assert.equal(weapon.group,row.group);assert.equal(weapon.attackHands,0);assert.ok(weapon.traits.includes('unarmed'));
  const ranged=!!('range' in row&&row.range);const finesse=row.traits.includes('finesse');
@@ -65,7 +66,7 @@ const horns=heritageNaturalWeapons('Minotaur','Littlehorn Minotaur',1,mods,2,0).
 assert.equal(horns.damageDie,6);assert.ok(horns.traits.includes('agile'));
 console.log('Structured heritage passive projections passed');
 
-import {heritageSaveModifiers,heritageSaveDegree,ancestryFallingDamage,heritageAthleticsModifiers,heritageAthleticsDegree,heritageInnateCaster,resolveHeritageMagic} from '../src/lib/ancestryHeritageRules';
+import {ancestryFallingDamage,heritageInnateCaster,resolveHeritageMagic} from '../src/lib/ancestryHeritageRules';
 const actor=(playerAncestry:string,playerHeritage:string)=>({side:'pc' as const,sourceCharacterId:'reviewed-owner',playerAncestry,playerHeritage,hasCatFall:false,skillRanks:{}});
 for(const [a,h,traits,value] of [
  ['Tripkee','Thickskin Tripkee',['poison'],1],
@@ -201,7 +202,6 @@ assert.ok(resolveVersatileChoices('Beastkin',[],{}).issues.length);
 console.log('Beastkin ordinary Change Shape and hybrid-only jaws passed');
 
 import {elfAtavismHeritage} from '../src/lib/versatileHeritageChoices';
-import {heritageMagicSkillModifiers} from '../src/lib/ancestryHeritageRules';
 const elfFeat=[owned('Elf Atavism')];
 assert.equal(elfAtavismHeritage('Aiuvarin (Half-Elf)',elfFeat,{elfAtavism:'Cavern Elf'}),'Cavern Elf');
 assert.equal(elfAtavismHeritage('Human',elfFeat,{elfAtavism:'Cavern Elf'}),undefined);

@@ -230,13 +230,12 @@ assert.deepEqual(applyStrikeChange(strikeState,restoredDelta),settlement.state,'
 console.log('Weapon source facts, actual native builder inventory, unknown/mixed source gates and deterministic Strike replay passed.');
 
 import {resolveCombatPerceptionCheck,resolveCombatSkillCheck,resolveAthleticsDefenseDC,maneuverDefenseDC,resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
-import {monsterContextCheckModifiers} from '../src/lib/rules/integration/monsterContextChecks';
 for(const [name,value] of [['Kobold Trapper',2],['Saboteur',2],['Burglar',1]] as const){
  const npc=defenseActor(name);
  assert.ok(npc.monsterSaveRoot,name);
  assert.equal(resolveCombatPerceptionCheck(npc,{findingTrap:true}).total-resolveCombatPerceptionCheck(npc).total,value,name);
  assert.equal(resolveCombatPerceptionCheck(npc,{findingTrap:true,initiative:true}).total-resolveCombatPerceptionCheck(npc,{initiative:true}).total,0,name);
- assert.equal(monsterContextCheckModifiers({...npc,monsterSaveRoot:undefined},'trap').length,0);
+ assert.equal(ownedCheckModifiers({...npc,monsterSaveRoot:undefined},{kind:'perception',statistic:'perception',finding:'trap'}).length,0);
 }
 const palaceGuardCheck=defenseActor('Palace Guard');
 assert.equal(resolveCombatPerceptionCheck(palaceGuardCheck,{initiative:true}).total-resolveCombatPerceptionCheck(palaceGuardCheck).total,2);
@@ -314,8 +313,9 @@ import {applyLegacyMovementPlacement as waterboundPlace,settleForcedMovementPath
 }
 
 // Exact published magical-save predicates share the ordinary rolled save path.
-import {monsterEffectSaveModifiers} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {ownedCheckModifiers} from '../src/lib/rules/imports/ownedCheckRules';
 import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+const magicSave=(actor:Combatant,save:'fortitude'|'reflex'|'will')=>ownedCheckModifiers(actor,{kind:'save',statistic:save,effectTraits:[],magical:true});
 for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
  const actor=defenseActor(name);
  const bonus=name==='Hryngar Bombardier'?2:1;
@@ -325,11 +325,12 @@ for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
   const magical=resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{magical:true});
   assert.equal(magical.total,mundane.total+bonus,name+' '+save+' magic bonus');
   assert.equal(resolveRolledEffectSave(actor,save,10,20,[]).total,mundane.total,name+' unknown magic');
+  // A tradition trait makes the effect magical, unless the caller knows better.
   assert.equal(resolveRolledEffectSave(actor,save,10,20,['arcane']).total,
-   resolveRolledEffectSave(actor,save,10,20,['arcane'],[],undefined,{magical:false}).total,name+' no trait inference');
-  assert.equal(monsterEffectSaveModifiers({...actor,monsterSaveRoot:undefined},save,[],true).length,0);
+   resolveRolledEffectSave(actor,save,10,20,['arcane'],[],undefined,{magical:false}).total+bonus,name+' tradition trait');
+  assert.equal(magicSave({...actor,monsterSaveRoot:undefined},save).length,0);
   const absent={...actor,abilities:actor.abilities?.filter(a=>!a.name.includes('Saves vs. Magic'))};
-  assert.equal(monsterEffectSaveModifiers(absent,save,[],true).some(m=>m.source===monsterEffectSaveModifiers(actor,save,[],true).find(v=>v.type==='status'&&v.value===bonus)?.source),false);
+  assert.equal(magicSave(absent,save).some(m=>m.source===magicSave(actor,save).find(v=>v.type==='status'&&v.value===bonus)?.source),false);
   const stacked=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:true});
   const ordinaryStack=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:false});
   assert.equal(stacked.total,ordinaryStack.total,name+' no status double-counting');
@@ -475,7 +476,7 @@ import {hasCriticalHitImmunity} from '../src/lib/damagePackets';
  const base=resolveCombatPerceptionCheck(guard,{action:'seek'}).total;
  assert.equal(resolveCombatPerceptionCheck(guard,{action:'seek',findingConcealedObject:true}).total,base+1);
  assert.equal(resolveCombatPerceptionCheck(guard,{initiative:true,findingConcealedObject:true}).total,resolveCombatPerceptionCheck(guard,{initiative:true}).total);
- assert.equal(monsterContextCheckModifiers({...guard,monsterSaveRoot:undefined},'concealed-object').length,0);
+ assert.equal(ownedCheckModifiers({...guard,monsterSaveRoot:undefined},{kind:'perception',statistic:'perception',action:'seek',finding:'concealed-object'}).length,0);
  const mitflit=defenseActor('Mitflit');
  assert.equal(mitflit.abilities?.find(a=>a.name==='Speak with Animals (Arthropods Only, At Will)')?.publishedSpellSourceId,'spells:BBvV7qoXGdw09q1C');
 }

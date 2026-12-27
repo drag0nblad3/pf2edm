@@ -1,6 +1,7 @@
 // Campaign occurrence inventory. This report never authorizes runtime content.
 import {readFileSync} from 'node:fs';
-const innateSpellFacts=JSON.parse(readFileSync(new URL('../src/data/compendium/creature-innate-spells.json',import.meta.url),'utf8')).records;
+const creatureSpells=JSON.parse(readFileSync(new URL('../src/data/compendium/creature-spells.json',import.meta.url),'utf8')).records;
+const innateSpellFacts=root=>(creatureSpells[root]?.spells??[]).filter(s=>creatureSpells[root].entries[s[2]].kind==='innate'&&s[4]>0).map(([name,itemId,index,spellSourceId,rank,dailyUses])=>{const {id,dc,attack,tradition}=creatureSpells[root].entries[index];return {name,itemId,entryId:id,spellSourceId,rank,dc,attack,dailyUses,tradition};});
 import {textCoverage} from './owned-text-coverage.mjs';
 import {campaignImplementationCrosswalk} from './campaign-implementation-crosswalk.mjs';
 import {registryCensusWorklists} from './campaign-census-registry-worklists.mjs';
@@ -68,7 +69,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     // Exact decorated name within the pinned creature's embedded spell inventory.
     // The authored identity, when present, remains authoritative.
     if(kind==='ability'&&!sourceId&&details.integrabilityRoot){
-      const matches=arr(innateSpellFacts[details.integrabilityRoot]).filter(s=>s.name===name);
+      const matches=innateSpellFacts(details.integrabilityRoot).filter(s=>s.name===name);
       if(matches.length===1)sourceId=matches[0].spellSourceId;
     }
     const dni=(details.integrabilityRoot?dniById.get(details.integrabilityRoot):undefined)??(sourceId?dniById.get(sourceId):undefined)??(details.integrabilityRoot?dniByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):undefined);

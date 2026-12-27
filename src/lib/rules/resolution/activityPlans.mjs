@@ -59,6 +59,14 @@ export function buildBaselineActivityPlan(id,resolveActionId,options={}) {
       p=profile('sequential',[grouped('first-melee','hunted-prey'),grouped('second-distinct-melee','hunted-prey')],
         {requirements:['two-melee-weapons-in-distinct-hands'],combine});
       break;
+    case 'paired-shots':
+      p=profile('deferred',[grouped('first-ranged','selected'),grouped('second-distinct-ranged','same-as-first')],
+        {requirements:['loaded-one-handed-ranged-weapon-in-each-hand'],combine:{...combine,precision:'once-on-chosen-hit-if-both-hit'}});
+      break;
+    case 'recharging-flurry':
+      p=profile('sequential',[strike('first-melee','selected'),strike('second-distinct-melee','selected')],
+        {requirements:['two-melee-weapons-in-distinct-hands']});
+      break;
     case 'twin-feint':
       p=profile('sequential',[strike('first-melee','selected'),strike('second-distinct-melee','same-as-first',{offGuard:true})],
         {requirements:['two-melee-weapons-in-distinct-hands']});

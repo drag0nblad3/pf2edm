@@ -17,7 +17,7 @@ import {projectWornSaveState,expectedWornSaveAcquisitions,projectWornSkillState}
 import {resolveVersatileChoices} from '../versatileHeritageChoices';
 import {nativeDiehardAcquisition} from '../rules/integration/dyingState';
 import {projectHeritageDiehard} from '../rules/integration/ancestryAuthority';
-import {wornArmorCategories} from '../inventoryArmor';
+import {verifiedWornArmorClassBasis,wornArmorCategories} from '../inventoryArmor';
 import {nativeArmorCheckProfile} from '../armorCheckRules';
 import {canParticipate} from './challengeChecks';
 import {conditionRestrictions} from '../rules/effects/conditions';
@@ -58,6 +58,13 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
  const compiledEffects=projectHazardDefenses(pc,nowSeconds,scope);
  return compiledEffects?{...projection,actor:{...projection.actor,compiledEffects}}:projection;
 }
+/** The character as a sprung trap finds them, whatever state they are in. */
+export function trapVictim(progress:SavedSessionProgress,pc:CharacterSheet,nowSeconds:number|undefined){
+ const hp=Math.min(pc.maxHp,progress.partyHp[pc.id]??pc.currentHp),conditions=progress.partyConditions?.[pc.id]??[];
+ if(!Number.isSafeInteger(hp)||hp<=0||conditions.some(c=>c.name==='Dead'))return;
+ const {actor}=projectHazardActor(progress,pc,hp,conditions),compiledEffects=projectHazardDefenses(pc,nowSeconds);
+ return compiledEffects?{...actor,compiledEffects}:actor;
+}
 /** Ongoing suffocation needs the real statistic even after the scout becomes
  * unconscious or reaches zero HP. This is a save projection only; it never
  * grants entry, movement, an action budget, or a new hazard response. */
@@ -85,7 +92,7 @@ function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:n
   battleMedicineUsedOn:[],sneakAttackDice:pc.sneakAttackDice,actionsRemaining:3,reactionAvailable:false,attacksThisTurn:0,
   heroPoints:progress.partyHeroPoints?.[pc.id]??0,tokenColor:pc.portraitColor,subtitle:pc.className,
   className:pc.className,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,playerAttributes:pc.attributes,
-  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),armorCheck:nativeArmorCheckProfile(pc),
+  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),armorClassBasis:verifiedWornArmorClassBasis(pc),armorCheck:nativeArmorCheckProfile(pc),
   traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
   voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
   heritageDiehard:projectHeritageDiehard(pc),diehardAcquisition:nativeDiehardAcquisition(pc),

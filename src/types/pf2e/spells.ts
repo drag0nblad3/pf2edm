@@ -8,8 +8,15 @@ import type { ConditionName } from './combat';
 export interface SpellSaveOutcomeCondition {
   name: ConditionName;
   /** Source-directed approach, using the granting effect as the origin. */
-  compelledApproach?: {avoidWater:boolean};
+  compelledApproach?: {avoidWater:boolean;endsWhenAttacked?:true};
+  /** Only while the creature is inside the aura; `lingersRounds` longer after it leaves. */
+  whileInAura?: true;
+  lingersRounds?: number;
+  /** What it is instead for a creature that already has the condition. */
+  ifAlready?: 'Immobilized';
   magicalSleep?:true;
+  /** An Escape against the spell's DC ends it early. */
+  untilEscape?: true;
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;
@@ -27,13 +34,15 @@ export interface SpellSaveOutcomeCondition {
   conditionFloor?:true;
   expiresWithConditionName?:ConditionName;
   durationRounds?: number;
+  /** Rounds rolled when the result is known; reviewed nonspell activities only. */
+  durationDie?: 4 | 6 | 8 | 10;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
 }
 /** Fixed radial displacement; arbitrary destination choice is a separate activity. */
-export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number] }
+export interface SpellForcedMovement { direction:'away'|'toward'; feet:number; /** A caster-chosen grid direction (away only). */ vector?:readonly [number,number]; /** Toward the center of the area instead of the caster. */ center?:true; /** Up to this far instead while it is moved through water. */ waterFeet?:number }
 export interface SpellSaveOutcome {
-  damageMultiplier: 0 | 0.5 | 1 | 2;
+  damageMultiplier: 0 | 0.5 | 1 | 1.5 | 2;
   conditions: SpellSaveOutcomeCondition[];
   persistent?: PersistentDamageComponent[];
   /** Display-only native persistent lifetime, bound to an exact condition occurrence at execution. */
@@ -96,8 +105,16 @@ export interface SpellRankProfile {
 export interface SpellEntry {
   /** Exact reviewed published spell root, not the caster-local option ID. */
   publishedSpellSourceId?: string;
+  /** Published ID of the wand it is cast from, when that wand adds to the spell. */
+  inscribedIn?: string;
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
-  itemActivation?: {equipmentId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'utility';mode?:'innate-cantrip'};
+  itemActivation?: {equipmentId:string;useId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'area'|'utility';mode?:'innate-cantrip'|'spellheart';seconds?:number};
+  /** Warp Space: measured from a square its caster picks. */
+  warpSpace?: true;
+  /** Any one creature will do, friend or foe. */
+  anyCreature?: true;
+  /** Repeats a sustained spell already cast, for the Sustain action alone. */
+  sustainedRepeat?: {applicationId:string;/** Absent when each Sustain may choose anew. */choice?:string;/** The traits of repeating it, when that is an action of its own and not Sustain. */ownTraits?:readonly string[]};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;
@@ -106,9 +123,14 @@ export interface SpellEntry {
   actions: 1 | 2 | 3 | 'variable' | 'reaction' | 'free';
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'focus' | 'innate' | 'ritual';
   isFocus?: boolean;
+  /** Cast this much below the usual rank of a focus spell (Splinter Faith's outside domain). */
+  focusRankLower?: 1;
   isCantrip?: boolean;
   isInnate?: boolean;
   /** Explicit daily frequency, if known. Undefined requires manual tracking. */
+  /** Conservation of Energy: the damage type this cast deals, and the spell before the change. */
+  energyShift?: 'fire' | 'cold';
+  shiftedFrom?: SpellEntry;
   innateUsesPerDay?: number;
   /** Explicit published at-will innate casting, distinct from unknown frequency. */
   innateAtWill?:true;
@@ -126,6 +148,10 @@ export interface SpellEntry {
   targetCount?:SpellTargetCount;
   rangeFt: number;
   areaRadiusFt?: number;
+  /** The aimed square alone, for something that stands in it. */
+  areaSquare?: true;
+  /** A burst published as a cylinder: how tall it stands. */
+  areaHeightFt?: number;
   saveType?: SaveKey;
   isSpellAttack?: boolean;
   damageFormula?: string;
@@ -172,17 +198,27 @@ export interface PreparedSlot {
   curriculum?: boolean;
   /** Font slot holding the other font spell through Versatile Font. */
   versatileFont?: boolean;
+  /** Given up at daily preparations: for a blended slot, for cantrips or to charge a staff. Never cast. */
+  dayUse?: 'blend' | 'cantrips' | 'staff';
+  /** Spell Blending: this slot holds and casts spells of this higher rank. */
+  blendedRank?: number;
 }
 
 export interface SpellcasterProfile {
   /** Slot ownership, distinct from shared remastered spell proficiency. */
-  castingSource?: 'class' | 'archetype' | 'innate' | 'focus';
+  castingSource?: 'class' | 'archetype' | 'innate' | 'focus' | 'items';
+  /** Casts only from these items, of any tradition; with `traits`, only spells that have one of them. */
+  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[]; /** Only this one item (Trick Magic Item). */ readonly itemId?: string };
   /** Explicit fresh native Magus slot schedule; absent retains legacy bounded casting. */
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
   /** Source-owned innate pool granted by a feat. */
   grantedByFeatSourceId?:string;
+  /** Innate only: one daily use covers every spell here ("cast either A or B once per day"). */
+  sharedDailyUse?:true;
+  /** Innate only: the feat whose choice at daily preparations says which spell is castable today. */
+  preparedDailyBy?:string;
   /** Native advancement opened explicit cantrip acquisition on this pool. */
   archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
@@ -273,7 +309,13 @@ export interface DailyResources {
   /** A non-Psychic focus spell was cast since the last Refocus. */
   psychicNonClassFocusSpent?: boolean;
   /** The staff prepared today and its charges. */
-  staff?: { name: string; charges: number; maxCharges: number };
+  staff?: { name: string; charges: number; maxCharges: number;
+    /** Ranks of the spells put into the staff today, for extra charges. */
+    expendedRanks?: number[];
+    /** Staff Nexus: the makeshift staff's spells, by themselves or merged into another staff. */
+    makeshift?: true };
+  /** Staff Nexus: the cantrip and 1st-rank spell of the makeshift staff. Lasts across days. */
+  makeshiftStaff?: { cantrip: string; spell: string };
   /** Alchemist versatile vials. */
   vials?: { current: number; max: number };
   /** Advanced Alchemy: today's infused items (formula families and how many of each remain). */
@@ -302,6 +344,8 @@ export interface DailyResources {
   extraVialUsed?: boolean;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;
+  /** Cards drawn from each deck this character owns, by item. They never come back. */
+  drawnCards?: Record<string,string[]>;
   /** Medic Dedication: the once-per-day Battle Medicine immunity override is spent. */
   medicOverrideUsed?: boolean;
   /** Absolute campaign seconds when master Medicine's override can be reused. */

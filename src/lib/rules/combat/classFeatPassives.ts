@@ -6,6 +6,7 @@ import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
+import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {isDniFeat} from '../../compendium/contentDni';
 import {isAirborne} from './groundContact';
 import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
@@ -84,6 +85,17 @@ export function classFeatJumpDistanceBonus(actor:Combatant):number{
 }
 export function classFeatMovementReactionDefense(actor:Combatant,movementReaction:boolean):NumericModifier[]{
  return movementReaction&&owns(actor,rows.guardedMovement)?[{source:'Guarded Movement',type:'circumstance',value:4}]:[];
+}
+/** Thousand Visions (PC2 oracle L4): for 1 minute, within 30 feet concealed
+ * creatures need no flat check, hidden ones need only DC 5, and being hidden
+ * does not make you off-guard; beyond 30 feet every sense is imprecise. */
+export const THOUSAND_VISIONS_SOURCE='feats:kYccIlNIDYFlJdSf';
+const VISIONS_FT=30;
+export function thousandVisionsActive(actor:Pick<Combatant,'id'|'sourceScopedEffects'>):boolean{
+ return !!actor.sourceScopedEffects?.length&&!!exclusiveScopedEffect(actor.sourceScopedEffects,actor.id,THOUSAND_VISIONS_SOURCE);
+}
+export function thousandVisionsReach(actor:Combatant,other:Combatant):'inside'|'outside'|undefined{
+ return !thousandVisionsActive(actor)||actor.id===other.id?undefined:creatureDistanceFt(actor,other)<=VISIONS_FT?'inside':'outside';
 }
 export function supernaturalSensesActive(actor:Combatant):boolean{
  return owns(actor,rows.senses)&&actor.conditions.some(c=>c.name==='Raging');
@@ -286,3 +298,9 @@ export function classFeatSpatialSaveModifiers(state:readonly Combatant[],recipie
  }
  return out;
 }
+/** Ghost Wrangler: marks its user until the start of their next turn. */
+export const GHOST_WRANGLER_SOURCE='feats:00OnDt8UEMwfoYWH';
+/** Strategic Repose: the investigator's standing choice of what strategic strike deals. */
+export const STRATEGIC_REPOSE='feats:3geVePXUZELDVQZG';
+export const strategicReposeChosen=(actor:Pick<Combatant,'id'|'className'|'level'|'feats'|'side'>&Partial<Pick<Combatant,'sourceScopedEffects'>>)=>
+ !!actor.sourceScopedEffects?.some(e=>e.sourceId===STRATEGIC_REPOSE&&e.ownerId===actor.id)&&ownsReviewedClassFeat(actor,{source:STRATEGIC_REPOSE,name:'Strategic Repose',className:'investigator',level:4},true);

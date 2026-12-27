@@ -73,7 +73,8 @@ export function healHp(v:Vitality, healing:number, preserveWoundedOnRecovery=fal
 /** Increasing drained lowers current and maximum HP by level per increase;
  * reducing drained restores maximum only. This is HP loss, not damage. */
 export function setDrained(v:Vitality, value:number, level:number):Vitality {
-  amount(value);amount(level);
+  // A creature below 1st level still loses 1 Hit Point for each step.
+  amount(value);if(!Number.isSafeInteger(level))throw new Error('Invalid vitality level');
   const delta=(value-v.drained)*Math.max(1,level);
   const maxHp=Math.max(0,v.maxHp-delta);
   return {...v,drained:value,maxHp,hp:Math.min(maxHp,Math.max(0,v.hp-Math.max(0,delta)))};
