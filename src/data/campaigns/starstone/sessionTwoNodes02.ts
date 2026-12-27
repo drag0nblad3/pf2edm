@@ -72,6 +72,18 @@ export const nodes: Record<string, SessionNode> = {
           targetNodeId: 'node-s2-sewer-culvert',
           timeCostSegments: 1,
         },
+        {
+          id: 'lead-s2-venn-counting-house',
+          title: 'Secret Lead · Oszkar Venn’s Puddles Counting-House',
+          location: 'The Puddles · Shuttered Bronze-Ringed Pawnshop',
+          category: 'Investigation',
+          description:
+            'Trace bronze-ringed debt-broker Oszkar Venn’s back office before midnight to locate Dalen Korr’s sister Lira, void her rigged Aspis debt-bond, and seize Venn’s bronze signet ledger.',
+          targetNodeId: 'node-s2-venn-counting-house',
+          timeCostSegments: 1,
+          optional: true,
+          hiddenUntilFlag: 's1_lira_bond_known',
+        },
       ],
       mapConfig: {
         mapImageUrl: mapAbsalomDistrictsHub,
@@ -128,6 +140,17 @@ export const nodes: Record<string, SessionNode> = {
             targetNodeId: 'node-s2-sewer-culvert',
             xPct: 42,
             yPct: 76,
+          },
+          {
+            id: 'mk-hub-s2-venn',
+            label: 'Oszkar Venn’s Counting-House',
+            subtitle: 'Secret Lead · Free Lira Korr',
+            kind: 'hub_lead',
+            hubLeadId: 'lead-s2-venn-counting-house',
+            targetNodeId: 'node-s2-venn-counting-house',
+            hiddenUntilAnyFlag: ['s1_lira_bond_known'],
+            xPct: 22,
+            yPct: 78,
           },
           {
             id: 'mk-hub-s2-climax',

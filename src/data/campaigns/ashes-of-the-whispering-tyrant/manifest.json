@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "status": "complete-ap-module",
+  "id": "ashes-of-the-whispering-tyrant",
+  "title": "Ashes of the Whispering Tyrant",
+  "subtitle": "Gothic Frontier Crusade from Haunted Ustalav to the Seals of Gallowspire",
+  "levelRange": [1, 20],
+  "selectable": false,
+  "act1PlayableModuleReady": true,
+  "fullCampaignModuleReady": true,
+  "supportsGeneratedSessions": false,
+  "pinnedSourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "designDocument": "docs/ASHES_OF_THE_WHISPERING_TYRANT.md",
+  "golarionSetting": {
+    "world": "Golarion (Lost Omens)",
+    "region": "Ustalav, the Gravelands, Lake Encarthan & Outer Gallowspire",
+    "startingHub": "Lantern Watch — a fortified border chapel-keep between Caliphas and the Gravelands",
+    "nearbyPowers": [
+      "Immortal Principality of Ustalav",
+      "Knights of Lastwall (Refugee Hosts)",
+      "The Gravelands & Whispering Way",
+      "Nirmathas & Fangwood Border",
+      "Church of Pharasma"
+    ],
+    "prominentFaiths": [
+      "Pharasma",
+      "Iomedae",
+      "Sarenrae",
+      "Desna",
+      "Torag",
+      "Milani",
+      "Urgathoa (antagonist)",
+      "Whispering Way philosophy (antagonist)"
+    ],
+    "toneAndThemes": [
+      "Gothic survival-heroism under candlelight and ash",
+      "Consecration, memory, and refusing despair in haunted lands",
+      "Fragile mortal alliances among suspicious nobles, weary crusaders, and terrified parishes"
+    ]
+  },
+  "overarchingMechanics": {
+    "relicSystem": "Reforged Crusader Relics (PF2e Minor -> Major -> Grand Gifts awakened at consecration milestones)",
+    "uniqueSubsystem": "Bastion Vigilance & Consecration (0-6 regional pressure clock, Lantern Watch morale states, and reliquary consecration sites)"
+  },
+  "acts": [
+    { "actNumber": 1, "levelBand": "1-4", "title": "Act I · The Ash-Line Watch", "region": "Southern Ustalav & Lantern Watch" },
+    { "actNumber": 2, "levelBand": "5-7", "title": "Act II · Counties of Lantern & Fog", "region": "Lepidstadt, Shudderwood & Carrion Hill" },
+    { "actNumber": 3, "levelBand": "8-10", "title": "Act III · The Broken Crusader Road", "region": "Eastern Gravelands & Fallen Keep Approaches" },
+    { "actNumber": 4, "levelBand": "11-13", "title": "Act IV · Choirs of the Shattered Wall", "region": "Ruins of Vigil & Fangwood Perimeter" },
+    { "actNumber": 5, "levelBand": "14-16", "title": "Act V · Crossing the Ashen Mere", "region": "Lake Encarthan & Isle of Terror" },
+    { "actNumber": 6, "levelBand": "17-19", "title": "Act VI · The Outer Seals of Gallowspire", "region": "Adorak & Gallowspire Perimeter" },
+    { "actNumber": 7, "levelBand": "20", "title": "Act VII · Vault of the Second Fire", "region": "Gallowspire Sub-Sanctum" }
+  ],
+  "contentFiles": [
+    "manifest.json",
+    "roadmap.json",
+    "mechanics.json",
+    "characters-and-factions.json",
+    "combat-and-bestiary.json",
+    "asset-generation-list.json",
+    "types.ts",
+    "subsystems.ts",
+    "mapsAndEncounters.ts",
+    "encountersAct1Expanded.ts",
+    "encountersActs2to4.ts",
+    "encountersActs2to3Expanded.ts",
+    "encountersAct4Expanded.ts",
+    "encountersActs5to7.ts",
+    "encountersActs5to7Expanded.ts",
+    "sessionsAct1.ts",
+    "sessionsAct2.ts",
+    "sessionsAct3.ts",
+    "sessionsAct4.ts",
+    "sessionsAct5.ts",
+    "sessionsAct6to7.ts",
+    "module.ts"
+  ]
+}

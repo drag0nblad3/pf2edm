@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "chains-of-the-ashen-crown",
+  "bestiaryPolicy": {
+    "strictBestiaryOnly": true,
+    "pinnedRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+    "licensePreference": "ORC-first (100% Monster Core 1, Monster Core 2, NPC Core, and Howl of the Wild)",
+    "rethemeRule": "Every creature may be renamed and dressed in Chelish, Hellknight, Nidal, or Dis aesthetics while preserving exact sourceId, sourceName, pack, level, and traits for native rules-engine execution."
+  },
+  "actRosters": [
+    {
+      "actNumber": 1,
+      "levelBand": "1-4",
+      "creatures": [
+        { "displayName": "Thrune Brass-Eye Listening Drone", "role": "Session 0 practice opponent", "rethemeNotes": "Burnished brass clockwork raven stamped with House Thrune's red wax crest.", "sourceId": "pathfinder-monster-core-2:9Uc7T3x3cxNo7lvY", "sourceName": "Clockwork Spy", "pack": "pathfinder-monster-core-2", "level": -1, "traits": ["clockwork", "construct", "mindless"] },
+        { "displayName": "Wax-Drip Ledger Imp-Husk", "role": "Minor infernal pest", "rethemeNotes": "Melted crimson sealing-wax homunculus skittering across tax crates.", "sourceId": "pathfinder-monster-core:kohQQtOfhwxbzWZB", "sourceName": "Ort", "pack": "pathfinder-monster-core", "level": 0, "traits": ["devil", "fiend", "mindless", "unholy"] },
+        { "displayName": "Dottari Night-Watch Trooper", "role": "City curfew soldier", "rethemeNotes": "Crimson-plumed iron helm, black tabard, and weighted baton-halberd.", "sourceId": "pathfinder-npc-core:Aktz95gNNzfAiTzk", "sourceName": "Guard", "pack": "pathfinder-npc-core", "level": 1, "traits": ["human", "humanoid"] },
+        { "displayName": "Inquisitor's Contract-Quill Imp", "role": "Diabolic spy/messenger", "rethemeNotes": "Tiny horned devil clutching a crimson quill and brass scroll-tube.", "sourceId": "pathfinder-monster-core:yPYQC2bfOYmqcfIB", "sourceName": "Imp", "pack": "pathfinder-monster-core", "level": 1, "traits": ["fiend", "unholy"] },
+        { "displayName": "Nidal Velvet-Blade Spotter", "role": "Shadow courier", "rethemeNotes": "Grey-skinned fetchling in rain-slicked indigo cloak and twin stilettos.", "sourceId": "pathfinder-monster-core-2:WQdWybW4owJWdEnQ", "sourceName": "Fetchling Scout", "pack": "pathfinder-monster-core-2", "level": 1, "traits": ["fetchling", "humanoid", "shadow"] },
+        { "displayName": "Thrune Street-Informant Enforcer", "role": "Alley muscle", "rethemeNotes": "Red-sashed dockside bruiser carrying iron knuckles and warrant papers.", "sourceId": "pathfinder-npc-core:MNb1Hjd2gKimnfvV", "sourceName": "Ruffian", "pack": "pathfinder-npc-core", "level": 2, "traits": ["human", "humanoid"] },
+        { "displayName": "Cinder-Chain Kennel Hound", "role": "Safehouse tracker", "rethemeNotes": "Charcoal-furred hound trailing glowing brass kennel chains.", "sourceId": "pathfinder-monster-core:RTviEfjYnsXa0wkT", "sourceName": "Hell Hound", "pack": "pathfinder-monster-core", "level": 3, "traits": ["beast", "fiend", "fire", "unholy"] },
+        { "displayName": "Gala-Eavesdropper Accuser Devil", "role": "Inquisitor watcher", "rethemeNotes": "Chitin-winged spy devil lurking above chandeliers.", "sourceId": "pathfinder-monster-core-2:IE0EM4KDUbI5ZJz0", "sourceName": "Zebub", "pack": "pathfinder-monster-core-2", "level": 3, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "Dottari Precinct Sergeant", "role": "Watch squad leader", "rethemeNotes": "Burnished half-plate, brass whistle, and silvered officer's sabre.", "sourceId": "pathfinder-npc-core:thDJ5N0wUvI1JOa6", "sourceName": "Watch Officer", "pack": "pathfinder-npc-core", "level": 3, "traits": ["human", "humanoid"] },
+        { "displayName": "Kuthite Shadow-Envoy", "role": "Nidal diplomatic muscle", "rethemeNotes": "Mask-veiled silhouette draped in whispering black velvet.", "sourceId": "pathfinder-monster-core-2:vhfeBnFTj2xm3jfH", "sourceName": "Shae", "pack": "pathfinder-monster-core-2", "level": 4, "traits": ["shadow"] },
+        { "displayName": "Magistrate Cassian Vex, Hellbound Barrister", "role": "Act I Boss", "rethemeNotes": "Impeccable scarlet-lined court coat ringed by floating iron-stamped contracts.", "sourceId": "pathfinder-monster-core-2:R2Vgjb3Mpyq6HyjM", "sourceName": "Hellbound Attorney", "pack": "pathfinder-monster-core-2", "level": 4, "traits": ["devil", "fiend", "human", "humanoid"] }
+      ]
+    },
+    {
+      "actNumber": 2,
+      "levelBand": "5-7",
+      "creatures": [
+        { "displayName": "Iron-Halberd Thrune Bailiff", "role": "Infernal court guard", "rethemeNotes": "Bearded iron-clad devil in crimson house livery.", "sourceId": "pathfinder-monster-core:qvagIV8gqF0g3m3l", "sourceName": "Vordine", "pack": "pathfinder-monster-core", "level": 5, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "Dottari Lockdown Phalanx", "role": "Curfew riot troop", "rethemeNotes": "Shield-locked city watch squad sweeping canal bridges.", "sourceId": "pathfinder-npc-core:jAdRgBHut1h1et10", "sourceName": "City Guard Squadron", "pack": "pathfinder-npc-core", "level": 5, "traits": ["human", "humanoid", "troop"] },
+        { "displayName": "Velvet-Mask Counter-Agent", "role": "Gala infiltrator", "rethemeNotes": "Domino-masked Thrune informant mingling with party guests.", "sourceId": "pathfinder-npc-core:PXukrrvpLA40chXN", "sourceName": "Spy", "pack": "pathfinder-npc-core", "level": 6, "traits": ["human", "humanoid"] },
+        { "displayName": "Opera-Vault Brass Sentinel", "role": "Imperial bank construct", "rethemeNotes": "Gilded clockwork halberdier guarding notary chambers.", "sourceId": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm", "sourceName": "Clockwork Soldier", "pack": "pathfinder-monster-core-2", "level": 6, "traits": ["clockwork", "construct", "mindless"] },
+        { "displayName": "Red-Wax Inquisitor Devil", "role": "Interrogation fiend", "rethemeNotes": "Winged devil draped in glowing crimson sealing-cords.", "sourceId": "pathfinder-monster-core:VbN33np2jBfaxhAz", "sourceName": "Coarti", "pack": "pathfinder-monster-core", "level": 7, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "Lictor-Adjutant Corvinus", "role": "Act II Boss", "rethemeNotes": "Black-enamel Hellknight plate with horned visor and spiked flail.", "sourceId": "pathfinder-npc-core:fSwCwS75z9FeUazU", "sourceName": "Knight", "pack": "pathfinder-npc-core", "level": 7, "traits": ["human", "humanoid"] }
+      ]
+    },
+    {
+      "actNumber": 3,
+      "levelBand": "8-10",
+      "creatures": [
+        { "displayName": "Order of the Rack Outrider Troop", "role": "Mounted Hellknight formation", "rethemeNotes": "Armored lancers riding black barded chargers along the coast road.", "sourceId": "pathfinder-npc-core:02AGznZTv5jjcnOg", "sourceName": "Hellknight Cavalry Brigade", "pack": "pathfinder-npc-core", "level": 8, "traits": ["animal", "human", "humanoid", "troop"] },
+        { "displayName": "Harbor-Chain Drowning Devil", "role": "Coastal blockade fiend", "rethemeNotes": "Barnacle-studded devil dragging rusted anchor chains beneath Ravounel piers.", "sourceId": "pathfinder-monster-core:UMlGhyoHMvhVW6kv", "sourceName": "Sarglagon", "pack": "pathfinder-monster-core", "level": 8, "traits": ["amphibious", "devil", "fiend", "unholy"] },
+        { "displayName": "Egorian Red-Seal Blade", "role": "State assassin", "rethemeNotes": "Silent velvet-armored killer targeting rebel cell leaders.", "sourceId": "pathfinder-npc-core:jOASgCgSyk3enLfP", "sourceName": "Assassin", "pack": "pathfinder-npc-core", "level": 8, "traits": ["human", "humanoid"] },
+        { "displayName": "Citadel Brimstone Mastiff", "role": "Relay-keep hound", "rethemeNotes": "Oversized ember-breathing warhound plated in black iron barding.", "sourceId": "pathfinder-monster-core:15TyWlbDQWNjMKeL", "sourceName": "Greater Hell Hound", "pack": "pathfinder-monster-core", "level": 9, "traits": ["beast", "fiend", "fire", "unholy"] },
+        { "displayName": "Arch-Scrivener Malphas, Contract Devil", "role": "Act III Boss", "rethemeNotes": "Horned jurist trailing scrolls of flaming vellum and iron styluses.", "sourceId": "pathfinder-monster-core:3QyqHIuAXE3YVLUh", "sourceName": "Phistophilus", "pack": "pathfinder-monster-core", "level": 10, "traits": ["devil", "fiend", "unholy"] }
+      ]
+    },
+    {
+      "actNumber": 4,
+      "levelBand": "11-13",
+      "creatures": [
+        { "displayName": "Egorian Obelisk Warden", "role": "Ley-line construct", "rethemeNotes": "Obsidian-and-brass automaton orbiting a province-binding spire.", "sourceId": "pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj", "sourceName": "Spiral Centurion", "pack": "pathfinder-monster-core-2", "level": 11, "traits": ["construct", "mindless"] },
+        { "displayName": "Rust-Chain Siege Devil", "role": "Munition yard commander", "rethemeNotes": "Furnace-chested iron devil wielding a barbed sledge.", "sourceId": "pathfinder-monster-core-2:CgDdoQ0pa0LI45NB", "sourceName": "Ferrugon", "pack": "pathfinder-monster-core-2", "level": 12, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "Barbed-Charter Heresy Devil", "role": "Act IV Boss", "rethemeNotes": "Spined inquisitorial devil adjudicating provincial ley-anchors.", "sourceId": "pathfinder-monster-core-2:0Hng8SRW8VZVmZ67", "sourceName": "Ayngavhaul", "pack": "pathfinder-monster-core-2", "level": 13, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "Nidal Border-Pact Enforcer", "role": "Shadow ally of Thrune", "rethemeNotes": "Towering grey-skinned giant in chained Kuthite mail.", "sourceId": "pathfinder-monster-core:JSKZryHwf0Ggq8KR", "sourceName": "Shadow Giant", "pack": "pathfinder-monster-core", "level": 13, "traits": ["giant", "humanoid", "shadow"] },
+        { "displayName": "House Thrune Vault Juggernaut", "role": "Heavy obelisk sentinel", "rethemeNotes": "Blackened iron colossus stamped with Asmodean pentagrams.", "sourceId": "pathfinder-monster-core:NqbaJG3tPG0NGJud", "sourceName": "Iron Warden", "pack": "pathfinder-monster-core", "level": 13, "traits": ["construct", "mindless"] }
+      ]
+    },
+    {
+      "actNumber": 5,
+      "levelBand": "14-16",
+      "creatures": [
+        { "displayName": "Handmaiden of the Ashen Seal", "role": "Chancery manipulator", "rethemeNotes": "Regal tentacle-veiled devil draped in Egorian court satin.", "sourceId": "pathfinder-monster-core:s492qJ4psEb4FXuy", "sourceName": "Gylou", "pack": "pathfinder-monster-core", "level": 14, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "High Inquisitor Valerius", "role": "Act V Boss", "rethemeNotes": "Scarlet-mantled Thrune arch-inquisitor wielding an infernal crozier.", "sourceId": "pathfinder-npc-core:FHVUrSWouQtE208v", "sourceName": "Grand Inquisitor", "pack": "pathfinder-npc-core", "level": 15, "traits": ["human", "humanoid"] },
+        { "displayName": "Throne-Hall Bronze Paragon", "role": "Sanctum colossus", "rethemeNotes": "Animated statue of an armored Chelish conqueror.", "sourceId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3", "sourceName": "Animated Colossus", "pack": "pathfinder-monster-core-2", "level": 15, "traits": ["construct", "mindless"] },
+        { "displayName": "Imperial Treasury Brass Wyrm", "role": "Vault apex construct", "rethemeNotes": "Gilded clockwork dragon coiled atop Egorian's royal vaults.", "sourceId": "pathfinder-monster-core-2:44cDgnq0KY88X70E", "sourceName": "Clockwork Dragon", "pack": "pathfinder-monster-core-2", "level": 16, "traits": ["clockwork", "construct", "mindless"] }
+      ]
+    },
+    {
+      "actNumber": 6,
+      "levelBand": "17-19",
+      "creatures": [
+        { "displayName": "Apostate-Collector of Dis", "role": "Avernus bridge warden", "rethemeNotes": "Golden-masked devil demanding tribute at the iron causeway.", "sourceId": "pathfinder-monster-core-2:rxeSI37OvsSoXvYf", "sourceName": "Deimavigga", "pack": "pathfinder-monster-core-2", "level": 17, "traits": ["devil", "fiend", "unholy"] },
+        { "displayName": "Thrune-Branded Hell-Tyrant", "role": "Planar beast guardian", "rethemeNotes": "Infernal-crested apex predator chained beside the outer toll-gate.", "sourceId": "howl-of-the-wild-bestiary:NlG7uRoG4hPE5ink", "sourceName": "Thruneosaurus Rex", "pack": "howl-of-the-wild-bestiary", "level": 17, "traits": ["beast", "devil", "dinosaur", "unholy"] },
+        { "displayName": "Iron-Gate Automaton of Dis", "role": "Registry sentinel", "rethemeNotes": "Adamantine-plated tower guardian of the Iron City.", "sourceId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR", "sourceName": "Adamant Sentinel", "pack": "pathfinder-monster-core-2", "level": 18, "traits": ["construct", "mindless"] },
+        { "displayName": "Vault-Archivist Leviathan", "role": "Act VI Boss", "rethemeNotes": "Sprawling iron-and-crystal construct housing centuries of infernal charters.", "sourceId": "pathfinder-monster-core:BPznJcLvfkpfeQ2q", "sourceName": "Guthallath", "pack": "pathfinder-monster-core", "level": 19, "traits": ["construct"] }
+      ]
+    },
+    {
+      "actNumber": 7,
+      "levelBand": "20",
+      "creatures": [
+        { "displayName": "Nidal-Pact Shadow Witness", "role": "Chancellery notary witness", "rethemeNotes": "Chain-bound velstrac presiding as co-signatory to the provincial pact.", "sourceId": "pathfinder-monster-core-2:zYVxMOCM8Yqnjn6T", "sourceName": "Eremite", "pack": "pathfinder-monster-core-2", "level": 20, "traits": ["fiend", "unholy", "velstrac"] },
+        { "displayName": "Aureliax, Brimstone Seal-Keeper", "role": "Chancellery apex guardian", "rethemeNotes": "Ancient infernal dragon coiled around the molten seal-press of Dis.", "sourceId": "pathfinder-monster-core:ylhweChE6bNwf7Q2", "sourceName": "Diabolic Dragon (Ancient, Spellcaster)", "pack": "pathfinder-monster-core", "level": 20, "traits": ["divine", "dragon", "unholy"] },
+        { "displayName": "Arch-Factor Baalzerek, Lord of the Ashen Crown", "role": "Campaign Capstone Boss", "rethemeNotes": "Towering crimson-and-iron Pit Fiend crowned in smoldering charter-ash.", "sourceId": "pathfinder-monster-core:BlTEvlCUKPOfBYMR", "sourceName": "Nessari", "pack": "pathfinder-monster-core", "level": 20, "traits": ["devil", "fiend", "unholy"] }
+      ]
+    }
+  ],
+  "earlyEncounters": [
+    {
+      "id": "chains-enc-s0-listening-drone",
+      "sessionNumber": 0,
+      "partyLevel": 1,
+      "title": "Static in the Rafters",
+      "severity": "Trivial",
+      "expectedXp": 20,
+      "arena": "Sunken Proscenium backstage rafters & catwalk (16x12, velvet curtains and wooden prop crates for cover)",
+      "battlemapAssetId": "chains-map-opera-rafters",
+      "battlemapSrc": "/assets/aistudio/chains-map-opera-rafters_25c4ec73.webp",
+      "gridSquares": { "cols": 16, "rows": 12 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core-2:9Uc7T3x3cxNo7lvY", "displayName": "Thrune Brass-Eye Listening Drone", "level": -1, "count": 1 }
+      ],
+      "tacticalNotes": "Single brittle construct teaches Stride, Strike/Spell, and silencing alarms before they add Safehouse Heat."
+    },
+    {
+      "id": "chains-enc-s1-customs-barge",
+      "sessionNumber": 1,
+      "partyLevel": 2,
+      "title": "Fog Over Customs Pier Four",
+      "severity": "Moderate",
+      "expectedXp": 80,
+      "arena": "Moored Westcrown canal customs barge & cobblestone quay (20x14, cargo crates, narrow gangplank, dark canal water)",
+      "battlemapAssetId": "chains-map-customs-barge",
+      "battlemapSrc": "/assets/aistudio/chains-map-customs-barge_4785a7fb.webp",
+      "gridSquares": { "cols": 20, "rows": 14 },
+      "creatures": [
+        { "sourceId": "pathfinder-npc-core:Aktz95gNNzfAiTzk", "displayName": "Dottari Night-Watch Trooper", "level": 1, "count": 2 },
+        { "sourceId": "pathfinder-monster-core:kohQQtOfhwxbzWZB", "displayName": "Wax-Drip Ledger Imp-Husk", "level": 0, "count": 1 }
+      ],
+      "tacticalNotes": "Freeing the shackled prisoners cleanly without letting a trooper reach the brass pier-bell keeps Heat at 1."
+    },
+    {
+      "id": "chains-enc-s2-shadow-letter-drop",
+      "sessionNumber": 2,
+      "partyLevel": 2,
+      "title": "Exchange in Velvet Alley",
+      "severity": "Moderate",
+      "expectedXp": 80,
+      "arena": "Rain-slicked Westcrown back-alley & iron fire-escapes (18x14, dim light zones, elevated balcony)",
+      "battlemapAssetId": "chains-map-velvet-alley",
+      "battlemapSrc": "/assets/aistudio/chains-map-velvet-alley_800732ff.webp",
+      "gridSquares": { "cols": 18, "rows": 14 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:yPYQC2bfOYmqcfIB", "displayName": "Inquisitor's Contract-Quill Imp", "level": 1, "count": 1 },
+        { "sourceId": "pathfinder-monster-core-2:WQdWybW4owJWdEnQ", "displayName": "Nidal Velvet-Blade Spotter", "level": 1, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:kohQQtOfhwxbzWZB", "displayName": "Wax-Drip Ledger Imp-Husk", "level": 0, "count": 1 }
+      ],
+      "tacticalNotes": "Introduces invisible/flying devil scouting paired with shadow-alley stealth—rewarding Seek, silver, and blocking the Imp's escape with the blackmail packet (Loophole 1)."
+    },
+    {
+      "id": "chains-enc-s3-kennel-sweep",
+      "sessionNumber": 3,
+      "partyLevel": 3,
+      "title": "Hounds on the Canal Steps",
+      "severity": "Moderate",
+      "expectedXp": 100,
+      "arena": "Stepped Westcrown canal intersection at curfew (20x16, stone archways, flickering gas-lamps)",
+      "battlemapAssetId": "chains-map-canal-steps",
+      "battlemapSrc": "/assets/aistudio/chains-map-canal-steps_f4f95f23.webp",
+      "gridSquares": { "cols": 20, "rows": 16 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core:RTviEfjYnsXa0wkT", "displayName": "Cinder-Chain Kennel Hound", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-npc-core:thDJ5N0wUvI1JOa6", "displayName": "Dottari Precinct Sergeant", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-npc-core:Aktz95gNNzfAiTzk", "displayName": "Dottari Night-Watch Trooper", "level": 1, "count": 1 }
+      ],
+      "tacticalNotes": "Teaches fire-cone spacing against the Hell Hound while showing that fire spells bounce off infernal beasts—rewarding cold/non-fire backup options."
+    },
+    {
+      "id": "chains-enc-s4-probate-vault-climax",
+      "sessionNumber": 4,
+      "partyLevel": 4,
+      "title": "Cross-Examination in the Probate Vault",
+      "severity": "Severe",
+      "expectedXp": 120,
+      "arena": "Domed Westcrown probate archive vault (18x18, tall iron ledger stacks, brass notary dais, red-wax braziers)",
+      "battlemapAssetId": "chains-map-probate-vault",
+      "battlemapSrc": "/assets/aistudio/chains-map-probate-vault_8e9ee7f5.webp",
+      "gridSquares": { "cols": 18, "rows": 18 },
+      "creatures": [
+        { "sourceId": "pathfinder-monster-core-2:R2Vgjb3Mpyq6HyjM", "displayName": "Magistrate Cassian Vex, Hellbound Barrister", "level": 4, "count": 1 },
+        { "sourceId": "pathfinder-monster-core-2:IE0EM4KDUbI5ZJz0", "displayName": "Gala-Eavesdropper Accuser Devil", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-monster-core:RTviEfjYnsXa0wkT", "displayName": "Cinder-Chain Kennel Hound", "level": 3, "count": 1 },
+        { "sourceId": "pathfinder-npc-core:MNb1Hjd2gKimnfvV", "displayName": "Thrune Street-Informant Enforcer", "level": 2, "count": 1 }
+      ],
+      "tacticalNotes": "If the party invokes Loophole 1 from Session 2 (Society/Legal Lore DC 19), Cassian loses his opening infernal-contract buff and his Enforcer deserts—rewarding investigation!"
+    }
+  ]
+}

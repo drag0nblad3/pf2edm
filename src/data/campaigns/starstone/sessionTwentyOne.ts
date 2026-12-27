@@ -26,7 +26,7 @@ const S21_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWENTY_ONE: SessionModule = {
   id: 'session-21-siege-of-the-vault-of-keys',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 21,
   title: 'Siege of the Vault of Keys',
   subtitle: 'Act VI Main · Besieged Skyreach, Reliquary Steps Wave & Heart of the Vault of Keys (Level 17 → 18)',
@@ -45,12 +45,28 @@ export const INITIAL_SESSION_TWENTY_ONE: SessionModule = {
     {
       fromNodeId: 'node-s21-vault-vestibule-explore',
       defaultTargetId: 'node-s21-siphon-tunnel-fight',
+      targetNodeId: 'node-s21-mole-tribunal',
+      requiresFlag: 's21_mole_purged_skyreach',
+      label: 'Strike Through Veren Maelis’s Confiscated Clerk-Passage Straight to the Vault of Keys (120 XP)',
+      xpReward: 120,
+    },
+    {
+      fromNodeId: 'node-s21-vault-vestibule-explore',
+      defaultTargetId: 'node-s21-siphon-tunnel-fight',
       targetNodeId: 'node-s21-reliquary-steps-fight',
       requiresFlag: 's21_tunnel_collapsed',
       label: 'Seal the Subterranean Siphon-Tunnel behind granite deadfalls and race straight to the besieged Reliquary Steps',
     },
   ],
   reflectionQuestions: [
+    {
+      id: 'rq-s21-mole-purged',
+      priority: 110,
+      requiresFlag: 's21_mole_purged_skyreach',
+      question:
+        'Following the blue-iron “V.M.” Second-Ink trail all the way from your Confirmation night in Session 1 finally unmasked Skyreach Clerk-Scrivener Veren Maelis and locked the Oathbreaker Champion out of the Vault of Keys. How did it feel closing a twenty-session conspiracy inside the Grand Lodge itself?',
+      dmNote: 'Celebrates the Act I → Act VI Grand Lodge Mole payoff.',
+    },
     {
       id: 'rq-s21-tunnel-sealed',
       priority: 100,

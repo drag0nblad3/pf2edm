@@ -309,4 +309,47 @@ export const ISLANDANDGUNWORKS_WORLD_FLAGS: Record<string, WorldFlagMetadata> = 
     summary: 'Kept the emerald Quantium seal under wraps to trace the Nexian financier’s network across Embassy Row.',
     rippleEffect: 'Unlocks deep-cover social leverage for Session 11 and Session 12 (The Brass Auction of Quantium’s Envoy).',
   },
+  // --- CROSS-ACT MOLE & HOROLOGIST FLAGS (SESSIONS 8–9) ---
+  starstone_mole_case_proven: {
+    flag: 'starstone_mole_case_proven',
+    title: 'Proved the Second Ink Mole Case Against Veren Maelis',
+    category: 'intel',
+    summary: 'Cross-referenced the Lodge dispatch strip, Vexen’s cipher ledger, and Escadar’s trace to expose Decemvirate clerk Veren Maelis.',
+    rippleEffect: 'Unlocks the Counter-Signal Gambit to flip Commodore Kest in Session 8 and the Skyreach Mole Tribunal in Session 21.',
+  },
+  s8_kest_flipped_informant: {
+    flag: 's8_kest_flipped_informant',
+    title: 'Flipped Commodore Harlan Kest Against the Horologist',
+    category: 'alliance',
+    summary: 'Convinced cornered Commodore Kest that Veren Maelis marked him for disposal, turning him into a reluctant counter-signal informant.',
+    rippleEffect: 'Unlocks the Escadar Counter-Signal Trap climax route bypassing the standard Semaphore Crown battle.',
+  },
+  s8_horologist_misled: {
+    flag: 's8_horologist_misled',
+    title: 'Fed False Harmonic Bearings to the Clockwork Horologist',
+    category: 'intel',
+    summary: 'Broadcast a doctored Azlanti bearing through Escadar’s tower, luring the Alkenstar Horologist’s agents off-balance.',
+    rippleEffect: 'Opens the Foundry Quench Ambush route in Session 9 and weakens the Horologist’s Act III timetable.',
+  },
+  s9_horologist_ledger_cracked: {
+    flag: 's9_horologist_ledger_cracked',
+    title: 'Cracked the Clockwork Horologist’s Escapement Ledger',
+    category: 'relic',
+    summary: 'Aligned the Horologist’s three-dial escapement vault inside the Grand Gunworks to expose his hidden rail sidings and canyon bunker.',
+    rippleEffect: 'Reveals the Dead-Magic Siding route in Session 10 and the Horologist’s hidden Mana Wastes bunker in Session 11.',
+  },
+  s9_rail_siding_codes: {
+    flag: 's9_rail_siding_codes',
+    title: 'Captured the Dead-Magic Rail Siding Codes',
+    category: 'intel',
+    summary: 'Seized the Horologist’s stamped brass switch-codes for Alkenstar’s abandoned dead-magic rail bypass.',
+    rippleEffect: 'Lets the Smogstack Express slip past the Chasm Boarders bloodlessly in Session 10.',
+  },
+  s9_crucible_quenched: {
+    flag: 's9_crucible_quenched',
+    title: 'Quenched Furnace Hall Seven’s Pyrite Crucible',
+    category: 'combat',
+    summary: 'Flooded the Horologist’s molten pyrite trough mid-ambush, shattering the summoning circle before reinforcements could step through.',
+    rippleEffect: 'Permanently removes two Brimorak guards from the Session 9 Grand Gunworks climax battle.',
+  },
 };

@@ -448,4 +448,42 @@ export const OPENING_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
       { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Quietly relieved that the squad rescued his sister Lira’s debt-bond.' },
     ],
   },
+  starstone_lodge_mole_suspected: {
+    flag: 'starstone_lodge_mole_suspected',
+    title: 'Suspected the Grand Lodge Mole ("The Second Ink")',
+    category: 'intel',
+    summary: 'Noticed that the Split-Astrolabe buyer already had your squad’s roster and Confirmation schedule from inside Skyreach.',
+    rippleEffect: 'Opens the cross-act Second Ink counter-intelligence trail across Sessions 2, 3, 8, and 21.',
+  },
+  s1_lira_bond_known: {
+    flag: 's1_lira_bond_known',
+    title: 'Traced Lira Korr’s Debt-Bond to Oszkar Venn',
+    category: 'intel',
+    summary: 'Learned from Scout Dalen Korr that his sister Lira’s extortion bond is held in the Puddles under pyrite broker Oszkar Venn.',
+    rippleEffect: 'Unlocks the hidden Venn Counting-House investigation lead in Session 2.',
+  },
+  s2_second_ink_dispatch: {
+    flag: 's2_second_ink_dispatch',
+    title: 'Seized the Second Ink Dispatch Strip',
+    category: 'intel',
+    summary: 'Recovered a Grand Lodge memorandum written in Scrolls-Wing oak-gall ink alongside a second private marginal hand.',
+    rippleEffect: 'Proves an insider is feeding Lodge schedules to the Split-Astrolabe and deepens the Session 3 and Session 8 mole case.',
+  },
+  s2_lira_bond_voided: {
+    flag: 's2_lira_bond_voided',
+    title: 'Voided Lira Korr’s Debt-Bond at Venn’s Counting-House',
+    category: 'alliance',
+    summary: 'Broke Oszkar Venn’s pyrite ledger hold over Lira Korr inside his Puddles counting-house before Vexen could call in the debt.',
+    rippleEffect: 'Lira Korr rallies Puddles canal-pilots to back your squad in Session 3 and across Act I.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Deeply indebted after you freed his sister Lira directly from Oszkar Venn’s counting-house.' },
+    ],
+  },
+  s2_venn_ring_seized: {
+    flag: 's2_venn_ring_seized',
+    title: 'Seized Oszkar Venn’s Pyrite Signet Ring',
+    category: 'relic',
+    summary: 'Claimed broker Oszkar Venn’s counterfeit-proof pyrite wax signet and Nexian credit vouchers from his counting-house safe.',
+    rippleEffect: 'Unlocks blackmail leverage over Quantium’s Envoy Vaelor at the Brass Auction in Session 12.',
+  },
 };

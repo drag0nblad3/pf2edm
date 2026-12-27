@@ -69,6 +69,32 @@ export const nodes: Record<string, SessionNode> = {
             },
           },
           {
+            id: 'opt-s12-brief-venn-blackmail',
+            label: 'Corner Absalom moneylender Oszkar Venn on the tea terrace with his seized signet & Lira’s broken debt-ledger (Intimidation)',
+            topicTag: 'Act I Debt-Ledger Payoff',
+            requiresAnyFlag: ['s2_venn_ring_seized', 's3_venn_network_broken', 's3_lira_freed_ally'],
+            stayOnTurn: true,
+            skill: 'intimidation',
+            dc: 26,
+            setsFlag: 's12_venn_blackmailed',
+            choice: {
+              id: 's12_venn_reckoning',
+              value: 'blackmailed_oszkar_venn',
+              scope: 'party',
+              summary: 'Cornered Absalom debt-broker Oszkar Venn on Alkenstar’s Embassy Row using proof from Act I, forcing him to hand over Quantium’s private vault dumbwaiter key.',
+              traits: ['cunning', 'relentless'],
+              dmHook: 'Unlocks the Embassy Backroom Folio Swap alternate route bypassing both the Backstage Ambush and Antiquities Vault fights for 140 XP!',
+            },
+            outcomes: {
+              criticalSuccess:
+                'Oszkar Venn’s teacup shatters on the marble terrace the instant he sees his bronze Absalom signet in your palm! Pale and sweating, he slips you the brass dumbwaiter key to Quantium’s rear pantry AND Envoy Vaelor’s private folio swap-order: “Take the Scrolls-School folios from behind the vault—just keep my name off Kreighton Shaine’s warrant!”',
+              success:
+                'Realizing his Absalom syndicate cover is blown sky-high, Oszkar Venn caves in hushed terror—sliding Quantium’s rear pantry dumbwaiter key under your napkin so you can pull a clean backroom folio swap!',
+              failure:
+                'Venn blusters furiously and slips behind two armed Nexian footmen before you can force the key from his pocket.',
+            },
+          },
+          {
             id: 'opt-s12-brief-rp',
             label: '“From Absalom’s dusty cellars to Alkenstar’s finest high-society gala—ready to close out Act III in style?”',
             topicTag: 'Character Roleplay',

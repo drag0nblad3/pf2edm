@@ -192,6 +192,17 @@ export const nodes: Record<string, SessionNode> = {
             },
           },
           {
+            id: 'opt-s8-expose-veren-maelis',
+            label: 'Reveal the “V.M.” Second-Ink ledger from Skyreach: “Your Grand Lodge handler already signed your burn warrant, Kest!”',
+            topicTag: 'Grand Lodge Mole Gambit',
+            requiresFlag: 'starstone_mole_case_proven',
+            nextTurnId: 'turn-s8-kest-flip',
+            outcomes: {
+              success:
+                'You unfold the blue-iron tally slips copied from Absalom’s vaults—countersigned “V.M.” in Skyreach Archival Ink. Every line of blood drains from Commodore Kest’s face as he reads the final line: “Liquidate Escadar relay and Kortos Director upon Alkenstar lock.”',
+            },
+          },
+          {
             id: 'opt-s8-standoff-fight',
             label: 'Step onto the blazing semaphore deck and end the Kortos conspiracy!',
             concludesConversation: true,
@@ -202,7 +213,150 @@ export const nodes: Record<string, SessionNode> = {
           },
         ],
       },
+      'turn-s8-kest-flip': {
+        id: 'turn-s8-kest-flip',
+        speakerName: 'Commodore Harlan Kest',
+        speakerRole: 'Split-Astrolabe Kortos Director',
+        text:
+          '“Veren Maelis… that desk-bound Skyreach leach swore the Decemvirate would never trace the blue-iron vouchers! He ordered my own Coarti escort to collapse the tower on top of me the moment Alkenstar confirms receipt!” Kest’s hand hovers inches above the heliograph shutter-brake—his devils hiss in warning, waiting on a single command.',
+        options: [
+          {
+            id: 'opt-s8-kest-flip-convince',
+            label: '“Dismiss your devils and beam a poisoned coordinate to Alkenstar—testify against Veren Maelis and you walk out alive.” (Diplomacy)',
+            tone: 'Counter-Signal Gambit',
+            skill: 'diplomacy',
+            dc: 24,
+            setsFlag: 's8_kest_flipped_informant',
+            concludesConversation: true,
+            choice: {
+              id: 's8_kest_gambit',
+              value: 'flipped_kest_informant',
+              scope: 'party',
+              summary: 'Exposed Skyreach mole Veren Maelis’s burn warrant to flip Commodore Harlan Kest into an informant and hijack the Escadar heliograph.',
+              traits: ['cunning', 'diplomatic', 'perceptive'],
+              dmHook: 'Unlocks the Counter-Signal Trap alternate climax in Session 8, misleads Alkenstar’s Horologist in Act III, and gives Valsin ironclad testimony to purge Veren Maelis in Session 21.',
+            },
+            outcomes: {
+              criticalSuccess:
+                'Kest snaps his silver whistle backward—banishing the furious Coarti and Vordine straight back into Hell’s contract-ledger before they can strike! “Move quickly, Pathfinders! We have ninety seconds before Alkenstar’s Horologist reads the beam—let’s poison his coordinates and bury Maelis together!”',
+              success:
+                'With a cold, bitter laugh, Kest revokes his infernal writ—his snarling devils dissolve in brimstone smoke as he yields the brass heliograph pedestal. “Very well. Let’s feed Alkenstar’s Horologist a poisoned azimuth—and I’ll give Valsin the ink-key to Skyreach’s traitor.”',
+              failure:
+                'Kest’s nerve breaks the wrong way—he snarls “Dead men keep no Admiralty secrets!” and slams the heliograph lever wide open, loosing his infernal court!',
+            },
+          },
+          {
+            id: 'opt-s8-kest-flip-deceive',
+            label: '“Valsin already offered immunity to whoever names Skyreach’s mole first—drop your devils and take the deal while it stands!” (Deception)',
+            tone: 'Counter-Signal Bluff',
+            skill: 'deception',
+            dc: 24,
+            setsFlag: 's8_kest_flipped_informant',
+            concludesConversation: true,
+            choice: {
+              id: 's8_kest_gambit',
+              value: 'bluffed_kest_informant',
+              scope: 'party',
+              summary: 'Bluffed Commodore Harlan Kest with Veren Maelis’s burn warrant to dismiss his devils and hijack the Escadar heliograph.',
+              traits: ['cunning', 'deceptive'],
+              dmHook: 'Unlocks the Counter-Signal Trap alternate climax in Session 8, misleads Alkenstar’s Horologist in Act III, and exposes Veren Maelis in Session 21.',
+            },
+            outcomes: {
+              criticalSuccess:
+                'Kest buys the bluff completely and banishes his devils on the spot! “Get Valsin’s scribe up here—I’ll poison Alkenstar’s beam myself and hand you Veren Maelis on a silver platter!”',
+              success:
+                'Swallowing hard, Kest dismisses his infernal escort and steps away from the brass shutter-brake. “Fine! You get Alkenstar’s receiver and Maelis’s ledger—keep your Chamberlain to his word.”',
+              failure:
+                'Kest sees straight through the bluff and throws the brass shutters wide, unleashing his infernal court!',
+            },
+          },
+          {
+            id: 'opt-s8-kest-flip-reject',
+            label: '“No deals with traitors—stand and answer for Diobel and Aroden’s Arch!”',
+            tone: 'Uncompromising',
+            concludesConversation: true,
+            outcomes: {
+              success:
+                'Kest’s mouth twists into a bitter smirk as he throws the shutter wide. “Then let the mirrors burn us all!”',
+            },
+          },
+        ],
+      },
     },
+  },
+
+  // 11B. MAJOR ALTERNATE CLIMAX: THE COUNTER-SIGNAL TRAP (Bypasses Extreme Finale for 160 XP!)
+  'node-s8-counter-signal-trap': {
+    id: 'node-s8-counter-signal-trap',
+    type: 'exploration',
+    title: 'Alternate Climax: The Counter-Signal Trap',
+    location: 'Escadar · Outer Citadel Heliograph Crown (Hijacked Array)',
+    backdropUrl: escadarSemaphoreMap,
+    narration:
+      'With Commodore Kest’s devils dismissed back to Hell and Calisro’s marines sealing the stair below, the roaring cyan shaft of Starstone light lies completely in your hands! You have ninety seconds before Alkenstar’s Clockwork Horologist locks the southbound receiver array—re-index the Azlanti prism-gears to feed the Mana Wastes a poisoned harmonic bearing, and extract Kest’s signed testimony naming Skyreach Clerk-Scrivener Veren Maelis as the Grand Lodge mole.',
+    restAvailability: 'none',
+    restReason: 'The Alkenstar receiver window is live right now—lock the poisoned beam before the atmospheric skip closes!',
+    minHotspotsRequired: 1,
+    minHotspotsHint: 'Complete at least one counter-signal operation atop the hijacked heliograph deck before signaling Valsin.',
+    derivedFlags: [
+      {
+        requiresAll: ['s8_kest_flipped_informant'],
+        setsFlag: 's8_horologist_misled',
+      },
+      {
+        requiresAll: ['s8_kest_flipped_informant'],
+        setsFlag: 's8_semaphore_climax_won',
+      },
+      {
+        requiresAll: ['s8_kest_flipped_informant'],
+        setsFlag: 's8_alkenstar_bearing_locked',
+      },
+    ],
+    hotspots: [
+      {
+        id: 'hs-s8-poisoned-azimuth',
+        label: 'Feed a Poisoned Azimuth Into Alkenstar’s Receiver Array (Occultism)',
+        description: 'Shift the heliograph’s twin sapphire prisms three degrees off true Azlanti resonance so the Horologist’s Mana Wastes foundry calculates dead-magic siding schedules wrong.',
+        skill: 'occultism',
+        dc: 22,
+        alternateLore: { names: ['Engineering', 'Clockwork', 'Azlanti'], dc: 20 },
+        setFlagOnSuccess: 's8_horologist_misled',
+        noticesSeedId: 'seed-s7-alkenstar-receiver',
+        lootFound: {
+          name: 'Azlanti Prism Vernier & Kest’s Admiralty Seal',
+          gpValue: 220,
+          description: 'Precision-ground optical prisms and Kest’s sealed signal codebooks—proving the exact Alkenstar Gunworks receiver coordinates.',
+        },
+        outcomes: {
+          criticalSuccess:
+            'A crystalline chime rings off the brass crown as your poisoned pulse rockets south across the Inner Sea! Alkenstar’s receiver acknowledges receipt with three crisp violet flashes—the Horologist swallowed the bait hook, line, and sinker!',
+          success:
+            'Your re-indexed prism bends the beam just enough to pass automated parity checks while scrambling Alkenstar’s foundry rail timings for weeks to come.',
+          failure:
+            'The prism shutters judder under the gale, yet Kest’s manual override still dumps enough harmonic static into the southbound pulse to throw the Horologist off schedule.',
+        },
+      },
+      {
+        id: 'hs-s8-maelis-burn-docket',
+        label: 'Seal Kest’s Sworn Cipher-Docket Against Skyreach Mole Veren Maelis (Society)',
+        description: 'Cross-verify Kest’s Escadar drop-dates against the blue-iron “V.M.” initials so Valsin’s Decemvirate tribunal cannot be stonewalled when you return to Absalom.',
+        skill: 'society',
+        dc: 22,
+        alternateLore: { names: ['Pathfinder Society', 'Legal'], dc: 20 },
+        setFlagOnSuccess: 's8_secret_sothis_sigil',
+        noticesSeedId: 'seed-s8-osirian-counter-sigil',
+        outcomes: {
+          criticalSuccess:
+            'Kest signs every page in cold fury—exposing Veren Maelis’s entire Skyreach siphon pipeline AND pointing out a microscopic Osirian Sun-Obelisk counter-mark hidden inside the lens collar!',
+          success:
+            'Kest countersigns the blue-iron docket naming Clerk-Scrivener Veren Maelis and reveals a secondary counter-mark pointing past Alkenstar toward Osirion.',
+          failure:
+            'Kest’s handwriting shakes in the sea-gale, though the blue-iron seal match alone is enough to put Veren Maelis on borrowed time.',
+        },
+      },
+    ],
+    nextNodeId: 'node-s8-act2-resolution',
+    nextLabel: 'Hand the Manacled Informant & Hijacked Lens Over to Valsin',
   },
 
   // 12. FIGHT 5: ACT II EXTREME FINALE — ESCADAR SEMAPHORE TOWER DECK (Extreme 160 XP · 4 Enemies)

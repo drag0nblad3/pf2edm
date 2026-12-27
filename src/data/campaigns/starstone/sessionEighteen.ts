@@ -28,7 +28,7 @@ const S18_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_EIGHTEEN: SessionModule = {
   id: 'session-18-clockwork-library-talmandors-wake',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 18,
   title: 'The Clockwork Library of Talmandor’s Wake',
   subtitle: 'Act V Side Story · Arcane Mystery, Temporal Loop & First Age Failsafe Codex (Level 15 · Half-Level)',

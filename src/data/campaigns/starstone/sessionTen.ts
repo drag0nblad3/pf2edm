@@ -20,7 +20,7 @@ const S10_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TEN: SessionModule = {
   id: 'session-10-smogstack-express',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 10,
   title: 'Midnight on the Smogstack Express',
   subtitle: 'Act III Side Story · Clockwork Rail Escort, Switchyard Routing & High-Bridge Showdown (Level 9 → 10)',

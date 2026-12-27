@@ -95,6 +95,24 @@ export const nodes: Record<string, SessionNode> = {
               'Your spell cuts straight through the Diobel customs abbreviations, singling out one shallow-draft salvage brig: the "Gilded Barnacle".',
           },
         },
+        {
+          id: 'hs-s3-mole-ink-match',
+          alternateLore: { names: ['Pathfinder Society', 'Accounting', 'Underworld'], dc: 16 },
+          label: 'Compare Blue-Iron “V.M.” Dispatch Ink Against Skyreach Clerical Rolls',
+          description:
+            'Match the unusual blue-iron ink used on the leaked Confirmation writ and Oszkar Venn’s receipts against the Scrolls Wing’s own ink-ledgers.',
+          skill: 'society',
+          dc: 18,
+          setFlagOnSuccess: 's3_mole_cipher_ledger',
+          outcomes: {
+            criticalSuccess:
+              'Only one Skyreach clerk orders blue-iron gall ink by name: **Clerk-Scrivener Veren Maelis**—and his requisition ledger shows two sealed pouches dispatched to Escadar’s naval semaphore bastion!',
+            success:
+              'The ink formula and cramped ligatures identify Skyreach **Clerk-Scrivener Veren Maelis** as the handler leaking Lodge courier routes toward Escadar.',
+            failure:
+              'Three night-shift clerks share the same supply cabinet; you will need proof from Escadar or the Puddles ledger to pin down the culprit.',
+          },
+        },
       ],
       returnNodeId: 'node-s3-heist-staging',
       nextNodeId: 'node-s3-heist-staging',

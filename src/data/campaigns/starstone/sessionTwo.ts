@@ -28,11 +28,20 @@ export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
     status: 'seeded',
     triggerFlag: 's2_seed_harmonic_lens',
   },
+  {
+    id: 'seed-s2-second-ink-mole',
+    title: 'The Blue-Iron Counter-Initial (“V.M.”)',
+    hintText:
+      'A faint blue-iron ink counter-initial—“V.M.”—appears on both your Siege Tower Seven Confirmation writ, Milo Fenwick’s missing courier slip, and Oszkar Venn’s Puddles ledger receipts.',
+    originSession: 2,
+    status: 'seeded',
+    triggerFlag: 's2_second_ink_dispatch',
+  },
 ];
 
 export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
-  schemaVersion: 11,
+  schemaVersion: 12,
   sessionNumber: 2,
   advancementXp: 500,
   downtimeDays: 7,

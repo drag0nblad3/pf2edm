@@ -193,4 +193,32 @@ export const ACT_THREE_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     summary: 'Turned Envoy Vaelor’s seized syndicate assets over to Master Bruga Flintgear and Alkenstar’s Shieldmarshals.',
     rippleEffect: 'Wins permanent dwarven anti-resonance engineering support and Grand Duchy backing for Act IV.',
   },
+  s10_dead_magic_siding_taken: {
+    flag: 's10_dead_magic_siding_taken',
+    title: 'Diverted the Smogstack Express onto the Dead-Magic Siding',
+    category: 'intel',
+    summary: 'Threw the Horologist’s hidden switch-track to send the armored locomotive roaring down an unmarked canyon bypass.',
+    rippleEffect: 'Strands the Smog-Ward Chasm Boarders empty-handed and preserves full party strength for the High-Bridge Climax.',
+  },
+  s11_bunker_located: {
+    flag: 's11_bunker_located',
+    title: 'Plotted the Clockwork Horologist’s Badlands Bunker',
+    category: 'intel',
+    summary: 'Cross-referenced the Horologist’s Gunworks escapement ledger to pinpoint his concealed bunker in the Canyon of the Silent Sun.',
+    rippleEffect: 'Unlocks the hidden 4th exploration lead in Session 11.',
+  },
+  s11_tuning_fork_claimed: {
+    flag: 's11_tuning_fork_claimed',
+    title: 'Claimed the First-Age Orichalcum Tuning Fork',
+    category: 'relic',
+    summary: 'Recovered the Clockwork Horologist’s master First-Age tuning fork from his hidden Mana Wastes bunker.',
+    rippleEffect: 'Provides the resonant keystone for the Five Harmonic Echoes puzzle and Secret Fourth Ending in Session 26.',
+  },
+  s12_venn_blackmailed: {
+    flag: 's12_venn_blackmailed',
+    title: 'Blackmailed Envoy Vaelor With Oszkar Venn’s Pyrite Ring',
+    category: 'faction',
+    summary: 'Cornered Quantium’s Envoy with Oszkar Venn’s seized Absalom signet and Nexian credit vouchers, forcing a quiet backroom handover.',
+    rippleEffect: 'Unlocks the Envoy Backroom Swap route in Session 12, bypassing both the Backstage Ambush and Antiquities Vault.',
+  },
 };

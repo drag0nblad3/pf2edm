@@ -80,6 +80,13 @@ export const ACT_SIX_WORLD_FLAGS: Record<string, WorldFlagMetadata> = {
     summary: 'Directed Master Sorrina Westyr and Kreighton Shaine to stabilize the tearing planar fold into Axis.',
     rippleEffect: 'Grants harmonic stabilization advantages in Sessions 22, 23, and 24!',
   },
+  s21_mole_purged_skyreach: {
+    flag: 's21_mole_purged_skyreach',
+    title: 'Purged the Second Ink Mole Before Skyreach’s Siege',
+    category: 'faction',
+    summary: 'Unmasked Senior Clerk Veren Maelis before the Decemvirate and seized his counter-sigils before the Split-Astrolabe could spring the inner gates.',
+    rippleEffect: 'Bypasses the Siphon-Tunnel and Reliquary Steps waves, removes the Oathbreaker Vault-Champion from the Session 21 Climax, and echoes in the Grand Epilogue.',
+  },
 
   // --- SESSION 22: ECHOES OF THE FALLEN PATHFINDERS (LEGENDARY INTERLUDE) ---
   s22_hedge_labyrinth_solved: {
