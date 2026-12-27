@@ -26,7 +26,7 @@ const degrees:Record<string,string>={criticalSuccess:'critical success',success:
 const step=(from:string,to:string)=>'a '+degrees[from]+' becomes a '+degrees[to];
 const amount=(type:string,value:number)=>signed(value)+' '+(type==='untyped'?'':type+' ')+(value<0?'penalty':'bonus');
 const damage=(ds:readonly {formula:string;type:string;material?:string;recipientTrait?:string}[])=>ds.map(d=>d.formula+' '+d.type+(d.material?' (counts as '+d.material+')':'')+(d.recipientTrait?' to '+d.recipientTrait+' creatures':'')).join(' + ');
-const sharedEnds:Record<string,string>={'end-of-turn':'until the end of your turn','end-of-next-turn':'until the end of your next turn','own-turn-end':'until the end of its turn','thrower-turn-start':'until the start of your next turn'};
+const sharedEnds:Record<string,string>={'start-of-next-turn':'until the start of your next turn','end-of-turn':'until the end of your turn','end-of-next-turn':'until the end of your next turn','own-turn-end':'until the end of its turn','thrower-turn-start':'until the start of your next turn'};
 
 function condition(c:Data):string{
  const rounds=c.durationRounds??c.rounds;

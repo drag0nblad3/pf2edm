@@ -395,7 +395,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(answer.length){
      if(answer.length!==1||answer[0].entityId!==t.id||answer[0].data.eventId!==trigger.id)throw Error('Invalid published reaction to a hit');
      const {strike}=answer[0].data;
-     return settleCheck(state,phase.input,{...plan,...(strike==='lowered'?{lowered:true as const}:strike==='undoubled'?{undoubled:true as const}:{})},geometry,random);
+     return settleCheck(state,phase.input,{...plan,...(strike==='lowered'?{lowered:true as const}:strike==='undoubled'?{undoubled:true as const}:strike==='missed'?{missed:true as const}:{})},geometry,random);
    }
    const deflection=reactionChanges.filter(c=>c.type===WORN_REACTION_SPEND);
    if(deflection.length){
