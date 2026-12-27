@@ -19,6 +19,8 @@ import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
 import { BattleMapSpriteBand, useBattleMapSpritePlacements } from './BattleMapSpriteLayer';
 import { CombatEffectsOverlay } from './CombatEffectsOverlay';
 import { CombatFeedbackLayer, ActingCreatureHud } from './CombatFeedbackLayer';
+import { useThreatRange } from './useThreatRange';
+import { useTurnReplay } from './useTurnReplay';
 import { useCombatFeedback } from './useCombatFeedback';
 import { shouldTriggerImpactShake } from '../lib/vfx/combatParticleEngine';
 
@@ -29,12 +31,15 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
   const areas=useMemo(()=>buildBoardEffectAreas(visualActors,encounter,context.tileMap,context.darknessZones,context.dmMode),[visualActors,encounter,context.tileMap,context.darknessZones,context.dmMode]);
   const [showEffectAreas,setShowEffectAreas]=useState(()=>readMapPreference('effects',true,isBooleanPreference));
   const [showSight,setShowSight]=useState(()=>readMapPreference('sight',false,isBooleanPreference));
+  const threat=useThreatRange(context);
   const [richVfx,setRichVfx]=useState(()=>readMapPreference('richVfx',true,isBooleanPreference));
   useEffect(()=>writeMapPreference('effects',showEffectAreas),[showEffectAreas]);
   useEffect(()=>writeMapPreference('sight',showSight),[showSight]);
   useEffect(()=>writeMapPreference('richVfx',richVfx),[richVfx]);
   const spriteBands=useBattleMapSpritePlacements(context,areas,showEffectAreas,visualActors,visualLights);
   const feedback=useCombatFeedback(context);
+  const replay=useTurnReplay(context,feedback);
+  const shown=replay.context??context;
   const [panel,setPanel]=useState<MapPanel|null>(null);
   const stageRef=useRef<HTMLDivElement|null>(null);
   const {boardLayerRef}=context;
@@ -147,9 +152,9 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             onPointerLeave={cancel}
             className="relative flex-1 min-h-0 rounded-xl overflow-hidden border border-white/15 bg-[#0D1017] select-none overscroll-contain cursor-grab touch-none active:cursor-grabbing"
           >
-              {context.activeCombatant&&context.activeCombatant.side!=='pc'?<ActingCreatureHud context={context}/>:context.mapPresentation.showTarget&&<CombatBoardTargetHud context={context}/>}
+              {replay.playing?replay.event?.actorId&&<ActingCreatureHud context={shown}/>:context.activeCombatant&&context.activeCombatant.side!=='pc'?<ActingCreatureHud context={context}/>:context.mapPresentation.showTarget&&<CombatBoardTargetHud context={context}/>}
 
-              <CombatBoardMapNotes context={context} effectAreas={areas} feedback={feedback} recapOpen={panel==='recap'} openRecap={()=>setPanel('recap')}/>
+              <CombatBoardMapNotes context={context} effectAreas={areas} feedback={feedback} replay={replay} recapOpen={panel==='recap'} openRecap={()=>setPanel('recap')}/>
 
             {/* Camera: a sheet of paper lying on a table, tilted away from the viewer. The tilted plane shares its depth
                 with the paper, so it must not take presses, or taps on some squares land on it instead. */}
@@ -188,20 +193,22 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
 
               <BattleMapSpriteBand placements={spriteBands.underlay} tilePx={tilePx}/>
               {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas} richVfx={richVfx}/>}
-              <CombatBoardPlanningLayer context={context} showSight={showSight}/>
+              <CombatBoardPlanningLayer context={context} showSight={showSight} threat={threat}/>
               {timberTrees(visualActors).map(({tree,ordinary})=><button type="button" key={tree.id} disabled={ordinary||!context.activeCombatant||context.activeCombatant.id!==context.turnOwner?.id||context.checkpointBlocked||!!context.resolverPending||!!context.pendingReaction||!!context.pendingHeroReroll||!!context.pendingSpellCast||!!context.mapChoice} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();const actor=context.activeCombatant,g=context.boardStrikeGeometry().strike;if(!actor||!g)return;const choices=timberStrikeChoices(context.combatants,actor,g).filter(c=>c.treeId===tree.id);if(!choices.length)return;context.setBoardChoice({title:'Strike this tree (1◆)',options:choices.map(c=>({label:actor.weapons.find(w=>w.id===c.weaponId)?.name??'Strike'})),onPick:i=>{context.tryNativeAbility(choices[i]);}});}} title={ordinary?'Ordinary tree':(tree.strike?.name??'Protector tree')+': AC '+(tree.strike?.dc??10)+', '+tree.hp+'/'+tree.maxHp+' HP'} className="absolute rounded border border-green-700 bg-green-950/80 text-green-100 flex flex-col items-center justify-center z-20" style={{left:tree.x*tilePx+2,top:tree.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(8,tilePx/5)}}><span>Tree</span>{!ordinary&&<span>{tree.hp}/{tree.maxHp}</span>}</button>)}
               {visualActors.flatMap(owner=>{const at=mirrorSpace(owner);return at?[<div key={'mirror:'+owner.id} aria-label={owner.name+', mirror self'} title={owner.name+' (mirror self)'} className="absolute pointer-events-none rounded-full border-2 border-dashed border-sky-300 bg-sky-900/60 text-sky-100 flex items-center justify-center font-bold z-20" style={{left:at.x*tilePx+2,top:at.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(10,tilePx/3)}}>{owner.name.slice(0,1)}</div>]:[];})}
               {visualActors.flatMap(owner=>(owner.thralls??[]).map((t,i)=><div key={t.id} aria-label={owner.name+' thrall '+(i+1)} className="absolute pointer-events-none rounded-full border-2 border-violet-400 bg-violet-900/80 text-violet-100 flex items-center justify-center font-bold z-20" style={{left:t.x*tilePx+2,top:t.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(10,tilePx/4)}}>T{i+1}</div>))}
-              <CombatBoardTokensLayer context={context} visualLights={visualLights} richVfx={richVfx}/>
+              <CombatBoardTokensLayer context={shown} visualLights={visualLights} richVfx={richVfx}/>
               <div className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${overTokenLiftPx(tilePx)}px)`}}><BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/></div>
             </div>
             </div>
             </div>
             {context.camera.tiltDeg>0&&<div aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none battle-lamp"/>}
-            <CombatEffectsOverlay context={context} richVfx={richVfx}/>
-            <CombatFeedbackLayer context={context} feedback={feedback}/>
+            <CombatEffectsOverlay context={shown} richVfx={richVfx}/>
+            <CombatFeedbackLayer context={shown} feedback={replay.feedback??feedback}/>
+            {/* While replaying, the map shows the past: a tap ends it instead of acting on it. */}
+            {replay.playing&&<button type="button" aria-label="Stop replay" data-map-control onPointerDown={e=>e.stopPropagation()} onClick={replay.stop} className="absolute inset-0 z-[42] cursor-pointer bg-[#F5C563]/[0.04] ring-2 ring-inset ring-[#F5C563]/40"/>}
           </div>
-          <CombatBoardMapBar context={context} feedback={feedback} panel={panel} setPanel={setPanel} showEffects={showEffectAreas} toggleEffects={()=>setShowEffectAreas(v=>!v)} showSight={showSight} toggleSight={()=>setShowSight(v=>!v)} richVfx={richVfx} toggleRichVfx={()=>setRichVfx(v=>!v)}/>
+          <CombatBoardMapBar context={context} feedback={feedback} replay={replay} panel={panel} setPanel={setPanel} showEffects={showEffectAreas} toggleEffects={()=>setShowEffectAreas(v=>!v)} showSight={showSight} toggleSight={()=>setShowSight(v=>!v)} richVfx={richVfx} toggleRichVfx={()=>setRichVfx(v=>!v)}/>
         </div>
   </>);
 }
