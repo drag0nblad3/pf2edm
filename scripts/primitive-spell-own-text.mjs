@@ -167,19 +167,6 @@ export function tacticalOccultRows(sources,excluded,fingerprint,checkProgram){
   }
   out.push(row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles}));
  }
- // 2. Ill Omen: Will save misfortune on first (fail) or every (crit fail) attack roll or skill check for 1 round.
- for(const s of own(sources,excluded,'The target is struck with misfortune')){
-  const sys=s.system,said=/^<p>The target is struck with misfortune, which throws it off balance\. The target must attempt a Will save\.<\/p>\s*<p><strong>Success<\/strong> The target is unaffected\.<\/p>\s*<p><strong>Failure<\/strong> The first time during the duration that the target attempts an attack roll or skill check, it must roll twice and use the worse result\.<\/p>\s*<p><strong>Critical Failure<\/strong> Every time during the duration that the target attempts an attack roll or skill check, it must roll twice and use the worse result\.<\/p>\s*<p>@UUID\[Compendium\.pf2e\.spell-effects\.Item\.Spell Effect: Ill Omen\]<\/p>$/;
-  if(!said.test(sys.description.value)||sys.time.value!=='2'||sys.range.value!=='30 feet'||sys.target.value!=='1 creature'||sys.defense?.save?.statistic!=='will'||sys.duration.value!=='1 round')throw Error('Unread ill omen '+s.id);
-  const profiles={};
-  for(let rank=sys.level.value;rank<=10;rank++){
-   const steps=[save('will',false),branch('save-degree',{criticalSuccess:[],success:[],
-    failure:[{primitive:'effect.misfortune',input:{recipient:'recipient',mode:'once',skills:true,rounds:1}}],
-    criticalFailure:[{primitive:'effect.misfortune',input:{recipient:'recipient',mode:'all',skills:true,rounds:1}}]})];
-   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
-  }
-  out.push(row(s,fingerprint,{target:'enemy',targetText:sys.target.value,profiles}));
- }
  // 3. Hypercognition: instantly use up to 6 Recall Knowledge actions without triggers.
  for(const s of own(sources,excluded,'instantly use up to 6 Recall Knowledge actions')){
   const sys=s.system,said=/^<p>[^.]+\. You can instantly use up to 6 Recall Knowledge actions as part of Casting this Spell\. For these actions, you can't use any special abilities, reactions, or free actions that trigger when you Recall Knowledge\.<\/p>$/;

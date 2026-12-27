@@ -19,7 +19,7 @@ import { pendingCombatPrompt } from '../lib/rules/integration/combatPrompt';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants } from '../lib/rules/integration/basicCombatActions';
 import { Combatant } from '../types/pf2e';
-import { initializeEncounterWithExploration } from '../lib/combatEngine';
+import { startEncounter } from '../lib/rules/integration/encounterStart';
 import { projectCombatReadState } from '../lib/rules/integration/combatReadProjection';
 import type { RestrictedSpellAuthority } from '../lib/rules/integration/restrictedSpellAuthority';
 import type { TacticalCombatBoardProps } from './TacticalCombatBoard';
@@ -53,7 +53,7 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   // Old checkpoints have no reconstructible start; never attach a fresh seed to them.
   const [startEvidence]=useState<EncounterStartEvidence|undefined>(()=>restored?restored.startEvidence:restoration.status==='empty'?{algorithm:'mulberry32-v1',seed:Math.floor(Math.random()*0x100000000),...afterYouEvidence(afterYou),...initiativeActionsEvidence(initiativeActions),...(investigationLeads&&Object.keys(investigationLeads).length?{leads:investigationLeads}:{})}:undefined);
   const [initBundle] = useState(() =>
-    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority,startEvidence?new SeededRandom(startEvidence.seed):undefined,startEvidence?startEvidence.afterYou??[]:afterYou,startEvidence?startEvidence.leads:investigationLeads,startEvidence?startEvidence.initiativeActions??[]:initiativeActions)
+    startEncounter(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority,startEvidence?new SeededRandom(startEvidence.seed):undefined,startEvidence?startEvidence.afterYou??[]:afterYou,startEvidence?startEvidence.leads:investigationLeads,startEvidence?startEvidence.initiativeActions??[]:initiativeActions)
   );
   const [combatantSnapshot, publishSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const [nativeStart]=useState(()=>{

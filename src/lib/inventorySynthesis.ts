@@ -86,7 +86,8 @@ export function inferCategoryFromRecord(name: string, rec?: EquipmentRecord): In
     if (rec.type === 'shield') return 'shield';
     if (rec.type === 'consumable') return 'consumable';
     if (rec.type === 'backpack') return 'container';
-    if (rec.usage?.startsWith('worn')) return 'worn';
+    // A graft is part of its owner's body.
+    if (rec.usage?.startsWith('worn') || rec.usage === 'implanted') return 'worn';
     if (rec.usage?.startsWith('held')) return 'held';
   }
   if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.id !== 'unarmored')) {

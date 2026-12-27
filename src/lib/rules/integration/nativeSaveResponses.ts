@@ -1,7 +1,12 @@
+import {PUT_OFF_CHOICE,type PutOffEffect} from '../combat/suppressedEffects';
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
 import {spendNextSave} from './monsterHunter';
 import {openVessel} from './emptyVessel';
-import {settleCombatConditionGrants} from './combatConditionGrants';
+import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
+import {NANITE_SURGE} from './skillSurge';
+import {absoluteActionReady,spendAbsoluteAction} from './timedActionCooldown';
+import {cannotAct} from '../combat/conditionState';
+import {canConcentrateWhileRaging} from '../../playerBarbarianRules';
 import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
@@ -11,11 +16,11 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import {hasActionGrant} from '../imports/actionGrants';
 import {grantTemporaryPanache} from './swashbucklerReactions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import type {Combatant,DegreeOfSuccess,GridTile,SaveKey} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess,GridTile,SaveKey} from '../../../types/pf2e';
 import type {Json} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DieRoller} from '../resolution/checks';
-import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
+import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -26,7 +31,7 @@ import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffect
 /** turnOwnerId: whose turn it is, for effects lasting "until the end of your next turn". */
 /** spellTradition/targeted/originId/encounterId: facts about a triggering spell (Blood Rising). */
 /** sourceKind: a haunt (Root Magic); spells use spell:true. recognition: Recognize Spell facts. */
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;/** Every condition some result of the save would give. */inflicts?:readonly string[];recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;/** Every condition some result of the save would give. */inflicts?:readonly string[];recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string;/** Campaign time, for a benefit once an hour or a minute; without it none is offered. */nowSeconds?:number;/** Set when the effect can wait until the target's next turn. */putOff?:PutOffEffect}
 /** Root Magic wards against spells and haunts only. */
 const rootMagicKind=(c:SaveResponseContext)=>c.spell===true?'spell' as const:c.sourceKind;
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
@@ -45,23 +50,33 @@ export interface SaveResponseReceipt {
  ancestrySaveLuck?:AncestryLuckName;
  ancestryFirstDegree?:DegreeOfSuccess;
  saveReroll?:{reactorId:string;feat:string;first:DegreeOfSuccess};
+ /** The benefit chosen before the roll (SAVE_PREPARATIONS). */
+ savePrepared?:string;
  /** The psychic whose amped Guidance turned the final result. */
  ampedGuidance?:string;
+ /** The effect put off until the start of the next turn; it then counts as critically failed. */
+ putOff?:PutOffEffect;
 }
 /** Reactions that reroll a failed save with +1 circumstance, or the bonus the row names. `ally`: used by
  * someone within 30 feet of the creature that failed, which is then immune to
  * that feat for 10 minutes. */
 /** `settles`: changes that result without another roll, and leaves the effect's source off-guard to the owner if `exposes`.
  * `inflicts`: only against an effect that would give one of these conditions. */
-interface SaveReroll {settles?:{from:DegreeOfSuccess;to:DegreeOfSuccess;exposes?:true};inflicts?:readonly string[];id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;bonus?:'status';traits:readonly string[]}
+/** `critical`: only a critical failure. `plain`: no bonus to the reroll. `luck`: free, but it spends the owner's Halfling Luck for the day.
+ * `widenedBy`: with this feat, the limits on what the save is against fall away. */
+interface SaveReroll {critical?:true;plain?:true;luck?:'Halfling Luck';widenedBy?:string;settles?:{from:DegreeOfSuccess;to:DegreeOfSuccess;exposes?:true};inflicts?:readonly string[];id:string;name:string;ally?:true;will?:true;against?:string;keepsHigher?:true;daily?:true;bonus?:'status';traits:readonly string[]}
 export const SAVE_REROLLS:readonly SaveReroll[]=[
  {id:'feats:ACVze8hUm9L5Slrg',name:'Such a Disgrace!',ally:true,will:true,against:'mental',keepsHigher:true,traits:['archetype','fortune']},
  {id:'feats:13bMIkqXpKt9pxAm',name:"You're an Embarrassment!",ally:true,will:true,against:'incapacitation',traits:['archetype','fortune']},
  {id:'feats:3aG0gkHulBIHqqGE',name:'Turn Back the Clock',daily:true,traits:['archetype','concentrate','fortune']},
- {id:'feats:Un8aEKnVULYAzP5L',name:'All This Will Happen Again',will:true,against:'emotion',daily:true,bonus:'status',traits:['fortune','mental','samsaran']},
+ {id:'feats:Un8aEKnVULYAzP5L',name:'All This Will Happen Again',will:true,against:'emotion',daily:true,bonus:'status',widenedBy:'feats:9nkcjb63ibLJrzRV',traits:['fortune','mental','samsaran']},
+ {id:'feats:Z6SRAuZta7JlOKuy',name:'Astral Insight',ally:true,critical:true,plain:true,daily:true,traits:['fortune','nymph','primal']},
+ {id:'feats:f5Vkk2rM6tCe2zQn',name:'Shared Luck',ally:true,plain:true,luck:'Halfling Luck',traits:['fortune','halfling']},
  {id:'feats:shp63QZvw9xvkVvC',name:'Know Oneself',against:'emotion',daily:true,settles:{from:'criticalFailure',to:'failure'},traits:['fortune','human']},
  {id:'feats:qT68NpouO667sUMA',name:'Sudden Mindfulness',inflicts:['Fascinated','Dazzled'],settles:{from:'success',to:'criticalSuccess',exposes:true},traits:['vanara']},
 ];
+/** An ally's reroll without a daily limit of its own leaves the ally immune to it for 10 minutes. */
+const limitsEach=(feat:SaveReroll)=>feat.ally&&!feat.daily&&!feat.luck;
 const rerollId=(r:SaveReroll)=>'fortune:save-reroll:'+r.id;
 const IMMUNE_ROUNDS=100;
 export function saveRerolls(state:readonly Combatant[],targetId:string,c:SaveResponseContext,degree:DegreeOfSuccess):{reactor:Combatant;feat:SaveReroll}[]{
@@ -71,18 +86,46 @@ export function saveRerolls(state:readonly Combatant[],targetId:string,c:SaveRes
  return state.flatMap(reactor=>reactor.side!==target.side||reactor.masterCombatantId||reactor.defeated?[]:SAVE_REROLLS.filter(feat=>
   (feat.ally?reactor.id!==target.id&&creatureDistanceFt(reactor,target)<=30:reactor.id===target.id)&&
   (feat.settles?feat.settles.from===degree:degree==='failure'||degree==='criticalFailure')&&(!feat.inflicts||feat.inflicts.some(n=>c.inflicts?.includes(n)))&&
-  (!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against))&&ownsPublishedFeat(reactor,feat.id,['Class','Archetype','Ancestry'])&&
-  combatReactionEligible(reactor,{id:feat.id,traits:[...feat.traits],reaction:true})&&
+  (!feat.critical||degree==='criticalFailure')&&(feat.widenedBy&&ownsPublishedFeat(reactor,feat.widenedBy,['Ancestry'])||(!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against)))&&ownsPublishedFeat(reactor,feat.id,['Class','Archetype','Ancestry'])&&
+  (feat.luck?!cannotAct(reactor)&&ownsAncestryAbility(reactor,feat.luck)&&!hasSpentAncestryDailyUse(reactor.daily,feat.luck):combatReactionEligible(reactor,{id:feat.id,traits:[...feat.traits],reaction:true}))&&
   !(feat.daily&&reactor.daily?.classFeatureDailyUses?.includes(feat.id))&&
-  !(feat.ally&&state.some(o=>hasScopedEffect(o.sourceScopedEffects??[],{ownerId:o.id,targetId,sourceId:feat.id,option:'immune'})))).map(feat=>({reactor,feat})));
+  !(limitsEach(feat)&&state.some(o=>hasScopedEffect(o.sourceScopedEffects??[],{ownerId:o.id,targetId,sourceId:feat.id,option:'immune'})))).map(feat=>({reactor,feat})));
 }
 function paySaveReroll(state:readonly Combatant[],targetId:string,reactorId:string,feat:SaveReroll):Combatant[]{
  return state.map(a=>{
   if(a.id!==reactorId)return a;
+  if(feat.luck)return {...a,daily:spendAncestryDailyUse(a.daily,feat.luck)};
   const paid=spendCombatReaction(a,{id:feat.id,traits:[...feat.traits],reaction:true});
   return {...paid,...(feat.daily?{daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],feat.id]}}:{}),
-   ...(feat.ally?{sourceScopedEffects:refreshScopedEffect(paid.sourceScopedEffects??[],{ownerId:a.id,targetId,sourceId:feat.id,option:'immune'},{kind:'turns',actorId:targetId,boundary:'start',remaining:IMMUNE_ROUNDS})}:{})};
+   ...(limitsEach(feat)?{sourceScopedEffects:refreshScopedEffect(paid.sourceScopedEffects??[],{ownerId:a.id,targetId,sourceId:feat.id,option:'immune'},{kind:'turns',actorId:targetId,boundary:'start',remaining:IMMUNE_ROUNDS})}:{})};
  });
+}
+/** Chosen before the save is rolled: a bonus, or two dice and the better one. */
+interface SavePreparation {id:string;name:string;text:string;traits:readonly string[];
+ /** Costs no reaction. */
+ free?:true;
+ /** Once a day, or once in this many seconds. A feat that spends another feat's use names it. */
+ per:'day'|number;spends?:string;
+ against?:string;bonus?:Omit<NumericModifier,'source'>;twice?:true;
+ leaves?(actor:Combatant):ConditionInstance[]}
+export const SAVE_PREPARATIONS:readonly SavePreparation[]=[
+ {id:'feats:DP5VVZHERQlYuYTa',name:'Protective Subroutine',text:'+2 to this save, spending Nanite Surge',traits:['android','concentrate'],per:3600,spends:NANITE_SURGE,bonus:{type:'status',value:2},
+  leaves:a=>[{name:'Nanite Glow',sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]},
+ {id:'feats:TvVqZHp7qvkPakKf',name:'Mistaken Identity',text:'roll twice and keep the higher; you become frightened 1',traits:['concentrate','fortune','mental','reflection'],per:60,against:'mental',twice:true,
+  leaves:a=>[{name:'Frightened',value:1,sourceId:a.id}]},
+ {id:'feats:s1swBWSqtfrXTJHK',name:'Guided by the Stars',text:'roll twice and keep the better (free, once per day)',traits:['fortune','lizardfolk'],free:true,per:'day',twice:true},
+];
+const PREPARED='reaction:save-prepared:';
+export const savePreparation=(actionId:string)=>SAVE_PREPARATIONS.find(p=>PREPARED+p.id===actionId);
+const preparations=(a:Combatant,c:SaveResponseContext)=>a.side!=='pc'||a.masterCombatantId||a.defeated||!a.feats?.length?[]:SAVE_PREPARATIONS.filter(p=>
+ (!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&ownsPublishedFeat(a,p.id,['Ancestry'])&&
+ (p.free?!cannotAct(a):combatReactionEligible(a,{id:p.id,traits:[...p.traits],reaction:true}))&&canConcentrateWhileRaging(a,p.traits,p.id)&&
+ (p.per==='day'?!a.daily?.classFeatureDailyUses?.includes(p.id):c.nowSeconds!==undefined&&absoluteActionReady(a.daily,p.spends??p.id,c.nowSeconds,p.per)));
+/** The price of a preparation. What it leaves behind comes after the save, so it cannot weigh on that save. */
+function payPreparation(a:Combatant,p:SavePreparation,c:SaveResponseContext):Combatant{
+ const paid=p.free?a:spendCombatReaction(a,{id:p.id,traits:[...p.traits],reaction:true}),key=p.spends??p.id;
+ const used={...paid,daily:p.per==='day'?{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],p.id]}:spendAbsoluteAction(paid.daily,key,c.nowSeconds!,p.per)};
+ return used;
 }
 const reactionId=(n:AncestryMagicSaveReaction)=>'reaction:ancestry-save:'+n;
 const luckId=(n:AncestryLuckName)=>'fortune:ancestry-save:'+n;
@@ -128,8 +171,19 @@ function canSing(a:Combatant,c:SaveResponseContext){
  return c.traits.some(t=>t.toLowerCase()==='fear')&&tenaciousActive(a)&&
   !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
 }
+/** A reaction to a failed save that puts the effect off until the start of the
+ * creature's next turn. It then takes hold as if critically failed, unless the
+ * creature is out of its reach by then. */
+export const PUT_OFF_SAVE={id:'feats:Zgau1J17u6WOzNfV',name:'Double Take',against:'visual'} as const;
+export const canPutOffSave=(a:Combatant,traits:readonly string[]):boolean=>a.side==='pc'&&!a.masterCombatantId&&!a.defeated&&traits.some(t=>t.trim().toLowerCase()===PUT_OFF_SAVE.against)&&
+ ownsPublishedFeat(a,PUT_OFF_SAVE.id)&&!a.daily?.classFeatureDailyUses?.includes(PUT_OFF_SAVE.id)&&combatReactionEligible(a);
+export function putOffSave(a:Combatant,effect:PutOffEffect):Combatant{
+ const paid=spendCombatReaction(a);
+ return {...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],PUT_OFF_SAVE.id]},
+  conditions:[...paid.conditions,{name:'Suppressed Effect',putOff:{...effect},suppressed:[],note:PUT_OFF_SAVE.name,sourceId:a.id,applicationId:'put-off:'+effect.castId,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]};
+}
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return !!c.putOff&&canPutOffSave(a,c.traits)||preparations(a,c).length>0||compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -141,13 +195,19 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  around:readonly Combatant[]=[],
  /** Walls between them; without a board no ally's spell is offered. */
  tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
- let actor=target;
+ let actor=target,twice=false;
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
  const ward=rootMagicSaveBonus(actor,rootMagicKind(context));
  if(ward){extra.push({source:'feats:22P7IFyhrF7Fbw8B',type:'circumstance',value:ward});receipt.rootMagicSpent=true;}
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
-  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[]),...(canCharm(actor,context)?[CHARMED_LIFE]:[]),...(canAegis(actor,context)?[DIVINE_AEGIS]:[]),...(canInspiring(actor,context)?[INSPIRING_RESILIENCE]:[]),...risingOptions(actor,context).map(o=>RISING+o.id)]);
+  const selected=windows.chooseSaveBeforeRoll(actor,[...preparations(actor,context).map(p=>PREPARED+p.id),...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[]),...(canCharm(actor,context)?[CHARMED_LIFE]:[]),...(canAegis(actor,context)?[DIVINE_AEGIS]:[]),...(canInspiring(actor,context)?[INSPIRING_RESILIENCE]:[]),...risingOptions(actor,context).map(o=>RISING+o.id)]);
+  const prepared=selected?savePreparation(selected):undefined;
+  if(prepared){
+   actor=payPreparation(actor,prepared,context);receipt.savePrepared=prepared.id;
+   if(prepared.bonus)extra.push({source:prepared.id,...prepared.bonus});
+   twice=prepared.twice===true;
+  }
   if(selected===RECOGNITION&&context.recognition){
    const degree=resolveSpellRecognition(actor,context.recognition,roll);
    actor=spendCombatReaction(actor);receipt.recognizeSpellSpent=true;
@@ -192,7 +252,13 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   }
  }
  /** Last of all, an ally's amped Guidance may lift the result that stands. */
- const settled=(check:C,used:readonly NumericModifier[]=extra):C&{ampedGuidance?:string}=>{
+ const settled=(check:C,used:readonly NumericModifier[]=extra,reactor?:string):C&{ampedGuidance?:string;putOff?:PutOffEffect}=>{
+  const stands=guided(check,used);
+  // Losing interest in the effect is for whoever has just failed for good.
+  return enabled&&windows&&context.putOff&&stands.degree==='failure'&&reactor!==actor.id&&canPutOffSave(actor,context.traits)&&windows.chooseSaveReroll(actor,actor,stands,PUT_OFF_CHOICE)
+   ?{...stands,degree:'criticalFailure',putOff:{...context.putOff}}:stands;
+ };
+ const guided=(check:C,used:readonly NumericModifier[]):C&{ampedGuidance?:string}=>{
   if(!enabled||!windows||!tileMap||check.degree!=='failure'&&check.degree!=='criticalFailure')return check;
   for(const caster of ampedGuidanceCasters(around.map(a=>a.id===actor.id?actor:a),actor.id,tileMap)){
    const lifted=resolve(actor,check.natural,[...used,ampedGuidanceBonus(caster)]);
@@ -206,6 +272,11 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
   const first=roll(20),second=roll(20);
   return {...settled(resolve(actor,Math.max(first,second),extra)),...receipt,bitOfLuckSpent:true};
  }
+ // Two dice are a fortune effect as well, so nothing rerolls the result.
+ if(twice){
+  const one=roll(20),two=roll(20);
+  return {...settled(resolve(actor,Math.max(one,two),extra),extra,actor.id),...receipt};
+ }
  const first=resolve(actor,roll(20),extra);
  if(!enabled||!windows)return {...first,...receipt};
  const luck=luckOptions(actor,context,first.degree);
@@ -218,9 +289,9 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
    if(!windows.chooseSaveReroll(reactor,actor,first,rerollId(feat)))continue;
    const receiptOf={saveReroll:{reactorId:reactor.id,feat:feat.id,first:first.degree}};
    if(feat.settles)return {...settled({...first,degree:feat.settles.to}),...receipt,...receiptOf};
-   const used:NumericModifier[]=[...extra,{source:feat.id,type:feat.bonus??'circumstance',value:1}],again=resolve(actor,roll(20),used);
+   const used:NumericModifier[]=feat.plain?extra:[...extra,{source:feat.id,type:feat.bonus??'circumstance',value:1}],again=resolve(actor,roll(20),used);
    const kept=feat.keepsHigher&&degrees.indexOf(again.degree)>degrees.indexOf(first.degree)?first:feat.keepsHigher&&again.degree===first.degree&&again.rollTotal<first.rollTotal?first:again;
-   return {...settled(kept,kept===first?extra:used),...receipt,...receiptOf};
+   return {...settled(kept,kept===first?extra:used,reactor.id),...receipt,...receiptOf};
   }
   return {...settled(first),...receipt};
  }
@@ -230,7 +301,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -244,6 +315,13 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(spent!==undefined){
   if(typeof spent!=='string')throw Error('Invalid next-save receipt');
   state=state.map(a=>a.id===targetId?spendNextSave(a,spent):a);
+ }
+ const prepared=data.savePrepared;
+ if(prepared!==undefined){
+  const target=state.find(a=>a.id===targetId),row=target&&preparations(target,context).find(p=>p.id===prepared);
+  const others=[data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction];
+  if(!enabled||!target||!row||others.some(x=>x!==undefined)||row.twice&&[bit,hero,luck,data.saveReroll].some(x=>x!==undefined))throw Error('Invalid save preparation receipt');
+  state=state.map(a=>{if(a.id!==targetId)return a;const paid=payPreparation(a,row,context);return row.leaves?applyCombatConditionGrants(paid,row.leaves(paid)):paid;});
  }
  const again=data.saveReroll as {reactorId?:unknown;feat?:unknown;first?:unknown}|undefined;
  if(again!==undefined){
@@ -259,6 +337,14 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  if(data.ampedGuidance!==undefined){
   if(!enabled)throw Error('Invalid amped Guidance receipt');
   state=payAmpedGuidance(state,data.ampedGuidance,targetId);
+ }
+ const waits=data.putOff as unknown as PutOffEffect|undefined;
+ if(waits!==undefined){
+  const target=state.find(a=>a.id===targetId);
+  // A reaction of the target's own before the roll would have used up this one.
+  if(!enabled||!target||typeof waits.castId!=='string'||waits.rangeFt!==undefined&&!Number.isSafeInteger(waits.rangeFt)||!canPutOffSave(target,context.traits)||
+   [data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction].some(x=>x!==undefined))throw Error('Invalid put-off save receipt');
+  state=state.map(a=>a.id===targetId?putOffSave(a,waits):a);
  }
  const root=data.rootMagicSpent;
  if(root!==undefined){

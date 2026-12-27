@@ -1,5 +1,5 @@
 import {TACTICAL_EXPANSION,commanderExpansionOptions} from './commanderTactics';
-import {ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
+import {ACCLIMATED_MOUNT,acclimatedTerrains,ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
 import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -235,6 +235,7 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
  {source:'feats:oVSlTmdmho8ZQo2k',name:'Ranged Combatant',level:2,className:'summoner',options:RANGED_COMBATANT_TYPES},
  {source:'feats:kFpVgcqREAfDmjXp',name:'Advanced Weaponry',level:1,className:'summoner',options:ADVANCED_WEAPONRY_OPTIONS},
  {source:VARIABLE_CORE,name:'Variable Core',level:1,className:'inventor',options:VARIABLE_CORE_TYPES},
+ {source:ACCLIMATED_MOUNT.sourceId,name:ACCLIMATED_MOUNT.feat,level:4,className:'champion',options:acclimatedTerrains},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
 function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}
@@ -552,7 +553,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   const row=chosenAncestrySkillGrant(feat);
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   if(!row||!ownedFixedAncestrySource([record],pc.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')||!validateAdvancementParameter(before,feat,record.extra).ok)return;
-  const key=row.options.find(s=>s===record.extra),stat=key&&pc.skills[key];
+  const key=ALL_SKILLS.find(s=>s.key===record.extra)?.key,stat=key&&pc.skills[key];
   if(!key||!stat)return;
   return applyAncestryLevelUp(stat.profRank===0?{...pc,skills:{...pc.skills,[key]:{...stat,profRank:2,modifier:stat.modifier+pc.level+2}}}:pc,feat,record);
  }

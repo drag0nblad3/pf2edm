@@ -44,7 +44,7 @@ import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaum
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
+import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunesFor } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
@@ -58,8 +58,10 @@ import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/sk
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules, ensurePreparedSlots } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
+import { offeredSkillKits, pickedSkillKits, withSkillKits } from './skillKits';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { withCreatedPalatineFeats } from './archetypeDomainInnateFollowups';
 import { withCreatedDevotion } from './archetypeLevelFourExistingGrants';
 import { withCreatedArchetypeFocus } from './rules/spellcasting/archetypeChosenFocus';
 import { withCreatedMakeshiftStaff } from './rules/spellcasting/makeshiftStaff';
@@ -554,7 +556,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
     if(idx>=0){
-      const rune=draft.championArmamentRune&&championArmamentRunes.includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
+      const rune=draft.championArmamentRune&&championArmamentRunesFor(weapons[idx]).includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
       weapons[idx]=blessedArmamentFromNativeBase(weapons[idx],rune);
       championBlessing={kind:'armament',weaponId:weapons[idx].id,rune,grantTracked:true};
       addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
@@ -643,7 +645,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
     ...(cls.name === 'Alchemist'||hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? ["Alchemist's Toolkit", 'Formula Book'] : []),
-    ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
+    ...(featLower.has('battle medicine')&&draft.skillKits?.healing!==false ? ["Healer's Toolkit"] : []),
   ];
 
   const specials: string[] = [
@@ -756,6 +758,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   sheet=withCreatedArchetypeFocus(sheet);
   sheet=withCreatedDevotion(sheet,draft.dedicationChoices?.['Devout Magic']?.option);
+  sheet=withCreatedPalatineFeats(sheet,draft.dedicationChoices?.['Esoteric Spellcasting']?.option);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
   sheet=withCreatedMakeshiftStaff(sheet,draft.makeshiftStaff);
@@ -764,6 +767,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   Object.assign(sheet,classLores(sheet,[]));
   sheet=withCreatedThresholds(sheet,draft.kineticistThresholds,level=>buildCharacterSheetFromDraft({...draft,level}));
   sheet=withFormulaChoices(sheet,draft.grantedFormulas);
+  sheet=withSkillKits(sheet,pickedSkillKits(offeredSkillKits(sheet),draft.skillKits,draft.startingGearFunding==='personal-15-gp'));
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];

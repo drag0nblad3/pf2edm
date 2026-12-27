@@ -162,6 +162,8 @@ export interface CompendiumStaff {
   n: string;
   l: number;
   ra?: string;
+  /** A coda instrument: only a bard can prepare it, and it is no weapon. */
+  coda?: 1;
   /** Spells by rank (0 = cantrip). */
   sp: Array<{ n: string; r: number }>;
   src: string;

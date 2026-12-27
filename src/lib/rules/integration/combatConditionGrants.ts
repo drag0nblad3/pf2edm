@@ -1,3 +1,5 @@
+import {reconcileForgedWeapons} from './flashforge';
+import {putOffCondition} from '../combat/suppressedEffects';
 import {ancestryFrightenedGrantReduction,ownsVigorousHealth} from '../../ancestryCombatPassives';
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {compiledSpellEventValue,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
@@ -17,7 +19,7 @@ export interface ConditionGrantOrigin {sourceId:string;applicationId:string}
 /** Apply list consequences exactly once. Callers that change conditions on
  * a recipient should not reproduce HP-cap or temporary-HP expiration rules. */
 export function settleCombatConditionList(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant,regenerating=false):Combatant{
- return reconcileTrance(actor,reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveConditionFloors(actor.conditions,preserveElapsedRecoveryLocks(actor.conditions,conditions))),peer,regenerating)));
+ return reconcileForgedWeapons(reconcileTrance(actor,reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveConditionFloors(actor.conditions,preserveElapsedRecoveryLocks(actor.conditions,conditions))),peer,regenerating))));
 }
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.
@@ -32,6 +34,8 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
    const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,undefined,FRIGHTENED_ACQUISITION_REDUCTION,{nowSeconds})+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
    if(reduction&&reduced.value===0)continue;
+   const waiting=putOffCondition(conditions,reduced);
+   if(waiting){conditions=waiting;continue;}
    const treatment=applyPreparedConditionTreatment(conditions,reduced);
    const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming,{nowSeconds});
    actor=introspection.actor;

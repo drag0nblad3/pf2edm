@@ -9,6 +9,65 @@ const embassyVaultMap = FUTURE_SESSION_BATTLEMAPS.embassyVaultMap;
 const alkenstarGalaMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGalaMap;
 
 export const nodes: Record<string, SessionNode> = {
+  // 4B. MAJOR ALTERNATE ROUTE: OSZKAR VENN'S BACKROOM SWAP (Bypasses Backstage & Vault Fights · 140 XP!)
+  'node-s12-envoy-backroom-swap': {
+    id: 'node-s12-envoy-backroom-swap',
+    type: 'exploration',
+    title: 'Alternate Heist: Oszkar Venn’s Backroom Swap',
+    location: 'Alkenstar · Quantium Embassy Private Dumbwaiter & Rear Vault Pantry',
+    backdropUrl: embassyVaultMap,
+    narration:
+      'While Envoy Vaelor’s backstage assassins and his planar Imentesh guardian watch the main gilded gallery doors, Oszkar Venn’s brass dumbwaiter key lets your squad slip straight up the mahogany pantry shaft behind the Antiquities Vault! Through a hinged velvet inspection panel you see an empty display cradle: Vaelor is already carrying the three stolen Scrolls-School folios up to his rooftop sky-barge. His sealed mooring orders still lie beside it, waiting to be swapped for ones that strand him there!',
+    restAvailability: 'short_only',
+    maxShortRests: 1,
+    restReason: 'Ten quiet minutes inside the silk-lined pantry shaft while the auctioneer calls Lot Eleven downstairs.',
+    minHotspotsRequired: 1,
+    minHotspotsHint: 'Complete at least one velvet-gloved order swap or ledger grab inside the rear vault pantry before climbing to the rooftop pavilion.',
+    hotspots: [
+      {
+        id: 'hs-s12-mooring-order-swap',
+        label: 'Swap Forged Mooring Orders Into Vaelor’s Velvet Display Cradle (Thievery)',
+        description: 'Trade the sky-barge’s launch orders for forged ones through the rear inspection shutter without tripping the pressure-counterweight wired to the Imentesh guardian.',
+        skill: 'thievery',
+        dc: 26,
+        alternateLore: { names: ['Pathfinder Society', 'Underworld'], dc: 24 },
+        setFlagOnSuccess: 's12_dax_perimeter_held',
+        lootFound: {
+          name: 'Aeon Stone (Flickering) & Venn’s Confiscated Consignment Pouch',
+          gpValue: 1200,
+          description: 'Lifted straight off the vault’s rear ward-rail during the bloodless order swap.',
+          equipmentSourceId: 'equipment:4VZeiIiJl13Bhyxo',
+        },
+        outcomes: {
+          criticalSuccess:
+            'Silky perfection! The forged orders settle into place and the pressure counterweight never twitches—and with Inspector Dax tipped off, they lock down Vaelor’s sky-barge moorings above (+2 Initiative in the Rooftop Climax)!',
+          success:
+            'Clean switch! You trade the orders straight out from under the Imentesh’s nose, and Inspector Dax’s deputies lock the rooftop moorings (+2 Initiative)!',
+          failure:
+            'The brass latch squeaks softly—forcing you to leave the orders where they lie and bolt up the servants’ stair before the vault monitor notices!',
+        },
+      },
+      {
+        id: 'hs-s12-venn-lira-receipt',
+        label: 'Burn Oszkar Venn’s Remaining Absalom Debt-Bonds & Copy His Osirian Manifest (Society)',
+        description: 'Torch the last extortion contracts Venn tried to smuggle out of Absalom while copying his Sphinx River shipping bill.',
+        skill: 'society',
+        dc: 25,
+        alternateLore: { names: ['Mercantile', 'Absalom'], dc: 23 },
+        setFlagOnSuccess: 's12_vaelor_unmasked',
+        noticesSeedId: 'seed-s12-osirion-spire',
+        outcomes: {
+          success:
+            'The last of Venn’s dirty Absalom ledgers curl into ash—leaving Dalen and Lira Korr’s neighborhood free forever—while Venn’s shipping bill exposes Vaelor’s exact rooftop escape timing!',
+          failure:
+            'You pocket the shipping bill quickly before climbing toward the moonlit rooftop pavilion.',
+        },
+      },
+    ],
+    nextNodeId: 'node-s12-envoy-pavilion-climax',
+    nextLabel: 'Burst Out Onto the Rooftop and Take Back the Folios!',
+  },
+
   // 5. FIGHT 2: ANTIQUITIES VAULT (Moderate 80 XP · 2 Foes: Large Imentesh Monitor + Ghost Mage)
   'node-s12-antiquities-vault-fight': {
     id: 'node-s12-antiquities-vault-fight',

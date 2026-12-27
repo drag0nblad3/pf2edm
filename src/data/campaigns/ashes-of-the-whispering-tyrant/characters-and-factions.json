@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "ashes-of-the-whispering-tyrant",
+  "playerBuildNotes": {
+    "recurringEnemyFamilies": [
+      { "family": "Undead (mindless & intelligent)", "frequency": "Primary across Acts I-VII", "buildTips": "Vitality damage/healing, Sanctified/Holy strikes, Ghost Touch runes by Level 4-5, and strong Fortitude/Will saves pay off every session." },
+      { "family": "Whispering Way Cultists & Vampires", "frequency": "Frequent in Acts I-IV", "buildTips": "Mental, illusion, and poison/bleed tools that skeletons ignore work cleanly here—do not neglect non-undead answers." },
+      { "family": "Daemons & Gothic Beasts (werewolves, fleshwarps)", "frequency": "Regular curveballs across Acts I-VII", "buildTips": "Silver weapons cover both werewolves and vampires; Medicine/disease removal and death-trait wards save lives against daemons." }
+    ],
+    "recommendedSkills": ["Religion", "Medicine", "Occultism", "Diplomacy", "Survival", "Society"],
+    "usefulLanguagesAndLores": ["Necril", "Varisian", "Daemonic", "Undead Lore", "Ustalav Lore", "Lastwall Lore"],
+    "partyHookPrompts": [
+      "You lost a mentor or family home when Vigil fell and swore to reclaim what the Tyrant stole.",
+      "You are an Ustalavic local tired of watching noble politics stall while mist creeps closer to your parish.",
+      "You serve Pharasma, Iomedae, Sarenrae, or Desna on a quiet writ to inspect strange necrotic surges along the border.",
+      "You were hired as a practical guide, alchemist, or mercenary—until a fallen crusader's keepsake answered your touch."
+    ]
+  },
+  "coreCast": [
+    {
+      "id": "ashes-npc-ser-halden-kerr",
+      "name": "Ser Halden Kerr",
+      "ancestryAndClassFlavor": "Human veteran Knight of Lastwall (shield-warden)",
+      "role": "Session 0 Mentor & Commander of Lantern Watch",
+      "faction": "Knights of Lastwall (Lantern Watch)",
+      "voiceAndPersonality": "Quiet, weathered, unsentimental, fiercely protective of civilians over banners.",
+      "arc": "Starts exhausted and short-handed; grows into the commander who holds the Gravelands supply corridor while the PCs strike Gallowspire."
+    },
+    {
+      "id": "ashes-npc-warden-mirela",
+      "name": "Warden-Confessor Mirela Vance",
+      "ancestryAndClassFlavor": "Duskwalker Pharasmin cleric and reliquary archivist",
+      "role": "Relic Steward & Spiritual Advisor",
+      "faction": "Church of Pharasma",
+      "voiceAndPersonality": "Measured, scholarly, softly dry humor; treats every fallen crusader's name as sacred record.",
+      "arc": "Guides Relic consecrations and decodes the cabal's Radiant Fire blueprints across Acts I-VI."
+    },
+    {
+      "id": "ashes-npc-tomas-graves",
+      "name": "Tomas 'Cinder' Vane",
+      "ancestryAndClassFlavor": "Dwarf runic smith & silver-wright",
+      "role": "Lantern Watch Quartermaster & Smith",
+      "faction": "Lantern Watch Artisans",
+      "voiceAndPersonality": "Blunt, practical, smells of coal and silver polish; measures heroes by whether they bring back intact lantern lenses.",
+      "arc": "Maintains ordinary level-appropriate crafting/merchant services and helps reforge stolen Lastwall reliquaries."
+    },
+    {
+      "id": "ashes-npc-lady-ilona-dracov",
+      "name": "Lady Ilona Dracov",
+      "ancestryAndClassFlavor": "Human Ustalavic magistrate of the Palatine Council",
+      "role": "Skeptical Political Patron / Social Foil",
+      "faction": "Ustalavic Palatine Council",
+      "voiceAndPersonality": "Sharp, velvet-gloved realist terrified of provoking the Gravelands without proof.",
+      "arc": "Initially blocks funds; becomes a crucial logistics ally in Acts II-V if the party earns her trust cleanly."
+    },
+    {
+      "id": "ashes-npc-brother-corvus-vael",
+      "name": "Brother Corvus Vael",
+      "ancestryAndClassFlavor": "Human Whispering Way infiltrator posing as a Pharasmin circuit-priest",
+      "role": "Act I Primary Antagonist",
+      "faction": "Whispering Way Splinter Cabal",
+      "voiceAndPersonality": "Warmly pastoral in public, icy and clinical when harvesting relic-sparks.",
+      "arc": "Exposed in Session 4; his ledger reveals the wider Lepidstadt-to-Gallowspire network."
+    },
+    {
+      "id": "ashes-npc-sir-malrik",
+      "name": "Sir Malrik the Cinder-Sworn",
+      "ancestryAndClassFlavor": "Fallen Ozem paladin turned Graveknight",
+      "role": "Recurring Mid-Campaign Nemesis (Acts II-III Boss)",
+      "faction": "Whispering Way Splinter Cabal",
+      "voiceAndPersonality": "Bitterly chivalric—still speaks in Lastwall oaths twisted into nihilistic duty.",
+      "arc": "Hunts the party's Relics across Ustalav until his armor-anchor is shattered in Session 12."
+    },
+    {
+      "id": "ashes-npc-pale-regent",
+      "name": "The Pale Regent",
+      "ancestryAndClassFlavor": "Whispering Way Arch-Executor (Grim Reaper manifestation)",
+      "role": "Campaign Capstone Villain (Acts V-VII)",
+      "faction": "Whispering Way Splinter Cabal",
+      "voiceAndPersonality": "Unnervingly polite, speaks in calm funeral cadences as though the Inner Sea is already interred.",
+      "arc": "Orchestrates the Second Radiant Fire beacon-shard engine beneath Gallowspire."
+    }
+  ],
+  "factions": [
+    { "id": "knights-of-lastwall", "name": "Knights of Lastwall (Refugee Hosts)", "agenda": "Protect border survivors and prepare an eventual reclamation without throwing away lives recklessly." },
+    { "id": "ustalav-palatine-council", "name": "Ustalavic Palatine Council", "agenda": "Preserve county autonomy and keep the Gravelands war from spilling into Caliphas and Lepidstadt." },
+    { "id": "church-of-pharasma", "name": "Church of Pharasma (Soul-Wardens)", "agenda": "Keep stolen souls and consecrated relics from fueling unholy weapons." },
+    { "id": "shudderwood-packs", "name": "Shudderwood Border Packs", "agenda": "Hold their ancestral forest territory against both Whispering Way poachers and heavy-handed Ustalavic witch-hunters." },
+    { "id": "whispering-way-cabal", "name": "Cabal of the Second Fire", "agenda": "Harvest consecrated Lastwall reliquaries to invert their stored vitality into a controlled Radiant Fire detonation." }
+  ]
+}

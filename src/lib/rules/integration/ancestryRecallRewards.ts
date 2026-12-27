@@ -5,6 +5,8 @@ import {heritageSourceFacts} from '../../characterSourceFacts';
 import {effectiveCombatSkillRank,combatTemporaryLores} from './temporaryMutagenSkills';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {AbilityClock} from './abilityResources';
+import {DEVIL_YOU_KNOW,DEVIL_YOU_KNOW_LORES,ownsDevilYouKnow} from './loreInitiative';
+import {loreIdentity} from '../exploration/skillTrainingFeats';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const puzzle={feat:'Puzzle Solver',sourceId:'feats:0Cc2oFLuwQ6DCQCu',trait:'minotaur'};
@@ -38,14 +40,19 @@ export function avowedInsightDefenseModifiers(actor:Combatant,origin:RecallOrigi
 /** Read a subject-bound next-check benefit without consuming it during preview.
  * Only an actual individual target matches; creature names are never keys. */
 export function recallSubjectCheckModifiers(actor:Combatant,targetId:string):NumericModifier[]{
- if(!targetId||!owns(actor,puzzle))return [];
+ if(!targetId)return [];
+ const devil=ownsDevilYouKnow(actor)&&actor.conditions.find(c=>c.name==='Devil You Know'&&c.sourceId===actor.id&&c.vsId===targetId&&[1,2].includes(c.value??0));
+ if(devil)return [{source:DEVIL_YOU_KNOW,type:'circumstance',value:devil.value!}];
+ if(!owns(actor,puzzle))return [];
  const grant=actor.conditions.find(c=>c.name==='Puzzle Solver'&&c.sourceId===actor.id&&c.vsId===targetId&&[1,2].includes(c.value??0));
  return grant?[{source:puzzle.sourceId,type:'circumstance',value:grant.value!}]:[];
 }
+/** Which condition carries the bonus against this creature. */
+export const recallRewardCondition=(actor:Combatant,targetId:string)=>recallSubjectCheckModifiers(actor,targetId)[0]?.source===DEVIL_YOU_KNOW?'Devil You Know':'Puzzle Solver';
 /** Spend only the subject-matched reward after an actual rolled skill check. */
 export function consumeRecallSubjectCheck(actor:Combatant,targetId:string):Combatant['conditions']{
  if(!recallSubjectCheckModifiers(actor,targetId).length)return actor.conditions;
- return actor.conditions.filter(c=>!(c.name==='Puzzle Solver'&&c.sourceId===actor.id&&c.vsId===targetId));
+ return actor.conditions.filter(c=>!((c.name==='Puzzle Solver'||c.name==='Devil You Know')&&c.sourceId===actor.id&&c.vsId===targetId));
 }
 function rankFor(actor:Combatant,id:string){
  const key=id.replace(/^assurance:/,'');
@@ -70,6 +77,11 @@ export function settleAncestryRecallRewards(actor:Combatant,target:Combatant,opt
  if(owns(actor,kin)&&['success','criticalSuccess'].includes(degree)&&['skill:occultism','lore:yaoguai lore'].includes(skill)&&target.recallCreatureId){
   const grant:ConditionInstance={name:'Kin Hunter',sourceId:actor.id,applicationId:target.recallCreatureId,durationRounds:10,expiresAt:'start',expiresOnId:actor.id};
   conditions=[...conditions.filter(c=>!(c.name==='Kin Hunter'&&c.sourceId===actor.id&&c.applicationId===target.recallCreatureId)),grant];
+ }
+ const known=skill.startsWith('lore:')?loreIdentity(skill.slice(5)):'';
+ if(['success','criticalSuccess'].includes(degree)&&(DEVIL_YOU_KNOW_LORES as readonly string[]).includes(known)&&ownsDevilYouKnow(actor)){
+  const master=DEVIL_YOU_KNOW_LORES.some(s=>combatTemporaryLores(actor).some(l=>loreIdentity(l.name)===s&&(l.profRank??0)>=6));
+  conditions=[...conditions.filter(c=>!(c.name==='Devil You Know'&&c.sourceId===actor.id&&c.vsId===target.id)),{name:'Devil You Know',sourceId:actor.id,vsId:target.id,value:master?2:1,durationRounds:2,expiresAt:'end',expiresOnId:actor.id}];
  }
  const vowSubject=avowedInsightSubject(actor);
  if(vowSubject&&['success','criticalSuccess'].includes(degree)&&hasSubjectTrait(target,vowSubject)){

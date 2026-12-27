@@ -3,7 +3,7 @@ import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {classFeatureAcquisitionLevel} from './characterSourceFacts';
 import {sourceClassRankFloor,acquiredClassChoiceRanks} from './sourceClassProgression';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
-import {forcedPublishedRankChoice,publishedRankFloor} from './rules/imports/ownedRankUpgrades';
+import {forcedPublishedRankChoice,publishedRankFloor,publishedSubfeatureRank} from './rules/imports/ownedRankUpgrades';
 import {findDedication} from '../data/archetypes/dedications';
 
 export type ReviewedArmorCategory='unarmored'|'light'|'medium'|'heavy';
@@ -109,9 +109,13 @@ export function sentinelArmorRanks(className:string,subclass:string|undefined,le
  * it never inherits an unarmored defense increase. */
 export function archetypeArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Partial<Ranks>|undefined{
  const sentinel=sentinelArmorRanks(className,subclass,level,feats);
- if(!ownedArchetypeGrant({side:'pc',level,feats},'mountainSkin'))return sentinel;
+ const grant=ownedArchetypeGrant({side:'pc',level,feats},'mountainSkin');
+ if(!grant)return sentinel;
+ const medium=publishedSubfeatureRank(grant.sourceId,'system.proficiencies.defenses.medium.rank');
+ const heavy=publishedSubfeatureRank(grant.sourceId,'system.proficiencies.defenses.heavy.rank');
+ if(medium===undefined||heavy===undefined)return sentinel;
  const armor=classFeatureArmorRanks(className,subclass,level,feats);
- const rank=armor?Math.max(2,armor.light,armor.medium,armor.heavy):2;
- return {...sentinel,medium:Math.max(rank,sentinel?.medium??0) as ProficiencyRank,
-  heavy:Math.max(rank,sentinel?.heavy??0) as ProficiencyRank};
+ const rank=armor?Math.max(armor.light,armor.medium,armor.heavy):0;
+ return {...sentinel,medium:Math.max(medium,rank,sentinel?.medium??0) as ProficiencyRank,
+  heavy:Math.max(heavy,rank,sentinel?.heavy??0) as ProficiencyRank};
 }

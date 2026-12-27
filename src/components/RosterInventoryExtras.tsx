@@ -113,7 +113,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                     if(mutagenSkillRule(rec.id)||energyProfile(rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
                     setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
-                    if (rec.usage?.startsWith('worn')) {
+                    if (rec.usage?.startsWith('worn') || rec.usage === 'implanted') {
                       setNewCarryState('worn');
                       setNewWornSlot(rec.usage.replace(/-/g, ' '));
                     } else if (rec.usage?.startsWith('held')) {

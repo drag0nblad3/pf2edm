@@ -4,7 +4,7 @@ import type { RuleElement } from './rules/core/contracts';
 import { DOMAIN_INITIAL_SPELLS } from './rules/progression/domainSpells';
 import type { FeatOwner } from './rules/imports/runtimeModifiers';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
-import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumSpell, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
+import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumFeat, lookupCompendiumSpell, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from './rulesFilter';
 import { advanceVerifiedCasterRank } from './characterSheetPresentation';
@@ -12,6 +12,7 @@ import { createFamiliar } from './pf2eCompanions';
 import { projectNamedLoreRankFloor, loreIdentity } from './rules/exploration/skillTrainingFeats';
 import { COMMON_LANGUAGES } from '../data/characterBuilder/languages';
 import { applyOwnedDedicationSkillFloors } from './ownedDedicationSkillFloors';
+import { isPalatineDetective } from './palatineDetectiveSource';
 import {
   applyExistingLevelFourChoice,
   applyExistingLevelFourDirectGrant,
@@ -30,7 +31,7 @@ type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
 
 const ACTION_NOTES: Readonly<Record<string, { actions: 1 | 2 | 3 | 'reaction' | 'free' | 'passive'; summary: string }>> = {
   'Offer Story': { actions: 2, summary: 'Share a tale tied to your exploration or encounter to bolster allies with Isthralei\'s aid.' },
-  'Mystic Aegis': { actions: 'reaction', summary: 'Use your detective charm against an incoming mental or magical threat for defensive protection.' },
+  'Mystic Aegis': { actions: 'reaction', summary: 'With a free hand, when a creature you identified with Recall Knowledge would damage you: resistance to all of that damage equal to 2 + half your level, rounded up.' },
   'Stonestrike Stance': { actions: 1, summary: 'Enter Stonestrike Stance to empower unarmed Strikes with earthen force.' },
   'Starlit Transformation': { actions: 1, summary: 'Activate your constellation seal to transform into your sentinel form.' },
   'Binding Vow': { actions: 1, summary: 'Bind an agreement with eldritch force.' },
@@ -829,7 +830,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
     if (!src?.sourceId || src.r !== 1 || !src.tr.includes(trad) || isDniCompendiumSpell(src)) return;
     const entry = resolveSpellEntry(src.n, 1, trad, pc.level, false, true);
     if (entry.ruleStatus === 'custom') return;
-    return appendOrUpdateInnatePool(pc, `Esoteric Spellcasting (${m[1]})`, trad, 'cha', [{ ...entry, innateUsesPerDay: 1 }]);
+    return appendOrUpdateInnatePool(pc, `Esoteric Spellcasting (${m[1]})`, trad, isPalatineDetective(pc.className, pc.subclass) ? 'int' : 'cha', [{ ...entry, innateUsesPerDay: 1 }]);
   }
 
   if (feat.sourceId === CHOICE_FOLLOWUP_IDS.spiritSpells) {
@@ -1072,4 +1073,20 @@ export function domainInnateDefenseElements(owner: FeatOwner): RuleElement[] {
 
   out.push(...existingLevelFourDefenseElements(owner));
   return out;
+}
+
+/** Palatine Detective feats on a character created with them: the dedication's
+ * reaction, and Esoteric Spellcasting with the spell chosen in the builder. */
+export const esotericSpellOptions = (pc: CharacterSheet): string[] => {
+  const feat = lookupCompendiumFeat('Esoteric Spellcasting'), row = pc.feats.find((f) => f.publishedFeatSourceId === CHOICE_FOLLOWUP_IDS.esotericSpellcasting);
+  return feat && row ? domainInnateFollowupOptions({ ...pc, feats: pc.feats.filter((f) => f !== row) }, feat)?.options ?? [] : [];
+};
+export function withCreatedPalatineFeats(pc: CharacterSheet, spell?: string): CharacterSheet {
+  const root = DEDICATION_DIRECT_ROWS['Palatine Detective Dedication'];
+  if (!pc.feats.some((f) => f.publishedFeatSourceId === root.id)) return pc;
+  const next = { ...pc, feats: appendAbilityNote(pc, 'Palatine Detective Dedication', root.ability!) };
+  const feat = lookupCompendiumFeat('Esoteric Spellcasting'), row = next.feats.find((f) => f.publishedFeatSourceId === CHOICE_FOLLOWUP_IDS.esotericSpellcasting);
+  if (!feat || !row || row.extra || !spell || !esotericSpellOptions(next).includes(spell)) return next;
+  const record = { ...row, extra: spell };
+  return applyDomainInnateChoice({ ...next, feats: next.feats.map((f) => (f === row ? record : f)) }, feat, record) ?? next;
 }

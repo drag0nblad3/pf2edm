@@ -119,7 +119,7 @@ if (fs.existsSync(famDir)) {
 // ---------- Staves (magic staves with a spell list) ----------
 const equipDir = path.join(packsDir, 'equipment');
 if (fs.existsSync(equipDir)) {
-  const RANKS = { cantrip: 0, '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, '5th': 5, '6th': 6, '7th': 7, '8th': 8, '9th': 9, '10th': 10 };
+  const RANKS = { cantrip: 0, cantrips: 0, '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, '5th': 5, '6th': 6, '7th': 7, '8th': 8, '9th': 9, '10th': 10 };
   const staves = {};
   for (const file of walk(equipDir)) {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -127,7 +127,7 @@ if (fs.existsSync(equipDir)) {
     if (!(s.traits?.value ?? []).includes('staff')) continue;
     const html = String(s.description?.value ?? '');
     const spells = [];
-    for (const li of html.matchAll(/<li>\s*<strong>([^<]+)<\/strong>([\s\S]*?)<\/li>/g)) {
+    for (const li of html.matchAll(/<li>\s*(?:<p>\s*)?<strong>([^<]+)<\/strong>([\s\S]*?)<\/li>/g)) {
       const rank = RANKS[li[1].trim().toLowerCase()];
       if (rank === undefined) continue;
       for (const m of li[2].matchAll(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{([^}]*)\})?/g)) {
@@ -141,6 +141,7 @@ if (fs.existsSync(equipDir)) {
       sourceId:sourceIdentity('equipment',d),
       l: s.level?.value ?? 0,
       ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
+      ...(s.traits.value.includes('coda') ? { coda: 1 } : {}),
       sp: spells,
       src: s.publication?.title ?? '',
       rm: s.publication?.remaster ? 1 : 0,

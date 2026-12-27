@@ -5,7 +5,7 @@ import {handleSharedFeatAction} from '../lib/rules/integration/boardAdditionalCl
 import {l4ClassFeatRequest} from '../lib/rules/integration/l4ClassFeatActions';
 import type {BoardMoveMode} from '../lib/rules/integration/groundMovement';
 
-const moves:Readonly<Record<string,{label:string;mode?:BoardMoveMode}>>={stride:{label:'Stride',mode:'stride'},step:{label:'Step',mode:'step'},leap:{label:'Jump 10 ft',mode:'leap'},fly:{label:'Fly',mode:'fly'},swim:{label:'Swim',mode:'swim'},climb:{label:'Climb',mode:'climb'},burrow:{label:'Burrow'}};
+const moves:Readonly<Record<string,{label:string;mode?:BoardMoveMode}>>={stride:{label:'Stride',mode:'stride'},step:{label:'Step',mode:'step'},leap:{label:'Jump 10 ft',mode:'leap'},fly:{label:'Fly',mode:'fly'},swim:{label:'Swim',mode:'swim'},climb:{label:'Climb',mode:'climb'},tumble:{label:'Tumble Through',mode:'tumble'},burrow:{label:'Burrow'}};
 /** What a spell lets its caster do now, right after casting or Sustaining it. */
 export function SustainedGiftControls({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant:a,turnOwner,canPay,selectedTarget,setMoveMode,setActionTab,setCombatants,handleTacticalSkill,handleSecretCombatCheck,dispatchBoardTransaction,boardStrikeGeometry,pilotSequence}=context;
@@ -25,7 +25,7 @@ export function SustainedGiftControls({context}:{context:TacticalBoardViewContex
   <span className="basis-full"><strong>{gift.name}</strong>: {gift.offer}</span>
   {gift.actions.map(id=>{
    const move=moves[id];
-   if(move)return canPay(a,1,id)&&(id==='stride'||id==='step'||id==='leap'||a.alternateSpeeds?.[id as 'fly'])?button(move.label,()=>{setActionTab('move');if(move.mode)setMoveMode(move.mode);}):null;
+   if(move)return canPay(a,1,id)&&(id==='stride'||id==='step'||id==='leap'||id==='tumble'||a.alternateSpeeds?.[id as 'fly'])?button(move.label,()=>{setActionTab('move');if(move.mode)setMoveMode(move.mode);}):null;
    if(id==='shove'||id==='grapple')return button((id==='shove'?'Shove ':'Grapple ')+(foe?.name??'(select a foe)'),()=>handleTacticalSkill(id),!foe);
    if(id==='recall-knowledge')return button('Recall Knowledge: '+(foe?.name??'(select a foe)'),()=>handleSecretCombatCheck('recall'),!foe);
    if(id==='strike')return button('Strike',()=>setActionTab('strikes'));

@@ -12,10 +12,9 @@ import {evaluateCheckDegree} from '../resolution/checks';
 import {checkCreatureLine} from '../combat/visibility';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
 import {applyRecallResult,getRecallEscalationInfo,getRecallSkillOptions,RECALL_QUESTIONS,resolveOrganizedPlayRecallKnowledge} from '../combat/recallKnowledge';
-import {skillMisfortune,spendSkillMisfortune} from '../combat/attackMisfortune';
+import {checkMisfortune,rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 
 export const GRANTED_ESCAPE='escape.granted-reaction',GRANTED_ESCAPE_CHANGE='primitive.native-granted-escape';
-export const MISFORTUNE_LEAF='effect.misfortune',MISFORTUNE_CHANGE='primitive.native-misfortune';
 export const HIGHEST_ATTR_CURSE_LEAF='condition.by-highest-attribute',HIGHEST_ATTR_CURSE_CHANGE='primitive.native-attribute-curse';
 export const RECALL_BURST_LEAF='knowledge.recall-burst',RECALL_BURST_CHANGE='primitive.native-recall-burst';
 
@@ -64,7 +63,7 @@ export function nativeGrantedEscape(lookup:(id:string)=>ActionDefinition|undefin
    const acr=escapeRolledStatistic(target,chosen.condition,state,'acrobatics');
    const skill=acr.total>ath.total?'acrobatics':'athletics';
    const mod=skill==='acrobatics'?acr.total:ath.total;
-   const first=roll(20),jinxed=!!skillMisfortune(target),natural=jinxed?Math.min(first,roll(20)):first;
+   const jinxed=!!checkMisfortune(target),natural=rollSkillDie(target,roll);
    const degree=evaluateCheckDegree(natural,natural+mod,chosen.dc);
    return {conditionIndex:chosen.index,dc:chosen.dc,skill,natural,degree,spentSkillMisfortune:jinxed};
   },
@@ -74,23 +73,9 @@ export function nativeGrantedEscape(lookup:(id:string)=>ActionDefinition|undefin
     if(c.id!==targetId)return c;
     const cond=c.conditions[Number(d.conditionIndex)];
     if(!cond)return spendCombatReaction(c,escapeAction);
-    const paid=spendCombatReaction(d.spentSkillMisfortune?spendSkillMisfortune(c):c,escapeAction);
+    const paid=spendCombatReaction(d.spentSkillMisfortune?spendCheckMisfortune(c):c,escapeAction);
     return settleEscapeConditions(paid,cond,d.degree as 'criticalFailure'|'failure'|'success'|'criticalSuccess',{skill:String(d.skill)});
    });
-  });
-}
-
-/** Finite-duration misfortune on attack rolls and/or skill checks (e.g. Ill Omen). */
-const misfortuneValid=(d:unknown)=>exact(d,['recipient','mode','skills','rounds'])&&d.recipient==='recipient'&&(d.mode==='once'||d.mode==='all')&&typeof d.skills==='boolean'&&pos(d.rounds)&&d.rounds<=10;
-export function nativeMisfortune(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible):Native{
- return leaf(lookup,MISFORTUNE_CHANGE,'target',misfortuneValid,
-  (state,v)=>{if(!eligible(state,v.action.context.actorId,v.targetId!))throw Error('Target is not eligible');},
-  (_state,v)=>({mode:String(v.effect.data.mode),skills:Boolean(v.effect.data.skills),rounds:Number(v.effect.data.rounds),label:v.action.definition.source.name}),
-  (state,casterId,targetId,d,id)=>{
-   if(!exact(d,['mode','skills','rounds','label'])||(d.mode!=='once'&&d.mode!=='all')||typeof d.skills!=='boolean'||!pos(d.rounds)||!isNonemptyString(d.label))throw Error('Invalid misfortune receipt');
-   const grant:ConditionInstance={name:String(d.label) as ConditionInstance['name'],sourceId:casterId,applicationId:id,durationRounds:Number(d.rounds),expiresOnId:casterId,expiresAt:'start',
-    attackMisfortune:{...(d.skills?{skills:true as const}:{}),...(d.mode==='all'?{persistent:true as const}:{})}};
-   return settleCombatConditionGrants(state,targetId,[grant]);
   });
 }
 

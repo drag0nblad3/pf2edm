@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "bells-of-the-seven-fold-seal",
+  "sessionZero": {
+    "sessionNumber": 0,
+    "id": "bells-s00-eclipse-over-kiri-harbor",
+    "title": "Eclipse Over Mist-Cedar Harbor",
+    "levelRange": { "min": 1, "max": 1 },
+    "region": "Minkai · Kiri-no-Minato Harbor Shrine",
+    "mentorNpcId": "bells-npc-shrine-keeper-hana",
+    "skipToLevel2Flag": "bells_s0_orientation_skipped",
+    "contentAdvisorySummary": "Addresses campaign themes up front: folkloric spirits, haunted shrines, supernatural curses, martial violence, natural disasters, and oppressive warlord rule in Chu Ye. Offers a clean skip straight to Level 2.",
+    "flow": [
+      {
+        "step": "orientation-choice",
+        "type": "conversation",
+        "summary": "Shrine-Keeper Hana invites the gathered travelers into the vermilion pavilion before the eclipse festival, shares tone expectations, and lets experienced players skip directly to Level 2."
+      },
+      {
+        "step": "torii-festival-arrival",
+        "type": "exploration",
+        "summary": "Pick an exploration activity and attempt one low-stakes Nature, Religion, Performance, or Diplomacy check (DC 13) to hang an eclipse prayer-ribbon properly; failure still advances cleanly."
+      },
+      {
+        "step": "kami-vessel-awakening",
+        "type": "conversation",
+        "summary": "When the eclipse cracks the harbor's bronze ward-bell, four tiny homeless shrine-kami seek shelter inside each hero's chosen keepsake (or as an innate Soul Seed), beginning their bond."
+      },
+      {
+        "step": "practice-bout",
+        "type": "combat",
+        "encounterId": "bells-enc-s0-lantern-spirit",
+        "summary": "Calm or subdue a single startled Paper-Lantern Spirit (Sprite, L-1) scattering festival embers in the torii courtyard—teaching movement, actions, nonlethal/combat resolution, and post-combat recovery."
+      },
+      {
+        "step": "debrief-level-2",
+        "type": "debrief",
+        "summary": "Shrine-Keeper Hana commissions the traveling barge 'Quiet Reed' and asks the heroes to trace who sabotaged the bell-clapper. Advance to Level 2 and awaken each Kami-Relic's first Minor Gift."
+      }
+    ]
+  },
+  "acts": [
+    {
+      "actNumber": 1,
+      "title": "Act I · The Cracked Harbor Bell",
+      "levelBand": "1-4",
+      "region": "Minkai Coast · Mist-Cedar Harbor",
+      "homeBaseState": "Kiri-no-Minato harbor shrine and the newly outfitted river shrine-barge 'Quiet Reed'.",
+      "chapters": [
+        { "sessionNumber": 0, "kind": "main", "level": 1, "title": "Eclipse Over Mist-Cedar Harbor", "premise": "Witness the first ward-bell crack during the festival eclipse, shelter a displaced shrine kami, and calm a startled lantern spirit.", "flags": ["bells_s0_complete"] },
+        { "sessionNumber": 1, "kind": "main", "level": 2, "title": "Splinters of the Tide-Weir", "premise": "Follow bronze bell-shavings upriver, drive off bell-chip gremlins, and appease a frightened river-weir kami before floodwaters drown the rice flats.", "flags": ["bells_tide_weir_appeased"] },
+        { "sessionNumber": 2, "kind": "side", "level": 2, "title": "The Moss-Bowl Wager", "premise": "Settle a dispute between a proud canal kappa and tengu thieves stealing temple lacquer; win by honorable grappling/riddles or sharp blades.", "flags": ["bells_kappa_patron_won"] },
+        { "sessionNumber": 3, "kind": "main", "level": 3, "title": "Ink of the Blood-Scroll", "premise": "Intercept a Blood-Scroll adept smuggling cracked bronze bell-shards down the mist estuary guarded by a territorial River Drake.", "flags": ["bells_blood_scroll_exposed"] },
+        { "sessionNumber": 4, "kind": "main", "level": 4, "title": "Hound of the Cracked Bell", "premise": "Defend the sea-cliff foundry shrine from a Barghest emissary sent by an unseen Oni warlord and re-cast the First Ward-Bell.", "flags": ["bells_seal_1_restored", "bells_oni_conspiracy_revealed"] }
+      ]
+    },
+    {
+      "actNumber": 2,
+      "title": "Act II · Lanterns on the Imperial Road",
+      "levelBand": "5-7",
+      "region": "Inland Minkai & Mountain Shrines",
+      "homeBaseState": "The 'Quiet Reed' shrine-barge sails inland canals, opening the first linked Way-Shrine spirit gate back to Mist-Cedar Harbor.",
+      "chapters": [
+        { "sessionNumber": 5, "kind": "main", "level": 5, "title": "The Silent Tea-House", "premise": "Navigate imperial magistrate etiquette and exorcise a Bell-Tower Poltergeist while uncovering a renegade Blood-Scroll Exorcist.", "flags": ["bells_magistrate_writ_earned", "bells_relic_tier_l5"] },
+        { "sessionNumber": 6, "kind": "side", "level": 5, "title": "Cinder-Pelt in the Cedar Grove", "premise": "Track an Elananx burning sacred cedar groves and discover its cubs were stolen by bell-breakers.", "flags": ["bells_cedar_grove_saved"] },
+        { "sessionNumber": 7, "kind": "main", "level": 6, "title": "Trial of the Sovereign Waterfall", "premise": "Earn passage through the mountain shrines by passing the Naiad Queen's etiquette trials—or surviving her rapids.", "flags": ["bells_waterfall_blessing"] },
+        { "sessionNumber": 8, "kind": "main", "level": 7, "title": "The Second Bell of Cedar-Peak", "premise": "Break a Pukwudgie blight-ritual atop Cedar-Peak Monastery and re-tune the Second Ward-Bell.", "flags": ["bells_seal_2_restored"] }
+      ]
+    },
+    {
+      "actNumber": 3,
+      "title": "Act III · Courts of the Forest of Spirits",
+      "levelBand": "8-10",
+      "region": "The Forest of Spirits",
+      "homeBaseState": "Way-Shrine sanctuary clearing inside the Forest of Spirits connected to the traveling barge.",
+      "chapters": [
+        { "sessionNumber": 9, "kind": "main", "level": 8, "title": "Kurogane, First Bell-Breaker", "premise": "Confront the campaign's first true Oni general—a Mountain Oni leading corrupted forest beasts—to protect an ancient kami council.", "flags": ["bells_kurogane_defeated"] },
+        { "sessionNumber": 10, "kind": "side", "level": 9, "title": "Court of the Whispering Mist-Dragon", "premise": "Parley with a Conspirator Dragon hoarding forgotten imperial seal-maps, exchanging spirit-favors or dueling for the charts.", "flags": ["bells_dragon_charts_won", "bells_relic_tier_l9"] },
+        { "sessionNumber": 11, "kind": "main", "level": 9, "title": "The Poisoned Bog-Shrine", "premise": "Purify a Nuckelavee's cursed marsh to restore the Third Ward-Bell and win the Forest Kami's formal alliance.", "flags": ["bells_seal_3_restored"] },
+        { "sessionNumber": 12, "kind": "main", "level": 10, "title": "The Wrath-Mask Duet", "premise": "Defeat a Raja-Krodha and an unquiet Ghost Mage guarding the spirit-road leading toward the Wall of Heaven.", "flags": ["bells_forest_road_open"] }
+      ]
+    },
+    {
+      "actNumber": 4,
+      "title": "Act IV · Snows of the Wall of Heaven",
+      "levelBand": "11-13",
+      "region": "Wall of Heaven Passes & Sky-Monasteries",
+      "homeBaseState": "High-altitude monastery sanctuary linked by restored bronze bell-gates.",
+      "chapters": [
+        { "sessionNumber": 13, "kind": "main", "level": 11, "title": "The Star-Gazing Wyrm", "premise": "Ascend the cloud-stairs to consult an Adult Omen Dragon while fending off Garadasura storm-fiends.", "flags": ["bells_omen_prophecy_heard"] },
+        { "sessionNumber": 14, "kind": "side", "level": 12, "title": "Duel on the Frost-Bridge", "premise": "Meet a Peerless Duelist ronin bound by a flawed honor-oath to guard a cracked bell-fragment; win cleanly to turn them into an ally.", "flags": ["bells_ronin_allied"] },
+        { "sessionNumber": 15, "kind": "main", "level": 13, "title": "Yuki-General's Avalanche", "premise": "End the Snow Oni's siege on the Heart-Cedar Shrine, saving the Dryad Queen and restoring the Fourth Ward-Bell.", "flags": ["bells_seal_4_restored", "bells_relic_tier_l13"] }
+      ]
+    },
+    {
+      "actNumber": 5,
+      "title": "Act V · Beneath the Oni Banner",
+      "levelBand": "14-16",
+      "region": "Chu Ye Provinces & Warlord Keeps",
+      "homeBaseState": "Hidden resistance tea-cellar in Chu Ye linked to the Way-Shrine network.",
+      "chapters": [
+        { "sessionNumber": 16, "kind": "main", "level": 14, "title": "Forge of the Caldera Oni", "premise": "Infiltrate a volcanic Chu Ye foundry to stop a Caldera Oni from melting down the Fifth Ward-Bell into war-blades.", "flags": ["bells_seal_5_restored"] },
+        { "sessionNumber": 17, "kind": "side", "level": 15, "title": "Vault of the Gilded Dragon", "premise": "Negotiate with an Adult Fortune Dragon caught between Chu Ye's oni lords and mortal rebels, exorcising a Dybbuk saboteur.", "flags": ["bells_fortune_dragon_allied"] },
+        { "sessionNumber": 18, "kind": "main", "level": 16, "title": "The Crow-Mantled Usurper", "premise": "Unmask and topple a Vilderavn masquerading as a Chu Ye provincial governor, shattering the oni coalition's eastern supply lines.", "flags": ["bells_chu_ye_uprising_sparked"] }
+      ]
+    },
+    {
+      "actNumber": 6,
+      "title": "Act VI · Echoes of the Outer Bells",
+      "levelBand": "17-19",
+      "region": "Cloud-Palace Spires & Eclipse Shrines",
+      "homeBaseState": "Convergent Spirit-Gate Court where allied kami, dragons, and Minkai monks muster.",
+      "chapters": [
+        { "sessionNumber": 19, "kind": "main", "level": 17, "title": "Lord Taikai's Flooded Keep", "premise": "Vanquish the Island Oni warlord across storm-lashed sea-cliffs to reclaim the Sixth Ward-Bell and awaken Grand Kami Gifts.", "flags": ["bells_seal_6_restored", "bells_relic_tier_l17"] },
+        { "sessionNumber": 20, "kind": "side", "level": 18, "title": "Palace of Mirrored Clouds", "premise": "Navigate an Ancient Mirage Dragon's illusion-labyrinth to recover the forgotten bronze tuning-mallet of the First Shrines.", "flags": ["bells_tuning_mallet_claimed"] },
+        { "sessionNumber": 21, "kind": "main", "level": 19, "title": "Grandmaster of the Blood-Scroll", "premise": "Defeat the Tempest Incarnate sect leader and the Eclipse-Blossom Hesperid Queen before they shatter the final mountain seal.", "flags": ["bells_blood_scroll_ended"] }
+      ]
+    },
+    {
+      "actNumber": 7,
+      "title": "Act VII · The Seventh-Fold Resonance",
+      "levelBand": "20",
+      "region": "Sanctum of the Sealed Calamity",
+      "homeBaseState": "Threshold of the Seventh Bell Pavilion atop the spirit-veil.",
+      "chapters": [
+        { "sessionNumber": 22, "kind": "main", "level": 20, "title": "Crossing the Calamity Threshold", "premise": "At full Level 20 mastery, overcome the Primordial River-Calamity (Tarn Linnorm) and align all restored ward-bells into harmonic resonance.", "flags": ["bells_threshold_crossed", "bells_relic_capstone_l20"] },
+        { "sessionNumber": 23, "kind": "main", "level": 20, "title": "Ringing the Seventh Seal", "premise": "Confront the Unbound Bell-Eater (Bikkhasura) at the heart of the eclipse sanctum—either binding the calamity anew or transforming it into balance across Tian Xia.", "flags": ["bells_seventh_seal_rung", "bells_campaign_complete"] }
+      ]
+    }
+  ]
+}

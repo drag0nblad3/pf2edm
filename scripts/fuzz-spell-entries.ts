@@ -61,7 +61,7 @@ function pinned(option:Option,rank:number,land:number):{table:Table;healing:numb
   // Sight and light have no value, and a bare name grants nothing; what light a spell gives off or trait it adds to Strikes is listed as not played.
   if(rule.key==='TokenLight'||rule.key==='AdjustStrike'||rule.key==='ActorTraits'||rule.key==='RollOption'&&!(rule as {toggleable?:unknown}).toggleable)continue;
   // Armor Class as a whole is worked out from the gear worn, in `defenses`.
-  if(rule.key==='DexterityModifierCap')continue;
+  if(rule.key==='DexterityModifierCap'||rule.key==='Immunity'&&rule.type==='bleed'&&rule.predicate===undefined)continue;
   if(rule.key==='Sense'){if(rule.predicate!==undefined||!['darkvision','greater-darkvision'].includes(String(rule.selector)))return;best('darkvision',1);continue;}
   if(rule.key==='BaseSpeed'){
    const half=/^(?:floor|round)\((.+)\/2\)$/.exec(String(rule.value))?.[1],said=/^(?:max\((\d+),)?@actor\.system\.movement\.speeds\.land\.value\)?$/.exec(half??String(rule.value));
@@ -96,7 +96,7 @@ const bodyCells=(words:string):Table=>cells([['concealed',Number(/The target bec
 const bodyOf=(actor:Combatant):Table=>{const seer=person({id:'seer',side:'enemy',x:actor.x+1,y:actor.y});return cells([['concealed',Number(getTargetVisibilityState(seer,actor,encounter,new Map(),[],[]).flatCheckDC===5)],['cannot bleed',Number(!resolveDamagePackets(actor,[{type:'bleed',amount:dealt}]).total)]]);};
 /** A spell that loses time as its target is struck: tried with every type, as an attack, as a spell attack and as neither, strong and weak. */
 function checkWear(after:Combatant,owner:Combatant,words:string,table:Table):boolean{
- const said=/Each time the target (?:is hit by a (\w+), (\w+), or (\w+) attack|takes damage to which the spell grants resistance or weakness), [^.]*? by (\d+) minutes?\./.exec(words),left=(c:Combatant)=>{const d=c.compiledEffects?.groups[0]?.duration;return !d?0:d.kind==='turns'?d.remaining:NaN;},full=left(after);
+ const said=/Each time the target (?:is hit by a (\w+), (\w+), or (\w+) attack|takes damage to which (?:the spell|[a-z ]+) grants resistance(?: or weakness)?), [^.]*? by (\d+) minutes?\./.exec(words),left=(c:Combatant)=>{const d=c.compiledEffects?.groups[0]?.duration;return !d?0:d.kind==='turns'?d.remaining:NaN;},full=left(after);
  const strike=(c:Combatant,type:string,amount:number,extra:CombatDamageInput['extra'])=>applyCombatDamage([...(owner.id===c.id?[]:[owner]),{...c,currentHp:5000,maxHp:5000}],{targetId:c.id,rawDamage:amount,damageType:type,extra:{packets:[{type,amount}],nowSeconds:600,...extra}},owner.id,()=>1).state.find(x=>x.id===c.id)!;
  const ways:readonly [string,boolean,CombatDamageInput['extra']][]=[['a Strike',true,{strike:true,physicalAttack:true}],['a spell attack',true,{spell:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:['attack']}}],['no attack',false,{spell:true}]];
  for(const type of damageTypes)for(const amount of [1,dealt])for(const [way,attack,extra] of ways){
@@ -105,7 +105,7 @@ function checkWear(after:Combatant,owner:Combatant,words:string,table:Table):boo
  }
  if(!said)return false;
  // As many hits as it has minutes, and it is over.
- const type=said[1]??Object.keys(table).find(k=>/^damage \w+ $/.test(k)&&table[k]<0)!.split(' ')[1];
+ const type=said[1]??Object.keys(table).find(k=>/^damage \w+ $/.test(k)&&table[k]!==0)!.split(' ')[1];
  let c=after;for(let i=0;i<full/(Number(said[4])*10);i++){if(!c.compiledEffects)throw Error('it wore away early');c=strike(c,type,dealt,ways[0][2]);}
  if(c.compiledEffects)throw Error('it never wears away');
  return true;
@@ -143,6 +143,8 @@ function lengthAt(doc:SourceDoc,rank:number):number{
  const text=lastsAt(doc,rank);
  if(/^until (?:the next time you make your|your next) daily preparations/.test(text))return 86400;
  if(/^until the start of your next turn$/.test(text))return 6;
+ // Over within the turn it is cast; the shortest length an effect can have.
+ if(/^(?:until the end of the current turn)?$/.test(text))return 6;
  const m=/^(\d+) (round|minute|hour)s?/.exec(text);
  if(!m)throw Error('No oracle for '+text);
  return Number(m[1])*seconds[m[2]];

@@ -9,13 +9,15 @@ import {heritageForcedMovementDistance} from '../../ancestryHeritageRules';
 import {occupiedSquareKeys,getTileElevationFt,getPf2eDistanceFt} from '../combat/gridGeometry';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
-import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
+import {combatTerrainRoster,hasCombatTerrain,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 export type JunctionDestination={x:number;y:number};
 export type MovementJunctionChoice={kind:'air';timing:'before'|'after';mode:'step'|'stride';destination:JunctionDestination}|{kind:'water';destination:JunctionDestination};
 const key=(p:JunctionDestination)=>p.x+','+p.y;
 const valid=(p:JunctionDestination)=>!!p&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y);
+/** Ground is judged square by square: the planner refuses a walk over anything that burns, cuts or needs a Balance,
+ * and a push stops short of ground that hurts. Only zones that react to contact in their own way close the junction. */
 const simple=(a:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>!a.defeated&&!a.mergedFamiliar&&!a.mountedOnId&&!a.mountedRiderId&&a.zFt===getTileElevationFt(a.x,a.y,g.tileMap)&&
- !g.regeneration?.grants.length&&!hasMovementTerrain(state)&&!state.some(c=>c.regenerationState);
+ !g.regeneration?.grants.length&&!state.some(c=>c.temporaryTerrain?.some(z=>z.contact||z.lens?.fixed))&&!state.some(c=>c.regenerationState);
 export function airJunctionPlan(state:readonly Combatant[],a:Combatant,choice:Extract<MovementJunctionChoice,{kind:'air'}>,g:StrikeGeometry){
  if(!valid(choice.destination)||!['before','after'].includes(choice.timing)||!['step','stride'].includes(choice.mode)||!simple(a,state,g)||
  a.conditions.some(c=>['Hidden','Undetected','Flying','Climbing','Grabbed','Restrained','Immobilized'].includes(c.name))||state.some(c=>c.conditions.some(k=>heldBy(k,a.id))))return;
@@ -42,14 +44,17 @@ export function airJunctionDestinations(state:Combatant[],a:Combatant,mode:'step
 export function waterJunctionPaths(state:readonly Combatant[],target:Combatant,g:StrikeGeometry):Map<string,ForcedMovementPoint[]>{
  const result=new Map<string,ForcedMovementPoint[]>();
  if(!simple(target,state,g))return result;
+ const zones=hasCombatTerrain(state)?combatTerrainRoster(state,g.encounter):[];
+ const hurts=(from:JunctionDestination,to:ForcedMovementPoint)=>zones.length>0&&planTemporaryTerrainDamage(zones,g.encounter,g.tileMap,{kind:'movement-entry',previous:{...target,x:from.x,y:from.y},actor:{...target,x:to.x,y:to.y,zFt:to.zFt}}).length>0;
  const inWater=waterFootprint(target,g.tileMap),budget=heritageForcedMovementDistance(target,inWater?10:5);
  if(budget<5)return result;
  for(const first of levelForcedStepOptions(state,target,g.encounter,g.tileMap,true)){
+  if(hurts(target,first))continue;
   result.set(key(first),[first]);
   if(budget<10)continue;
   const working=settleForcedMovementPath(state,target.id,[first],g.encounter,g.tileMap),moved=working.find(c=>c.id===target.id)!;
   for(const second of levelForcedStepOptions(working,moved,g.encounter,g.tileMap,true)){
-   if(key(second)===key(target)||getPf2eDistanceFt(target.x,target.y,second.x,second.y)>budget||
+   if(key(second)===key(target)||hurts(first,second)||getPf2eDistanceFt(target.x,target.y,second.x,second.y)>budget||
     first.x!==target.x&&first.y!==target.y&&second.x!==first.x&&second.y!==first.y)continue;
    if(!result.has(key(second)))result.set(key(second),[first,{...second,cost:10}]);
   }

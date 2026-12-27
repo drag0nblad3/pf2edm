@@ -6,7 +6,7 @@ import {isMarshal} from './dedicationCombatEffects';
 import {marshalAuraRadiusFt} from './marshalFollowups';
 import {championAuraActive} from '../progression/champion';
 import {boundSpellArea} from '../imports/compiledSpellAreas';
-import {RAVEL_OF_THORNS,stanceTerrain} from './auraStanceTerrain';
+import {stanceTerrain} from './auraStanceTerrain';
 import {followsCaster,terrainName} from './temporaryBattlefieldTerrain';
 
 export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness'|'zone';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string;sourceName?:string}
@@ -31,7 +31,7 @@ function lastingAreas(actors:readonly Combatant[],encounter:CombatEncounterData,
   if(!named&&zone.concealment||moves&&actor.defeated)return [];
   const xs=zone.cells.map(c=>c.x),ys=zone.cells.map(c=>c.y),left=Math.min(...xs),top=Math.min(...ys),wide=Math.max(...xs)-left+1,high=Math.max(...ys)-top+1,rounds=zone.duration.kind==='turns'?zone.duration.remaining:0;
   return [{id:'terrain:'+zone.id,label:(named??(zone.difficult?'Difficult ground':'Hazardous ground'))+(zone.sustain?' · Sustain':''),kind:'zone',origin:moves?actor:{x:left+(wide-1)/2,y:top+(high-1)/2},
-   cells:moves?auraCells(actor,area!.rank.sizeFt,encounter,tiles):zone.cells.map(c=>tileKey(c.x,c.y)),radiusFt:moves?area!.rank.sizeFt:Math.min(wide,high)*2.5,...(zone.sourceId===RAVEL_OF_THORNS?{}:{duration:rounds+' round'+(rounds===1?'':'s')}),sourceName:actor.name}];
+   cells:moves?auraCells(actor,area!.rank.sizeFt,encounter,tiles):zone.cells.map(c=>tileKey(c.x,c.y)),radiusFt:moves?area!.rank.sizeFt:Math.min(wide,high)*2.5,...(zone.id.startsWith('stance:')?{}:{duration:rounds+' round'+(rounds===1?'':'s')}),sourceName:actor.name}];
  }));
 }
 

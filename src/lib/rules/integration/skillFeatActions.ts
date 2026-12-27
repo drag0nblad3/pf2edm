@@ -1,0 +1,230 @@
+import type {Combatant,DegreeOfSuccess,ConsumableItem} from '../../../types/pf2e';
+import type {StrikeGeometry} from './atomicStrike';
+import {publishedBombItem} from '../../alchemistClass';
+import {lookupEquipment} from '../../equipmentCompendium';
+import {evaluateCheckDegree} from '../resolution/checks';
+import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine,computeSquareLightLevel} from '../combat/visibility';
+import {getEffectiveSave,resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../combat/statistics';
+import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
+import type {EffectDuration} from '../effects/durations';
+import {persistentDamageType,persistentRecoveryDC,quenchingAutomaticAssistedRecovery,removePersistentDamageType,strongestPersistentConditions} from './persistentDamage';
+import {roundUseIssue,spendRoundUse} from './abilityResources';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {clericDeityBenefits} from './clericDomains';
+import {computeReachableCells} from '../combat/reachability';
+import {jumpLandSpeed} from '../combat/jumping';
+import {absorbMagic} from './livingNexus';
+import {ABSORB_MAGIC,ASSISTED_RECOVERY,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
+import {trickedItem} from '../spellcasting/itemActivators';
+import {scrollCastOptions,wandCastOptions,wandUseKey} from '../spellcasting/scrollCasting';
+import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {getLevelDC} from '../../pf2eRules';
+import {spitTargets,takeConditionResponse} from './conditionResponses';
+import {projectGroundMove} from './groundMovement';
+import {safeDelegatedMove} from './delegatedTacticMovement';
+
+/** What an action of the shared table (l4ClassFeatActions.ts) hands over to run. */
+interface Run {
+ readonly state:readonly Combatant[];readonly actor:Combatant;readonly target?:Combatant;readonly g:StrikeGeometry;readonly mode?:string;
+ readonly roll:(sides:number)=>number;
+ ask(key:string,options:readonly {key:string;label:string;value:string}[]):string;
+ note(row:{detail:string;degree?:DegreeOfSuccess;targetId?:string}):void;
+}
+type Before=Omit<Run,'ask'|'note'|'roll'|'mode'>;
+export interface SkillFeatAction {
+ /** The new state, or why the action cannot be used. */
+ run(r:Run):Combatant[]|string;
+ modes?(r:Before):readonly {key:string;label:string}[];
+ /** What to say when there is nothing to choose. */
+ nothing?:string;
+}
+const patch=(state:readonly Combatant[],id:string,fn:(c:Combatant)=>Combatant)=>state.map(c=>c.id===id?fn(c):c);
+const won=(d:DegreeOfSuccess)=>d==='success'||d==='criticalSuccess';
+const clock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round??1,...(g.nowSeconds!==undefined?{nowSeconds:g.nowSeconds}:{})});
+const respond=(r:Run,id:string)=>takeConditionResponse(r.actor,id,r.mode!=='skip',clock(r.g));
+const useOrSkip=()=>[{key:'use',label:'Use the reaction'},{key:'skip',label:'Do not use it'}];
+
+// ---- Chromotherapy (skill 2)
+const COLORS:Readonly<Record<string,string>>={cold:'Red',electricity:'Orange',mental:'Yellow',bleed:'Green',fire:'Blue',acid:'Indigo',poison:'Violet'};
+const curable=(target:Combatant|undefined)=>strongestPersistentConditions(target?.conditions??[]).map(persistentDamageType).filter(t=>Object.hasOwn(COLORS,t));
+const chromotherapy:SkillFeatAction={
+ nothing:'Choose an ally with persistent damage that colored light can treat',
+ modes:r=>curable(r.target).map(t=>({key:t,label:COLORS[t]+' light: persistent '+t+' damage'})),
+ run(r){
+  const target=r.target!,type=r.mode!;
+  if(!ownsLowLevelSource(r.actor,CHROMOTHERAPY,2,'Skill'))return 'Chromotherapy is not acquired';
+  const lights=r.g.lightSources.filter(l=>l.attachedToCombatantId===r.actor.id&&l.brightRadiusFt>0);
+  if(!lights.length)return 'You need a torch, lantern or other light source shedding bright light';
+  if(computeSquareLightLevel(target.x,target.y,r.g.encounter,r.g.tileMap,r.g.lightSources.filter(l=>!lights.includes(l)),r.g.darknessZones)==='bright')return target.name+' stands in bright light that drowns out yours';
+  if(computeSquareLightLevel(target.x,target.y,r.g.encounter,r.g.tileMap,lights,r.g.darknessZones)!=='bright')return target.name+' is outside the bright light of your light source';
+  if(roundUseIssue(target,ASSISTED_RECOVERY,clock(r.g)))return target.name+' already had an assisted recovery this round';
+  const helped=patch(r.state,target.id,c=>spendRoundUse(c,ASSISTED_RECOVERY,clock(r.g)));
+  const cured=(c:Combatant)=>({...c,conditions:removePersistentDamageType(c.conditions,type)});
+  if(quenchingAutomaticAssistedRecovery(target,type)){r.note({detail:'The persistent '+type+' damage ends',targetId:target.id});return patch(helped,target.id,cured);}
+  const dc=persistentRecoveryDC(target,type,true),natural=r.roll(20);
+  r.note({detail:COLORS[type]+' light: flat check '+natural+' vs DC '+dc+(natural>=dc?': the persistent '+type+' damage ends':': no recovery'),targetId:target.id});
+  return natural>=dc?patch(helped,target.id,cured):helped;
+ },
+};
+
+// ---- Spit-Take (skill 2)
+const spitUsed=(actor:Combatant,g:StrikeGeometry)=>roundUseIssue(actor,SPIT_TAKE,clock(g));
+function spit(r:Run,actor:Combatant,target:Combatant):Combatant[]{
+ const natural=r.roll(20),dc=10+getEffectiveSave(target,'fortitude');
+ const total=natural+resolveTargetedCombatSkillCheck(actor,'performance',target,'spit-take',[]).total,degree=evaluateCheckDegree(natural,total,dc);
+ r.note({detail:'Performance '+total+' vs DC '+dc+' ('+target.name+')',degree,targetId:target.id});
+ const immune:EffectDuration=r.g.nowSeconds===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds+3600};
+ const spent=patch(r.state,actor.id,()=>({...spendRoundUse(actor,SPIT_TAKE,clock(r.g)),sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:target.id,sourceId:SPIT_TAKE,option:'immune'},immune)}));
+ if(degree==='criticalFailure')return settleCombatConditionGrants(spent,actor.id,[{name:'Sickened',value:1}]);
+ return won(degree)?settleCombatConditionGrants(spent,target.id,[{name:'Dazzled',sourceId:actor.id,durationRounds:degree==='criticalSuccess'?10:1,expiresOnId:actor.id,expiresAt:'start'}]):spent;
+}
+const heldWaterskin=(actor:Combatant)=>(actor.carriedItems??[]).some(i=>/waterskin/i.test(i.name)&&(actor.heldItemHands?.[i.id]??0)>0);
+const spitTake:SkillFeatAction={run(r){
+ const target=r.target!;
+ if(!ownsLowLevelSource(r.actor,SPIT_TAKE,2,'Skill'))return 'Spit-Take is not acquired';
+ if(spitUsed(r.actor,r.g))return 'Spit-Take is usable once per round';
+ if(!heldWaterskin(r.actor))return 'Hold a waterskin. After you drink a potion or an elixir, Spit-Take is offered on its own';
+ if(!spitTargets(r.actor,r.state).some(c=>c.id===target.id))return 'Choose an adjacent creature that is not immune to Spit-Take';
+ return spit(r,r.actor,target);
+}};
+const spitDrink:SkillFeatAction={
+ modes:r=>[...spitTargets(r.actor,r.state).map(c=>({key:c.id,label:'Spit it at '+c.name})),{key:'skip',label:'Swallow it'}],
+ run(r){
+  const taken=respond(r,SPIT_TAKE_DRINK);
+  if(!taken)return 'Spit-Take follows drinking a potion or an elixir';
+  const target=r.state.find(c=>c.id===r.mode);
+  return r.mode==='skip'||!target||spitUsed(taken.actor,r.g)?patch(r.state,r.actor.id,()=>taken.actor):spit({...r,state:patch(r.state,r.actor.id,()=>taken.actor)},taken.actor,target);
+ },
+};
+
+// ---- Sanctify Water (skill 2)
+const WATERS={holy:'equipment:z9T4c1hXwOotsMCp',unholy:'equipment:EGhUorZhB7nV73Ev'} as const;
+/** The adventurer's kit and pack hold a waterskin too. */
+const waterOf=(c:Combatant)=>(c.carriedItems??[]).filter(i=>/waterskin|adventurer.s (?:kit|pack)/i.test(i.name));
+const filled=(c:Combatant,itemId:string)=>!hasScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId:c.id,sourceId:SANCTIFY_WATER,option:'poured:'+itemId});
+function sanctifications(actor:Combatant):readonly ('holy'|'unholy')[]{
+ const deities=(actor.spellcasters??[]).flatMap(s=>s.fontAcquisition?clericDeityBenefits(s.fontAcquisition.deityId)?.sanctification??[]:[]);
+ return (['holy','unholy'] as const).filter(k=>actor.traits?.some(t=>t.trim().toLowerCase()===k)||deities.some(d=>d.toLowerCase()===k));
+}
+const waterBearers=(r:Before)=>r.state.filter(c=>c.side===r.actor.side&&!c.masterCombatantId&&!c.defeated&&(c.id===r.actor.id||withinCreatureReach(r.actor,c,5)&&!checkCreatureLine(r.actor,c,r.g.tileMap,5,true).blocked)&&waterOf(c).some(i=>filled(c,i.id)));
+const sanctifyWater:SkillFeatAction={
+ nothing:'You need a deity who allows holy or unholy sanctification, and a waterskin or adventurer’s kit in reach that you have not used yet',
+ modes:r=>sanctifications(r.actor).flatMap(k=>waterBearers(r).map(c=>({key:k+':'+c.id,label:(k==='holy'?'Holy':'Unholy')+' water: '+(c.id===r.actor.id?'your own':c.name+'’s')}))),
+ run(r){
+  if(!ownsLowLevelSource(r.actor,SANCTIFY_WATER,2,'Skill'))return 'Sanctify Water is not acquired';
+  const [kind,holderId]=[r.mode!.slice(0,r.mode!.indexOf(':')) as 'holy'|'unholy',r.mode!.slice(r.mode!.indexOf(':')+1)];
+  const rank=effectiveCombatSkillRank(r.actor,'religion')??0,most=rank>=8?3:rank>=6?2:1;
+  // The chosen bearer first, then whoever else is in reach.
+  const waters=[...waterBearers(r)].sort((a,b)=>Number(b.id===holderId)-Number(a.id===holderId)).flatMap(c=>waterOf(c).filter(i=>filled(c,i.id)).map(i=>({c,i}))).slice(0,most);
+  const made=publishedBombItem(lookupEquipment(WATERS[kind])!);
+  if(!made||!waters.length)return 'No container of water in reach';
+  const round=r.g.round??1,mine=r.state.findIndex(c=>c.id===r.actor.id);
+  r.note({detail:waters.map(w=>w.c.name+' has '+made.name.toLowerCase()).join('; ')+' until the end of your next turn'});
+  return waters.reduce<Combatant[]>((state,{c,i})=>patch(state,c.id,a=>{
+   // It lasts until the end of the priest's next turn. Whoever acts after the priest has this round only.
+   const later=c.id!==r.actor.id&&r.state.findIndex(x=>x.id===c.id)>mine;
+   const water:ConsumableItem={...made,id:'sanctified-water:'+round+':'+i.id,quantity:1,usedThisSession:0,quickAlchemyExpiry:'end-next-turn',quickAlchemyRound:later?round-1:round};
+   return {...a,consumables:[...a.consumables??[],water],sourceScopedEffects:refreshScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:a.id,sourceId:SANCTIFY_WATER,option:'poured:'+i.id},{kind:'encounter',encounterId:r.g.encounter.id})};
+  }),[...r.state]);
+ },
+};
+
+// ---- Trick Magic Item (skill 1)
+const TRADITION_SKILL={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'} as const;
+type TrickSkill=typeof TRADITION_SKILL[keyof typeof TRADITION_SKILL];
+/** Held scrolls and wands whose spell this creature could not cast, with the skills that fit the spell's lists. */
+function trickable(actor:Combatant){
+ const held=(id:string)=>(actor.heldItemHands?.[id]??0)>0,ready=new Set([...scrollCastOptions(actor).map(o=>o.scrollItemId),...wandCastOptions(actor).map(o=>o.wandItemId)]);
+ const items=(actor.carriedItems??[]).filter(i=>held(i.id)).flatMap((link):{kind:'scroll'|'wand';id:string;name:string;spell:string;source?:string}[]=>{
+  const stock=actor.consumables?.find(c=>c.id===link.consumableId&&c.category==='scroll'&&c.quantity>c.usedThisSession);
+  return stock?.scrollSpell?[{kind:'scroll' as const,id:stock.id,name:stock.name,spell:stock.scrollSpell.name,source:stock.equipmentSourceId}]:
+   link.wand&&!actor.daily?.innateUsed?.[wandUseKey(link.id)]?[{kind:'wand' as const,id:link.id,name:link.name,spell:link.wand.name,source:link.wand.equipmentSourceId}]:[];
+ }).filter(i=>!ready.has(i.id)&&!['turn:','day:'].some(p=>hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:actor.id,sourceId:TRICK_MAGIC_ITEM,option:p+i.id})));
+ return items.flatMap(item=>{
+  const level=item.source?lookupEquipment(item.source)?.l:undefined,lists=lookupCompendiumSpell(item.spell)?.tr??[];
+  if(level===undefined)return [];
+  return (Object.keys(TRADITION_SKILL) as (keyof typeof TRADITION_SKILL)[]).filter(t=>lists.includes(t)).map(t=>TRADITION_SKILL[t]).filter(s=>(effectiveCombatSkillRank(actor,s)??0)>=2).map(skill=>({...item,skill,level}));
+ });
+}
+const trickKey=(t:{id:string;skill:TrickSkill})=>t.skill+':'+t.id;
+const trickMagicItem:SkillFeatAction={
+ nothing:'Hold a scroll or wand you cannot normally cast from, with a trained skill for its magic. A failed try closes it for the turn',
+ modes:r=>trickable(r.actor).map(t=>({key:trickKey(t),label:t.name+' ('+t.spell+'): '+t.skill[0].toUpperCase()+t.skill.slice(1)+' DC '+getLevelDC(t.level)})),
+ run(r){
+  if(!ownsLowLevelSource(r.actor,TRICK_MAGIC_ITEM,1,'Skill'))return 'Trick Magic Item is not acquired';
+  const item=trickable(r.actor).find(t=>trickKey(t)===r.mode);
+  if(!item)return 'Hold a scroll or wand you cannot normally cast from, with a trained skill for its magic';
+  const dc=getLevelDC(item.level),natural=r.roll(20),total=natural+resolveCombatSkillCheck(r.actor,item.skill,[],'rolled-skill').total,degree=evaluateCheckDegree(natural,total,dc);
+  r.note({detail:item.skill[0].toUpperCase()+item.skill.slice(1)+' '+total+' vs DC '+dc+(won(degree)?': you can cast '+item.spell+' from it until the end of your turn':degree==='criticalFailure'?': no more tries on it today':': try again next turn'),degree});
+  if(won(degree))return patch(r.state,r.actor.id,c=>({...c,spellcasters:[...c.spellcasters??[],trickedItem(c,item.kind,item.id,effectiveCombatSkillRank(c,item.skill)??0)]}));
+  const [option,duration]:[string,EffectDuration]=degree==='criticalFailure'?['day:'+item.id,{kind:'daily-preparations',actorId:r.actor.id}]:['turn:'+item.id,{kind:'turns',actorId:r.actor.id,boundary:'end',remaining:1}];
+  return patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId:c.id,sourceId:TRICK_MAGIC_ITEM,option},duration)}));
+ },
+};
+
+// ---- Comical Recovery (skill 1)
+const comicalRecovery:SkillFeatAction={
+ modes:useOrSkip,
+ run(r){
+  const taken=respond(r,COMICAL_RECOVERY);
+  if(!taken)return 'Comical Recovery answers a skill check that knocks you prone';
+  const {actor,mark}=taken,state=patch(r.state,actor.id,()=>actor);
+  if(r.mode==='skip')return state;
+  const dc=Number(mark.option),natural=r.roll(20),total=natural+resolveCombatSkillCheck(actor,'performance',[],'rolled-skill').total,degree=evaluateCheckDegree(natural,total,dc);
+  r.note({detail:'Performance '+total+' vs DC '+dc+(won(degree)?': still standing':': prone'),degree});
+  if(!won(degree))return state;
+  const up=patch(state,actor.id,c=>({...c,conditions:c.conditions.filter(k=>k.name!=='Prone')}));
+  const watching=degree==='criticalSuccess'?up.filter(c=>c.id!==actor.id&&!c.defeated&&creatureDistanceFt(actor,c)<=5):[];
+  if(!watching.length)return up;
+  const picked=r.ask('laughs',[...watching.map(c=>({key:c.id,label:c.name+' cannot use reactions for 1 round',value:c.id})),{key:'nobody',label:'Nobody laughs',value:'nobody'}]);
+  const laughing=watching.find(c=>c.id===picked);
+  if(!laughing)return up;
+  if(explicitEffectTraitImmunities(laughing,['emotion','mental'],'limited').length){r.note({detail:laughing.name+' is immune',targetId:laughing.id});return up;}
+  r.note({detail:laughing.name+' cannot use reactions for 1 round',targetId:laughing.id});
+  return settleCombatConditionGrants(up,laughing.id,[{name:'No Reactions',sourceId:actor.id,durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}]);
+ },
+};
+
+// ---- Rolling Landing (skill 2)
+function landingRoutes(r:Before){
+ const a=r.actor,rank=effectiveCombatSkillRank(a,'acrobatics')??0,steps=new Set<string>();
+ const routes=(mode:'step'|'stride',most:number)=>[...computeReachableCells(a,r.g.encounter,r.g.tileMap,[...r.state],mode)].flatMap(([key,cell])=>{
+  const [x,y]=key.split(',').map(Number),route=cell.cost<=most&&!steps.has(key)?safeDelegatedMove(r.state,a.id,mode,x,y,r.g,cell.path):undefined;
+  if(route&&mode==='step')steps.add(key);
+  return route?[{key,mode,route}]:[];
+ });
+ const speed=jumpLandSpeed(a,r.g.nowSeconds);
+ return [...routes('step',Infinity),...(rank>=4?routes('stride',rank>=6?speed:Math.floor(speed/2)):[])];
+}
+const rollingLanding:SkillFeatAction={
+ modes:r=>[...landingRoutes(r).map(({key,mode})=>({key,label:(mode==='step'?'Step':'Stride')+' to '+key})),{key:'skip',label:'Stay where you landed'}],
+ run(r){
+  const taken=respond(r,ROLLING_LANDING);
+  if(!taken)return 'Rolling Landing answers landing unhurt from a fall of more than 5 feet';
+  const state=patch(r.state,r.actor.id,()=>taken.actor);
+  if(r.mode==='skip')return state;
+  const found=landingRoutes(r).find(p=>p.key===r.mode);
+  if(!found)return 'You cannot roll there';
+  r.note({detail:(found.mode==='step'?'Step':'Stride')+' to '+r.mode});
+  return projectGroundMove(state,r.actor.id,found.route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
+ },
+};
+// ---- Absorb Magic (Living Nexus)
+const absorb:SkillFeatAction={
+ modes:useOrSkip,
+ run(r){
+  const taken=respond(r,ABSORB_MAGIC);
+  if(!taken)return 'Absorb Magic answers magic used within 30 feet';
+  const {actor,mark}=taken;
+  if(r.mode==='skip')return patch(r.state,actor.id,()=>actor);
+  r.note({detail:'Overflowing for up to 1 minute',targetId:mark.targetId});
+  return patch(r.state,actor.id,()=>absorbMagic(actor,mark.targetId,mark.option==='magic'?undefined:mark.option,r.g.nowSeconds));
+ },
+};
+export const SKILL_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
+ [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,
+};

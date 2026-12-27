@@ -36,7 +36,7 @@ import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integrat
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
-import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { listFamiliarAbilities, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
@@ -61,7 +61,7 @@ export interface DailyPrepPatch {
 
 const isSpellshapeFeat = (f: CompendiumFeat) => f.t.includes('spellshape');
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
-const ALL_STAVES = listStaves();
+
 
 interface DailyPreparationsPanelProps {
   characters: CharacterSheet[];

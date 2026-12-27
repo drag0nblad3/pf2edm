@@ -43,7 +43,9 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
 import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
 test('Expedition recovery tools come from actual carried equipment and can be shared',()=>{
  const party=createStarterRoster(1);
- const healer=party.find(p=>p.id==='iconic-kyra')!,fighter=party.find(p=>p.id==='iconic-valeros')!,ranger=party.find(p=>p.id==='iconic-harsk')!;
+ const healer=party.find(p=>p.id==='iconic-kyra')!,valeros=party.find(p=>p.id==='iconic-valeros')!,ranger=party.find(p=>p.id==='iconic-harsk')!;
+ assert.equal(partyRecoveryToolkit([valeros],'repair')?.ownerId,valeros.id);
+ const fighter={...valeros,equipment:valeros.equipment.filter(n=>n!=='Repair Toolkit'),inventory:undefined};
  assert.equal(partyRecoveryToolkit([fighter],'healing'),undefined);
  assert.equal(partyRecoveryToolkit([fighter,healer],'healing')?.ownerId,healer.id);
  assert.equal(partyRecoveryToolkit([fighter,ranger],'repair')?.ownerId,ranger.id);

@@ -1,3 +1,6 @@
+import {reconcileForgedWeapons} from './flashforge';
+import {releasePutOff} from '../combat/suppressedRelease';
+import {forgetCasts} from './recentCasts';
 import {settleRottingRage} from './rage';
 import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
@@ -42,6 +45,7 @@ import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
 import { lowerFrightened, applyRageFatigue } from '../../playerRules';
 import {expireHymnTurnGrants} from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
+import { forgetTrickedItems } from '../spellcasting/itemActivators';
 
 export interface TurnBoundaryGeometry {
  sizeGeometry?:SizeGeometry;
@@ -102,7 +106,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
     const prev=combatants;
     const state=(()=>{
       const mapped = prev.map((c, idx) => {
-        let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
+        let updated = forgetCasts(c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c,endingUnitIds);
         if(wrapped)updated=advanceConstructBreakage(updated,1);
         // Hex limit is per active creature's turn, not per witch's round.
         if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};
@@ -114,7 +118,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
-          updated=expireQuickAlchemy(updated,'end',round);
+          updated=forgetTrickedItems(expireQuickAlchemy(updated,'end',round));
           updated=expireRestrictedFocus(updated);
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,castBeforeThisAction:undefined,lastActionStrike:undefined,strikeBeforeThisAction:undefined,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const antagonized=antagonizeEndOfTurn(updated,prev);
@@ -218,7 +222,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         if(!pyro||!pyro.value||pyro.value<=0)return c;
         return {...c,currentHp:Math.min(c.maxHp,c.currentHp+pyro.value),conditions:removeCondition(c.conditions,'Pyrophilic Recovery')};
       });
-      const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      const putOff=releasePutOff(startHealed,startIds,sizeGeometry);
+      const startTick = tickConditionDurations(putOff.state, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})),startClock);
@@ -231,10 +236,17 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           contactState=applyCombatDamage(contactState,{targetId:hit.targetId,rawDamage:hit.amount,damageType:hit.damageType,isCrit:false,extra:{attackerId:hit.sourceId,auraTileMap:sizeGeometry.tileMap,damageSource:{directEffectTraits:[hit.damageType,'impulse','kineticist','stance']}}},nextActor.id,()=>1).state;
         }
       }
+      // An effect put off a turn ago lands now, as if critically failed.
+      for(const {targetId,originId,packets} of putOff.damage)contactState=applyCombatDamage(contactState,{targetId,rawDamage:packets.reduce((n,p)=>n+p.amount,0),damageType:packets[0].type,isCrit:true,extra:{attackerId:originId,packets:packets.map(p=>({...p}))}},nextActor.id,()=>1).state;
+      for(const id of putOff.releasedIds){
+        const holder=startHealed.find(c=>c.id===id)!,after=contactState.find(c=>c.id===id)!,had=new Set(holder.conditions.map(c=>c.name));
+        const came=[...putOff.damage.filter(d=>d.targetId===id).flatMap(d=>d.packets.map(p=>p.amount+' '+p.type+' damage')),...after.conditions.filter(c=>!had.has(c.name)).map(c=>c.name+(c.value?' '+c.value:''))];
+        pushLog({actorName:holder.name,side:holder.side,action:'Double Take',detail:came.length?'The effect takes hold after all: '+came.join(', ')+'.':'The effect no longer reaches '+holder.name+'.'});
+      }
       if(sizeGeometry)contactState=renewPlantedBannerTempHp(contactState,startIds,sizeGeometry);
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantTurnReactions(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
-        c=reconcileCreatedShield(c);
+        c=reconcileForgedWeapons(reconcileCreatedShield(c));
         // Whoever acts next deals with the nearer image, foe or friend.
         const image=c.id===nextActor.id?undefined:mirrorSpace(c);
         if(image&&creatureDistanceFt(nextActor,{...c,...image})<creatureDistanceFt(nextActor,c))c=actFromReflection(c);

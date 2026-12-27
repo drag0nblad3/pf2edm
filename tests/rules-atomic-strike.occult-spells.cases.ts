@@ -48,14 +48,14 @@ const foe:Combatant={...saveEnemy,...tough};
  assert.equal(failRes.status,'completed');
  const failedTarget=(failRes.snapshot.state as Combatant[])[1];
  assert.ok(attackMisfortune(failedTarget),'failure applies misfortune');
- assert.equal(attackMisfortune(failedTarget)?.attackMisfortune?.persistent,undefined,'failure misfortune is single-use');
+ assert.equal(attackMisfortune(failedTarget)?.value,1,'failure misfortune is single-use');
  assert.equal(attackMisfortune(spendAttackMisfortune(failedTarget)),undefined,'single-use misfortune consumed on first attack');
  // Roll 1 -> critical failure (persistent misfortune)
  const critRes=executeCompiledEffectSpell(initialCombatantSnapshot([caster,foe]),
   compiledEffectSpellRequest('ill-omen-crit',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},foe.id),0,spellGeometry,{next:()=>0});
  assert.equal(critRes.status,'completed');
  const critTarget=(critRes.snapshot.state as Combatant[])[1];
- assert.equal(attackMisfortune(critTarget)?.attackMisfortune?.persistent,true,'crit failure misfortune persists');
+ assert.equal(attackMisfortune(critTarget)?.value,2,'crit failure misfortune persists');
  assert.ok(attackMisfortune(spendAttackMisfortune(critTarget)),'persistent misfortune remains after first attack');
 }
 

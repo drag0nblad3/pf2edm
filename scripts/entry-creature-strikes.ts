@@ -134,7 +134,7 @@ export function readLanding(text:string,strikes:readonly {name:string;average:nu
  const t=text.replace(/\s+/g,' ').trim(),best=[...strikes].sort((a,b)=>b.average-a.average)[0];
  if(!best||strikes.filter(s=>s.name===best.name).length!==1)return;
  const cast=/^Prerequisites The ([\w -]+) has at least one Translocate spell remaining Effect The \1 casts translocate ?, then can make a melee Strike against one creature adjacent to it at the end of its teleport\. If the \1 ends its teleport adjacent to a creature under an ongoing spell effect or who cast a spell since the \1['’]s last turn, this does not expend a casting of translocate ?\.$/.exec(t);
- if(cast)return {weapon:best.name,any:true,mode:'teleport',unplayed:["Beside a creature that only cast a spell since its last turn, the spell is used up all the same."]};
+ if(cast)return {weapon:best.name,any:true,mode:'teleport',unplayed:[]};
  const leap=/^Requirements The ([\w -]+) is burrowed Effect The \1 Burrows, then Leaps out of the ground, landing at a point within (\d+) feet\. The \1 makes a melee Strike against a creature within reach when they land\. If the Strike is a critical hit, the target is knocked Prone\.$/.exec(t);
  return leap?{weapon:best.name,any:true,mode:'leap',leapFt:Number(leap[2]),critical:'Prone',cost:3,unplayed:[]}:undefined;
 }

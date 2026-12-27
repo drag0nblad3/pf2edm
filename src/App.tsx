@@ -174,6 +174,8 @@ export default function App() {
       lastPlayedAt: new Date().toISOString(),
       roster: nextRoster.map(applyClassSpellRules),
       activePartyIds: nextActiveIds,
+      // Copied characters keep their own campaign's record of the kits they were given.
+      ...(options.mode === 'clone_roster' ? { skillKitsAdded: campaign.skillKitsAdded } : {}),
       variantRules: {
         ...(fresh.variantRules ?? {}),
         freeArchetype: fresh.variantRules?.freeArchetype || Boolean(options.freeArchetype),

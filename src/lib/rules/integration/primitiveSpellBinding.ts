@@ -1,3 +1,4 @@
+import {HEAL_SOURCE} from './vitalityRiders';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {vanishedAtSpell} from './spellAnswer';
 import {SEND_ITEM_LEAF} from './thoughtfulGift';
@@ -5,6 +6,7 @@ import {tetheredCreature} from './astralTether';
 import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {spellReachFt} from '../combat/distortionLens';
+import {wieldedHealSpellBonus} from '../imports/wieldedItems';
 import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
@@ -26,7 +28,7 @@ import {spellManeuverOf} from '../spellcasting/spellManeuver';
 import {FORBIDDEN_LOCK_CHANGE,immuneToForbiddenThought,nativePrimitiveForbiddenThought} from './forbiddenThoughtLock';
 import {isForbiddenThought} from '../spellcasting/forbiddenThought';
 import {GRANTED_MOVE,GRANTED_MOVE_CHANGE,nativePrimitiveGrantedMove,type GrantedMove} from './nativePrimitiveGrantedMove';
-import {GRANTED_ESCAPE,GRANTED_ESCAPE_CHANGE,HIGHEST_ATTR_CURSE_CHANGE,HIGHEST_ATTR_CURSE_LEAF,MISFORTUNE_CHANGE,MISFORTUNE_LEAF,RECALL_BURST_CHANGE,RECALL_BURST_LEAF,nativeGrantedEscape,nativeHighestAttributeCurse,nativeMisfortune,nativeRecallBurst} from './nativePrimitiveTacticalLeaves';
+import {GRANTED_ESCAPE,GRANTED_ESCAPE_CHANGE,HIGHEST_ATTR_CURSE_CHANGE,HIGHEST_ATTR_CURSE_LEAF,RECALL_BURST_CHANGE,RECALL_BURST_LEAF,nativeGrantedEscape,nativeHighestAttributeCurse,nativeRecallBurst} from './nativePrimitiveTacticalLeaves';
 import {nativePrimitiveManeuver,NATIVE_MANEUVER_CHANGE} from './nativePrimitiveManeuver';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
 import {spellConditionIdentities as ids} from './spellConditionIdentities';
@@ -169,7 +171,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 creature with a land Speed greater than yours'&&movementAllowanceFt(target,state,'stride',undefined,5,g.nowSeconds)<=movementAllowanceFt(caster,state,'stride',undefined,5,g.nowSeconds))return 'Requires a target faster than the caster';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
- if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
+ if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature','1 living creature that has a soul'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
  if(profile.row.targetText==='1 creature of Medium size or smaller'&&creatureSizeRank(target.size)>creatureSizeRank('Medium'))return 'Requires a Medium or smaller creature';
  const held=heldRepeatTarget(caster,spell);
  if(held!==undefined&&held!==target.id)return 'Only the creature this spell already holds';
@@ -239,9 +241,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const target=state.find(a=>a.id===recipientId);
   // Heal's reviewed native program settles one instantaneous healing leaf per
   // recipient; repeated/recurring spells need cast-instance evidence first.
-  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
+  const blessed=source.id===HEAL_SOURCE&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   const healer=state.find(a=>a.id===originId)!;
-  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+blessed;
+  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
@@ -273,7 +275,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
- const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
+ const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion');
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
  const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells,castDC);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
@@ -287,7 +289,6 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const forbidden=nativePrimitiveForbiddenThought(lookup,eligible,()=>castDC,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const grantedMove=nativePrimitiveGrantedMove(lookup,eligible,g,chosen.grantedMove);
  const grantedEscape=nativeGrantedEscape(lookup,eligible);
- const misfortune=nativeMisfortune(lookup,eligible);
  const attrCurse=nativeHighestAttributeCurse(lookup,eligible);
  const recallBurst=nativeRecallBurst(lookup,g);
  const spellManeuver=nativePrimitiveManeuver(lookup,eligible);
@@ -321,7 +322,6 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('effect.forbidden-action',forbidden.contract);
  native.register(GRANTED_MOVE,grantedMove.contract);
  native.register(GRANTED_ESCAPE,grantedEscape.contract);
- native.register(MISFORTUNE_LEAF,misfortune.contract);
  native.register(HIGHEST_ATTR_CURSE_LEAF,attrCurse.contract);
  native.register(RECALL_BURST_LEAF,recallBurst.contract);
  native.register('maneuver.outcome',spellManeuver.contract);
@@ -357,6 +357,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('damage.weapon-strike',weaponDamage);
  native.register('effect.next-attack-fortune',fortune.contract);
  native.register('effect.weapon-rune-upgrade',runes.contract);
+ native.register('effect.weapon-infusion',infusion.contract);
  native.register('terrain.zone',terrain.contract);
  native.register('object.guardian-tree',guardianTree.contract);
  native.register('counteract.light',lightCounteract.contract);
@@ -449,7 +450,6 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case SEND_ITEM_CHANGE:return sending.mutate(state,change);
    case GRANTED_MOVE_CHANGE:return grantedMove.mutate(state,change);
    case GRANTED_ESCAPE_CHANGE:return grantedEscape.mutate(state,change);
-   case MISFORTUNE_CHANGE:return misfortune.mutate(state,change);
    case HIGHEST_ATTR_CURSE_CHANGE:return attrCurse.mutate(state,change);
    case RECALL_BURST_CHANGE:return recallBurst.mutate(state,change);
    case NATIVE_MANEUVER_CHANGE:return spellManeuver.mutate(state,change);
@@ -463,6 +463,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-attack-ward':return ward.mutate(state,change);
    case 'primitive.native-next-attack-fortune':return fortune.mutate(state,change);
    case 'primitive.native-weapon-rune-upgrade':return runes.mutate(state,change);
+   case 'primitive.native-weapon-infusion':return infusion.mutate(state,change);
    case NATIVE_TERRAIN_CHANGE:return terrain.mutate(state,change);
    case SPELL_TREE_CHANGE:return guardianTree.mutate(state,change);
    case LIGHT_COUNTERACT_CHANGE:return lightCounteract.mutate(state,change);

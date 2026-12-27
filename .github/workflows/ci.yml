@@ -2200,6 +2200,7 @@ jobs:
         bun tests/l4-martial-and-casters.test.ts
         bun tests/published-feat-choices.test.ts
         bun tests/published-reactions.test.ts
+        bun tests/general-skill-feats.test.ts
         bun tests/rules-direct-hp-loss.test.ts
         bun tests/rules-owned-resource-lifecycle.test.ts
         bun tests/rules-regeneration.test.ts

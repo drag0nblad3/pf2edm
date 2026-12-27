@@ -13,6 +13,7 @@ import {computeReachableCells} from '../combat/reachability';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {innateTeleportIssue,innateTeleportSpell,innateTeleportStock} from './astralBlink';
 import {spendAbilityResource} from './abilityResources';
+import {castSince,noteCast} from './recentCasts';
 import {burrowDestinations} from './burrowMovement';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {createStrikeWindows} from './strikeWindows';
@@ -37,7 +38,8 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 
 /** "A creature under an ongoing spell effect", as far as the board records one. */
 const underSpell=(c:Combatant)=>!!c.compiledEffects?.groups.some(g=>g.sourceId.startsWith('spells:'))||c.conditions.some(k=>k.counteractTarget?.kind==='spell');
-const beside=(state:readonly Combatant[],a:Combatant,p:Point)=>state.filter(c=>c.id!==a.id&&!c.defeated&&creatureDistanceFt({...a,...p},c)<=5);
+/** It lands beside such a creature, or beside one that cast a spell since its own last turn. */
+const fed=(state:readonly Combatant[],a:Combatant,p:Point)=>state.some(c=>c.id!==a.id&&!c.defeated&&creatureDistanceFt({...a,...p},c)<=5&&(underSpell(c)||castSince(c,a.id)));
 /** Every place it can burst out of the ground: near enough to where it is or can burrow. */
 function leapCells(state:readonly Combatant[],a:Combatant,feet:number,g:GroundGeometry):Point[]{
  const from=[{x:a.x,y:a.y},...burrowDestinations(state,a,g).filter(d=>!d.surface)],n=Math.floor(feet/5),seen=new Map<string,Point>();
@@ -73,8 +75,8 @@ export function landingCast(state:readonly Combatant[],action:PreparedAction,g:G
 }
 export function applyLanded(state:readonly Combatant[],change:StateChange,g:GroundGeometry):Combatant[]{
  const {x,y,leap,free}=change.data,p={x:Number(x),y:Number(y)},a=state.find(c=>c.id===change.entityId);
- if(!a||arrivalIssue(state,a.id,p,leap===true,g)||free!==(leap===true||beside(state,a,p).some(underSpell)))throw Error('Landing differs from its receipt');
- const moved=landed(state,a,p,g),stock=free?undefined:innateTeleportStock(a)!;
+ if(!a||arrivalIssue(state,a.id,p,leap===true,g)||free!==(leap===true||fed(state,a,p)))throw Error('Landing differs from its receipt');
+ const moved=landed(leap===true?state:noteCast(state,a.id),a,p,g),stock=free?undefined:innateTeleportStock(a)!;
  return stock?moved.map(c=>c.id===a.id?{...c,abilityResources:spendAbilityResource(c.abilityResources,c.id,stock.key,stock.frequency,{encounterId:g.encounter.id,round:g.strike!.round,nowSeconds:g.strike!.nowSeconds})}:c):moved;
 }
 export function createLandingStrikeHandler(g:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
@@ -96,7 +98,7 @@ export function createLandingStrikeHandler(g:GroundGeometry|undefined,mutate:Mut
     const a=working.find(c=>c.id===actorId)!;
     if(index===0){
      const rule=bindPublishedLanding(a,g.strike!)!;
-     return {status:'continue',events:[],trace:[],changes:[{id:id+':landed',type:LANDED,entityId:actorId,source:{id:rule.sourceId,kind:'creature',name:rule.name},data:{x:s.x,y:s.y,fromX:a.x,fromY:a.y,leap:!!s.leap,free:!!s.leap||beside(working,a,s).some(underSpell)}}]};
+     return {status:'continue',events:[],trace:[],changes:[{id:id+':landed',type:LANDED,entityId:actorId,source:{id:rule.sourceId,kind:'creature',name:rule.name},data:{x:s.x,y:s.y,fromX:a.x,fromY:a.y,leap:!!s.leap,free:!!s.leap||fed(working,a,s)}}]};
     }
     const child:ActionInstance={id,rootId:parent.rootId,parentId:parent.id,actorId,actionId:STRIKE,mode:'subordinate'};
     return withRider(working,id,windows.begin(working,i.action,{instance:child,targetId:s.targetId,weaponId:bindPublishedLanding(a,g.strike!)!.weaponId,activity:{map:a.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},rng));
@@ -129,6 +131,6 @@ export function chooseLanding(actor:Combatant,state:readonly Combatant[],foes:re
   const n=Math.ceil(reach/5)+1;
   cells=foes.flatMap(f=>Array.from({length:(2*n+3)**2},(_,i)=>({x:f.x-n-1+i%(2*n+3),y:f.y-n-1+Math.floor(i/(2*n+3))})));
  }
- const ranked=cells.flatMap(p=>foes.filter(f=>near(p,f)).slice(0,1).map(f=>({p,f,free:beside(state,actor,p).some(underSpell),away:getPf2eDistanceFt(actor.x,actor.y,p.x,p.y)}))).sort((a,b)=>Number(b.free)-Number(a.free)||a.away-b.away);
+ const ranked=cells.flatMap(p=>foes.filter(f=>near(p,f)).slice(0,1).map(f=>({p,f,free:fed(state,actor,p),away:getPf2eDistanceFt(actor.x,actor.y,p.x,p.y)}))).sort((a,b)=>Number(b.free)-Number(a.free)||a.away-b.away);
  for(const {p,f} of ranked){const c:LandingChoice={...p,targetId:f.id,...(leap?{leap:true as const}:{})};if(!landingIssue(state,actor.id,c,g))return c;}
 }

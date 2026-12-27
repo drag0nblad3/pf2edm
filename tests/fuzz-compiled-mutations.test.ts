@@ -42,6 +42,7 @@ import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
 import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
+import {checkWeaponEntry,publishedWeapon,type PublishedWeapon} from '../scripts/fuzz-weapon-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import {checkSpellheartEntry,publishedHeart} from '../scripts/fuzz-spellheart-entries';
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
@@ -276,6 +277,21 @@ plays(checkRuneEntry,publishedRune,[
 ]);
 plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sheds/],['equipment:Ti4gWILk69LPxKuU',{flame:false},/legal use was refused/],['equipment:25Otz4JdRm7Dus6N',{shrinks:undefined},/sheds/],['equipment:hd8D1Dm6aVhMYpEL',{seconds:120},/sheds/]]);
 
+// Specific magic weapons: a wrong number, type, limit or circumstance in what the text says fails.
+{
+ const hammer='equipment:eWe4x49kdih5vWyG',bow='equipment:RapaDb10oJZOjujo',of=(id:string)=>docs.find(x=>x.id===id)!;
+ for(const id of [hammer,'equipment:EuTZxxwdVeN6Xg3A','equipment:onFxlajKyWpHZcXt',bow]){const r=checkWeaponEntry(entry(id),of(id));assert.deepEqual([r.failures,r.gaps],[[],[]]);assert.ok(r.accepted>20);}
+ const wrong=(id:string,edit:(p:PublishedWeapon)=>PublishedWeapon,message:RegExp)=>assert.match(checkWeaponEntry(entry(id),of(id),edit(publishedWeapon(of(id)))).failures.join('; '),message);
+ wrong(hammer,p=>({...p,extra:{...p.extra!,amount:2}}),/an ordinary hit .*expected 2 more damage, got 1/);
+ wrong(hammer,p=>({...p,extra:{...p.extra!,type:'fire'}}),/immune to fire/);
+ wrong(hammer,p=>({...p,use:{...p.use!,sides:4}}),/does not show that it is active/);
+ wrong(hammer,p=>({...p,use:{...p.use!,minutes:5}}),/could not be used again in time/);
+ wrong(hammer,p=>({...p,use:{...p.use!,minutes:20}}),/used again too soon/);
+ wrong(hammer,p=>({...p,use:undefined}),/offers a use the text does not have/);
+ wrong(bow,p=>({...p,critical:{count:2,sides:6}}),/critical hit on a creature that cannot see/);
+ wrong(bow,p=>({...p,critical:undefined}),/adds no damage/);
+}
+
 // What worn items do when activated: a wrong cost, limit, number or time in any
 // published Activate line fails.
 {
@@ -293,6 +309,9 @@ plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sh
   ['equipment:gCzXitpdFG5hcvq7',text('You and all allies','All allies'),/the user: fortitude/],['equipment:5LCgBAYZmnVLm7xN',text('1 minute','1 round'),/outlasted 6/],
   ['equipment:LTQDnvgZtY495c3x',text('resistance 5','resistance 4'),/damage bludgeoning .*is 5, not 4/],['equipment:LTQDnvgZtY495c3x',text('by 10 feet','by 15 feet'),/Speed penalty/],['equipment:LTQDnvgZtY495c3x',text('end of your next turn','start of your next turn'),/outlasted 6/],
   ['equipment:aaua3vcUXyBFpRe9',text('20 feet','200 feet'),/fly speed is/],['equipment:oCwTZg3JuwLSA7Yj',u=>({...u,every:'day'}),/frequency is wrong/],['equipment:bpZjOL370dgKAO6Q',text('20 temporary','21 temporary'),/temporary Hit Points, published 21/],['equipment:bpZjOL370dgKAO6Q',text('1 hour','2 hours'),/after 7199 s it is over/],
+  // Powers that call for a save.
+  ['equipment:4Pb2znon7PTxVtqM',text('1d8','2d8'),/edge took/],['equipment:4Pb2znon7PTxVtqM',text('dc:15','dc:16'),/no published activation/],['equipment:4Pb2znon7PTxVtqM',text('distance:15','distance:20'),/edge took 0/],['equipment:4Pb2znon7PTxVtqM',text('critical failure','failure'),/edge has/],['equipment:4Pb2znon7PTxVtqM',u=>({...u,every:3600}),/frequency is wrong/],
+  ['equipment:Sdb13IJJMmryDqox',text('«Sickened»','«Dazzled»'),/edge has \[Sickened/],['equipment:vk8ruSuKiv6pUtlK',text('for 1 minute','for 1 round'),/edge has/],['equipment:tr2eOlJMmBKBZtI9',text('living creature','creature'),/undead took 0/],['equipment:NZJkdq4AezyeUvGi',text('distance:10','distance:15'),/edge took 0/],['equipment:9jnzgwNZMs5GbaRn',u=>({...u,cost:'1'}),/it cost 2 actions, published 1/],
  ] as [string,(u:PublishedUse)=>PublishedUse,RegExp][]){
   assert.equal(swap(id,u=>u),'',id);
   assert.match(swap(id,edit),message,id);
@@ -474,16 +493,23 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // either the published rule or its circumstances must be noticed.
 {
  const rows=runtime.filter(e=>e.worn&&!spellheartUsage(e.worn.usage)&&e.rules.length&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
+ const told=['HealSpellBonus','PersistentRecovery']; // read from the text, below
  let mutated=0;
  for(const row of rows){
   const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);
   assert.deepEqual(checkWornEntry(row,source).failures,[]);
   const edit=(change:object)=>({...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}}) as SourceDoc;
-  for(const change of [{value:9},row.rules[0].type==='BaseSpeed'?{selector:'fly'}:{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
+  const attack=source.system.rules![index] as {damage?:{base:object}};
+  for(const change of row.rules[0].type==='Strike'?[{slug:'wing'},{traits:['unarmed','deadly-d6']},{damage:{base:{...attack.damage!.base,dice:3}}},{damage:{base:{...attack.damage!.base,damageType:'fire'}}}]:told.includes(row.rules[0].type)?[]:[{value:97},row.rules[0].type==='BaseSpeed'?{selector:'fly'}:{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
    assert.ok(checkWornEntry(row,edit(change)).failures.length,row.sourceId+' '+JSON.stringify(change));mutated++;
   }
  }
  assert.ok(mutated>700,String(mutated));
+ for(const [id,from,to] of [['equipment:3OkOKxCee9WruGU5','a +1 item bonus','a +2 item bonus'],['equipment:3OkOKxCee9WruGU5','<em>heal</em>','<em>harm</em>'],['equipment:SeZfwtBYwmxKrphR','15 to 13','15 to 12'],['equipment:SeZfwtBYwmxKrphR','persistent poison','persistent acid']] as const){
+  const source=docs.find(d=>d.id===id)!,html=String(source.system.description!.value),wrong={...source,system:{...source.system,description:{value:html.replace(from,to)}}} as SourceDoc;
+  assert.ok(html.includes(from),id+' '+from);
+  assert.ok(checkWornEntry(runtime.find(e=>e.sourceId===id)!,wrong).failures.length,id+' '+to);
+ }
  // Goggles state two things for bombs, a stone only what it does in a wayfinder.
  for(const [id,index,change] of [['equipment:7JVgLiNTAs4clEW8',1,{predicate:['target:cover-level:standard']}],['equipment:7JVgLiNTAs4clEW8',1,{selectors:'strike-attack-roll'}],['equipment:7JVgLiNTAs4clEW8',3,{value:2}],
   ['equipment:7JVgLiNTAs4clEW8',3,{damageCategory:'persistent'}],['equipment:V5kv7e1r2qV2k3lf',0,{selector:'diplomacy'}],['equipment:Hrz5Uv7wG4UZCR4F',0,{selector:['intimidation','warfare-lore']}]] as const){

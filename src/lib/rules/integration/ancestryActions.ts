@@ -1,3 +1,5 @@
+import {markToppled} from './conditionResponses';
+import {spendCheckMisfortune} from '../combat/attackMisfortune';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
@@ -1836,6 +1838,8 @@ export function applyAncestryActionChange(
   }
   if(change.type==='ancestry.remove-self-condition'){
     if(typeof d.name!=='string'||d.targetId!==undefined&&typeof d.targetId!=='string')throw Error('Missing self condition identity');
+    // Laid by another creature, and gone with the check it was rolled for.
+    if(d.name==='Ill Omen')return state.map(c=>c.id===change.entityId?spendCheckMisfortune(c):c);
     return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id&&(d.targetId===undefined||k.vsId===d.targetId)))}:c);
   }
   if(change.type==='ancestry.skill-condition-reduction'){
@@ -1848,7 +1852,8 @@ export function applyAncestryActionChange(
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
-    return settleCombatConditionGrants(state,change.entityId,[condition]);
+    const given=settleCombatConditionGrants(state,change.entityId,[condition]);
+    return typeof d.checkDC==='number'?markToppled(state,given,change.entityId,d.checkDC):given;
   }
   if (change.type === 'ancestry.demoralize-record') {
     if (typeof d.targetId !== 'string') throw Error('Missing demoralize target');

@@ -208,13 +208,17 @@ export interface SpellcasterProfile {
   /** Slot ownership, distinct from shared remastered spell proficiency. */
   castingSource?: 'class' | 'archetype' | 'innate' | 'focus' | 'items';
   /** Casts only from these items, of any tradition; with `traits`, only spells that have one of them. */
-  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[] };
+  activates?: { readonly items: readonly ('scroll' | 'wand')[]; readonly traits?: readonly string[]; /** Only this one item (Trick Magic Item). */ readonly itemId?: string };
   /** Explicit fresh native Magus slot schedule; absent retains legacy bounded casting. */
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
   /** Source-owned innate pool granted by a feat. */
   grantedByFeatSourceId?:string;
+  /** Innate only: one daily use covers every spell here ("cast either A or B once per day"). */
+  sharedDailyUse?:true;
+  /** Innate only: the feat whose choice at daily preparations says which spell is castable today. */
+  preparedDailyBy?:string;
   /** Native advancement opened explicit cantrip acquisition on this pool. */
   archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */

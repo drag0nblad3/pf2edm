@@ -31,6 +31,8 @@ export type ConditionName =
   | 'Speed Penalty'
   | 'No Reactions'
   | 'No Divine Spells'
+  /** Attack rolls and skill checks are rolled twice for the worse result: the next one at 1, every one at 2. */
+  | 'Ill Omen'
   | 'Recovery Penalty'
   | 'Disease Inoculation'
   | 'Distracting Feint'
@@ -85,6 +87,7 @@ export type ConditionName =
   | 'Bespelled Strikes'
   | 'Sanctify Armament'
   | 'Divine Infusion'
+  | 'Infused Weapon'
   | 'Restorative Strike'
   | 'Extravagant Parry'
   | 'Antagonized'
@@ -116,6 +119,8 @@ export type ConditionName =
   | 'Devoted Guardian'
   | 'Anointed'
   | 'Unimpeded'
+  /** Difficult terrain costs nothing extra, and `value` feet are added to the land Speed as a status bonus. */
+  | 'Quick Footed'
   | 'Turn Start Trigger'
   | 'Sustained Gift'
   | 'Blinded'
@@ -184,6 +189,8 @@ export type ConditionName =
   | 'Wisp Go Dark'
   | 'Diversion Alert'
   | 'Puzzle Solver'
+  | 'Devil You Know'
+  | 'Overflowing'
   | 'Kin Hunter'
   | 'Avowed Insight'
   | 'Monster Hunter'
@@ -235,6 +242,7 @@ export type ConditionName =
   | 'Oni Form'
   | 'Collapsed'
   | 'Skill Surge'
+  | 'Hasty Celebration'
   | 'Nanite Glow'
   | 'Fisheye'
   | 'Playing Dead'
@@ -250,10 +258,22 @@ export type ConditionName =
   | 'Evil Eye'
   | 'Stoke the Heart'
   | 'Life Boost'
+  | 'Nudge Fate'
+  | 'Shroud of Night'
+  | 'Discern Secrets'
+  | 'Wilding Word'
+  | 'Veil of Dreams'
+  | 'Elemental Betrayal'
+  | 'Blood Ward'
+  | 'Needle of Vengeance'
+  | 'Portents of the Haruspex'
   | 'Familiar Luck Bonus'
   | 'Familiar Luck Penalty'
   | 'Familiar Flowing Script'
   | 'Familiar Restored Spirit'
+  | 'Familiar Keen Senses'
+  | 'Familiar Bolstering Aid'
+  | 'Familiar Nimble Flight'
   | 'Bon Mot'
   | 'Goblin Song'
   | 'Catfolk Dance'
@@ -264,6 +284,12 @@ export type ConditionName =
   | 'Terrifying Resistance'
   | 'Consumable Effect'
   | 'Created Armor'
+  /** Roiling Mudslide: a move other than a Crawl or Step ends in a fall unless a check against spellDC succeeds. */
+  | 'Coated in Mud'
+  /** Pressed to the ground: it cannot Fly, Leap or otherwise leave it. */
+  | 'Grounded'
+  /** A weapon Flashforge made; applicationId names it and value counts the uses its flat checks allow. */
+  | 'Flashforged Item'
   | 'Suppressed Effect'
   | 'Spiritual Armament'
   | 'Forbidding Ward'
@@ -313,6 +339,8 @@ export interface ConditionInstance {
   magicalSleep?:true;
   /** Conditions held back until this one ends; their own clocks stand still. */
   suppressed?: ConditionInstance[];
+  /** The effect whose conditions wait here, and how far it reaches. */
+  putOff?: import('../../lib/rules/combat/suppressedEffects').PutOffEffect;
   /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
   painLink?: true;
   /** Resistance to damage from spells that adds to the stance's own. Once its time is up it lasts as long as
@@ -394,6 +422,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
+  weaponInfusion?: import('../../lib/rules/combat/weaponInfusions').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** The damage type of the Potion of Resistance that was drunk. */
