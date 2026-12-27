@@ -55,7 +55,7 @@ import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingSt
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
-import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
+import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, wornSkillModifiers, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
 import { resolveInitiativeModifier, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import {alwaysReadyInitiative} from '../imports/archetypeGrants';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
@@ -113,6 +113,8 @@ export function initializeEncounterWithExploration(
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
+  // A hood that is up helps whoever starts the fight unseen.
+  const hoodStealth=(id:string)=>{const wornSkillState=wornSkillStates.get(id);return wornSkillState?.hoodUp?wornSkillModifiers({wornSkillState},'stealth')?.candidates??[]:[];};
   const sharedSkillStates=expectedSharedEidolonSkills(party);
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   const eidolonArmor=expectedEidolonArmor(party);
@@ -204,7 +206,7 @@ export function initializeEncounterWithExploration(
       explorationLogs.push({actorName:pc.name,summary:'Initiative · Deception (GM-approved)',detail:'Roll Deception for initiative; no Avoid Notice benefits.'});
     } else if (activity === 'Avoid Notice') {
       initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
-      rolledInitTotal = initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception');
+      rolledInitTotal = initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception',hoodStealth(pc.id));
       avoidNoticeRolls.push({
         combatantId: `comb-pc-${pc.id}`,
         pcName: pc.name,
@@ -213,7 +215,7 @@ export function initializeEncounterWithExploration(
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
         const {effectiveStealth,totalCirc}=followExpertStealth(pc,avoidNoticeExpert,initCircBonus);
-        rolledInitTotal = initiative(effectiveStealth,totalCirc,'stealth',followExpertItemModifiers(pc));
+        rolledInitTotal = initiative(effectiveStealth,totalCirc,'stealth',[...followExpertItemModifiers(pc),...hoodStealth(pc.id)]);
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
           pcName: pc.name,

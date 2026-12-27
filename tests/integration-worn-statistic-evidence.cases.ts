@@ -19,7 +19,7 @@ for(const item of catalog.records){
  assert.equal(raw.publication.title,item.publication);
  assert.equal(raw.system.usage.value,item.usage);
  assert.equal(raw.system.traits.value.includes('invested'),item.invested);
- const owned={...base,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]} as CharacterSheet;
+ const owned={...base,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[],keptUp:{'worn-hood':'on'}} as CharacterSheet; // a hood only counts while it is up
  const active=setWornItemRule(owned,item.id,true);
  assert.deepEqual(activeWornItems(active).active.map(x=>x.id),[item.id]);
  const actor=spawn(active),unowned=spawn({...active,equipment:[]}),inactive=spawn(setWornItemRule(active,item.id,false)),unknown=spawn({...active,passiveItemBase:undefined});

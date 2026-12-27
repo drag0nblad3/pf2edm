@@ -21,9 +21,11 @@ export const wornInflictedConditions:readonly string[]=['prone','dazzled','confu
 /** The attack is a reaction to the wearer's own movement. */
 export const movementReactionFact='reaction:movement';
 export const flankedFact='self:flanked';
+/** The wearer has pulled up the hood of the item. */
+export const hoodFact='self:hood-up';
 /** The form an item was made in, such as the energy a charm resists. */
 export const madeForFact='item:made-for:';
-const outcomes=new Set([resonantFact,movementReactionFact,flankedFact,'self:condition:fleeing','forced-movement','item:magical','initial-disease-exposure',...wornInflictedConditions.map(c=>'inflicts:'+c),...wornOriginTraits.map(t=>'origin:trait:'+t)]);
+const outcomes=new Set([resonantFact,movementReactionFact,flankedFact,hoodFact,'self:condition:fleeing','forced-movement','item:magical','initial-disease-exposure',...wornInflictedConditions.map(c=>'inflicts:'+c),...wornOriginTraits.map(t=>'origin:trait:'+t)]);
 export const targetDistanceFact='target:distance';
 /** Marks an observer against whom cover does not help a creature Sneak. */
 export const ignoresSneakCover='owned-option:ignores-sneak-cover';

@@ -394,9 +394,11 @@ export interface Combatant {
   /** Facts about this creature's most recent action, for "your most recent
    * action was..." requirements. Set by the action's settlement; cleared when
    * the next paid action starts and at turn boundaries. */
-  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly spellName?:string;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;/** The wand it was cast from. */readonly wandItemId?:string;readonly casterIndex:number;readonly cantrip:boolean;readonly spellName?:string;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
   /** What mostRecentAction was when the action now being taken was paid for, for feats that ask what came just before. */
   castBeforeThisAction?: Combatant['mostRecentAction'];
+  /** Out of the flow of time (Time Shield Potion): absent from the fight, with what affected them waiting. */
+  outOfTime?: {readonly turns:number;readonly conditions:ConditionInstance[];readonly compiledEffects?:Combatant['compiledEffects']};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;

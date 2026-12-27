@@ -112,6 +112,11 @@ export const statesPersistentRecovery=(text,{damageType,dc})=>passiveSentences(t
 /** The same bonus, but only while the stone sits in a wayfinder.
  * @param {string} text @param {object} rule */
 export const statesResonance=(text,rule)=>passiveSentences(text).some(s=>s.startsWith('the resonant power grants you ')&&statesRule(s.replace('the resonant power','it'),rule));
+/** "When you pull up the hood of this cloak (an Interact action), you become drab, gaining ..." */
+export const statesHood=(text,rule)=>passiveSentences(text).some(s=>{
+ const m=/^when you pull up the hood of this [a-z ]+ \(an interact action\), you become [a-z ]+, gaining (.*)$/.exec(s);
+ return !!m&&statesRule('You gain '+m[1].replace(/ a forgettable background character, such as a servant, but also taking a /,', and a '),rule);
+});
 export const statesDexterityCap=(text,value)=>passiveSentences(text).some(s=>!conditional.test(s)&&s.includes('a maximum dexterity modifier of +'+value+' as armor'));
 /** Whether one sentence states this Rule Element: its value, type, every
  * statistic, and exactly the circumstances its predicate names. */

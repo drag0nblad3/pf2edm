@@ -634,7 +634,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // are held to the printed item.
 {
  const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type===INSCRIBED_SPELL);
- assert.equal(live.length,23);
+ assert.equal(live.length,32);
  for(const e of live){
   const item=docs.find(d=>d.id===e.sourceId)!,said=printedInscription(item),run=(expect:Partial<typeof said>)=>checkInscriptionEntry(e,item,rng(),40,expect).failures.length;
   assert.equal(run({}),0,item.name);

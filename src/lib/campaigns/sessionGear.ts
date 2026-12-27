@@ -28,7 +28,7 @@ export function gearRows(pc:CharacterSheet):GearRow[]{
    for(const hands of grips)if(!held||(item.hands??1)!==hands)changes.push({label:held?(hands===2?'Use both hands':'Use one hand'):hands===2?'Hold in both hands':'Hold',change:{state:'held',hands}});
   }
   if(o.canWear&&!worn)changes.push({label:'Wear',change:{state:'worn'}});
-  if(o.canInvest&&worn&&!item.invested)changes.push({label:'Invest',change:{state:'invested'}});
+  if(o.canInvest&&(worn||!!item.linkedWeaponId)&&!item.invested)changes.push({label:'Invest',change:{state:'invested'}});
   if(held||worn)changes.push({label:worn?'Take off':'Put away',change:{state:'stowed'}});
   // Ropes and rations never leave the pack; only gear that does something in hand or worn is worth a row.
   if(!changes.length||item.category==='adventuring'&&!held&&!worn&&!item.wornRuleSourceId)return [];
