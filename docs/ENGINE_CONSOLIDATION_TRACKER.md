@@ -116,7 +116,9 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - Premade heroes rise by the published class table (`sourceClassRankDeltas`), as other heroes did: Seoni and Feiya gained expert Reflex at 5 instead of 9, and Kyra never gained expert Fortitude at 3. A rank below the class table is raised on load; one already too high in a premade's old save stays.
 - Conditions, effects and circumstances are still applied to these totals at each roll (`statistics.ts`). A fight copies the sheet when it starts; the roster stays locked during an expedition.
 - Verification: `character-statistics.cases.ts` (in the level advancement suite). One-off sweeps, not kept: all classes built at nine levels and levelled 1–7, premades to 10, and 1,563 feat acquisitions, with no disagreement with the builder and level-up code.
-- **Next:** the incremental patches in `characterAdvancement.ts` and the dedication files can be deleted. Focus Point maximum is not calculated yet.
+- Cleanup (`refactor/remove-total-patches`): `skillRank.ts` replaces 24 copies of the rank arithmetic, and `withFeatTotals` the separate Hit Point and Speed patches for gained feats. 835 heroes compared before and after (built, premade, imported and imported without ranks, levelled up): no difference.
+- The arithmetic in `characterAdvancement.ts` stays: imported heroes with no recorded ranks rise by it alone.
+- **Next:** Focus Point maximum is not calculated yet.
 
 **4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
 - At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.

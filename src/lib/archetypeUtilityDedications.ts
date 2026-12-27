@@ -1,4 +1,5 @@
 import type { CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey } from '../types/pf2e';
+import {atRank} from './skillRank';
 import { findDedication, GRANTED_ABILITY_NOTES, type DedicationOption } from '../data/archetypes/dedications';
 import { isDniCompendiumFeat, isDniFeat } from './compendium/contentDni';
 import { lookupCompendiumFeat, type CompendiumFeat } from './pf2eRulesCompendium';
@@ -166,7 +167,7 @@ export function acquireUtilityChoiceDedication(pc: CharacterSheet, feat: Compend
   for (const key of Object.keys(skills) as SkillKey[]) {
     const prior = skills[key], nextRank = resolved.skillRanks[key];
     if (nextRank > prior.profRank) {
-      skills[key] = { ...prior, profRank: nextRank, modifier: prior.modifier + nextRank - prior.profRank + (prior.profRank === 0 ? pc.level : 0) };
+      skills[key] = atRank(prior,nextRank,pc.level);
     }
   }
 

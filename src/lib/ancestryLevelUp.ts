@@ -1,4 +1,5 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../types/pf2e';
+import {atRank} from './skillRank';
 import {ALL_SKILLS} from './pf2eRules';
 import {BUILDER_BACKGROUNDS} from '../data/characterBuilder/backgrounds';
 import {searchEquipment} from './equipmentCompendium';
@@ -10,7 +11,6 @@ import {ancestryGrantedFeatIdentity} from './generalFeatSlots';
 import {isDniCompendiumSpell,isDniFeat} from './compendium/contentDni';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {rogueRacketName} from './rules/integration/sneakAttack';
-import {nativeBuilderSpeedBonus} from './rules/integration/reviewedDerivedSpeed';
 import {additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/skillTrainingFeats';
 import {CONSULT_THE_STARS_SKILLS,DWARF_CLAN_LORE_TABLE,HOLD_MARK_EMBLEMS,NATURAL_MUTAGENS,chosenAncestrySkillGrant,iruxiClawUpgrade,mergeAncestryLores,naturalAttackChoices,ownedFixedAncestryLore,resolveFreeHeartBackground} from './ancestryAcquisition';
 import {ancestryFeatBonusGrants,ancestryTrainingPlan} from './ancestryFeatEffects';
@@ -185,7 +185,7 @@ export const ancestryFeatTaken=(pc:CharacterSheet,feat:CompendiumFeat)=>pc.feats
 export function withSkillRank(pc:CharacterSheet,skill:SkillKey,rank:ProficiencyRank):CharacterSheet{
  const old=pc.skills[skill];
  if(!old||old.profRank>=rank)return pc;
- return {...pc,skills:{...pc.skills,[skill]:{...old,profRank:rank,modifier:old.modifier+rank-old.profRank+(old.profRank===0?pc.level:0)}}};
+ return {...pc,skills:{...pc.skills,[skill]:atRank(old,rank,pc.level)}};
 }
 function withGrantedFeat(pc:CharacterSheet,root:ImportedFeat,grant:{name:string;category:'Skill'|'General';extra?:string}):CharacterSheet{
  const key=ancestryGrantedFeatIdentity(grant.name,grant.extra);
@@ -237,8 +237,4 @@ export function applyAncestryLevelUp(pc:CharacterSheet,feat:CompendiumFeat,recor
   if(casters.length)next={...next,spellcasters:[...next.spellcasters,...casters]};
  }
  return next;
-}
-/** Permanent Speed increases of a newly acquired feat, such as Fleet. */
-export function acquiredSpeedBonus(before:readonly ImportedFeat[],after:readonly ImportedFeat[]):number{
- return nativeBuilderSpeedBonus(after)-nativeBuilderSpeedBonus(before);
 }
