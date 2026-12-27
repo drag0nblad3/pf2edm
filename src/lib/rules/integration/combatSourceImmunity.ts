@@ -1,3 +1,5 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {verifiedOwnedRecord} from '../imports/ownedRuleAdmission';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
@@ -9,6 +11,7 @@ import type {DurationClockContext,EffectDuration} from '../effects/durations';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 
 export const SOURCE_IMMUNITY_EFFECT='source.immunity';
+export const COMBAT_ASSESSMENT_IMMUNITY='feats:5FyvwI24mnROzh61';
 export const GOBLIN_SONG_IMMUNITY='feats:QZb0Utg0WFPf2Qg0';
 export const CRINGE_IMMUNITY='feats:WoKiYMCXV27szBdy';
 export const WARPED_REFLECTION_IMMUNITY='feats:yaoekizcgPIlqVcC';
@@ -20,6 +23,7 @@ export const PEARL_DRAGONET_BREATH_IMMUNITY='feats:RaqjaXp2miOq4Bis';
 import {ALARM_IMMUNITY,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
 export {ALARM_IMMUNITY} from './socialSkillSourceIds';
 const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;scope?:ImmunityBinding['scope']}>=new Map([
+ [COMBAT_ASSESSMENT_IMMUNITY,{seconds:86400,name:'Combat Assessment',scope:'all-casters'}],
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],
  [CRINGE_IMMUNITY,{seconds:86400,ancestry:'kobold',name:'Cringe'}],
  [WARPED_REFLECTION_IMMUNITY,{seconds:86400,ancestry:'reflection',name:'Warped Reflection'}],
@@ -34,6 +38,7 @@ const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;s
 /** Preserve acquisition prerequisites; use pinned identity rather than names. */
 export function ownsSourceImmunity(actor:Combatant,sourceId:string):boolean{
  const policy=policies.get(sourceId);
+ if(sourceId===COMBAT_ASSESSMENT_IMMUNITY)return ownsPublishedFeat(actor,sourceId)||['fighter','commander'].some(className=>ownsReviewedClassFeat(actor,{source:sourceId,name:'Combat Assessment',className,level:1},true));
  if(sourceId===ALARM_IMMUNITY)return actor.side==='pc'&&ownsLowLevelSource(actor,sourceId,1,'Skill')&&(effectiveCombatSkillRank(actor,'diplomacy')??0)>=2;
  if(sourceId===THINK_TWICE_IMMUNITY)return actor.side==='pc'&&!!actor.feats?.some(f=>{const found=verifiedOwnedRecord(actor,f);return !!found&&!('code' in found)&&found.id===sourceId;});
  return !!policy?.ancestry&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&

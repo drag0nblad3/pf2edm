@@ -273,8 +273,21 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const retrieved=run(reset,'Plant Banner',[],{mode:'retrieve'});
   assert.equal(renewPlantedBannerTempHp(retrieved.state.map(c=>c.id==='ally'?{...c,tempHp:2}:c),['ally'],{encounter,tileMap}).find(c=>c.id==='ally')!.tempHp,2);
   const scared = actor({ ...ally, conditions: [{ name: 'Frightened', value: 2, sourceId: 'foe', effectSave: { save: 'will', dc: 18, traits: ['mental', 'fear'] } }] });
-  const roused = run([commander, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
+  denied([commander,scared], "Banner's Inspiration");
+  const wielded={...commander,commanderBanner:{itemId:'class-commander-banner'},heldItemHands:{'class-commander-banner':1},carriedItems:[{id:'class-commander-banner',hands:1}] as unknown as Combatant['carriedItems']};
+  const roused = run([wielded, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
   assert.equal(getConditionValue(roused.other('ally'), 'Frightened'), 1);
+  assert.equal(roused.me.flourishUsed,true);
+  assert.equal(roused.other('ally').sourceScopedEffects?.length??0,0);
+  denied([roused.me,scared],"Banner's Inspiration");
+  const retried=run([wielded,scared],"Banner's Inspiration",[],{answer:'Ally: new save against Frightened 1 (DC 18)',d20:1});
+  const retryTarget=retried.other('ally');
+  assert.ok(retryTarget.sourceScopedEffects?.some(e=>e.sourceId==='feats:L2mQO4q8nPdUDVjO'&&e.duration.kind==='elapsed'&&e.duration.expiresAtSeconds===1606));
+  assert.equal(getConditionValue(retryTarget,'Frightened'),1);
+  denied([wielded,retryTarget],"Banner's Inspiration");
+  const again=run([wielded,retryTarget],"Banner's Inspiration",[],{round:101,answer:'Ally: no new save'});
+  assert.equal(getConditionValue(again.other('ally'),'Frightened'),0);
+
 }
 // A marshal's aura and Bless reach every native roll, not only the board's old Strike.
 {

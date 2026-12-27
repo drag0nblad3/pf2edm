@@ -88,7 +88,7 @@ import {REACTION_SPELL_CAST,applyReactionSpellChange,strikeSpellGround} from './
 import type {ReactionResistance} from './combatDamageInput';
 import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
-import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
+import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity,COMBAT_ASSESSMENT_IMMUNITY,combatImmunityClock,sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -446,8 +446,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.assessment'){
     const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
-    if(!actor||!target||target.combatAssessmentUsed||actor.combatAssessmentOffer||![-1,0,2,4].includes(Number(d.bonus))||Number(d.bonus)===4&&observationalAssessmentBonus(actor,target.id,true)!==4)throw Error('Invalid Combat Assessment occurrence');
-    return state.map(c=>c.id===target.id?{...c,combatAssessmentUsed:true}:c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
+    if(!geometry||!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!actor||!target||target.combatAssessmentUsed||sourceImmunityBlocks(target,COMBAT_ASSESSMENT_IMMUNITY,actor.id,combatImmunityClock(geometry))||actor.combatAssessmentOffer||![-1,0,2,4].includes(Number(d.bonus))||Number(d.bonus)===4&&observationalAssessmentBonus(actor,target.id,true)!==4)throw Error('Invalid Combat Assessment occurrence');
+    const immune=applySourceImmunity(state,sourceImmunityChange(change.id+':immunity',{id:COMBAT_ASSESSMENT_IMMUNITY,kind:'feat',name:'Combat Assessment'},actor.id,target.id,combatImmunityClock(geometry)));
+    return immune.map(c=>c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
   }
   if(change.type==='strike.consume-draft-assist')return state.map(c=>c.id===change.entityId&&c.supportEffectKey==='draft_assist'?{...c,supportBenefitActive:false}:c);
   if(change.type==='strike.consume-defense')return state.map(c=>c.id===change.entityId?consumeArmedDefense(c,'magical-attack'):c);

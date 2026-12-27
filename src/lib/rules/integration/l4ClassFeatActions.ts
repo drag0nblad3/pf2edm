@@ -1,3 +1,4 @@
+import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
@@ -686,13 +687,19 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       const id = NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id;
       need(ownsNonCoreMartialFeat(r.actor, 'bannersInspiration'), "Banner's Inspiration is not acquired");
-      const allies = r.state.filter((c) => c.id !== r.actor.id && commanderBannerAffects(r.state,r.actor,c,r.g) && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
-      need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (mentalEffects(c).length && !marked(r.actor, id, c.id, 'immune'))), 'No ally in your banner’s aura would benefit');
-      let next = [...r.state];
+      need(commanderBannerReady(r.actor, true, r.state), 'You need your banner in hand');
+      need(!r.actor.flourishUsed, 'Flourish already used this turn');
+      const binding={sourceId:id,scope:'all-casters' as const};
+      const clock={encounterId:r.g.encounter.id,nowSeconds:r.g.nowSeconds};
+      const immune=(c:Combatant)=>temporaryImmunityActivity(c.sourceScopedEffects??[],binding,c.id,r.actor.id,clock)!==false;
+      const canRetry=Number.isSafeInteger(r.g.nowSeconds)&&r.g.nowSeconds!>=0;
+      const allies = r.state.filter((c) => c.id !== r.actor.id && commanderBannerAffects(r.state,r.actor,c,r.g) && !immune(c) && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
+      need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (canRetry&&mentalEffects(c).length)), 'No ally in your banner’s aura would benefit');
+      let next = patch(r.state,r.actor.id,c=>({...c,flourishUsed:true}));
       for (const ally of allies) {
         next = patch(next, ally.id, (c) => (getConditionValue(c, 'Frightened') > 0 ? { ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) } : c));
         const current = next.find((c) => c.id === ally.id)!;
-        const effects = marked(r.actor, id, ally.id, 'immune') ? [] : mentalEffects(current);
+        const effects = canRetry ? mentalEffects(current) : [];
         if (!effects.length) continue;
         const key = r.ask('save:' + ally.id, [
           ...effects.map((e, i) => ({ key: 'effect-' + i, label: `${ally.name}: new save against ${e.label}`, value: e.key, targetId: ally.id })),
@@ -703,7 +710,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         const save = resolveRolledEffectSave(current, effect.origin.save, r.roll(20), effect.origin.dc, effect.origin.traits);
         r.note({ detail: `${ally.name}: ${effect.origin.save} ${save.rollTotal} vs DC ${effect.origin.dc}${succeeded(save.degree) ? ', the effect ends' : ''}`, degree: save.degree, targetId: ally.id });
         if (succeeded(save.degree)) next = patch(next, ally.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => !effect.conditions.includes(k))));
-        next = patch(next, r.actor.id, (c) => mark(c, id, ally.id, 'immune', immunity(r, TEN_MINUTES)));
+        next = patch(next, ally.id, c=>({...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],binding,c.id,r.actor.id,{kind:'elapsed',expiresAtSeconds:r.g.nowSeconds!+TEN_MINUTES},clock)}));
       }
       return next;
     },

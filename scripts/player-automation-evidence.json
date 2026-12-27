@@ -2355,5 +2355,38 @@
     "note": "Source-owned shield hand counts only for Medicine toolkit use, not unrelated free-hand actions or a two-handed grip. Ordinary exploration treatment uses the existing owned toolkit authority; paid Battle Medicine on an adjacent ally applies typed +1 circumstance AC and Reflex even on failed treatment, expiring at source turn start or loss of adjacency.",
     "test": "tests/character-inventory-combat.cases.ts",
     "testMarker": "Shielded Recovery applies on treatment even if the check fails"
+  },
+  {
+    "kind": "feat",
+    "name": "Combat Assessment",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/rules/integration/strikeFeatEligibility.ts",
+    "marker": "function combatAssessmentAvailable",
+    "note": "Owned Fighter or Commander (or exact acquired feat) paid melee Strike; hit offers immediate optional Recall Knowledge, critical hit gives +2 circumstance. Shared recipient-owned all-casters elapsed 24-hour immunity on use, including missed attacks; trusted encounter clock required. Old encounter immunity flags remain accepted for existing saves.",
+    "test": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "testMarker": "Combat Assessment: one Strike, optional free check, all-caster elapsed day immunity."
+  },
+  {
+    "kind": "feat",
+    "name": "Area Armor",
+    "source": "Pathfinder Battlecry!",
+    "status": "engine",
+    "path": "src/lib/rules/combat/classFeatPassives.ts",
+    "marker": "function classFeatSpatialSaveModifiers",
+    "note": "Medium or heavy armor and exact acquired feat grant adjacent allies +1 circumstance to Reflex saves against geometric areas (+2 at master). Typed stacking, true area ownership, footprint adjacency and line of effect apply on native spell, reviewed creature/save activities and geometrically resolved hazards. Abstract mapless hazards do not establish adjacency.",
+    "test": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "testMarker": "Area Armor applies to compiled Fireball including master armor proficiency"
+  },
+  {
+    "kind": "feat",
+    "name": "Banner's Inspiration",
+    "source": "Pathfinder Battlecry!",
+    "status": "partial",
+    "path": "src/lib/rules/integration/l4ClassFeatActions.ts",
+    "marker": "NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id",
+    "note": "Native paid Brandish Flourish requires the held banner; visual allied aura, frightened reduction, choice of one mental effect with original save and recipient-owned all-casters 10-minute immunity after retry. Failed-save consequence replay and compiled mental effects remain incomplete.",
+    "test": "tests/l4-class-feat-actions.test.ts",
+    "testMarker": "const retryTarget=retried.other"
   }
 ]
