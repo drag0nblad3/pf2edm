@@ -12,7 +12,7 @@ import {markDisruptingReaction} from './manipulateReactionDriver';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
 type OutcomeContinuation={kind:'movement-strike-outcome-v1';inner:Json;degree?:DegreeOfSuccess;parent:RuleEvent};
-function markMovementStrikeOutcome(result:ReturnType<typeof beginStrikePhase>,choice:ReactionChoice,parent:RuleEvent,prior?:DegreeOfSuccess){
+export function markMovementStrikeOutcome(result:ReturnType<typeof beginStrikePhase>,choice:ReactionChoice,parent:RuleEvent,prior?:DegreeOfSuccess){
  const receipt=result.changes?.find(c=>c.type==='strike.check'&&c.entityId===choice.reactorId);
  const degree=(receipt?.data.degree??prior) as DegreeOfSuccess|undefined;
  const outcome=movementStrikeOutcome(choice.actionId,degree);

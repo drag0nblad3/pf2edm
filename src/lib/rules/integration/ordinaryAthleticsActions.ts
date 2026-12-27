@@ -1,4 +1,4 @@
-import {flyingTackleTripDegree,ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS} from './classFeatsL4NonCoreMartial';
+import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {markToppled} from './conditionResponses';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {charmedBy} from '../combat/charmed';
@@ -103,7 +103,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'feats:qpoE2KhsPbF1ZDsx':{actions:['basic:grapple'],part:true},
  'feats:wz2edbLFnDKDNWWZ':{actions:['basic:grapple','basic:shove','basic:trip'],part:true},
  'feats:A981119DMdqE9Pg1':{actions:['basic:grapple','basic:shove'],part:true},
- [NONCORE_MARTIAL_FEAT_SPECS.flyingTackle.id]:{actions:['basic:trip'],part:'tackle'},
+ // Flying Tackle, as a literal: the import cycle may reach this table first.
+ 'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
 };
 type PartOf=boolean|'slam'|'tackle';

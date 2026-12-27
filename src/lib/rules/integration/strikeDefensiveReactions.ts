@@ -1,5 +1,5 @@
 import {projectAdjacentSwap} from './delegatedTacticMovement';
-import {ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS} from './classFeatsL4NonCoreMartial';
+import {ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,resilientChassisEligible,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornUses';
@@ -71,7 +71,8 @@ const shieldReady=(t:Combatant)=>hasCondition(t,'Shield Raised')&&!!t.shield&&t.
 const physicalAmount=(trigger:RuleEvent)=>Array.isArray(trigger.data.packets)?(trigger.data.packets as unknown as PendingStrikeDamage['packets']).reduce((n,p)=>n+(physicalDamage(p.type)?p.amount:0),0):0;
 const physicalHit=(trigger:RuleEvent)=>physicalAmount(trigger)>0;
 /** Scope defensive responses to one exact targeting or damage event. */
-export const DEFENSIVE_SWAP=NONCORE_MARTIAL_FEAT_SPECS.defensiveSwap.id;
+// A literal: classFeatsL4NonCoreMartial.ts reaches this file through its own imports, so its table may not be ready here.
+export const DEFENSIVE_SWAP='feats:l3YdGb3S9f4dVdUz';
 export const TARGET_SWAP_WINDOW='target-swap';
 export const TARGET_SWAP_CHANGE='strike.target-swap';
 function targetSwapChoices(state:readonly Combatant[],trigger:RuleEvent,g:StrikeGeometry):ReactionChoice[]{
