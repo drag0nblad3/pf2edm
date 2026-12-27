@@ -8,6 +8,7 @@ import {DOMAIN_INITIAL_SPELLS} from './domainSpells';
 import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import type {ImportedFeat} from '../../../types/pf2e';
+import {publishedDeityGrantEligible,publishedDeityValueChoices} from '../imports/ownedValueChoices';
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
 export type ChampionDevotion='Lay on Hands'|'Touch of the Void'|'Shields of the Spirit';
@@ -39,7 +40,10 @@ export function championSanctificationAllowsCause(subclass:string,sanctification
 }
 export function championDeityOptions(subclass:string){
  return CHAMPION_DEITIES.flatMap(d=>{
-  const sanctification=d.sanctification.filter(s=>championSanctificationAllowsCause(subclass,s));
+  const source='class-features:ehL7mnkqxN5wIkgu';
+  if(!publishedDeityGrantEligible(source,d.id))return [];
+  const offered=publishedDeityValueChoices(source,{rollOption:'sanctification'},d.id);
+  const sanctification=d.sanctification.filter(s=>offered?.includes(s.toLowerCase())&&championSanctificationAllowsCause(subclass,s));
   return sanctification.length?[{...d,sanctification}]:[];
  });
 }
@@ -78,7 +82,8 @@ export function ownsDeitysDomain(feats:readonly Pick<ImportedFeat,'name'|'catego
 }
 export function championDomainOptions(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'championDeity'>){
  const deity=selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity);
- return (deity?.domains??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]&&!isDniSpell(DOMAIN_INITIAL_SPELLS[d].name,DOMAIN_INITIAL_SPELLS[d].sourceId)).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
+ const domains=deity&&publishedDeityValueChoices(DEITYS_DOMAIN,{flag:'deitysDomain'},deity.id);
+ return (domains??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]&&!isDniSpell(DOMAIN_INITIAL_SPELLS[d].name,DOMAIN_INITIAL_SPELLS[d].sourceId)).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
 }
 export function championDomainSpell(draft:CharacterBuilderDraft,feats:readonly Pick<ImportedFeat,'name'|'category'|'level'>[],level:number){
  if(draft.className!=='Champion'||!draft.championDomain||!ownsDeitysDomain(feats,level))return;

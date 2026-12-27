@@ -47,6 +47,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   for(const choice of d.taggedClassChoices??[])set(choice.sourceId+':'+choice.flag,choice.value);
   set('Wizard Thesis', d.wizardThesis);
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
+  if(d.wizardThesis==='Staff Nexus'&&d.makeshiftStaff?.cantrip&&d.makeshiftStaff.spell)set('Makeshift Staff',[d.makeshiftStaff.cantrip,d.makeshiftStaff.spell]);
   set('Psychic Subconscious Mind', d.psychicSubconscious);
   set('Fighter Weapon Group', d.fighterWeaponGroup);
   if (d.championBlessingChoice) {
@@ -72,6 +73,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Advanced Warden Spells', d.rangerAdvancedWardenSpells);
   set('Mastermind Skill', d.rogueMastermindSkill);
   set('Methodology Skill', d.investigatorMethodologySkill);
+  if (d.palatineCantrips) set('Palatine Detective Cantrips', [d.palatineCantrips.divine, d.palatineCantrips.occult].filter((n): n is string => !!n));
   set('Multifarious Muse', d.bardAdditionalMuse);
   set('Oracle Mystery Lore', d.oracleLore);
   set('Elemental Evolution', d.elementalEvolutionDamage);

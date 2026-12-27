@@ -2,14 +2,14 @@ import {challengeReward,challengeMinutes} from '../lib/campaigns/challengeReward
 import {shareOutDrops} from '../lib/campaigns/sessionGifts';
 import {sessionProgressKey} from '../lib/campaigns/sessionProgress';
 import {SceneErrorBoundary} from './SceneErrorBoundary';
-import {formatDuration} from '../lib/restTracking';
+import {roughDuration} from '../lib/campaigns/shownTime';
 import { InfluenceSubsystem } from './InfluenceSubsystem';
 import { ChaseSubsystem } from './ChaseSubsystem';
 import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionChallengeViews({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, liveParty, sessionFlags, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue, claimChallengeCompletion } = context;
+  const { campaign, session, party, liveParty, comebackPlace, recordComeback, sessionFlags, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue, claimChallengeCompletion } = context;
   const completed=sessionFlags.includes('challenge-complete:'+currentNode.id);
   if(completed&&(currentNode.type==='influence'||currentNode.type==='chase'||currentNode.type==='infiltration')){
     const next=currentNode.type==='infiltration'?(sessionFlags.includes('challenge-complete:'+currentNode.id+':clean')?currentNode.cleanNextNodeId:currentNode.blownNextNodeId):currentNode.nextNodeId;
@@ -30,13 +30,15 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             scene={currentNode}
             party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
+            comebackPlace={comebackPlace}
+            onComeback={recordComeback}
             onComplete={(res) => {
               if(!claimChallengeCompletion(res.heroPointsByPc))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
               awardXp(challengeReward(campaign,currentNode));
               const minutes=challengeMinutes(currentNode);
-              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
+              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${roughDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);
             }}
           />
@@ -65,7 +67,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               awardXp(challengeReward(campaign,currentNode,res.clean));
               advanceClockWithFatigue(
                 res.minutesElapsed,
-                `Completed ${currentNode.title} (${formatDuration(res.minutesElapsed)}).`
+                `Completed ${currentNode.title} (${roughDuration(res.minutesElapsed)}).`
               );
               navigateToNode(res.clean ? currentNode.cleanNextNodeId : currentNode.blownNextNodeId);
             }}
@@ -89,7 +91,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               addFlagsAndSeeds([res.flagEarned], []);
               if(res.won||!currentNode.quarryPace)awardXp(challengeReward(campaign,currentNode));
               const minutes=challengeMinutes(currentNode);
-              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
+              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${roughDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);
             }}
           />

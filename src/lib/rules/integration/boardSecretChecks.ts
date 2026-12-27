@@ -1,3 +1,4 @@
+import {acumenForCheck,spendAcumen} from './theoreticalAcumen';
 import {failed} from './ampedGuidance';
 import type {OfferGuidance} from './boardCheckActions';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -16,7 +17,7 @@ import { cannotAct, getEffectiveSkill, checkLineAndCover } from '../../combatEng
 import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {invisibleState,invisibleUnseenFor,settleInvisibleSeek} from './wispVisibility';
 import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
-import {resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
+import {resolveCombatPerceptionCheck,resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
@@ -275,7 +276,8 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
           setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:setDetectionFor(c.conditions,activeCombatant.id,next,observerIds)}:c));
         }
       }
-      if(seekRolls.length)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      const studied=hiddenFoes.some(foe=>acumenForCheck(activeCombatant,foe.id,()=>resolveCombatPerceptionCheck(activeCombatant,{action:'seek',againstActorId:foe.id,effectClock:encounterClock}).total).length>0);
+      if(seekRolls.length)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:(studied?spendAcumen:(k:typeof c.conditions)=>k)(consumeGuidance(c.conditions))}:c));
       const stratagemTarget=hiddenFoes.find(foe=>activeSkillStratagem(activeCombatant,foe.id));
       if(stratagemTarget)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeSkillStratagem(c,stratagemTarget.id):c));
       pushLog({

@@ -1,7 +1,7 @@
 import { expectedWornSaveAcquisitions, projectWornSaveState } from './rules/imports/wornItemModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
 import { stackModifiers } from './rules/resolution/modifiers';
-import { innateResourceKey } from './rules/spellcasting/castOptions';
+import { innateResourceKey, innateUses } from './rules/spellcasting/castOptions';
 import heritageSheetReference from '../data/compendium/heritage-sheet-reference.json';
 import { characterSourceRevision, heritageSourceFacts } from './characterSourceFacts';
 import { resistanceValue } from './rules/imports/ownedDefenseTranslation';
@@ -62,7 +62,7 @@ export function recordedInnateResource(pc:Pick<CharacterSheet,'spellcasters'|'da
  if(!Number.isSafeInteger(capacity)||capacity<0)return {state:'conflict' as const};
  const ledger=pc.daily?.innateUsed;
  if(!ledger)return {state:'unknown' as const,capacity};
- const used=ledger[innateResourceKey(casterIndex,spellId)]??0;
+ const used=caster.sharedDailyUse?Math.min(capacity,innateUses(caster,casterIndex,spellId,pc.daily)):ledger[innateResourceKey(casterIndex,spellId)]??0;
  if(!Number.isSafeInteger(used)||used<0||used>capacity)return {state:'conflict' as const,capacity};
  return {state:'recorded' as const,capacity,used,available:capacity-used};
 }

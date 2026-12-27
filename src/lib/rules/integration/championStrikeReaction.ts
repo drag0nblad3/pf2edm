@@ -13,6 +13,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import type {StrikeGeometry} from './atomicStrike';
 import type {PendingStrikeDamage} from './strikeDamageCompletion';
 import {strikeDamageInput} from './strikeDamageInput';
+import {oathReactionResistance,recordOathReaction} from '../combat/championOaths';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {reactionStepPlans} from './publishedScuttle';
 import {projectGroundMove} from './groundMovement';
@@ -27,8 +28,9 @@ export const CHAMPION_WINDOW='champion-reaction';
 export const CHAMPION_REACTION='reaction:champions-reaction';
 export const CHAMPION_REACTION_CHANGE='strike.champion-reaction';
 const causeOf=(c:Combatant)=>{const k=c.championCause;return k&&Object.hasOwn(CHAMPION_REACTIONS,k)?k as ChampionCause:undefined;};
-export function championResistance(c:Combatant,cause:ChampionCause){
- return cause==='desecration'?championSelfishResistance(c.level):cause==='obedience'||cause==='iniquity'?0:championAllyResistance(c.level);
+export function championResistance(c:Combatant,cause:ChampionCause,foe:Combatant){
+ const base=cause==='desecration'?championSelfishResistance(c.level):cause==='obedience'||cause==='iniquity'?0:championAllyResistance(c.level);
+ return base&&base+oathReactionResistance(c,foe);
 }
 /** Champion feats that change the reaction (Player Core 2). */
 export const ownsNimbleReprisal=(c:Combatant)=>acquiredClassFeat(c,'champion','nimble reprisal',1);
@@ -76,7 +78,7 @@ export function championReactionChange(state:readonly Combatant[],choice:Reactio
  const plan={targetId:trigger.targetIds[0],damageType:String(trigger.data.damageType),packets:trigger.data.packets,persistent:[],critical:trigger.data.critical===true,attackerId:trigger.actorId,turnOwnerId:geometry.turnOwnerId??trigger.actorId,damageSource:trigger.data.damageSource} as unknown as PendingStrikeDamage;
  const c=state.find(a=>a.id===choice.reactorId)!,foe=state.find(a=>a.id===trigger.actorId)!,t=state.find(a=>a.id===trigger.targetIds[0])!;
  const cause=causeOf(c)!,roll=dieRollerFromRandom(random),dice=championReprisalDice(c.level);
- const res=championResistance(c,cause);
+ const res=championResistance(c,cause,foe);
  const protectedDamage=resolveCombatDamageMitigation(state,t,{...strikeDamageInput(plan,geometry.nowSeconds,geometry.tileMap),extra:{...strikeDamageInput(plan,geometry.nowSeconds,geometry.tileMap).extra,reactionResistance:res}}).total;
  const data:Record<string,import('../core/contracts').Json>={cause,foeId:foe.id,targetId:t.id,resistance:res,ownTurn:geometry.turnOwnerId===c.id};
  if(cause==='redemption')data.decision=redemptionDecision(!!foe.traits?.some(x=>x.toLowerCase()==='mindless'),protectedDamage);
@@ -101,7 +103,8 @@ export function applyChampionReactionChange(state:readonly Combatant[],change:St
  const c=state.find(a=>a.id===change.entityId);
  if(!c||!c.reactionAvailable||!Object.hasOwn(CHAMPION_REACTIONS,cause))throw Error('Champion reaction unavailable');
  const ownTurn=d.ownTurn===true;
- let next=state.map(a=>a.id===c.id?{...recordOngoingSelfishness(recordChampionSelfReaction(a,foeId,ownTurn),foeId,geometry?.turnOwnerId),reactionAvailable:false}:
+ const foe=state.find(a=>a.id===foeId);
+ let next=state.map(a=>a.id===c.id?{...recordOngoingSelfishness(recordChampionSelfReaction(foe?recordOathReaction(a,foe,ownTurn):a,foeId,ownTurn),foeId,geometry?.turnOwnerId),reactionAvailable:false}:
   a.id!==foeId?a:cause==='grandeur'?grandeurReveal(a,c,ownTurn):cause==='obedience'&&d.decision==='kneel'?applyCombatConditionGrants(a,[{name:'Prone'}]):
   cause==='obedience'&&d.decision==='refuse'&&typeof d.persistentDice==='number'?applyCombatConditionGrants(a,[{name:'Persistent Damage',damageType:'mental',damageFormula:d.persistentDice+'d6',sourceId:CHAMPION_REACTION}]):
   cause==='redemption'&&d.decision==='refuse'?applyCombatConditionGrants(a,[{name:d.condition==='Stupefied'?'Stupefied':'Enfeebled',value:2,durationRounds:geometry?.turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}]):a);

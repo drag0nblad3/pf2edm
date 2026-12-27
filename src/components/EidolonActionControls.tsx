@@ -1,3 +1,4 @@
+import { modeOptions } from '../lib/rules/integration/boardMapChoice';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import { L4_CLASS_FEAT_ACTION_SPECS } from '../lib/rules/integration/l4ClassFeatActionSpecs';
 import { l4ActionIssue, l4ActionModes, l4ClassFeatRequest } from '../lib/rules/integration/l4ClassFeatActions';
@@ -23,7 +24,7 @@ export function EidolonActionControls({ context }: { context: TacticalBoardViewC
     const go = () => {
       if (id === MANIFEST_EIDOLON) startAreaAim({ kind: 'class-feat-burst', actionId: id });
       else if (id === TANDEM_MOVEMENT) startAreaAim({ kind: 'tandem-move' });
-      else if (modes.length > 1) setBoardChoice({ title: spec.name, options: modes.map((m) => ({ label: m.label })), onPick: (i) => send(modes[i].key) });
+      else if (modes.length > 1) setBoardChoice({ title: spec.name, options: modeOptions(modes, spec.name), onPick: (i) => send(modes[i].key) });
       else send(modes[0]?.key);
     };
     return <button key={id} type="button" disabled={!!issue} title={issue} onClick={go}

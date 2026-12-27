@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed",
+  "id": "bells-of-the-seven-fold-seal",
+  "title": "Bells of the Seven-Fold Seal",
+  "subtitle": "Mythic Tian Xia Pilgrimage Across Minkai, the Forest of Spirits, and Chu Ye",
+  "levelRange": [1, 20],
+  "selectable": false,
+  "supportsGeneratedSessions": false,
+  "pinnedSourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "designDocument": "docs/BELLS_OF_THE_SEVEN_FOLD_SEAL.md",
+  "golarionSetting": {
+    "world": "Golarion (Lost Omens · Tian Xia)",
+    "region": "Minkai, Forest of Spirits, Wall of Heaven & Chu Ye",
+    "startingHub": "Kiri-no-Minato (Mist-Cedar Harbor) & the Traveling Shrine-Barge 'Quiet Reed'",
+    "nearbyPowers": [
+      "Empire of Minkai",
+      "Kami Courts of the Forest of Spirits",
+      "Monasteries of the Wall of Heaven",
+      "Oni-Ruled Domains of Chu Ye",
+      "Imperial Dragon Conclaves"
+    ],
+    "prominentFaiths": [
+      "Shizuru",
+      "Tsukiyo",
+      "Daikitsu",
+      "Kofusachi",
+      "Qi Zhong",
+      "Hei Feng",
+      "Fumeiyoshi (antagonist)",
+      "Kami & Ancestor Traditions"
+    ],
+    "toneAndThemes": [
+      "Mythic folkloric wonder, seasonal shrines, and respectful spirit etiquette",
+      "A sweeping cross-continent pilgrimage demanding broad party versatility",
+      "Restoring harmony rather than conquering—turning foes into allies through taboos, duels, and understanding"
+    ]
+  },
+  "overarchingMechanics": {
+    "relicSystem": "Kami-Bound Relics / Soul Seeds (living shrine-spirits maturing through PF2e Minor -> Major -> Grand Gifts)",
+    "uniqueSubsystem": "Shrine Harmony & Spirit Taboos (7 ward-bell integrity seals, spirit-court etiquette standing, and spirit-gate pilgrimage travel)"
+  },
+  "acts": [
+    { "actNumber": 1, "levelBand": "1-4", "title": "Act I · The Cracked Harbor Bell", "region": "Minkai Coast · Mist-Cedar Harbor" },
+    { "actNumber": 2, "levelBand": "5-7", "title": "Act II · Lanterns on the Imperial Road", "region": "Inland Minkai & Mountain Shrines" },
+    { "actNumber": 3, "levelBand": "8-10", "title": "Act III · Courts of the Forest of Spirits", "region": "The Forest of Spirits" },
+    { "actNumber": 4, "levelBand": "11-13", "title": "Act IV · Snows of the Wall of Heaven", "region": "Wall of Heaven Passes & Sky-Monasteries" },
+    { "actNumber": 5, "levelBand": "14-16", "title": "Act V · Beneath the Oni Banner", "region": "Chu Ye Provinces & Warlord Keeps" },
+    { "actNumber": 6, "levelBand": "17-19", "title": "Act VI · Echoes of the Outer Bells", "region": "Cloud-Palace Spires & Eclipse Shrines" },
+    { "actNumber": 7, "levelBand": "20", "title": "Act VII · The Seventh-Fold Resonance", "region": "Sanctum of the Sealed Calamity" }
+  ],
+  "contentFiles": [
+    "manifest.json",
+    "roadmap.json",
+    "mechanics.json",
+    "characters-and-factions.json",
+    "combat-and-bestiary.json",
+    "asset-generation-list.json"
+  ]
+}

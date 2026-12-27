@@ -108,8 +108,18 @@ function byInstead(spell:LinkedSource,html:string,effects:readonly LinkedSource[
   {choice:named(to),effects,unplayed:note,spell:retold(spell,swapped,{...graded,damage:swappedDmg})},
  ];
 }
+/** "When you Cast the Spell, decide whether the disease inflicts the clumsy, enfeebled, or stupefied condition." */
+function byCondition(spell:LinkedSource,html:string,effects:readonly LinkedSource[]):readonly ChosenSpell[]|{refused:string}|undefined{
+ const asked=/ ?When you Cast the Spell, decide whether [^.@]*? inflicts the ([a-z]+(?:, (?:or )?[a-z]+)+) condition\./.exec(html);
+ if(!asked)return;
+ const names=asked[1].split(/, (?:or )?/),one=(name:string)=>'(?:@UUID\\[[^\\]]*\\]\\{)?'+name+' (\\d)\\}?',list=new RegExp(names.map((n,i)=>(i===names.length-1?'or ':'')+one(n)).join(', '),'gi');
+ // Each list of the three has one value.
+ const told=html.replace(asked[0],''),found=[...told.matchAll(list)];
+ if(!found.length||found.some(m=>new Set(m.slice(1)).size!==1))return {refused:'unread conditions'};
+ return names.map(name=>({choice:named(name),effects,spell:retold(spell,told.replace(list,(_,value)=>name+' '+value))}));
+}
 /** The spell once for each choice, or undefined for a spell without one. */
 export function spellChoices(spell:LinkedSource,effects:readonly LinkedSource[]):readonly ChosenSpell[]|{refused:string}|undefined{
  const html=String(spell.system.description?.value??'').replace(/&nbsp;/g,' ');
- return byType(spell,html,effects)??byKind(spell,html,effects)??byForm(spell,html,effects)??byInstead(spell,html,effects)??byCase(spell,html,effects);
+ return byType(spell,html,effects)??byKind(spell,html,effects)??byForm(spell,html,effects)??byInstead(spell,html,effects)??byCase(spell,html,effects)??byCondition(spell,html,effects);
 }

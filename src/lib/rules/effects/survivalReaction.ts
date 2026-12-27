@@ -52,6 +52,8 @@ function available(actor:Combatant,damage:number,critical:boolean,nonlethal:bool
  return {talisman:talisman&&triggered(talisman.source,talisman.source.id,talisman.predicate)?talisman:undefined,reaction:reactions.find(r=>r.owned(actor)&&!r.spentBefore?.(actor)&&!entryPaymentIssue(payer(actor,r))&&
   triggered(r.binding.action.source,r.binding.action.id,r.binding.trigger.predicate))};
 }
+/** How deadly a hit is, for the reactions to being taken to 0 Hit Points. */
+export interface Lethality {critical?:boolean;nonlethal?:boolean;/** It kills outright at 0 Hit Points, which no reaction to a knockout answers. */death?:boolean}
 /** Everything the player may answer this damage with. */
 export function survivalChoices(actor:Combatant,damage:number,critical:boolean,nonlethal=false):SurvivalChoice[]{
  const {reaction,talisman}=available(actor,damage,critical,nonlethal);

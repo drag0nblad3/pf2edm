@@ -2,12 +2,13 @@ import {weaponReady} from '../../playerEquipmentRules';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from '../../pf2eClassProgression';
 import {compiledMutagen} from '../effects/compiledMutagens';
-import {actorHandwrapsRunes} from './handwrapsRunes';
+import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon} from './handwrapsRunes';
 import {liveEffectRules,type LiveEffectOwner,type LiveEffectRule} from '../imports/liveEffectRules';
+import {wornStrikes} from './wornResistanceEquipment';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 
 const prefix='mutagen-grant:';
-const spellPrefix='spell-strike:';
+const spellPrefix='spell-strike:',wornPrefix='worn-strike:';
 /** Inventive Offensive: a trait added to one weapon until it next deals damage, or until you no longer wield it. */
 const juryRig=(a:Pick<Combatant,'conditions'>)=>a.conditions?.find(c=>c.name==='Inventive Offensive'&&c.vsId);
 export function endJuryRig(a:Combatant,weaponId?:string):Combatant{
@@ -18,7 +19,7 @@ export function endJuryRig(a:Combatant,weaponId?:string):Combatant{
 /** The attacks of Howling Aspect last only as long as its condition. */
 const isAspect=(w:WeaponAttack)=>w.id.startsWith('howling-aspect-');
 const isMutagen=(w:WeaponAttack)=>w.id.startsWith(prefix);
-const isGrant=(w:WeaponAttack)=>isMutagen(w)||w.id.startsWith(spellPrefix);
+const isGrant=(w:WeaponAttack)=>isMutagen(w)||w.id.startsWith(spellPrefix)||w.id.startsWith(wornPrefix);
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
 /** One fixed published formula, such as 2d6. */
 function dice(formula:string|undefined){
@@ -33,7 +34,7 @@ function bestialEffect(conditions:readonly ConditionInstance[]){
  * unarmed attack, with the runes of the handwraps they wear. */
 function plainFist(a:Combatant){
  const {str,dex}=a.playerAttributes!,runes=actorHandwrapsRunes(a);
- if(!Number.isSafeInteger(str)||!Number.isSafeInteger(dex)||runes?.propertyRunes.length)return;
+ if(!Number.isSafeInteger(str)||!Number.isSafeInteger(dex))return;
  const rank=getClassWeaponRank(a.className!,a.level,'unarmed','brawling',a.playerFighterWeaponGroup,a.playerSubclass);
  if(rank!==2&&rank!==4&&rank!==6&&rank!==8)return;
  const specialization=getWeaponSpecializationBonus(a.className!,a.level,rank),potency=runes?.potency??0,striking=runes?.striking??0,better=dex>str;
@@ -42,7 +43,7 @@ function plainFist(a:Combatant){
  return {fist,rank,potency,str,dex,specialization};
 }
 /** Exact unarmed baseline, not a weapon-name guess. Refuse ambiguous potency,
- * unknown or special damage, property runes, alternate proficiency, and
+ * unknown or special damage, property runes the handwraps do not explain, alternate proficiency, and
  * unverified NPC attacks. Class progression supplies independent rank/spec. */
 function baseline(a:Combatant){
  if(a.side!=='pc'||a.masterCombatantId||!a.className||!a.playerAttributes||!Number.isSafeInteger(a.level)||a.level<1||a.level>20)return;
@@ -51,8 +52,8 @@ function baseline(a:Combatant){
  const ordinary=all.filter(w=>w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.damageType==='bludgeoning');
  if(!all.length)return plainFist(a);
  if(!ordinary.length)return;
- const w=ordinary[0],potency=w.potency;
- if(!Number.isSafeInteger(potency)||potency!<0||potency!>4||all.some(x=>x.potency!==potency||x.propertyRunes.length>0))return;
+ const w=ordinary[0],potency=w.potency,lent=actorHandwrapsRunes(a)?.propertyRunes??[];
+ if(!Number.isSafeInteger(potency)||potency!<0||potency!>4||all.some(x=>x.potency!==potency||x.propertyRunes.some(r=>!lent.includes(r.name))))return;
  const attr=w.attackAttribute,str=a.playerAttributes.str;
  if((attr!=='str'&&attr!=='dex')||!Number.isSafeInteger(str)||!Number.isSafeInteger(a.playerAttributes[attr]))return;
  const rank=w.attackBonus-a.playerAttributes[attr]-a.level-potency!;
@@ -84,8 +85,17 @@ function alteredFist(fist:WeaponAttack,rules:readonly LiveEffectRule[]):Partial<
 /** Whether a running spell improves unarmed attacks the creature already has. */
 const improvesUnarmed=(a:Combatant)=>liveEffectRules(a).some(({rule})=>['["item:category:unarmed"]','["unarmed"]'].includes(JSON.stringify(rule.predicate)));
 const title=(slug:string)=>slug.split('-').map((w,i)=>i&&['of','the'].includes(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
-/** The unarmed attacks running spells give, built on the creature's own unarmed
+/** One published unarmed attack, built on the creature's own unarmed
  * proficiency, specialization and handwraps like any other unarmed attack. */
+function unarmedStrike(a:Combatant,b:NonNullable<ReturnType<typeof baseline>>,id:string,name:string,base:{dice?:number;die?:string;damageType?:string}|undefined,traits:readonly string[],better:{potency:number;striking:number}={potency:0,striking:0}):WeaponAttack[]{
+ const die=Number(base?.die?.slice(1));
+ if(!base?.dice||!sizes.includes(die)||!base.damageType)return [];
+ const potency=Math.max(b.potency,better.potency) as 0|1|2|3,dex=traits.includes('finesse')&&b.dex>b.str,striking=Math.max(b.fist.striking??0,better.striking) as 0|1|2|3;
+ return [{id,name,group:'brawling',weaponCategory:'unarmed',attackAttribute:dex?'dex':'str',
+  attackBonus:(dex?b.dex:b.str)+a.level+b.rank+potency,potency,striking,damageDice:base.dice+striking,damageDie:die,damageBonus:b.str+b.specialization,damageType:base.damageType,
+  propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true},isRanged:false,reachFt:traits.includes('reach')?10:Number(/^reach-(\d+)$/.exec(traits.find(t=>t.startsWith('reach-'))??'')?.[1]??5),reload:0,loaded:true,handsRequired:0,attackHands:0,traits:[...new Set(['unarmed',...traits])]}];
+}
+/** The unarmed attacks running spells give. */
 function spellStrikes(a:Combatant&LiveEffectOwner,b:NonNullable<ReturnType<typeof baseline>>):WeaponAttack[]{
  const live=liveEffectRules(a);
  // A sheet that lists no unarmed attack still has the Fist such a spell improves.
@@ -93,14 +103,11 @@ function spellStrikes(a:Combatant&LiveEffectOwner,b:NonNullable<ReturnType<typeo
  return [...listed,...live.filter(r=>r.rule.key==='Strike').flatMap(({rule,id,name,index,groupId}):WeaponAttack[]=>{
   const own={requiresStance:undefined,id:spellPrefix+id+':'+index};
   if(rule.fist===true)return [{...b.fist,...alteredFist(b.fist,live.filter(r=>r.groupId===groupId)),...own,name:name.replace(/s$/,'')}];
-  const base=(rule.damage as {base?:{dice?:number;die?:string;damageType?:string}}|undefined)?.base,die=Number(base?.die?.slice(1)),traits=(rule.traits??[]) as string[];
-  if(!base?.dice||!sizes.includes(die)||!base.damageType)return [];
   // A strike of its own may also come with better runes than the handwraps'.
   const rune=(property:string)=>Math.max(0,...live.flatMap(r=>r.groupId===groupId&&r.rule.key==='ItemAlteration'&&r.rule.itemId==='{item|id}'&&r.rule.property===property&&r.rule.mode==='upgrade'&&typeof r.rule.value==='number'?[r.rule.value]:[]));
-  const potency=Math.max(b.potency,rune('runes-potency')) as 0|1|2|3,dex=traits.includes('finesse')&&b.dex>b.str,striking=Math.max(b.fist.striking??0,rune('runes-striking')) as 0|1|2|3,label=String(rule.label??'').split('.').pop()!;
-  return [{...own,name:typeof rule.slug==='string'?title(rule.slug):label.charAt(0).toUpperCase()+label.slice(1),group:'brawling',weaponCategory:'unarmed',attackAttribute:dex?'dex':'str',
-   attackBonus:(dex?b.dex:b.str)+a.level+b.rank+potency,potency,striking,damageDice:base.dice+striking,damageDie:die,damageBonus:b.str+b.specialization,damageType:base.damageType,
-   propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true},isRanged:false,reachFt:traits.includes('reach')?10:Number(/^reach-(\d+)$/.exec(traits.find(t=>t.startsWith('reach-'))??'')?.[1]??5),reload:0,loaded:true,handsRequired:0,attackHands:0,traits:[...new Set(['unarmed',...traits])]}];
+  const label=String(rule.label??'').split('.').pop()!;
+  return unarmedStrike(a,b,own.id,typeof rule.slug==='string'?title(rule.slug):label.charAt(0).toUpperCase()+label.slice(1),(rule.damage as {base?:{dice?:number;die?:string;damageType?:string}}|undefined)?.base,(rule.traits??[]) as string[],{potency:rune('runes-potency'),striking:rune('runes-striking')})
+   .map(w=>({...own,...w}));
  })];
 }
 /** Why a spell that gives a Strike cannot give it to this creature. */
@@ -117,10 +124,10 @@ export function reconcileMutagenWeapons(a:Combatant):Combatant{
  if(rigged&&!a.weapons.some(w=>w.id===rigged.vsId&&weaponReady(a,w)))a=endJuryRig(a);
  // A battle form has only the Strikes it lists.
  if(a.battleForm)return a;
- const effect=bestialEffect(a.conditions??[]),strikes=liveEffectRules(a).some(r=>r.rule.key==='Strike')||improvesUnarmed(a);
- if(!effect&&!strikes&&!a.weapons.some(isGrant))return a;
+ const effect=bestialEffect(a.conditions??[]),strikes=liveEffectRules(a).some(r=>r.rule.key==='Strike')||improvesUnarmed(a),worn=wornStrikes(a);
+ if(!effect&&!strikes&&!worn.length&&!a.weapons.some(isGrant))return a;
  const ordinary=a.weapons.filter(w=>!isGrant(w));
- const d=compiledMutagen(effect?.sourceId),b=effect||strikes?baseline(a):undefined;
+ const d=compiledMutagen(effect?.sourceId),b=effect||strikes||worn.length?baseline(a):undefined;
  let grants:WeaponAttack[]=[];
  if(effect&&d?.unarmed&&b){
   const published=d.unarmed;
@@ -133,6 +140,8 @@ export function reconcileMutagenWeapons(a:Combatant):Combatant{
    isRanged:false,reachFt:5,reload:0,loaded:true,handsRequired:0,attackHands:0,traits:kind==='claw'?['unarmed','agile']:['unarmed']
   };});
  }
+ // What a graft or other worn item gives for as long as it is worn.
+ if(b)grants=[...grants,...worn.flatMap(({sourceId,strike})=>unarmedStrike(a,b,wornPrefix+sourceId+':'+strike.slug,title(strike.slug),strike.damage.base,strike.traits))];
  if(strikes&&b)grants=[...grants,...spellStrikes(a,b)];
  const next=[...ordinary,...grants];
  return JSON.stringify(next)===JSON.stringify(a.weapons)?a:{...a,weapons:next};
@@ -152,5 +161,7 @@ export function mutagenWeaponAvailable(conditions:readonly ConditionInstance[],w
 export function verifiedMutagenWeapon(a:Combatant,w:WeaponAttack):boolean{
  if(!isGrant(w))return true;
  const expected=reconcileMutagenWeapons(a).weapons.find(k=>k.id===w.id);
- return !!expected&&JSON.stringify(expected)===JSON.stringify(w);
+ // Handwraps lend their property runes to every unarmed attack when it is read.
+ const runes=actorHandwrapsRunes(a);
+ return !!expected&&[expected,...(runes?[applyHandwrapsToUnarmedWeapon(expected,runes)]:[])].some(k=>JSON.stringify(k)===JSON.stringify(w));
 }

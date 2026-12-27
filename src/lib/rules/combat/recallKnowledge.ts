@@ -2,6 +2,7 @@ import {serpentineAdvice} from '../integration/sustainedGifts';
 import {dedicatedLore,relinquishedLoreBonus} from '../../animistPractices';
 import {strategistOffGuard} from '../integration/marshalFollowups';
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
+import {inspiredMemoryRecall} from '../integration/livingNexus';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
 import {investigationCheckModifier} from '../integration/investigatorLead';
@@ -26,7 +27,7 @@ import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRul
 import { getEnemyKnowledge,updateCombatantsWithEnemyIntel } from './enemyDeduction';
 import { buildTrueAnswer } from './recallAnswers';
 import {borrowFalseCreatureFact} from './falseRecall';
-import { outwitSkillBonus,activeSkillStratagem,guidanceBonus,consumeGuidance } from '../../playerRules';
+import { outwitSkillBonus,activeSkillStratagem,skillGuidanceBonus,consumeSkillGuidance } from '../../playerRules';
 import { resolveCombatSkillCheck } from './statistics';
 import { bardicLoreModifier } from '../integration/bardFeatures';
 import { stackModifiers } from '../resolution/modifiers';
@@ -76,6 +77,7 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
  return keenRecollectionProficiency(actor,skill,projected?.rank??actor.skillRanks?.[skill],projected?.base??actor.skills[skill],actor.playerAttributes);
 }
 
+import {markRecall} from '../integration/conditionResponses';
 import {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
 import {warfareExpertiseRecallQuestions} from '../integration/commanderWarfareLore';
 export {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
@@ -96,8 +98,9 @@ export function identifiedByRecall(target:Combatant|undefined,actorId:string):bo
 }
 export function applyRecallResult(state:Combatant[],actorId:string,target:Combatant,result:RecallResolutionResult){
  const updated=updateCombatantsWithEnemyIntel(state,target.id,result.applyToIntel);
- const next=result.guidanceUsed?updated.map(a=>a.id===actorId?{...a,conditions:consumeGuidance(a.conditions)}:a):updated;
- if(!['success','criticalSuccess'].includes(result.settledDegree??''))return next;
+ const spent=result.guidanceUsed?updated.map(a=>a.id===actorId?{...a,conditions:consumeSkillGuidance(a.conditions)}:a):updated;
+ if(!['success','criticalSuccess'].includes(result.settledDegree??''))return spent;
+ const next=result.skillModifier===undefined?spent:spent.map(a=>a.id===actorId?markRecall(a,target.id,result.skillModifier!):a);
  // Any successful Recall Knowledge identifies the creature (and its kind).
  const identified=strategistOffGuard(updateCombatantsWithEnemyIntel(next,target.id,intel=>intel.identifiedByIds?.includes(actorId)?intel:{...intel,identifiedByIds:[...intel.identifiedByIds??[],actorId]}),actorId,target.id);
  const key=target.recallCreatureId;
@@ -106,6 +109,8 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
    ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
 }
 
+/** Diabolic Certitude, for the check it grants only. */
+const CERTAIN=[{source:'feats:WxL8NMW9JQ5igu0C',from:'success' as const,to:'criticalSuccess' as const},{source:'feats:WxL8NMW9JQ5igu0C',from:'criticalFailure' as const,to:'failure' as const}];
 const assuredKnowledge={source:'feats:c6CS97Zs0DPmInaI',name:'Assured Knowledge',className:'bard',level:6};
 const thoroughResearch={source:'feats:WjEwsu4kkexNvDcN',name:'Thorough Research',className:'investigator',level:6};
 
@@ -146,7 +151,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
+  const subjectModifiers=[{source:'guidance',type:'status' as const,value:skillGuidanceBonus(actor.conditions)},...recallSubjectCheckModifiers(actor,target.id),...inspiredMemoryRecall(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
   if(lift)subjectModifiers.push(lift);
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   if(actor.side==='pc'&&actor.className?.trim().toLowerCase()==='magus'&&actor.level>=1&&actor.conditions.some(c=>c.name==='Shield Raised')&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='raise a tome'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:JoxEspM0kbCop7og')))subjectModifiers.push({source:'Raise a Tome',type:'circumstance',value:1});
@@ -264,6 +269,8 @@ export interface RecallResolutionResult {
   gmDetail?: string;
   /** Internal settled degree; undefined when no check was made. Never display in player logs. */
   settledDegree?: DegreeOfSuccess;
+  /** The modifier of the skill that was used. */
+  skillModifier?: number;
   /** An actual rolled check used the armed Guidance effect. */
   guidanceUsed?:boolean;
 }
@@ -286,9 +293,9 @@ export function resolveOrganizedPlayRecallKnowledge(
   skillOption: RecallSkillOption,
   fortune=false, random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
-  const gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean } = {};
+  const gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean; modifier?:number } = {};
   const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm,fortune,random,training);
-  return { ...res, gmDetail: gm.detail, settledDegree: gm.degree,...(gm.guidanceUsed?{guidanceUsed:true}:{}) };
+  return { ...res, gmDetail: gm.detail, settledDegree: gm.degree,...(gm.modifier!==undefined?{skillModifier:gm.modifier}:{}),...(gm.guidanceUsed?{guidanceUsed:true}:{}) };
 }
 
 function resolveRecallKnowledgeInner(
@@ -297,7 +304,7 @@ function resolveRecallKnowledgeInner(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption,
-  gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean },
+  gm: { detail?: string; degree?: DegreeOfSuccess; guidanceUsed?:boolean; modifier?:number },
   fortune:boolean,random?:RecallRandomPorts,training=false
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
@@ -332,10 +339,11 @@ function resolveRecallKnowledgeInner(
   if(current.allowedQuestions&&!current.allowedQuestions.includes(primaryQuestion)){gm.detail='No roll: question is outside the selected Lore scope.';return {logText:'Select a question permitted by this Lore.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
   const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
   const fixed=current.fixedTotal;
-  gm.guidanceUsed=fixed===undefined&&guidanceBonus(actor.conditions)>0;
+  gm.guidanceUsed=fixed===undefined&&skillGuidanceBonus(actor.conditions)>0;
   const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
   const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   const selectedId=current.id.replace(/^assurance:/,'');
+  gm.modifier=fixed===undefined?skillOption.modifier:getRecallSkillOptions(actor,target).find(o=>o.id===selectedId)?.modifier;
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
   const matchingLore=loreName===undefined?[]:recallLores(actor).filter(l=>l.name===loreName);
   const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
@@ -345,7 +353,7 @@ function resolveRecallKnowledgeInner(
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits)]).degree;
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...(actor.combatAssessmentOffer?.certain&&actor.combatAssessmentOffer.targetId===target.id?CERTAIN:[])]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

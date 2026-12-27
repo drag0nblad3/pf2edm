@@ -1,19 +1,16 @@
-import type {Combatant,ConditionInstance} from '../../../types/pf2e';
+import type {Combatant} from '../../../types/pf2e';
 import type {EffectDuration} from '../effects/durations';
 import type {StrikeGeometry} from './atomicStrike';
 import type {NumericModifier} from '../resolution/modifiers';
-import {scaleBasicPackets} from '../../spellEffects';
 import {liveEffectRules} from '../imports/liveEffectRules';
 import {refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
 import {areaCatches,getBurstCells} from '../combat/areaGeometry';
-import {getAreaCoverBonus} from '../combat/armorClass';
 import {checkCreatureLine} from '../combat/visibility';
-import {resolveRolledEffectSave} from '../combat/statistics';
 import {validateSpellPoint} from './spellTargeting';
 import {applyCombatHealing} from './combatHealing';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {settleActivityBlast,type ActivityBlast} from './activityBlast';
 import {vesselSpellDC} from './vesselDefenses';
 import {formsOf} from './battleFormState';
 import {changeBattleForm} from './battleForms';
@@ -86,25 +83,8 @@ function bileBurst(r:Run):Combatant[]|string{
   packets:[{type:'fire',amount:dice(r,count)},{type:'bludgeoning',amount:dice(r,count)}],persistent:count});
 }
 
-interface Blast {sourceId:string;traits:readonly string[];save:'fortitude'|'reflex';packets:readonly {type:string;amount:number}[];area?:{x:number;y:number};persistent?:number}
-/** One damage roll, a basic save for each creature. */
-function blast(r:Run,state:Combatant[],caught:readonly Combatant[],b:Blast):Combatant[]{
- const dc=vesselSpellDC(r.actor);
- if(!caught.length)r.note({detail:'No creature is caught in it.'});
- for(const {id} of caught){
-  const t=state.find(c=>c.id===id)!;
-  if(explicitEffectTraitImmunities(t,b.traits,b.area?'area':'limited',r.actor).length){r.note({detail:t.name+' is immune.',targetId:id});continue;}
-  const cover=b.area?getAreaCoverBonus(t,b.area.x,b.area.y,r.g.tileMap):0;
-  const save=resolveRolledEffectSave(t,b.save,r.roll(20),dc,b.traits,cover?[{source:'Cover',type:'circumstance',value:cover}]:[],r.actor.traits,{damaging:true,magical:true,originId:r.actor.id,allCombatants:state});
-  const failed=save.degree==='failure'||save.degree==='criticalFailure',lasting=b.persistent&&failed?b.persistent*(save.degree==='criticalFailure'?2:1):0;
-  const settled=settleSaveOutcome(state,{packets:save.degree==='criticalSuccess'?[]:scaleBasicPackets([...b.packets],save.degree),conditions:[] as ConditionInstance[],persistent:lasting?[{formula:String(lasting),type:'fire'}]:[]},
-   {originId:r.actor.id,applicationId:'vessel:'+b.sourceId+':'+(r.g.round??0),targetId:id,turnOwnerId:r.g.turnOwnerId,nowSeconds:r.g.nowSeconds,fallbackDamageType:b.packets[0].type,saveDegree:save.degree,criticalDamage:save.degree==='criticalFailure',magical:true,spell:true,spellSourceId:b.sourceId,
-    area:!!b.area,dealsDamage:true,damageSource:{magical:true,directEffectTraits:[...b.traits]},tileMap:r.g.tileMap,regeneration:r.g.regeneration},r.roll);
-  state=settled.state;
-  r.note({detail:`${t.name}: ${b.save==='reflex'?'Reflex':'Fortitude'} ${save.rollTotal} vs DC ${dc}, ${settled.damage} damage${lasting?` and ${lasting} persistent fire`:''}`,degree:save.degree,targetId:id});
- }
- return state;
-}
+type Blast=Pick<ActivityBlast,'sourceId'|'traits'|'save'|'packets'|'persistent'>&{area?:{x:number;y:number}};
+const blast=(r:Run,state:Combatant[],caught:readonly Combatant[],b:Blast):Combatant[]=>settleActivityBlast(r,state,caught,{...b,kind:'vessel',dc:vesselSpellDC(r.actor),spell:true}).state;
 // ---- Darkened Forest Form
 export const otherShapes=(actor:Combatant):{key:string;label:string}[]=>
  (formsOf(actor.battleForm?.sourceId,actor.battleForm?.rank)?.forms??[]).filter(f=>f.key!==actor.battleForm!.form).map(f=>({key:f.key,label:f.name}));

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 2,
+  "campaignId": "ashes-of-the-whispering-tyrant",
+  "scope": "Session 0, Act I, Core Recurring Cast, and Act II-VII Flagship Set-Pieces (Packaged Sheets + 8 WEBP Battlemaps Ready)",
+  "artDirection": {
+    "style": "Painterly dark-gothic fantasy illustration, crisp silhouettes, painterly oil-and-ink shading",
+    "palette": "Charcoal-slate fog, tarnished silver, bone ivory, bruised necrotic violet, warm lantern amber and consecrated gold",
+    "tokenStandard": "Full-body 3/4 isometric tabletop stance on pure #FFFFFF backdrop for BFS transparent cutout, readable at 64px, zero text or ground shadows"
+  },
+  "packagedSheets": [
+    {
+      "sheetId": "seed-campaign-backdrops",
+      "src": "src/assets/images/seed_campaign_backdrops_1798314454934.jpg",
+      "dimensionsPx": { "width": 1376, "height": 768 },
+      "grid": { "cols": 3, "rows": 3 },
+      "insetRatio": 0.015,
+      "transparentWhiteBackdrop": false,
+      "notes": "Shared 3x3 widescreen backdrop sheet across the three new campaign seeds (Row 0 belongs to Ashes)."
+    },
+    {
+      "sheetId": "seed-campaign-portraits",
+      "src": "src/assets/images/seed_campaign_portraits_1798314458469.jpg",
+      "dimensionsPx": { "width": 1024, "height": 1024 },
+      "grid": { "cols": 4, "rows": 4 },
+      "insetRatio": 0.018,
+      "transparentWhiteBackdrop": false,
+      "notes": "Shared 4x4 NPC portrait sheet across the three new campaign seeds (Row 0 Cols 0-3 and Row 1 Cols 0-1 belong to Ashes)."
+    },
+    {
+      "sheetId": "seed-campaign-relics",
+      "src": "src/assets/images/seed_campaign_relics_1798314460545.jpg",
+      "dimensionsPx": { "width": 1200, "height": 896 },
+      "grid": { "cols": 4, "rows": 3 },
+      "insetRatio": 0.02,
+      "transparentWhiteBackdrop": true,
+      "notes": "Shared 4x3 Relic icon evolution sheet on pure white backdrop (Row 0 belongs to Ashes)."
+    },
+    {
+      "sheetId": "ashes-token-sheet",
+      "src": "src/assets/images/ashes_token_sheet_1798314465319.jpg",
+      "dimensionsPx": { "width": 1264, "height": 848 },
+      "grid": { "cols": 4, "rows": 2 },
+      "insetRatio": 0.015,
+      "transparentWhiteBackdrop": true,
+      "notes": "Dedicated 4x2 full-body token sheet for all 8 Session 0 and Act I Ashes combatants (matches tournamentRivalSpriteAtlas 1264x848 slicing format)."
+    }
+  ],
+  "assets": [
+    { "id": "ashes-bg-lantern-watch", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 0, "row": 0 }, "format": "16:9 sheet cell", "subject": "Lantern Watch chapel-keep perched on a misty Ustalav ridge at dusk, warm amber gatehouse lanterns cutting through grey Gravelands fog", "reusedIn": ["session-0", "act-1-hub", "downtime-screen"] },
+    { "id": "ashes-bg-tamrivena-road", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 1, "row": 0 }, "format": "16:9 sheet cell", "subject": "Fog-bound cobblestone crossroads with a weathered Pharasmin milestone shrine nailed with pale bone-markers", "reusedIn": ["session-1"] },
+    { "id": "ashes-bg-sallowfield-abbey", "category": "backdrop", "status": "generated", "sheetId": "seed-campaign-backdrops", "cell": { "col": 2, "row": 0 }, "format": "16:9 sheet cell", "subject": "Candlelit gothic Ustalavic nave with cracked stained glass and an alabaster reliquary conduit glowing faint necrotic green", "reusedIn": ["session-2", "session-4"] },
+
+    { "id": "ashes-portrait-ser-halden-kerr", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 0, "row": 0 }, "format": "1:1 sheet cell", "subject": "Weathered human Lastwall knight-commander in dented silvered plate and ash-dusted cloak, lantern-lit resolve", "reusedIn": ["session-0", "acts-1-to-7"] },
+    { "id": "ashes-portrait-warden-mirela", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 1, "row": 0 }, "format": "1:1 sheet cell", "subject": "Duskwalker Pharasmin cleric with pale blue-grey skin, silver spiral pendant, holding an iron reliquary censer", "reusedIn": ["session-0", "acts-1-to-7"] },
+    { "id": "ashes-portrait-tomas-vane", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 2, "row": 0 }, "format": "1:1 sheet cell", "subject": "Stout dwarven silver-wright with leather apron, goggles pushed up on brow, holding a silvered lantern frame", "reusedIn": ["acts-1-to-5"] },
+    { "id": "ashes-portrait-lady-ilona-dracov", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 3, "row": 0 }, "format": "1:1 sheet cell", "subject": "Sharp-eyed Ustalavic noblewoman in charcoal-velvet collar and silver fox trim, holding a wax-sealed writ", "reusedIn": ["acts-2-to-5"] },
+    { "id": "ashes-portrait-corvus-vael", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 0, "row": 1 }, "format": "1:1 sheet cell", "subject": "Soft-spoken circuit-priest in silver-stitched dark vestments with subtle bone-carved cufflinks and cold eyes", "reusedIn": ["session-4"] },
+    { "id": "ashes-portrait-sir-malrik", "category": "portrait", "status": "generated", "sheetId": "seed-campaign-portraits", "cell": { "col": 1, "row": 1 }, "format": "1:1 sheet cell", "subject": "Fallen crusader Graveknight in scorched blackened Lastwall helm leaking faint violet embers", "reusedIn": ["acts-2-to-3"] },
+
+    { "id": "ashes-relic-crusader-dormant", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 0, "row": 0 }, "format": "1:1 white-cutout cell", "subject": "Cracked tarnished silver Lastwall reliquary medallion with a faint ember at its core", "reusedIn": ["session-0"] },
+    { "id": "ashes-relic-crusader-minor", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 1, "row": 0 }, "format": "1:1 white-cutout cell", "subject": "Mended silver reliquary medallion glowing with warm lantern gold filigree", "reusedIn": ["levels-2-to-8"] },
+    { "id": "ashes-relic-crusader-major", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 2, "row": 0 }, "format": "1:1 white-cutout cell", "subject": "Radiant consecrated Lastwall sunburst relic trailing twin silver-and-gold aura ribbons", "reusedIn": ["levels-9-to-16"] },
+    { "id": "ashes-relic-crusader-grand", "category": "relic-icon", "status": "generated", "sheetId": "seed-campaign-relics", "cell": { "col": 3, "row": 0 }, "format": "1:1 white-cutout cell", "subject": "Mythic haloed crusader relic blazing with pure consecrated starfire", "reusedIn": ["levels-17-to-20"] },
+
+    { "id": "ashes-token-risen-watchman", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 0, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Skeleton Guard in tattered Lastwall surcoat wielding a notched halberd", "reusedIn": ["ashes-enc-s0-gate-skirmish", "ashes-enc-s2-sallowfield-crypt"] },
+    { "id": "ashes-token-ash-shambler", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 1, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Zombie Shambler dusted in pale Gravelands ash wearing ragged traveler wool", "reusedIn": ["ashes-enc-s1-crossroads-ambush"] },
+    { "id": "ashes-token-ossuary-prowler", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 2, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Ghoul Stalker crouching with bone claws and shredded parish ribbons", "reusedIn": ["ashes-enc-s1-crossroads-ambush"] },
+    { "id": "ashes-token-ozem-vanguard", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 3, "row": 0 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Skeletal Champion with cracked Lastwall kite shield and rusted longsword", "reusedIn": ["ashes-enc-s2-sallowfield-crypt"] },
+    { "id": "ashes-token-bone-scrivener", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 0, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Cultist in ash-grey hooded mantle with bone dagger and hanging wax-vials", "reusedIn": ["ashes-enc-s3-shudderwood-clearing"] },
+    { "id": "ashes-token-shudderwood-hunter", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 1, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Werewolf with silver-scarred muzzle and torn woodland ranger baldric", "reusedIn": ["ashes-enc-s3-shudderwood-clearing"] },
+    { "id": "ashes-token-lantern-shade", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 2, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed Shadow shaped like a tall hooded mourner trailing wispy dark smoke", "reusedIn": ["ashes-enc-s4-abbey-reliquary-climax"] },
+    { "id": "ashes-token-corvus-vael", "category": "token", "status": "generated", "sheetId": "ashes-token-sheet", "cell": { "col": 3, "row": 1 }, "format": "Full-body white-cutout cell", "subject": "Rethemed False Priest holding an inverted silver spiral staff and glowing alabaster censer", "reusedIn": ["ashes-enc-s4-abbey-reliquary-climax"] },
+
+    { "id": "ashes-map-gate-courtyard", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-gate-courtyard_800499cb.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 16, "rows": 12 }, "dimensionsPx": { "width": 2240, "height": 1680 }, "pxPerSquare": 140, "subject": "Fortified stone chapel gatehouse courtyard at dusk with salt-line trench across southern entry, twin warm iron braziers, stacked supply crates, and low stone parapet cover", "reusedIn": ["ashes-enc-s0-gate-skirmish"] },
+    { "id": "ashes-map-milestone-crossroads", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-milestone-crossroads_295c291e.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 20, "rows": 14 }, "dimensionsPx": { "width": 2800, "height": 1960 }, "pxPerSquare": 140, "subject": "Muddy fog-rimmed forest cobblestone crossroads with an overturned salt-wagon at center-west, weathered Pharasmin stone milestone shrine at center-east, and dense pine tree trunks framing flanking lanes", "reusedIn": ["ashes-enc-s1-crossroads-ambush"] },
+    { "id": "ashes-map-sallowfield-crypt", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-sallowfield-crypt_d0a54d36.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 18, "rows": 14 }, "dimensionsPx": { "width": 2520, "height": 1960 }, "pxPerSquare": 140, "subject": "Subterranean gothic parish charnel crypt with wide descending stone steps on the west wall, twin rows of bone-alcove pillars, cracked sarcophagi for cover, and a defiled Pharasmin consecration circle on the east dais", "reusedIn": ["ashes-enc-s2-sallowfield-crypt"] },
+    { "id": "ashes-map-shudderwood-clearing", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-shudderwood-clearing_878eb709.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 22, "rows": 16 }, "dimensionsPx": { "width": 3080, "height": 2240 }, "pxPerSquare": 140, "subject": "Moonlit Shudderwood pine clearing with fallen mossy logs (difficult terrain), a shallow rocky brook bisecting the east side, ritual bone-totem stakes, and a wrecked Lastwall banner-wagon in the middle", "reusedIn": ["ashes-enc-s3-shudderwood-clearing"] },
+    { "id": "ashes-map-abbey-chancel", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-abbey-chancel_0bcfa78b.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 18, "rows": 18 }, "dimensionsPx": { "width": 2520, "height": 2520 }, "pxPerSquare": 140, "subject": "Gothic stone abbey nave descending three steps into a sunken reliquary chancel, six fluted stone columns creating sightline pockets, shattered oak pews, and a pulsing green-lit alabaster conduit altar at north-center", "reusedIn": ["ashes-enc-s4-abbey-reliquary-climax"] },
+    { "id": "ashes-map-broken-bridge-vigil", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-broken-bridge-vigil_01c11eca.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 26, "rows": 14 }, "dimensionsPx": { "width": 3640, "height": 1960 }, "pxPerSquare": 140, "subject": "Shattered stone crusader bridge spanning a mist-filled gorge with ruined watch-archways, scorched Lastwall siege barricades, and burning ember craters along the central span", "reusedIn": ["session-12-sir-malrik-cinder-sworn"] },
+    { "id": "ashes-map-encarthan-flotilla", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-encarthan-flotilla_fd7957f5.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 24, "rows": 16 }, "dimensionsPx": { "width": 3360, "height": 2240 }, "pxPerSquare": 140, "subject": "Twin war-galleys locked together with grappling hooks and boarding planks on dark foggy Lake Encarthan, rigging lines, forecastle ballistae, and spilled deck cargo", "reusedIn": ["session-17-black-sails-on-encarthan"] },
+    { "id": "ashes-map-gallowspire-crucible", "category": "battlemap", "status": "ready", "src": "/assets/aistudio/ashes-map-gallowspire-crucible_310c40b5.webp", "format": "Top-down gridless WEBP", "gridSquares": { "cols": 24, "rows": 24 }, "dimensionsPx": { "width": 3360, "height": 3360 }, "pxPerSquare": 140, "subject": "Circular subterranean obsidian crucible beneath Gallowspire with concentric rune rings, six cracked reliquary conduit pillars, ash-drifted outer walkways, and a blazing necrotic-green central well", "reusedIn": ["session-24-snuffing-the-second-fire"] }
+  ]
+}

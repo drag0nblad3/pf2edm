@@ -1,3 +1,4 @@
+import {markMagic} from '../lib/rules/integration/conditionResponses';
 import {spellTraditionModifiers} from '../lib/rules/spellcasting/spellWeakness';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
 import {applyJinxedAttack,jinxedAttackChange,jinxedAttackLine} from '../lib/rules/integration/jinxedAttack';
@@ -30,7 +31,7 @@ import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,exec
 import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSpellRequests';
 import {communalHealingOptions,castigationKind} from '../lib/rules/integration/vitalityRiders';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
-import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
+import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,picksRecipientWeapon} from '../lib/compendium/primitiveSpellDisplay';
 import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/integration/devotionFeats';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,wideHarmAvailable,withDirectedChannel,WIDE_HARM,type ChannelShape} from '../lib/rules/integration/primitiveSpellRecipients';
@@ -67,6 +68,7 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
+import { weaponReady } from '../lib/playerEquipmentRules';
 import {paidAuraReview} from '../lib/rules/integration/compiledSpellAuras';
 import {auraSummary,executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
 import { buildCastOptions } from '../lib/spellcasting';
@@ -94,7 +96,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     let areaCovered:{cells:Iterable<string>;origin:{x:number;y:number}}|undefined;
     // Ask the player for one missing pick, then cast again with it.
     const picks=selection?.picks??{},shapeKind=spellshapeKind(spellshapeActive);
-    const ask=<T,>(title:string,options:readonly {label:string;value:T;square?:BoardChoiceSquare}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
+    const ask=<T,>(title:string,options:readonly {label:string;value:T;square?:BoardChoiceSquare;targetId?:string}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     // A chosen spellshape is paid with the cast it shapes (one more action).
@@ -248,7 +250,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(shapeKind==='in-tune'&&picks.shapeCreature===undefined){
       const allies=shapeSpell(spell,'in-tune',cost)?inTuneAllies(combatantSnapshot.state,activeCombatant):[];
       if(!allies.length){pushLog({actorName:activeCombatant.name,side:'pc',action:'In Tune',detail:shapeSpell(spell,'in-tune',cost)?'No willing ally is within 60 feet.':'In Tune shapes a composition with an emanation.'});return;}
-      ask('In Tune: spread from',allies.map(a=>({label:a.name,value:a.id})),shapeCreature=>({shapeCreature}));return;
+      ask('In Tune: spread from',allies.map(a=>({label:a.name,value:a.id,targetId:a.id})),shapeCreature=>({shapeCreature}));return;
     }
     // Snowdrift Spell: the player picks which affected creature on the ground the snow piles around.
     const snowOn=(request:ActionRequest):ActionRequest|undefined=>{
@@ -261,7 +263,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(shapeKind!=='snowdrift')return request;
       const targets=snowdriftTargets(combatantSnapshot.state,request.targetIds),id=picks.shapeCreature??(targets.length===1?targets[0].id:undefined);
       if(id!==undefined)return withSpellshape(request,`snowdrift:${id}`);
-      if(targets.length)ask('Snowdrift Spell: pile snow around',targets.map(a=>({label:a.name,value:a.id})),shapeCreature=>({shapeCreature}));
+      if(targets.length)ask('Snowdrift Spell: pile snow around',targets.map(a=>({label:a.name,value:a.id,targetId:a.id})),shapeCreature=>({shapeCreature}));
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Snowdrift Spell',detail:'The spell affects no creature on the ground.'});
       return undefined;
     };
@@ -294,8 +296,16 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!chosenTarget||vitalSpellMode(lowerSpellName,chosenTarget,chosenTarget.side===activeCombatant.side)==='none')return;
     }
     if(['life boost','stoke the heart'].includes(lowerSpellName)&&(!chosenTarget||chosenTarget.side!==activeCombatant.side))return;
-    const runic=['runic weapon','magic weapon'].includes(lowerSpellName);
-    if(runic){
+    const runic=picksRecipientWeapon(spell);
+    if(runic&&spell.targetType==='self'){
+      const weapons=activeCombatant.weapons.filter(w=>runicWeaponEligible(w)&&weaponReady(activeCombatant,w));
+      if(!selection?.weaponId){
+        if(weapons.length)ports.setBoardChoice({title:spell.name+': choose the weapon',options:weapons.map(w=>({label:w.name})),onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,weaponId:weapons[i].id})});
+        else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'You are not wielding a weapon it can affect.'});
+        return;
+      }
+      if(!weapons.some(w=>w.id===selection.weaponId))return;
+    }else if(runic){
       if(!chosenTarget||chosenTarget.side!=='pc')return;
       if(!selection?.weaponId){setRunicTargetId(chosenTarget.id);return;}
       if(!chosenTarget.weapons.some(w=>w.id===selection.weaponId&&runicWeaponEligible(w)))return;
@@ -368,7 +378,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       // Security: the champion may spend 2 actions to give one ally in the aura a companion shield.
       if(cost===1&&picks.devotionFeat===undefined&&devotionFeatsFor(activeCombatant,spell.publishedSpellSourceId).includes('security')){
        const allies=securityAllies(combatantSnapshot.state,activeCombatant);
-       if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id}}))],devotionFeat=>({devotionFeat}));return;}
+       if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id},targetId:a.id}))],devotionFeat=>({devotionFeat}));return;}
       }
       const effectId='board:spell-effect:'+(++pilotSequence.current),effectCast={...castChoice,actionCost:cost};
       const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim,shapeKind==='in-tune'?`in-tune:${picks.shapeCreature!}`:lingerNative?'lingering':undefined):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
@@ -408,7 +418,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(moves.length){ask('Propelling Sorcery',moves,bloodMove=>({bloodMove}));return;}
       const blooded=shapedRequest&&bloodPick?withBloodMagic(shapedRequest,bloodPick,picks.bloodMove??undefined):shapedRequest;
       const communalCandidates=blooded&&!primitiveProfile.area&&!primitiveProfile.emanation&&picks.communalHealingId===undefined?communalHealingOptions(combatantSnapshot.state,activeCombatant.id,spell.publishedSpellSourceId,blooded.targetIds,primitiveProfile.rangeFt):[];
-      if(communalCandidates.length){ask('Communal Healing',[...communalCandidates.map(c=>({label:'Also heal '+c.name+' ('+c.currentHp+'/'+c.maxHp+' HP)',value:c.id as string|null})),{label:'No second creature',value:null}],communalHealingId=>({communalHealingId}));return;}
+      if(communalCandidates.length){ask('Communal Healing',[...communalCandidates.map(c=>({label:'Also heal '+c.name+' ('+c.currentHp+'/'+c.maxHp+' HP)',value:c.id as string|null,targetId:c.id})),{label:'No second creature',value:null}],communalHealingId=>({communalHealingId}));return;}
       const communed=blooded&&picks.communalHealingId?{...blooded,choices:{...blooded.choices,communalHealingId:picks.communalHealingId}}:blooded;
       // Divine Castigation is the player's choice when a recipient carries the opposing sanctification trait.
       const castigation=communed&&primitiveProfile.vitality?castigationKind(activeCombatant):undefined;
@@ -524,6 +534,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'cast-a-spell',true);
     if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true,mostRecentAction:{kind:'spell-cast',spellRank:spell.rank,casterIndex:castPlan?.ok?castPlan.option.casterIndex:0,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,composition:true}}:c));
+    setCombatants(prev=>[...markMagic(prev,activeCombatant.id,spell.publishedSpellSourceId)]);
     setReachSpellActive(false);
 
     // Observable casting reveals the caster; subtle effects are handled below.
@@ -587,7 +598,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       setShowAdjudicate(true);
       return;
     }
-    if(runic&&chosenTarget&&selection?.weaponId){
+    if(['runic weapon','magic weapon'].includes(lowerSpellName)&&chosenTarget&&selection?.weaponId){
       const weaponId=selection.weaponId;
       setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.weaponId===weaponId)),{name:'Runic Weapon',weaponId,value:Math.max(1,spell.rank),durationRounds:10,expiresOnId:activeCombatant.id,expiresAt:'start'}]}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' — '+chosenTarget.weapons.find(w=>w.id===weaponId)?.name+' empowered for 1 minute.'});return;
@@ -610,7 +621,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,picks.thoughtform===true))return;
 
-    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
+    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency:Math.max(potency,channelersStanceHealingBonus(activeCombatant,spell,spell.rank)),damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,divine:devotion?true:spell.tradition==='divine'||!spell.isFocus&&sc?.tradition==='divine',nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
     if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady,directedCone,origin:tunedFrom}))return;
 

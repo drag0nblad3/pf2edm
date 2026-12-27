@@ -1,8 +1,12 @@
+import {HEAL_SOURCE} from './vitalityRiders';
+import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
+import {vanishedAtSpell} from './spellAnswer';
 import {SEND_ITEM_LEAF} from './thoughtfulGift';
 import {tetheredCreature} from './astralTether';
 import {warpedCaster,warpedState,type WarpPoint} from './warpSpace';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {spellReachFt} from '../combat/distortionLens';
+import {wieldedHealSpellBonus} from '../imports/wieldedItems';
 import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
@@ -110,7 +114,7 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;abi
   return sc?.castingType==='innate'&&(plan.castKind==='innate'||plan.castKind==='cantrip')?sc:undefined;
  }
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
- return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
+ return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||(plan.castKind==='cantrip'||plan.castKind==='repeat')&&plan.spell.isFocus?actor.spellcasters.findIndex(c=>!c.activates):-1];
 }
 /** A counteract modifier is the spell attack modifier. An item that states only a spell DC gives it as that DC minus 10. */
 function counteractModifier(origin:Combatant,plan:Debit):number|undefined{
@@ -142,7 +146,7 @@ export function supportsNativeSpellAttackWard(profile:BoundPlan,deliveryId?:stri
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  // Single-recipient spell attacks use the same ward save owner as Strikes.
  // Other attack programs still fail closed rather than ignoring the ward.
- if(caster.side!==target.side&&caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return 'Charmed: hostile action against the source forbidden';
+ if(caster.side!==target.side&&charmedBy(caster,target.id))return CHARMED_ISSUE;
  if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),supportsNativeSpellAttackWard(profile,deliveryId));if(ward)return ward;}
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
  if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
@@ -166,7 +170,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 creature with a land Speed greater than yours'&&movementAllowanceFt(target,state,'stride',undefined,5,g.nowSeconds)<=movementAllowanceFt(caster,state,'stride',undefined,5,g.nowSeconds))return 'Requires a target faster than the caster';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
- if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
+ if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature','1 living creature that has a soul'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
  if(profile.row.targetText==='1 creature of Medium size or smaller'&&creatureSizeRank(target.size)>creatureSizeRank('Medium'))return 'Requires a Medium or smaller creature';
  const held=heldRepeatTarget(caster,spell);
  if(held!==undefined&&held!==target.id)return 'Only the creature this spell already holds';
@@ -192,7 +196,8 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||sanctifiedVsHoly(profile.row.traits,caster,target))return 'Attack statistic or sanctification not migrated';
   // Failed targeting must still count as an attack. Retain the existing route
   // until the native gate has that shared attack-attempt transition.
-  if(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
+  // A target that this very cast turned invisible has had its flat check already.
+  if(!vanishedAtSpell(target)&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
  }
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
  // Save responses open the ordinary save windows when the board offers them.
@@ -235,9 +240,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const target=state.find(a=>a.id===recipientId);
   // Heal's reviewed native program settles one instantaneous healing leaf per
   // recipient; repeated/recurring spells need cast-instance evidence first.
-  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
+  const blessed=source.id===HEAL_SOURCE&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   const healer=state.find(a=>a.id===originId)!;
-  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+blessed;
+  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
@@ -264,12 +269,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);
  const armedBonus=nativePrimitiveArmedCheckBonus(lookup,eligible);
- const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId);
+ const linked=nativePrimitiveLinkedCondition(lookup,eligible,g.turnOwnerId,profile.chosenFoeId,castDC);
  const splash=nativePrimitiveSplash(lookup,g);
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
- const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
+ const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion');
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
  const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells,castDC);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
@@ -345,6 +350,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('damage.weapon-strike',weaponDamage);
  native.register('effect.next-attack-fortune',fortune.contract);
  native.register('effect.weapon-rune-upgrade',runes.contract);
+ native.register('effect.weapon-infusion',infusion.contract);
  native.register('terrain.zone',terrain.contract);
  native.register('object.guardian-tree',guardianTree.contract);
  native.register('counteract.light',lightCounteract.contract);
@@ -390,13 +396,13 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    return {status:'continue',changes:shield.changes,events:shield.events,trace:[]};
   }
  });
- // A spell whose Sustain repeats the attack stays with its caster, hit or miss.
- const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row)?
+ // A spell whose Sustain repeats the attack, or moves an ally again, stays with its caster, hit or miss.
+ const repeatTail:EffectDefinition|undefined='sustainRepeat' in row&&(attackProducers.length===1||'skillDiversion' in row||row.target==='ally'&&'directionChoice' in row)?
   {id:'sustained-repeat',type:SUSTAINED_REPEAT_CHANGE,scope:'target',data:{},...(attackProducers.length?{when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:{})}:undefined;
  if(repeatTail)native.effects.register({type:repeatTail.type,targetScoped:true,
   validate(_state,v){return v.effect.id===repeatTail.id?[]:[{code:'sustained-repeat-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
   begin(state,v){
-   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,profile.programChoice,v.occurrenceId,v.action.definition.source);
+   const caster=state.find(c=>c.id===v.action.context.actorId),change=caster&&!caster.defeated&&!caster.conditions.some(c=>c.carriesFromId===v.targetId&&c.applicationId?.includes(v.action.context.instance!.rootId))&&sustainedRepeatChange(caster,v.targetId,row,spell,spell.rank,plan.casterIndex,row.castChoice?profile.programChoice:undefined,v.occurrenceId,v.action.definition.source);
    return {status:'continue',changes:change?[change]:[],events:[],trace:[]};
   }
  });
@@ -447,6 +453,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-attack-ward':return ward.mutate(state,change);
    case 'primitive.native-next-attack-fortune':return fortune.mutate(state,change);
    case 'primitive.native-weapon-rune-upgrade':return runes.mutate(state,change);
+   case 'primitive.native-weapon-infusion':return infusion.mutate(state,change);
    case NATIVE_TERRAIN_CHANGE:return terrain.mutate(state,change);
    case SPELL_TREE_CHANGE:return guardianTree.mutate(state,change);
    case LIGHT_COUNTERACT_CHANGE:return lightCounteract.mutate(state,change);

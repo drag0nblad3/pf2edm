@@ -1,5 +1,6 @@
 import type {CharacterSheet,Combatant,SpellcasterProfile} from '../../../types/pf2e';
 import {cantripLimit} from '../../spellcasting';
+import {preparedSlotRank} from '../spellcasting/dailySlotUses';
 import {approvedClericPreparation} from './clericDomains';
 import {equalJson} from '../core/predicates';
 import {validateRestrictedSpellCampaign,type RestrictedSpellCampaignState} from './restrictedSpellJournal';
@@ -42,10 +43,10 @@ export function restrictedSpellSessionAuthority(campaign:RestrictedSpellCampaign
       initial.spells.some(sp=>sp.name===name&&!sp.isFocus&&!sp.isInnate&&(rank===0?sp.rank===0:sp.rank>0&&sp.rank<=rank));
     for(const [rank,list] of Object.entries(current.preparedSlots??{})){
      if(list.some(s=>typeof s.expended!=='boolean'||(!s.font&&!s.curriculum&&s.spellName!==null&&
-      !allowed(s.spellName,Number(rank)))))return fail('invalid-session-preparation');
+      !allowed(s.spellName,preparedSlotRank(s,Number(rank))))))return fail('invalid-session-preparation');
     }
     if(current.preparedCantrips!==undefined&&(!Array.isArray(current.preparedCantrips)||
-     current.preparedCantrips.length>(initial.fontAcquisition?cantripLimit(roster):5)||new Set(current.preparedCantrips).size!==current.preparedCantrips.length||
+     current.preparedCantrips.length>Math.max(cantripLimit(roster,current),cantripLimit(live,current))||new Set(current.preparedCantrips).size!==current.preparedCantrips.length||
      current.preparedCantrips.some(n=>!allowed(n,0))))return fail('invalid-session-cantrips');
     bound.set(i,copy(current));
    }

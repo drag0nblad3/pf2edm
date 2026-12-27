@@ -84,7 +84,7 @@ export const nodes: Record<string, SessionNode> = {
         description: 'Ceremonial lapis-and-gold scarabs revealed inside the harmonizing arch—plus a warm pharaonic chord that starts your party Blessed (+1 attacks) in the Sanctum Climax!',
       },
       solveNarration:
-        'A golden chord fills the entire crypt! The massive sandstone door glides open effortlessly, revealing 400 gp in lapis scarab offerings and wrapping your squad in calming pharaonic resolve (+1 Blessed in the Sanctum Climax)!',
+        'A golden chord fills the entire crypt! The massive sandstone door glides open effortlessly, revealing 400 gp in lapis scarab offerings and wrapping your squad in calming pharaonic resolve (+1 Blessed in the Sanctum Climax)! Woven into the lapis arch’s final note gleams the third keynote of the First Age Starstone Chord: Harmonic Echo III — SUN (“When the Scarab sings across the Sphinx, the dawn holds the third note”).',
       failNarration:
         'A heavy stone bolt still grinds open beneath Tessa’s crowbar, though the sanctum’s discordant hum remains unbroken.',
     },

@@ -31,9 +31,10 @@ import {tacticalSkillTrainingAllows} from '../exploration/skillTrainingFeats';
 import {canAttemptSkillAction} from '../exploration/skillActionAccess';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
+import {markDeed} from './conditionResponses';
 import {ancestryLuckOptions,payAncestryLuck,type AncestryLuckName} from '../../ancestryReactions';
 import {
- activeSkillStratagem,consumeGuidance,demoralizeHasIntimidatingGlare,guidanceBonus,outwitSkillBonus,
+ activeSkillStratagem,consumeSkillGuidance,demoralizeHasIntimidatingGlare,skillGuidanceBonus,outwitSkillBonus,
  panacheAfterBravado,recordScoundrelFeint,applyDistractingFeint,stylishBonus,swashbucklerBravado,
 } from '../../playerRules';
 import {spendAncestryDailyUse} from '../../ancestryReactions';
@@ -55,9 +56,15 @@ export type SocialKind='feint'|'demoralize'|'enjoy-the-show';
 /** style: a class feat that changes how the check is made (socialStyles.ts); weaponId: the
  * weapon it uses; allyId: the ally who gets the opening instead of you. */
 export interface SocialChoice{readonly style?:string;readonly weaponId?:string;readonly allyId?:string;readonly performance?:true;readonly assured?:true;readonly overextend?:true;readonly tapIntoBlood?:true;readonly raisedItemActivation?:true}
-export type SocialFortune='hero-point'|AncestryLuckName;
+/** Squawk! changes the result it follows; the others roll again. */
+export type SocialFortune='hero-point'|typeof SQUAWK|AncestryLuckName;
 
+import type {DurationClockContext} from '../effects/durations';
+import {acumenForCheck,spendAcumen} from './theoreticalAcumen';
+import {SQUAWK,canSquawk} from './squawk';
 export interface SocialPlan{
+ /** Theoretical Acumen stands in for the skill. */
+ acumen?:true;
  actor:Combatant;target:Combatant;kind:SocialKind;skill:SkillKey;dc:number;modifier:number;
  fixed?:{total:number;degree:DegreeOfSuccess};bravado:boolean;stratagem:boolean;choice:SocialChoice;
  intimidation?:ReturnType<typeof skillActionContributions>;physicalMenace:boolean;
@@ -108,6 +115,7 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
  const stratagem=kind!=='enjoy-the-show'&&!choice.assured&&activeSkillStratagem(actor,target.id);
  const prepared=aidRoll&&!choice.assured?planPreparedAid(state,actor,aidRoll,skill):undefined;
  const aid=prepared?{aiderId:prepared.aider.id,natural:prepared.natural,value:prepared.value,degree:prepared.degree,bravado:prepared.bravado===true}:undefined;
+ const acumen=fixed||kind==='enjoy-the-show'?[]:acumenForCheck(actor,target.id,()=>resolveTargetedCombatSkillCheck(actor,skill,target,kind,[],combatEffectClock(state,g)).total);
  const extra:NumericModifier[]=[
   ...(aid?[{source:'prepared-aid',type:'circumstance' as const,value:aid.value}]:[]),
   ...recallSubjectCheckModifiers(actor,target.id),
@@ -117,15 +125,20 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,skill)},
   {source:'skill-stratagem',type:'circumstance',value:stratagem?1:0},
-  {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},
+  {source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},
   ...(lift?[lift]:[]),
+  ...acumen,
  ];
  const modifier=fixed?0:resolveTargetedCombatSkillCheck(actor,skill,target,kind==='enjoy-the-show'?'perform':kind,extra,combatEffectClock(state,g)).total;
  if(!Number.isSafeInteger(modifier))return;
- return {actor,target,kind,skill,dc,modifier,...(fixed?{fixed}:{}),bravado,stratagem,choice,intimidation,physicalMenace,...(aid?{aid}:{})};
+ return {actor,target,kind,skill,dc,modifier,...(fixed?{fixed}:{}),bravado,stratagem,choice,intimidation,physicalMenace,...(aid?{aid}:{}),...(acumen.length?{acumen:true as const}:{})};
 }
 
-export function socialDegree(plan:SocialPlan,natural:number):DegreeOfSuccess{
+export function socialDegree(plan:SocialPlan,natural:number,fortune?:SocialFortune):DegreeOfSuccess{
+ const degree=rolledSocialDegree(plan,natural);
+ return fortune===SQUAWK&&degree==='criticalFailure'?'failure':degree;
+}
+function rolledSocialDegree(plan:SocialPlan,natural:number):DegreeOfSuccess{
  if(plan.fixed)return plan.fixed.degree;
  const action=plan.kind==='enjoy-the-show'?'perform':plan.kind,rolled=evaluateCheckDegree(natural,natural+plan.modifier,plan.dc);
  return ownedSkillDegree(plan.actor,plan.skill,action,rolled,temporaryMutagenRolledDegree(plan.actor.conditions,plan.skill,action,rolled),plan.target);
@@ -133,11 +146,13 @@ export function socialDegree(plan:SocialPlan,natural:number):DegreeOfSuccess{
 export const socialTotal=(plan:SocialPlan,natural:number)=>plan.fixed?.total??natural+plan.modifier;
 
 /** Post-roll fortune options, in the board's old order: Hero Point first. */
-export function socialFortuneOptions(plan:SocialPlan,degree:DegreeOfSuccess):SocialFortune[]{
+export function socialFortuneOptions(plan:SocialPlan,degree:DegreeOfSuccess,clock?:DurationClockContext):SocialFortune[]{
  if(plan.fixed||plan.actor.side!=='pc')return [];
  const failed=degree==='failure'||degree==='criticalFailure';
  const hero=failed&&Number.isSafeInteger(plan.actor.heroPoints)&&plan.actor.heroPoints>0?['hero-point' as const]:[];
- return [...hero,...ancestryLuckOptions(plan.actor,{kind:'skill',skill:plan.skill},degree)];
+ // A critically failed Demoralize only costs more than a failed one when bravado is at stake.
+ const squawk=(plan.kind==='feint'||plan.bravado)&&canSquawk(plan.actor,plan.target,plan.skill,degree,clock)?[SQUAWK]:[];
+ return [...hero,...squawk,...ancestryLuckOptions(plan.actor,{kind:'skill',skill:plan.skill},degree)];
 }
 
 export function socialLabel(plan:SocialPlan){
@@ -162,12 +177,13 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
  let next=state.map(c=>{
   if(c.id!==actor.id)return c;
   let conditions=c.conditions;
-  if(!fixed)conditions=consumeGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,skill));
+  if(!fixed)conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,skill));
+  if(plan.acumen)conditions=spendAcumen(conditions);
   if(bravado)conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...c,conditions,
    ...(stratagem?{devisedRoll:null}:{}),
    ...paySocialStyle(c,plan.choice,nowSeconds),
-   ...(fortune==='hero-point'?{heroPoints:c.heroPoints-1}:fortune?(({daily,reactionAvailable})=>({daily,reactionAvailable}))(payAncestryLuck(c,fortune)):{}),
+   ...(fortune==='hero-point'?{heroPoints:c.heroPoints-1}:fortune&&fortune!==SQUAWK?(({daily,reactionAvailable})=>({daily,reactionAvailable}))(payAncestryLuck(c,fortune)):{}),
    ...(kind==='demoralize'?{demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:{})};
  });
  const succeeded=degree==='success'||degree==='criticalSuccess';
@@ -184,7 +200,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));
   next=settleCombatConditionGrants(next,target.id,[frightened,...grants],{sourceId:actor.id,applicationId});
-  next=applyAntagonize(next,actor.id,target.id);
+  next=markDeed(applyAntagonize(next,actor.id,target.id),'demoralizes',actor.id,target.id);
   return next.map(c=>c.id===actor.id?recordTerrifyingResistance(c,target,degree,nowSeconds):c);
  }
  const activation=plan.choice.raisedItemActivation?raisedSkillActivation(actor,kind):undefined;

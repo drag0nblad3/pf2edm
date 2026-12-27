@@ -17,7 +17,7 @@ import {raiseSymbolIssue,raiseSymbolRequest} from './raiseSymbol';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
-import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseKind} from './kineticistSaveImpulses';
+import {saveImpulseActions,saveImpulseKinds,saveImpulseDefinition,type SaveImpulseKind} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
@@ -45,7 +45,7 @@ import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant,CombatEncounterData,CombatLogEntry,DamagePacket,DamageComponent,DarknessZone,GridTile,ImportedFeat,MapLightSource,PendingHeroReroll,SpellEntry,TurnWeaponAttempt,WeaponAttack} from '../../../types/pf2e';
 import type {PlayerActionKind} from '../../playerRules';
-import {devisedForStrike,forensicMedicine,consumeGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
+import {devisedForStrike,forensicMedicine,consumeGuidance,consumeSkillGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
 import {cannotAct,hasCondition,removeCondition,resolveRolledEffectSave,unseenStateFor} from '../../combatEngine';
 import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {buildCastOptions,type CastOption} from '../../spellcasting';
@@ -174,10 +174,10 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     }
     const impulseKinds=saveImpulseKinds(feat);
     if(impulseKinds.length){
-      if(!canPay(activeCombatant,impulseKinds.includes('scorching-column')?3:2)||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
+      if(!canPay(activeCombatant,saveImpulseActions(impulseKinds[0]))||!activeCombatant.kineticAuraActive){refuse(feat.name,feat.name+' needs an active kinetic aura and enough actions.');return;}
       const clock={encounterId:encounter.id,round},labels:Partial<Record<SaveImpulseKind,string>>={'tidal-hands':'One 30-foot cone','tidal-hands-split':'Two separate 15-foot cones','shard-strike-shards':'A 15-foot cone of shards','shard-strike-spines':'A 30-foot line of spines','tumbling-lumber':'Second row of logs to the right','tumbling-lumber-left':'Second row of logs to the left'};
       const aimWith=(kind:SaveImpulseKind)=>{
-        const metals=kind.startsWith('shard-strike-')?(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType})):[];
+        const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));
         if(!metals.length||!setBoardChoice){startAreaAim({kind});return;}
         setBoardChoice({title:'Retaliate with metal?',options:[...metals.map(m=>({label:'Yes, '+m+' damage'})),{label:'No'}],onPick:i=>startAreaAim({kind,...(metals[i]?{metalType:metals[i]}:{})})});
       };
@@ -224,7 +224,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         }
         const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
         if(!allies.length||!setBoardChoice){go(w);return;}
-        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)'})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
+        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)',targetId:a.id})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
       };
       if(!weapons.length){refuse(variant.source.name,(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
@@ -440,7 +440,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
          const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
          if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
          if(others.length===1||!setBoardChoice)go(others[0]);
-         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name})),onPick:i=>go(others[i])});
+         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name,targetId:o.id})),onPick:i=>go(others[i])});
        };
        if(weapons.length===1||!setBoardChoice)second(weapons[0]);
        else setBoardChoice({title:feat.name,text:'Choose the weapon for both Strikes.',options:weapons.map(w=>({label:w.name})),onPick:i=>second(weapons[i])});
@@ -553,7 +553,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const deg=check.degree;
       setMedicineChoice(null);
       spendActions(activeCombatant.id,1);
-      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeSkillGuidance(c.conditions)}:c));
       if(heal>0)healCombatant(ally.id,heal);
       if(hurt>0)applyDamageToCombatant(ally.id,hurt,'untyped',false,'Battle Medicine');
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleBattleMedicineUse(c,ally,plan,round,nowSeconds):c));

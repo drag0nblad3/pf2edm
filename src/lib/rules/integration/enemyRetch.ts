@@ -7,6 +7,8 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct} from '../combat/conditionState';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {evilEyeSickenedFloor} from './witchHexEffects';
+import {GAPING_FLESH} from './publishedReactions';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 
 export const ENEMY_RETCH='basic:enemy-retch';
@@ -19,11 +21,14 @@ function ordinaryRetch(a:Combatant){
  return a.side==='enemy'&&!cannotAct(a)&&!a.companionKind&&!a.masterCombatantId&&!a.mountedOnId&&!a.mountedRiderId&&
   !a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))&&!combatActionRestrictions(a,{id:'retch',traits:[]}).length;
 }
+/** Gaping Flesh: no recovery beside the wound that caused it. */
+const gapingFloor=(state:readonly Combatant[],a:Combatant)=>Math.max(0,...a.conditions.filter(c=>c.name==='Sickened'&&c.note===GAPING_FLESH&&state.some(s=>s.id===c.sourceId&&!s.defeated&&creatureDistanceFt(s,a)<=5)).map(c=>c.value??1));
 function recoveryFloor(state:readonly Combatant[],a:Combatant,g?:StrikeGeometry):number|undefined{
- if(!a.conditions.some(c=>c.name==='Evil Eye'))return 0;
+ const gaping=gapingFloor(state,a);
+ if(!a.conditions.some(c=>c.name==='Evil Eye'))return gaping;
  if(!g)return;
- return evilEyeSickenedFloor(state,a.id,(caster,target)=>!checkCreatureLine(caster,target,g.tileMap).blocked&&
-  ['observed','concealed'].includes(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state));
+ return Math.max(gaping,evilEyeSickenedFloor(state,a.id,(caster,target)=>!checkCreatureLine(caster,target,g.tileMap).blocked&&
+  ['observed','concealed'].includes(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state)));
 }
 export function canNativeEnemyRetch(a:Combatant,g:StrikeGeometry|undefined,state:readonly Combatant[]){
  const floor=recoveryFloor(state,a,g);

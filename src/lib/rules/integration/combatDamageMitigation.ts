@@ -1,3 +1,4 @@
+import {vesselResistance} from './emptyVessel';
 import {spellTradition,weaknessTradition} from '../spellcasting/spellWeakness';
 import {criticalHitResistance} from '../imports/archivedResistances';
 import {eidolonCriticalResistance} from './eidolonFeatures';
@@ -9,6 +10,7 @@ import {energyAblationResistances,elementalDefenseResistances} from './spellshap
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
 import {ongoingSelfishnessResistance} from '../progression/champion';
+import {oathOfTheDefenderResistance} from '../combat/championOaths';
 import {innerFireResistance} from '../combat/monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {levelSixResistances} from '../combat/levelSixClassFeats';
@@ -25,7 +27,7 @@ import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
+import {spellDamageResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import {constructArmorHardness} from './publishedDamagePassives';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../../damagePackets';
 import { breachedDefenseForTargetLeaf as breachedDefenseForTarget } from './priorityClassDefenses';
@@ -47,7 +49,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const effectTraits=extra?.damageSource?.directEffectTraits;
   const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
   const ongoing=source&&direct?ongoingSelfishnessResistance(target,source.id):0;
-  const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing);
+  // Oath of the Defender covers any damage the sworn creature deals, once per hit, as resistance to all of it.
+  const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing,direct?oathOfTheDefenderResistance(prev,target,source):0);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target),inner=innerFireResistance(target,activeClassStance(target)),fireResistance=Math.max(inner,stanceFireResistance(target));
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
@@ -68,7 +71,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
   const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
-  const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?arcaneCascadeSpellResistance(target):0;
+  const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?spellDamageResistance(target):0;
+  const vessel=direct?vesselResistance(target):[];
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType,spellSourceId:extra?.spellSourceId});
   const marshalUndeadRes=extra?.strike===true||extra?.physicalAttack===true?marshalUndeadStrikeResistance(target,originTraits):0;
@@ -78,7 +82,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...allWeak.filter(w=>!spellWeak.includes(w)),...struck.map(w=>({type:firstType,value:w.value})),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...elementalDef,...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(ruledOrigin),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),...kept(spellheartResistances(target,source,extra?.damageSource,direct)),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...elementalDef,...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(ruledOrigin),...kept(kineticAura.resistances),...vessel,...kept(cascadeResistances),...kept(wornContext),...kept(spellheartResistances(target,source,extra?.damageSource,direct)),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(marshalUndeadRes>0?[{type:'all',value:marshalUndeadRes}]:[]),
