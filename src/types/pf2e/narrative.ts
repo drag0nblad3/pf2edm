@@ -269,6 +269,8 @@ export interface HubScene extends NodeRestRules {
  * target consciousness or visibility from a descriptive label or trait alone. */
 export interface AuthoredSocialContext {
   targetRole?:'politician'|'official';
+  /** Positive part of the authored Request DC attributable to outrageousness. */
+  outrageousRequestDcIncrease?:number;
   settlingDisputeWithPerson?:true;
   visibleActorIds?:string[];
   detectingInfluence?:'enchantment'|'possession';
@@ -437,6 +439,8 @@ export interface ExplorationHotspot {
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
   checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'seek' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'recall-knowledge-creature' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'conceal-object-passive' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation' | 'subsist' | 'cover-tracks';
+  /** Author confirms a magic item/location has cultural significance (not inferred from rarity or name). */
+  culturalSignificance?:true;
   /** Authored carried-object size facts for a secret check against passive observers only. */
   concealObject?: {small:boolean;lightBulkOrLess:boolean};
   /** Optional immediate Recall Knowledge follow-up on a successful forensic examination. */

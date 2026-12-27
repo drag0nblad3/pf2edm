@@ -530,3 +530,23 @@ import {advancedAlchemyCapacity} from '../src/lib/alchemistClass';
  assert.ok(up.ok);
  assert.deepEqual(up.character.grantedFormulas,{[book.key]:chosen});
 }
+
+import {craftProjectDegrees} from '../src/lib/campaigns/crafting';
+{
+ const impeccable={...master,feats:[...master.feats,classifyImportedFeat('Impeccable Crafting','Skill',7)]};
+ const upgrades=craftProjectDegrees(impeccable,leather,'crafting');
+ assert.equal(resolveCraftTask({...craftTask,degreeAdjustments:upgrades},()=>7).degree,'criticalSuccess');
+ assert.deepEqual(craftProjectDegrees(impeccable,chain,'crafting'),[]);
+ assert.deepEqual(craftProjectDegrees(impeccable,leather,'medicine'),[]);
+ const c={...craftCampaign,roster:[impeccable]};
+ const roll=getLevelDC(leather.l)-craftProjectModifier(impeccable,leather)+5;
+ // Create/replay the actual project at a normal successful roll.
+ const adjusted={...impeccable,skills:{...impeccable.skills,crafting:{profRank:6 as const,modifier:5}}};
+ const camp={...c,roster:[adjusted]};
+ const natural=getLevelDC(leather.l)-craftProjectModifier(adjusted,leather);
+ assert.ok(natural>1&&natural<20);
+ const plan=prepareCraftingProject(camp,adjusted.id,leather.id,2,()=>natural,'2026-12-27')!;
+ assert.ok(plan);
+ const result=settleCraftingProject(camp,plan);
+ assert.ok(result.downtimeLog?.some(r=>r.summary.includes('criticalSuccess')));
+}

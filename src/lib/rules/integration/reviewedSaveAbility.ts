@@ -251,7 +251,7 @@ function responseContext(d:SaveAbility,state:readonly Combatant[],origin:Combata
  const spell=d.nativeAbility.spell,hit=lookupCompendiumSpell(spell.name);
  const rank=spell.isCantrip?Math.max(1,Math.ceil(root.level/2)):spell.rank;
  if(!tradition||!hit?.sourceId||hit.sourceId!==spell.publishedSpellSourceId||rank<1||rank>10)return context;
- context.recognition={spell,skill:castingTraditionSkills[tradition],rank,common:!hit.ra||hit.ra==='common',dc:spellRecognitionDC(rank,hit.ra),effectClock:combatEffectClock(state,g)};
+ context.recognition={spell,skill:castingTraditionSkills[tradition],rank,common:!hit.ra||hit.ra==='common',dc:spellRecognitionDC(rank,hit.ra),effectClock:combatEffectClock(state,g),clock:clockFor(g)};
  return context;
 }
 function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder):string|undefined{

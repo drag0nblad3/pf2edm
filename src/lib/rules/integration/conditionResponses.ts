@@ -263,5 +263,5 @@ export function takeConditionResponse(actor:Combatant,actionId:string,accept:boo
 /** Creature Comforts: frightened is 1 lower. */
 export function answerConditionResponse(actor:Combatant,actionId:string,accept:boolean):Combatant|undefined{
  const taken=takeConditionResponse(actor,actionId,accept)?.actor;
- return taken&&accept?{...taken,conditions:reduceLiveCondition(taken.conditions,'Frightened',1)}:taken;
+ return taken&&accept?{...taken,conditions:reduceLiveCondition(taken.conditions,'Frightened',1,taken)}:taken;
 }

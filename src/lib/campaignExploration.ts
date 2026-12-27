@@ -10,6 +10,7 @@ import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {borrowFalseCreatureFact,publishedRecallSubject} from './rules/combat/falseRecall';
 import {buildTrueAnswer} from './rules/combat/recallAnswers';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
+import {withOwnedDegrees} from './rules/imports/ownedCheckRules';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
 import {tacticalAcumenLore,passiveConcealResult} from './rules/exploration/lowLevelSkillFeats';
 import {ownedArchetypeGrant,archetypeCheckModifiers,archetypeRecallDegreeAdjustments} from './rules/imports/archetypeGrants';
@@ -23,7 +24,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
+import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredSkillDC,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
@@ -178,7 +179,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         :explorationSkillModifier(actor,skill,action,{...context,extra:modifiers});
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
-      const dc=ancestrySocialCheckDC(actor,skill,action,hotspot.dc);
+      const dc=authoredSkillDC(hotspot,actor,skill,ancestrySocialCheckDC(actor,skill,action,hotspot.dc));
       const socialSequence=socialCheckSequence(hotspot,actor,skill,dc,modifier,(value,source)=>explorationSkillModifier(actor,skill,action,{...context,extra:[...modifiers,{source,type:'circumstance',value}]}));
       checks.push({actor,label,modifier,dc,rolledSkill:skill,...(hotspot.checkAction?{actionSkill:skill}:{}),...(socialSequence?{socialSequence}:{})});
     }
@@ -226,7 +227,7 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
      if((hotspot.undeadEmpathy||hotspot.elementalEmpathy)&&skill!=='diplomacy')continue;
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
-     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
+     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:authoredSkillDC(hotspot,actor,skill,ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc)),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
    if(validDc(hotspot.dc))for(const {lore} of campaignKnowledgeLores(hotspot,actor)){
      const fixedTotal=loreAssuranceResult(actor,lore.name);
@@ -284,7 +285,7 @@ function attemptOnce(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined
  const recall=ordinaryRecall(degreeContext)||degreeContext.checkAction==='recall-knowledge-local-rumor'||degreeContext.checkAction==='recall-knowledge-forensic';
  const loreDegrees=recall&&check.actionLore?skillOutcomeContributions(check.actor,'recall-knowledge','lore',check.actionLore.rank,{loreName:check.actionLore.name,rolled:true}).degreeAdjustments:[];
  const creatureDegrees=degreeContext.checkAction==='recall-knowledge-creature'?archetypeRecallDegreeAdjustments({...check.actor,side:'pc'},degreeContext.targetTraits):[];
- const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees,...creatureDegrees,...authoredInvestigationRecallAdjustments(check.actor,degreeContext),...(sequence?.adjustments??[])]).degree:result.degree;
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...(!check.actionSkill&&!check.actionLore&&perceptionAction(degreeContext.checkAction)?withOwnedDegrees({...check.actor,side:'pc'},{kind:'perception',statistic:'perception',action:degreeContext.checkAction,targetTraits:degreeContext.targetTraits,targetLevel:degreeContext.targetLevel},[]):[]),...loreDegrees,...creatureDegrees,...authoredInvestigationRecallAdjustments(check.actor,degreeContext),...(sequence?.adjustments??[])]).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
  const succeeded=degree==='criticalSuccess'||degree==='success'&&!requiresCritical;
  const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):

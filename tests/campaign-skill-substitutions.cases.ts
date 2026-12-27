@@ -410,3 +410,24 @@ import {resolveCombatPerceptionDC as ordinaryWildernessDC,resolveStealthPercepti
  assert.equal(resolveStealthPerceptionDC({...observer,naturalRegion:undefined},undead).dc,baseDC);
  assert.equal(resolveStealthPerceptionDC({...observer,feats:[]},undead).dc,baseDC);
 }
+
+{
+ const scholar={...base,level:7,skills:{...base.skills,society:{profRank:6 as const,modifier:20},arcana:{profRank:2 as const,modifier:6}},
+  feats:[classifyImportedFeat('Archaeologist Dedication','Archetype',2),classifyImportedFeat('Scholastic Identification','Skill',7)]};
+ const decode:ExplorationHotspot={id:'culture-decode',label:'Read',description:'Writing',skill:'arcana',checkAction:'decipher-writing',dc:22,outcomes:{success:'Read'}};
+ assert.ok(authoredSkillChoices(decode,scholar,undefined).includes('society'));
+ assert.ok(!authoredSkillChoices(decode,{...scholar,feats:scholar.feats.slice(1)},undefined).includes('society'));
+ const identify:ExplorationHotspot={...decode,checkAction:'identify-magic-item'};
+ assert.ok(!authoredSkillChoices(identify,scholar,undefined).includes('society'));
+ assert.ok(authoredSkillChoices({...identify,culturalSignificance:true},scholar,undefined).includes('society'));
+ const speaker={...base,level:7,skills:{...base.skills,diplomacy:{profRank:6 as const,modifier:15}},feats:[classifyImportedFeat('Shameless Request','Skill',7)]};
+ const outrageous:DialogueOption={id:'request-surcharge',label:'Request',skill:'diplomacy',checkAction:'request',dc:25,socialContext:{outrageousRequestDcIncrease:3},outcomes:{success:'Yes',failure:'No'}};
+ assert.equal(resolveDialogueCheck(outrageous,[speaker],'auto')?.dc,23);
+ assert.equal(resolveDialogueCheck({...outrageous,socialContext:{}},[speaker],'auto')?.dc,25);
+ assert.equal(resolveDialogueCheck(outrageous,[{...speaker,feats:[]}],'auto')?.dc,25);
+ const purist={...base,level:8,perception:0,feats:[classifyImportedFeat('Twilight Speaker Dedication','Archetype',2),classifyImportedFeat('Ilverani Purist','Skill',8)]};
+ const motive:DialogueOption={id:'purist-sense',label:'Sense Motive',checkAction:'sense-motive',dc:20,isSecret:true,targetTraits:['humanoid','human'],outcomes:{success:'Read',failure:'Unclear',criticalFailure:'Misread'}};
+ assert.equal(resolveDialogueAttempt(motive,[purist],'auto',()=>1)?.narrative,'Unclear');
+ assert.equal(resolveDialogueAttempt({...motive,targetTraits:['humanoid','elf']},[purist],'auto',()=>1)?.narrative,'Misread');
+ assert.equal(resolveDialogueAttempt({...motive,targetTraits:undefined},[purist],'auto',()=>1)?.narrative,'Misread');
+}

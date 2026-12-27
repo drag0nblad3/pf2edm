@@ -138,7 +138,9 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  const performance=bardAction&&bardAuthoredPerformance({side:'pc',className:actor.className,level:actor.level,feats:actor.feats,playerSubclass:actor.subclass,playerSpecials:actor.specials},bardAction,h.skill);
  // These substitutions require the actual action and, for wilderness navigation,
  // a declared natural environment rather than a generic settlement check.
+ const scholastic=ownedArchetypeGrant({...actor,side:'pc'},'scholasticIdentification')&&(effectiveExplorationSkillRank(actor,'society')??0)>=6;
  const ancestryChoices:Choice[]=[
+  ...(scholastic&&(action==='decipher-writing'||(action==='identify-magic'||action==='identify-magic-item')&&h.culturalSignificance===true)?[{skill:'society',minimumRank:6} as const]:[]),
   ...(['track','track-settlement','track-full-speed'].includes(h.checkAction)&&urbanTrack(h,actor)?[urbanSociety]:[]),
   ...(action==='gather-information'&&h.inSettlement===true&&h.socialContext?.localResidentActorIds?.includes(actor.id)?[socialCamouflage]:[]),
   ...(action==='request'&&h.socialContext?.settlingDisputeWithPerson===true&&h.targetTraits?.some(t=>['aquatic','amphibious'].includes(t.trim().toLowerCase()))?[decisiveSwimmer]:[]),
@@ -269,6 +271,11 @@ export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
 const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree]);
+export function authoredSkillDC(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey,dc:number):number{
+ const surcharge=h.socialContext?.outrageousRequestDcIncrease;
+ return baseAuthoredSkillAction(h.checkAction)==='request'&&skill==='diplomacy'&&Number.isSafeInteger(surcharge)&&surcharge!>0&&surcharge!<dc&&
+  (effectiveExplorationSkillRank(actor,skill)??0)>=6&&ownsActionSource(actor,'feats:KIK2Eza9TK47MEb2',7)?dc-Math.min(2,surcharge!):dc;
+}
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
  return withOwnedDegrees({...actor,side:'pc'},{kind:'skill',statistic:skill,action:baseAuthoredSkillAction(h.checkAction),targetTraits:h.targetTraits,targetLevel:h.targetLevel,

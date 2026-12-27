@@ -86,6 +86,18 @@ console.log('Ranked enemy innate spell ownership, save degrees and daily stock p
  assert.equal(after.reactionAvailable,false);
  assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,1);
  assert.ok(finish.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.recognizeSpellSpent===true));
+ const quick={...trained,level:7,reactionAvailable:false,skillRanks:{religion:6 as const},feats:[...trained.feats!,{id:'feats:2rSyTfPgAmNAo01r',name:'Quick Recognition',level:7,category:'Skill' as const,summary:'Quick Recognition',ruleStatus:'resolved' as const}]};
+ const qstart=initialCombatantSnapshot([actor,quick]);
+ const qr=routePublishedMonsterSave(qstart,req,geometry,{next:()=>.95});
+ assert.ok(qr.kind==='native'&&qr.result.status==='pending');
+ const qp=qr.result.snapshot.pending!,qchoice=qp.choices.find(c=>c.actionId==='reaction:recognize-spell')!;
+ assert.ok(qchoice);
+ const qfinish=routePublishedMonsterSave(qr.result.snapshot,req,geometry,{next:()=>.95},{id:'quick-recognition-decision',transactionId:req.id,windowId:qp.windowId,choiceId:qchoice.id});
+ assert.ok(qfinish.kind==='native'&&qfinish.result.status==='completed',JSON.stringify(qfinish));
+ const qafter=qfinish.result.snapshot.state.find(a=>a.id===quick.id)!;
+ assert.equal(qafter.reactionAvailable,false);
+ assert.ok(qafter.abilityResources?.entries.some(e=>e.key==='feats:2rSyTfPgAmNAo01r'));
+ assert.ok(qfinish.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.recognizeSpellQuick===true));
  const noFeat=initialCombatantSnapshot([actor,{...trained,feats:[]}]);
  const ordinary=routePublishedMonsterSave(noFeat,req,geometry,{next:()=>.9});
  assert.ok(ordinary.kind==='native'&&ordinary.result.status==='completed');
