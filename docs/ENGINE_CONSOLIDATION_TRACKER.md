@@ -126,7 +126,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - At the user's request, the twelve abilities the census listed with no evidence were played on their placed enemies' own turns (`playedAbilityIssues` in `earlyEnemyAbilityGreenlight.ts`: the AI has to choose the action and the registry has to settle it). Blood Drain, Pharyngeal Jaws, Poison Tooth, Push or Pull 5 feet, Animal Shield and Swim Together play in full. Census 733/242/564 to 740/242/557.
 - Fixed: Hidden Pockets cost an action; it is a free action once a round. It uses the retrieval belt's free draw.
 - Left: Drench does not counteract magical fire; Speaker's Privilege answers physical Strikes only; Hidden Pockets does not stock Arsenic or the tools. Dispel Magic and Counter Escape play (`monster-rules.innate-save-spells.cases.ts`) but have no census probe. Speak with Animals is conversation only.
-- For the user: the Reef-Speaker's encounter has no animal, so Animal Shield, Speaker's Privilege and Swim Together can never come up there.
+- At the user's request a Crocodile took the place of one scout in the Reef-Speaker's fight (same 100 XP), which had no animal for Animal Shield, Speaker's Privilege and Swim Together. Its Grab plays; Death Roll and Aquatic Ambush have no engine route yet, and Deep Breath has no evidence.
 
 **4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
 - At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.
