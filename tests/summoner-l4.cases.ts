@@ -267,7 +267,7 @@ const use = (state: Parameters<typeof act>[0], actorId: string, id: string, mode
 }
 {
   // Swarm Eidolon: Swarm Form (Condensed <-> Dispersed), Haunting Visage, and Swarming Assault with 1d4 recharge.
-  const [me, eid] = bonded(4, 'Swarm Eidolon'), foe = creature({ x: 8, y: 5, hp: 40, maxHp: 40 });
+  const [me, eid] = bonded(4, 'Swarm Eidolon'), foe = creature({ x: 8, y: 5, currentHp: 40, maxHp: 40 });
   assert.ok(eid.traits?.includes('swarm') && eid.traits?.includes('animal'));
   assert.deepEqual(eid.immunities, ['grabbed', 'prone', 'restrained']);
   assert.deepEqual(eid.weaknesses, [{ type: 'area', value: 4 }]);

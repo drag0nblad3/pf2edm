@@ -1,6 +1,6 @@
 import { SIZES, shrinkSizes } from './eidolonSizes';
 import type { Combatant } from '../../../types/pf2e';
-import { addOrUpdateCondition, cannotAct, hasCondition, unseenStateFor } from '../combat/conditionState';
+import { cannotAct, hasCondition, unseenStateFor } from '../combat/conditionState';
 import { canPlaceFootprint, creatureDistanceFt, footprintFits, footprintsOverlap } from '../combat/gridGeometry';
 import { EIDOLON_TETHER_FT, MELD_INTO_EIDOLON, REACTIVE_DISMISSAL, SWARM_EIDOLON, isDispersedSwarm, isDismissing, isMeldedSummoner, markDismissing, withinTether } from '../combat/eidolonTether';
 import { getPf2eDistanceFt3D, getTileElevationFt } from '../../combatEngine';
@@ -265,9 +265,8 @@ export function meldIntoEidolon(state: readonly Combatant[], summoner: Combatant
     if (creatureDistanceFt(summoner, eidolon) > 5) return 'Your eidolon must be in an adjacent space to meld into it';
     dest = eidolon;
   }
-  const boosted = addOrUpdateCondition(dest.conditions.filter((k) => !isEidolonBoost(k.name)), { name: 'Boosted' });
-  return state.map((c) => {
-    if (c.id === eidolon.id) return { ...dest, conditions: boosted };
+  const melded = state.map((c) => {
+    if (c.id === eidolon.id) return { ...dest, conditions: dest.conditions.filter((k) => !isEidolonBoost(k.name)) };
     if (c.id === summoner.id) {
       return {
         ...c,
@@ -280,6 +279,7 @@ export function meldIntoEidolon(state: readonly Combatant[], summoner: Combatant
     }
     return c;
   });
+  return settleCombatConditionGrants(melded, eidolon.id, [{ name: 'Boosted' }]);
 }
 
 // ---- Swarm Eidolon: Swarm Form, Haunting Visage, Swarming Assault
