@@ -1,4 +1,4 @@
-import {ownsBlessedShield,projectBlessedShield} from './rules/progression/champion';
+import {ownsBlessedShield,projectBlessedShield,withoutBlessing} from './rules/progression/champion';
 import {isAeonStone,socketPairs} from './aeonStoneSockets';
 import {compiledMutagen,mutagenSkillRule} from './rules/effects/compiledMutagens';
 import {affixedTalismanStock,isAffixed} from './rules/integration/talismanStock';
@@ -16,7 +16,7 @@ import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack, ownsPackRat } from './inventoryContainers';
 import { equipmentUnitPrice, isPublishedSplashVial, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { publishedBombItem } from './alchemistClass';
-import { acquiredMundaneWeapon, acquiredMundaneShield, acquiredSturdyShield, acquiredReviewedMagicShield } from './inventoryWeapon';
+import { acquiredMundaneWeapon, acquiredShield, unplayedItemNote } from './inventoryWeapon';
 import { HANDWRAPS_SOURCE_ID } from './rules/integration/handwrapsRunes';
 import { reconcileWornArmor } from './inventoryArmor';
 import {reconcileWornVitality} from './inventoryVitality';
@@ -77,6 +77,15 @@ function reconcileWornEquipment(previous:CharacterSheet,next:CharacterSheet):Inv
  return armor.ok?reconcileWornVitality(previous,armor.sheet):armor;
 }
 
+/** Carrying a second shield: the sheet's shield is the one in use, and the other
+ * keeps its own Hit Points on its inventory entry until it is taken up. */
+function takeUpShield(sheet:CharacterSheet,items:InventoryItemEntry[],target:InventoryItemEntry):CharacterSheet|undefined{
+  const next=target.spareShield??acquiredShield(resolveEquipmentReference(target.equipmentSourceId,[target.name],'shield'),target.name);
+  if(!next||!sheet.shield||target.quantity!==1)return;
+  const spare=withoutBlessing(sheet.shield);
+  return {...sheet,shield:ownsBlessedShield(sheet)?projectBlessedShield(next,sheet.level):next,
+    inventory:items.map(i=>i.id===target.id?{...i,linkedShield:true,spareShield:undefined,hands:1}:i.linkedShield?{...i,linkedShield:undefined,spareShield:spare,carryState:'stowed'}:i)};
+}
 export function setInventoryItemCarryState(
   sheet: CharacterSheet,
   itemId: string,
@@ -88,6 +97,10 @@ export function setInventoryItemCarryState(
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
   if(isAffixed(target))return {ok:false,reason:'Remove it from its weapon or armor before moving it independently.'};
 
+  if(nextState==='held'&&target.category==='shield'&&!target.linkedShield&&sheet.shield){
+    const swapped=takeUpShield(sheet,items,target);
+    if(swapped)return setInventoryItemCarryState(swapped,itemId,'held',1);
+  }
   if(nextState!==target.carryState&&(target.aeonSocketId||items.some(i=>i.aeonSocketId===itemId)))return {ok:false,reason:'Unsocket the aeon stone before changing its carry state.'};
   if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
   const drink=ownedDrinkStack(sheet,target);
@@ -349,7 +362,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
   const weapon=category==='weapon'&&quantity===1?acquiredMundaneWeapon(sheet,exact,cleanName,'wpn-inv-'+newEntry.id):undefined;
-  const physicalShield=category==='shield'&&quantity===1&&!sheet.shield?(acquiredMundaneShield(exact,cleanName)??acquiredSturdyShield(exact,cleanName)??acquiredReviewedMagicShield(exact,cleanName)):undefined;
+  const foundShield=category==='shield'&&quantity===1?acquiredShield(exact,cleanName):undefined,physicalShield=sheet.shield?undefined:foundShield;
   const shield=physicalShield&&ownsBlessedShield(sheet)?projectBlessedShield(physicalShield,sheet.level):physicalShield;
   if(weapon){newEntry.linkedWeaponId=weapon.id;newEntry.hands=weaponHands(weapon);}
   if(shield){newEntry.linkedShield=true;newEntry.hands=1;}
@@ -357,7 +370,9 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     const used=items.filter(item=>item.carryState==='held').reduce((n,item)=>n+(item.hands??1),0);
     if(used+(newEntry.hands??1)>MAX_HELD_HANDS)return {ok:false,reason:'Not enough hands for the selected weapon or shield.'};
   }
-  if((category==='weapon'||category==='shield')&&!weapon&&!shield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
+  const unplayed=weapon||foundShield?unplayedItemNote(exact):undefined;
+  if(unplayed)newEntry.notes=[newEntry.notes,unplayed].filter(Boolean).join(' ');
+  if((category==='weapon'||category==='shield')&&!weapon&&!foundShield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
   const added = reconcileWornEquipment(sheet,{
     ...sheet,
     weapons: weapon?[...sheet.weapons,weapon]:sheet.weapons,

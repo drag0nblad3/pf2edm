@@ -48,6 +48,9 @@ export function planGearChange(pc:CharacterSheet,itemId:string,change:GearChange
   return result;
  };
  const others=computeInventorySummary(pc).items.filter(i=>i.id!==itemId);
+ // Only one shield is in use, so taking up another puts the first away.
+ const shield=change.state==='held'&&item.category==='shield'?others.find(i=>i.linkedShield&&i.carryState==='held'):undefined;
+ if(shield){const result=away(shield);if(!result.ok)return result;others.splice(others.indexOf(shield),1);}
  if(change.state==='held'){
   const held=others.filter(i=>i.carryState==='held'&&(i.hands??1)>0),used=held.reduce((n,i)=>n+(i.hands??1),0);
   if(used+change.hands>2){

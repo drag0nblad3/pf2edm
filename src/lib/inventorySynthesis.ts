@@ -298,6 +298,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       ...(prev?.affixedToWeaponId?{affixedToWeaponId:prev.affixedToWeaponId}:prev?.affixedToArmorId?{affixedToArmorId:prev.affixedToArmorId}:{}),
       aeonSocketId:prev?.aeonSocketId,
       ...(prev?.madeFor ? { madeFor: prev.madeFor } : {}),
+      ...(prev?.spareShield ? { spareShield: prev.spareShield } : {}),
     });
   }
 

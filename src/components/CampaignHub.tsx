@@ -24,7 +24,8 @@ import {
 import { createStarterRoster } from '../lib/pathbuilderParser';
 import { useInspect } from './InspectOverlay';
 import type { DeviceBackupControls } from './DeviceBackup';
-import { RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import type {RuneTransferResult} from '../lib/runeTransfer';
+import type {AnyRuneTransferRequest} from '../lib/vaultCarriers';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 
 export type LodgeTab = 'desk' | 'roadmap' | 'downtime' | 'chronicle';
@@ -65,7 +66,7 @@ interface CampaignHubProps {
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
-  onTransferRune: (req: RuneTransferRequest) => RuneTransferResult;
+  onTransferRune: (req: AnyRuneTransferRequest) => RuneTransferResult;
   onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
   onRestoreCampaignBackup: (restored: CampaignState) => void;
   onSyncBlueprintsToLevel?: (targetLevel: number) => void;

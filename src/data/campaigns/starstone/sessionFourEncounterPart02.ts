@@ -103,10 +103,10 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
         'Level 5 Arcane/Occult/Primal Scroll: grants Quickened (extra Stride or Strike each round) for 1 minute.',
     },
     {
-      name: 'Barkskin Potion',
+      name: 'Oak Potion',
       gpValue: 15,
       description:
-        'Level 4 Consumable Potion: grants Resistance 2 to bludgeoning and piercing damage for 10 minutes.',
+        'Level 4 potion: your skin thickens like bark, as a 2nd-rank Oaken Resilience, for 10 minutes.',
     },
   ],
   enemies: [
