@@ -8,19 +8,19 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 
 | Metric | Baseline | Current | Target |
 | --- | --- | --- | --- |
-| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 732 / 234 / 565 (#1383, base 85e8cc4) | No eligible gaps |
-| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 732/1,509 (48.51%) | 100% |
+| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 732 / 242 / 565 (#1385, base f2ce502) | No eligible gaps |
+| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 732/1,517 (48.25%) | 100% |
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | 14/2,407 / 44/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
 | Automated Beyond Foundry | 0 | 221 creature save activities (3.3), 98 constant abilities (3.1), 86 save auras, 57 Strike series and 27 critical recharges (4.3) from prose | Verified prose actions or triggers |
-| Integration files (TS + MJS) | 747 | 849 | <50 |
+| Integration files (TS + MJS) | 747 | 851 | <50 |
 | Runtime + reviewed JSON | 24 (18 + 6) | 20 | 0, ≤1 override |
-| Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 745 / 362 / 192 / 12 | Preserve distinct checks |
+| Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 746 / 362 / 195 / 12 | Preserve distinct checks |
 | CI wall, [#1165 ready run](https://github.com/drag0nblad3/pf2edm/actions/runs/50721419235) | 335.55 s | [90.25 s (#1167, docs)](https://github.com/drag0nblad3/pf2edm/actions/runs/50850526648) | 120–300 s |
 | Lint wall / peak RSS | 26.53 s / 5.65 GiB | 13.54 s / 2.53 GiB cold, 0.46 s / 38.45 MiB warm | Reduce both |
 
-- Run `bun run census`. Use raw counts (1,531 at #1383), then remove whole DNI occurrences (22 at #1383) from numerator and denominator. Retain mixed entries. Legacy coverage differs from IR verification. The equipment snapshot excludes 206 non-mechanical and 16 DNI items from 582.
+- Run `bun run census`. Use raw counts (1,539 at #1385), then remove whole DNI occurrences (22 at #1385) from numerator and denominator. Retain mixed entries. Legacy coverage differs from IR verification. The equipment snapshot excludes 206 non-mechanical and 16 DNI items from 582.
 - Slice 3.2 must establish eligible catalog denominators and exercise complete entries before reporting verification rates. Count distinct verified source IDs with prose-derived actions or triggers once. No Unified IR shards exist at baseline.
 - Count tracked files recursively with `git ls-files` under the indicated directories. Includes fixtures, archive and helpers. Baseline includes 300 `.test.*` files, 249 script sources (mjs/ts/py), 178 Markdown docs and 746 integration TS files. Match compendium basenames against `runtime-*.json` and `reviewed-*.json`.
 - CI spans earliest to latest successful job log timestamps in the CI workflow, excluding queue and separate gate. Compare like scopes only. The docs run predates the build change and ran fewer jobs.
@@ -102,7 +102,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 **1.3 fixed save and perception ranks** · `rules/acquired-save-floors`, base `f2ce502`.
 - The existing rank compiler emits eight eligible archetype feats with fixed master ranks and exact dedication prerequisites. The common acquisition and rank floor owners check real ownership, slot, source, prior expert proficiency and level; later class progression does not double-count. No content-specific executors, new registries or tests added; no deletions. No compiler automation status promoted.
-- The existing published feat choice and general feat acquisition suites pass, including both dedication alternatives for Evasiveness. Compiler check, census and typecheck evidence in PR. Main's direct campaign commit `f2ce502` introduced 562 campaign typing errors, identical on exact base and draft head; do not merge until green. #1373 still overlaps the older rank projection and must reconcile with #1383 and this branch.
+- The existing published feat choice and general feat acquisition suites pass, including both dedication alternatives for Evasiveness. Compiler check and offline check pass. Exact census comparison: 732/242/565 on both base and draft; 22 whole DNI, zero findings and no changed occurrence status. Main's direct campaign commit `f2ce502` introduced 562 campaign typing errors, identical on exact base and draft head; CI draft typecheck failed, shared regression checks and content import fidelity passed. Campaign repair is tracked separately per user; merge only after green. #1373 still overlaps the older rank projection and must reconcile with #1383 and this branch.
 - Next: after verification, broaden owned actor-property, Strike and ItemAlteration preparation; keep unsupported paths fail closed.
 
 
