@@ -597,9 +597,11 @@ function itemUses(d:SourceDoc,source:RuleSource,effects:(name:string)=>SourceDoc
   // A cast's limit is kept by daily preparations alone.
   if(use.per&&use.per!=='day'&&use.effects[0].type==='item.spell')continue;
   if(actions.some(a=>a.id===id)||!events||(use.kind==='action')!==!events.length||use.requirements&&(!needs||!events.length))continue;
-  if(use.per)resources.push({id:id+'/frequency',scope:'source',max:1,recovery:recovery[use.per]});
+  // Activations printed under one Frequency spend the same use.
+  const limit=use.per&&(use.shared?d.id+'/use:'+use.shared:id)+'/frequency';
+  if(limit&&!resources.some(r=>r.id===limit))resources.push({id:limit,scope:'source',max:1,recovery:recovery[use.per!]});
   actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',
-   costs:[...(use.kind==='free'||!use.amount&&use.kind==='action'?[]:[{id:id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),...(use.per?[{id:id+'/frequency-cost',resource:id+'/frequency',amount:1}]:[])],
+   costs:[...(use.kind==='free'||!use.amount&&use.kind==='action'?[]:[{id:id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),...(limit?[{id:id+'/frequency-cost',resource:limit,amount:1}]:[])],
    target:use.effects[0].type==='save.activity'?{min:0,max:use.effects[0].data.target.kind==='area'?0:1,kind:use.effects[0].data.target.kind}:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:use.effects.some(e=>e.data.target==='allies')?'allies':'wearer'},
    effects:use.effects.map(e=>({...e,id:id+'/'+e.id}))});
   events.forEach((t,i)=>triggers.push({id:id+'/trigger:'+i,event:t.event,activation:use.kind==='free'?'free-action':'reaction',actionId:id,predicate:needs?{all:[...(t.predicate as {all:Predicate[]}).all,...('all' in needs?needs.all:[needs])]}:t.predicate}));
