@@ -10,6 +10,67 @@ const alkenstarSlagBridgeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagBridgeMap;
 const alkenstarCrucibleOverlookMap = FUTURE_SESSION_BATTLEMAPS.alkenstarCrucibleOverlookMap;
 
 export const nodes: Record<string, SessionNode> = {
+  // 8B. ALTERNATE ROUTE: HOROLOGIST'S QUENCH-FOAM OVERRIDE (Flushes 2 Brimoraks from Climax!)
+  'node-s9-foundry-quench-ambush': {
+    id: 'node-s9-foundry-quench-ambush',
+    type: 'exploration',
+    title: 'Alternate Approach: The Horologist’s Quench-Foam Deluge',
+    location: 'Alkenstar · Furnace Hall Seven Upper Deluge Catwalk',
+    backdropUrl: alkenstarCrucibleOverlookMap,
+    narration:
+      'With the Clockwork Horologist’s brass override key slotted into Valve Quench-Zero, the pressurized fire-suppression drums hanging above the east lens-lathes groan to life! Triggering the chemical deluge now will scour the two eastern Brimorak saboteurs straight off the foundry floor before you even draw steel—and expose the Horologist’s personal canyon ledger bolted inside the overhead valve cabinet.',
+    restAvailability: 'none',
+    restReason: 'The deluge drums are pressurized—pull the lever before the garrison below hears the pipes singing!',
+    minHotspotsRequired: 1,
+    minHotspotsHint: 'Pull the quench-foam override or sweep the Horologist’s overhead cabinet before dropping onto the forge floor.',
+    derivedFlags: [
+      {
+        requiresAll: ['s9_horologist_ledger_cracked'],
+        setsFlag: 's9_crucible_quenched',
+      },
+      {
+        requiresAll: ['s9_horologist_ledger_cracked'],
+        setsFlag: 's9_rail_siding_codes',
+      },
+    ],
+    hotspots: [
+      {
+        id: 'hs-s9-quench-manifolds',
+        label: 'Dump the Pressurized Quench-Foam Drums Across the East Foundry Lathes (Crafting)',
+        description: 'Aim the hinged nozzles directly onto the lathe and gear-press Brimorak perches to drown their flames and sweep them into the slag drains.',
+        skill: 'crafting',
+        dc: 24,
+        alternateLore: { names: ['Engineering', 'Alkenstar'], dc: 22 },
+        setFlagOnSuccess: 's9_crucible_quenched',
+        outcomes: {
+          criticalSuccess:
+            'WHOOSH! A roaring wall of alchemical quench-foam blasts across the eastern foundry floor, sweeping both Brimorak saboteurs shrieking straight into the lower cooling sump—leaving only five rattled foes standing!',
+          success:
+            'Thick blue-white quench-foam floods the eastern workbenches, driving two Brimorak flankers completely out of the fight before you descend!',
+          failure:
+            'One nozzle sputters wide, though the main deluge still flushes both eastern Brimorak perches clear of the climax floor!',
+        },
+      },
+      {
+        id: 'hs-s9-horologist-bunker-map',
+        label: 'Copy the Horologist’s Canyon Test-Bunker Survey Notes (Society)',
+        description: 'Transcribe the wax-sealed Mana Wastes bunker coordinates pinned beside the Smogstack Express siding timetable.',
+        skill: 'society',
+        dc: 24,
+        alternateLore: { names: ['Alkenstar', 'Mana Wastes'], dc: 22 },
+        setFlagOnSuccess: 's9_rail_siding_codes',
+        outcomes: {
+          success:
+            'You pocket both the Smogstack Express dead-magic siding cipher (Session 10) and the hidden granite bunker coordinates out in the Canyon of the Silent Sun (Session 11)!',
+          failure:
+            'Soot smudges the margins, though the override codebook already gives you the essential siding switches.',
+        },
+      },
+    ],
+    nextNodeId: 'node-s9-foundry-climax',
+    nextLabel: 'Drop Into the Foam-Scoured Grand Gunworks Floor!',
+  },
+
   // 9. FIGHT 5: GRAND GUNWORKS FOUNDRY CLIMAX (Severe 120 XP · 7 Enemies · CUSTOMIZED MAP!)
   'node-s9-foundry-climax': {
     id: 'node-s9-foundry-climax',

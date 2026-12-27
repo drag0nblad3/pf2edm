@@ -5,7 +5,7 @@ import { consumeSkillGuidance } from '../../playerRules';
 import { ASTRAL_TETHER, ASTRAL_TETHER_FT, tetherTo } from './astralTether';
 import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
-import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
+import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
@@ -856,6 +856,42 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const value = Number(given.option);
       r.note({ detail: `+${value} stands in for one number against it before the end of your next turn`, targetId: given.targetId });
       return patch(r.state, actor.id, () => ({ ...actor, conditions: [...spendAcumen(actor.conditions), { name: 'Theoretical Acumen' as const, vsId: given.targetId, value, sourceId: actor.id, ...(r.mode === 'defense' ? { note: 'defense' } : {}), durationRounds: r.g.turnOwnerId === actor.id ? 2 : 1, expiresOnId: actor.id, expiresAt: 'end' as const }] }));
+    },
+  },
+  [VOMIT_STOMACH]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Vomit Stomach answers becoming sickened');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const eased = { ...actor, conditions: reduceLiveCondition(actor.conditions, 'Sickened', 2) };
+      r.note({ detail: `${getConditionValue(eased, 'Sickened') ? 'Sickened is now ' + getConditionValue(eased, 'Sickened') : 'No longer sickened'}; off-guard for 1 round` });
+      return settleCombatConditionGrants(patch(r.state, actor.id, () => eased), actor.id, [{ name: 'Off-Guard', sourceId: actor.id, applicationId: VOMIT_STOMACH, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start' }]);
+    },
+  },
+  [THOUSAND_YEAR_GRUDGE]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor, mark: given } = respond(r, 'Thousand-Year Grudge answers your own Demoralize');
+      const state = patch(r.state, actor.id, () => actor), foe = state.find((c) => c.id === given.targetId);
+      if (r.mode === 'skip') return state;
+      const fear = foe?.conditions.find((c) => c.name === 'Frightened' && c.sourceId === actor.id), value = foe ? getConditionValue(foe, 'Frightened') : 0;
+      need(foe && fear && value > 0, 'The creature is no longer frightened');
+      const calm = patch(state, foe!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== fear)));
+      r.note({ detail: `${foe!.name} is sickened ${value} instead of frightened`, targetId: foe!.id });
+      return settleCombatConditionGrants(calm, foe!.id, [{ name: 'Sickened', value, spellDC: 10 + getEffectiveSkill(actor, 'intimidation'), sourceId: actor.id, applicationId: THOUSAND_YEAR_GRUDGE }]);
+    },
+  },
+  [HASTY_CELEBRATION]: {
+    modes: useOrSkip('Use the reaction'),
+    run(r) {
+      const { actor } = respond(r, 'Hasty Celebration answers your own critical hit');
+      const state = patch(r.state, actor.id, () => actor);
+      if (r.mode === 'skip') return state;
+      const allies = celebrants(actor, state), rounds = r.g.turnOwnerId === actor.id ? 2 : 1;
+      r.note({ detail: `+2 to attack and damage rolls until the end of your next turn: ${allies.map((c) => c.name).join(', ')}` });
+      const until = { durationRounds: rounds, expiresOnId: actor.id, expiresAt: 'end' as const, sourceId: actor.id, applicationId: HASTY_CELEBRATION };
+      const cheered = allies.reduce<Combatant[]>((s, c) => settleCombatConditionGrants(s, c.id, [{ name: 'Hasty Celebration', value: 2, ...until }]), state);
+      return settleCombatConditionGrants(cheered, actor.id, [{ name: 'Off-Guard', ...until }]);
     },
   },
   [NANITE_SURGE]: skillSurge(NANITE_SURGE),

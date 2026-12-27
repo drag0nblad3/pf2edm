@@ -144,3 +144,91 @@ export function tranceOfCeleritySpeedBonusFt(actor: Combatant, curseboundValue: 
 
 // --- Wizard ---
 // --- Sorcerer ---
+
+// --- Witch: Portents of the Haruspex (Howl of the Wild, L4 reaction) ---
+const PORTENTS_D12_TABLE = [
+  'acid', 'bludgeoning', 'bludgeoning', 'cold', 'electricity', 'fire',
+  'mental', 'piercing', 'piercing', 'poison', 'slashing', 'slashing',
+] as const;
+export type PortentsDamageType = typeof PORTENTS_D12_TABLE[number];
+
+export function portentsDamageTypeForRoll(d12: number): PortentsDamageType | undefined {
+  if (!Number.isInteger(d12) || d12 < 1 || d12 > 12) return undefined;
+  return PORTENTS_D12_TABLE[d12 - 1];
+}
+
+export function portentsOfTheHaruspexEligible(
+  state: readonly Combatant[],
+  witchId: string,
+  fallenCreatureId: string,
+  bodyDestroyed = false,
+): boolean {
+  if (bodyDestroyed) return false;
+  const witch = state.find((c) => c.id === witchId);
+  const fallen = state.find((c) => c.id === fallenCreatureId);
+  if (!witch || !fallen || witch.id === fallen.id || witch.defeated || !witch.reactionAvailable) return false;
+  if (!ownsCoreFinishFeat(witch, 'portentsOfTheHaruspex')) return false;
+  if (fallen.currentHp > 0) return false;
+  return creatureDistanceFt(witch, fallen) <= 30;
+}
+
+export function planPortentsOfTheHaruspex(
+  state: readonly Combatant[],
+  witchId: string,
+  fallenCreatureId: string,
+  d12Roll: number,
+  bodyDestroyed = false,
+): { state: Combatant[]; damageType: PortentsDamageType; weakness: number } | null {
+  const damageType = portentsDamageTypeForRoll(d12Roll);
+  if (!damageType || !portentsOfTheHaruspexEligible(state, witchId, fallenCreatureId, bodyDestroyed)) return null;
+  const witch = state.find((c) => c.id === witchId)!;
+  const weakness = Math.max(1, witch.level);
+  const next = state.map((c) => {
+    if (c.id !== witchId) return c;
+    const stripped = c.conditions.filter((k) => k.name !== 'Portents of the Haruspex');
+    return {
+      ...c,
+      reactionAvailable: false,
+      conditions: [
+        ...stripped,
+        {
+          name: 'Portents of the Haruspex' as const,
+          value: weakness,
+          note: damageType,
+          sourceId: witchId,
+          durationRounds: 2,
+          expiresOnId: witchId,
+          expiresAt: 'end' as const,
+        },
+      ],
+    };
+  });
+  return { state: next, damageType, weakness };
+}
+
+/** Consumes the witch's active Portents of the Haruspex prediction when the witch or an ally deals the predicted damage type to an enemy. */
+export function consumePortentsOfTheHaruspexWeakness(
+  state: readonly Combatant[],
+  attackerId: string,
+  targetId: string,
+  damageType: string,
+): { state: Combatant[]; weakness: number; witchId?: string } {
+  const attacker = state.find((c) => c.id === attackerId);
+  const target = state.find((c) => c.id === targetId);
+  if (!attacker || !target || attacker.side === target.side) return { state: [...state], weakness: 0 };
+  const norm = damageType.trim().toLowerCase();
+  const provider = state.find(
+    (c) =>
+      !c.defeated &&
+      c.side === attacker.side &&
+      c.conditions.some((k) => k.name === 'Portents of the Haruspex' && k.note?.toLowerCase() === norm && (k.value ?? 0) > 0),
+  );
+  if (!provider) return { state: [...state], weakness: 0 };
+  const cond = provider.conditions.find((k) => k.name === 'Portents of the Haruspex' && k.note?.toLowerCase() === norm)!;
+  const weakness = cond.value ?? Math.max(1, provider.level);
+  return {
+    state: state.map((c) => (c.id === provider.id ? { ...c, conditions: c.conditions.filter((k) => k !== cond) } : c)),
+    weakness,
+    witchId: provider.id,
+  };
+}

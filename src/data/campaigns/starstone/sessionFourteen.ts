@@ -20,7 +20,7 @@ const S14_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FOURTEEN: SessionModule = {
   id: 'session-14-tomb-of-the-singing-scarab',
-  schemaVersion: 1,
+  schemaVersion: 2,
   sessionNumber: 14,
   title: 'Tomb of the Singing Scarab',
   subtitle: 'Act IV Side Story · Open Desert Tomb Delve, Pre-Earthfall Scarab Hymn & Bound Lich Climax (Level 12 · 500 XP)',

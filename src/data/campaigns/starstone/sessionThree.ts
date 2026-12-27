@@ -39,11 +39,11 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 11,
+  schemaVersion: 13,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,
-  alternateRoutes: [{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-vault-climax","requiresFlag":"s3_warehouse_bypassed","label":"Proceed to Vexen through the secured service route"}],
+  alternateRoutes: [{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-canal-ledger-hijack","requiresFlag":"s3_canal_barge_manifest","label":"Spring the Canal-Sluice Trap to Hijack Vexen’s Transfer Barge (120 XP)","xpReward":120},{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-vault-climax","requiresFlag":"s3_warehouse_bypassed","label":"Proceed to Vexen through the secured service route"}],
   title: 'The Alkenstar Ledger',
   subtitle: 'Timed Infiltration Heist · Absalom’s Puddles & Clockwork Quarter',
   golarionRegion: 'Absalom · The Puddles & Clockwork Quarter',
@@ -55,6 +55,13 @@ export const INITIAL_SESSION_THREE: SessionModule = {
     'Pays off Session 1 (Factor Korvyn’s fate & pyrite wax analysis) and Session 2 (House Vaelen debt-bonds, Vigilant Seal wards, and Milo Fenwick’s informants). Unlocks both the Cairnlands brass survey stake lead (Session 4) and the Diobel salvage trail (Session 5).',
   foreshadowingSeeds: SESSION_THREE_SEEDS,
   reflectionQuestions: [
+    {
+      id: 'ref-s3-lira-canal-hijack',
+      requiresFlag: 's3_lira_freed_ally',
+      priority: 12,
+      question:
+        'Because you took time to break Oszkar Venn’s hold in the Puddles, Lira Korr turned the tables on Transfer House Four with a single drop of the sluice gate. How does it feel to watch someone you rescued step up as an ally in their own right?',
+    },
     {
       id: 'ref-s3-vexen-captured',
       requiresFlag: 's3_vexen_captured',

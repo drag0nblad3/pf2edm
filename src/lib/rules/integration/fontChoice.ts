@@ -1,14 +1,15 @@
 import type {ImportedFeat,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
-import inventory from '../../../data/compendium/owned-rule-inventory.json';
+import {publishedDeityValueChoices} from '../imports/ownedValueChoices';
 export type FontAcquisition=NonNullable<SpellcasterProfile['fontAcquisition']>;
+export const publishedFontChoices=(deityId:string):readonly ('heal'|'harm')[]=>
+ (publishedDeityValueChoices(catalog.features.divineFont,{flag:'divineFont'},deityId)??[]).filter((c):c is 'heal'|'harm'=>c==='heal'||c==='harm');
 /** Any pinned deity's published font, never an arbitrary name or
  * sanctification. The external port independently attests actual acquisition. */
 export function fontChoiceEligible(acquisition:FontAcquisition):boolean{
- const d=inventory.deities.find(d=>d.id===acquisition.deityId);
  return typeof acquisition.ownerId==='string'&&acquisition.ownerId.length>0&&
   acquisition.revision===catalog.revision&&
-  (acquisition.choice==='heal'||acquisition.choice==='harm')&&Boolean(d?.font.includes(acquisition.choice));
+  publishedFontChoices(acquisition.deityId).includes(acquisition.choice);
 }
 export function fontChoiceShapeValid(sc:SpellcasterProfile):boolean{
  const a=sc.fontAcquisition;
