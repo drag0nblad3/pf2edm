@@ -1,4 +1,5 @@
 import {CLEAR_MISFIRE,POUR_BOMB,SWITCH_FORM} from '../combat/loadedShot';
+import {RETRIEVE_ITEM,beltSpent,canRetrieve} from './retrievalBelt';
 import {withHood,wornHood} from '../imports/wornItemModifiers';
 import {switchWeaponForm} from '../traits/combinationWeapons';
 import {SHIFT_WEAPON,shiftWeapon} from '../../shiftingWeapon';
@@ -58,7 +59,8 @@ export const modularModeActionIds=modularPhysicalDamageTypes.map(t=>`basic:modul
 const modularMode=(id:string):ModularDamageType|undefined=>modularPhysicalDamageTypes.find(t=>id===`basic:modular-${t}`);
 /** Interact to pull a worn item's hood up, or back down. */
 export const HOOD_ACTION='basic:hood' as const;
-export const equipmentActionIds=[HOOD_ACTION,SWITCH_FORM,SHIFT_WEAPON,...modularModeActionIds,RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL,PICKUP_ITEM,RELEASE_ITEM,CLEAR_MISFIRE,POUR_BOMB] as const;
+export {RETRIEVE_ITEM};
+export const equipmentActionIds=[HOOD_ACTION,RETRIEVE_ITEM,SWITCH_FORM,SHIFT_WEAPON,...modularModeActionIds,RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL,PICKUP_ITEM,RELEASE_ITEM,CLEAR_MISFIRE,POUR_BOMB] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 /** AI planning shares the native admission gate, rather than repeatedly
  * proposing an unloaded weapon that cannot be legally readied. */
@@ -75,7 +77,7 @@ export function raconteurObservers(selection:Extract<EquipmentSelection,{kind:'w
  if(selection.diversionTargetIds!==undefined)return selection.diversionTargetId===undefined&&Array.isArray(selection.diversionTargetIds)&&selection.diversionTargetIds.every(id=>typeof id==='string'&&id.length>0)?selection.diversionTargetIds:[];
  return selection.diversionTargetId?[selection.diversionTargetId]:[];
 }
-const label=(id:EquipmentActionId)=>id===HOOD_ACTION?'Pull Hood Up or Down':id===CLEAR_MISFIRE?'Clear Misfire':id===POUR_BOMB?'Pour Bomb':id===SWITCH_FORM?'Switch Weapon Form':id===SHIFT_WEAPON?'Shift Weapon':modularMode(id)?'Change modular weapon to '+modularMode(id):id===PICKUP_ITEM?'Pick Up Item':id===RELEASE_ITEM?'Release Item':id===TWISTING_TREE_REGRIP?'Twisting Tree: Regrip':id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+const label=(id:EquipmentActionId)=>id===HOOD_ACTION?'Pull Hood Up or Down':id===RETRIEVE_ITEM?'Retrieve Item':id===CLEAR_MISFIRE?'Clear Misfire':id===POUR_BOMB?'Pour Bomb':id===SWITCH_FORM?'Switch Weapon Form':id===SHIFT_WEAPON?'Shift Weapon':modularMode(id)?'Change modular weapon to '+modularMode(id):id===PICKUP_ITEM?'Pick Up Item':id===RELEASE_ITEM?'Release Item':id===TWISTING_TREE_REGRIP?'Twisting Tree: Regrip':id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id===TWISTING_TREE_REGRIP||id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 export const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip'||id===RELEASE_ITEM;
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
@@ -88,7 +90,7 @@ function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefine
 const source=(id:EquipmentActionId)=>id===RELOADING_CASCADE?reloadingCascadeSource:({id,kind:id===TWISTING_TREE_REGRIP||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH?'class' as const:isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE?'feat' as const:'basic' as const,name:label(id)});
 const definition=(id:EquipmentActionId):ActionDefinition=>({
  id,source:source(id),automation:'automated',traits:{action:[{id:'manipulate'},...(id===RELOADING_CASCADE?[{id:'stance'}]:[])]},
- costs:isRelease(id)||id===TWISTING_TREE_REGRIP?[]:[{id:id+':action',resource:'actions',amount:reloadCost(id)}],target:{min:0,max:0,kind:'self'},
+ costs:isRelease(id)||id===RETRIEVE_ITEM||id===TWISTING_TREE_REGRIP?[]:[{id:id+':action',resource:'actions',amount:reloadCost(id)}],target:{min:0,max:0,kind:'self'},
  effects:[...(id===TWISTING_TREE_REGRIP?[abilitySpendEffect(id+':frequency',TWISTING_TREE+':regrip',{kind:'scope',scope:'round',limit:1})]:[]),...(id===RELOADING_CASCADE?[{id:id+':stance',type:'stance.enter',data:{stanceId:id}}]:[]),{id:id+':effect',type:'equipment.interact',data:{}}]
 });
 import {LIGHTNING_SWAP,lightningSwapLoadout,lightningSwapAcquired} from './lightningSwapEquipment';
@@ -125,6 +127,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
   if(id===PICKUP_ITEM&&manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>!geometry.strike||strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike,'reaction',0).length))return {route:'rejected',reason:'Unsupported Manipulate reaction'};
   return {route:'resolver',...loose};
  }
+ if(id===RETRIEVE_ITEM)return canRetrieve(actor,requested as {kind:string})?planEquipmentAction(state,actorId,'basic:draw',requested,geometry):{route:'rejected',reason:'Nothing in an invested retrieval belt can be retrieved now'};
  const hood=id===HOOD_ACTION&&requested.kind==='item'?wornHood(actor):undefined;
  if(id===HOOD_ACTION&&(!hood||requested.kind!=='item'||requested.itemId!==hood.id))return {route:'rejected',reason:'Requires a worn item with a hood'};
  if(requested.kind==='ground-item')return {route:'rejected',reason:'Unattended item requires Pick Up or Release'};
@@ -216,6 +219,10 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(change.type==='equipment.cover')return settleCombatConditionGrants(state,actor.id,[{name:'Taking Cover'}]);
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
+ if(id===RETRIEVE_ITEM){
+   if(!canRetrieve(actor,change.data as {kind:string}))throw Error('Nothing to retrieve from the belt');
+   return applyEquipmentChange(state,{...change,data:{...change.data,actionId:'basic:draw'}}).map(c=>c.id===actor.id?beltSpent(c):c);
+ }
  if(id===HOOD_ACTION){
    if(change.data.itemId!==wornHood(actor)?.id)throw Error('No hood to pull up or down');
    return state.map(c=>c.id===actor.id?withHood(c,c.wornSkillState?.hoodUp!==true):c);

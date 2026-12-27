@@ -1,9 +1,10 @@
+import {retrievableItems} from '../lib/rules/integration/retrievalBelt';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {Shield} from 'lucide-react';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
-import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
+import {RETRIEVE_ITEM,planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import {implementHeld,isThaumaturge} from '../lib/rules/integration/thaumaturge';
 import {availableHands,effectiveShieldHardness,raiseShieldActionCost} from '../lib/playerRules';
 import {publishedJoustingDie} from '../lib/weaponEquipmentFacts';
@@ -41,6 +42,7 @@ export function StrikeEquipmentControls({context}:{context:TacticalBoardViewCont
                                 </select>
                               </label>)}
                             {!!looseChoices.length&&<details open className="rounded border border-white/15 p-2 text-xs"><summary>Battlefield items</summary><div className="flex flex-wrap gap-1 pt-2">{looseChoices.map(l=>{const id=l.holderId?RELEASE_ITEM:PICKUP_ITEM,selection={kind:'ground-item' as const,groundItemId:l.item.id};return <button key={l.item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={id===PICKUP_ITEM&&!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,loose).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{l.holderId?'Release '+l.item.name+' (free)':'Pick up '+l.item.name+' (1◆)'}</button>;})}</div></details>}
+                            {retrievableItems(activeCombatant).map(({name,...selection})=><button key={JSON.stringify(selection)} type="button" className="w-full text-xs border border-white/15 rounded px-2 min-h-[44px] disabled:opacity-40" disabled={planEquipmentAction(storedCombatants,activeCombatant.id,RETRIEVE_ITEM,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,RETRIEVE_ITEM,selection)}>Retrieve {name} from the belt (free)</button>)}
                             {!!activeCombatant.carriedItems?.some(i=>!i.id.startsWith('battlefield-item:'))&&<details className="rounded border border-white/15 p-2 text-xs"><summary>Ordinary equipment</summary><div className="flex flex-wrap gap-1 pt-2">{activeCombatant.carriedItems.filter(i=>!i.id.startsWith('battlefield-item:')).map(item=>{const held=!!activeCombatant.heldItemHands?.[item.id],id=held?'basic:stow':'basic:draw',selection={kind:'item' as const,itemId:item.id};return <button key={item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{held?'Stow':'Draw'} {item.name} (1◆)</button>;})}</div></details>}
                             <label className="flex items-center gap-2 min-h-[36px] text-xs text-[#B4BAC6]"><input type="checkbox" className="w-4 h-4" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/><span>Nonlethal <span className="text-[#9CA3AF]">· −2 without the trait</span></span></label>
  </>);

@@ -133,7 +133,20 @@ export function projectWornItemStatistics(pc:CharacterSheet):CharacterSheet{
  const skills=Object.fromEntries(Object.entries(pc.skills).map(([key,entry])=>[key,{...entry,modifier:resolveWornItemModifier(bare,key as SkillKey,entry.modifier).total}])) as CharacterSheet['skills'];
  return {...pc,skills,perception:resolveWornItemModifier(pc,'perception',pc.perception).total,passiveItemBase:undefined};
 }
-export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean,recordBudget=true):CharacterSheet{
+/** A hero made here records no provenance. When every total is exactly attribute
+ * and proficiency, no item is in it, so worn items can be counted on top. */
+export function withItemBase(pc:CharacterSheet):CharacterSheet{
+ if(pc.passiveItemBase!==undefined||!Number.isSafeInteger(pc.level)||pc.level<1)return pc;
+ const plain=ALL_SKILLS.every(s=>{const e=pc.skills?.[s.key];return !e||e.modifier===pc.attributes[s.ability]+(e.profRank?pc.level+e.profRank:0);});
+ return plain&&[2,4,6,8].includes(pc.perception-pc.attributes.wis-pc.level)?{...pc,passiveItemBase:'pathbuilder-skill-perception-v1'}:pc;
+}
+/** What a hero already wore before such bonuses were counted. */
+export function countWornItems(pc:CharacterSheet):CharacterSheet{
+ if(pc.passiveItemBase!==undefined||!pc.inventory?.some(i=>i.carryState==='worn'&&wornItem(i.equipmentSourceId??'')))return pc;
+ return pc.inventory.reduce((p,i)=>{const item=i.carryState==='worn'&&i.equipmentSourceId?wornItem(i.equipmentSourceId):undefined;return item&&(i.invested||!item.invested)?setWornItemRule(p,item.id,true,false):p;},pc);
+}
+export function setWornItemRule(sheet:CharacterSheet,sourceId:string,active:boolean,recordBudget=true):CharacterSheet{
+ const pc=active?withItemBase(sheet):sheet;
  const item=ownedWornItemSources(pc).find(x=>x.id===sourceId);
  if(!item||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return pc;
  const previous=(pc.wornItemRules??[]).filter(x=>x.sourceId!==sourceId);
