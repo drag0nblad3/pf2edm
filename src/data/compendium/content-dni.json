@@ -21170,6 +21170,13 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Free-form Speak with Animals dialogue and Diplomacy with creatures of the familiar's animal family, with a 1-week cooldown on familiar change; no modeled campaign trigger."
+    },
+    {
+      "id": "feats:0u1SZ1c6gDo6l0hS",
+      "name": "Climate Adaptation",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Mild and severe environmental cold/heat exposure is not modeled in the campaigns as built. No replacement."
     }
   ],
   "clauseExclusions": [

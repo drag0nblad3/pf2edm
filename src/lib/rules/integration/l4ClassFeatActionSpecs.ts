@@ -189,6 +189,13 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // L5-L6 party choices (ancestry & archetype)
   { id: 'feats:1yXmi6vKae6J1A0L', name: 'Stretching Reach', target: 'self', traits: ['minotaur', 'stance'] },
   { id: 'feats:NBDwiz1NDioc2eMP', name: 'Energized Font', target: 'self', traits: ['gnome'] },
+  { id: 'actions:xpsD4DsYHKXCB4ac', feat: 'feats:1miLVRtvsnZU6TTk', name: 'Anchor', target: 'self', traits: ['leshy'] },
+  { id: 'feats:ShH7Wl7xfJL07DZC', name: 'Leshy Glide', target: 'self', traits: ['leshy', 'move'] },
+  { id: 'feats:leVsltEM29FfKSr0', name: 'Briny Beverage', target: 'self', traits: ['gnome', 'manipulate'] },
+  { id: 'feats:qz2gKNsHDMITpGPH', name: 'Swamp Stealth', target: 'self', traits: ['elf'] },
+  { id: 'feats:zgriBCYR4TmBoDqO', name: 'Forest Stealth', target: 'self', traits: ['elf'] },
+  { id: 'feats:0ihK3qYItmi8eVZs', name: 'Eclectic Obsession', target: 'self', traits: ['gnome'] },
+  { id: 'feats:MwjnRpVn3br88Caj', name: 'Intuitive Illusions', target: 'self', traits: ['gnome'], cost: 0 },
   { id: 'feats:a9zzu4kb7vstq0HQ', name: 'Cadence Call', target: 'self', traits: ['archetype', 'auditory', 'flourish'] },
   { id: 'feats:azyp4nQgAPDI6nKv', name: 'Dash of Herbs', target: 'creature', ally: true, traits: ['healing', 'impulse', 'kineticist', 'plant', 'primal', 'vitality', 'wood'], cost: 2 },
   { id: 'feats:w0nSRBNwexM5Dh0D', name: 'Whirling Throw', target: 'creature', traits: ['attack', 'monk'] },
