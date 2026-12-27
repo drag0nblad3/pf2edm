@@ -17,6 +17,8 @@ export interface CompiledDose {
  perceptionBonus?:true;discoveryBonus?:number;perceptionDCBonus?:true;disarmDCBonus?:number;
  /** A save activity the user may take while the dose lasts. */
  lentActivity?:LentActivity;
+ /** Creatures that flank its user do not make them Off-Guard. */
+ unflanked?:true;
  skillBonuses?:readonly string[];scopedSkillBonuses?:readonly {skill?:string;actions:readonly string[]}[];
 }
 export interface LentActivity {readonly name:string;readonly activity:Pick<SaveMechanics,'actions'|'traits'|'magical'|'save'|'dc'|'target'|'damage'|'frequency'|'outcomes'>}
@@ -69,6 +71,7 @@ function benefit(g:Grant):Benefit|undefined{
   case 'step-into-difficult-terrain':return {stepIntoDifficult:true};
   case 'sense':return g.sense==='darkvision'?{darkvision:true}:undefined;
   case 'concealed':return g.hide===false?{targetingConcealment:true}:undefined;
+  case 'unflanked':return {unflanked:true};
   case 'targeting':return g.hiddenDC===5&&g.ignoresConcealed===true&&Number(g.rangeFt)>0?{targetingRange:Number(g.rangeFt)}:undefined;
   case 'cover-reduction':return g.attack==='alchemical-bomb'?{bonus:value,bombCoverReduction:true}:undefined;
   case 'fist':return g.formula==='1d6'&&g.damageType==='bludgeoning'&&g.removesTrait==='nonlethal'?{stoneFist:true}:undefined;

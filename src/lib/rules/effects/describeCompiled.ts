@@ -144,6 +144,7 @@ function ruleText(r:Data):string{
 const grants:Record<string,(g:Data)=>string|string[]>={
  'rule':g=>ruleText(g.rule),
  'concealed':g=>'Concealed'+(g.hide===false?', which is not enough to Hide':''),
+ 'unflanked':()=>'Not Off-Guard to creatures that flank you',
  'save-modifier':g=>amount(g.type,g.value)+' to '+upper(every(g.save)).replace('All','all')+' saves'+against(g),
  'save-degree':g=>'On '+(g.save?upper(words(g.save))+' ':'')+'saves'+against(g)+', '+step(g.from,g.to),
  'save-dc-modifier':g=>amount(g.type,g.value)+' to your '+upper(g.save)+' DC'+against(g),
@@ -287,7 +288,8 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
    r.breath&&'• '+r.breath.name+' ('+plural(r.breath.actions,'action')+'): '+r.breath.feet+'-foot '+r.breath.shape+', '+r.breath.dice+' '+r.breath.type+', basic '+upper(r.breath.save)+', recharges after '+r.breath.recharge+' rounds ('+r.breath.traits.join(', ')+')'];
  })],
  'item.timed-effect':d=>[whom[d.target],'Lasts '+spanText(d.seconds),...grantLines(d.grants)],
- 'item.timed-benefit':d=>[(d.target==='wearer'&&d.recipients.to==='self'?'Yourself':(d.recipients.self?'You and allies':'Allies')+' within '+d.recipients.areaFt+' ft'+(d.recipients.sense?' who can '+d.recipients.sense+' you':''))+' · '+(d.until?sharedEnds[d.until]:spanText(d.seconds)),...grantLines(d.grants)],
+ 'item.restore':d=>['Heals you '+d.formula+(d.eases.length?' and lowers your '+list(d.eases)+' by 1 each':'')],
+ 'item.timed-benefit':d=>[(d.target==='wearer'&&d.recipients.to==='self'?'Yourself':d.recipients.to==='ally'?'One ally within '+d.recipients.rangeFt+' ft':(d.recipients.self?'You and allies':'Allies')+' within '+d.recipients.areaFt+' ft'+(d.recipients.sense?' who can '+d.recipients.sense+' you':''))+' · '+(d.until?sharedEnds[d.until]:spanText(d.seconds)),...grantLines(d.grants)],
  'item.mutagen':d=>[whom[d.target],'Lasts '+spanText(d.seconds),'Benefit',...grantLines(d.grants).map(x=>'• '+x),'Drawback',...grantLines(d.drawbacks).map(x=>'• '+x)],
  'item.heal':d=>[d.formula+' '+(d.target==='void-healed-creature'?'Hit Points to a creature healed by void':'Hit Points'+(d.target==='adjacent-willing'?' to a willing adjacent creature':''))],
  'item.counteract':d=>[whom[d.target],'Counteracts at rank '+d.rank+' with '+signed(d.modifier)+': '+[...(d.conditions??[]),...(d.effectTraits??[]).map((t:string)=>t+' effects')].join(', ')],
