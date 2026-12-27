@@ -49,7 +49,7 @@ export function CombatEffectsOverlay({context,richVfx}: {context:TacticalBoardVi
                 aria-live="polite"
                 className="absolute z-[46] pointer-events-none -translate-x-1/2 -translate-y-full"
               >
-                <div className="relative max-w-[220px] min-w-[130px] rounded-lg bg-[#0F172A]/95 border border-white/15 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-xs animate-enemy-bark">
+                <div className="relative max-w-[220px] min-w-[130px] rounded-lg bg-[#0F172A]/98 border border-white/15 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.65)] animate-enemy-bark">
                   <div className="text-[10px] font-medium tracking-wide text-[#94A3B8] leading-tight">
                     {bark.understoodByParty && bark.stance === 'advice'
                       ? `${bark.language}`

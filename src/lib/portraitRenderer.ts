@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
 import { isCompanionSpriteUri, parseCompanionSpriteUri } from '../data/companionSpriteMetadata';
+import { WOOD_STAIN_DISC_HUE, type WoodStain } from './tabletopView';
 
 const transparentCache = new Map<string, string>();
 const inflightCache = new Map<string, Promise<string>>();
+
+export interface BakedWoodenTokenTextures {
+  readonly sideUrl: string;
+  readonly topUrl: string;
+  readonly shadowUrl: string;
+}
+
+const woodenTextureCache = new Map<string, BakedWoodenTokenTextures>();
+const woodenTextureInflight = new Map<string, Promise<BakedWoodenTokenTextures | null>>();
 
 /**
  * Extracts crisp 1-2 character initials for a clean typographic fallback
@@ -369,3 +379,151 @@ export function compressUploadedPortraitFile(
     reader.readAsDataURL(file);
   });
 }
+
+const WOOD_BAKE_SIZE = 160;
+const WOOD_BAKE_INSET = WOOD_BAKE_SIZE * 0.08;
+const WOOD_BAKE_INNER = WOOD_BAKE_SIZE - WOOD_BAKE_INSET * 2;
+const WOOD_BAKE_RIM_PX = 6;
+const DILATE_OFFSETS: ReadonlyArray<readonly [number, number]> = [
+  [1, 0], [-1, 0], [0, 1], [0, -1],
+  [0.707, 0.707], [-0.707, 0.707], [0.707, -0.707], [-0.707, -0.707],
+];
+
+function stainColor(stain: WoodStain, lightnessPct: number): string {
+  const hue = WOOD_STAIN_DISC_HUE[stain];
+  const sat = stain === 'enemy' ? 50 : 38;
+  return `hsl(${hue} ${sat}% ${lightnessPct}%)`;
+}
+
+/**
+ * Pre-bakes a dilated stained-wood side silhouette, top rim, and soft contact
+ * shadow on an offscreen canvas once per (src, stain), eliminating per-frame
+ * CSS filter chains (drop-shadow / blur / sepia / hue-rotate) during combat.
+ */
+export function bakeWoodenTokenTextures(
+  src: string,
+  stain: WoodStain
+): Promise<BakedWoodenTokenTextures | null> {
+  if (!src || typeof document === 'undefined') return Promise.resolve(null);
+  const key = `${stain}:${src}`;
+  const cached = woodenTextureCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const inflight = woodenTextureInflight.get(key);
+  if (inflight) return inflight;
+
+  const task = new Promise<BakedWoodenTokenTextures | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const iw = img.naturalWidth || img.width || 1;
+        const ih = img.naturalHeight || img.height || 1;
+        const fitScale = Math.min(WOOD_BAKE_INNER / iw, WOOD_BAKE_INNER / ih);
+        const dw = iw * fitScale;
+        const dh = ih * fitScale;
+        const dx = (WOOD_BAKE_SIZE - dw) * 0.5;
+        const dy = (WOOD_BAKE_SIZE - dh) * 0.5;
+
+        // 1. Solid black base silhouette at exact inner art placement
+        const base = document.createElement('canvas');
+        base.width = WOOD_BAKE_SIZE;
+        base.height = WOOD_BAKE_SIZE;
+        const bctx = base.getContext('2d');
+        if (!bctx) {
+          resolve(null);
+          return;
+        }
+        bctx.drawImage(img, dx, dy, dw, dh);
+        bctx.globalCompositeOperation = 'source-in';
+        bctx.fillStyle = '#000';
+        bctx.fillRect(0, 0, WOOD_BAKE_SIZE, WOOD_BAKE_SIZE);
+
+        // 2. Dilated black mask (two rings so no gaps appear around thin edges)
+        const mask = document.createElement('canvas');
+        mask.width = WOOD_BAKE_SIZE;
+        mask.height = WOOD_BAKE_SIZE;
+        const mctx = mask.getContext('2d');
+        if (!mctx) {
+          resolve(null);
+          return;
+        }
+        mctx.drawImage(base, 0, 0);
+        for (const r of [WOOD_BAKE_RIM_PX * 0.5, WOOD_BAKE_RIM_PX]) {
+          for (const [ox, oy] of DILATE_OFFSETS) {
+            mctx.drawImage(base, ox * r, oy * r);
+          }
+        }
+
+        const tint = (fillStyle: string, blurPx = 0, alpha = 1): string => {
+          const out = document.createElement('canvas');
+          out.width = WOOD_BAKE_SIZE;
+          out.height = WOOD_BAKE_SIZE;
+          const octx = out.getContext('2d');
+          if (!octx) return '';
+          if (blurPx > 0) octx.filter = `blur(${blurPx}px)`;
+          octx.globalAlpha = alpha;
+          octx.drawImage(mask, 0, 0);
+          octx.filter = 'none';
+          octx.globalAlpha = 1;
+          octx.globalCompositeOperation = 'source-in';
+          octx.fillStyle = fillStyle;
+          octx.fillRect(0, 0, WOOD_BAKE_SIZE, WOOD_BAKE_SIZE);
+          return out.toDataURL('image/png');
+        };
+
+        const baked: BakedWoodenTokenTextures = {
+          sideUrl: tint(stainColor(stain, 26)),
+          topUrl: tint(stainColor(stain, 37)),
+          shadowUrl: tint('rgba(0, 0, 0, 0.52)', 3, 1),
+        };
+        if (baked.sideUrl && baked.topUrl && baked.shadowUrl) {
+          woodenTextureCache.set(key, baked);
+          resolve(baked);
+        } else {
+          resolve(null);
+        }
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  }).finally(() => {
+    woodenTextureInflight.delete(key);
+  });
+
+  woodenTextureInflight.set(key, task);
+  return task;
+}
+
+export function useWoodenTokenTextures(
+  src: string | undefined,
+  stain: WoodStain
+): BakedWoodenTokenTextures | null {
+  const key = src ? `${stain}:${src}` : '';
+  const [textures, setTextures] = useState<BakedWoodenTokenTextures | null>(() =>
+    key ? woodenTextureCache.get(key) ?? null : null
+  );
+
+  useEffect(() => {
+    if (!src) {
+      setTextures(null);
+      return;
+    }
+    const cached = woodenTextureCache.get(`${stain}:${src}`);
+    if (cached) {
+      setTextures(cached);
+      return;
+    }
+    let alive = true;
+    bakeWoodenTokenTextures(src, stain).then((baked) => {
+      if (alive && baked) setTextures(baked);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [src, stain]);
+
+  return textures;
+}
+
