@@ -92,14 +92,34 @@ function readEffect(text){
  }
  return out;
 }
-/** @typedef {{name:string,kind:'action'|'reaction'|'free',amount:number,traits:string[],per?:string,trigger?:string,requirements?:string,effects:any[],unplayed:string[]}} ItemUse */
+/** "[one-action] or more": the text prints what each number of actions does,
+ * and all of them share one Frequency. Each number becomes an activation in the
+ * words of the save reader. Anything the text says beyond this shape refuses it. */
+const byCount=new RegExp('^<p><strong>Activate</strong> ?<span class="action-glyph">A</span> or more \\(Interact\\)</p>(<p><strong>Frequency</strong> [^<]+</p>)<p><strong>Effect</strong> [^<.]* slams into one foe that you can see within ([1-9][0-9]*) feet\\. The number of actions you spend to Activate this Item \\(from 1 to 3\\) determines the intensity of the force\\.</p>'+
+ '<p>The blow deals ([1-9])d([0-9]+) ([a-z]+) damage per action spent and pushes the target ([1-9][0-9]*) feet per action spent\\. The target must attempt a (@Check\\[[^\\]]+\\]) save\\.</p>'+
+ '(?:<p>When you activate the [a-z]+ using 3 actions, you can disperse the force into [^<.]*, targeting all creatures in a (@Template\\[[^\\]]+\\]) instead of one target within \\2 feet\\.</p>)?'+
+ '((?:<p><span class="action-glyph">[123]</span> @Damage\\[[^\\]]+\\]\\] damage</p>){3})'+
+ '<p><strong>Critical Success</strong> The target is unaffected\\.</p><p><strong>Success</strong> The target takes half damage and is pushed half the distance\\.</p><p><strong>Failure</strong> The target takes full damage and is pushed the full distance\\.</p><p><strong>Critical Failure</strong> The target takes double damage and is pushed twice the distance\\.</p>$');
+function eachCount(block){
+ const m=byCount.exec(block.replace(/<hr \/>/g,'').replace(/>\s+</g,'><').trim());
+ if(!m)return [{block}];
+ const [,frequency,range,dice,die,type,feet,check,cone,printed]=m,damage=n=>`@Damage[${n*Number(dice)}d${die}[${type}]]`;
+ if(printed!==[1,2,3].map(n=>`<p><span class="action-glyph">${n}</span> ${damage(n)} damage</p>`).join(''))return [{block}];
+ // Half a distance is rounded down to whole squares.
+ const pushed=far=>{const squares=5*Math.floor(far/5);return squares?` and is pushed ${squares} feet`:'';};
+ const one=(n,name,lead)=>({shared:'activate',block:`<p><strong>Activate—${name}</strong> <span class="action-glyph">${n}</span> Interact</p>${frequency}<p><strong>Effect</strong> ${lead}</p>`+
+  `<p><strong>Critical Success</strong> The target is unaffected.</p><p><strong>Success</strong> The target takes half damage${pushed(n*feet/2)}.</p><p><strong>Failure</strong> The target takes full damage${pushed(n*feet)}.</p><p><strong>Critical Failure</strong> The target takes double damage${pushed(2*n*feet)}.</p>`});
+ return [...[1,2,3].map(n=>one(n,n+(n===1?' action':' actions'),`You target a creature within ${range} feet, dealing ${damage(n)} damage with a ${check} save.`)),
+  ...(cone?[one(3,'3 actions, cone',`Each creature in a ${cone} takes ${damage(3)} damage and must attempt a ${check} save.`)]:[])];
+}
+/** @typedef {{name:string,kind:'action'|'reaction'|'free',amount:number,traits:string[],per?:string,shared?:string,trigger?:string,requirements?:string,effects:any[],unplayed:string[]}} ItemUse */
 /** @param {string} html @param {(html:string)=>string} plain
  * @param {(block:string,text:string)=>{effects:any[],unplayed:string[]}|undefined} [linked] reads a block that links an effect item
  * @param {(name:string,html:string,cost:{amount:number,traits:string[]})=>{effects:any[]}|undefined} [saves] reads an Effect, with any results by degree, that is one saving throw
  * @returns {ItemUse[]} */
 export function parseUses(html,plain,linked,saves){
  const [passive,...blocks]=marked(html).split(/(?=<p>\s*<strong>\s*Activat)/),uses=[];
- for(const block of blocks){
+ for(const {block,shared} of blocks.flatMap(eachCount)){
   const head=/^<p>\s*<strong>\s*Activate(?:[—–-]([^<]*))?\s*<\/strong>([\s\S]*?)<\/p>/.exec(block);
   if(!head)continue;
   const parts=new Map();let rest=block.slice(head[0].length).replace(/<table[\s\S]*?<\/table>/g,'').replace(/<p>\s*<strong>\s*Craft Requirements\s*<\/strong>[\s\S]*$/,'').replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\]\s*<\/p>/g,'');
@@ -112,7 +132,7 @@ export function parseUses(html,plain,linked,saves){
   if(!cost||line!==undefined&&!Object.hasOwn(frequencies,line))continue;
   const found=byDegree?undefined:readEffect(parts.get('Effect'))??(cost.kind==='action'?linked?.(block,parts.get('Effect')):undefined),name=tidy(head[1]??'Activate');
   const save=!found&&cost.kind==='action'&&/@Check\[(?:fortitude|reflex|will)\b/.test(rest)?saves?.(name,rest.slice(labels.at(-1).index+labels.at(-1)[0].length),cost):undefined;
-  if(found??save)uses.push({name,...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:(found??save).effects,unplayed:found?.unplayed??[]});
+  if(found??save)uses.push({name,...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),...(shared?{shared}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:(found??save).effects,unplayed:found?.unplayed??[]});
  }
  const cantrip=innateCantrip(plain(passive));
  return cantrip?[cantrip,...uses]:uses;

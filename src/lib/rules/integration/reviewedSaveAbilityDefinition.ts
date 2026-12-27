@@ -92,7 +92,7 @@ export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 /** Creature abilities may push or pull; of the player's, impulses do. */
-export const saveAbilityMayMove=(d:SaveAbility):boolean=>isOwnedSaveAbility(d)?d.traits.includes('impulse')&&Object.values(d.outcomes).some(o=>o.forcedMovement):!isEnemySaveSpell(d);
+export const saveAbilityMayMove=(d:SaveAbility):boolean=>isOwnedSaveAbility(d)?(d.traits.includes('impulse')||!!d.spendUse)&&Object.values(d.outcomes).some(o=>o.forcedMovement):!isEnemySaveSpell(d);
 export const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
 export type PlayerAbilityBinder=(actor:Combatant,state?:readonly Combatant[])=>OwnedSaveAbility|undefined;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);

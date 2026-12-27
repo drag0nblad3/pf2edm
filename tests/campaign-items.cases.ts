@@ -23,17 +23,18 @@ import {etchingOptions,executeAnyRuneTransfer,isLooseRune} from '../src/lib/vaul
 // weapon settles a native Strike.
 interface Drop {name:string;gpValue:number;equipmentSourceId?:string}
 const parts=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty','TwentyOne','TwentyTwo','TwentyThree','TwentyFour','TwentyFive','TwentySix'];
-const drops=new Map<string,Drop>();
+const drops=new Map<string,Drop>(),beside:string[]=[];
 for(const part of parts){
  const seen=new Set<object>(),walk=(value:unknown)=>{
   if(!value||typeof value!=='object'||seen.has(value))return;
   seen.add(value);
-  for(const [key,child] of Object.entries(value))if(['lootFound','lootReward','lootDrops','additionalLootFound','bonusLoot'].includes(key))for(const drop of [child].flat() as Drop[]){if(drop?.name)drops.set(drop.name+'|'+drop.equipmentSourceId,drop);}
+  for(const [key,child] of Object.entries(value))if(['lootFound','lootReward','lootDrops','additionalLootFound','additionalLootReward','bonusLoot'].includes(key))for(const drop of [child].flat() as Drop[]){if(drop?.name)drops.set(drop.name+'|'+drop.equipmentSourceId,drop);if(key==='additionalLootReward')beside.push(drop.name);}
    else walk(child);
  };
  for(const value of Object.values(await import(`../src/data/campaigns/starstone/session${part}.ts`)))if((value as {nodes?:unknown})?.nodes)walk(value);
 }
 assert.ok(drops.size>150,'the campaign still has its rewards');
+assert.deepEqual(beside,['Scroll of Haste (Rank 3)'],'the cove lockbox holds the scroll its story describes');
 
 const campaign:CampaignState={...createInitialCampaignState(),activeSessionId:null,treasuryGp:10000};
 const leveled=(id:string,level:number)=>{let pc=structuredClone(campaign.roster.find(p=>p.id===id)!);while(pc.level<level)pc=applyPf2eLevelUp(pc);return pc;};
