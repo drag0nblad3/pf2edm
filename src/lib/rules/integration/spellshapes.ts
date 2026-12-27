@@ -1,6 +1,6 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {RuleSource} from '../core/contracts';
-import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {lookupCompendiumFeat,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell,type SpellshapeFeatName,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -22,11 +22,11 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost','grasping-spirits'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost','grasping-spirits','split-shot','elaborate-flourish'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -38,11 +38,11 @@ export const ELEMENT_TRAITS=['air','earth','fire','metal','water','wood'] as con
 export type ElementTrait=typeof ELEMENT_TRAITS[number];
 /** A request's spellshape: the kind, plus Energy Ablation's chosen resistance
  * ("energy-ablation:fire"); bare "energy-ablation" picks the spell's own energy.
- * Snowdrift Spell names the creature on the snow and In Tune the ally the
- * emanation spreads from. Grasping Spirits Spell carries how far a failed save
- * pulls the target (30 feet unless the player chose less). "reach:known" and "widen:known" are Knowledge of
+ * Snowdrift Spell names the creature on the snow, In Tune the ally the
+ * emanation spreads from, and Split Shot the second target within range.
+ * Grasping Spirits Spell carries how far a failed save pulls the target (30 feet unless the player chose less). "reach:known" and "widen:known" are Knowledge of
  * Shapes: the shape is free and raises the oracle's cursebound value. */
-export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'}:${string}`|`${'reach'|'widen'}:known`|`grasping-spirits:${number}`;
+export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'|'split-shot'}:${string}`|`${'reach'|'widen'}:known`|`grasping-spirits:${number}`;
 const isKnownShape=(choice:unknown)=>choice==='reach:known'||choice==='widen:known';
 /** Focus spells whose skill check decides how long the cantrip cast with them lasts. */
 export const isLengthening=(choice:unknown):choice is 'lingering'|'extend-boost'=>choice==='lingering'||choice==='extend-boost';
@@ -59,9 +59,9 @@ const GRASPING_COOLDOWN_SECONDS=600;
 const shapeClock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})});
 /** Shapes that make the spell reach farther. */
 export const extendsRange=(kind:SpellshapeKind|undefined)=>kind==='reach'||kind==='grasping-spirits';
-/** The creature a Snowdrift Spell or In Tune choice names. */
+/** The creature a Snowdrift Spell, In Tune, or Split Shot choice names. */
 export function spellshapeCreatureId(choice:unknown):string|undefined{
- return typeof choice==='string'?/^(?:snowdrift|in-tune):(.+)$/s.exec(choice)?.[1]:undefined;
+ return typeof choice==='string'?/^(?:snowdrift|in-tune|split-shot):(.+)$/s.exec(choice)?.[1]:undefined;
 }
 /** Shapes with no effect outside the shared casting routes. */
 export const isNativeOnlySpellshape=(choice:unknown)=>choice!==undefined&&choice!==null&&!['reach','widen','conceal','melodious'].includes(String(choice));
@@ -89,7 +89,7 @@ export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
  if(value==='reach:known')return 'reach';
  if(value==='widen:known')return 'widen';
  if(graspingFeet(value)!==undefined)return 'grasping-spirits';
- if(spellshapeCreatureId(value)!==undefined)return String(value).startsWith('snowdrift:')?'snowdrift':'in-tune';
+ if(spellshapeCreatureId(value)!==undefined)return String(value).startsWith('snowdrift:')?'snowdrift':String(value).startsWith('split-shot:')?'split-shot':'in-tune';
  return SPELLSHAPE_KINDS.find(k=>k===value);
 }
 export function spellshapeSource(kind:SpellshapeKind,choice?:unknown):RuleSource{
@@ -115,6 +115,15 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='elemental-defense')return spellElementTraits(spell).length?spell:undefined;
  // Vampiric Spell leaves the spell unchanged; it needs a spell that deals damage.
  if(kind==='vampiric-spell')return hasDamage(spell)?spell:undefined;
+ // Split Shot (PC2, feats:DS0XlHfi3ztb3ET7): ranged single-target spell attack without duration.
+ if(kind==='split-shot'){
+  const source=lookupCompendiumSpell(spell.name);
+  if(!spell.isSpellAttack||spell.targetType!=='singleEnemy'||spell.rangeFt<=5||!hasDamage(spell))return undefined;
+  if(source&&(source.du?.trim()||source.su))return undefined;
+  return spell;
+ }
+ // Elaborate Flourish (APG, feats:pCVegyXxNibF4ulp): embellishes any Cast a Spell (-2 to identify or counter).
+ if(kind==='elaborate-flourish')return spell;
  // Divine Infusion: a Heal or Harm that restores Hit Points (the recipient is checked with the cast).
  if(kind==='divine-infusion')return [HEAL_SOURCE,HARM_SOURCE].includes(spell.publishedSpellSourceId??'')&&cost<3?spell:undefined;
  // Cast Down: a Heal or Harm that damages one creature (the recipient is checked with the cast).

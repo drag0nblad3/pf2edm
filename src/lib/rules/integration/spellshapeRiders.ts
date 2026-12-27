@@ -1,10 +1,13 @@
 import {hasCondition,reduceLiveCondition} from '../combat/conditionState';
-import type {AttributeKey,Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
+import type {AttributeKey,Combatant,ConditionInstance,DamagePacket,SpellEntry,WeaponAttack} from '../../../types/pf2e';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
-import {dieRollerFromRandom} from '../resolution/checks';
-import {resolveSpellDC,resolveSpellSave} from './spellChecks';
+import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {resolveSpellDC,resolveSpellSave,spellAttackAC} from './spellChecks';
 import type {ActionRequest,Json,RandomSource,RuleEvent,StateChange} from '../core/contracts';
-import {vitalityEffectMode} from '../../spellEffects';
+import {vitalityEffectMode,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency} from '../../spellEffects';
+import {rollFormula} from '../../pf2eRules';
+import {armedDefenseModifiers} from './armedDefense';
+import {applyCombatDamage} from './combatDamage';
 import {weaponReady} from '../../playerRules';
 import {isAirborne} from '../combat/groundContact';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -31,6 +34,12 @@ export function inTuneOrigin(state:readonly Combatant[],caster:Combatant,choice:
  return ally&&ally.id!==caster.id&&ally.side===caster.side&&creatureDistanceFt(caster,ally)<=IN_TUNE_RANGE_FT?ally:undefined;
 }
 export const inTuneAllies=(state:readonly Combatant[],caster:Combatant)=>state.filter(a=>inTuneOrigin(state,caster,'in-tune:'+a.id));
+/** Valid second targets for Split Shot: a distinct living foe within spell range. */
+export function splitShotTarget(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,primaryIds:readonly string[],choice:unknown):Combatant|undefined{
+ const second=spellshapeKind(choice)==='split-shot'?alive(state,spellshapeCreatureId(choice)):undefined;
+ return second&&second.id!==caster.id&&second.side!==caster.side&&!primaryIds.includes(second.id)&&creatureDistanceFt(caster,second)<=spell.rangeFt?second:undefined;
+}
+export const splitShotTargets=(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,primaryIds:readonly string[])=>state.filter(a=>splitShotTarget(state,caster,spell,primaryIds,'split-shot:'+a.id));
 /** Creatures of the cast Snowdrift Spell can bury in snow: on the ground, not in the air. */
 export const snowdriftTargets=(state:readonly Combatant[],targetIds:readonly string[])=>state.filter(a=>targetIds.includes(a.id)&&!a.defeated&&!isAirborne(a));
 const healed=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefined,targetIds:readonly string[])=>{
@@ -61,6 +70,7 @@ export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionR
  if(kind==='grasping-spirits')return request.targetIds.length===1&&request.targetIds[0]!==request.actorId?undefined:'Grasping Spirits Spell needs a spell on one other creature';
  if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
  if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
+ if(kind==='split-shot')return caster&&splitShotTarget(state,caster,spell,request.targetIds,choice)?undefined:'Split Shot needs a distinct second target within range';
 }
 function snow(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry):TemporaryTerrainGrant|undefined{
  const target=snowdriftTargets(state,request.targetIds).find(a=>a.id===spellshapeCreatureId(request.choices?.spellshape));
@@ -131,6 +141,26 @@ export function planGraspingSpirits(state:readonly Combatant[],request:ActionReq
  return {events:[{id:request.id+':grasping-spirits',type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[target.id],data:{kind:'spellshape-save',name:source.name,save:'fortitude',natural,total:save.rollTotal,dc,degree:save.degree}}],
   changes:pulled?[{id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId:target.id,source,data:{kind:'grasping-spirits',feet}}]:[]};
 }
+/** Split Shot (PC2, feats:DS0XlHfi3ztb3ET7): compares the primary spell
+ * attack roll to the second target's AC (counting as one attack for MAP) and
+ * deals half the spell's initial damage with no other effects. */
+export function planSplitShot(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,castKind:string|undefined,events:readonly RuleEvent[],g:StrikeGeometry,random:RandomSource):{changes:StateChange[];events:RuleEvent[]}{
+ const caster=alive(state,request.actorId);
+ const second=caster?splitShotTarget(state,caster,spell,request.targetIds,request.choices?.spellshape):undefined;
+ const attack=[...events].reverse().find(e=>e.type==='check.after'&&e.data.kind==='attack');
+ if(!caster||!second||!attack||typeof attack.data.natural!=='number'||typeof attack.data.total!=='number')return {changes:[],events:[]};
+ const natural=attack.data.natural,total=attack.data.total;
+ const ac=spellAttackAC(second,caster,[...state],g.tileMap,spell,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds},true,armedDefenseModifiers(second,'targeted-spell')).ac;
+ const degree=evaluateCheckDegree(natural,total,ac),source=spellshapeSource('split-shot');
+ const checkEvent:RuleEvent={id:request.id+':split-shot',type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[second.id],data:{kind:'split-shot-attack',name:source.name,natural,total,dc:ac,degree}};
+ if(degree!=='success'&&degree!=='criticalSuccess')return {changes:[],events:[checkEvent]};
+ const die=dieRollerFromRandom(random);
+ const rolled=addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),sorcerousPotency(caster,castKind,rank),caster,rank);
+ const scaled=scaleSpellAttackPackets(rolled,degree);
+ const halved=scaled.map(p=>({...p,amount:Math.floor(p.amount/2)})).filter(p=>p.amount>0);
+ if(!halved.length)return {changes:[],events:[checkEvent]};
+ return {events:[checkEvent],changes:[{id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId:second.id,source,data:{kind:'split-shot',isCrit:degree==='criticalSuccess',packets:halved as unknown as Json}}]};
+}
 /** The pull, as far as the ground allows: a hazard or a drop on the way ends it early. */
 function dragged(state:readonly Combatant[],casterId:string,targetId:string,feet:number,g:StrikeGeometry):Combatant[]{
  for(let ft=feet;ft>0;ft-=5){
@@ -142,6 +172,12 @@ function dragged(state:readonly Combatant[],casterId:string,targetId:string,feet
 export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
  const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
  if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
+ if(kind==='split-shot'){
+  const packets=Array.isArray(data.packets)?data.packets as unknown as DamagePacket[]:[];
+  if(change.entityId!==spellshapeCreatureId(request.choices?.spellshape)||!packets.length)throw Error('Invalid Split Shot');
+  const rawDamage=packets.reduce((s,p)=>s+p.amount,0);
+  return applyCombatDamage([...state],{targetId:change.entityId,rawDamage,damageType:packets[0].type,isCrit:Boolean(data.isCrit),extra:{attackerId:request.actorId,spell:true,magical:true,packets}},g.turnOwnerId,()=>10,g.regeneration).state;
+ }
  if(isLengthening(kind)){
   if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid '+kind+' duration');
   const rounds=Number(data.rounds),lasting=kind==='lingering'?lingerComposition(state,request.actorId,request.id,rounds):state.map(a=>request.targetIds.includes(a.id)?{...a,conditions:a.conditions.map(c=>isEidolonBoost(c.name)?{...c,durationRounds:rounds}:c)}:a);
