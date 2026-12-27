@@ -344,6 +344,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
   );
 };
 
+export type StoresAnswer={ok:boolean;text:string};
 /** What a hero needs from the campaign beyond their own sheet: the party's one
  * purse, the heroes to trade with and the vault. */
 export interface PartyStores {
@@ -353,8 +354,8 @@ export interface PartyStores {
   correctGold:(gp:number)=>void;
   others:readonly Pick<CharacterSheet,'id'|'name'>[];
   /** Both answer with what happened, or why it could not. */
-  give:(itemId:string,toId:string,quantity:number)=>string;
-  store?:(itemId:string)=>string;
+  give:(itemId:string,toId:string,quantity:number)=>StoresAnswer;
+  store?:(itemId:string)=>StoresAnswer;
 }
 
 /** GM correction of the party's gold. */

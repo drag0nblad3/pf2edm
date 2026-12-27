@@ -669,15 +669,15 @@ export default function App() {
       correctGold:gp=>{if(!away)updateActiveCampaign(prev=>({...prev,treasuryGp:gp}));},
       give:(itemId,toId,quantity)=>{
         const trade=tradeAtLodge(campaign,pcId,toId,itemId,quantity);
-        if(!trade.ok)return trade.reason;
+        if(!trade.ok)return {ok:false,text:trade.reason};
         updateActiveCampaign(prev=>{const next=tradeAtLodge(prev,pcId,toId,itemId,quantity);return next.ok?next.campaign:prev;});
-        return trade.note+'.';
+        return {ok:true,text:trade.note+'.'};
       },
       ...(away?{}:{store:(itemId:string)=>{
         const id='stored-'+crypto.randomUUID(),stored=storeInVault(campaign,pcId,itemId,id);
-        if(!stored.ok)return stored.reason;
+        if(!stored.ok)return {ok:false,text:stored.reason};
         updateActiveCampaign(prev=>{const next=storeInVault(prev,pcId,itemId,id);return next.ok?next.campaign:prev;});
-        return stored.note+'.';
+        return {ok:true,text:stored.note+'.'};
       }}),
     };
   };

@@ -5458,5 +5458,19 @@
       "src/lib/advancementFeatParameters.ts",
       "src/lib/ancestryFeatEffects.ts"
     ]
+  },
+  {
+    "id": "inventory.transfer-between-owners",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventoryTransfer.ts",
+      "symbol": "giveItem"
+    },
+    "testCandidate": "tests/campaign-item-delivery.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryTransfer.ts: receiveItem is the one path from a reward, purchase or craft into a hero's pack; giveItem and storeItem move owned items with runes, damage, form and uses",
+      "src/lib/campaigns/itemDelivery.ts: deliverLoot, deliverVaultItems, restart and rest rollback, the shared purse",
+      "src/lib/campaigns/sessionTrade.ts: trades on an expedition, counting supplies already used"
+    ]
   }
 ]
