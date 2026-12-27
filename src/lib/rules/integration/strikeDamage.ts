@@ -42,7 +42,7 @@ import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestr
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
 import {kinHunterDamageModifiers} from './ancestryRecallRewards';
-import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,celebrationModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
 import {collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision} from '../imports/strikeDamageRiders';
 import {inheritedStrikeDamage} from '../imports/strikeFeatModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -163,6 +163,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
       ...avengeInGloryDamageModifiers(attacker),
+      ...celebrationModifiers(attacker),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},

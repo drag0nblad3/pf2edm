@@ -242,6 +242,7 @@ export type ConditionName =
   | 'Oni Form'
   | 'Collapsed'
   | 'Skill Surge'
+  | 'Hasty Celebration'
   | 'Nanite Glow'
   | 'Fisheye'
   | 'Playing Dead'
