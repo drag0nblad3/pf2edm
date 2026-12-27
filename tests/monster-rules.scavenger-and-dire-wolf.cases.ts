@@ -13,7 +13,7 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {finishStrikeDamage,applyStrikeChange} from '../src/lib/rules/integration/atomicStrike';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
+import {strikePilotIssues,resolvePilotStrike} from '../src/lib/rules/integration/atomicStrike';
 import {dockhandBottleDrawRequest} from '../src/lib/rules/integration/dockhandBottle';
 import {heftCrateRequest,planHeftCrate} from '../src/lib/rules/integration/dockhandHeftCrate';
 import {reviewedPackAttack,wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals';
@@ -198,6 +198,20 @@ assert.ok(direBitten.route.route==='resolver'&&direBitten.route.result.status===
 const direAfter=direBitten.snapshot.state.find(c=>c.id===dire.id)!;
 assert.equal(direAfter.actionsRemaining,2);assert.equal(direAfter.attacksThisTurn,1);assert.equal(followupAbility(direAfter,direPrey,direJaws),'knockdown');
 assert.equal(decideEnemyAction(direAfter,direBitten.snapshot.state,direEncounter,packTiles,1,[],[],direG).followup,'knockdown');
+// An activity's next subordinate Strike can fail its concealment check before
+// strike.check exists. The earlier hit must not leak into Grab/Knockdown/Push.
+{
+ const concealed=direBitten.snapshot.state.map(c=>c.id===direPrey.id?{...c,conditions:[...c.conditions,{name:'Concealed' as const}]}:c);
+ const child={id:'dire-flat-miss',rootId:'multi-strike',parentId:'multi-strike',actorId:dire.id,actionId:'basic:strike',mode:'subordinate' as const};
+ const miss=resolvePilotStrike(concealed,child,direPrey.id,direJaws.id,direG.strike,{next:()=>0},{mapOverride:direAfter.attacksThisTurn});
+ assert.ok(miss.events.some(e=>e.type==='check.after'&&e.data.kind==='flat'&&e.data.success===false));
+ assert.equal(miss.state.find(c=>c.id===dire.id)?.lastStrikeHit,undefined);
+ const denied=dispatchCombatAction(initialCombatantSnapshot(miss.state),wolfKnockdownRequest('dire-stale-knockdown',dire.id,direPrey.id),0,direG,{next:()=>{throw Error('Stale followup rolled');}});
+ assert.ok(denied.route.route!=='resolver'||denied.route.result.status!=='completed');
+ let replay=concealed;
+ for(const change of miss.changes)replay=applyStrikeChange(replay,change,undefined,undefined,direG.strike);
+ assert.deepEqual(replay,miss.state,'failed visibility check and hit invalidation must replay');
+}
 const direTrip=dispatchCombatAction(direBitten.snapshot,wolfKnockdownRequest('dire-knockdown',dire.id,direPrey.id),direBitten.snapshot.revision,direG,{next:()=>0.99});
 assert.ok(direTrip.route.route==='resolver'&&direTrip.route.result.status==='completed',JSON.stringify(direTrip.route));
 assert.equal(direTrip.snapshot.state.find(c=>c.id===dire.id)?.actionsRemaining,1);assert.equal(direTrip.snapshot.state.find(c=>c.id===dire.id)?.attacksThisTurn,1);assert.ok(direTrip.snapshot.state.find(c=>c.id===direPrey.id)?.conditions.some(c=>c.name==='Prone'));

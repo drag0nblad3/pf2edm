@@ -195,6 +195,9 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(c=>c.id===originId)).length||explicitConditionImmunity(recipient,data.condition))
    return {state:[...state],applied:false};
   let condition=materialize(state,originId,recipientId,action.source,data);
+  // The same registered traits that gate the grant remain attached to the
+  // live condition for later effect-based checks. No inference from labels.
+  if(traits.length)condition={...condition,effectTraits:[...new Set(traits)].sort()};
   if(projectGrant)condition=projectGrant(state,recipient,condition);
   if(data.lifetime){
    const parentId=JSON.stringify([transactionId,data.lifetime.effectId,recipientId]);
