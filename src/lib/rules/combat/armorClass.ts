@@ -44,6 +44,7 @@ import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
 import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
+import {oracleCurseACModifiers} from '../../oracleClass';
 
 /** "This bonus increases to +3 against physical ranged attacks", while the guard is up. */
 function guardAgainstRanged(target:Combatant):NumericModifier[]{
@@ -55,7 +56,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; movementReaction?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; movementReaction?:boolean; reactionOrFreeAction?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
@@ -68,6 +69,7 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
+    ...oracleCurseACModifiers(target,Boolean(opts?.movementReaction||opts?.reactionOrFreeAction)),
     ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...lavaShellAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
     ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
