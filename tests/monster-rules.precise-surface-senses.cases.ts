@@ -47,3 +47,21 @@ for(const [root,kind,range] of [
  assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.conditions.some(c=>c.name==='Undetected'||c.name==='Hidden'),false,root);
 }
 console.log('Precise wavesense and tremorsense: connected surface, lighting, airborne rejection, ownership and native Seek passed.');
+
+import {groundSenseReaches} from '../src/lib/rules/integration/impreciseGroundSense';
+{
+ const enc={id:'shallow-tremor',gridWidth:10,gridHeight:10,ambientLight:'dark',enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core:4n0nhynklrs2iHUJ',id:'sense',spawnX:1,spawnY:1})],terrainTiles:[],pcSpawns:[],flagEffects:[]} as unknown as CombatEncounterData;
+ const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,burrowDepthFt:5 as const,conditions:[]};
+ const t={...a,id:'surface-target',side:'pc' as const,x:2,y:1,burrowDepthFt:undefined,monsterSaveRoot:undefined,skills:{stealth:-5},conditions:[{name:'Undetected' as const,vsId:a.id}]};
+ const tiles=buildTileMap([]);
+ assert.equal(groundSenseReaches(a,t,tiles,5),false);
+ assert.equal(groundSenseReaches(a,t,tiles,10),true);
+ assert.equal(groundSenseReaches(a,{...t,x:5,y:5,burrowDepthFt:5},tiles,30),true);
+ assert.equal(groundSenseReaches(a,{...t,conditions:[{name:'Flying'}]},tiles,30),false);
+ assert.equal(groundSenseReaches(a,t,buildTileMap([{x:1,y:1,terrain:'open',floorMaterial:'stone'}]),30),false);
+ const strike={encounter:enc,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id};
+ assert.ok(packSeekCandidates(a,[a,t],strike).some(c=>c.target.id===t.id&&!c.precise&&c.nonvisual));
+ const r=dispatchCombatAction(initialCombatantSnapshot([a,t]),packSeekRequest('underground-seek',a.id),0,{encounter:enc,tileMap:tiles,strike},{next:()=>.99});
+ assert.equal(r.snapshot.state[0].actionsRemaining,2);
+ assert.ok(r.snapshot.state[1].conditions.some(c=>c.name==='Hidden'));
+}

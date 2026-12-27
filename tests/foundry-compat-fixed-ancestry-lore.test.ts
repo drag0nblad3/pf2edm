@@ -138,13 +138,13 @@ import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {lookupEquipment,searchEquipment} from '../src/lib/equipmentCompendium';
 import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
 import type {Combatant,WeaponAttack,WeaponGroup} from '../src/types/pf2e';
-const samples=['Khakkhara','Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion','Trident','Rapier','Pick','Katana','Kukri','Rapier','Battle Axe','Greatpick','Dogslicer','Bo Staff','Scimitar','Clan Pistol','Clan Pistol'];
+const samples=['Frying Pan','Khakkhara','Flail','Greataxe','Longsword','Trident','Trident','Shortbow','Lance','Greataxe','Capturing Spetum','Fighting Fan','Trident','Bo Staff','Glaive','Kukri','Longsword','Falchion','Trident','Rapier','Pick','Katana','Kukri','Rapier','Battle Axe','Greatpick','Dogslicer','Bo Staff','Scimitar','Clan Pistol','Clan Pistol'];
 for(const [i,row] of fixedWeaponFamiliarity.entries()){
  const feat={...classifyImportedFeat(row.feat,'Ancestry',1),slot:'Ancestry Feat 1'};
  assert.equal(feat.publishedFeatSourceId,row.sourceId,row.feat+' pinned identity');
  const equipment=searchEquipment({type:'weapon',query:samples[i],maxLevel:0}).find(e=>e.n===samples[i]&&e.rm);
  assert.ok(equipment,row.feat+' published weapon');
- const weapon={name:equipment.n,category:equipment.category as 'martial'|'advanced',group:equipment.group as WeaponGroup,traits:equipment.t,equipmentSourceId:equipment.id};
+ const weapon={name:equipment.n,category:equipment.category as 'simple'|'martial'|'advanced',group:equipment.group as WeaponGroup,traits:equipment.t,equipmentSourceId:equipment.id};
  const expectedCategory=row.trainedOnly?weapon.category:row.simple?'simple':weapon.category==='advanced'?'martial':'simple';
  const owner={level:1,feats:[feat]};
  assert.deepEqual(fixedAncestryWeaponTraining(owner,weapon),{category:expectedCategory,rankFloor:row.trainedOnly?2:0},row.feat);

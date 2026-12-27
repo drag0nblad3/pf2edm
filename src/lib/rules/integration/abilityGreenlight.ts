@@ -18,6 +18,7 @@ import {bindPublishedObjectStrikeActivity} from './publishedObjectStrikeActivity
 import {heldItemVulnerability} from './heldItemVulnerability';
 import {burrowRequest,undergroundFastHealing} from './burrowMovement';
 import {projectConditionRecurringHealing} from './conditionRecurringHealing';
+import {executeEndTurn,endTurnRequest} from './nativeTurnBoundary';
 import {publishedSwallowWhole} from './publishedSwallowWhole';
 import {monsterGrabRequest,monsterHold,reviewedGrabWeapon} from './monsterGrab';
 import {containmentRequest} from './internalContainmentActions';
@@ -757,8 +758,15 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
    const t={...probeTarget(a,6,false),reactionAvailable:false};
    const r=dispatchCombatAction(initialCombatantSnapshot([a,t]),burrowRequest('underground-healing-probe',a.id,2,2,false),0,g,maxRandom);
    if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==0||r.snapshot.state[0].burrowDepthFt!==5)return ['Native burrow did not settle'];
+   const amount=undergroundFastHealing(a)!;
    const grant=projectConditionRecurringHealing(r.snapshot.state,[a.id],'before-duration','fast-healing');
-   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, surface departure reactions, underground-only healing and surfacing supported; other substrates and subterranean interactions remain partial']:['Underground healing grant unavailable'];
+   if(!grant.some(g=>g.amount===amount)||projectConditionRecurringHealing([a,t],[a.id],'before-duration','fast-healing').some(g=>g.amount===amount)||undergroundFastHealing({...a,monsterSaveRoot:undefined})!==undefined)return ['Underground healing grant or surface/source control failed'];
+   const boundary=executeEndTurn(r.snapshot,endTurnRequest('underground-healing-turn',t.id),{turnOwnerId:t.id,round:1,sizeGeometry:{encounter:g.encounter,tileMap:g.tileMap}},r.snapshot.revision,{next:()=>0.5});
+   const healed=boundary.snapshot.state.find(c=>c.id===a.id)!;
+   if(healed.currentHp!==Math.min(a.maxHp,a.currentHp+amount)||healed.burrowDepthFt!==5)return ['Native underground start-turn healing did not settle'];
+   const surfaced=dispatchCombatAction(boundary.snapshot,burrowRequest('underground-healing-surface',a.id,2,2,true),boundary.snapshot.revision,g,maxRandom);
+   if(surfaced.route.route!=='resolver'||surfaced.route.result.status!=='completed'||surfaced.snapshot.state.find(c=>c.id===a.id)?.burrowDepthFt||projectConditionRecurringHealing(surfaced.snapshot.state,[a.id],'before-duration','fast-healing').some(g=>g.amount===amount))return ['Surfacing did not remove underground healing'];
+   return [];
   }catch(e){return ['Underground healing probe: '+String(e)];}
  }
  if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){

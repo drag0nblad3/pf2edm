@@ -26,6 +26,7 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:nA1yG3NJFK6pFE0a', // Tap into Blood (Tactics tab)
   'feats:bCizH4ByTwbLcYA1', // One for All (Tactics tab)
   'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)
+  'feats:Bj0GvPgyPiC2kDH1', 'feats:s97nKj9Uye1KXr7A', // Glider Form, Meld into Eidolon (with the eidolon)
 ]);
 const isImpulse = (f: ImportedFeat) => f.combatActionKey === 'elemental_blast' || !!f.traits?.some((t) => t.toLowerCase() === 'impulse');
 export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);

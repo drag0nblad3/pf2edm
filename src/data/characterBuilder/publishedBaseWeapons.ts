@@ -19,8 +19,8 @@ const energyTraits=new Set(['acid','cold','electricity','fire','sonic']);
 /** Traits with no Strike math: keeping the hand "occupied" or omitting the
  * concealment bonus only ever gives the wielder less. Favored weapons only. */
 const inertFavoredTraits=new Set(['free-hand','concealable']);
-/** Records whose only source reference says who may get them: Tekko-Kagi
- * (Bastet) and Frying Pan (Halfling Weapon Familiarity). */
+/** Records whose only source reference supplies a deity or ancestry
+ * familiarity note, not a separate item activation. */
 const accessNoteOnly=new Set(['equipment:vsJ0zvYZzduP7rtD','equipment:ssDxSpQTYORoeCFA']);
 function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=false):WeaponCatalogItem|undefined {
  const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
@@ -56,7 +56,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  // Wakizashi cites Katana purely in flavor text with no rule elements.
  const thunderSling=record.id==='equipment:pnA6uENYDDduWmAn'&&record.d.includes('blowgun darts as ammunition');
  const wakizashiFlavorRef=record.id==='equipment:YOpopjoWgU7bkmwh'&&source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.equipment-srd.Item.Katana]';
- if(!source||!Array.isArray(source.system.rules)||!specific&&!staff&&!source.system.rules.every(onlyNames)||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!combination&&!staff&&!(favored&&accessNoteOnly.has(record.id))))return;
+ if(!source||!Array.isArray(source.system.rules)||!specific&&!staff&&!source.system.rules.every(onlyNames)||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!combination&&!staff&&!accessNoteOnly.has(record.id)))return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const rangedThrow=record.t.includes('thrown');
  const meleeThrow=record.t.some(t=>/^thrown-\d+$/.test(t));
@@ -65,8 +65,8 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  const concussive=record.t.includes('concussive');
  const kickback=record.t.includes('kickback');
  if(meleeThrow&&(range!==undefined||reload!==0))return;
- if(volley&&(record.group!=='bow'||range===undefined||reload!==0))return;
- if(record.t.includes('razing')&&(range!==undefined||reload!==0))return;
+ if(volley&&(record.group!=='bow'||range===undefined||![0,1].includes(reload??-1)))return;
+ if(record.t.includes('razing')&&range!==undefined&&(![0,1,2].includes(reload??-1)||(source.system.ammo as {capacity?:unknown}|null|undefined)?.capacity!==1))return;
  if(record.t.some(t=>t.startsWith('jousting-'))&&(range!==undefined||record.usage!=='held-in-two-hands'||reload!==0))return;
  if(record.t.includes('twin')&&(range!==undefined||record.usage!=='held-in-one-hand'||reload!==0))return;
  if(attached&&(record.group!=='shield'||range!==undefined||record.usage!=='held-in-one-hand')||record.group==='shield'&&!attached)return;
@@ -76,7 +76,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
  if(rangedThrow&&!(['dart','sling'].includes(record.group??'')&&range!==undefined&&reload===0&&source.system.ammo==null&&source.system.expend==null))return;
  const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'||record.group==='bow'&&record.usage==='held-in-one-plus-hands'?2:undefined;
  if(!hands||reload===undefined||range===undefined&&reload!==0||
-    range!==undefined&&!(record.group==='crossbow'&&[1,2].includes(reload)||(record.group==='sling'||record.group==='firearm'||record.group==='dart')&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands'||rangedThrow)||
+    range!==undefined&&!(record.group==='crossbow'&&[1,2].includes(reload)||(record.group==='sling'||record.group==='firearm'||record.group==='dart')&&reload===1||record.group==='bow'&&[0,1].includes(reload)&&record.usage==='held-in-one-plus-hands'||rangedThrow)||
     record.t.includes('propulsive')&&range===undefined)return;
  // Ambiguous names are not safe acquisition references; retain exact ID.
  if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;

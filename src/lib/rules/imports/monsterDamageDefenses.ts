@@ -19,7 +19,7 @@ export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {/** Resistance or Hardness to one damage type that this damage ignores, up to a value. */resistanceBypass?:{type:string;value:number};/** Actual direct effect traits, supplied by its reviewed action owner; not ongoing damage. */directEffectTraits?:readonly string[];metalWeapon?:true;replaceDamageResistance?:{type:string;immunityValue:number};physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
+export interface DamageSourceContext {/** Trusted effect shape, not the number of targets hit. */areaDamage?:true;/** Trusted pure splash damage only; mixed hits use packet tags. */splashDamage?:true;/** Resistance or Hardness to one damage type that this damage ignores, up to a value. */resistanceBypass?:{type:string;value:number};/** Actual direct effect traits, supplied by its reviewed action owner; not ongoing damage. */directEffectTraits?:readonly string[];metalWeapon?:true;replaceDamageResistance?:{type:string;immunityValue:number};physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];explicitMaterialDamage?:true;resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'compiledEffects'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
@@ -28,7 +28,7 @@ const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fi
 const knownDamage=(s:string)=>damageTypes.has(s);
 const isPhysical=(s:string)=>['bludgeoning','piercing','slashing','bleed'].includes(s);
 const sourceSelectors=['magical','non-magical','holy','unholy'];
-const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all',...sourceSelectors].includes(s)||materialTokens.has(s);
+const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all','area-damage','splash-damage',...sourceSelectors].includes(s)||materialTokens.has(s);
 /** Positive source context, not an additional damage type. Shared by both
  * native IWR routes. Missing facts are not evidence of a negative trait. */
 /** What a reviewed effect's own traits say about its damage. */
@@ -37,7 +37,7 @@ export function traitDamageSource(traits:readonly string[]):DamageSourceContext{
 }
 export function damageSourceTraitTags(context?:DamageSourceContext):string[]{
  if(context?.sanctification!==undefined&&context.sanctification!=='holy'&&context.sanctification!=='unholy')throw Error('Invalid sanctification source context');
- return [...(context?.magical===false?['non-magical']:context?.magical===true?['magical']:[]),...(context?.sanctification?[context.sanctification]:[])];
+ return [...(context?.areaDamage?['area-damage']:[]),...(context?.splashDamage?['splash-damage']:[]),...(context?.magical===false?['non-magical']:context?.magical===true?['magical']:[]),...(context?.sanctification?[context.sanctification]:[])];
 }
 const selector=(s:string)=>s==='all'?'all-damage':s;
 const sourceTag=(s:string)=>'material:'+s;

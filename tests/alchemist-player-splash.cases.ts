@@ -35,6 +35,13 @@ export function checkPlayerSplashRecipients(withFire:Combatant[],fum:Combatant,a
  assert.equal(afterActor.attacksThisTurn,beforeActor.attacksThisTurn+1);
  assert.equal(afterActor.consumables?.find(i=>i.id==='af')?.usedThisSession,1);
  assert.equal(after.find(c=>c.id==='ally')?.currentHp,ally.currentHp-fire.splashDamage!);
+ // The target's direct + splash damage is one settlement, with the
+ // area-independent splash weakness added once for primary and bystander.
+ const weak=initialCombatantSnapshot(snapshot.state.map(a=>['foe','ally'].includes(a.id)?{...a,weaknesses:[...a.weaknesses??[],{type:'splash-damage',value:3}]}:a));
+ const weakNative=routeNativeBomb(weak,'weak-splash',fum.id,'foe',choice,geometry,rng(0.99,0.5));
+ assert.ok(weakNative.kind==='native'&&weakNative.result.status==='completed',JSON.stringify(weakNative));
+ for(const id of ['foe','ally'])assert.equal(weakNative.result.snapshot.state.find(c=>c.id===id)?.currentHp,after.find(c=>c.id===id)!.currentHp-3,id);
+
  const replay=routeNativeBomb(native.result.snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,{next:()=>{throw Error('replayed splash rolled');}});
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
  assert.deepEqual(replay.result.snapshot.state,after);

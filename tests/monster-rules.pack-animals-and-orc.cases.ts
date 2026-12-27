@@ -541,6 +541,19 @@ import {projectConditionRecurringHealing} from '../src/lib/rules/integration/con
  assert.equal(undergroundFastHealing({...a,monsterSaveRoot:undefined}),undefined);
  assert.equal(projectConditionRecurringHealing([a,t],[a.id],'before-duration').length,0);
  assert.ok(!burrowDestinations([a,t],a,g).some(d=>d.x===4&&d.y===3));
+ const soilMap=buildTileMap([{x:4,y:4,terrain:'difficult',floorMaterial:'earth'}]);
+ const soilG={...g,tileMap:soilMap,strike:{...g.strike,tileMap:soilMap}};
+ const diagonal=burrowDestinations([a,t],a,soilG);
+ assert.equal(diagonal.find(d=>d.x===4&&d.y===4)?.cost,10);
+ assert.equal(diagonal.find(d=>d.x===5&&d.y===5)?.cost,20);
+ assert.ok(!diagonal.some(d=>d.x===6&&d.y===6));
+ // Stone on one corner of a diagonal cannot be tunneled through.
+ assert.notEqual(burrowDestinations([a,t],a,g).find(d=>d.x===4&&d.y===4)?.cost,10);
+ const diagonalRun=dispatchCombatAction(initialCombatantSnapshot([a,t]),burrowRequest('burrow-diagonal',a.id,5,5,false),0,soilG,{next:()=>.99});
+ assert.equal(diagonalRun.snapshot.state[0].x,5);
+ assert.equal(diagonalRun.snapshot.state[0].y,5);
+ assert.equal(diagonalRun.snapshot.state[0].actionsRemaining,0);
+
  // A normal available reaction is not a Reactive Strike. Adjacent
  // opponents without that grant must not disable ordinary Burrow.
  const nearby:Combatant={...t,x:3,y:2,side:'pc',className:undefined,feats:[],hasReactiveStrike:false,reactionAvailable:true,weapons:[a.weapons.find(w=>!w.isRanged)!],heldWeaponHands:undefined};
@@ -593,3 +606,14 @@ import {projectConditionRecurringHealing} from '../src/lib/rules/integration/con
  assert.equal(projectConditionRecurringHealing(surface.snapshot.state,[a.id],'before-duration').length,0);
 }
 console.log('Earth Scamp: source-owned soil burrow, underground isolation, native start healing and paid surfacing passed.');
+
+import {publishedEnemyGreenlight} from '../src/lib/rules/integration/enemyPublishedGreenlight';
+for(const [enc,id] of [[BONDED_YARD_ENCOUNTER,'s3-bonded-crew-1'],[RAW_FOUNDRY_RAID_ENCOUNTER,'s3-foundry-earth-scamp']] as const){
+ const enemy=enc.enemies.find(e=>e.id===id)!;
+ const actor=initializeCombatants([],enc,[]).find(a=>a.sourceEnemyId===id)!;
+ const evidence=publishedEnemyGreenlight(enemy,actor,enc);
+ assert.ok(evidence.some(e=>e.domain==='movement'&&e.type==='burrow'&&e.value===20),id+' native burrow '+JSON.stringify(evidence));
+ assert.ok(evidence.some(e=>e.domain==='senses'&&e.type==='tremorsense'),id+' native tremorsense '+JSON.stringify(evidence));
+ const unowned=publishedEnemyGreenlight(enemy,{...actor,monsterSaveRoot:undefined,senseRanges:undefined},enc);
+ assert.ok(!unowned.some(e=>e.domain==='movement'&&e.type==='burrow'||e.domain==='senses'&&e.type==='tremorsense'));
+}

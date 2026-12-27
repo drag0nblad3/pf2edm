@@ -42,22 +42,32 @@ export function constructTremorsenseRange(actor:Combatant,state:readonly Combata
  * water, walls and elevation breaks are not part of that surface. Flying
  * and incorporeal creatures do not transmit ordinary ground vibration.
  * Acuity is determined by the source and consumed by visibility and Seek.
- * Vertical and burrowing cases are deferred. */
+ * Shallow buried footprints use the same connected soil reference; the
+ * five-foot transition between layers consumes part of the sensory range. */
 export function groundSenseReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,range:number):boolean{
  if(ownedArchetypeGrant(target,'petalStep'))return false;
  if(!Number.isSafeInteger(range)||range<=0||observer.zFt!==target.zFt||creatureDistanceFt(observer,target)>range||
     isAirborne(observer)||isAirborne(target)||target.traits?.some(t=>t.toLowerCase()==='incorporeal')||observer.traits?.some(t=>t.toLowerCase()==='incorporeal'))return false;
- const z=observer.zFt??0;
- const ground=(x:number,y:number)=>{const terrain=tiles.get(tileKey(x,y))?.terrain;return terrain!=='wall'&&terrain!=='water'&&getTileElevationFt(x,y,tiles)===z;};
- const starts=footprintCells(observer).filter(p=>ground(p.x,p.y)),ends=new Set(footprintCells(target).filter(p=>ground(p.x,p.y)).map(p=>tileKey(p.x,p.y)));
+ const z=observer.zFt??0,underObserver=!!observer.burrowDepthFt,underTarget=!!target.burrowDepthFt;
+ // Underground footprints are absent from attack occupancy but still make
+ // contact with their soil. They cannot transmit through airborne or water tiles.
+ const footprint=(a:Combatant)=>footprintCells({...a,burrowDepthFt:undefined});
+ const earth=(x:number,y:number)=>{const t=tiles.get(tileKey(x,y));return !t||!t.objectKind&&(t.terrain==='open'&&(!t.floorMaterial||t.floorMaterial==='earth')||t.floorMaterial==='earth'&&(t.terrain==='difficult'||t.terrain==='greater_difficult'));};
+ const ground=(x:number,y:number)=>{const terrain=tiles.get(tileKey(x,y))?.terrain;return terrain!=='wall'&&terrain!=='water'&&getTileElevationFt(x,y,tiles)===z&&(!(underObserver&&underTarget)||earth(x,y));};
+ const starts=footprint(observer).filter(p=>ground(p.x,p.y)&&(!underObserver||earth(p.x,p.y))),ends=new Set(footprint(target).filter(p=>ground(p.x,p.y)&&(!underTarget||earth(p.x,p.y))).map(p=>tileKey(p.x,p.y)));
  if(!starts.length||!ends.size)return false;
- const queue=starts.map(p=>({...p,steps:0})),seen=new Set(starts.map(p=>tileKey(p.x,p.y)));
- for(let i=0;i<queue.length;i++){
-  const p=queue[i];if(ends.has(tileKey(p.x,p.y)))return true;
-  if((p.steps+1)*5>range)continue;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=p.x+dx,y=p.y+dy,k=tileKey(x,y);
-   if(!seen.has(k)&&ground(x,y)){seen.add(k);queue.push({x,y,steps:p.steps+1});}
+ const vertical=underObserver!==underTarget?5:0;
+ const queue=starts.map(p=>({...p,cost:vertical,parity:0})),best=new Map(queue.map(p=>[tileKey(p.x,p.y)+'|0',p.cost]));
+ while(queue.length){
+  queue.sort((a,b)=>b.cost-a.cost);
+  const p=queue.pop()!;
+  if(p.cost>range||best.get(tileKey(p.x,p.y)+'|'+p.parity)!==p.cost)continue;
+  if(ends.has(tileKey(p.x,p.y)))return true;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const x=p.x+dx,y=p.y+dy,diagonal=!!dx&&!!dy,parity=diagonal?1-p.parity:p.parity;
+   const cost=p.cost+(diagonal&&p.parity?10:5),key=tileKey(x,y)+'|'+parity;
+   if(cost>range||cost>=(best.get(key)??Infinity)||!ground(x,y)||diagonal&&(!ground(x,p.y)||!ground(p.x,y)))continue;
+   best.set(key,cost);queue.push({x,y,cost,parity});
   }
  }
  return false;

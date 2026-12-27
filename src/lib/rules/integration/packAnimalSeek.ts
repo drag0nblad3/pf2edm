@@ -6,7 +6,7 @@ import {looseItemKnownTo,looseObjectSearchRange} from './unattendedItems';
 import type {GroundGeometry} from './groundMovement';
 import {independentActionActive} from './minionCommand';
 import {actsOnOwnerTurn} from './constructCompanion';
-import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange,preciseTremorsenseReaches} from './impreciseGroundSense';
+import {publishedTremorsenseRange,publishedPreciseTremorsenseRange,groundSenseReaches,constructTremorsenseRange} from './impreciseGroundSense';
 import type {Combatant} from '../../../types/pf2e';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
@@ -35,6 +35,7 @@ const familiarObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side=
 export const eidolonSenseObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='eidolon'&&!!(actor.senseRanges?.scent||actor.senseRanges?.tremorsense||actor.senseRanges?.wavesense)&&state.some(owner=>owner.id===actor.masterCombatantId&&owner.side==='pc'&&!owner.defeated&&owner.currentHp>0);
 const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(actor.side==='pc'&&!actor.masterCombatantId||familiarObserver(actor,state)||eidolonSenseObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
+ if(actor.burrowDepthFt&&!actor.senseRanges?.tremorsense&&!publishedTremorsenseRange(actor)&&!publishedPreciseTremorsenseRange(actor)&&!constructTremorsenseRange(actor,state)&&!ownedRuleSenseRange(actor,'tremorsense'))return 'Underground Seek requires ground vibration detection';
  if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!!actor.masterCombatantId&&!eidolonSenseObserver(actor,state)&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 /** A creature's own sense or one a feat or running spell gives it, whichever reaches farther. */
@@ -58,19 +59,27 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills?.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
   if(rows.length!==1||rows[0].vsId!==actor.id)continue;
+  const tremorImprecise=tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,Math.min(15,tremor));
+  const preciseRange=publishedPreciseTremorsenseRange(actor);
+  const tremorPrecise=preciseRange!==undefined&&groundSenseReaches(actor,t,g.tileMap,Math.min(15,preciseRange));
   // Use occupied squares, not the top-left anchor of a Large creature.
   const paths=footprintCells(actor).flatMap(from=>footprintCells(t).map(to=>({from,to}))).filter(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=15&&!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap).blocked);
-  if(!paths.length)continue;
+  // Ground vibration does not require a visual line between footprints;
+  // underground bodies have no surface occupancy or ordinary sight path.
+  if(!paths.length){
+   if(tremorPrecise||tremorImprecise&&rows[0].name==='Undetected')out.push({target:t,previous:rows[0].name==='Undetected'?'undetected':'hidden',precise:tremorPrecise,nonvisual:true,hearingOnly:false});
+   continue;
+  }
   const visualOrMotion=motion!==undefined?paths.some(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=motion):!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
   const bloodAcuity=blood!==undefined&&creatureDistanceFt(actor,t)<=blood?publishedBloodScentAcuity(actor,t):undefined;
-  const preciseSurface=preciseWavesenseReaches(actor,t,g.tileMap)||preciseTremorsenseReaches(actor,t,g.tileMap);
+  const preciseSurface=preciseWavesenseReaches(actor,t,g.tileMap)||tremorPrecise;
   const precise=visualOrMotion||preciseSurface||bloodAcuity==='precise'||(echo!==undefined&&creatureDistanceFt(actor,t)<=echo);
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
   const life=senses?.lifesense!==undefined&&!t.traits?.some(x=>x.toLowerCase()==='construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
-  const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
+  const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremorImprecise;
   if(!precise&&(previous==='hidden'||!imprecise))continue;
   out.push({target:t,previous,precise,nonvisual:imprecise||preciseSurface||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!preciseSurface&&!imprecise&&bloodAcuity!=='precise'});
  }
