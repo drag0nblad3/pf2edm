@@ -1,3 +1,4 @@
+import {mudOn} from './impulseAftermath';
 import {markToppled} from './conditionResponses';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {skatingBonus} from '../effects/compiledCoatings';
@@ -37,6 +38,30 @@ export function routeMeetsBalanceSurface(state:readonly Combatant[],actor:Combat
 export function balanceDifficultCells(state:readonly Combatant[],g:GroundGeometry,progress:MovementProgress):ReadonlySet<string>|undefined{
  return progress.balanceDegree==='success'?temporaryBalanceCells(zones(state,g),g.encounter,g.tileMap):undefined;
 }
+/** One d20 to keep one's feet: Balance or a Reflex save, whichever serves better. */
+function keepFeet(state:readonly Combatant[],actor:Combatant,dc:number,traits:readonly string[],g:GroundGeometry,random:RandomSource){
+ const natural=dieRollerFromRandom(random)(20);
+ const effectClock=g.strike?combatEffectClock(state,g.strike):undefined;
+ const save=resolveRolledEffectSave(actor,'reflex',natural,dc,traits,[],undefined,{magical:true,movement:{inflictsProne:true},effectClock});
+ const acrobatics=natural+resolveCombatSkillCheck(actor,'acrobatics',[],'rolled-skill','balance',undefined,effectClock).total;
+ // Oiled feet make an Acrobatics result one degree worse, so the save may serve better.
+ const order:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'],slippery=skatingBonus(actor.conditions)>0;
+ const skillDegree=((d:DegreeOfSuccess)=>slippery?order[Math.max(0,order.indexOf(d)-1)]:d)(ownedSkillDegree(actor,'acrobatics','balance',evaluateCheckDegree(natural,acrobatics,dc)));
+ const useSkill=slippery?order.indexOf(skillDegree)>order.indexOf(save.degree):acrobatics>save.rollTotal;
+ const total=useSkill?acrobatics:save.rollTotal;
+ const degree:DegreeOfSuccess=useSkill?skillDegree:save.degree;
+ return {natural,useSkill,total,degree};
+}
+/** Coated in mud: the creature falls at the end of its move unless it keeps its feet. */
+export function mudAtMoveEnd(state:readonly Combatant[],i:EffectInvocation,moved:boolean,random:RandomSource,g:GroundGeometry|undefined,mode:string):{changes:StateChange[];events:RuleEvent[]}|undefined{
+ const actor=state.find(c=>c.id===i.action.context.actorId),mud=actor&&!actor.defeated&&moved?mudOn(actor,mode):undefined;
+ if(!g||!actor||!mud)return;
+ const {natural,useSkill,total,degree}=keepFeet(state,actor,mud.spellDC!,['earth','water'],g,random),fell=degree==='failure'||degree==='criticalFailure';
+ const id=i.occurrenceId+':mud',instance=i.action.context.instance!;
+ return {changes:fell?[{id,type:'movement.landing-prone',entityId:actor.id,source:i.action.definition.source,data:{}}]:[],
+  events:[{id:id+':event',type:'check.degree',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,
+   data:{kind:'movement-skill',label:'Keep your feet in the mud',skill:useSkill?'acrobatics':'reflex',degree,total,dc:mud.spellDC!,natural}}]};
+}
 /**
  * Grease (Player Core): a creature using an action to move onto the surface
  * attempts a Balance check or a Reflex save against the spell DC; one d20,
@@ -53,16 +78,7 @@ export function beforeTerrainBalance(state:readonly Combatant[],i:EffectInvocati
  const z=zones(state,g,actor.id);
  const contact=z.length?planTemporaryTerrainBalance(z,g.encounter,g.tileMap,{...actor,...to},{...actor,...from}):undefined;
  if(!contact)return;
- const natural=dieRollerFromRandom(random)(20);
- const effectClock=g.strike?combatEffectClock(state,g.strike):undefined;
- const save=resolveRolledEffectSave(actor,'reflex',natural,contact.dc,contact.sourceTraits??[],[],undefined,{magical:true,movement:{inflictsProne:true},effectClock});
- const acrobatics=natural+resolveCombatSkillCheck(actor,'acrobatics',[],'rolled-skill','balance',undefined,effectClock).total;
- // Oiled feet make an Acrobatics result one degree worse, so the save may serve better.
- const order:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'],slippery=skatingBonus(actor.conditions)>0;
- const skillDegree=((d:DegreeOfSuccess)=>slippery?order[Math.max(0,order.indexOf(d)-1)]:d)(ownedSkillDegree(actor,'acrobatics','balance',evaluateCheckDegree(natural,acrobatics,contact.dc)));
- const useSkill=slippery?order.indexOf(skillDegree)>order.indexOf(save.degree):acrobatics>save.rollTotal;
- const total=useSkill?acrobatics:save.rollTotal;
- const degree:DegreeOfSuccess=useSkill?skillDegree:save.degree;
+ const {natural,useSkill,total,degree}=keepFeet(state,actor,contact.dc,contact.sourceTraits??[],g,random);
  const fall=degree==='criticalFailure'||degree==='failure'&&i.action.context.facts['movement.balanceFailure']==='fall';
  const id=i.occurrenceId+':balance:'+index,instance=i.action.context.instance!;
  const event:RuleEvent={id:id+':event',type:'check.degree',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,

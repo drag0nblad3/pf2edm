@@ -88,7 +88,7 @@ import { removeCompiledEffect } from '../effects/compiledEffects';
 import { membersOf, type TimedGrant } from '../../compendium/compiledSpells';
 import { spendTimedAction, timedActionReady } from './timedActionCooldown';
 import { roundUseIssue } from './abilityResources';
-import { OVERFLOW_USE } from './kineticistJunctions';
+import { OVERFLOW_USE, airImpulsePledged } from './kineticistJunctions';
 import { battleMedicineToolkit } from './combatToolkits';
 import { DUELISTS_CHALLENGE } from './bespellStrikes';
 import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
@@ -1851,6 +1851,11 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
     const fail = (message: string): RuleIssue[] => [{ code: 'l4-action-unavailable', ruleId: ctx.actionId, message, source }];
     if (!spec) return fail('Unknown class feat action');
     if (spec.target === 'creature' && ctx.targetIds.length !== 1) return fail('Requires one target');
+    const actor = state.find((c) => c.id === ctx.actorId);
+    if (actor && airImpulsePledged(actor)) {
+      const pledge = combatActionRestrictions(actor, { id: spec.id, traits: [...spec.traits] }).find((r) => r.condition === 'air-junction');
+      if (pledge) return fail(pledge.reason);
+    }
     const issue = probe(state, ctx.actorId, spec.id, inputsOf(state, i, [], false), g);
     return issue ? fail(issue) : [];
   };

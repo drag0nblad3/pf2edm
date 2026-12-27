@@ -271,6 +271,12 @@ export type ConditionName =
   | 'Terrifying Resistance'
   | 'Consumable Effect'
   | 'Created Armor'
+  /** Roiling Mudslide: a move other than a Crawl or Step ends in a fall unless a check against spellDC succeeds. */
+  | 'Coated in Mud'
+  /** Pressed to the ground: it cannot Fly, Leap or otherwise leave it. */
+  | 'Grounded'
+  /** A weapon Flashforge made; applicationId names it and value counts the uses its flat checks allow. */
+  | 'Flashforged Item'
   | 'Suppressed Effect'
   | 'Spiritual Armament'
   | 'Forbidding Ward'
