@@ -376,6 +376,7 @@ d.hold&&'The target is held'+(d.hold.rounds?' for '+d.hold.rounds+' rounds':'')+
  'target.move':d=>[upper(d.how)+' the target if it is your size or smaller'],
  'penalty.uncounted':()=>['Does not count toward your multiple attack penalty'],
  'knowledge.recall':d=>['You can Recall Knowledge about the target for free'+(d.bonus?', with '+amount('circumstance',d.bonus):'')],
+ 'strike.held':d=>['One '+d.weapon+' Strike at a creature it has '+list(d.holds)+', '+amount('circumstance',d.bonus)+' to the attack roll','A hit also knocks the creature prone','A miss releases it'],
  'strike.focused':d=>['One '+d.weapon+' Strike with all '+d.limbs+' of its limbs: '+d.formula+' more '+(d.type?d.type+' ':'')+'damage on a hit, and the Strike’s own damage on a failure','Counts as '+d.limbs+' attacks'],
  'strike.hit-retaliation':d=>['When a Strike hits it, it makes a '+d.weapon+' Strike back',d.grabs&&'A hit leaves the attacker Grabbed'],
  'strike.stride-strike':d=>[(d.cost||d.oncePerTurn)&&[d.cost&&plural(d.cost,'action'),d.oncePerTurn&&'once per turn'].filter(Boolean).join(', '),'Strides, then makes '+(d.any?'any melee':'a '+d.weapon)+' Strike'+(d.damageBonus?' with '+signed(d.damageBonus)+' damage':''),d.pushFt&&'A hit pushes the target '+d.pushFt+' ft'],

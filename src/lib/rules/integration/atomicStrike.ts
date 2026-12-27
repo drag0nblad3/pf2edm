@@ -404,6 +404,7 @@ export function resolvePilotStrike(
    const flat=resolveFlatCheck(flatDC,roll);
    if(!flat.success){
       if(variant?.afterStrike)append('strike.followup-action',attacker.id,{targetId,variantId:instance.actionId});
+     if(variant?.releasesOnMiss)append('strike.release-hold',attacker.id,{targetId});
      if(variant?.uncountedOnFailure)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
      for(const history of [...planHostileTargetHistory(working,instance.id,attacker.id,[targetId],strikeSource),...strikeImmunity(instance,targetId,geometry)]){working=applyStrikeChange(working,history,undefined,undefined,geometry);changes.push(history);}
@@ -576,6 +577,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(hit&&devisedForStrike(attacker,targetId,original)!==undefined){const c=planStrategicAssessment(instance.id+':strategic-assessment',attacker,target,roll);if(c){working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
  // Shields of the Spirit: an enemy attacking a shielded ally takes spirit damage, even on a miss.
  {const shield=settleSpiritShieldDamage(working,instance,attacker.id,targetId,geometry,random);working=shield.state;changes.push(...shield.changes);events.push(...shield.events);}
+ if(outcomeVariant?.releasesOnMiss&&!hit)append('strike.release-hold',attacker.id,{targetId});
  if(outcomeVariant?.uncountedOnFailure&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});

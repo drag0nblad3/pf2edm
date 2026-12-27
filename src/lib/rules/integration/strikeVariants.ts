@@ -1,6 +1,6 @@
 import {ownsEidolonFeature} from './eidolonFeatures';
 import {actsOnOwnerTurn} from './constructCompanion';
-import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
+import {compiledFocusedStrikes,compiledHeldStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
@@ -78,6 +78,8 @@ export interface StrikeVariant {
  recalls?(attacker:Combatant,targetId:string,critical:boolean):number;
  /** Hit or miss, the target is then temporarily immune to it (combatSourceImmunity). */
  immunizes?:true;
+ /** A miss lets go of a target the attacker holds. */
+ releasesOnMiss?:true;
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
  snapsAllyOut?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
@@ -89,6 +91,8 @@ export interface StrikeVariant {
 }
 export const FOCUSED_STRIKE='creature:focused-strike';
 const focusedRule=(a:Combatant)=>a.side==='enemy'?compiledFocusedStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
+export const HELD_STRIKE='creature:held-strike';
+export const heldStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledHeldStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 export const LONG_STRIKE='creature:long-strike';
 export const longStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledLongStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
@@ -160,6 +164,10 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  {id:FOCUSED_STRIKE,source:{id:FOCUSED_STRIKE,kind:'creature',name:'Focused Strike'},cost:2,traits:[],attacks:2,damagesOnFailure:true,
   issue:(a,_t,w)=>{const rule=focusedRule(a);return !rule||w.name!==rule.weapon||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;},
   hitDamage:(a,w)=>{const rule=focusedRule(a);return rule?[{category:'ordinary',damageType:rule.type??w.damageType,formula:rule.formula}]:[];}},
+ // Death Roll: only at a creature it already holds.
+ {id:HELD_STRIKE,source:{id:HELD_STRIKE,kind:'creature',name:'Held Strike'},cost:1,traits:['attack'],releasesOnMiss:true,
+  issue:(a,t,w)=>{const rule=heldStrikeRule(a);return !rule||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':t.conditions.some(c=>rule.holds.includes(c.name)&&c.sourceId===a.id)?undefined:'It must hold the creature';},
+  attackModifiers:a=>{const rule=heldStrikeRule(a);return rule?[{source:rule.name,type:'circumstance',value:rule.bonus}]:[];},onHit:()=>[{name:'Prone'}]},
  {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
   issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
  // Overflowing Blade (Living Nexus Dedication): the magic stored by Absorb Magic goes into one melee Strike, hit or miss.

@@ -39,7 +39,7 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkItemActivity} from '../scripts/fuzz-item-activities';
-import {checkAfterCastEntry,checkSeriesEntry,publishedSeries} from '../scripts/fuzz-creature-strikes';
+import {checkAfterCastEntry,checkHeldStrikeEntry,checkSeriesEntry,publishedHeldStrike,publishedSeries} from '../scripts/fuzz-creature-strikes';
 import {checkSpellgunEntry} from '../scripts/fuzz-spellgun-entries';
 import {checkDeckEntry,checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
 import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
@@ -654,6 +654,17 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.deepEqual([run().failures,run().gaps],[[],[]],item.name);
   assert.ok(run({value:7}).failures.length&&run({seconds:600}).failures.length,item.name+' strength and time');
   assert.ok(run({},{...item,system:{...item.system,description:{value:String(item.system.description.value).replace('acid, cold','poison, cold')}}}).failures.length,item.name+' types');
+ }
+}
+// Death Roll: the bonus, what a hit adds, what a miss costs and which holds count.
+{
+ const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='strike.held');
+ assert.equal(live.length,2);
+ for(const e of live){
+  const item=docs.flatMap(x=>x.items??[]).find(i=>i.id===e.sourceId)!,said=publishedHeldStrike(item);
+  const run=(over:Partial<typeof said>={})=>checkHeldStrikeEntry(e,item,rng(),60,{...said,...over});
+  assert.deepEqual([run().failures,run().gaps],[[],[]],e.sourceId);
+  for(const over of [{bonus:1},{prone:false},{releases:false},{restrained:true}])assert.ok(run(over).failures.length,e.sourceId+' '+JSON.stringify(over));
  }
 }
 // Hand-written Strike programs are held to the published text. Each edit makes
