@@ -1,3 +1,6 @@
+import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
+import {checkCreatureLine} from '../combat/visibility';
+import type {GridTile} from '../../../types/pf2e';
 import {waryDisarmamentModifiers,premonitionOfAvoidance} from './hazardDefenseFeats';
 import type {NumericModifier} from '../resolution/modifiers';
 import archive from '../../../data/compendium/source-databases/hazards-001.json';
@@ -37,6 +40,8 @@ export type HazardSaveReaction='premonition-of-avoidance';
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  allRecipientsAndResponsesAuthorized:true;
+ /** Only a spatial owner can establish a true geometric area and adjacency. */
+ spatialAreaTiles?:Map<string,GridTile>;
  /** Asks the recipient's player, just before their save, whether to spend a
   * hazard-save reaction. Absent: the reaction is never used. */
  chooseReaction?:(actorId:string,reaction:HazardSaveReaction)=>boolean;
@@ -78,6 +83,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   const modifiers:NumericModifier[]=d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[];
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
+  if(area.spatialAreaTiles)modifiers.push(...classFeatSpatialSaveModifiers(actors,target,d.save,d.traits,true,(a,b)=>!checkCreatureLine(a,b,area.spatialAreaTiles!).blocked));
   modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
   // Premonition of Avoidance spends the reaction before the die is rolled.
   const offered=premonitionOfAvoidance(target);

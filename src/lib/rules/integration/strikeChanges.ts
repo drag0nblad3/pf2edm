@@ -1,3 +1,6 @@
+import {projectAdjacentSwap} from './delegatedTacticMovement';
+import {ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS,OBSERVED_TARGET_CHANGE,applyHostileTargetHistory,observationalAssessmentBonus} from './classFeatsL4NonCoreMartial';
+import {spendCombatReaction as spendSwapReaction} from './combatReactionDebit';
 import {useForgedWeapon} from './flashforge';
 import {LIVING_NEXUS} from './skillFeatIds';
 import {drainOverflow} from './livingNexus';
@@ -95,7 +98,7 @@ import type {ReactionResistance} from './combatDamageInput';
 import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
 import {DELIBERATE_DEATH_PAYMENT,applyDeliberateDeath} from './deliberateDeath';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
-import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
+import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity,COMBAT_ASSESSMENT_IMMUNITY,combatImmunityClock,sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -141,6 +144,14 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
+ if(change.type===OBSERVED_TARGET_CHANGE)return applyHostileTargetHistory(state,change);
+ if(change.type==='strike.target-swap'){
+  const a=state.find(c=>c.id===change.entityId),allyId=change.data.allyId;
+  if(!geometry||!a||!ownsNonCoreMartialFeat(a,'defensiveSwap')||change.source.id!==NONCORE_MARTIAL_FEAT_SPECS.defensiveSwap.id||typeof allyId!=='string'||change.data.originalId!==a.id&&change.data.originalId!==allyId)throw Error('Invalid target swap receipt');
+  const projected=projectAdjacentSwap(state,a.id,allyId,geometry);
+  if(!projected)throw Error('Invalid target swap placement');
+  return projected.map(c=>c.id===a.id?spendSwapReaction(c,{id:change.source.id,traits:[]}):c);
+ }
  if(change.type===HELD_ITEM_VULNERABILITY_DAMAGE){if(!geometry)throw Error('Missing held-item vulnerability geometry');return applyHeldItemAttackChange(state,change,geometry).state;}
  if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
  if(change.type===EXPLOIT_BLUNDER_STEP){if(!geometry)throw Error('Missing Exploit Blunder geometry');return applyExploitBlunderStep(state,change,geometry);}
@@ -451,15 +462,16 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.assessment'){
     const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
-    if(!actor||!target||target.combatAssessmentUsed||actor.combatAssessmentOffer||![-1,0,2].includes(Number(d.bonus)))throw Error('Invalid Combat Assessment occurrence');
-    return state.map(c=>c.id===target.id?{...c,combatAssessmentUsed:true}:c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
+    if(!geometry||!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!actor||!target||target.combatAssessmentUsed||sourceImmunityBlocks(target,COMBAT_ASSESSMENT_IMMUNITY,actor.id,combatImmunityClock(geometry))||actor.combatAssessmentOffer||![-1,0,2,4].includes(Number(d.bonus))||Number(d.bonus)===4&&observationalAssessmentBonus(actor,target.id,true)!==4)throw Error('Invalid Combat Assessment occurrence');
+    const immune=applySourceImmunity(state,sourceImmunityChange(change.id+':immunity',{id:COMBAT_ASSESSMENT_IMMUNITY,kind:'feat',name:'Combat Assessment'},actor.id,target.id,combatImmunityClock(geometry)));
+    return immune.map(c=>c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
   }
   if(change.type==='strike.consume-draft-assist')return state.map(c=>c.id===change.entityId&&c.supportEffectKey==='draft_assist'?{...c,supportBenefitActive:false}:c);
   if(change.type==='strike.consume-defense')return state.map(c=>c.id===change.entityId?consumeArmedDefense(c,'magical-attack'):c);
   if(change.type==='strike.next-attack-spent'){
     const attacker=state.find(c=>c.id===d.actorId);
-    if(!attacker)throw Error('Invalid next attack receipt');
-    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker,state):c);
+    if(!attacker||d.melee!==undefined&&typeof d.melee!=='boolean')throw Error('Invalid next attack receipt');
+    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker,state,d.melee===true):c);
   }
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;

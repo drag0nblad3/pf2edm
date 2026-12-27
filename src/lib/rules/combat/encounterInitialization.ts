@@ -523,6 +523,7 @@ export function initializeEncounterWithExploration(
           ...constructCombatFacts(pc,comp),
           ...encounterFamiliarFacts(familiarStats,highestSlotRank(pc),comp),
           companionKind: comp.kind,
+          companionGrantSourceId:comp.companionGrantSourceId,
           masterCombatantId: masterId,
           isMature: comp.isMature,
           isMount: comp.isMount,

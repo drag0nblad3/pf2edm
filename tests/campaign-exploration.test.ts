@@ -261,7 +261,7 @@ assert.deepEqual(resolveSqueeze({...contortMaster,feats:[contortFeat,contortChil
 assert.equal(resolveSqueeze({...contortMaster,speedFt:0},narrow,undefined,10).ok,false);
 {
  const root=classifyImportedFeat('Scout Dedication','Archetype',2),speed=classifyImportedFeat("Scout's Speed",'Archetype',6);
- const scout={source:'builder' as const,level:6,feats:[root,speed],speedFt:25};
+ const scout={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',6)),source:'builder' as const,level:6,feats:[root,speed],speedFt:25,inventory:[],equipment:[],weapons:[],consumables:[]};
  const ally={...scout,feats:[]};
  assert.equal(explorationPartyTravelSpeed([scout]),45);
  assert.equal(explorationPartyTravelSpeed([scout,ally]),25);
@@ -272,6 +272,19 @@ assert.equal(resolveSqueeze({...contortMaster,speedFt:0},narrow,undefined,10).ok
 }
 
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+// Armored Regiment Training: source-owned travel relief applies to the party, not combat.
+{
+ const commander={...buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1)),speedFt:25,inventory:[],equipment:[],weapons:[],consumables:[],feats:[classifyImportedFeat('Armored Regiment Training','Class',1)]};
+ const fighter={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2)),speedFt:25,attributes:{...commander.attributes,str:4},inventory:[{id:'plate',name:'Full Plate',category:'armor' as const,carryState:'worn' as const,quantity:1,bulk:4,equipmentSourceId:'equipment:Gq1cZWSKOtJhKd2p',bulkVerified:true}],equipment:[],weapons:[],consumables:[]};
+ assert.equal(explorationPartyTravelSpeed([fighter]),20);
+ assert.equal(explorationPartyTravelSpeed([commander,fighter]),25);
+ assert.equal(explorationPartyTravelSpeed([{...commander,feats:[]},fighter]),20);
+ assert.equal(explorationPartyTravelSpeed([{...commander,className:'Fighter'},fighter]),20);
+ assert.equal(explorationPartyTravelSpeed([commander,{...fighter,speedFt:15}]),15);
+ assert.equal(explorationPartyTravelSpeed([commander,{...fighter,persistentConditions:[{name:'Encumbered'}]}]),15);
+ assert.equal(explorationPartyTravelSpeed([{...fighter,source:'pathbuilder',speedFt:20}]),20);
+}
+
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {addInventoryItem,setInventoryItemInvested,setInventoryItemCarryState} from '../src/lib/inventoryState';
 import {explorationLoreModifier} from '../src/lib/rules/exploration/untrainedImprovisation';

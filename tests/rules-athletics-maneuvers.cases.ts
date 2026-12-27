@@ -156,6 +156,17 @@ import {executeBoardShove} from '../src/components/executeBoardShove';
  const result=executeBoardShove(ports,guardian,enemy,'success',20,10);
  assert.match(result.extraNote,/Blocked from moving/);
  assert.deepEqual(packets,[[enemy.id,3,'bludgeoning',false,'Punishing Shove',{attackerId:guardian.id}]]);
+ // The native paid Shove applies the same damage, including critical scaling.
+ for(const [random,damage] of [[.45,3],[.99,6]] as const){
+  const run=dispatchCombatAction(initialCombatantSnapshot([guardian,enemy]),ordinaryAthleticsRequest('native-punishing:'+damage,guardian.id,enemy.id,'shove'),0,geom,{next:()=>random});
+  assert.equal(run.route.route,'resolver');
+  assert.equal(run.snapshot.state[0].actionsRemaining,2);
+  assert.equal(run.snapshot.state[0].attacksThisTurn,1);
+  assert.equal(run.snapshot.state[1].currentHp,enemy.currentHp-damage);
+ }
+ const noFeat=dispatchCombatAction(initialCombatantSnapshot([{...guardian,feats:[]},enemy]),ordinaryAthleticsRequest('native-no-punishing',guardian.id,enemy.id,'shove'),0,geom,{next:()=>.45});
+ assert.equal(noFeat.snapshot.state[1].currentHp,enemy.currentHp);
+
 }
 
 // Heavy armor changes only the effective size comparison for maneuvers.
@@ -169,7 +180,15 @@ import {maneuverSizeRank} from '../src/lib/rules/combat/athleticsManeuvers';
   assert.equal(athleticsTargetSizeAllowed({...guardian,wornArmorCategory:'medium'},{size:'Huge'},action),false);
  }
  assert.equal(maneuverSizeRank(guardian,'escape'),2);
+ assert.equal(maneuverSizeRank(guardian,'swallow-whole'),3);
+ assert.equal(maneuverSizeRank({...guardian,wornArmorCategory:'medium'},'swallow-whole'),2);
  assert.equal(guardian.size,'Medium');
+ const huge={...enemy,size:'Huge' as const,weapons:[{id:'large-staff',name:'Staff',group:'club',weaponCategory:'simple',handsRequired:1,attackHands:1,isRanged:false,traits:[],reachFt:5,reload:0,potency:0,attackBonus:8,damageDice:1,damageDie:4,damageBonus:2,damageType:'bludgeoning',propertyRunes:[]} satisfies import('../src/types/pf2e').WeaponAttack]};
+ const denied=dispatchCombatAction(initialCombatantSnapshot([{...guardian,feats:[]},huge]),ordinaryAthleticsRequest('large-disarm-denied',guardian.id,huge.id,'disarm'),0,geom,{next:()=>.5});
+ assert.equal(denied.snapshot.revision,0);
+ const allowed=dispatchCombatAction(initialCombatantSnapshot([guardian,huge]),ordinaryAthleticsRequest('large-disarm',guardian.id,huge.id,'disarm'),0,geom,{next:()=>.5});
+ assert.equal(allowed.snapshot.state[0].actionsRemaining,2);
+
  assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[]},{size:'Huge'},'trip'),false);
  assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},{size:'Huge'},'trip'),false);
 }

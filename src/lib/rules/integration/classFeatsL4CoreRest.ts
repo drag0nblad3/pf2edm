@@ -8,7 +8,6 @@ import type { ClassFeatSpec } from './classFeatsL4CoreFinish';
 
 export const CORE_REST_FEAT_SPECS = {
   // Alchemist (7 remaining; Invigorating Elixir already landed in #1130)
-  demolitionCharge: { id: 'feats:KCwXj3y7Nm4e3NbI', name: 'Demolition Charge', level: 2, classes: ['alchemist'] },
   fermentingLiquors: { id: 'feats:vEpM7qYZmBiwBiNT', name: 'Fermenting Liquors', level: 4, classes: ['alchemist'] },
   healingBomb: { id: 'feats:xXHwktc9SymSY8d6', name: 'Healing Bomb', level: 4, classes: ['alchemist'] },
   longshanksSlam: { id: 'feats:qhHSZ2vHsF3uwBCG', name: 'Longshanks Slam', level: 4, classes: ['alchemist'] },

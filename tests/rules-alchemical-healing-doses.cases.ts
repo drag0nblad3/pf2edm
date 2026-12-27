@@ -73,6 +73,9 @@ import {drinkPersistentRecovery} from '../src/lib/rules/integration/healingConsu
  assert.deepEqual(drinkPersistentRecovery([actor],item,actor),{type:'bleed',dc:10});
  assert.equal(drinkPersistentRecovery([{...actor,feats:[]}],item,actor),undefined);
  assert.equal(drinkPersistentRecovery([actor],{...item,infused:false},actor),undefined);
+ assert.deepEqual(drinkPersistentRecovery([actor],{...item,quickAlchemyExpiry:undefined,quickAlchemyRound:undefined},actor),{type:'bleed',dc:10},'advanced prepared dose uses the same creator recovery');
+ assert.equal(drinkPersistentRecovery([{...actor,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]}],item,actor),undefined);
+ assert.equal(drinkPersistentRecovery([actor],item,{...actor,traits:['construct']}),undefined);
  assert.equal(drinkPersistentRecovery([actor],{...item,alchemicalCreatorId:'other'},actor),undefined);
  assert.equal(drinkPersistentRecovery([actor],item,{...actor,traits:['undead']}),undefined);
  const use=routeNativeHealingConsumable(initialCombatantSnapshot([actor]),'clotting-elixir-use',actor.id,item.id,geometry,{next:()=>0.95});

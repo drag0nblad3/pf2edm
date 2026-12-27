@@ -300,3 +300,36 @@ import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
  const unchosen=buildCharacterSheetFromDraft({...draft,commanderExpansionChoice:'unowned + invalid'});
  assert.equal(unchosen.daily?.folio?.length,5);
 }
+
+import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
+// Tactical Expansion: repeat acquisition has its own slot, two unique tactics and no new preparation slots.
+{
+ const draft={...createRecommendedDraft('Commander',4),selectedFeats:['Tactical Expansion','Tactical Expansion']};
+ const base=buildCharacterSheetFromDraft(draft);
+ const pair=commanderExpansionOptions(base)[0];
+ const first=buildCharacterSheetFromDraft({...draft,commanderExpansionChoices:[pair]});
+ const next=commanderExpansionOptions(first)[0];
+ assert.ok(pair&&next);
+ const both=buildCharacterSheetFromDraft({...draft,commanderExpansionChoices:[pair,next]});
+ const records=both.feats.filter(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION);
+ assert.deepEqual(records.map(f=>f.level).sort(),[2,4]);
+ assert.equal(new Set(records.map(f=>f.id)).size,2);
+ assert.equal(new Set(expandedCommanderTacticNames(both)).size,4);
+ assert.equal(both.daily?.folio?.length,9);
+ assert.equal(both.daily?.preparedTactics?.length,3);
+ const staged=buildCharacterSheetFromDraft({...draft,selectedFeats:['Tactical Expansion'],commanderExpansionChoices:[pair]});
+ const slotIndex=advancementFeatSlots('Commander',4)!.findIndex(s=>s.kind==='class');
+ const acquired=acquireAdvancementFeat(staged,{slotIndex,sourceId:TACTICAL_EXPANSION,extra:next});
+ assert.ok(acquired.ok);
+ if(acquired.ok){
+  assert.equal(new Set(expandedCommanderTacticNames(acquired.character)).size,4);
+  assert.equal(ensureDailyResources(acquired.character).folio?.length,9);
+  assert.equal(ensureDailyResources(acquired.character).preparedTactics?.length,3);
+ }
+ const rejected=acquireAdvancementFeat(staged,{slotIndex,sourceId:TACTICAL_EXPANSION,extra:pair});
+ assert.equal(rejected.ok,false);
+ const duplicate=buildCharacterSheetFromDraft({...draft,commanderExpansionChoices:[pair,pair]});
+ assert.equal(expandedCommanderTacticNames(duplicate).length,2);
+ const overspent=buildCharacterSheetFromDraft({...draft,selectedFeats:[...draft.selectedFeats,'Tactical Expansion'],commanderExpansionChoices:[pair,next,pair]});
+ assert.equal(overspent.feats.filter(f=>f.publishedFeatSourceId===TACTICAL_EXPANSION).length,2);
+}

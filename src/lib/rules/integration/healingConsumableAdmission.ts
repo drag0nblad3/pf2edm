@@ -16,7 +16,7 @@ import {coatingStock} from '../effects/compiledCoatings';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 import {alchemistResearchField} from '../../alchemistClass';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
-import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {ownsReviewedClassFeat,ownsAlchemistConcoctionFeat} from '../imports/reviewedClassFeatOwnership';
 import {strongestPersistentConditions,persistentDamageType} from './persistentDamage';
 
 /** An oil that heals only undead and creatures with void healing. It is applied
@@ -82,7 +82,7 @@ export function drinkPersistentRecovery(state:readonly Combatant[],item:Consumab
  const types=strongestPersistentConditions(recipient.conditions).map(persistentDamageType);
  if(!types.includes('bleed')||recipient.traits?.some(t=>['undead','construct'].includes(t.toLowerCase())))return;
  const creator=infusedHealingElixirCreator(state,item);
- if(creator&&ownsReviewedClassFeat(creator,clottingElixirs,true))return {type:'bleed',dc:10};
+ if(creator&&ownsAlchemistConcoctionFeat(creator,clottingElixirs))return {type:'bleed',dc:10};
 }
 /** Shared physical-readiness check for board controls and the native resolver. */
 export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{

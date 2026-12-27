@@ -96,6 +96,8 @@ export interface InventoryItemEntry {
   affixedToWeaponId?:string;
   /** Inventory entry of the armor hosting one talisman dose or spellheart. */
   affixedToArmorId?:string;
+  /** Physical attachment to a specifically owned companion; not a second item. */
+  affixedToCompanionId?:string;
   id: string;
   name: string;
   quantity: number;

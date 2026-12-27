@@ -5154,6 +5154,18 @@
     ]
   },
   {
+    "id": "movement.reaction-speed-limiter",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/movementDepartureReactions.ts",
+      "symbol": "markMovementStrikeOutcome"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4.cases.ts",
+    "integrationEvidence": [
+      "A degree-sensitive departure reaction emits an action-bound circumstance Speed penalty or disruption; movement windows enforce the remaining budget, including saved continuations."
+    ]
+  },
+  {
     "id": "movement.straight-rush",
     "stage": "implemented",
     "implementation": {

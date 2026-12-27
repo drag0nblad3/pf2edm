@@ -1,3 +1,4 @@
+import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {markToppled} from './conditionResponses';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import {charmedBy} from '../combat/charmed';
@@ -18,8 +19,8 @@ import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {athleticsTargetSizeAllowed,maneuverConditions,targetHasDisarmableWeapon,strengthReaches,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
-import {classFeatHarderFall,classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
+import {athleticsTargetSizeAllowed,maneuverConditions,targetHasDisarmableWeapon,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
+import {classFeatHarderFall,classFeatCrushingGrabDamage,classFeatPunishingShoveDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {sneakAttackProfile} from './sneakAttack';
 import {twoHandedMelee} from './haftStriker';
@@ -102,10 +103,12 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  'feats:qpoE2KhsPbF1ZDsx':{actions:['basic:grapple'],part:true},
  'feats:wz2edbLFnDKDNWWZ':{actions:['basic:grapple','basic:shove','basic:trip'],part:true},
  'feats:A981119DMdqE9Pg1':{actions:['basic:grapple','basic:shove'],part:true},
+ // Flying Tackle, as a literal: the import cycle may reach this table first.
+ 'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
 };
-type PartOf=boolean|'slam';
-const partOf=(v:unknown):PartOf=>v==='slam'?v:v===true;
+type PartOf=boolean|'slam'|'tackle';
+const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'?v:v===true;
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -120,8 +123,9 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
+ if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||creatureDistanceFt(actor,target)>5))return;
  if(charmedBy(actor,target.id))return;
- if(kind==='disarm'?!strengthReaches(actor,target):!athleticsTargetSizeAllowed(actor,target,kind))return;
+ if(!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
  if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,criticalShoveFt(actor),g).status==='manual')return;}catch{return;}
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
@@ -186,7 +190,7 @@ function damage(state:readonly Combatant[],actorId:string,targetId:string,amount
  extra:{attackerId:actorId,criticalAttack:false,precision,nonlethal,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll);
 }
 const validDegree=(d:unknown):d is DegreeOfSuccess=>['criticalSuccess','success','failure','criticalFailure'].includes(String(d));
-export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,record?:{roll:DieRoller;hits:ShoveContacts}):Combatant[]{
+export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,record?:{roll:DieRoller;hits:ShoveContacts;recoveryRoll?:DieRoller}):Combatant[]{
  const data=change.data,kind=data.kind as Maneuver;
  if(!kinds.includes(kind)||typeof data.targetId!=='string'||typeof data.assured!=='boolean'||!Array.isArray(data.recoveryDice))throw Error('Invalid Athletics change');
  const lunge=data.lunge===true;
@@ -201,14 +205,15 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(devised!==undefined&&data.degree!=='flatFailure'&&natural!==devised)throw Error('Athletic Strategist roll mismatch');
  const flatFailure=data.degree==='flatFailure';
  if(flatFailure?natural!==null:fixed?natural!==null:typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Athletics die');
- const degree=flatFailure?'flatFailure':fixed?.degree??(spell===ANEMOS?evaluateCheckDegree(natural as number,(natural as number)+modifier,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural as number,(natural as number)+modifier,dc),undefined,target));
+ const rolledDegree=flatFailure?'flatFailure':fixed?.degree??(spell===ANEMOS?evaluateCheckDegree(natural as number,(natural as number)+modifier,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural as number,(natural as number)+modifier,dc),undefined,target));
+ const degree=partOf(data.partOfDash)==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;
  if(data.degree!==degree||data.dc!==dc||data.total!==(flatFailure?null:fixed?.total??(natural as number)+modifier))throw Error('Invalid Athletics check');
  const outcome=kind==='trip'&&validDegree(degree)?tripOutcome(degree):undefined;
  const amount=data.amount,precision=data.precision??0;
  const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
  const baseDie=kind==='trip'?profile.baseDie:0;
  const crush= data.crush as GrappleDamageChoice|undefined;
- const fixedDamage=kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):0;
+ const fixedDamage=kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0;
  if(typeof amount!=='number'||!Number.isInteger(amount)||typeof precision!=='number'||!Number.isInteger(precision)||
   (baseDie?amount-precision<1||amount-precision>baseDie:amount!==fixedDamage)||
   (profile.precisionDice?precision<profile.precisionDice||precision>profile.precisionDice*profile.precisionSides:precision!==0))throw Error('Invalid Athletics damage');
@@ -247,7 +252,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  }
  if(outcome){next=settleCombatConditionGrants(next,target.id,outcome.target,{sourceId:actor.id,applicationId:change.id});next=settleCombatConditionGrants(next,actor.id,outcome.self);}
  const tape=[...data.recoveryDice];
- if(amount)next=damage(next,actor.id,target.id,amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;},g!.turnOwnerId,precision,crush==='nonlethal').state;
+ if(amount)next=damage(next,actor.id,target.id,amount,record?.recoveryRoll??(sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;}),g!.turnOwnerId,precision,crush==='nonlethal').state;
  if(tape.length)throw Error('Unused Athletics recovery dice');
  next=markToppled(state,next,actor.id,dc);
  return kind==='trip'?markToppled(state,next,target.id,10+getEffectiveSkill(actor,'athletics')):next;
@@ -272,18 +277,20 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??rollSkillDie(actor,roll);
   const total=blocked?null:fixed?.total??natural!+modifier;
-  const degree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
+  const rolledDegree=blocked?'flatFailure':fixed?.degree??(plan.spell===ANEMOS?evaluateCheckDegree(natural!,total!,dc):ownedSkillDegree(actor,'athletics',kind,evaluateCheckDegree(natural!,total!,dc),undefined,target));
+  const degree=partOfDash==='tackle'&&validDegree(rolledDegree)?flyingTackleTripDegree(actor,rolledDegree):rolledDegree;
   const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
   const base=kind==='trip'&&profile.baseDie?roll(profile.baseDie):0;
   const precision=base?Array.from({length:profile.precisionDice},()=>roll(profile.precisionSides)).reduce((sum,n)=>sum+n,0):0;
-  const amount=base+precision+(kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):0),recoveryDice:number[]=[];
-  if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId,precision,crush==='nonlethal');
+  const amount=base+precision+(kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0),recoveryDice:number[]=[];
+  const recoveryRoll=(sides:number)=>{const n=roll(sides);recoveryDice.push(n);return n;};
+  if(amount&&kind!=='shove')damage(state,actor.id,target.id,amount,recoveryRoll,g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured,...(plan.spell?{label:maneuverLabel[kind]+(plan.spell===ANEMOS?' (Gift of the Anemos)':' (Devouring Dark Form)')}:{})}};
   let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(partOfDash?{partOfDash}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
   const events=[event];
-  if(kind==='shove'&&(degree==='success'||degree==='criticalSuccess')&&mayTouchForced(state)){
-   const dice:{sides:number;value:number}[]=[],record={roll:(sides:number)=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;},hits:[] as ShoveContacts};
+  if(kind==='shove'&&(degree==='success'||degree==='criticalSuccess')&&(amount>0||mayTouchForced(state))){
+   const dice:{sides:number;value:number}[]=[],record={roll:(sides:number)=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;},hits:[] as ShoveContacts,recoveryRoll};
    applyOrdinaryAthleticsChange(state,settle,g,record);
    if(record.hits.length){
     if(!isJson(record.hits))throw Error('Invalid Shove terrain evidence');

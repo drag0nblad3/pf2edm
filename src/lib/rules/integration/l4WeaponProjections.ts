@@ -3,7 +3,6 @@ import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { activeClassStance } from '../../earlyClassFeatures';
 import { twistingTreeGrip } from './magusTwistingTree';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
-import { hasCondition } from '../combat/conditionState';
 import { GHOST_WRANGLER_SOURCE } from '../combat/classFeatPassives';
 import { isDniFeat } from '../../compendium/contentDni';
 
@@ -75,6 +74,11 @@ export function proudNailStrikeExtraDice(actor: Combatant, target: Combatant, ac
   if (actionId !== PROUD_NAIL_ACTION || isDniFeat(PROUD_NAIL.name, PROUD_NAIL.source)) return 0;
   if (!ownsReviewedClassFeat(actor, PROUD_NAIL, true)) return 0;
   const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, TAUNT_SOURCE);
-  if (mark?.targetId !== target.id || !hasCondition(target, 'Off-Guard')) return 0;
+  if (mark?.targetId !== target.id || mark.duration.kind!=='turns' || mark.duration.actorId!==actor.id || mark.duration.boundary!=='start' || mark.duration.remaining!==1 || !['auditory','visual','both'].includes(mark.option)) return 0;
+  const violated=target.conditions.some(c=>{
+    if(c.name!=='Off-Guard'||c.sourceId!==actor.id||!c.applicationId||c.expiresAt!=='start'||c.expiresOnId!==target.id)return false;
+    try{const identity=JSON.parse(c.applicationId);return Array.isArray(identity)&&identity.length===3&&identity[0]===TAUNT_SOURCE&&identity[1]===actor.id&&typeof identity[2]==='string'&&identity[2].length>0;}catch{return false;}
+  });
+  if(!violated)return 0;
   return actor.level >= 18 ? 3 : actor.level >= 10 ? 2 : 1;
 }
