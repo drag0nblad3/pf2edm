@@ -1,3 +1,4 @@
+import {ImpulseFollowUps} from './ImpulseCards';
 import {fruitChoices,produceChoices,produceName} from '../lib/rules/integration/nativeFreshProduce';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {ownsGuardianTaunt,guardianTauntReady,guardianTauntRequest} from '../lib/rules/integration/guardianTaunt';
@@ -109,6 +110,7 @@ export function CombatBoardActiveChoices({context}: {context:TacticalBoardViewCo
   const activeSummary = getCombatantConditionSummary(activeCombatant, false);
   return (
                   <div className="px-2.5 py-1.5 empty:hidden border-b border-white/10 space-y-1 bg-[#161B26]">
+                    <ImpulseFollowUps context={context}/>
                     {(activeCombatant.hasReactiveStrike||activeCombatant.preparedAidForId||activeCombatant.conditions.some(c=>c.name==='Uplifting Overture'))&&<div className="flex flex-wrap items-center gap-1 text-xs">{activeCombatant.hasReactiveStrike&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveReactiveStrike:!c.reserveReactiveStrike}:c))}>Reactive Strike: {activeCombatant.reserveReactiveStrike?'reserved':'automatic'}</button>}{(activeCombatant.preparedAidForId||activeCombatant.conditions.some(c=>c.name==='Uplifting Overture'))&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveAid:!c.reserveAid}:c))}>Aid: {activeCombatant.reserveAid?'reserved':'automatic'}</button>}</div>}
                     {ownsGuardianTaunt(activeCombatant)&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)||checkpointBlocked||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!!pendingSpellCast||activeCombatant.id!==turnOwner?.id||!guardianTauntReady(activeCombatant,selectedTarget??undefined,tileMap)} onClick={()=>selectedTarget&&dispatchBoardTransaction(guardianTauntRequest('board:taunt:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry())}>Taunt (1◆)</button>}
                     {activeCombatant.conditions.some(c=>c.name==='Stuck Weapon')&&<button type="button" className="border rounded px-2 py-1 text-xs disabled:opacity-40" disabled={!canPullFree(activeCombatant)} onClick={()=>pullFree(activeCombatant)}>Pull {activeCombatant.weapons.find(w=>activeCombatant.conditions.some(c=>c.stuckWeaponId===w.id))?.name??'weapon'} free (1◆)</button>}

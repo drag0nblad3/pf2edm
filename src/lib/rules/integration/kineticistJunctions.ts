@@ -4,7 +4,7 @@ import type {GridTile,ConditionInstance} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {scopedInventoryIssue,exclusiveScopedEffect,replaceExclusiveScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
+import {scopedInventoryIssue,exclusiveScopedEffect,refreshScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {knownKineticElements,type BlastElement} from '../../playerRules';
@@ -142,6 +142,23 @@ export function settleBlastJunction(actor:Combatant,junction:SupportedJunction|u
  if(junction==='earth')return {...next,sourceScopedEffects:replaceExclusiveScopedEffect(next.sourceScopedEffects??[],next.id,EARTH_JUNCTION,{targetId:next.id,option:'ac',duration:{kind:'turns',actorId:next.id,boundary:'start',remaining:1}})};
  return next;
 }
+/** The air and water junctions move someone, so their owner is asked right after the impulse that opened them.
+ * Until its next paid action or the end of its turn, a mark names whom the junction can move. */
+export const MOVEMENT_JUNCTION=IMPULSE_JUNCTION+':movement';
+export const AIR_JUNCTION_MOVE=IMPULSE_JUNCTION+':air',WATER_JUNCTION_MOVE=IMPULSE_JUNCTION+':water';
+export function offerMovementJunction<T extends Combatant>(actor:T,element:'air'|'water',targetId:string,clock:AbilityClock):T{
+ if(availableBlastJunction(actor,element,'',2,clock,undefined,element)!==element)return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,sourceId:MOVEMENT_JUNCTION,targetId,option:element},{kind:'turns',actorId:actor.id,boundary:'end',remaining:1})};
+}
+export function movementJunctionTargets(actor:Combatant,element:'air'|'water',clock:AbilityClock):string[]{
+ if(!actor.sourceScopedEffects?.length||roundUseIssue(actor,IMPULSE_JUNCTION,clock))return [];
+ return actor.sourceScopedEffects.filter(e=>e.ownerId===actor.id&&e.sourceId===MOVEMENT_JUNCTION&&e.option===element).map(e=>e.targetId);
+}
+export function closeMovementJunction<T extends Pick<Combatant,'id'|'sourceScopedEffects'>>(actor:T):T{
+ return actor.sourceScopedEffects?.some(e=>e.sourceId===MOVEMENT_JUNCTION)?{...actor,sourceScopedEffects:removeScopedSource(actor.sourceScopedEffects,actor.id,MOVEMENT_JUNCTION)}:actor;
+}
+/** The offer is itself the proof that the junction was open, even if an overflow impulse has ended the aura since. */
+export const spendMovementJunction=(actor:Combatant,clock:AbilityClock):Combatant=>closeMovementJunction(spendRoundUse(actor,IMPULSE_JUNCTION,clock));
 export function earthJunctionAC(actor:Combatant):NumericModifier[]{
  if(!ownsImpulseJunction(actor,'earth'))return [];
  const mark=exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,EARTH_JUNCTION);

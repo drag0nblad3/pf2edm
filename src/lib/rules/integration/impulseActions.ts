@@ -1,0 +1,355 @@
+import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
+import type {ActionOption} from '../core/actionDecision';
+import type {StrikeGeometry} from './atomicStrike';
+import type {L4ActionSpec} from './l4ClassFeatActionSpecs';
+import {isLiving} from '../../spellEffects';
+import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
+import type {NumericModifier} from '../resolution/modifiers';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {exclusiveScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {ARMOR_IN_EARTH,METAL_CARAPACE,canCreateShield,createdArmor,endCreatedArmor,freeForImpulses,growArmor} from '../effects/createdArmor';
+import {getConeCells,getEmanationCells,getLineCells} from '../combat/areaGeometry';
+import {getEffectiveAC} from '../combat/armorClass';
+import {hasCondition} from '../combat/conditionState';
+import {contactsGroundDuringMove} from '../combat/groundContact';
+import {canPlaceFootprint,creatureDistanceFt,footprintStepFits,getPf2eDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {applyNonTraversalPlacement,settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {computeReachableCells,movementAllowanceFt} from '../combat/reachability';
+import {resolveRolledEffectSave,statusBonus,statusPenalty} from '../combat/statistics';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {waterFootprint} from '../combat/waterMovement';
+import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
+import {settleActivityBlast} from './activityBlast';
+import {afflictionKind,reduceAfflictionStageCondition} from './afflictionConditions';
+import {projectSpellAuras} from './combatReadProjection';
+import {applyCombatDamage} from './combatDamage';
+import {applyCombatHealing} from './combatHealing';
+import {impulseAttackModifier} from './dedicationCombatEffects';
+import {safeDelegatedMove} from './delegatedTacticMovement';
+import {projectGroundMove} from './groundMovement';
+import {metalClad} from './kineticistAuraJunctions';
+import {extractedImpulseDefense,reconcileExtractElement} from './kineticistExtractElement';
+import {AIR_JUNCTION_MOVE,OVERFLOW_USE,WATER_JUNCTION_MOVE,availableBlastJunction,blastJunctionDie,metalJunctionTypes,movementJunctionTargets,offerMovementJunction,settleBlastJunction,spendMovementJunction} from './kineticistJunctions';
+import {airJunctionPlan,applyAirJunction,applyWaterJunction,waterJunctionPaths,type MovementJunctionChoice} from './kineticistMovementJunctions';
+import {flyingBoomerang,withoutBoomerang} from './kineticistSaveImpulses';
+import {enteredHazardTiles} from './movementEntryConsequences';
+import {snaresSprung} from './snares';
+import {validateSpellPoint} from './spellTargeting';
+import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
+import {BOOMERANG_RETURN,combatTerrainRoster,hasCombatTerrain,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+
+/** Impulses that are more than an area and a save, played through the shared table of class feat actions. */
+export const FOUR_WINDS='feats:iySa8O4NaTdLPKQl',BURNING_JET='feats:vS3GSv6ndGmh8FXz',MAGNETIC_PINIONS='feats:IAo6UeLgWqG7KK1x',LIGHTNING_DASH='feats:8GG4h6DbpAEGGETG',LAVA_LEAP='feats:OFCeTaAX99YbXOu0',
+ TORRENT_IN_THE_BLOOD='feats:ijsMs8iv9AsHQWrv',CALL_THE_HURRICANE='feats:YUHSK1ivdT1nLJk3';
+
+/** What an action of the shared table hands over to run. */
+interface Run {
+ readonly state:readonly Combatant[];readonly actor:Combatant;readonly spec:L4ActionSpec;readonly target?:Combatant;readonly g:StrikeGeometry;readonly mode?:string;readonly started:boolean;
+ readonly roll:(sides:number)=>number;ask(key:string,options:readonly ActionOption<string>[]):string;note(row:{detail:string;degree?:DegreeOfSuccess;targetId?:string}):void;
+}
+type Square={x:number;y:number};
+type Outcome={readonly state:Combatant[];/** Whom it affected, for the water junction. */readonly affected?:readonly string[]};
+const patch=(state:readonly Combatant[],id:string,fn:(c:Combatant)=>Combatant)=>state.map(c=>c.id===id?fn(c):c);
+const clockOf=(g:StrikeGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round??1});
+const dice=(r:Run,count:number,faces:number)=>Array.from({length:count},()=>r.roll(faces)).reduce((n,x)=>n+x,0);
+/** Dice of an impulse: `base` at its own level and one more every `every` levels. */
+const grown=(r:Run,base:number,level:number,every:number)=>base+Math.floor(Math.max(0,r.actor.level-level)/every);
+const squareOf=(mode:string|undefined):Square|undefined=>{const at=/^(\d+),(\d+)$/.exec(mode??'');return at?{x:Number(at[1]),y:Number(at[2])}:undefined;};
+const cellOf=(key:string):Square=>{const [x,y]=key.split(',').map(Number);return {x,y};};
+const affectedBy=(degrees:ReadonlyMap<string,DegreeOfSuccess>)=>[...degrees].filter(([,d])=>d!=='criticalSuccess').map(([id])=>id);
+const inLine=(a:Combatant,b:Combatant,g:StrikeGeometry)=>!checkCreatureLine(a,b,g.tileMap).blocked;
+const held=['Grabbed','Restrained','Immobilized'] as const;
+
+/** What every impulse needs. */
+export function impulseIssue(actor:Combatant,spec:Pick<L4ActionSpec,'traits'|'name'>,g:StrikeGeometry):string|undefined{
+ if(!actor.kineticAuraActive)return 'Your kinetic aura must be active';
+ if(!freeForImpulses(actor))return 'Impulses need a free hand';
+ if(!actor.classDC||actor.classDC<=0)return 'No class DC';
+ return spec.traits.includes('overflow')&&roundUseIssue(actor,OVERFLOW_USE,clockOf(g))?'You already used an overflow impulse this round':undefined;
+}
+const FIRE_DAMAGE:ReadonlySet<string>=new Set([LAVA_LEAP]);
+const fireJunction=(r:Run)=>FIRE_DAMAGE.has(r.spec.id)&&availableBlastJunction(r.actor,'fire','fire',2,clockOf(r.g))==='fire'?'fire' as const:undefined;
+/** The junction of an impulse of two or more actions, then the end of the aura after an overflow impulse. */
+export function finishImpulse(r:Run,{state,affected=[]}:Outcome):Combatant[]{
+ const actor=state.find(c=>c.id===r.actor.id);
+ if(!r.started||!actor||actor.defeated)return state;
+ const clock=clockOf(r.g),traits=r.spec.traits;
+ let next=actor;
+ if((r.spec.cost??1)>1&&actor.kineticAuraActive){
+  const plain=fireJunction(r)??(['wood','earth'] as const).find(e=>traits.includes(e)&&availableBlastJunction(actor,e,'',2,clock)===e);
+  const metals=traits.includes('metal')&&!plain?metalJunctionTypes.filter(m=>availableBlastJunction(actor,'metal','',2,clock,m)==='metal'):[];
+  if(plain)next=settleBlastJunction(next,plain,clock);
+  else if(metals.length){
+   const metal=r.ask('metal-junction',[...metals.map(m=>({key:m,label:'Retaliate with '+m+' damage',value:m as string})),{key:'none',label:'No junction',value:'none'}]);
+   const type=metals.find(m=>m===metal);
+   if(type)next=settleBlastJunction(next,'metal',clock,type);
+  }
+  if(traits.includes('air'))next=offerMovementJunction(next,'air',next.id,clock);
+  if(traits.includes('water'))for(const id of affected)next=offerMovementJunction(next,'water',id,clock);
+ }
+ if(traits.includes('overflow'))next=reconcileExtractElement({...spendRoundUse(next,OVERFLOW_USE,clock),kineticAuraActive:false});
+ return patch(state,actor.id,()=>next);
+}
+
+// ---- movement
+/** Nothing that springs, burns or cuts lies on the way, so the mover can simply be placed at its end. */
+function clearWay(r:Run,mover:Combatant,path:readonly Square[]):boolean{
+ const board=r.g.encounter,tiles=r.g.tileMap,zones=hasCombatTerrain(r.state)?combatTerrainRoster(r.state,board):[];
+ if(!contactsGroundDuringMove(mover,'stride'))return true;
+ let from={x:mover.x,y:mover.y,zFt:mover.zFt??0};
+ for(const p of path){
+  const to={...p,zFt:getTileElevationFt(p.x,p.y,tiles)};
+  if(enteredHazardTiles(mover,from,to,tiles).length||snaresSprung(r.state,board,tiles,mover,from,to,'stride',r.g.nowSeconds).length||
+   zones.length&&planTemporaryTerrainDamage(zones,board,tiles,{kind:'movement-entry',previous:{...mover,...from},actor:{...mover,...to}}).length)return false;
+  from=to;
+ }
+ return true;
+}
+function groundedIssue(actor:Combatant,g:StrikeGeometry):string|undefined{
+ if(held.some(c=>hasCondition(actor,c)))return 'You are held in place';
+ return actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')||actor.zFt!==getTileElevationFt(actor.x,actor.y,g.tileMap)?'You must be standing on the ground':undefined;
+}
+const jetFeet=(level:number)=>level>=6?60:40;
+/** Straight ahead in one of eight directions, over difficult ground and past allies, up to a wall, an enemy or a ledge. */
+function jetPaths(r:Pick<Run,'state'|'actor'|'g'>):Map<string,Square[]>{
+ const {actor,g}=r,found=new Map<string,Square[]>(),max=jetFeet(actor.level),foes=r.state.filter(c=>c.side!==actor.side);
+ for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+  if(!dx&&!dy)continue;
+  const path:Square[]=[];
+  for(let i=1,cost=0;;i++){
+   cost+=dx&&dy&&i%2===0?10:5;
+   const from={...actor,x:actor.x+dx*(i-1),y:actor.y+dy*(i-1)},to={...actor,x:actor.x+dx*i,y:actor.y+dy*i};
+   if(cost>max||!footprintStepFits(from,to,g.encounter,g.tileMap)||!canPlaceFootprint(to,g.encounter,g.tileMap,foes)||occupiedSquareKeys(to).some(k=>(g.tileMap.get(k)?.elevationFt??0)!==actor.zFt||g.tileMap.get(k)?.terrain==='water'))break;
+   path.push({x:to.x,y:to.y});
+   if(canPlaceFootprint(to,g.encounter,g.tileMap,r.state))found.set(tileKey(to.x,to.y),[...path]);
+  }
+ }
+ return found;
+}
+function burningJet(r:Run):Outcome|string{
+ const issue=groundedIssue(r.actor,r.g),at=squareOf(r.mode);
+ if(issue||hasCondition(r.actor,'Prone'))return issue??'Stand up first';
+ const path=at&&jetPaths(r).get(tileKey(at.x,at.y));
+ if(!at||!path)return `Choose an open square in a straight line, up to ${jetFeet(r.actor.level)} feet away`;
+ if(!clearWay(r,r.actor,path))return 'Something dangerous lies on the way';
+ r.note({detail:`Races ${getPf2eDistanceFt(r.actor.x,r.actor.y,at.x,at.y)} feet without triggering reactions`});
+ return {state:applyNonTraversalPlacement(r.state,r.actor.id,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)})};
+}
+/** Strides the winds can give a creature: half its Speed, or all of it from 10th level. */
+function windMoves(state:readonly Combatant[],id:string,level:number,g:StrikeGeometry){
+ const a=state.find(c=>c.id===id)!,speed=movementAllowanceFt(a,state,'stride'),limit=level>=10?speed:Math.floor(speed/2);
+ return [...computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride')].filter(([,cell])=>cell.cost>0&&cell.cost<=limit).sort((p,q)=>q[1].cost-p[1].cost)
+  .flatMap(([key,cell])=>{const {x,y}=cellOf(key);return safeDelegatedMove(state,id,'stride',x,y,g,cell.path)??[];}).slice(0,120);
+}
+function fourWinds(r:Run):Outcome|string{
+ const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||creatureDistanceFt(r.actor,c)<=30&&inLine(r.actor,c,r.g)));
+ const moved=new Set<string>();
+ let state=[...r.state];
+ for(let n=0;n<4;n++){
+  const open=near.filter(c=>!moved.has(c.id)).flatMap(c=>{const moves=windMoves(state,c.id,r.actor.level,r.g);return moves.length?[{c,moves}]:[];});
+  if(!open.length)break;
+  const who=r.ask('who:'+n,[...open.map(({c})=>({key:c.id,label:c.name,value:c.id,targetId:c.id})),...(n?[{key:'done',label:'Nobody else moves',value:'done'}]:[])]);
+  const pick=open.find(o=>o.c.id===who);
+  if(!pick)break;
+  const to=r.ask('where:'+n,pick.moves.map(m=>({key:m.x+','+m.y,label:`Stride to ${m.x+1}, ${m.y+1}`,value:m.x+','+m.y})));
+  const move=pick.moves.find(m=>m.x+','+m.y===to)!;
+  state=projectGroundMove(state,who,move,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
+  moved.add(who);
+  r.note({detail:`${pick.c.name} Strides ${move.cost} feet on the wind`,targetId:who});
+ }
+ return moved.size?{state}:'Nobody within 30 feet can move without risk';
+}
+const dashFeet=(level:number)=>30+5*Math.floor(Math.max(0,level-4)/3);
+/** The line of a dash and the last square of it that has room. */
+export function dashLine(actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):{cells:string[];end?:Square}{
+ const cells=[...getLineCells(actor.x,actor.y,at.x,at.y,dashFeet(actor.level),g.encounter,g.tileMap,actor.size,actor.spaceSquares)];
+ const end=[...cells].reverse().map(cellOf).find(p=>getTileElevationFt(p.x,p.y,g.tileMap)===actor.zFt&&canPlaceFootprint({...actor,...p},g.encounter,g.tileMap,state));
+ return {cells,...(end?{end}:{})};
+}
+const caughtIn=(state:readonly Combatant[],actor:Combatant,cells:ReadonlySet<string>,zFt:number)=>state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&(c.zFt??0)<zFt+5&&(c.zFt??0)>zFt-5&&occupiedSquareKeys(c).some(k=>cells.has(k)));
+const impulseBlast=(r:Run,state:Combatant[],caught:readonly Combatant[],b:{save:'reflex'|'fortitude';packets:readonly {type:string;amount:number}[];traits?:readonly string[];area?:Square|true})=>
+ settleActivityBlast(r,state,caught,{kind:'impulse',sourceId:r.spec.feat??r.spec.id,traits:b.traits??r.spec.traits,save:b.save,dc:r.actor.classDC!,packets:b.packets,area:b.area??true,saveModifiers:t=>extractedImpulseDefense(r.actor,t)});
+function lightningDash(r:Run):Outcome|string{
+ const issue=groundedIssue(r.actor,r.g),at=squareOf(r.mode);
+ if(issue)return issue;
+ const line=at&&dashLine(r.actor,at,r.state,r.g);
+ if(!line?.cells.length)return 'Choose where the lightning goes';
+ if(!line.end)return 'There is no room to appear at the end of that line';
+ if(!clearWay(r,r.actor,[line.end]))return 'Something dangerous lies where you would appear';
+ const hit=impulseBlast(r,[...r.state],caughtIn(r.state,r.actor,new Set(line.cells),r.actor.zFt??0),{save:'reflex',packets:[{type:'electricity',amount:dice(r,grown(r,2,4,3),12)}]});
+ return {state:applyNonTraversalPlacement(hit.state,r.actor.id,{...line.end,zFt:getTileElevationFt(line.end.x,line.end.y,r.g.tileMap)})};
+}
+/** Whom the lava reaches from a landing square. */
+export function lavaReaches(actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):Combatant[]{
+ const there={...actor,...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)};
+ return state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(there,c)<=10&&inLine(there,c,g));
+}
+function lavaLeap(r:Run):Outcome|string{
+ const issue=groundedIssue(r.actor,r.g),at=squareOf(r.mode),speed=movementAllowanceFt(r.actor,r.state,'stride');
+ if(issue||hasCondition(r.actor,'Prone'))return issue??'Stand up first';
+ if(!at||at.x===r.actor.x&&at.y===r.actor.y||getPf2eDistanceFt(r.actor.x,r.actor.y,at.x,at.y)>speed)return `Choose a landing square up to ${speed} feet away`;
+ const spot={...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)};
+ if(spot.zFt!==r.actor.zFt||r.g.tileMap.get(tileKey(at.x,at.y))?.terrain==='water'||!canPlaceFootprint({...r.actor,...spot},r.g.encounter,r.g.tileMap,r.state)||!validateSpellPoint(r.actor,spot,speed,r.g.encounter,r.g.tileMap).ok)return 'You cannot land there';
+ if(!clearWay(r,r.actor,[at]))return 'Something dangerous lies where you would land';
+ const landed=applyNonTraversalPlacement(r.state,r.actor.id,spot),count=grown(r,1,4,3);
+ const hit=impulseBlast(r,landed,lavaReaches(r.actor,at,landed,r.g),{save:'reflex',area:at,packets:[{type:'bludgeoning',amount:dice(r,count,6)},{type:'fire',amount:dice(r,count+1,blastJunctionDie(6,fireJunction(r)))}]});
+ r.note({detail:'Cooling lava gives +2 AC until the start of your next turn'});
+ return {state:patch(hit.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,LAVA_LEAP,{targetId:c.id,option:'shell',duration:{kind:'turns',actorId:c.id,boundary:'start',remaining:1}})}))};
+}
+export const lavaShellAC=(actor:Combatant):NumericModifier[]=>actor.sourceScopedEffects?.length&&exclusiveScopedEffect(actor.sourceScopedEffects,actor.id,LAVA_LEAP)?.option==='shell'?[{source:'Lava Leap',type:'circumstance',value:2}]:[];
+
+// ---- attacks, waves and healing
+const pinionTargets=(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry)=>state.filter(t=>t.side!==actor.side&&!t.defeated&&!t.mergedFamiliar&&creatureDistanceFt(actor,t)<=60&&inLine(actor,t,g)&&getTargetVisibilityState(actor,t,g.encounter,g.tileMap,[...g.lightSources],[...g.darknessZones]).state!=='hidden');
+/** Up to three attacks at one penalty; the penalty for later attacks counts them all. */
+function magneticPinions(r:Run):Outcome|string{
+ const open=pinionTargets(r.state,r.actor,r.g),chosen:Combatant[]=[];
+ if(!open.length)return 'No enemy you can see within 60 feet';
+ for(let n=0;n<Math.min(3,open.length);n++){
+  const left=open.filter(t=>!chosen.includes(t)),pick=r.ask('target:'+n,[...left.map(t=>({key:t.id,label:t.name,value:t.id,targetId:t.id})),...(n?[{key:'done',label:'No more targets',value:'done'}]:[])]);
+  const target=left.find(t=>t.id===pick);
+  if(!target)break;
+  chosen.push(target);
+ }
+ const count=grown(r,1,1,2),attacks=r.actor.attacksThisTurn??0;
+ let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+chosen.length}));
+ for(const {id} of chosen){
+  const seen=projectSpellAuras(state,r.g.tileMap),a=seen.find(c=>c.id===r.actor.id)!,t=state.find(c=>c.id===id)!;
+  const flat=getTargetVisibilityState(a,t,r.g.encounter,r.g.tileMap,[...r.g.lightSources],[...r.g.darknessZones]).flatCheckDC;
+  if(flat&&r.roll(20)<flat){r.note({detail:`${t.name}: the shards miss their concealed target`,targetId:id});continue;}
+  const natural=r.roll(20),total=natural+impulseAttackModifier(a)!+computeMAP(attacks,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+(metalClad(t)?1:0);
+  const ac=getEffectiveAC(t,a,state,r.g.tileMap,{ranged:true,extraModifiers:extractedImpulseDefense(a,t)}).ac,degree=evaluateDegreeOfSuccess(natural,total,ac),critical=degree==='criticalSuccess';
+  if(!critical&&degree!=='success'){r.note({detail:`${t.name}: attack ${total} vs AC ${ac}`,degree,targetId:id});continue;}
+  const packets=(['bludgeoning','piercing'] as const).map(type=>({type,amount:dice(r,count,4)*(critical?2:1)})),amount=packets[0].amount+packets[1].amount;
+  const hit=applyCombatDamage(state,{targetId:id,rawDamage:amount,damageType:'bludgeoning',isCrit:critical,extra:{attackerId:a.id,criticalAttack:critical,packets,magical:true,damageSource:{magical:true,directEffectTraits:['attack','impulse','metal']}}},r.g.turnOwnerId,r.roll,r.g.regeneration);
+  state=hit.state;
+  r.note({detail:`${t.name}: attack ${total} vs AC ${ac}, ${hit.damage} damage`,degree,targetId:id});
+ }
+ return {state};
+}
+/** The boomerang flies back in a line from its square to its owner. */
+export function boomerangPath(actor:Combatant,g:Pick<StrikeGeometry,'encounter'|'tileMap'>):{from:Square&{zFt:number};cells:Set<string>}|undefined{
+ const from=flyingBoomerang(actor);
+ if(!from?.returns)return;
+ const own=new Set(occupiedSquareKeys(actor)),cells=new Set([tileKey(from.x,from.y)]);
+ for(const k of getLineCells(from.x,from.y,actor.x,actor.y,60,g.encounter,g.tileMap)){if(own.has(k))break;cells.add(k);}
+ return {from,cells};
+}
+function boomerangReturn(r:Run):Outcome|string{
+ const path=boomerangPath(r.actor,r.g);
+ if(!path)return 'Your boomerang can come back from your next turn on';
+ if(!validateSpellPoint(r.actor,path.from,60,r.g.encounter,r.g.tileMap).ok)return 'The boomerang must be within 60 feet and in line of effect';
+ const hit=impulseBlast(r,withoutBoomerang(r.state,r.actor.id),caughtIn(r.state,r.actor,path.cells,path.from.zFt),{save:'reflex',traits:['air','impulse','kineticist','primal'],area:path.from,packets:[{type:'slashing',amount:dice(r,grown(r,2,1,2),4)}]});
+ return {state:hit.state};
+}
+const hurricaneReaches=(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=hurricaneFeet(actor,g)&&inLine(actor,c,g));
+function callTheHurricane(r:Run):Outcome{
+ const caught=hurricaneReaches(r.actor,r.state,r.g);
+ const hit=impulseBlast(r,[...r.state],caught,{save:'reflex',packets:[{type:'bludgeoning',amount:dice(r,grown(r,6,8,2),8)}]});
+ let state=hit.state;
+ // The farthest go first, so nobody is pushed into someone who is about to move.
+ for(const c of [...caught].sort((a,b)=>creatureDistanceFt(r.actor,b)-creatureDistanceFt(r.actor,a))){
+  const degree=hit.degrees.get(c.id);
+  if(degree!=='failure'&&degree!=='criticalFailure'||state.find(s=>s.id===c.id)?.defeated)continue;
+  const pushed=settleRadialForcedMovement(state,r.actor.id,c.id,{direction:'away',feet:degree==='failure'?10:20},r.g.encounter,r.g.tileMap);
+  if(pushed.status==='moved')state=pushed.state;
+ }
+ return {state,affected:affectedBy(hit.degrees)};
+}
+const hurricaneFeet=(actor:Combatant,g:Pick<StrikeGeometry,'tileMap'>)=>waterFootprint(actor,g.tileMap)?30:20;
+const soaked=(r:Run,c:Combatant)=>r.actor.sourceScopedEffects?.some(e=>e.sourceId===TORRENT_IN_THE_BLOOD&&e.targetId===c.id&&e.option==='immune');
+export const torrentCells=(actor:Combatant,at:Square,g:Pick<StrikeGeometry,'encounter'|'tileMap'>)=>getConeCells(actor.x,actor.y,at.x,at.y,30,g.encounter,g.tileMap,actor.size,actor.spaceSquares);
+export const torrentReaches=(actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry)=>caughtIn(state,actor,torrentCells(actor,at,g),actor.zFt??0).filter(isLiving);
+function torrentInTheBlood(r:Run):Outcome|string{
+ const at=squareOf(r.mode);
+ if(!at||at.x===r.actor.x&&at.y===r.actor.y)return 'Choose where the wave goes';
+ const reached=torrentReaches(r.actor,at,r.state,r.g),amount=dice(r,grown(r,3,6,2),8),affected:string[]=[];
+ if(!reached.length)return 'No living creature is there';
+ let state=[...r.state];
+ for(const {id,name} of reached){
+  if(soaked(r,r.state.find(c=>c.id===id)!)){r.note({detail:name+' is temporarily immune',targetId:id});continue;}
+  const healed=applyCombatHealing(state,id,amount,{nowSeconds:r.g.nowSeconds,healingPolarity:'vitality',magical:true});
+  state=healed.state;affected.push(id);
+  const live=state.find(c=>c.id===id)!,ill=live.conditions.find(c=>afflictionKind(c)&&c.spellDC);
+  let more='';
+  if(ill?.spellDC){
+   const save=resolveRolledEffectSave(live,'fortitude',r.roll(20),ill.spellDC,[afflictionKind(ill)!]),better=save.degree==='success'?1:save.degree==='criticalSuccess'?2:0;
+   more=`; Fortitude ${save.rollTotal} vs DC ${ill.spellDC} against ${ill.name}`+(better?', which eases':'');
+   if(better)state=patch(state,id,c=>({...c,conditions:reduceAfflictionStageCondition(c.conditions,id,ill.name,better)}));
+  }
+  r.note({detail:`${name} regains ${healed.restored} HP${more}`,targetId:id});
+ }
+ const now=r.g.nowSeconds;
+ return {affected,state:patch(state,r.actor.id,c=>affected.reduce((a,targetId)=>({...a,sourceScopedEffects:refreshScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId,sourceId:TORRENT_IN_THE_BLOOD,option:'immune'},now===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:now+600})}),c))};
+}
+
+// ---- armor
+const armor=(sourceId:string):ImpulseAction=>({
+ ...(sourceId===METAL_CARAPACE?{modes:r=>[...(canCreateShield(r.actor,sourceId)?[{key:'shield',label:'Armor and a steel shield'}]:[]),{key:'armor',label:'Armor only'}]}:{}),
+ run(r){
+  if(r.actor.battleForm||actorVerifiedArmorClassBasis(r.actor)?.unarmoredRank===undefined)return 'Your own armor statistics are not known here';
+  if(r.mode==='shield'&&!canCreateShield(r.actor,sourceId))return 'The shield needs a free hand';
+  const state=patch(r.state,r.actor.id,c=>growArmor(c,sourceId,r.mode==='shield',r.g.nowSeconds)),worn=createdArmor(state.find(c=>c.id===r.actor.id)!)!;
+  r.note({detail:`+${worn.acBonus} item bonus to AC (Dexterity up to +${worn.dexterityCap}) for 10 minutes${r.mode==='shield'?', and a shield you can Raise and Shield Block with':''}${worn.brittle?'. It shatters if a critical hit damages you':''}`});
+  return {state};
+ },
+});
+const dismissArmor=(sourceId:string,name:string):ImpulseAction=>({follows:true,run:r=>createdArmor(r.actor)?.sourceId===sourceId?{state:patch(r.state,r.actor.id,c=>endCreatedArmor(c))}:name+' is not active'});
+
+// ---- the air and water junctions, right after the impulse that opened them
+function airStep(r:Run):Outcome|string{
+ const at=squareOf(r.mode),clock=clockOf(r.g);
+ if(!movementJunctionTargets(r.actor,'air',clock).length)return 'The air junction follows an air impulse of two or more actions, once per round';
+ if(!at)return 'Choose where you go';
+ // A Step where one will do, because it triggers nothing.
+ const choice=(['step','stride'] as const).map((mode):Extract<MovementJunctionChoice,{kind:'air'}>=>({kind:'air',mode,timing:'after',destination:at})).find(c=>airJunctionPlan(r.state,r.actor,c,r.g));
+ const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g);
+ if(!state)return 'You cannot safely Step or Stride half your Speed there';
+ r.note({detail:choice.mode==='step'?'Steps':'Strides up to half its Speed'});
+ return {state:patch(state,r.actor.id,c=>spendMovementJunction(c,clock))};
+}
+function waterPush(r:Run):Outcome|string{
+ const at=squareOf(r.mode),clock=clockOf(r.g),t=r.target;
+ if(!t||!movementJunctionTargets(r.actor,'water',clock).includes(t.id))return 'The water junction moves a creature your impulse just affected, once per round';
+ if(!at)return 'Choose where '+t.name+' goes';
+ if(!waterJunctionPaths(r.state,t,r.g).has(tileKey(at.x,at.y)))return t.name+' cannot be moved there';
+ const state=applyWaterJunction(r.state,t,{kind:'water',destination:at},r.g);
+ if(!state)return t.name+' cannot be moved there';
+ r.note({detail:`The water moves ${t.name}`,targetId:t.id});
+ return {state:patch(state,r.actor.id,c=>spendMovementJunction(c,clock))};
+}
+
+export interface ImpulseAction {
+ readonly run:(r:Run)=>Outcome|string;
+ readonly modes?:(r:Pick<Run,'state'|'actor'|'g'>)=>readonly {key:string;label:string}[];
+ /** The choice is a map square. */
+ readonly square?:true;
+ /** It follows from an impulse and is not one itself: no aura, free hand or junction. */
+ readonly follows?:true;
+}
+/** Built on first use: the modules it names import one another. */
+let table:Readonly<Record<string,ImpulseAction>>|undefined;
+export const impulseActions=():Readonly<Record<string,ImpulseAction>>=>table??={
+ [FOUR_WINDS]:{run:fourWinds},[BURNING_JET]:{run:burningJet,square:true},[MAGNETIC_PINIONS]:{run:magneticPinions},[LIGHTNING_DASH]:{run:lightningDash,square:true},[LAVA_LEAP]:{run:lavaLeap,square:true},
+ [TORRENT_IN_THE_BLOOD]:{run:torrentInTheBlood,square:true},[CALL_THE_HURRICANE]:{run:callTheHurricane},[BOOMERANG_RETURN]:{run:boomerangReturn,follows:true},
+ [ARMOR_IN_EARTH]:armor(ARMOR_IN_EARTH),[METAL_CARAPACE]:armor(METAL_CARAPACE),
+ [ARMOR_IN_EARTH+':dismiss']:dismissArmor(ARMOR_IN_EARTH,'Armor in Earth'),[METAL_CARAPACE+':dismiss']:dismissArmor(METAL_CARAPACE,'Metal Carapace'),
+ [AIR_JUNCTION_MOVE]:{run:airStep,square:true,follows:true},[WATER_JUNCTION_MOVE]:{run:waterPush,square:true,follows:true},
+};
+/** Ownership, what every impulse needs, the impulse itself and what its gate adds. */
+export function runImpulse(action:ImpulseAction,r:Run):Combatant[]|string{
+ const feat=r.spec.feat??r.spec.id;
+ if(feat.startsWith('feats:')&&!ownsPublishedFeat(r.actor,feat,['Class','Archetype']))return r.spec.name+' is not acquired';
+ const issue=action.follows?undefined:impulseIssue(r.actor,r.spec,r.g);
+ if(issue)return issue;
+ const done=action.run(r);
+ return typeof done==='string'?done:action.follows?done.state:finishImpulse(r,done);
+}
+/** An area around its user: shown on the map and confirmed there, with nothing to aim. */
+export const surroundsUser=(actionId:string)=>actionId===CALL_THE_HURRICANE;
+/** What an aimed impulse covers, for the map before it is confirmed. */
+export function impulsePreview(actionId:string,actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):{cells?:ReadonlySet<string>;targetIds:readonly string[]}|undefined{
+ if(actionId===LIGHTNING_DASH){const cells=new Set(dashLine(actor,at,state,g).cells);return {cells,targetIds:caughtIn(state,actor,cells,actor.zFt??0).map(c=>c.id)};}
+ if(actionId===LAVA_LEAP)return {targetIds:lavaReaches(actor,at,state,g).map(c=>c.id)};
+ if(actionId===CALL_THE_HURRICANE)return {cells:getEmanationCells(actor.x,actor.y,hurricaneFeet(actor,g),g.encounter,g.tileMap,false,actor.size,actor.spaceSquares),targetIds:hurricaneReaches(actor,state,g).map(c=>c.id)};
+ if(actionId===TORRENT_IN_THE_BLOOD)return {cells:torrentCells(actor,at,g),targetIds:torrentReaches(actor,at,state,g).map(c=>c.id)};
+}
