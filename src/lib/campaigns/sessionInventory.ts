@@ -10,7 +10,7 @@ export function sessionInventory(pc:Pick<CharacterSheet,'id'|'consumables'>,purc
  const sources=[
   ...(pc.consumables??[]).map(item=>({item,kind:'carried' as const})),
   ...purchased.map(item=>({item,kind:'purchased' as const})),
-  ...loot.filter(drop=>drop.assignedToPcId===pc.id).flatMap(drop=>{
+  ...loot.filter(drop=>!drop.delivered&&drop.assignedToPcId===pc.id).flatMap(drop=>{
    const item=lootConsumable(drop);
    return item?[{item:{...item,quantity:drop.quantity??item.quantity},kind:'loot' as const,dropId:drop.id}]:[];
   }),

@@ -176,6 +176,8 @@ export interface SessionCompletionExtras {
     gpValue: number;
     description: string;
     assignedToPcId: string;
+    /** Already in the hero's inventory; the row is kept as the record of the find. */
+    delivered?: true;
   }>;
   purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
   consumablesUsedByPc: Record<string, string[]>;
@@ -205,6 +207,9 @@ export interface CampaignState {
   sessions: SessionModule[];
   completedSessions: CompletedSessionRecord[];
   activeSessionId: string | null;
+  /** What the expedition under way has handed to its heroes, and their sheets
+   * from before the first of it, so a restart gives and takes nothing. */
+  expedition?: {sessionId:string;sheets:CharacterSheet[];deliveredIds:string[]};
   treasuryGp?: number;
   vaultItems?: CampaignVaultItem[];
   downtimeLog?: DowntimeActivityRecord[];

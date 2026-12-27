@@ -29,11 +29,3 @@ export function sellCampaignVaultItem(prev:CampaignState,itemId:string):Campaign
     downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
   };
 }
-
-/** Assignment uses live party and vault ownership, not a stale roster selection. */
-export function assignCampaignVaultItem(prev:CampaignState,itemId:string,pcId:string):CampaignState{
- if(prev.activeSessionId||pcId&&(!prev.activePartyIds.includes(pcId)||!prev.roster.some(pc=>pc.id===pcId)))return prev;
- const matches=(prev.vaultItems??[]).filter(v=>v.id===itemId);
- if(matches.length!==1||matches[0].sold||matches[0].claimedByPcId)return prev;
- return {...prev,vaultItems:prev.vaultItems!.map(v=>v.id===itemId?{...v,assignedToPcId:pcId||undefined}:v)};
-}
