@@ -46,7 +46,7 @@ import {
   type SocialKind,
   type SocialPlan,
 } from './nativeSocialChecks';
-import { afterComposition, socialStyle, socialStyleIssue } from './socialStyles';
+import { afterComposition, socialStyle, socialStyleIssue, styleLoses } from './socialStyles';
 import { selectAncestryLuckRoll } from '../../ancestryReactions';
 import { AID_ASSURANCE_SKILLS } from './preparedAid';
 import { assuranceResult } from '../exploration/medicineFeats';
@@ -318,7 +318,7 @@ export function ordinaryDemoralizeAvailable(
   const actor = state.find((c) => c.id === actorId);
   const target = state.find((c) => c.id === targetId);
   if (!commonActorReady(actor, g) || !target) return false;
-  return ordinaryDemoralizeTarget(actor, target, g!.tileMap, actor ? styleRangeFt(actor, choice) : undefined);
+  return ordinaryDemoralizeTarget(actor, target, g!.tileMap, actor ? styleRangeFt(actor, choice) : undefined, styleLoses(actor, choice?.style));
 }
 
 export function ordinaryFeintAvailable(
