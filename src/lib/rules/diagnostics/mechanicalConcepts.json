@@ -5556,5 +5556,18 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeVariants.ts"
     ]
+  },
+  {
+    "id": "check.authored-skill-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/checkPrograms.ts",
+      "symbol": "checkPrograms"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryAthleticsActions.ts",
+      "src/lib/rules/integration/socialStyles.ts"
+    ]
   }
 ]

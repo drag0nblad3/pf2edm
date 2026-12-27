@@ -52,7 +52,7 @@ const ends={
 } as const;
 /** Saved sheets from before feats carried a published ID are known by name, old names included. */
 const known=(name:string,feat:string)=>canonicalFeatName(feat)===name.toLowerCase();
-const owns=(a:Combatant,id:string,name:string,traits:readonly string[])=>ownsPublishedFeat(a,id)||traits.some(t=>ownsAncestryFeat(a,t,name))||a.side==='pc'&&!a.masterCombatantId&&
+export const ownsFeatProgram=(a:Combatant,id:string,name:string,traits:readonly string[])=>ownsPublishedFeat(a,id)||traits.some(t=>ownsAncestryFeat(a,t,name))||a.side==='pc'&&!a.masterCombatantId&&
  !!a.feats?.some(f=>f.category!=='Ancestry'&&(f.publishedFeatSourceId??id)===id&&known(name,f.name)&&f.level<=a.level);
 
 /** What a damage bonus counts. */
@@ -80,7 +80,7 @@ export function strikeProgram(entry:CompiledEntry):StrikeVariant{
    const why=(weapon&&!weapons[weapon](w,a)?'is a '+weapon+' Strike':undefined)??
     ((strike.data.requires??[]) as string[]).map(r=>requirements[r](a,t)).find(Boolean)??
     (holds&&t.conditions.some(c=>c.name==='Grabbed'||c.name==='Restrained')?'needs a target that nothing holds yet':undefined);
-   return !(immunizes?ownsSourceImmunity(a,entry.sourceId):owns(a,entry.sourceId,name,traits))?'Acquired '+name+' required':why&&name+' '+why;
+   return !(immunizes?ownsSourceImmunity(a,entry.sourceId):ownsFeatProgram(a,entry.sourceId,name,traits))?'Acquired '+name+' required':why&&name+' '+why;
   },
   ...(strike.data.attacks===2?{attacks:2 as const}:{}),...(strike.data.extraReachFt?{extraReachFt:Number(strike.data.extraReachFt)}:{}),
   ...(moves?{moves}:{}),...(on('penalty.uncounted','failure').length?{uncountedOnFailure:true as const}:{}),

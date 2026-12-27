@@ -215,6 +215,24 @@
     }
    ]
   },
+  "feats:RCjMbLyRnG70R7cO": {
+   "name": "Frighten Undead",
+   "text": "Your very presence chills creatures of the night down to their core and you can use the spiritual power and faithful life force of religious verses to frighten even mindless undead. Attempt to [[/act demoralize skill=religion]] an undead target using your Religion modifier instead of your Intimidation modifier if it's higher. If you use your Religion modifier, the Demoralize action loses the emotion and mental traits, as your faith connects to the undead on an instinctual level.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "demoralize",
+      "skill": "religion",
+      "loses": [
+       "emotion",
+       "mental"
+      ],
+      "targetTrait": "undead"
+     }
+    }
+   ]
+  },
   "feats:UiQbjeqBUFjUtgUR": {
    "name": "Assisting Shot",
    "text": "Requirements You are wielding a ranged weapon. Using your last shot to gauge your accuracy, you can fire off a quick shot to interfere with a foe in combat. Make a Strike with a ranged weapon. If the Strike hits, the next creature other than you to attack the same target before the start of your next turn gains a +1 circumstance bonus to their roll, or a +2 circumstance bonus if your Strike was a critical hit. Effect: Assisting Shot",
@@ -275,6 +293,20 @@
       "name": "Grabbed",
       "heldBy": "free-hand",
       "until": "end-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:gS9FYlD0Vt8yyZkP": {
+   "name": "Grovel",
+   "text": "You convince your foe you're less of a threat. You attempt to Feint against a creature. Unlike a normal Feint, the creature can be within 30 feet instead of in your melee reach, and you make your check against its Will DC instead of its Perception DC.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "feint",
+      "rangeFt": 30,
+      "against": "will"
      }
     }
    ]
@@ -386,6 +418,33 @@
      "data": {
       "weapon": "melee weapon",
       "extraReachFt": 5
+     }
+    }
+   ]
+  },
+  "feats:sQLgEcqoQ0SYtbTg": {
+   "name": "Tail Snatch",
+   "text": "You can whip your tail around to lash items from the unwary's grip. You attempt to Disarm a creature, ignoring the requirement that you must have at least one hand free. As normal, your tail can't hold the items it disarms.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "disarm",
+      "withoutHand": true
+     }
+    }
+   ]
+  },
+  "feats:y0Ru2hRmoRwkRsxZ": {
+   "name": "Tongue Disarm",
+   "text": "You lash out with your tongue to disarm your foe. You attempt to Disarm a creature within 10 feet, ignoring the requirement that you must have at least one hand free.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "disarm",
+      "rangeFt": 10,
+      "withoutHand": true
      }
     }
    ]
