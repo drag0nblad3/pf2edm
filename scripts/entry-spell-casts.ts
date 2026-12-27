@@ -28,9 +28,10 @@ export function raiseFor(line:string,actions:number):string|undefined{
  * any other spell. `unplayed` is the text of the longer casting. */
 export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unplayed:readonly string[]}|{refused:string}|undefined{
  const {system}=spell,time=/^([12]) to (3|2 rounds)$/.exec(String(system.time?.value)),overlays=Object.values(system.overlays??{}) as {overlayType?:string;system?:Fields}[];
- if(!time||!overlays.length)return;
- const counts=([1,2,3] as const).filter(n=>n>=Number(time[1])),html=String(system.description?.value??'').replace(/<hr\s*\/?>/g,'').replace(/ class="[^"]*(?<!action-glyph)"/g,''),lines=html.split(/(?<=<\/p>)\s*/).filter(Boolean),longer=lines.filter(l=>twoRounds.test(l));
- if(longer.length!==(time[2]==='2 rounds'?1:0)||overlays.some(o=>o.overlayType!=='override'))return {refused:'casting time'};
+ const twoOrThree=!time&&String(system.time?.value)==='2'&&overlays.some(o=>String(o.system?.time?.value)==='3');
+ if(!time&&!twoOrThree||!overlays.length)return;
+ const counts=twoOrThree?([2,3] as const):([1,2,3] as const).filter(n=>n>=Number(time![1])),html=String(system.description?.value??'').replace(/<hr\s*\/?>/g,'').replace(/ class="[^"]*(?<!action-glyph)"/g,''),lines=html.split(/(?<=<\/p>)\s*/).filter(Boolean),longer=lines.filter(l=>twoRounds.test(l));
+ if(longer.length!==(time?.[2]==='2 rounds'?1:0)||overlays.some(o=>o.overlayType!=='override'))return {refused:'casting time'};
  const own=new Map<number,string>();
  for(const l of lines){const n=glyph.exec(l)?.[1];if(n){if(own.has(Number(n)))return {refused:'two texts for one count'};own.set(Number(n),l);}}
  if(own.size&&counts.some(n=>!own.has(n)))return {refused:'a count without its text'};
@@ -76,6 +77,10 @@ export function spellCasts(spell:LinkedSource):{casts:readonly ActionCast[];unpl
     return '';
    }).replace(/ ?For each additional action you use when Casting the Spell, increase the (\w+)['’]s radius by (\d+) feet\./g,(_,shape,feet)=>{
     if(shape!==shaped||sizeFt!==Number((system.area as {value:unknown}|null)?.value)+Number(feet)*(actions-counts[0]))lost='the area differs from its data';
+    return '';
+   }).replace(/ ?If you Cast this Spell with 2 actions, it has an area of an? (\d+)-foot (\w+); if you Cast this Spell with 3 actions, it has a range of (\d+) feet and an area of an? (\d+)-foot (\w+)\./g,(_,f2,s2,r3,f3,s3)=>{
+    if(actions===2&&(sizeFt!==Number(f2)||shaped!==s2||String(plain.range?.value??'')!==''))lost='the area differs from its data';
+    if(actions===3&&(sizeFt!==Number(f3)||shaped!==s3||String(plain.range?.value??'')!==r3+' feet'))lost='the area differs from its data';
     return '';
    });
    // Its own paragraph tells how much; here only the save counts, which the data gives.
