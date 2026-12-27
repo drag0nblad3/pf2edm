@@ -29,6 +29,7 @@ import {checkFlightEntry} from '../scripts/fuzz-flight-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkStrikeProgram} from '../scripts/fuzz-strike-programs';
+import {checkSkillProgram} from '../scripts/fuzz-check-programs';
 import {authoredProgram} from '../scripts/entry-authored-program';
 import programFile from '../src/data/compendium/authored-programs.json';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
@@ -659,7 +660,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // the text say something the program does not, so the play-through must notice.
 {
  const playable=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='strike.resolve');
- assert.deepEqual(playable.map(e=>e.sourceId).sort(),Object.keys(programFile.programs).sort(),'every program plays, and nothing else');
+ const skilled=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='check.skill-action');
+ assert.deepEqual([...playable,...skilled].map(e=>e.sourceId).sort(),Object.keys(programFile.programs).sort(),'every program plays, and nothing else');
  const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'];
  const [swing,exact,assist,shove,drag,sleek,lunge]=['feats:2xk4jdwcCfmasYfT','feats:8tS5NzytLmgbq5hF','feats:UiQbjeqBUFjUtgUR','feats:gt9pvIicabSOe6pB','feats:yAgFDUU8HfVK4KTy','feats:Bm8votckjbge54bl','feats:rTkr1EqpAN6YtnAh'],source=(id:string)=>docs.find(d=>d.id===id)!;
  const [assess,aim,clip,unite]=['feats:5FyvwI24mnROzh61','feats:GFtNQvpzuqtsdOTG','feats:OZtoTusMmCJymObT','feats:yYLVGhedXD7lFQMn'];
@@ -703,6 +705,23 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(html.includes(from),id+' '+from);
   doc.system.description.value=html.replaceAll(from,to);
   const {failures}=checkStrikeProgram(entry(id),doc);
+  assert.ok(failures.some(f=>message.test(f)),id+' '+to+': '+failures.slice(0,3).join('; '));
+ }
+ for(const e of skilled)assert.deepEqual(checkSkillProgram(e,source(e.sourceId)),{...checkSkillProgram(e,source(e.sourceId)),failures:[],gaps:[]},e.sourceId);
+ for(const [id,from,to,message] of [
+  ['feats:y0Ru2hRmoRwkRsxZ','within 10 feet','within 15 feet',/refused at 15 feet/],
+  ['feats:y0Ru2hRmoRwkRsxZ','within 10 feet','within reach',/allowed past 5 feet/],
+  ['feats:sQLgEcqoQ0SYtbTg','ignoring the requirement','minding the requirement',/allowed with no hand free/],
+  ['feats:gS9FYlD0Vt8yyZkP','against its Will DC instead','as usual, not instead',/against 26 was a/],
+  ['feats:gS9FYlD0Vt8yyZkP','within 30 feet','within 60 feet',/refused at 60 feet/],
+  ['feats:RCjMbLyRnG70R7cO','using your Religion modifier instead','as loudly as',/by the text 13/],
+  ['feats:RCjMbLyRnG70R7cO','loses the emotion and mental traits','keeps its traits',/allowed on a mindless creature/],
+  ['feats:RCjMbLyRnG70R7cO','an undead target','a target',/refused on a living creature/],
+ ] as const){
+  const doc=structuredClone(source(id)),html=String(doc.system.description.value);
+  assert.ok(html.includes(from),id+' '+from);
+  doc.system.description.value=html.replaceAll(from,to);
+  const {failures}=checkSkillProgram(entry(id),doc);
   assert.ok(failures.some(f=>message.test(f)),id+' '+to+': '+failures.slice(0,3).join('; '));
  }
  // The compiler refuses changed text, and any step or value it does not know.

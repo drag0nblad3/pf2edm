@@ -2362,6 +2362,16 @@ import {
   const seer = use(makePc('seer', 'Human', 'Skilled Human', ['Saoc Astrology'], { skills: { arcana: 6 } }), [], { rolls: [dRoll(8, 7)] }).me;
   const next = settleActionStart(seer, true), after = settleActionStart(next, true);
   assert.deepEqual([next, after].map((c) => resolveCombatSkillCheck(c, 'arcana').total), [8, 6]);
+  // Tail Snatch and Tongue Disarm need no free hand, and the tongue reaches 10 feet.
+  for (const [ancestry, name, far] of [['Vanara', 'Tail Snatch', false], ['Lizardfolk', 'Tongue Disarm', true]] as const) {
+    const disarmer = makePc('disarm-' + ancestry, ancestry, 'Any ' + ancestry, [name], { level: 5, skills: { athletics: 30 }, skillRanks: { athletics: 4 } as Combatant['skillRanks'], heroPoints: 0, freeHands: 0, heldWeaponHands: { 'w-main': 2 }, weapons: [makeWeapon()] });
+    const armed = (id: string, x: number) => ({ ...bandit(id, x), weapons: [makeWeapon({ id: 'held' })], heldWeaponHands: { held: 1 } }) as Combatant;
+    const snatched = use(disarmer, [armed('Close', 3)], { target: 'Close', rolls: [d20Roll(10)] });
+    assert.equal(snatched.me.actionsRemaining, 2);
+    assert.ok(snatched.who('Close').conditions.length > 0, name);
+    const reached = click([disarmer, armed('Next', 4)], name, { target: 'Next', rolls: [d20Roll(10)] });
+    assert.equal(reached.sent, far ? 1 : 0, name + ' at 10 feet');
+  }
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
 
   // Breaths: aimed on the map as their printed cone or line.

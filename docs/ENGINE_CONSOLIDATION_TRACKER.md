@@ -118,6 +118,11 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - Verification: `character-statistics.cases.ts` (in the level advancement suite). One-off sweeps, not kept: all classes built at nine levels and levelled 1–7, premades to 10, and 1,563 feat acquisitions, with no disagreement with the builder and level-up code.
 - **Next:** the incremental patches in `characterAdvancement.ts` and the dedication files can be deleted. Focus Point maximum is not calculated yet.
 
+**4.4 authored skill action programs, trial** · `rules/skill-check-programs`, base `a908c31`.
+- At the user's request, a trial of programs beyond Strikes. Tongue Disarm, Tail Snatch, Grovel and Frighten Undead had no support at all; each is one `check.skill-action` step that names an ordinary action and what differs (range, no free hand, another defense, a higher skill, lost traits, the target's trait). `checkPrograms.ts` reads them; `ordinaryAthleticsActions.ts` and `socialStyles.ts` keep the check, results, penalties and immunities. `fuzz-check-programs.ts` reads the text again and holds every die result to the ordinary action's own outcome.
+- The step fits a feat that makes one ordinary check against one creature. It does not cover one roll against several creatures (Tail Spin, Staff Sweep), a move or reload first (Jotun's Grasp, Crossbow Terror), or a check after a Strike (Shadowplay). Those need the activity owner, not a longer list of fields.
+- Frighten Undead with a lower Religion modifier rolls Intimidation and keeps its traits, as printed.
+
 **4.1 campaign items function, checkpoint 1** · `fix/campaign-items-function`, base `14a99ee`.
 - At the user's request, every reward of the main campaign (279 drops, sessions 1–26) was run through the vault. Claims keep the runes, material and form an item has (`vaultCarriers.ts`); before, any weapon or suit with runes, and any reward whose label differed from the record by an apostrophe or a suffix, was refused.
 - `rewardIdentity.ts` reads a label only when it states the whole identity ("+1 Striking Returning Javelin", "Wand of Heal (Rank 1)"), and gives saved rewards their current names. Fourteen authored labels that promised working gear now name it. Published bombs match by name; "1,400 gp" pays 1,400.
