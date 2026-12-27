@@ -7,11 +7,9 @@ import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipme
 import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBaseWeapons';
 import {printedMagicWeapon,withPrintedRunes} from './specificMagicWeapon';
 import { getClassWeaponRank, getWeaponSpecializationBonus } from './pf2eClassProgression';
-import {baseWeaponName} from './rules/imports/equipmentProvenance';
 import {deityFavoredWeapons} from './rules/imports/deityWeapons';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
-import { classSourceFacts } from './characterSourceFacts';
 import { resolveEquipmentReference,lookupEquipment, type EquipmentRecord } from './equipmentCompendium';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {kickbackModifiers} from './rules/traits/kickback';
@@ -30,22 +28,16 @@ function weaponTraining(pc:CharacterSheet,item:WeaponCatalogItem&{equipmentSourc
  const rank=nativeAncestryWeaponRank(pc.className,level,item,pc.feats,group,pc.subclass);
  const base=pc.className==='Cleric'?lookupEquipment(item.equipmentSourceId??'')?.baseItem:undefined;
  const favored=!!base&&!!deityFavoredWeapons(pc.specials,pc.spellcasters.find(c=>c.fontAcquisition)?.fontAcquisition?.deityId)?.includes(base);
- return favored?Math.max(rank,getClassWeaponRank(pc.className,level,'simple',item.group,group,pc.subclass)) as ProficiencyRank:rank;
+ // An imported sheet states its ranks, whatever gave them.
+ const stated=pc.sheetDetails?.proficiencies?.weapons?.[item.category]??0;
+ return Math.max(rank,stated,favored?getClassWeaponRank(pc.className,level,'simple',item.group,group,pc.subclass):0) as ProficiencyRank;
 }
-/** Whether this hero's Strikes with a new weapon can be worked out. Heroes made
- * here record their training. An imported or premade hero shows it instead: the
- * same calculation must give the weapons already on the sheet. */
-function knownWeaponTraining(pc:CharacterSheet):boolean{
- if(!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return false;
- if(pc.source==='builder')return true;
- const checked=pc.weapons.flatMap(w=>{
-  const record=resolveEquipmentReference(w.equipmentSourceId,[baseWeaponName(w)],'weapon'),item=record&&WEAPON_CATALOG.find(i=>i.name.toLowerCase()===record.n.toLowerCase()&&i.category===record.category&&i.group===record.group);
-  if(!item)return [];
-  const rank=weaponTraining(pc,{...item,equipmentSourceId:record.id},pc.level,pc.fighterWeaponGroup);
-  return [w.attackBonus-(w.potency??0)-mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank,isThief(pc)).attackBonus];
- });
- // More than expected with one weapon is training of its own; less means the calculation does not fit.
- return checked.includes(0)&&checked.every(difference=>difference>=0);
+/** What a new weapon's attack bonus leaves out. Anyone can Strike with any
+ * weapon; without training there is just no proficiency bonus (Player Core). */
+export function weaponTrainingNote(pc:CharacterSheet,w:WeaponAttack):string|undefined{
+ const item=acquiredCatalogWeapon(pc,w);
+ if(!item||weaponTraining(pc,{...item,equipmentSourceId:w.equipmentSourceId},pc.level,pc.fighterWeaponGroup)>0)return;
+ return 'Untrained: no proficiency bonus to attacks.'+(unsupportedWeaponTraining(pc)?' Training from a dedication or weapon feat may be missing here.':'');
 }
 const isThief=(pc:CharacterSheet)=>pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
 
@@ -116,7 +108,6 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
   const magic=acquiredPublishedBaseWeapon(record)?undefined:printedMagicWeapon(record);
   const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record)??magic?.item;
   if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
-  if(!knownWeaponTraining(pc))return;
   const input={...item,equipmentSourceId:record.id};
   const rank=weaponTraining(pc,input,pc.level,pc.fighterWeaponGroup);
   const weapon={...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,isThief(pc)),equipmentSourceId:record.id,sourceItemLevel:record.l};
@@ -185,7 +176,7 @@ export function withCombinationForm(pc:CharacterSheet,w:WeaponAttack):WeaponAtta
 /** Recompute only the mundane base delta, retaining owned potency, dice, runes and identity. */
 export function advanceAcquiredWeapon(pc:CharacterSheet,w:WeaponAttack,level:number,attributes:CharacterSheet['attributes'],selectedGroup:WeaponGroup|undefined=pc.fighterWeaponGroup):WeaponAttack|undefined {
  const item=acquiredCatalogWeapon(pc,w);
- if(!item||unsupportedWeaponTraining(pc))return;
+ if(!item)return;
  const input={...item,equipmentSourceId:w.equipmentSourceId};
  const rank=(l:number,group:WeaponGroup|undefined)=>weaponTraining(pc,input,l,group);
  const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
