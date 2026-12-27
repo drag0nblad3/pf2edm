@@ -1,4 +1,5 @@
 import type { CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey, SpellcasterProfile } from '../types/pf2e';
+import {trainOrExpert} from './skillRank';
 import { GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
 import { listCompendiumSpells, lookupCompendiumFeat, lookupCompendiumSpell, type CompendiumFeat } from './pf2eRulesCompendium';
@@ -42,18 +43,6 @@ function captivatorCantrips(): readonly { name: string; sourceId: string }[] {
     .filter((s) => s.r === 0 && !s.fo && s.tr.includes('occult') && (s.t.includes('illusion') || s.t.includes('mental')) && !!s.sourceId && !isDniCompendiumSpell(s))
     .map((s) => ({ name: s.n, sourceId: s.sourceId! }))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-function trainOrExpert(pc: CharacterSheet, skill: SkillKey, allowExpert: boolean): CharacterSheet['skills'] {
-  const current = pc.skills[skill];
-  if (!current) return pc.skills;
-  if (current.profRank === 0) {
-    return { ...pc.skills, [skill]: { ...current, profRank: 2, modifier: current.modifier + pc.level + 2 } };
-  }
-  if (allowExpert && current.profRank === 2) {
-    return { ...pc.skills, [skill]: { ...current, profRank: 4, modifier: current.modifier + 2 } };
-  }
-  return pc.skills;
 }
 
 export function specialistChoiceDedicationOptions(pc: CharacterSheet, feat: CompendiumFeat): string[] {

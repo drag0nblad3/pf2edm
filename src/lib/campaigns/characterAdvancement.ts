@@ -351,7 +351,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     spellcasters: updatedSpellcasters,
     ...(!draft && nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
-    focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?psychicFocusCapacity(toLevel):pc.focusPointsMax,
+    focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?Math.min(3,pc.focusPointsMax+psychicFocusCapacity(toLevel)-psychicFocusCapacity(fromLevel)):pc.focusPointsMax,
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
     ...animist,
