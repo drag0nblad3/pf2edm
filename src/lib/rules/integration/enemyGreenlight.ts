@@ -98,23 +98,11 @@ function checkpointIssue(snapshot:CombatantSnapshot,encounter:CombatEncounterDat
 /** Run the production tactical AI for the spawned enemy against plain probe
  * PCs on the real map. Every decision must settle natively. */
 export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,tileMapIn?:Map<string,GridTile>):Pick<EnemyGreenlightResult,'ai'|'persistence'>{
- const ai=new Set<string>(),persistence=new Set<string>();
- const tileMap=tileMapIn??buildTileMap(encounter.terrainTiles??[]);
- const spawns=(encounter.pcSpawns??[]).filter(p=>p.x!==actorIn.x||p.y!==actorIn.y).slice(0,2);
- if(!spawns.length)return {ai:['Encounter has no party spawn'],persistence:[]};
- for(const seed of ENEMY_GREENLIGHT_SEEDS){
-  const rng=new SeededRandom(seed);
-  let snapshot=initialCombatantSnapshot([{...actorIn,conditions:[...actorIn.conditions]},...spawns.map((p,i)=>probePc('greenlight-pc-'+i,p.x,p.y,actorIn.level))]);
-  let sequence=0;
-  for(let round=1;round<=ENEMY_GREENLIGHT_TURNS;round++){
-   // Start of the enemy's turn: plain action refresh (turn-boundary effects are
-   // exercised by their own owners; probe PCs never act or react).
-   snapshot={...snapshot,state:snapshot.state.map(c=>c.id===actorIn.id?{...c,actionsRemaining:actorIn.actionsRemaining,attacksThisTurn:0,escapeLockedThisTurn:false}:c)};
-   const turn=probeEnemyTurn(snapshot,actorIn.id,encounter,tileMap,round,seed,sequence,rng,ai,persistence);
-   snapshot=turn.snapshot;sequence=turn.sequence;
-  }
- }
- return {ai:[...ai],persistence:[...persistence]};
+ // Isolate the actor, not the turn clock. Stationary opponents still have
+ // real turns, so poison, auras, reactions, and other scheduled effects must
+ // advance through the same initiative boundary as an allied encounter.
+ return enemyEncounterTurnIssues([actorIn],encounter,tileMapIn??buildTileMap(encounter.terrainTiles??[])).get(actorIn.id)
+  ??{ai:['Isolated probe did not reach placement'],persistence:[]};
 }
 
 /** Shared turn probe for isolated and real allied encounter contexts. */
