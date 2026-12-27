@@ -98,8 +98,9 @@ export function flyingTackleTripDegree(actor: Combatant, degree: DegreeOfSuccess
 export const OBSERVED_TARGET_CHANGE='combat.hostile-target-history';
 const observationIdentity=(observer:Combatant,targetId:string)=>({ownerId:observer.id,sourceId:NONCORE_MARTIAL_FEAT_SPECS.observationalAnalysis.id,targetId,option:'prior-strike-or-spell'});
 const observedEligible=(observer:Combatant,origin:Combatant)=>!observer.defeated&&ownsNonCoreMartialFeat(observer,'observationalAnalysis')&&origin.side!=='enemy'&&observer.side!=='enemy';
-export function observationalAssessmentBonus(observer:Combatant,targetId:string,critical:boolean){
- return (critical?2:0)+(ownsNonCoreMartialFeat(observer,'observationalAnalysis')&&hasScopedEffect(observer.sourceScopedEffects??[],observationIdentity(observer,targetId))?2:0);
+/** Observational Analysis: added to the bonus Combat Assessment itself gives. */
+export function observationalAssessmentBonus(observer:Combatant,targetId:string){
+ return (ownsNonCoreMartialFeat(observer,'observationalAnalysis')&&hasScopedEffect(observer.sourceScopedEffects??[],observationIdentity(observer,targetId))?2:0);
 }
 /** Returns a receipt only when a live observer can benefit. Targets are
  * derived from the validated action, never inferred from damage recipients. */

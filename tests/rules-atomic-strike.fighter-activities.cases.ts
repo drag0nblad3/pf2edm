@@ -11,7 +11,8 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
 
 
  // Assisting Shot's scope is native Strike rolls, not legacy/spell/skill attacks.
- import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+ import {strikeVariant,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+ import type {Combatant} from '../src/types/pf2e';
  const assistBow={...sword,id:'assist-bow',name:'Bow',isRanged:true,rangeIncrementFt:30,traits:[],attackBonus:15};
  const assistHero={...hero,level:2,attacksThisTurn:1,feats:[{...exactFeat,id:'assist',name:'Assisting Shot',level:2}],weapons:[assistBow]};
  const assistAlly={...hero,id:'ally',x:0,y:1};
@@ -230,7 +231,7 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
 
  // Combat Assessment offers one immediate free secret check and tracks
  // immunity for one day; only the board consumes the offer.
- import {combatAssessmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+ const combatAssessmentRequest=(id:string,actor:string,target:string,weapon:string)=>strikeVariantRequest(id,actor,'feats:5FyvwI24mnROzh61',target,weapon);
  const assessmentHero={...hero,className:'Fighter',feats:[{...exactFeat,id:'assessment',name:'Combat Assessment',publishedFeatSourceId:'feats:5FyvwI24mnROzh61'}],weapons:[{...sword,attackBonus:10}]};
  const assessmentGeometry={...geometry,encounter:{...geometry.encounter,id:'assessment-encounter'},strike:{...geometry.strike,encounter:{...geometry.strike.encounter,id:'assessment-encounter'},nowSeconds:100}};
  const unknown=previewBasicAction(initialCombatantSnapshot([assessmentHero,exactEnemy]),combatAssessmentRequest('assessment-no-clock','hero','enemy','sword'),geometry);
@@ -374,12 +375,12 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
 
  // United Assault: distinct attributed sources, self exclusion, cap,
  // normal damage on an empty history and shared Flourish expenditure.
- import {unitedAssaultRequest} from '../src/lib/rules/integration/basicCombatActions';
- import {unitedAssaultBonus} from '../src/lib/rules/integration/strikeDamage';
+ const unitedAssaultRequest=(id:string,actor:string,target:string,weapon:string)=>strikeVariantRequest(id,actor,'feats:yYLVGhedXD7lFQMn',target,weapon);
+ const unitedAssaultBonus=(a:Combatant,t:Combatant)=>strikeVariant('feats:yYLVGhedXD7lFQMn')!.damage!(a,a.weapons[0],t)?.damageModifiers?.[0].value;
  const unitedHero={...hero,level:2,feats:[{...exactFeat,name:'United Assault',level:2}]};
  const unitedFoe={...exactEnemy,damageSourceIdsSinceTurnEnd:['hero','ally1','ally1','ally2','ally3','ally4','ally5']};
  assert.equal(unitedAssaultBonus(unitedHero,unitedFoe),4);
- assert.equal(unitedAssaultBonus(unitedHero,{damageSourceIdsSinceTurnEnd:['hero','ally1','ally1']}),1);
+ assert.equal(unitedAssaultBonus(unitedHero,{...exactEnemy,damageSourceIdsSinceTurnEnd:['hero','ally1','ally1']}),1);
  assert.equal(unitedAssaultBonus(unitedHero,exactEnemy),0);
  const unitedInit=initialCombatantSnapshot([unitedHero,unitedFoe]);
  const unitedResult=dispatchCombatAction(unitedInit,unitedAssaultRequest('united','hero','enemy','sword'),0,geometry,{next:()=>0.5});

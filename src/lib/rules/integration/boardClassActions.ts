@@ -6,6 +6,7 @@ import {CHANNEL_SMITE,channelSmiteDamage,channelSmiteSlots} from './vitalityRide
 import {strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoManeuver';
 import {SLAM_DOWN} from './ordinaryAthleticsActions';
 import {promptedReactionNote} from './promptedReactions';
+import {combatImmunityClock} from './combatSourceImmunity';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest,variantExtraReachFt} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
@@ -61,7 +62,7 @@ import {finisherRequest,reboundingTossRequest,twoTargetStrikesRequest} from './b
 import {directlyBehind} from './pairedActivities';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
-import {pairedActivityRequest,duelingParryRequest,twinParryRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
+import {pairedActivityRequest,duelingParryRequest,twinParryRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,pointBlankStanceRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
@@ -211,8 +212,8 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     // Restorative Strike heals first (chosen like a spellshape below), then makes its Strike.
     const variants=strikeVariantsOf(feat).filter(v=>v.id!==RESTORATIVE_STRIKE||hasCondition(activeCombatant,'Restorative Strike'));
     if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
-      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
-      const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w)).allowed):[];
+      const geometry=boardStrikeGeometry().strike,turnOwnerId=geometry?.turnOwnerId,clock=geometry&&combatImmunityClock(geometry);
+      const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId,false,clock)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w)).allowed):[];
       const go=(w:WeaponAttack,ally?:string,slot?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot),boardStrikeGeometry());};
       const strike=(w:WeaponAttack)=>{
         if(variant.id===CHANNEL_SMITE){
@@ -225,7 +226,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         if(!allies.length||!setBoardChoice){go(w);return;}
         setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)',targetId:a.id})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
       };
-      if(!weapons.length){refuse(variant.source.name,(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');}
+      if(!weapons.length){refuse(variant.source.name,(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId,false,clock)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
       else setBoardChoice({title:variant.source.name,text:'Choose the weapon for this Strike.',options:weapons.map(w=>({label:w.name})),onPick:i=>strike(weapons[i])});
       };
@@ -387,13 +388,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Catfolk Dance',detail:'Select an adjacent enemy.'});
       return;
     }
-    if(key==='hunters_aim'){
-      const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&weaponReady(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed);
-      if(target&&weapon&&canPay(activeCombatant,2)&&target.id===activeCombatant.huntedPreyId)
-        dispatchBoardTransaction(huntersAimRequest('board:hunters-aim:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-      else {refuse("Hunter's Aim","Hunter's Aim needs two actions, a ready ranged weapon and your hunted prey.");}
-      return;
-    }
     if(key==='furious_finish'){
       if(!target||!hasCondition(activeCombatant,'Raging')||!hasBarbarianFeat(activeCombatant,'furious finish',2)||!canPay(activeCombatant,1))return;
       const weapon=activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
@@ -404,18 +398,6 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       }
       return;
     }
-    if(key==='united_assault'){
-       const weapon=target&&activeCombatant.weapons.find(w=>validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-       if(target&&weapon&&canPay(activeCombatant,1)&&!activeCombatant.flourishUsed)
-         dispatchBoardTransaction(unitedAssaultRequest('board:united-assault:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-       return;
-     }
-     if(key==='combat_assessment'){
-       const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
-       if(target&&weapon&&canPay(activeCombatant,1))
-         dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
-       return;
-     }
      if(key==='double_shot'||key==='quick_reversal'||key==='swipe'||key==='impaling_finisher'){
        const activity=key==='double_shot'?'double-shot' as const:key==='swipe'?'swipe' as const:key==='impaling_finisher'?'impaling-finisher' as const:'quick-reversal' as const,impaling=activity==='impaling-finisher',cost=impaling||activity==='quick-reversal'?1:2;
        const fits=(w:WeaponAttack)=>activity==='double-shot'?w.isRanged&&w.reload===0:!w.isRanged&&(!impaling||['bludgeoning','piercing'].includes(w.damageType.toLowerCase())&&preciseStrikeWeaponEligible(activeCombatant,w,5));
