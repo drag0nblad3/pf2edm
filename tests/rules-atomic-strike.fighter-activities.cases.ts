@@ -225,21 +225,31 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  console.log('Rebounding Toss: rebound on a hit, deferred MAP, range and weapon gates; rebound enemy chosen after the hit.');
 
  // Combat Assessment offers one immediate free secret check and tracks
- // immunity for the encounter; only the board consumes the offer.
+ // immunity for one day; only the board consumes the offer.
  import {combatAssessmentRequest} from '../src/lib/rules/integration/basicCombatActions';
- const assessmentHero={...hero,feats:[{...exactFeat,id:'assessment',name:'Combat Assessment'}],weapons:[{...sword,attackBonus:10}]};
+ const assessmentHero={...hero,className:'Fighter',feats:[{...exactFeat,id:'assessment',name:'Combat Assessment',publishedFeatSourceId:'feats:5FyvwI24mnROzh61'}],weapons:[{...sword,attackBonus:10}]};
+ const assessmentGeometry={...geometry,encounter:{...geometry.encounter,id:'assessment-encounter'},strike:{...geometry.strike,encounter:{...geometry.strike.encounter,id:'assessment-encounter'},nowSeconds:100}};
+ const unknown=previewBasicAction(initialCombatantSnapshot([assessmentHero,exactEnemy]),combatAssessmentRequest('assessment-no-clock','hero','enemy','sword'),geometry);
+ assert.ok(unknown.route==='resolver'&&!unknown.result.allowed);
  for(const [nat,bonus] of [[1,undefined],[4,undefined],[10,0],[20,2]] as const){
    let rolls=0;
-   const result=dispatchCombatAction(initialCombatantSnapshot([assessmentHero,exactEnemy]),combatAssessmentRequest('assessment-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   const result=dispatchCombatAction(initialCombatantSnapshot([assessmentHero,exactEnemy]),combatAssessmentRequest('assessment-'+nat,'hero','enemy','sword'),0,assessmentGeometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
    assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
    assert.equal(result.snapshot.state[0].actionsRemaining,2);
    assert.equal(result.snapshot.state[0].attacksThisTurn,1);
    assert.equal(result.snapshot.state[0].combatAssessmentOffer?.bonus,bonus);
-   assert.equal(result.snapshot.state[1].combatAssessmentUsed,true);
-   const repeat=previewBasicAction(result.snapshot,combatAssessmentRequest('assessment-repeat','hero','enemy','sword'),geometry);
+   assert.deepEqual(result.snapshot.state[1].sourceScopedEffects?.find(e=>e.sourceId==='feats:5FyvwI24mnROzh61')?.duration,{kind:'elapsed',expiresAtSeconds:86500});
+   const nextActor={...result.snapshot.state[0],combatAssessmentOffer:undefined};
+   const repeat=previewBasicAction(initialCombatantSnapshot([nextActor,result.snapshot.state[1]]),combatAssessmentRequest('assessment-repeat','hero','enemy','sword'),assessmentGeometry);
    assert.ok(repeat.route==='resolver'&&!repeat.result.allowed);
+   const other={...nextActor,className:'Commander',id:'second-assessor'};
+   const second=initialCombatantSnapshot([other,result.snapshot.state[1]]);
+   for(const [now,allowed] of [[86499,false],[86500,true]] as const){
+     const attempt=previewBasicAction(second,combatAssessmentRequest('assessment-other-'+now,other.id,'enemy','sword'),{...assessmentGeometry,strike:{...assessmentGeometry.strike,turnOwnerId:other.id,nowSeconds:now}});
+     assert.ok(attempt.route==='resolver'&&attempt.result.allowed===allowed,JSON.stringify(attempt));
+   }
  }
- console.log('Combat Assessment: one Strike, success/critical free check, encounter immunity.');
+ console.log('Combat Assessment: one Strike, optional free check, all-caster elapsed day immunity.');
 
  // Lightning Swap: player-selected equipment loadout, one paid Flourish, no
  // MAP, reserved grapple hands and unsupported loadouts rejected.
@@ -414,3 +424,24 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.ok(!missed.snapshot.receipts[0].events.some(isTdSave),'no save unless both Strikes dealt damage');
  console.log('Twin Distraction: Will save after two damaging Twin Feint Strikes.');
  }
+
+// A prior allied targeting occurrence is not the assessment's own Strike;
+// the observer's next start keeps it, the following start expires it.
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const commander={...assessmentHero,className:'Commander',level:4,feats:[...(assessmentHero.feats??[]),{...exactFeat,name:'Observational Analysis',level:4,publishedFeatSourceId:'feats:bYyou5TjkCmzoizu'}]};
+ const ally={...hero,id:'observing-ally',x:1,y:1};
+ const target={...exactEnemy,currentHp:100,maxHp:100};
+ const start=initialCombatantSnapshot([commander,target,ally]);
+ const prior=dispatchCombatAction(start,strikeRequest('prior-target','observing-ally','enemy','sword'),0,{...geometry,strike:{...geometry.strike,turnOwnerId:ally.id}},{next:()=>0});
+ assert.ok(prior.route.route==='resolver'&&prior.route.result.status==='completed',JSON.stringify(prior.route));
+ const marked=prior.snapshot.state.find(c=>c.id===commander.id)!;
+ const valid=advanceCombatOwnedEffects(marked,{kind:'turn',actorId:commander.id,boundary:'start'});
+ const stale=advanceCombatOwnedEffects(valid,{kind:'turn',actorId:commander.id,boundary:'start'});
+ for(const [actor,nat,bonus] of [[commander,10,0],[valid,10,2],[valid,20,4],[stale,20,2]] as const){
+  let rolls=0;
+  const r=dispatchCombatAction(initialCombatantSnapshot([actor,target,ally]),combatAssessmentRequest('observed-'+bonus,'hero','enemy','sword'),0,assessmentGeometry,{next:()=>rolls++===0?(nat-.5)/20:.5});
+  assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));
+  assert.equal(r.snapshot.state[0].combatAssessmentOffer?.bonus,bonus);
+ }
+}

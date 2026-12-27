@@ -139,6 +139,10 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.ok(!protectedBySource(tickConditionDurations(shieldResult.state,[m.id],'start').combatants));
  assert.ok(!protectedBySource(reconcileReachBoundConditions(shieldResult.state.map(c=>c.id===p.id?{...c,x:6}:c))));
  assert.ok(!protectedBySource(result.state));
+ const failedShielded=dispatchCombatAction(shieldSnapshot,battleMedicineRequest('shielded-recovery-failed-treatment',m.id,p.id,20),0,geometry,{next:()=>0}).snapshot;
+ assert.equal(failedShielded.receipts[0]?.status,'completed');
+ assert.ok(protectedBySource(failedShielded.state),'Shielded Recovery applies on treatment even if the check fails');
+
 
  const receipt=result.receipts[0].changes.find(c=>c.type==='medicine.treatment')!;
  assert.ok(receipt);

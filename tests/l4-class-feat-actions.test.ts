@@ -36,7 +36,8 @@ import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration
 import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
 import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
 import { projectStrikeState } from '../src/lib/rules/integration/combatReadProjection';
-import { auraSaveModifiers } from '../src/lib/rules/integration/commanderBannerAura';
+import { auraSaveModifiers,commanderBannerAffects } from '../src/lib/rules/integration/commanderBannerAura';
+import { commanderSignalRecipients,commanderTacticBannerReady,RELOAD_TACTIC,STRIKE_HARD } from '../src/lib/rules/integration/commanderTactics';
 import { unleashPsyche } from '../src/lib/rules/integration/psychicPsyche';
 
 const specFor = (name: string) => L4_CLASS_FEAT_ACTION_SPECS.find((s) => s.name === name)!;
@@ -107,7 +108,11 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.ok(hamperingStanceDifficultKeys(foe, hampering.state, tileMap).size === 8);
   const sheet = buildCharacterSheetFromDraft(createRecommendedDraft('Guardian', 1));
   const shielded = { ...guardian, feats: [...sheet.feats.filter((f) => f.category === 'Feature'), ...guardian.feats!], shieldHeld: true, shield: { name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20, currentHp: 20, brokenThreshold: 10 } } as Combatant;
-  assert.ok(hasCondition(run([shielded, foe], 'Shielding Taunt', ['foe']).me, 'Shield Raised'));
+  const shielding=run([shielded, foe], 'Shielding Taunt', ['foe']);
+  assert.ok(hasCondition(shielding.me, 'Shield Raised'));
+  assert.equal(shielding.me.flourishUsed,true);
+  assert.equal(shielding.me.actionsRemaining,2);
+  denied(shielding.state,'Shielding Taunt',['foe']);
   const brave = run([guardian, foe], 'Armored Courage').me;
   assert.deepEqual([brave.tempHp, getConditionValue(brave, 'Frightened')], [4, 0]);
   assert.equal(run([{ ...guardian, tempHp: 9 }, foe], 'Armored Courage').me.tempHp, 9, 'larger temporary Hit Points are kept');
@@ -253,11 +258,36 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const commander = actor({ className: 'Commander', level: 8, commanderBanner: { itemId: 'class-commander-banner', worn: true }, feats: [...sheet.feats.filter((f) => f.category === 'Feature'), feat('Plant Banner'), feat("Banner's Inspiration")] });
   const planted = run([commander, ally, foe], 'Plant Banner', [], { mode: '5,5' });
   assert.deepEqual([planted.other('ally').tempHp, planted.other('foe').tempHp], [12, 0]);
+  const distant=actor({id:'distant',x:11,y:5});
+  const plantedOwner=planted.other('actor');
+  assert.ok(commanderBannerAffects([...planted.state,distant],plantedOwner,distant,geometry('actor').strike));
+  const squadOwner={...plantedOwner,daily:{preparedTactics:['Reload!'],commanderSquadmateIds:['source-ally']}};
+  const squad={...ally,sourceCharacterId:'source-ally'};
+  assert.equal(commanderTacticBannerReady(squadOwner,RELOAD_TACTIC),true);
+  assert.equal(commanderTacticBannerReady(squadOwner,STRIKE_HARD),false);
+  assert.ok(commanderSignalRecipients([squadOwner,squad],squadOwner,geometry('actor').strike!).some(c=>c.id===squad.id));
+  assert.ok(!commanderSignalRecipients([squadOwner,{...squad,conditions:[{name:'Deafened'}]}],squadOwner,geometry('actor').strike!).some(c=>c.id===squad.id));
   const spent = planted.state.map((c) => (c.id === 'ally' ? { ...c, tempHp: 2 } : c));
   assert.equal(renewPlantedBannerTempHp(spent, ['ally'], { encounter, tileMap }).find((c) => c.id === 'ally')!.tempHp, 12);
+  const reset=planted.state.map(c=>c.id==='actor'?{...c,actionsRemaining:3}:c);
+  const retrieved=run(reset,'Plant Banner',[],{mode:'retrieve'});
+  assert.equal(renewPlantedBannerTempHp(retrieved.state.map(c=>c.id==='ally'?{...c,tempHp:2}:c),['ally'],{encounter,tileMap}).find(c=>c.id==='ally')!.tempHp,2);
   const scared = actor({ ...ally, conditions: [{ name: 'Frightened', value: 2, sourceId: 'foe', effectSave: { save: 'will', dc: 18, traits: ['mental', 'fear'] } }] });
-  const roused = run([commander, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
+  denied([commander,scared], "Banner's Inspiration");
+  const wielded={...commander,commanderBanner:{itemId:'class-commander-banner',worn:false},heldItemHands:{'class-commander-banner':1},carriedItems:[{id:'class-commander-banner',hands:1}] as unknown as Combatant['carriedItems']};
+  const roused = run([wielded, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
   assert.equal(getConditionValue(roused.other('ally'), 'Frightened'), 1);
+  assert.equal(roused.me.flourishUsed,true);
+  assert.equal(roused.other('ally').sourceScopedEffects?.length??0,0);
+  denied([roused.me,scared],"Banner's Inspiration");
+  const retried=run([wielded,scared],"Banner's Inspiration",[],{answer:'Ally: new save against Frightened 1 (DC 18)',d20:1});
+  const retryTarget=retried.other('ally');
+  assert.ok(retryTarget.sourceScopedEffects?.some(e=>e.sourceId==='feats:L2mQO4q8nPdUDVjO'&&e.duration.kind==='elapsed'&&e.duration.expiresAtSeconds===1606));
+  assert.equal(getConditionValue(retryTarget,'Frightened'),1);
+  denied([wielded,retryTarget],"Banner's Inspiration");
+  const again=run([wielded,retryTarget],"Banner's Inspiration",[],{round:101,answer:'Ally: no new save'});
+  assert.equal(getConditionValue(again.other('ally'),'Frightened'),0);
+
 }
 // A marshal's aura and Bless reach every native roll, not only the board's old Strike.
 {

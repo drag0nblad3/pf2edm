@@ -87,3 +87,38 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
  assert.equal(tauntedEnemy(blinded.snapshot.state[0]),undefined,'visual-only Taunt must be perceived');
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...a,feats:guardian.feats},mindless]),req,0,g,{next:()=>0}).snapshot.revision,0);
 }
+
+// Proud Nail is a paid Flourish only against the Off-Guard granted by this
+// exact Guardian's Taunt. A normal Strike has one less weapon damage die.
+{
+ const a={...guardian,level:4,feats:[...guardian.feats!,classifyImportedFeat('Proud Nail','Class',4)]};
+ const target={...mindless,currentHp:100,maxHp:100,ac:10};
+ const marked=dispatchCombatAction(initialCombatantSnapshot([a,target,ally]),tauntRequest('proud-taunt',a.id,target.id,'auditory'),0,g,{next:()=>.5}).snapshot.state;
+ const violated=settleTauntedHostileAction(marked,target.id,[ally.id],true,'proud-hostile')!;
+ const req=strikeVariantRequest('proud-nail',a.id,'feats:YHeKwgJq1zkdcV0p',target.id,a.weapons[0].id);
+ const snap=initialCombatantSnapshot(violated);
+ const result=dispatchCombatAction(snap,req,0,g,{next:()=>.99});
+ assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route).slice(0,800));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].flourishUsed,true);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ const plain=dispatchCombatAction(snap,{...req,id:'plain-proud',actionId:'basic:strike'},0,g,{next:()=>.99});
+ assert.ok(result.snapshot.state[1].currentHp<plain.snapshot.state[1].currentHp);
+ const unrelated=marked.map(c=>c.id===target.id?{...c,conditions:[{name:'Off-Guard' as const}]}:c);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot(unrelated),req,0,g,{next:()=>.99}).snapshot.revision,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot(violated.map(c=>c.id===a.id?{...c,flourishUsed:true}:c)),req,0,g,{next:()=>.99}).snapshot.revision,0);
+}
+
+// Phalanx Formation: the shared AC owner removes only the intervening
+// Guardian's lesser cover when an ally attacks an enemy, never standard cover.
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+{
+ const ally={...hero,id:'shooter',x:0,y:1};
+ const foe={...enemy,id:'cover-foe',x:4,y:1};
+ const guard={...guardian,id:'cover-guardian',level:2,x:2,y:1,feats:[...guardian.feats!,classifyImportedFeat('Phalanx Formation','Class',2)]};
+ const cover=(a:Combatant,t:Combatant,c:Combatant)=>getEffectiveAC(t,a,[a,t,c],new Map(),{ranged:true}).coverBonus;
+ assert.equal(cover(ally,foe,guard),0);
+ assert.equal(cover(ally,foe,{...guard,feats:[]}),1);
+ assert.equal(cover(foe,ally,guard),1);
+ assert.equal(cover(ally,foe,{...guard,size:'Huge'}),2);
+}

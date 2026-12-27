@@ -4,6 +4,7 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
+import {ownsAlchemistConcoctionFeat} from '../imports/reviewedClassFeatOwnership';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {manipulateThreats} from './manipulateReactionDriver';
@@ -16,7 +17,7 @@ import {saveResponsePossible} from './nativeSaveResponses';
 export const REVIVIFYING_MUTAGEN='feat:revivifying-mutagen';
 export const MUTAGEN_END='mutagen.end-duration';
 const source={id:REVIVIFYING_MUTAGEN,name:'Revivifying Mutagen',kind:'feat'} as const;
-const traits=['alchemist','healing','manipulate'];
+const traits=['alchemist','concentrate'];
 export const revivifyingMutagenDefinition:ActionDefinition={
  id:source.id,source,automation:'automated',traits:{action:traits.map(id=>({id}))},
  costs:[{id:source.id+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},
@@ -27,7 +28,7 @@ export const revivifyingMutagenDefinition:ActionDefinition={
 };
 export const revivifyingMutagenRequest=(id:string,actorId:string):ActionRequest=>({id,actorId,actionId:source.id,targetIds:[]});
 export function ownsRevivifyingMutagen(a:Combatant):boolean{
- return a.side==='pc'&&!a.masterCombatantId&&a.level>=2&&!!a.feats?.some(f=>f.level<=a.level&&(f.category==='Class'||f.category==='Archetype')&&f.name.trim().toLowerCase()==='revivifying mutagen');
+ return ownsAlchemistConcoctionFeat(a,{source:'feats:2rJP5TqvfazNeNmY',name:'Revivifying Mutagen',className:'alchemist',level:2});
 }
 /** Owner, active mutagen and acting turn; the action's own traits still go
  * through ordinary condition restrictions. */
@@ -60,7 +61,7 @@ export const regurgitateMutagenDefinition:ActionDefinition={
 };
 export const regurgitateMutagenRequest=(id:string,actorId:string,targetId:string):ActionRequest=>({id,actorId,actionId:REGURGITATE_MUTAGEN,targetIds:[targetId]});
 export function ownsRegurgitateMutagen(a:Combatant):boolean{
- return a.side==='pc'&&!a.masterCombatantId&&a.level>=4&&!!a.feats?.some(f=>f.level<=a.level&&(f.category==='Class'||f.category==='Archetype')&&f.name.trim().toLowerCase()==='regurgitate mutagen');
+ return ownsAlchemistConcoctionFeat(a,{source:'feats:0M7kfn0ifdwWioOQ',name:'Regurgitate Mutagen',className:'alchemist',level:4});
 }
 export const regurgitateMutagenFormula=(a:Combatant)=>Math.max(1,Math.floor(a.level/2))+'d6';
 /** Owner, active mutagen, class DC, own turn, a creature within 30 feet with

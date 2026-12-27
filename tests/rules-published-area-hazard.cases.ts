@@ -161,3 +161,22 @@ import {activateCompiledEffect as activateHazardDefense,emptyCompiledEffects as 
  assert.equal(run(160),96);
  assert.equal(run(),96);
 }
+
+// Area Armor is a typed area-save contribution for a real reserved hazard.
+{
+ const dc=bindPublishedAreaHazard(deadfall,board())!.profile.dc;
+ const scout={...actor('scout',3,3),saves:{fortitude:0,reflex:dc-12,will:0}};
+ const guard={...actor('guard',3,4),className:'Guardian',level:4,wornArmorCategory:'medium' as const,feats:[classifyImportedFeat('Area Armor','Class',4)]};
+ const run=(owner:Combatant)=>{
+  const start:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:initialSimpleHazardState(deadfall),combatants:[scout,owner]}};
+  const pending=reservePublishedAreaEntry(start,deadfall,board(),0,{...entry,transactionId:'area-armor-entry'})!;
+  const result=settlePublishedAreaEntry(pending,deadfall,board(),1,{next:()=>.51})!;
+  assert.ok(result);
+  return result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds[0]===scout.id)?.data.degree;
+ };
+ assert.equal(run(guard),'success');
+ assert.equal(run({...guard,feats:[]}),'failure');
+ assert.equal(run({...guard,wornArmorCategory:'light'}),'failure');
+ assert.equal(run({...guard,x:3,y:5}),'failure');
+ console.log('Area Armor protects adjacent allies on actual geometric hazard Reflex saves');
+}
