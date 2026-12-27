@@ -1,5 +1,6 @@
 import './campaign-items.cases';
 import './campaign-item-delivery.cases';
+import './campaign-item-powers.cases';
 import {sellCampaignVaultItem} from '../src/lib/campaigns/vaultSale';
 import assert from 'node:assert/strict';
 import {merchantCatalog,merchantStock,selectMerchantStock,filterMerchantStock,defaultMerchantFilters,merchantLevelCap, type MerchantOffer} from '../src/lib/merchantStock';

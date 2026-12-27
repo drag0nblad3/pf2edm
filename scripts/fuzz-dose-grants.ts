@@ -22,7 +22,7 @@ const outcomes=['sickened','fatigued','petrified'] as const,bleeds=['bleed','poi
 const uses:Readonly<Record<string,readonly string[]>>={athletics:['','climb','force-open','swim'],acrobatics:['','balance','maneuver-in-flight'],thievery:['','palm-an-object'],diplomacy:[''],arcana:['','recall-knowledge'],nature:['recall-knowledge'],deception:['','lie','impersonate']};
 const checks=Object.entries(uses).flatMap(([name,actions])=>actions.map(action=>({name,action})));
 /** What only the prose states, never an effect item. */
-const proseOnly=['steps into difficult terrain'];
+const proseOnly=['steps into difficult terrain','breathes water'];
 type Save=keyof typeof saves;
 type Reader={
  save(save:Save,trait:string):number;upgrades(trait:string):boolean;resistance(type:string):number;land():number;darkvision():boolean;
