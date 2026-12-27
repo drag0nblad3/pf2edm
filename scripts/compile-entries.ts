@@ -16,6 +16,8 @@ import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseDiseaseEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
+import programFile from '../src/data/compendium/authored-programs.json';
+import {authoredProgram,type AuthoredProgram} from './entry-authored-program';
 import {readGrantedActivity} from './entry-granted-activity';
 import {readItemActivity,readUseActivity} from './entry-item-activity';
 import {readSpellgun} from './entry-spellgun';
@@ -223,6 +225,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(daily?[notPlayed+OVERCHARGE]:[])],resources:[pool],
    actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/spell',type:'item.inscribed-spell',data:inscriptionEffect(held)}],automation:'automated'}]};
  }
+ // Prose too varied for a grammar has a program written by hand, held to the text it was written from.
+ const program=root?undefined:(programFile.programs as unknown as Readonly<Record<string,AuthoredProgram>>)[d.id];
+ if(program)return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification],actions:[authoredProgram(d,program,source,plain(html))]};
  // A specific magic weapon that only deals more damage: the whole text is read.
  const weapon=!root&&!override&&!clauses.has(d.id)&&d.type==='weapon'&&system.runes?.potency>0&&!system.runes.striking&&!system.runes.property?.length?parseWeaponText(html,system.runes.potency,plain):undefined;
  if(weapon){
@@ -904,7 +909,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly','spell.timed-benefit','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['strike.resolve','movement.fly','spell.timed-benefit','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

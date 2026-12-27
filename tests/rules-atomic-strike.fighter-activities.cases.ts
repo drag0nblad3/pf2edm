@@ -11,14 +11,14 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
 
 
  // Assisting Shot's scope is native Strike rolls, not legacy/spell/skill attacks.
- import {assistingShotRequest} from '../src/lib/rules/integration/basicCombatActions';
+ import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
  const assistBow={...sword,id:'assist-bow',name:'Bow',isRanged:true,rangeIncrementFt:30,traits:[],attackBonus:15};
  const assistHero={...hero,level:2,attacksThisTurn:1,feats:[{...exactFeat,id:'assist',name:'Assisting Shot',level:2}],weapons:[assistBow]};
  const assistAlly={...hero,id:'ally',x:0,y:1};
  for(const nat of [1,10,20]){
    const fixture=initialCombatantSnapshot([assistHero,exactEnemy,assistAlly]);
    let rolls=0;
-   const result=dispatchCombatAction(fixture,assistingShotRequest('assist-'+nat,'hero','enemy',assistBow.id),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   const result=dispatchCombatAction(fixture,strikeVariantRequest('assist-'+nat,'hero','feats:UiQbjeqBUFjUtgUR','enemy',assistBow.id),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
    assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
    assert.equal(result.snapshot.state[0].actionsRemaining,2);
    assert.equal(result.snapshot.state[0].attacksThisTurn,2);
@@ -37,20 +37,19 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
    assert.equal(check?.data.bonus,sword.attackBonus+mark.value!);
  }
  for(const patch of [{attacksThisTurn:0},{feats:[]},{weapons:[{...assistBow,isRanged:false}]}]){
-   const preview=previewBasicAction(initialCombatantSnapshot([{...assistHero,...patch},exactEnemy]),assistingShotRequest('assist-invalid','hero','enemy',assistBow.id),geometry);
+   const preview=previewBasicAction(initialCombatantSnapshot([{...assistHero,...patch},exactEnemy]),strikeVariantRequest('assist-invalid','hero','feats:UiQbjeqBUFjUtgUR','enemy',assistBow.id),geometry);
    assert.ok(preview.route==='resolver'&&!preview.result.allowed);
  }
  console.log('Assisting Shot: Press, success/critical bonus, self exclusion, consumption and expiry.');
 
  // Combat Grab uses the same attack roll for damage and its hold; the source's
  // free hand is reserved until the exact hold ends.
- import {combatGrabRequest} from '../src/lib/rules/integration/basicCombatActions';
  import {availableHands as grabAvailableHands,equipWeapon as grabEquipWeapon} from '../src/lib/playerRules';
  const grabHero={...hero,level:2,attacksThisTurn:1,freeHands:1,heldWeaponHands:{sword:1},feats:[{...exactFeat,id:'combat-grab',name:'Combat Grab',level:2}]};
  for(const nat of [1,10,20]){
    const fixture=initialCombatantSnapshot([grabHero,exactEnemy]);
    let rolls=0;
-   const result=dispatchCombatAction(fixture,combatGrabRequest('combat-grab-'+nat,'hero','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
+   const result=dispatchCombatAction(fixture,strikeVariantRequest('combat-grab-'+nat,'hero','feats:dF1HR6TqyMz03o6F','enemy','sword'),0,geometry,{next:()=>rolls++===0?(nat-0.5)/20:0.5});
    assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
    assert.equal(result.snapshot.state[0].actionsRemaining,2);
    assert.equal(result.snapshot.state[0].attacksThisTurn,2);
@@ -72,14 +71,18 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
    assert.equal(grabAvailableHands(separated.state[0]),1);
  }
  for(const patch of [{attacksThisTurn:0},{feats:[]},{heldWeaponHands:{sword:2},freeHands:0}]){
-   const preview=previewBasicAction(initialCombatantSnapshot([{...grabHero,...patch},exactEnemy]),combatGrabRequest('grab-invalid','hero','enemy','sword'),geometry);
+   const preview=previewBasicAction(initialCombatantSnapshot([{...grabHero,...patch},exactEnemy]),strikeVariantRequest('grab-invalid','hero','feats:dF1HR6TqyMz03o6F','enemy','sword'),geometry);
    assert.ok(preview.route==='resolver'&&!preview.result.allowed);
  }
  console.log('Combat Grab: Press, one Strike, source hold, reserved hand, expiry and Escape cleanup.');
 
  // Brutish Shove and Dragging Strike: the common Press check and distinct
  // failure rider; optional reposition is not part of this native slice.
- import {fighterManeuverStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+ const maneuverStrikes={brutish:'feats:gt9pvIicabSOe6pB',dragging:'feats:yAgFDUU8HfVK4KTy',sleek:'feats:Bm8votckjbge54bl'};
+ const fighterManeuverStrikeRequest=(id:string,actorId:string,targetId:string,weaponId:string,mode:keyof typeof maneuverStrikes,pressMove?:{feet?:number;follow?:boolean;square?:{x:number;y:number}})=>{
+  const request=strikeVariantRequest(id,actorId,maneuverStrikes[mode],targetId,weaponId);
+  return pressMove?{...request,choices:{...request.choices,pressMove}} as typeof request:request;
+ };
  import {pendingCombatPrompt as pressPrompt,combatPromptDecision as pressDecision} from '../src/lib/rules/integration/combatPrompt';
  import {reboundingTossRequest} from '../src/lib/rules/integration/basicCombatActions';
  for(const mode of ['brutish','dragging'] as const){
@@ -140,6 +143,7 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
   assert.deepEqual(at(run(sleek,foe(),'sleek',10,{square:{x:2,y:1}}),'enemy'),[1,0],'a square outside reach is not taken');
   assert.deepEqual(at(run(sleek,foe(),'sleek',10),'enemy'),[1,0],'no square, no Reposition');
   assert.ok(run(sleek,foe(),'sleek',3).snapshot.state[1].conditions.some(c=>c.fighterPressOffGuard),'failure: off-guard');
+  assert.equal(moved.snapshot.state[1].conditions.length,0,'a hit repositions and leaves no condition');
   // Interactive play: the player picks the movement after the hit.
   const live={...geometry,strike:{...geometry.strike,outcomeWindows:true}};
   const ask=(actor:typeof hero,mode:'brutish'|'dragging'|'sleek',nat:number,label:string,target=foe())=>{
