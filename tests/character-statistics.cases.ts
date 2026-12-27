@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import '../src/data/initialCampaign';
 import {createInitialCampaignState} from '../src/data/campaigns/starstone/initialState';
+import {BUILDER_ANCESTRIES} from '../src/data/characterBuilder/ancestries';
 import {BUILDER_CLASSES} from '../src/data/characterBuilder/classes';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {applySheetChange,calculateCampaigns,calculateRoster,withCalculatedStatistics} from '../src/lib/characterStatistics';
@@ -105,5 +106,14 @@ const fights=(pc:CharacterSheet)=>initializeCombatants([pc],arena,[]).find(c=>c.
   }
   assert.equal(pc.passiveSaveBase,'pathbuilder-resilient-v1',premade.name);
  }
+}
+{
+ // An ancestry's own Speed feat is part of the sheet.
+ const heritage=BUILDER_ANCESTRIES.find(a=>a.name==='Merfolk')!.heritages[0].name;
+ const merfolk=withCalculatedStatistics(buildCharacterSheetFromDraft({...createClassDefaultDraft('Fighter',5),ancestryName:'Merfolk',heritageName:heritage,selectedFeats:[]}));
+ const slot=advancementFeatSlots('Fighter',5)!.findIndex(s=>s.kind==='ancestry'),open={...merfolk,feats:merfolk.feats.filter(f=>!(f.level===5&&f.slot))};
+ const tail=acquireAdvancementFeat(open,{slotIndex:slot,sourceId:lookupCompendiumFeat('Strong Tail')!.sourceId!});
+ assert.ok(tail.ok,tail.ok?'':tail.reason);
+ assert.deepEqual([open.speedFt,applySheetChange(open,tail.character).speedFt],[5,15]);
 }
 console.log('Character totals follow the sheet: every class, attributes, ranks, feats, imports, old saves and campaigns');
