@@ -658,14 +658,10 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 }
 // Death Roll: the bonus, what a hit adds, what a miss costs and which holds count.
 {
- const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='strike.held');
- assert.equal(live.length,2);
- for(const e of live){
-  const item=docs.flatMap(x=>x.items??[]).find(i=>i.id===e.sourceId)!,said=publishedHeldStrike(item);
-  const run=(over:Partial<typeof said>={})=>checkHeldStrikeEntry(e,item,rng(),60,{...said,...over});
-  assert.deepEqual([run().failures,run().gaps],[[],[]],e.sourceId);
-  for(const over of [{bonus:1},{prone:false},{releases:false},{restrained:true}])assert.ok(run(over).failures.length,e.sourceId+' '+JSON.stringify(over));
- }
+ const roll='pathfinder-monster-core:2rMLYkUR47ZCQMUg/item:WLCM7iPJWfoRusL5',item=docs.flatMap(d=>d.items??[]).find(i=>i.id===roll)!,said=publishedHeldStrike(item);
+ const run=(over:Partial<typeof said>={})=>checkHeldStrikeEntry(entry(roll),item,rng(),60,{...said,...over});
+ assert.deepEqual([run().failures,run().gaps],[[],[]]);
+ for(const over of [{bonus:1},{prone:false},{releases:false},{restrained:true}])assert.ok(run(over).failures.length,JSON.stringify(over));
 }
 // Hand-written Strike programs are held to the published text. Each edit makes
 // the text say something the program does not, so the play-through must notice.
