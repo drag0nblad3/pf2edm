@@ -8,7 +8,7 @@ import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBas
 import {printedMagicWeapon,withPrintedRunes} from './specificMagicWeapon';
 import { getClassWeaponRank, getWeaponSpecializationBonus } from './pf2eClassProgression';
 import {baseWeaponName} from './rules/imports/equipmentProvenance';
-import {isFavoredWeapon} from './rules/imports/ownedCheckFacts';
+import {deityFavoredWeapons} from './rules/imports/deityWeapons';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
@@ -28,7 +28,8 @@ const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
  * favored weapon as with simple ones (Player Core, Cleric). */
 function weaponTraining(pc:CharacterSheet,item:WeaponCatalogItem&{equipmentSourceId?:string},level:number,group:WeaponGroup|undefined):ProficiencyRank{
  const rank=nativeAncestryWeaponRank(pc.className,level,item,pc.feats,group,pc.subclass);
- const favored=pc.className==='Cleric'&&isFavoredWeapon({...pc,side:'pc',spellcasting:pc.spellcasters.find(c=>c.fontAcquisition)},{name:item.name,traits:item.traits,equipmentSourceId:item.equipmentSourceId})===true;
+ const base=pc.className==='Cleric'?lookupEquipment(item.equipmentSourceId??'')?.baseItem:undefined;
+ const favored=!!base&&!!deityFavoredWeapons(pc.specials,pc.spellcasters.find(c=>c.fontAcquisition)?.fontAcquisition?.deityId)?.includes(base);
  return favored?Math.max(rank,getClassWeaponRank(pc.className,level,'simple',item.group,group,pc.subclass)) as ProficiencyRank:rank;
 }
 /** Whether this hero's Strikes with a new weapon can be worked out. Heroes made
