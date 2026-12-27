@@ -85,6 +85,8 @@ const grants:readonly Grant[]=[
  {className:'Ranger',featId:'feats:FhxkU6OftQeecpQW',name:'Heal Companion',level:1,spellId:'spells:KIV2LqzS5KtqOItV',needs:'companion'},
  {className:'Ranger',featId:'feats:y8VecqdECqyH1h6o',name:'Magic Hide',level:2,spellId:'spells:u2uSeH6YSbK1ajTy',needs:'warden'},
  {className:'Ranger',featId:'feats:Ea6Z5cxeBCCtPD5R',name:"Ranger's Bramble",level:6,spellId:'spells:KktHf7zIAWOr499h',requiresSpell:['Gravity Weapon','Heal Companion','Magic Hide','Snare Hopping','Animal Feature','Enlarge Companion',"Hunter's Luck",'Soothing Mist','Ephemeral Tracking']},
+ {className:'Ranger',featId:'feats:BBN5G6epRWXGwZHv',name:'Masterful Warden',level:6,spellId:'spells:KktHf7zIAWOr499h',requiresSpell:['Gravity Weapon','Heal Companion','Magic Hide','Snare Hopping','Animal Feature','Enlarge Companion',"Hunter's Luck",'Soothing Mist','Ephemeral Tracking']},
+ {className:'Ranger',featId:'feats:Tr2SnOE2WqFIIWIK',name:'Enlarge Companion',level:8,spellId:'spells:8rj45fKzCFcB0fxs',needs:'companion'},
  {className:'Ranger',featId:'feats:lIrPwGpJk9TldZ4c',name:'Snare Hopping',level:2,spellId:'spells:dDt8VFuLuhznT19v',needs:'snare'},
 ];
 
