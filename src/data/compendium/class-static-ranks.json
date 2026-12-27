@@ -100,5 +100,1332 @@
       "selector": "martial",
       "rank": 4
     }
+  ],
+  "subfeatures": [
+    {
+      "sourceId": "class-features:0H2LxtiZTJ275pSD",
+      "selector": "advanced",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:0H2LxtiZTJ275pSD",
+      "selector": "martial",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:0H2LxtiZTJ275pSD",
+      "selector": "simple",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:0H2LxtiZTJ275pSD",
+      "selector": "unarmed",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:0iidKkzC2yy13lIf",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:0iidKkzC2yy13lIf",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:0iUpOlHsG1meXXX9",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:0mJTp4LdEHBLInoe",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:0npO4rPscGm0dX13",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:0NyPgi6UACMTmAGE",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:0NyPgi6UACMTmAGE",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:0NyPgi6UACMTmAGE",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:0TjNGzs0FuD7JBf4",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:11Prk28b1Ux9eBLR",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:11Prk28b1Ux9eBLR",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:2ImD2TB0RVic1VUc",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:2mVEzA3OtfLMBNRm",
+      "selector": "heavy",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:2mVEzA3OtfLMBNRm",
+      "selector": "medium",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:2x6Nlt4vGhkNtwOj",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:2x6Nlt4vGhkNtwOj",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:2x6Nlt4vGhkNtwOj",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:3KPZ7svIO6kmmEKH",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:3lEayfk8eSNihPt7",
+      "selector": "will",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:4lp8oG9A3zuqhPBS",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:4lp8oG9A3zuqhPBS",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:4lp8oG9A3zuqhPBS",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:4nFnYNPMXIaI7KiY",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:4ocPy4O0OCLY0XCM",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:4ocPy4O0OCLY0XCM",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:5cjr4uwygBp6vihP",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:5LOARurr4qWkfS9K",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:70jqXP2eS4tRZ0Ok",
+      "selector": "fortitude",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:7D8duG4ARFxLLm9F",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:7dMDxvzGKbqoEAdX",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:7MhzrbOyue5GQsck",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:8LhwKWBxF2lgxEG5",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:95LI24ZSx0d4qfKX",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:9BUk7zy1aE092XCS",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:9nRT8aq05Fy2D3i3",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:9nRT8aq05Fy2D3i3",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:9nRT8aq05Fy2D3i3",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:A8rAsfXHpO8lWe2r",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:AkIJrmsX3kjHqQ0b",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:basYH3RUrT7omPQk",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:basYH3RUrT7omPQk",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:BoZ3nSssFYcwuLIT",
+      "selector": "fortitude",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:BoZ3nSssFYcwuLIT",
+      "selector": "light",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:BoZ3nSssFYcwuLIT",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:BoZ3nSssFYcwuLIT",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:BTpL6XvMk4jvVYYJ",
+      "selector": "reflex",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:bv3Qel8v9tpoFbw4",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:bv3Qel8v9tpoFbw4",
+      "selector": "medium",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:bv3Qel8v9tpoFbw4",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:BZnqKnqKVImjSIFE",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:cCTqkTHYnVCJKg4S",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:cF7GqQQvQbnUVf5o",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:CGB1TczFhQhdQxml",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:CGB1TczFhQhdQxml",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:CGB1TczFhQhdQxml",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:cGMSYAErbUG5E8X2",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:cGMSYAErbUG5E8X2",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:cGMSYAErbUG5E8X2",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:Csggpxb5Mp4lPUwh",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Csggpxb5Mp4lPUwh",
+      "selector": "medium",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Csggpxb5Mp4lPUwh",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:D34mPo29r1J3DPaX",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:D8CSi8c9XiRpVc5M",
+      "selector": "perception",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:dHY429Go6TC2cSKn",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:dZNAXTQovlWVvAyX",
+      "selector": "reflex",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:e2MJdkZQorNwhbGn",
+      "selector": "reflex",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:EEUTd0jAyfwTLzjk",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:EEUTd0jAyfwTLzjk",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:EEUTd0jAyfwTLzjk",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:ejP4jVQkS48uKRFz",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:ejP4jVQkS48uKRFz",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:ejP4jVQkS48uKRFz",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:eTHq1Cwf1pOvsx2R",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:eTQZQGPMIZJHIR6J",
+      "selector": "perception",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:eZPfHVz14j42jCnS",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:F57Na5VxfBp56kke",
+      "selector": "fortitude",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:F5BHEav90oOJ2LwN",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:F5BHEav90oOJ2LwN",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:F5BHEav90oOJ2LwN",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:F5VenhIQMDkeGvmV",
+      "selector": "advanced",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:F5VenhIQMDkeGvmV",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:F5VenhIQMDkeGvmV",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:F5VenhIQMDkeGvmV",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:fbMy0ltflHJjxFPD",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+      "selector": "medium",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:FiVYuIPTBzPzNP4E",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:FiVYuIPTBzPzNP4E",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:FiVYuIPTBzPzNP4E",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:fMHYzXEUMoWskKMF",
+      "selector": "fortitude",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Ftz5jVa9X6aXybkC",
+      "selector": "reflex",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:FuVO8ksHI1B5ozVI",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:GBsC2cARoFiqMi9V",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:gc6OMDRxTpSfsVtk",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:gdSmSTaGDxf4g2d8",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:GJKJafDGuX4BeAeN",
+      "selector": "will",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:gU7epgcPSm0TD1UK",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:HBTLwREPKK3H4xVD",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:HlRYDdBh8oydCWgj",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:Hw6Ji7Fgx0XkVkac",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:i3qjbhL7uukg9I80",
+      "selector": "fortitude",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:i6563IU7x4L9oRgC",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:i6563IU7x4L9oRgC",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:i6563IU7x4L9oRgC",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:i7NKYQNGu5AaR1qb",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:itTk4dBouzz89vs9",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:itTk4dBouzz89vs9",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:j5TZw3xoIo6Lz0Re",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+      "selector": "perception",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:JQAujUXjczVnYDEI",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:JWDfzYub3JfuEtth",
+      "selector": "unarmored",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:Kf9lSN6pVS2Hy4KI",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:Kj59CmXnMJDKXKWx",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:kLschzVZFoe3U63C",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:kLschzVZFoe3U63C",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:kmimy4VOaoEOgOiQ",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:kpdb5TJ0F5uCTX0F",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:KQ87ZZVAT4q00Dyr",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:L5D0NwFXdLiVSnk5",
+      "selector": "reflex",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:mJpPaoVlNmTK47x1",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:mJpPaoVlNmTK47x1",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:mJpPaoVlNmTK47x1",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:mRobjNNsABQdUUZq",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:MtHLCQGD6OW98WC2",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:MV6XIuAgN9uSA0Da",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:myvcir1LEkaVxOlE",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:myvcir1LEkaVxOlE",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:myvcir1LEkaVxOlE",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:nFZW9LZ6lV39dhBf",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:nFZW9LZ6lV39dhBf",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:nFZW9LZ6lV39dhBf",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:NhcF2CbXA8R1UCg4",
+      "selector": "will",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:nLwPMPLRne1HnL00",
+      "selector": "perception",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:nPwYSuMLkJWMB4CH",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:NtUXHcEzlfZsPkLy",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:O04RZa20X6fcbLAy",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:oa3TJpPnvL98EUHh",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:OLeNZP6oq13wQXXd",
+      "selector": "fortitude",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:OMZs5y16jZRW9KQK",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:phwQ2MrDZ13D2HxC",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:phwQ2MrDZ13D2HxC",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:phwQ2MrDZ13D2HxC",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:PjuFdRe1moLd1VhP",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:puHtHGCjsJLWCP1u",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:pZYkb12t5DSwtts7",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:pZYkb12t5DSwtts7",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:q1Y12Pg2gQg2FJPR",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:qgEIQPhtEV6d1zB2",
+      "selector": "perception",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:QhoW8ivPvYmWzyEZ",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:QhoW8ivPvYmWzyEZ",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:QhoW8ivPvYmWzyEZ",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:QiMlJ33kNEoyh1M0",
+      "selector": "perception",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:QqgWFjBWbiK2fS1A",
+      "selector": "heavy",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:QqgWFjBWbiK2fS1A",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:QqgWFjBWbiK2fS1A",
+      "selector": "medium",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:QqgWFjBWbiK2fS1A",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:QsnIuPG2O8VzRW4d",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:QTCIahokREpnAYDi",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:QTCIahokREpnAYDi",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:QTCIahokREpnAYDi",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:Ra32tlqBxHzT6fzN",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Ra32tlqBxHzT6fzN",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:rpLPCkTXCZlQ51SR",
+      "selector": "reflex",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:rzuZSgunJCQqdOxv",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:rzuZSgunJCQqdOxv",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:rzuZSgunJCQqdOxv",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:sa7BWfnyCswAvBVa",
+      "selector": "fortitude",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:ScUPQN2FDfr9shQj",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:SgY4tejqWzTpEjfi",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:SgY4tejqWzTpEjfi",
+      "selector": "medium",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:SgY4tejqWzTpEjfi",
+      "selector": "reflex",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:SgY4tejqWzTpEjfi",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:SHpjmM4A3Sw4GgDz",
+      "selector": "light",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:SHpjmM4A3Sw4GgDz",
+      "selector": "unarmored",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:syEkISIi0F9946zo",
+      "selector": "reflex",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:tgh1l7cWQtdpkJvC",
+      "selector": "heavy",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:tgh1l7cWQtdpkJvC",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:tgh1l7cWQtdpkJvC",
+      "selector": "medium",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:tgh1l7cWQtdpkJvC",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:tIpJHInpblTed5ZK",
+      "selector": "reflex",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:TIvzBALymvb56L79",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:TuL0UfqH14MtqYVh",
+      "selector": "fortitude",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:TUOeATt52P43r5W0",
+      "selector": "reflex",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:u9U4ySRgjX77gwsq",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:u9U4ySRgjX77gwsq",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:ULOAZWZEokbJC6Rq",
+      "selector": "martial",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:ULOAZWZEokbJC6Rq",
+      "selector": "simple",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:ULOAZWZEokbJC6Rq",
+      "selector": "unarmed",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:uTBiXs4zWkmRG7qF",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:uuHRYE8Oljk1ORxJ",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:Uz2Izzi5A8N6Dxjn",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:v8UNEJR5IDKi8yqa",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:v8UNEJR5IDKi8yqa",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:v8UNEJR5IDKi8yqa",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:VCJVuqByBxnUxQoH",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:VCJVuqByBxnUxQoH",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:VCJVuqByBxnUxQoH",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:VgZIutWjFl8oZQFi",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:VgZIutWjFl8oZQFi",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:vky5bQfK7SG3uOMA",
+      "selector": "light",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:vky5bQfK7SG3uOMA",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:voiSCh7ZXA2ogwiC",
+      "selector": "heavy",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:voiSCh7ZXA2ogwiC",
+      "selector": "light",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:voiSCh7ZXA2ogwiC",
+      "selector": "medium",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:voiSCh7ZXA2ogwiC",
+      "selector": "unarmored",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:VSbNezLoWtWRDok7",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:vxOf4LXZcqUG3P7a",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:vxOf4LXZcqUG3P7a",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:wMyDcVNmA7xGK83S",
+      "selector": "will",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:wOl7EeF7S6i753Ef",
+      "selector": "perception",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Wpdeh6EkcAKA60oH",
+      "selector": "will",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+      "selector": "heavy",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+      "selector": "light",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+      "selector": "medium",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+      "selector": "unarmored",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:XFcCeBYqeXgfiA84",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:xmZ7oeTDcQVXegUP",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:xxkszluN9icAiTO4",
+      "selector": "fortitude",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:xxkszluN9icAiTO4",
+      "selector": "light",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:xxkszluN9icAiTO4",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "class-features:xygfZopqXBJ6dKBA",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:yqaRnXFjRnFWsWvY",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "class-features:Zb8SS1tbpbtEwqNh",
+      "selector": "will",
+      "rank": 8
+    },
+    {
+      "sourceId": "class-features:Zp81uTBItG1xlH4O",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Zp81uTBItG1xlH4O",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:Zp81uTBItG1xlH4O",
+      "selector": "unarmed",
+      "rank": 4
+    },
+    {
+      "sourceId": "class-features:ZqNKqBJWagU1fg4A",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:0YjetnLVIUz9zQt5",
+      "selector": "light",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:0YjetnLVIUz9zQt5",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:4Ocw1VITuw3Or2Cc",
+      "selector": "advanced",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:6sbuDCFHt89Uqykn",
+      "selector": "heavy",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:6sbuDCFHt89Uqykn",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:bCWieNDC1CD35tin",
+      "selector": "light",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:FGtiEx0yYHu16mN1",
+      "selector": "heavy",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:giupBd3dyOwdeoFl",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "feats:giupBd3dyOwdeoFl",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "feats:jPBqvEH2jLlvDr6M",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:mvNa9KfQooHYEXoA",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:pu1U9ZWVVG1Lc94t",
+      "selector": "advanced",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:pu1U9ZWVVG1Lc94t",
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "sourceId": "feats:pu1U9ZWVVG1Lc94t",
+      "selector": "simple",
+      "rank": 4
+    },
+    {
+      "sourceId": "feats:Qss6GKzSYGqKgY4b",
+      "selector": "will",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:qvWmW5JWpVBDyGqe",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:renUpSO6MJXPSXow",
+      "selector": "unarmed",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:rW1q7x5CMf9Rh1bi",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:t8CAK8ylu23PUxbn",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:UH8pDxrq1xJq4Sid",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:VD446AflrQ3kO1al",
+      "selector": "reflex",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:vIoZmlIzO7gkKEWY",
+      "selector": "heavy",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:VJ3wIsfmabK02SNg",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:VJ3wIsfmabK02SNg",
+      "selector": "simple",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:vtYJJCQKOffjd6L7",
+      "selector": "fortitude",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:W7Rkw1L5QxHvgeUW",
+      "selector": "perception",
+      "rank": 6
+    },
+    {
+      "sourceId": "feats:x9wxQ61HNkAVbDHr",
+      "selector": "martial",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:XgUQ6Tm9LKxcZGHW",
+      "selector": "heavy",
+      "rank": 4
+    },
+    {
+      "sourceId": "feats:zNInvTqZrDdNJAS7",
+      "selector": "light",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:zNInvTqZrDdNJAS7",
+      "selector": "medium",
+      "rank": 2
+    },
+    {
+      "sourceId": "feats:ZPclfDmiHzEqblry",
+      "selector": "unarmored",
+      "rank": 4
+    }
   ]
 }

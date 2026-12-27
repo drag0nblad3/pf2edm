@@ -209,3 +209,16 @@ assert.equal(rankUpgradeOperand(rankRule,skillPath,{},undefined),undefined);
 assert.equal(rankUpgradeOperand({...rankRule,value:5},skillPath,{},true),undefined);
 assert.equal(rankUpgradeOperand(rankRule,'system.attributes.hp.max',{},true),undefined);
 assert.equal(rankUpgradeOperand(rankRule,'system.skills.athletics.rank',{},true),undefined);
+
+// Rank-only roots are absent from the owned rule inventory. Reading a
+// subfeature is independent of executing an upgrade or awarding ownership.
+import {publishedSubfeatureRank,publishedTrainingWithUpgrade} from '../src/lib/rules/imports/ownedRankUpgrades';
+const rankOnly='feats:UH8pDxrq1xJq4Sid';
+assert.equal(publishedSubfeatureRank(rankOnly,'system.perception.rank'),6);
+assert.equal(publishedSubfeatureRank(rankOnly,'system.saves.will.rank'),undefined);
+assert.equal(publishedSubfeatureRank(rankOnly,'system.attributes.perception.rank'),undefined);
+assert.equal(publishedSubfeatureRank(rankOnly.split(':')[1],'system.perception.rank'),undefined);
+assert.equal(publishedTrainingWithUpgrade(rankOnly,'system.perception.rank',20),undefined);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,0),undefined);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,10),2);
+assert.equal(publishedTrainingWithUpgrade(generalRankSources.weapon,martialPath,11),4);
