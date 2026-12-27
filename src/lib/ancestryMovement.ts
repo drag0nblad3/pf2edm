@@ -1,4 +1,3 @@
-import {archiveAncestry,archiveHeritageLandSpeed} from '../data/characterBuilder/ancestryArchive';
 import type {CharacterSheet,Combatant,ImportedFeat} from '../types/pf2e';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
@@ -39,18 +38,6 @@ export function ancestryClimbSpeed(actor:Combatant):number|undefined{
  return speed>0?speed:undefined;
 }
 
-/** Native sheets retain their existing Fleet, class and armor contributions.
- * Only the reviewed ancestry base increases; do not reinterpret imported totals. */
-export function applyStrongTailAcquisition(pc:CharacterSheet,record:ImportedFeat):CharacterSheet{
- if(pc.source!=='builder'||ancestryIdentity(pc.ancestry)!=='merfolk'||record.level<5||
-  !ownedFixedAncestrySource([record],pc.level,{feat:'Strong Tail',sourceId:'feats:aSS0d0elPm9hDP7d'},revision)||
-  pc.feats.filter(f=>f.publishedFeatSourceId==='feats:aSS0d0elPm9hDP7d'||f.sourceLink?.documentId==='feats:aSS0d0elPm9hDP7d').length!==1)return pc;
- const base=archiveAncestry(pc.ancestry);
- if(!base)return pc;
- const old=archiveHeritageLandSpeed(pc.ancestry,pc.heritage,base.speedFt);
- return {...pc,speedFt:pc.speedFt+Math.max(0,15-old)};
-}
-
 // Fixed movement feats are source-bound, not inferred from ancestry or feat name.
 function ownsMovementFeat(actor:Combatant,ancestry:string,feat:string,sourceId:string,minimumLevel:number):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')===ancestry&&actor.level>=minimumLevel&&!!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat,sourceId},revision);
@@ -72,10 +59,11 @@ export function projectOwnedAncestrySize<T extends CharacterSheet['size']>(ances
  return baseline==='Tiny'&&ancestryIdentity(ancestry)==='dragonet'&&ownedFixedAncestrySource(feats,level,{feat:'Mighty Dragonet',sourceId:'feats:txVv3rZuYyp0miFz'},revision)?'Small':baseline;
 }
 
-/** Source-owned permanent base Speed override (Poppet Quadruped, Awakened Animal Land Legs). */
+/** Source-owned permanent base Speed override (Poppet Quadruped, Awakened Animal Land Legs, Merfolk Strong Tail). */
 export function projectOwnedAncestryBaseSpeed(ancestry:string,feats:readonly ImportedFeat[],level:number,baseline:number,heritage=''):number{
  const id=ancestryIdentity(ancestry);
  if(id==='poppet'&&ownedFixedAncestrySource(feats,level,{feat:'Quadruped',sourceId:'feats:ZDO7foRCMd9niGsK'},revision))return Math.max(baseline,30);
  if(id==='awakened animal'&&ancestryIdentity(heritage)==='swimming animal'&&ownedFixedAncestrySource(feats,level,{feat:'Land Legs',sourceId:'feats:PcFzyNEYnw3pqI9H'},revision))return Math.max(baseline,20);
+ if(id==='merfolk'&&level>=5&&ownedFixedAncestrySource(feats,level,{feat:'Strong Tail',sourceId:'feats:aSS0d0elPm9hDP7d'},revision))return Math.max(baseline,15);
  return baseline;
 }

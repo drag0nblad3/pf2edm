@@ -1,4 +1,5 @@
 import type { CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey } from '../types/pf2e';
+import {atRank} from './skillRank';
 import { findDedication, GRANTED_ABILITY_NOTES, type DedicationOption } from '../data/archetypes/dedications';
 import { isDniCompendiumFeat, isDniFeat } from './compendium/contentDni';
 import { lookupCompendiumFeat, type CompendiumFeat } from './pf2eRulesCompendium';
@@ -164,7 +165,7 @@ export function acquireMartialDedication(pc: CharacterSheet, feat: CompendiumFea
   for (const key of Object.keys(skills) as SkillKey[]) {
     const prior = skills[key], next = resolved.skillRanks[key];
     if (next > prior.profRank) {
-      skills[key] = { ...prior, profRank: next, modifier: prior.modifier + next - prior.profRank + (prior.profRank === 0 ? pc.level : 0) };
+      skills[key] = atRank(prior,next,pc.level);
     }
   }
 

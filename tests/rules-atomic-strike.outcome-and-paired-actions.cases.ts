@@ -5,7 +5,7 @@ import { planCriticalSpecialization } from '../src/lib/rules/integration/critica
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import type { Combatant } from '../src/types/pf2e';
+import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { initialCombatantSnapshot, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import { sword, hero, enemy, geometry, request, defensiveGeometry, lowAttack, blocker } from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -153,9 +153,33 @@ const inactiveSpecialization={...dual,className:'Barbarian',hasCritSpecializatio
 const ordinaryPair=dispatchCombatAction(initialCombatantSnapshot([inactiveSpecialization,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42));
 assert.ok(ordinaryPair.route.route==='resolver'&&ordinaryPair.route.result.status==='completed',JSON.stringify(ordinaryPair.route));
 assert.equal(ordinaryPair.snapshot.state[0].actionsRemaining,1);
-// Still reject effects whose paired timing is not yet supported.
-const activeSpecialization={...dual,className:'Fighter',hasCritSpecialization:true,criticalSpecializationFromClass:undefined};
-assert.equal(dispatchCombatAction(initialCombatantSnapshot([activeSpecialization,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+// Every critical specialization plays inside a pair: conditions and saves with
+// the Strike that crit, moves and the axe's second victim after the combined damage.
+const pairCrits=(activity:'double-slice'|'twin-takedown',groups:readonly WeaponAttack['group'][],rolls:readonly number[]=[],ac=8)=>{
+ const weapons=[firstWeapon,secondWeapon].map((w,i)=>({...w,group:groups[i],damageBonus:3}));
+ const actor={...dual,className:'Fighter',hasCritSpecialization:true,criticalSpecializationFromClass:undefined,classDC:30,attacksThisTurn:0,weapons};
+ const foe={...largeEnemy,ac,currentHp:200,maxHp:200},plain={...outcomeGeometry,strike:{...outcomeGeometry.strike,defensiveWindows:false,outcomeWindows:false}};
+ let n=0;
+ const run=dispatchCombatAction(initialCombatantSnapshot([actor,foe,{...foe,id:'beside',y:1}]),pairedActivityRequest('crits',activity,'hero','enemy',['sword','other']),0,plain,{next:()=>rolls[n++]??.88});
+ assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',activity+' '+groups+': '+JSON.stringify(run.route).slice(0,300));
+ const [,hit,beside]=run.snapshot.state,changes=run.snapshot.receipts.at(-1)!.changes;
+ return {x:hit.x,conditions:hit.conditions.map(c=>c.name).sort(),lost:200-hit.currentHp,beside:200-beside.currentHp,riders:changes.filter(c=>/critical-(push|axe)/.test(c.type)).length,settled:changes.filter(c=>c.type==='strike.damage').length};
+};
+for(const activity of ['double-slice','twin-takedown'] as const){
+ const base=pairCrits(activity,['sword','sword']);
+ assert.deepEqual([base.conditions,base.x,base.riders,base.settled],[['Off-Guard'],1,0,1]);
+ for(const [group,left] of [['hammer','Prone'],['flail','Prone'],['spear','Clumsy'],['brawling','Slowed'],['knife','Persistent Damage']] as const)
+  assert.deepEqual(pairCrits(activity,[group,'sword']).conditions,[left,'Off-Guard'].sort(),activity+' '+group);
+ // Each hit moves the foe, and each axe finds the creature beside it.
+ for(const [group,squares] of [['club',2],['shield',1],['polearm',1]] as const)
+  assert.deepEqual([pairCrits(activity,[group,group]).x,pairCrits(activity,['sword',group]).x],[1+2*squares,1+squares],activity+' '+group);
+ const [both,one]=[pairCrits(activity,['axe','axe']),pairCrits(activity,['sword','axe'])];
+ assert.equal(both.riders,2);assert.ok(one.beside>0&&both.beside===2*one.beside);
+ assert.equal(pairCrits(activity,['pick','pick']).lost,base.lost+4);
+ // Only the Strike that crits brings its effect: here the first misses.
+ const late=pairCrits(activity,['club','shield'],[.02]);
+ assert.deepEqual([late.x,late.riders],[2,1]);
+}
 const twinRequest=pairedActivityRequest('twin','twin-takedown','hero','enemy',['sword','other']);
 export const twin=dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),twinRequest,0,outcomeGeometry,new SeededRandom(42));
 assert.ok(twin.route.route==='resolver'&&twin.route.result.status==='completed',JSON.stringify(twin.route));

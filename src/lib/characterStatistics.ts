@@ -14,9 +14,10 @@ import {calculatedWeapon} from './inventoryWeapon';
 import {getClassHpPerLevel} from './pf2eClassProgression';
 import {ALL_SKILLS} from './pf2eRules';
 import {explicitRuneTier} from './rules/imports/equipmentProvenance';
-import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
+import {ownedMaximumHpBonus,ownedMaximumHpDelta} from './rules/imports/ownedVitalityRuntime';
 import {nativeBuilderSpeedBonus} from './rules/integration/reviewedDerivedSpeed';
 import {sourceClassRankFloor} from './sourceClassProgression';
+import {focusPointMaximum} from './rules/spellcasting/focusPool';
 import {esotericLore} from './rules/integration/thaumaturge';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
 
@@ -34,8 +35,16 @@ const calculable=(pc:CharacterSheet)=>Number.isSafeInteger(pc.level)&&pc.level>=
  Object.values(pc.attributes).every(v=>Number.isSafeInteger(v)&&v>=-5&&v<=7);
 const proficiency=(level:number,rank:number)=>rank?level+rank:0;
 
+const ancestryOf=(pc:CharacterSheet)=>BUILDER_ANCESTRIES.find(a=>ancestryIdentity(a.name)===ancestryIdentity(pc.ancestry));
+function landSpeed(pc:CharacterSheet):number|undefined{
+ const ancestry=ancestryOf(pc),feats=pc.feats??[];
+ if(!ancestry)return;
+ const base=chosenHeritageLandSpeed(ancestry.name,pc.heritage,pc.versatileChoices?.heritage,archiveHeritageLandSpeed(ancestry.name,pc.heritage,ancestry.speedFt));
+ return projectOwnedAncestryBaseSpeed(ancestry.name,feats,pc.level,base,pc.heritage)+nativeBuilderSpeedBonus(feats);
+}
+
 export interface CalculatedStatistics {
- maxHp?:number;ac?:number;speedFt?:number;perception?:number;classDC?:number;classDCRank?:ProficiencyRank;
+ maxHp?:number;ac?:number;speedFt?:number;perception?:number;classDC?:number;classDCRank?:ProficiencyRank;focusPointsMax:number;
  saves:Partial<Record<SaveKey,number>>;
  ranks:Partial<Record<CannyStatistic,ProficiencyRank>>;
  skills:Partial<Record<SkillKey,{modifier:number;profRank:ProficiencyRank}>>;
@@ -64,18 +73,24 @@ export function calculateStatistics(pc:CharacterSheet):CalculatedStatistics|unde
  })) as CalculatedStatistics['skills'];
  // Chirurgeon: Crafting stands in for Medicine.
  if(pc.className==='Alchemist'&&alchemistResearchField(pc.subclass)==='Chirurgeon'&&skills.crafting&&skills.medicine&&skills.crafting.modifier>=skills.medicine.modifier)skills.medicine={...skills.crafting};
- const ancestry=BUILDER_ANCESTRIES.find(a=>ancestryIdentity(a.name)===ancestryIdentity(pc.ancestry));
+ const ancestry=ancestryOf(pc),speedFt=landSpeed(pc);
  const heritage=ancestry?.heritages.find(h=>norm(h.name)===norm(pc.heritage));
  return {
-  ranks,saves,skills,...(classDC===undefined?{}:{classDCRank:classDC}),ac:calculatedArmorClass(pc),
+  ranks,saves,skills,focusPointsMax:focusPointMaximum(pc),...(classDC===undefined?{}:{classDCRank:classDC}),ac:calculatedArmorClass(pc),
   ...(perception===undefined?{}:{perception:mods.wis+proficiency(level,perception)}),
   ...(classDC===undefined?{}:{classDC:10+proficiency(level,classDC)+mods[pc.keyAbility]}),
   ...(ancestry?{
    maxHp:Math.max(10,heritageAncestryHp(ancestry.name,pc.heritage,ancestry.hp+(heritage?.hpBonus??0))+(getClassHpPerLevel(pc.className)+mods.con)*level+
     ownedMaximumHpBonus(pc,true))+(pc.wornEquipmentHpBonus??0),
-   speedFt:projectOwnedAncestryBaseSpeed(ancestry.name,feats,level,chosenHeritageLandSpeed(ancestry.name,pc.heritage,pc.versatileChoices?.heritage,archiveHeritageLandSpeed(ancestry.name,pc.heritage,ancestry.speedFt)),pc.heritage)+nativeBuilderSpeedBonus(feats),
+   speedFt,
   }:{}),
  };
+}
+
+/** Hit Points and Speed after gaining or giving up feats, before the change is saved: a preview or the next choice needs them at once. */
+export function withFeatTotals(before:CharacterSheet,after:CharacterSheet):CharacterSheet{
+ const speed=(pc:CharacterSheet)=>landSpeed(pc)??nativeBuilderSpeedBonus(pc.feats??[]);
+ return withMaximumHp({...after,speedFt:after.speedFt+speed(after)-speed(before)},after.maxHp+ownedMaximumHpDelta(before,after,true));
 }
 
 /** Abilities a fight reads from the sheet, and the feats that give them. */
@@ -111,6 +126,8 @@ export function withCalculatedStatistics(pc:CharacterSheet,itemBonuses=true):Cha
  const next=patched(pc,{
   ...abilities,
   ...Object.fromEntries(Object.entries(totals).filter(([,v])=>v!==undefined)),
+  // A raised maximum is filled by the next daily preparations or Refocus, not at once.
+  focusPointsCurrent:Math.min(pc.focusPointsCurrent??0,totals.focusPointsMax),
   saves:{...pc.saves,...saves},skills:{...pc.skills,...skills},
   lores:pc.lores.map(l=>pc.className==='Thaumaturge'&&/^esoteric(?: lore)?$/i.test(l.name.trim())?{...l,...esotericLore(pc.level,pc.attributes.cha),name:l.name}
    :{...l,modifier:pc.attributes.int+proficiency(pc.level,l.profRank)}),
@@ -150,6 +167,7 @@ export function applySheetChange(before:CharacterSheet|undefined,after:Character
  const from=calculateStatistics(before),to=calculateStatistics(next);
  if(from&&to&&before.source===next.source){
   next=patched(next,{
+   focusPointsMax:Math.max(0,Math.min(3,moved(before.focusPointsMax,next.focusPointsMax,from.focusPointsMax,to.focusPointsMax))),
    ac:moved(before.ac,next.ac,from.ac,to.ac),speedFt:moved(before.speedFt,next.speedFt,from.speedFt,to.speedFt),
    perception:moved(before.perception,next.perception,from.perception,to.perception),classDC:moved(before.classDC,next.classDC,from.classDC,to.classDC),
    saves:Object.fromEntries(SAVES.map(([save])=>[save,moved(before.saves[save],next.saves[save],from.saves[save],to.saves[save])])) as CharacterSheet['saves'],
