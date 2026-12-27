@@ -24,7 +24,10 @@ import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkil
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import { detectVaultFundamentalRunes, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import { detectVaultFundamentalRunes, RuneTransferResult } from '../lib/runeTransfer';
+import {isLooseRune,type AnyRuneTransferRequest} from '../lib/vaultCarriers';
+import {lookupEquipment} from '../lib/equipmentCompendium';
+import {VaultRuneEtching} from './VaultRuneEtching';
 
 interface DowntimeVaultPanelProps {
   campaign: CampaignState;
@@ -37,7 +40,7 @@ interface DowntimeVaultPanelProps {
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
-  onTransferRune: (req: RuneTransferRequest) => RuneTransferResult;
+  onTransferRune: (req: AnyRuneTransferRequest) => RuneTransferResult;
   onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
 }
 
@@ -64,7 +67,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const vaultItems = (campaign.vaultItems ?? []).filter((v) => !v.sold);
   const downtimeLog = campaign.downtimeLog ?? [];
   const latestSessionNum = getDowntimeBudget(campaign).sessionNumber;
-  const forge=useRuneForge(vaultItems,activeParty,onTransferRune);
+  const forge=useRuneForge(vaultItems,activeParty,request=>onTransferRune({family:'fundamental',request}));
   const {jumpToVaultRuneTransfer}=forge;
 
   const [dtPcId, setDtPcId] = useState<string>(activeParty[0]?.id ?? '');
@@ -528,7 +531,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                             <span>Transfer Rune</span>
                           </button>
                         )}
-                        {(item.isConsumable||item.equipmentSourceId) && (
+                        <VaultRuneEtching campaign={campaign} item={item} onTransferRune={onTransferRune} onNotice={setShopNotice}/>
+                        {(item.isConsumable||item.equipmentSourceId&&!isLooseRune(lookupEquipment(item.equipmentSourceId)??{t:[]})) && (
                           <button
                             type="button"
                             onClick={()=>{const id=item.assignedToPcId||activeParty[0]?.id||'';const result=claimCampaignVaultItem(campaign,item.id,id);if(!result.ok){setShopNotice(result.reason);return;}onPackVaultConsumable(item.id,id);setShopNotice('Claim requested: '+item.name+'.');}}

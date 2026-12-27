@@ -46,7 +46,7 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
   t.status==='recognized'&&(strikeDescriptorTraits.has(t.id)||strikeActionOnlyTraits.has(t.id))||
   t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&!!damageTypes?.includes(t.id)||
   allowPublishedRanged&&['brutal','propulsive','reload','thrown'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===verifiedReload):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
- /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
+ /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+(?: ?ft)?|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }
 
 /** NPC attack/damage totals from the pinned published Strike already include

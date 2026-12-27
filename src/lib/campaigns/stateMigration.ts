@@ -6,19 +6,13 @@ import {
   CharacterSheet,
 } from '../../types/pf2e';
 import { campaignDefinition, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
-import {renamedRewards} from '../../data/outfitterCatalog';
+import {vaultRewards} from './rewardIdentity';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../data/tokenAssets';
 import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
 import { applyClassSpellRules } from '../spellcasting';
 import { applyPf2eLevelUp } from './characterAdvancement';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
-
-/** An unclaimed reward whose authored item now works can be packed for combat. */
-const renameReward = (item: CampaignVaultItem): CampaignVaultItem => {
-  const name = renamedRewards[item.name];
-  return name && !item.sold && !item.claimedByPcId && !item.equipmentSourceId ? { ...item, name, isConsumable: true } : item;
-};
 
 /**
  * Migrates older localStorage CampaignState saves cleanly without losing progress.
@@ -86,7 +80,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
     roster: migratedRoster,
     knownNpcs: migratedKnownNpcs,
     treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
-    vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems.map(renameReward) : [],
+    vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems.flatMap(vaultRewards) : [],
     downtimeLog: Array.isArray(raw.downtimeLog) ? raw.downtimeLog : [],
     choiceLog: Array.isArray(raw.choiceLog) ? raw.choiceLog : [],
     characterNotes: Array.isArray(raw.characterNotes) ? raw.characterNotes : [],
