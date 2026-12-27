@@ -28,7 +28,7 @@ import {settleCriticalRecoil} from './criticalRecoil';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeVariant} from './strikeVariants';
-import {strikeSource,LEECH_CLIP,STRIKE} from './atomicStrike';
+import {strikeSource,STRIKE} from './atomicStrike';
 import {ownsAmbersoul} from '../../ancestryCombatPassives';
 
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -120,15 +120,6 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      events.push({...event(instance,'condition.apply',plan.targetId,{condition:riders[index].name,value:riders[index].value??1}),id:rider.id,actionId:instance.actionId});
    }
    return complete([change,...changes],events,settled);
- }
- if(instance.actionId===LEECH_CLIP&&defender&&!defender.defeated&&defender.speedFt>0&&!defender.traits?.some(t=>['incorporeal','ooze'].includes(t.trim().toLowerCase()))){
-   const condition:ConditionInstance={name:'Leech-Clip',value:plan.critical?15:10,durationRounds:1,expiresOnId:plan.attackerId,expiresAt:'start'};
-   if(!explicitConditionImmunity(defender,condition)){
-     const rider:StateChange={id:instance.id+':leech-clip:speed',type:'strike.condition',entityId:plan.targetId,source:{id:LEECH_CLIP,kind:'feat',name:'Leech-Clip'},data:{condition:json(condition)}};
-     const settled=applyStrikeChange(preview.state,rider,undefined,undefined,geometry);
-     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Leech-Clip',value:condition.value??10}),id:rider.id,actionId:LEECH_CLIP});
-     return complete([change,rider],events,settled);
-   }
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes:StateChange[]=crash?[change,crash]:[change];

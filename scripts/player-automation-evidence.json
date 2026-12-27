@@ -2350,9 +2350,9 @@
     "name": "Combat Assessment",
     "source": "Pathfinder Player Core",
     "status": "engine",
-    "path": "src/lib/rules/integration/strikeFeatEligibility.ts",
-    "marker": "function combatAssessmentAvailable",
-    "note": "Owned Fighter or Commander (or exact acquired feat) paid melee Strike; hit offers immediate optional Recall Knowledge, critical hit gives +2 circumstance. Shared recipient-owned all-casters elapsed 24-hour immunity on use, including missed attacks; trusted encounter clock required. Old encounter immunity flags remain accepted for existing saves.",
+    "path": "src/data/compendium/authored-programs.json",
+    "marker": "feats:5FyvwI24mnROzh61",
+    "note": "Owned Fighter or Commander (or exact acquired feat) paid melee Strike; hit offers immediate optional Recall Knowledge, critical hit gives +2 circumstance. Shared recipient-owned all-casters elapsed 24-hour immunity on use, including missed attacks; trusted encounter clock required.",
     "test": "tests/rules-atomic-strike.fighter-activities.cases.ts",
     "testMarker": "Combat Assessment: one Strike, optional free check, all-caster elapsed day immunity."
   },
