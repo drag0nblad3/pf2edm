@@ -254,7 +254,7 @@ export function settleRadialForcedMovement(
   const hazard=!options.hazardsDisabled&&entered.some(k=>tiles.get(k)?.terrain==='hazard');
   const nextGround=getTileElevationFt(x,y,tiles);
   const changesElevation=occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==ground);
-  const off=!!perch&&!(perch.feet===LEDGE_FT&&ledgeOver(state,perch.ownerId,x,y));
+  const off=!!perch&&!(perch.feet===LEDGE_FT&&ledgeOver(state,perch.ownerId,x,y,footprintWidth(target)));
   if(perch&&!off&&!changesElevation){current=next;cost+=stepCost;if(diagonal)diagonals++;path.push({x,y,zFt:current.zFt,cost});continue;}
   if(hazard||changesElevation||off){
    if(hazard&&!options.stopAtGroundConsequence||nextGround>ground||occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==nextGround))
@@ -267,5 +267,8 @@ export function settleRadialForcedMovement(
   path.push({x,y,zFt:current.zFt,cost});
  }
  if(!cost)return brake?{state:brake.state,status:'blocked',distanceFt:0,reason:'Blade Brake'}:unchanged('blocked','No legal displacement within distance');
- return {state:settleForcedMovementPath(brake?.state??state,targetId,path,encounter,tiles),status:'moved',distanceFt:cost,path};
+ const settled=settleForcedMovementPath(brake?.state??state,targetId,path,encounter,tiles),end=settled.find(c=>c.id===targetId);
+ // Whoever holds on to an edge goes no farther than that.
+ const reached=end&&end.lastFall!==target.lastFall&&end.lastFall?.saved==='edge'?path.slice(0,path.findIndex(p=>p.x===end.x&&p.y===end.y)+1):path;
+ return {state:settled,status:'moved',distanceFt:reached.at(-1)?.cost??0,path:reached};
 }

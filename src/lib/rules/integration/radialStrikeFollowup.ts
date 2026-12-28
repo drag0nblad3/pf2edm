@@ -14,7 +14,7 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import {settleRadialForcedMovement,forcedMovementPermission} from '../combat/legacyBoardMovement';
 import {publishedPushDistance,maneuverAthleticsActor,maneuverAthleticsBase} from './publishedManeuverSources';
 import {IMPROVED_PUSH,isFreeStrikeFollowup} from './strikeFollowupDefinitions';
-import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
+import {anchorAgainstPush,BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resolution/checks';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -119,11 +119,12 @@ export function createRadialFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
    return {status:'pending',windowId,choices:[{id:JSON.stringify([windowId,p.t.id,BLADE_BRAKE]),eventId:windowId,reactorId:p.t.id,actionId:BLADE_BRAKE}],continuation:{degree},events:[event,window]};
   }
   return {status:'continue',events:[event],changes:[change()],trace:[]};
- },resume(s,i,continuation,decision){
+ },resume(s,i,continuation,decision,random){
   const p=plan(s,i),saved=continuation as {degree?:unknown};
   if(!p||!saved||typeof saved!=='object'||!degrees.has(String(saved.degree))||decision.windowId!==i.occurrenceId+':blade-brake')throw Error('Invalid Blade Brake continuation');
   const brake=decision.choiceId!==null;
   if(brake&&decision.choiceId!==JSON.stringify([decision.windowId,p.t.id,BLADE_BRAKE]))throw Error('Invalid Blade Brake choice');
-  return {status:'continue',events:[],changes:[{id:i.occurrenceId+':movement',type:RADIAL_FOLLOWUP,source:i.action.definition.source,entityId:p.a.id,data:{targetId:p.t.id,weaponId:p.w.id,degree:String(saved.degree),...(brake?{bladeBrake:true}:{})}}],trace:[]};
+  const met=brake?anchorAgainstPush(s,p.t.id,{id:i.occurrenceId,rootId:i.action.context.instance!.rootId},g,random):undefined;
+  return {status:'continue',events:met?.events??[],changes:[...(met?.changes??[]),...(met&&!met.anchored&&met.down?[]:[{id:i.occurrenceId+':movement',type:RADIAL_FOLLOWUP,source:i.action.definition.source,entityId:p.a.id,data:{targetId:p.t.id,weaponId:p.w.id,degree:String(saved.degree),...(met?.anchored?{bladeBrake:true}:{})}}])],trace:[]};
  }};
 }

@@ -23,6 +23,8 @@ export type ConditionName =
   | 'Dust Form'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
+  /** Shadow over the eyes: a penalty to Perception for as long as another condition lasts. */
+  | 'Dimmed Sight'
   /** Water in the lungs of a creature that breathes air. */
   | 'Drowning'
   /** Something small feeding on its host: escape-bound. */
@@ -388,6 +390,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** What a failed attempt to Escape this hold does. */
+  escapeFailureDamage?: { formula: string; type: string };
   /** Ends as the creature leaves the lasting area whose id is `applicationId`, or as that area ends. */
   endsOutsideArea?: true;
   /** Cannot be reduced while the escape-bound condition of the same application holds. */

@@ -1,3 +1,6 @@
+import {answerAtOnce,departureThreats} from './manipulateReactionDriver';
+import {dieRollerFromRandom,randomFromRoll,type DieRoller} from '../resolution/checks';
+import type {RandomSource,RuleEvent} from '../core/contracts';
 import {PASSAGE_OF_LINES,GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT} from './commanderTacticIds';
 export {PASSAGE_OF_LINES,GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT} from './commanderTacticIds';
 import type {Combatant} from '../../../types/pf2e';
@@ -15,22 +18,52 @@ import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 import {clingingFollowers} from './clingingAttachment';
 
 type Route=Extract<GroundPlan,{route:'resolver'}>;
-/** Ordinary delegated ground movement, not a new movement engine. Foes who can answer its first step do so before it, through
- * `answerAtOnce`, where the caller plays that (`answered`). Paths that others threaten farther on, and mounted, hidden and
- * consequential ones, need the native resumable movement window and are not admitted by this immediate port. */
+/** Ordinary delegated ground movement, not a new movement engine. A path that foes threaten is admitted where the caller plays
+ * it through `strideAnswered`, and says so (`answered`). Mounted, hidden and consequential paths need the native resumable
+ * movement window and are not admitted by this immediate port. */
 export function safeDelegatedMove(state:readonly Combatant[],actorId:string,mode:'step'|'stride',x:number,y:number,g:StrikeGeometry,path?:readonly string[],answered=false):Route|undefined{
  const a=state.find(c=>c.id===actorId);
  if(!a||a.defeated||a.mountedOnId||a.mountedRiderId||a.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Controlled','Flying'].includes(c.name)))return;
  const plan=planGroundMovement(state,actorId,mode,x,y,{encounter:g.encounter,tileMap:g.tileMap,strike:g},path);
  if(plan.route!=='resolver'||plan.path.length<2)return;
- const foesAt=(point:{x:number;y:number;zFt:number})=>reactiveStrikeCandidates(a,point,state,'departure',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked,answered?g:undefined).map(c=>c.reactor.id);
- const first=new Set(answered?foesAt(a):[]);
- if(!plan.suppressReactions&&plan.path.slice(0,-1).some(key=>{
+ if(!answered&&!plan.suppressReactions&&plan.path.slice(0,-1).some(key=>{
   const [px,py]=key.split(',').map(Number),point={x:px,y:py,zFt:getTileElevationFt(px,py,g.tileMap)};
-  return foesAt(point).some(id=>!first.has(id));
+  return reactiveStrikeCandidates(a,point,state,'departure',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked).length>0;
  }))return;
  return plan;
 }
+/** Dice for a move that foes may answer: recorded as it is played, and handed back when its receipt is. */
+export function recordedDice(random:RandomSource):{roll:DieRoller;dice:number[]}{
+ const dice:number[]=[],live=dieRollerFromRandom(random);
+ return {dice,roll:sides=>{const n=live(sides);dice.push(n);return n;}};
+}
+export function replayedDice(value:unknown):{roll:DieRoller;done():void}{
+ const dice=Array.isArray(value)?[...value] as unknown[]:[];
+ return {roll:sides=>{const n=dice.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid movement die');return n;},done(){if(dice.length)throw Error('Unused movement dice');}};
+}
+export interface AnsweredMove {state:Combatant[];told:readonly {detail:string;targetId:string}[];/** It went down, or was stopped, on the way. */stopped:boolean}
+/** Walks a delegated path. Whoever may answer the creature leaving a square does so there and then; if that stops it, there it stays. */
+export function strideAnswered(state:readonly Combatant[],id:string,route:Route,g:StrikeGeometry,roll:DieRoller,parentId:string):AnsweredMove{
+ const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g},told:{detail:string;targetId:string}[]=[];
+ let working=[...state],from=0;
+ const walk=(to:number)=>{
+  if(to===from)return;
+  const [x,y]=route.path[to].split(',').map(Number),last=to===route.path.length-1;
+  working=projectGroundMove(working,id,{...route,x,y,zFt:last?route.zFt:getTileElevationFt(x,y,g.tileMap),path:route.path.slice(from,to+1)},geometry);from=to;
+ };
+ for(let i=0;i<route.path.length-1&&!route.suppressReactions;i++){
+  const [x,y]=route.path[i].split(',').map(Number),there=working.map(c=>c.id===id?{...c,x,y,zFt:getTileElevationFt(x,y,g.tileMap)}:c);
+  if(!departureThreats(there,there.find(c=>c.id===id)!,geometry).length)continue;
+  walk(i);
+  const met=answerAtOnce(working,id,'departure',{id:parentId+':'+i,rootId:parentId},g,randomFromRoll(roll));
+  working=met.state;told.push(...met.told.map(detail=>({detail,targetId:id})));
+  if(met.stopped)return {state:working,told,stopped:true};
+ }
+ walk(route.path.length-1);
+ return {state:working,told,stopped:false};
+}
+/** What the log says of foes who answered a move that has no window of its own. */
+export const answerEvents=(id:string,rootId:string,actionId:string,told:AnsweredMove['told']):RuleEvent[]=>told.map((t,i)=>({id:id+':answer:'+i,type:'check.after',transactionId:rootId,actorId:t.targetId,actionId,targetIds:[t.targetId],data:{kind:'class-feat',label:'Reaction',detail:t.detail}}));
 const strideCells=(state:readonly Combatant[],a:Combatant,g:StrikeGeometry,mode:'stride'|'step'='stride')=>
  [...computeReachableCells(a,g.encounter,g.tileMap,[...state],mode)].map(([key,cell])=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,g.tileMap),path:cell.path};});
 /** Everywhere this creature could Stride without a reaction interrupting it. */
@@ -47,6 +80,11 @@ export function grantedMoveOptions(state:readonly Combatant[],recipientId:string
 export function projectGrantedMove(state:readonly Combatant[],recipientId:string,x:number,y:number,g:StrikeGeometry,mode:'stride'|'step'='stride'):Combatant[]|undefined{
  const route=grantedMoveOptions(state,recipientId,g,mode).find(p=>p.x===x&&p.y===y);
  return route&&projectGroundMove(state.map(a=>a.id===recipientId?spendCombatReaction(a,{id:'basic:'+mode,traits:['move']}):a),recipientId,route,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
+}
+/** The same, played: foes on the way answer it. */
+export function playGrantedMove(state:readonly Combatant[],recipientId:string,x:number,y:number,g:StrikeGeometry,mode:'stride'|'step',roll:DieRoller,parentId:string):AnsweredMove|undefined{
+ const route=grantedMoveOptions(state,recipientId,g,mode).find(p=>p.x===x&&p.y===y);
+ return route&&strideAnswered(state.map(a=>a.id===recipientId?spendCombatReaction(a,{id:'basic:'+mode,traits:['move']}):a),recipientId,route,g,roll,parentId);
 }
 export function gatherStrideOptions(state:readonly Combatant[],commanderId:string,recipientId:string,g:StrikeGeometry):Route[]{
  const commander=state.find(c=>c.id===commanderId),a=state.find(c=>c.id===recipientId);

@@ -2,8 +2,7 @@ import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionIns
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {evaluateCheckDegree,randomFromRoll} from '../resolution/checks';
-import {answerAtOnce} from './manipulateReactionDriver';
+import {evaluateCheckDegree} from '../resolution/checks';
 import {withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSave,resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../combat/statistics';
@@ -26,7 +25,7 @@ import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {getLevelDC} from '../../pf2eRules';
 import {adjacentConditionAllies,spitTargets,takeConditionResponse} from './conditionResponses';
 import {projectGroundMove} from './groundMovement';
-import {safeDelegatedMove} from './delegatedTacticMovement';
+import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {getConditionValue,hasCondition,reduceLiveCondition,removeCondition} from '../combat/conditionState';
 import {ordinaryDemoralizeTarget,settleDemoralize,type DemoralizePolicy} from './combatDemoralize';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
@@ -216,10 +215,9 @@ const rollingLanding:SkillFeatAction={
   const found=landingRoutes(r).find(p=>p.key===r.mode);
   if(!found)return 'You cannot roll there';
   r.note({detail:(found.mode==='step'?'Step':'Stride')+' to '+r.mode});
-  const met=found.mode==='stride'?answerAtOnce(state,r.actor.id,'departure',{id:ROLLING_LANDING,rootId:ROLLING_LANDING},r.g,randomFromRoll(r.roll)):undefined;
-  for(const detail of met?.told??[])r.note({detail,targetId:r.actor.id});
-  if(met?.stopped)return met.state;
-  return projectGroundMove(met?.state??state,r.actor.id,found.route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
+  const met=strideAnswered(state,r.actor.id,found.route,r.g,r.roll,ROLLING_LANDING);
+  met.told.forEach(r.note);
+  return met.state;
  },
 };
 // ---- Absorb Magic (Living Nexus)

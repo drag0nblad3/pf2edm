@@ -43,6 +43,8 @@ export interface PlannedAttackOutcome {
  check?:{natural:number;total:number;ac:number;degree:DegreeOfSuccess};
  skipped?:string;damage:readonly PlannedAttackDamage[];saveRiders?:readonly PlannedAttackSaveRider[];
  condition?:{targetId:string;condition:ConditionInstance;requiresDamage?:true};
+ /** Foes who answered a move that came before the attack. */
+ notes?:readonly {detail:string;targetId:string}[];
  /** Fixed-cell terrain the activity leaves behind whatever its outcome (Smoke Bomb cloud). */
  terrainGrant?:TemporaryTerrainGrant;
 }
@@ -63,7 +65,7 @@ export interface NativeAttackBinding {
  /** What is used up besides its actions when a reaction disrupts it, such as a spell's focus point. */
  lost?(state:readonly Combatant[]):Combatant[];
  /** Trusted source-owned post-effect action, replayed after damage settlement. */
- afterEffects?(state:readonly Combatant[],plan:PlannedAttackOutcome,roll:ReturnType<typeof dieRollerFromRandom>):Combatant[];
+ afterEffects?(state:readonly Combatant[],plan:PlannedAttackOutcome,roll:ReturnType<typeof dieRollerFromRandom>,tell:(told:readonly {detail:string;targetId:string}[])=>void):Combatant[];
 }
 export function attackDamageReactionIssue(state:readonly Combatant[],target:Combatant,magical:boolean){
  return damageReactionCandidate(state,target.id,magical)?'Damage reaction not migrated':undefined;
@@ -77,6 +79,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  let working=plan.state;
  const events:RuleEvent[]=[];
  const event=(type:RuleEvent['type'],data:RuleEvent['data'],targetId:string,actorId=actor.id,actionId=r.actionId)=>events.push({id:r.id+':attack:'+events.length,transactionId:r.id,actorId,actionId,targetIds:[targetId],type,data});
+ const tell=(told:readonly {detail:string;targetId:string}[])=>told.forEach(t=>event('check.after',{kind:'class-feat',label:'Reaction',detail:t.detail},t.targetId,t.targetId));
+ tell(plan.notes??[]);
  if(plan.check){
    const {natural,total,ac,degree}=plan.check;
    event('check.degree',{degree,natural,total,itemName:plan.label},target.id);
@@ -137,7 +141,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    }
  }
  if(b.strike||b.source.kind==='spell')for(const history of planHostileTargetHistory(working,r.id,r.actorId,r.targetIds,b.source))working=applyHostileTargetHistory(working,history);
- if(b.afterEffects){const next=b.afterEffects(working,plan,roll);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
+ if(b.afterEffects){const next=b.afterEffects(working,plan,roll,tell);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
  if(plan.terrainGrant)working=grantCombatTerrain(working,g.encounter,plan.terrainGrant);
  windows.finish();
  const final=reconcileCombatMutation(state,working);

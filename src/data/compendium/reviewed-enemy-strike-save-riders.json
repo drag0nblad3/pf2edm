@@ -1,27 +1,259 @@
 {
-  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
-  "records": [
-    {
-      "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
-      "item": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI/item:3wLOdV2RXEY5pnF5",
-      "name": "Loathsome Bite",
-      "level": 4,
-      "text": "When an abrikandilu hits a creature with their jaws Strike, the creature becomes infected with the demon's self-loathing. The creature must succeed at a @Check[will|dc:21] save to avoid gaining a –1 status penalty to Charisma-based checks. This penalty is cumulative up to –3, and remains even if the wounds are healed. The penalty is reduced by 1 every 24 hours until it reaches 0.\n\n@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Loathsome Bite]",
-      "traits": [
-        "curse",
-        "divine",
-        "mental"
+ "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+ "records": [
+  {
+   "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+   "item": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI/item:3wLOdV2RXEY5pnF5",
+   "name": "Loathsome Bite",
+   "level": 4,
+   "text": "When an abrikandilu hits a creature with their jaws Strike, the creature becomes infected with the demon's self-loathing. The creature must succeed at a @Check[will|dc:21] save to avoid gaining a –1 status penalty to Charisma-based checks. This penalty is cumulative up to –3, and remains even if the wounds are healed. The penalty is reduced by 1 every 24 hours until it reaches 0.\n\n@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Loathsome Bite]",
+   "traits": [
+    "curse",
+    "divine",
+    "mental"
+   ],
+   "slug": "mutilating-bite",
+   "weaponIds": [
+    "QwKsTc2ps0cjzmnW"
+   ],
+   "save": "will",
+   "dc": 21,
+   "failurePenalty": {
+    "condition": "Loathsome Bite",
+    "maximum": 3
+   }
+  },
+  {
+   "root": "pathfinder-monster-core:llSpQyOTaylpqgnW",
+   "item": "pathfinder-monster-core:llSpQyOTaylpqgnW/rider:energy-drain",
+   "name": "Energy Drain",
+   "level": 16,
+   "text": "When a warsworn hits with a corpse wave Strike or damages a creature with Trample, the target must succeed at a @Check[fortitude|dc:35|options:inflicts:drained,inflicts:doomed] save or become Drained 2 and Doomed 1. On a critical success, the target becomes temporarily immune to the warsworn's energy drain for 24 hours.",
+   "traits": [
+    "divine",
+    "void"
+   ],
+   "slug": "energy-drain",
+   "weaponIds": [
+    "vZOKYoSD979v70vq"
+   ],
+   "save": "fortitude",
+   "dc": 35,
+   "grants": {
+    "failure": [
+     {
+      "name": "Drained",
+      "value": 2
+     },
+     {
+      "name": "Doomed",
+      "value": 1
+     }
+    ],
+    "criticalFailure": [
+     {
+      "name": "Drained",
+      "value": 2
+     },
+     {
+      "name": "Doomed",
+      "value": 1
+     }
+    ]
+   },
+   "immunitySeconds": 86400
+  },
+  {
+   "root": "pathfinder-monster-core:JSKZryHwf0Ggq8KR",
+   "item": "pathfinder-monster-core:JSKZryHwf0Ggq8KR/rider:pall-of-shadow",
+   "name": "Pall of Shadow",
+   "level": 13,
+   "text": "When a shadow giant hits with a melee attack, the target must succeed at a @Check[fortitude|dc:30] save or become Drained 1 and take a –1 status penalty to Perception checks involving sight as long as they remain drained. On a critical failure, this condition doesn't heal naturally and can be removed only with magic.",
+   "traits": [
+    "divine",
+    "shadow"
+   ],
+   "slug": "pall-of-shadow",
+   "weaponIds": [
+    "zgKk3c4d3SCNJutG",
+    "HaXqTHQH97u8nuJK"
+   ],
+   "save": "fortitude",
+   "dc": 30,
+   "grants": {
+    "failure": [
+     {
+      "name": "Drained",
+      "value": 1
+     },
+     {
+      "name": "Dimmed Sight",
+      "value": 1,
+      "checkModifiers": [
+       {
+        "kind": "check",
+        "selector": "perception",
+        "type": "status",
+        "value": -1
+       }
       ],
-      "slug": "mutilating-bite",
-      "weaponIds": [
-        "QwKsTc2ps0cjzmnW"
+      "expiresWhileCondition": "Drained"
+     }
+    ],
+    "criticalFailure": [
+     {
+      "name": "Drained",
+      "value": 1
+     },
+     {
+      "name": "Dimmed Sight",
+      "value": 1,
+      "checkModifiers": [
+       {
+        "kind": "check",
+        "selector": "perception",
+        "type": "status",
+        "value": -1
+       }
       ],
-      "save": "will",
-      "dc": 21,
-      "failurePenalty": {
-        "condition": "Loathsome Bite",
-        "maximum": 3
+      "expiresWhileCondition": "Drained"
+     }
+    ]
+   }
+  },
+  {
+   "root": "strength-of-thousands-bestiary:0WgS1WgvVtJbYU4r",
+   "item": "strength-of-thousands-bestiary:0WgS1WgvVtJbYU4r/rider:restrain",
+   "name": "Restrain",
+   "level": 10,
+   "text": "When the jailer makes a successful mancatcher Strike, their target must succeed at a @Check[reflex|dc:27] save or become @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] until the end of the jailer's next turn.\n\nEach time the target fails an attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Escape] the jailer, it takes @Damage[2d6[piercing]] damage.",
+   "traits": [],
+   "slug": "restrain",
+   "weaponIds": [
+    "dprfcjwk29c2zc04"
+   ],
+   "save": "reflex",
+   "dc": 27,
+   "grants": {
+    "failure": [
+     {
+      "name": "Grabbed",
+      "holds": true,
+      "escapeFailureDamage": {
+       "formula": "2d6",
+       "type": "piercing"
       }
+     }
+    ],
+    "criticalFailure": [
+     {
+      "name": "Grabbed",
+      "holds": true,
+      "escapeFailureDamage": {
+       "formula": "2d6",
+       "type": "piercing"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "root": "pathfinder-bestiary-2:tu31BdhnxNknt7kK",
+   "item": "pathfinder-bestiary-2:tu31BdhnxNknt7kK/rider:fists-of-thunder-and-lightning",
+   "name": "Fists of Thunder and Lightning",
+   "level": 15,
+   "text": "Each time the marut makes a fist Strike, it chooses either lightning or thunder.\n\n\nIf it chooses lightning, the attack deals an additional @Damage[2d12[electricity]] damage and the target must succeed at a @Check[fortitude|dc:33] save or be @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for 1 minute.\n\nIf it chooses thunder, the attack deals an additional @Damage[3d8[sonic]] damage and the target must succeed at a @Check[fortitude|dc:36] save or be @UUID[Compendium.pf2e.conditionitems.Item.Deafened] for 1 minute.",
+   "traits": [
+    "divine",
+    "incapacitation"
+   ],
+   "slug": "fists-of-thunder-and-lightning",
+   "weaponIds": [
+    "dG6wdlMkywKsurgA"
+   ],
+   "save": "fortitude",
+   "dc": 33,
+   "modes": [
+    {
+     "dc": 33,
+     "damage": {
+      "formula": "2d12",
+      "type": "electricity"
+     },
+     "grants": {
+      "failure": [
+       {
+        "name": "Blinded",
+        "durationRounds": 10
+       }
+      ],
+      "criticalFailure": [
+       {
+        "name": "Blinded",
+        "durationRounds": 10
+       }
+      ]
+     }
+    },
+    {
+     "dc": 36,
+     "damage": {
+      "formula": "3d8",
+      "type": "sonic"
+     },
+     "grants": {
+      "failure": [
+       {
+        "name": "Deafened",
+        "durationRounds": 10
+       }
+      ],
+      "criticalFailure": [
+       {
+        "name": "Deafened",
+        "durationRounds": 10
+       }
+      ]
+     }
     }
-  ]
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:z1TEwL0plpK4l2uf",
+   "item": "pathfinder-monster-core:z1TEwL0plpK4l2uf/rider:warpwave-strike",
+   "name": "Warpwave Strike",
+   "level": 17,
+   "text": "A creature struck by a keketar's jaws or claw Strike must succeed at a @Check[fortitude|dc:36] save or be subject to a Warpwave.",
+   "traits": [
+    "divine",
+    "polymorph"
+   ],
+   "slug": "warpwave-strike",
+   "weaponIds": [
+    "jt4PpVxiITWfM8ox",
+    "ETwwR7V1iIbvqCuB"
+   ],
+   "save": "fortitude",
+   "dc": 36,
+   "warpwave": true
+  },
+  {
+   "root": "pathfinder-monster-core-2:GiQhtWnKBE90D3Lr",
+   "item": "pathfinder-monster-core-2:GiQhtWnKBE90D3Lr/rider:warpwave-strike",
+   "name": "Warpwave Strike",
+   "level": 10,
+   "text": "Any creature struck and damaged by an imentesh's jaws Strike must succeed at a @Check[fortitude|dc:29] save or be subject to a warpwave.",
+   "traits": [
+    "divine"
+   ],
+   "slug": "warpwave-strike",
+   "weaponIds": [
+    "IV3H7p0GIJiMM1cs"
+   ],
+   "save": "fortitude",
+   "dc": 29,
+   "warpwave": true,
+   "on": "damage"
+  }
+ ]
 }

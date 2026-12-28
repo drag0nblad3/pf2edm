@@ -234,3 +234,39 @@ console.log('Abrikandilu native ranged sanctification with exact source and dama
  }
  assert.equal(value(drain({...healthy,conditions:[{name:'Drained',value:1}]},'Spirit Dart')),1,'another source is not this drain');
 }
+
+// Riders the text grammar cannot read, on a reaction as on the creature's own turn: each is settled with the hit.
+{
+ const {anchorAgainstPush}=await import('../src/lib/rules/integration/bladeBrake');
+ const {beginCastRequest}=await import('../src/lib/rules/integration/beginCast');
+ const {resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const struck=(name:string,weapon:string,face=.6,over:Partial<Combatant>={})=>{
+  const a=defenseActor(name),w=a.weapons.find(v=>v.name===weapon)!;assert.ok(w,name+' '+weapon);
+  const foe={...a,x:1,y:1,zFt:0,reactionAvailable:true,hasReactiveStrike:true,weapons:[w],heldWeaponHands:undefined,conditions:[]} as Combatant;
+  const hero={...guardTarget,id:'struck',x:2,y:1,zFt:0,ac:10,currentHp:900,maxHp:900,tempHp:0,heroPoints:0,conditions:[],immunities:[],resistances:[],weaknesses:[],traits:['human'],saves:{fortitude:-20,reflex:-20,will:-20},...over} as Combatant;
+  const encounter={...defenseEncounter(name),gridWidth:8,gridHeight:8},g={encounter,tileMap:new Map(),movementConsequences:{encounterLevel:1,hazardsDisabled:true,turnOwnerId:hero.id},strike:{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:hero.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true}};
+  let s=dispatchCombatAction(initialCombatantSnapshot([foe,hero]),beginCastRequest('begin',hero.id),0,g as never,{next:()=>face}).snapshot;assert.ok(s.pending,name);
+  for(let i=0;s.pending&&i<9;i++)s=resumeCombatAction(s,{id:'r'+i,transactionId:'begin',windowId:s.pending.windowId,choiceId:s.pending.choices.find(c=>c.reactorId===foe.id)?.id??null},s.revision,g as never,{next:()=>face}).snapshot;
+  return s.state.find(c=>c.id===hero.id)!;
+ };
+ const has=(c:Combatant)=>c.conditions.map(k=>k.name+(k.value===undefined?'':' '+k.value)).sort();
+ assert.deepEqual(has(struck('Warsworn','Corpse Wave')),['Doomed 1','Drained 2']);
+ const immune=struck('Warsworn','Corpse Wave',.6,{saves:{fortitude:60,reflex:0,will:0}} as never);assert.deepEqual([has(immune),immune.sourceScopedEffects?.length],[[],1]);
+ const shadowed=struck('Shadow Giant','Fist');assert.deepEqual(has(shadowed),['Dimmed Sight 1','Drained 1']);
+ const caught=struck('Abendego Jailer','Mancatcher').conditions[0];assert.deepEqual([caught.name,caught.spellDC,caught.escapeFailureDamage?.formula],['Grabbed',27,'2d6']);
+ assert.deepEqual([has(struck('Marut','Fist')),has(struck('Marut','Fist',.6,{conditions:[{name:'Blinded'}]}))],[['Blinded'],['Blinded','Deafened']]);
+ const bled=struck('Vilderavn','Jaws').conditions[0];assert.deepEqual([bled.name,bled.damageFormula,bled.counteractTarget?.dc],['Persistent Damage','2d6',35]);
+ const warped=[.01,.2,.3,.45,.6,.7,.8,.95].map(f=>struck('Keketar','Claw',f,{ac:-60}));
+ assert.deepEqual(new Set(warped.flatMap(has).map(x=>x.split(' ')[0])).size,8,JSON.stringify(warped.map(has)));
+ assert.ok(warped.some(c=>c.tempHp>0&&c.conditions[0].name==='Confused'));
+ const hunt=(conditions:Combatant['conditions'])=>900-struck('Shianshi Waymaker','Greatsword',.6,{conditions,ac:30}).currentHp;assert.ok(hunt([{name:'Frightened',value:1}])>hunt([]));
+ assert.equal(strikeWeaponEffectIssue(defenseActor('Dullahan'),defenseActor('Dullahan').weapons.find(w=>w.name==='Keen Longsword')!),undefined);
+ assert.ok(has(struck('Urveth','Stinger')).includes('Affliction'));assert.ok(has(struck('Giant Viper','Fangs')).includes('Affliction'));
+ // Blade Brake is a manipulate action: a foe beside the fighter may answer it, and a critical hit stops it.
+ const claw={id:'claw',name:'Claw',attackBonus:20,damageDice:1,damageDie:6,damageBonus:4,damageType:'slashing',traits:[],isRanged:false,reachFt:5,reload:0,propertyRunes:[],weaponCategory:'unarmed',group:'brawling'} as unknown as Combatant['weapons'][number];
+ const fighter={...guardTarget,id:'fighter',x:2,y:1,zFt:0,ac:28,currentHp:200,maxHp:200,heroPoints:0,conditions:[],reactionAvailable:true} as Combatant,brute={...fighter,id:'brute',side:'enemy',x:1,weapons:[claw],heldWeaponHands:undefined,sourceCharacterId:undefined,hasReactiveStrike:true} as Combatant;
+ const field={encounter:bottleGeometry.encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:brute.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true} as never;
+ const brake=(face:number)=>{const met=anchorAgainstPush([brute,fighter],'fighter',{id:'push',rootId:'push'},field,{next:()=>face});return [met.anchored,met.state.find(c=>c.id==='brute')!.reactionAvailable,met.changes[0].type==='strike.reaction'&&met.changes[0].entityId==='fighter'];};
+ assert.deepEqual([brake(.5),brake(.99)],[[true,false,false],[false,false,true]]);
+}
+console.log('Reviewed on-hit riders settle on reaction Strikes; Blade Brake is answered.');

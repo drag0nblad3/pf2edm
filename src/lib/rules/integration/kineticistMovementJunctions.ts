@@ -1,3 +1,5 @@
+import {strideAnswered,type AnsweredMove} from './delegatedTacticMovement';
+import type {DieRoller} from '../resolution/checks';
 import {heldBy} from './conditionDependencies';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
@@ -27,13 +29,17 @@ export function airJunctionPlan(state:readonly Combatant[],a:Combatant,choice:Ex
  for(const k of p.path){
   const [x,y]=k.split(',').map(Number),point={...a,x,y,zFt:a.zFt};
   if(occupiedSquareKeys(point).some(s=>{const t=g.tileMap.get(s);return (t?.elevationFt??0)!==a.zFt||!!t&&t.terrain!=='open';}))return;
-  if(!p.suppressReactions&&k!==p.path.at(-1)&&reactiveStrikeCandidates(a,point,state,'departure',(r,q)=>!checkCreatureLine(r,{...a,...q},g.tileMap).blocked,g).length)return;
  }
  return p;
 }
-export function applyAirJunction(state:readonly Combatant[],a:Combatant,c:Extract<MovementJunctionChoice,{kind:'air'}>,g:StrikeGeometry){
+export function applyAirJunction(state:readonly Combatant[],a:Combatant,c:Extract<MovementJunctionChoice,{kind:'air'}>,g:StrikeGeometry,live?:{roll:DieRoller;tell(told:AnsweredMove['told']):void}){
  const plan=airJunctionPlan(state,a,c,g);
- return plan?projectGroundMove(state,a.id,plan,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):undefined;
+ if(!plan)return;
+ // Without dice it is only looked at: where it would end.
+ if(!live)return projectGroundMove(state,a.id,plan,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
+ const met=strideAnswered(state,a.id,plan,g,live.roll,'air-junction:'+a.id);
+ live.tell(met.told);
+ return met.state;
 }
 export function airJunctionDestinations(state:Combatant[],a:Combatant,mode:'step'|'stride',timing:'before'|'after',g:StrikeGeometry):JunctionDestination[]{
  return Array.from(computeReachableCells(a,g.encounter,g.tileMap,state,mode).keys()).flatMap(k=>{

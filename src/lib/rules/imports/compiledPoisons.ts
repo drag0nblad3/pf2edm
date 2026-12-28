@@ -6,17 +6,17 @@ import {embeddedEntries,findCompiledEntry} from './compiledEntries';
 /** Poisons that play from their compiled stages: a player's injury poison, or
  * the venom one creature's own Strike delivers. */
 export const EXPOSE='affliction.expose';
-type Stage={seconds:number;intervalDie?:4|6|8|10|12;speedPenalty?:{feet:number;speeds:'all'|'land'};noReactions?:true;/** Added to the DC to end persistent bleed damage. */bleedRecovery?:number;damage?:string;damageType?:AfflictionDamageType;bleed?:string;conditions:readonly StageCondition[]};
+type Stage={seconds:number;intervalDie?:4|6|8|10|12;speedPenalty?:{feet:number;speeds:'all'|'land'};noReactions?:true;/** Added to the DC to end persistent bleed damage. */bleedRecovery?:number;damage?:string;damageType?:AfflictionDamageType;/** Damage of a second type. */also?:{damage:string;damageType:AfflictionDamageType};bleed?:string;conditions:readonly StageCondition[]};
 /** `held` is a sickened the stage keeps at its value; `rounds` a time of its own. */
 type StageCondition={id:string;value?:number;held?:true;rounds?:number};
 const names:Readonly<Record<string,string>>={clumsy:'Clumsy',enfeebled:'Enfeebled',slowed:'Slowed',stupefied:'Stupefied','off-guard':'Off-Guard',fatigued:'Fatigued',confused:'Confused',paralyzed:'Paralyzed',blinded:'Blinded',unconscious:'Unconscious'};
 /** Conditions with their own recovery outlast the stage that gives them. */
 const lasting:Readonly<Record<string,string>>={drained:'Drained',frightened:'Frightened',sickened:'Sickened'};
 const speedId=(p:NonNullable<Stage['speedPenalty']>)=>'speed-'+p.feet+(p.speeds==='all'?'-all':'');
-const effectIds=(s:Stage)=>[...(s.damage?[damageId(s)]:[]),...s.conditions.flatMap(c=>c.id==='unconscious'?[conditionId(c),'prone']:[conditionId(c)]),...(s.speedPenalty?[speedId(s.speedPenalty)]:[]),...(s.noReactions?['no-reactions']:[]),...(s.bleedRecovery?['bleed-recovery-'+s.bleedRecovery]:[]),...(s.bleed?['bleed-'+s.bleed]:[])];
+const effectIds=(s:Stage)=>[...(s.damage?[damageId(s)]:[]),...(s.also?[damageId(s.also)]:[]),...s.conditions.flatMap(c=>c.id==='unconscious'?[conditionId(c),'prone']:[conditionId(c)]),...(s.speedPenalty?[speedId(s.speedPenalty)]:[]),...(s.noReactions?['no-reactions']:[]),...(s.bleedRecovery?['bleed-recovery-'+s.bleedRecovery]:[]),...(s.bleed?['bleed-'+s.bleed]:[])];
 /** Effect IDs are part of a saved affliction, so they never change shape:
  * 'd4' or '2d6' is poison damage, 'clumsy' is value 1, 'clumsy-2' value 2. */
-const damageId=(s:Stage)=>s.damage!.replace(/^1d/,'d')+(s.damageType?'-'+s.damageType:''),conditionId=(c:StageCondition)=>(c.value&&c.value>1?c.id+'-'+c.value:c.id)+(c.held?'-held':c.rounds?'-for-'+c.rounds:'');
+const damageId=(s:Pick<Stage,'damage'|'damageType'>)=>s.damage!.replace(/^1d/,'d')+(s.damageType?'-'+s.damageType:''),conditionId=(c:StageCondition)=>(c.value&&c.value>1?c.id+'-'+c.value:c.id)+(c.held?'-held':c.rounds?'-for-'+c.rounds:'');
 
 /** What only a disease can have, so far. */
 interface Disease {onsetSeconds?:number;/** While its bleeding lasts, sickened stays at 1 or more. */bleedHoldsSickened?:boolean}
@@ -24,6 +24,7 @@ export function stagedPoison(slug:string,maximumSeconds:number|undefined,stages:
  const operations=new Map<string,ReviewedAfflictionOperations['operations'][number]>();
  for(const stage of stages){
   if(stage.damage)operations.set(damageId(stage),{effectId:damageId(stage),kind:'damage',formula:stage.damage,damageType:stage.damageType??'poison'});
+  if(stage.also)operations.set(damageId(stage.also),{effectId:damageId(stage.also),kind:'damage',formula:stage.also.damage,damageType:stage.also.damageType});
   for(const c of stage.conditions){
    if(c.held){operations.set(conditionId(c),{effectId:conditionId(c),kind:'condition',conditionId:c.id,name:'Sickened',value:c.value!});continue;}
    if(c.rounds){operations.set(conditionId(c),{effectId:conditionId(c),kind:'condition',conditionId:c.id,name:'Blinded',rounds:c.rounds,lasting:true});continue;}

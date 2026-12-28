@@ -1,7 +1,13 @@
+import {reviewedFlySpeed} from '../combat/reachability';
+import {getEffectiveSave,getEffectiveSkill} from '../combat/statistics';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {availableHands} from '../../playerEquipmentRules';
 import type {Combatant,CombatEncounterData,GridTile,RaisedSection} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
-import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,LEDGE_FT,PERCH,perchOf,type Perch} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintCells,footprintWidth,getTileElevationFt,tileKey,LEDGE_FT,PERCH,perchOf,type Perch} from '../combat/gridGeometry';
 import {ancestryFallingDamage} from '../../ancestryHeritageRules';
 import {applyCombatDamage} from './combatDamage';
 import {markLanding} from './conditionResponses';
@@ -107,10 +113,10 @@ export const offMounds=(state:readonly Combatant[],cells:readonly Cell3[]):Comba
  const cell=cells.find(([x,y,groundFt])=>c.x===x&&c.y===y&&c.zFt===groundFt+raisedNames[JAGGED_BERMS].heightFt);
  return cell?{...c,zFt:cell[2]}:c;
 });
-/** Whether a ledge runs over this square, on a section that stands. */
-export const ledgeOver=(state:readonly Combatant[],ownerId:string,x:number,y:number)=>{
+/** Whether a ledge runs over this square, or over part of a wider space, on a section that stands. */
+export const ledgeOver=(state:readonly Combatant[],ownerId:string,x:number,y:number,width=1)=>{
  const owner=state.find(c=>c.id===ownerId),wall=owner&&raisedWall(owner,WOODEN_PALISADE);
- return !!wall?.ledges?.some((l,i)=>l[0]===x&&l[1]===y&&wall.hp[sectionOf(wall,i)]>0);
+ return !!wall?.ledges?.some((l,i)=>l[0]>=x&&l[0]<x+width&&l[1]>=y&&l[1]<y+width&&wall.hp[sectionOf(wall,i)]>0);
 };
 /** Puts a creature on a ladder or ledge, or back on the ground. */
 export function setPerch(c:Combatant,perch:Perch|undefined,encounterId:string):Combatant{
@@ -123,18 +129,51 @@ export function dropFromLedges(state:readonly Combatant[],encounterId:string,tur
  let next=[...state];
  for(const {id} of state){
   const c=next.find(a=>a.id===id)!,p=perchOf(c);
-  if(!p||ledgeOver(next,p.ownerId,c.x,c.y)&&(p.feet===LEDGE_FT||!c.conditions.some(k=>k.name==='Unconscious'||k.name==='Prone'))&&!c.defeated)continue;
+  if(!p||ledgeOver(next,p.ownerId,c.x,c.y,footprintWidth(c))&&(p.feet===LEDGE_FT||!c.conditions.some(k=>k.name==='Unconscious'||k.name==='Prone'))&&!c.defeated)continue;
   next=fallFrom(next,c,encounterId,turnOwnerId,roll,tell,nowSeconds);
  }
  return next;
 }
+/** A d20 for a reaction in the middle of a push. Pushes are worked out more than once, for the look of it and again for each receipt,
+ * so the die comes from where the fight stands: the same every time it is asked about one fall, and different for the next. */
+function fallDie(state:readonly Combatant[],id:string,feet:number):number{
+ const at=JSON.stringify([id,feet,state.map(c=>[c.id,c.x,c.y,c.currentHp,c.actionsRemaining,c.attacksThisTurn,c.lastFall?.count??0,c.conditions.length])]);
+ let h=2166136261;
+ for(let i=0;i<at.length;i++)h=Math.imul(h^at.charCodeAt(i),16777619)>>>0;
+ h=Math.imul(h^h>>>15,2246822507)>>>0;h=Math.imul(h^h>>>13,3266489909)>>>0;
+ return ((h^h>>>16)>>>0)%20+1;
+}
+type FallCheck={natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'};
+const ARREST={id:'basic:arrest-a-fall',traits:[] as string[]},EDGE={id:'basic:grab-an-edge',traits:['manipulate']},EDGE_DC=15,LADDER_EDGE_DC=10;
+/** The better of the two checks both reactions allow. */
+function fallCheck(state:readonly Combatant[],c:Combatant,feet:number,dc:number):FallCheck{
+ const acrobatics=getEffectiveSkill(c,'acrobatics'),reflex=getEffectiveSave(c,'reflex'),natural=fallDie(state,c.id,feet);
+ return {natural,total:natural+Math.max(acrobatics,reflex),dc,statistic:acrobatics>reflex?'Acrobatics':'Reflex'};
+}
+const fallNote=(c:Combatant,fall:Omit<NonNullable<Combatant['lastFall']>,'count'>):Combatant=>({...c,lastFall:{...fall,count:(c.lastFall?.count??0)+1}});
+/** Grab an Edge: whoever is pushed off somewhere, could be hurt and has a reaction tries to hold on. It keeps its square at the edge and lies there;
+ * on a ladder it just holds on. Without a free hand only a critical success will do. */
+function grabEdge(state:readonly Combatant[],c:Combatant,feet:number):{held?:Combatant[];check:FallCheck}|undefined{
+ if(c.currentHp<=0||ancestryFallingDamage(c,feet)<=0||!combatReactionEligible(c,EDGE)||c.conditions.some(k=>['Restrained','Paralyzed','Unconscious'].includes(k.name)))return;
+ const ladder=!!perchOf(c)&&perchOf(c)!.feet<LEDGE_FT,check=fallCheck(state,c,feet,ladder?LADDER_EDGE_DC:EDGE_DC),degree=evaluateDegreeOfSuccess(check.natural,check.total,check.dc);
+ if(degree!=='criticalSuccess'&&(degree!=='success'||availableHands(c)<1))return {check};
+ const held=state.map(a=>a.id===c.id?fallNote(spendCombatReaction(a,EDGE),{feet:0,damage:0,saved:'edge',check}):a);
+ return {check,held:ladder?held:settleCombatConditionGrants(held,c.id,[{name:'Prone'}])};
+}
 /** What a fall does once the creature is down: damage by the height it fell, less whatever its feats take off, and prone if any got through. */
-export function hurtByFall(state:readonly Combatant[],id:string,feet:number,turnOwnerId?:string,roll:DieRoller=()=>1,nowSeconds?:number):Combatant[]{
+export function hurtByFall(state:readonly Combatant[],id:string,feet:number,turnOwnerId?:string,roll:DieRoller=()=>1,nowSeconds?:number,missed?:FallCheck):Combatant[]{
  const c=state.find(a=>a.id===id);
  if(!c||c.defeated||feet<=0)return [...state];
  const raw=ancestryFallingDamage(c,feet);
+ // Arrest a Fall, for whoever can Fly and has a reaction left.
+ const wings=raw>0&&c.currentHp>0&&reviewedFlySpeed(c,nowSeconds)!==undefined&&combatReactionEligible(c,ARREST)&&!c.conditions.some(k=>['Paralyzed','Unconscious'].includes(k.name))?fallCheck(state,c,feet,15):undefined;
+ if(wings){
+  const slowed=['success','criticalSuccess'].includes(evaluateDegreeOfSuccess(wings.natural,wings.total,wings.dc));
+  state=state.map(a=>a.id===id?spendCombatReaction(a,ARREST):a);
+  if(slowed)return state.map(a=>a.id===id?fallNote(a,{feet,damage:0,saved:'arrest',check:wings}):a);
+ }
  const hit=raw>0?applyCombatDamage([...state],{targetId:id,rawDamage:raw,damageType:'bludgeoning',isCrit:false,extra:{falling:true,nowSeconds}},turnOwnerId,roll):undefined;
- return (hit?.state??markLanding(state,id,feet)).map(a=>a.id===id?{...a,lastFall:{feet,damage:hit?.damage??0,count:(c.lastFall?.count??0)+1}}:a);
+ return (hit?.state??markLanding(state,id,feet)).map(a=>a.id===id?{...a,lastFall:{feet,damage:hit?.damage??0,count:(c.lastFall?.count??0)+1,...(wings??missed?{check:wings??missed}:{})}}:a);
 }
 export function fallFrom(state:readonly Combatant[],c:Combatant,encounterId:string,turnOwnerId:string|undefined,roll:DieRoller,tell?:(c:Combatant,feet:number,damage:number)=>void,nowSeconds?:number):Combatant[]{
  const feet=perchOf(c)?.feet??0,next=hurtByFall(state.map(a=>a.id===c.id?setPerch(a,undefined,encounterId):a),c.id,feet,turnOwnerId,roll,nowSeconds);
@@ -143,18 +182,21 @@ export function fallFrom(state:readonly Combatant[],c:Combatant,encounterId:stri
  // Told already: the board announces only the falls it finds.
  return next.map(a=>{if(a.id!==c.id)return a;const {lastFall:_,...rest}=a;return c.lastFall?{...rest,lastFall:c.lastFall}:rest;});
 }
-/** One square of being pushed, pulled or carried. Along a ledge the creature stays on it; off a ledge, a ladder or any edge it falls to the ground there. */
+/** One square of being pushed, pulled or carried. Along a ledge the creature stays on it; off a ledge, a ladder or any edge it falls to the ground there, unless it holds on. */
 export function forcedStep(state:readonly Combatant[],id:string,point:{x:number;y:number;zFt:number},place:(state:readonly Combatant[],point:{x:number;y:number;zFt:number})=>Combatant[],tiles?:Map<string,GridTile>,turnOwnerId?:string,roll?:DieRoller,nowSeconds?:number):Combatant[]{
  const c=state.find(a=>a.id===id);
  if(!c)return [...state];
  const perch=perchOf(c),mark=c.sourceScopedEffects?.find(e=>e.sourceId===PERCH);
- if(perch&&mark&&perch.feet===LEDGE_FT&&point.zFt===c.zFt&&ledgeOver(state,perch.ownerId,point.x,point.y)){
+ if(perch&&mark&&perch.feet===LEDGE_FT&&point.zFt===c.zFt&&ledgeOver(state,perch.ownerId,point.x,point.y,footprintWidth(c))){
   const kept={...mark,option:JSON.stringify({...perch,x:point.x,y:point.y})};
   return place(state,point).map(a=>a.id===id?{...a,sourceScopedEffects:[...(a.sourceScopedEffects??[]),kept]}:a);
  }
  const ground=tiles?getTileElevationFt(point.x,point.y,tiles):perch?.groundFt??point.zFt;
  if(!perch&&(isAirborne(c)||c.zFt-ground<=0||point.zFt!==ground))return place(state,point);
- return hurtByFall(place(state,{...point,zFt:ground}),id,c.zFt-ground,turnOwnerId,roll,nowSeconds);
+ const edge=grabEdge(state,c,c.zFt-ground);
+ if(edge?.held)return edge.held;
+ const from=edge?state.map(a=>a.id===id?spendCombatReaction(a,EDGE):a):state;
+ return hurtByFall(place(from,{...point,zFt:ground}),id,c.zFt-ground,turnOwnerId,roll,nowSeconds,edge?.check);
 }
 /** The map with everything raised on it. It is read from the owners, so the ground comes back when it goes. */
 export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Combatant[]):Map<string,GridTile>{

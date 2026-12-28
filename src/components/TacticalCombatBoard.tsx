@@ -1075,8 +1075,10 @@ function useTacticalBoardController({
       const fall=c.lastFall,seen=knownFalls.current.get(c.id)??0;
       if(!fall||fall.count<=seen)continue;
       knownFalls.current.set(c.id,fall.count);
+      const tried=fall.check?' ('+fall.check.statistic+' '+fall.check.total+' vs DC '+fall.check.dc+')':'';
+      if(fall.saved==='edge'){spawnFloat(c.x,c.y,'HOLDS ON','miss');pushLog({actorName:c.name,side:c.side,action:'Grab an Edge',detail:'Holds on with a reaction'+tried+'.'});continue;}
       spawnFloat(c.x,c.y,fall.damage?'FALLS -'+fall.damage:'FALLS',fall.damage?'hit':'miss');
-      pushLog({actorName:c.name,side:c.side,action:'Falls',detail:'Falls '+fall.feet+' ft'+(fall.damage?', takes '+fall.damage+' damage and lands prone.':' and lands unhurt.')});
+      pushLog({actorName:c.name,side:c.side,action:'Falls',detail:'Falls '+fall.feet+' ft'+(fall.damage?', takes '+fall.damage+' damage and lands prone.':fall.saved==='arrest'?' and slows the fall with a reaction':' and lands unhurt.')+(fall.saved==='arrest'?tried+'.':tried?' The reaction to stop it failed'+tried+'.':'')});
     }
   },[combatants]);
   useEffect(()=>{if(endAfterCover.current&&!resolverPending){endAfterCover.current=false;finishTurn();}},[combatantSnapshot]);
