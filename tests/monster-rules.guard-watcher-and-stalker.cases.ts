@@ -43,9 +43,9 @@ assert.equal(guardBow.loaded,true);
 assert.equal(reviewedGuardCrossbow({...guardActor,monsterSaveRoot:undefined}),undefined);
 assert.ok(guardActor.hasReactiveStrike);
 assert.equal(decideEnemyAction(guardActor,[guardActor,guardTarget],guardEncounter,guardGeometry.tileMap,1).weapon?.id,guardBow.id);
-// A fresh Guard may open by grabbing a caster beside it; once it has attacked, it Strikes with the sap, not the crossbow.
+// A fresh Guard may open by grabbing a caster beside it; once it has attacked, its likeliest choice is the sap, not the crossbow.
 const guardFollowing={...guardActor,actionsRemaining:2,attacksThisTurn:1};
-assert.equal(decideEnemyAction(guardFollowing,[guardFollowing,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1).weapon?.name,'Sap');
+assert.equal(decideEnemyAction(guardFollowing,[guardFollowing,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1,[],[],undefined,()=>0).weapon?.name,'Sap');
 let guardSnapshot=initialCombatantSnapshot([guardActor,guardTarget]);
 for(let n=0;n<12;n++){
  const round=n+1,g={...guardGeometry,strike:{...guardGeometry.strike,round}};
