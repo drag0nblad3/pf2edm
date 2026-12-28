@@ -106,14 +106,14 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
       description: 'Level 4 reinforced steel shield (Hardness 8, HP 64, BT 32)—a premier defensive upgrade for your frontline.',
     },
     {
-      name: 'Wand of 1st-Rank Heal',
+      name: 'Wand of Heal (Rank 1)',
       gpValue: 60,
       description: 'Level 3 carved cedar wand allowing a divine or primal caster to cast 1st-rank Heal once per day.',
     },
     {
-      name: 'Barkskin Potion',
+      name: 'Oak Potion',
       gpValue: 15,
-      description: 'Level 4 potion granting resistance 2 to bludgeoning and piercing damage for 10 minutes.',
+      description: 'Level 4 potion: your skin thickens like bark, as a 2nd-rank Oaken Resilience, for 10 minutes.',
     },
   ],
   flagEffects: [

@@ -34,3 +34,22 @@ const plan=planGroundMovement(state,swimmer.id,'swim',3,0,geometry);
 assert.ok(plan.route==='resolver'&&plan.cost===30);
 assert.equal(planGroundMovement(state,swimmer.id,'swim',4,0,geometry).route,'rejected');
 console.log('Living Waterfall Vortex: connected water, trait exemption, live movement cost.');
+
+// The live terrain owner also informs tactical destinations. Waterbound should
+// not be bypassed by virtual AI states or by an arbitrary movement preference.
+import {enemyAIProfile} from '../src/lib/rules/combat/enemyCognition';
+import {evaluateDestinationTacticalDelta} from '../src/lib/rules/combat/enemyTacticalAppraisal';
+import {reconcileWaterbound} from '../src/lib/rules/integration/monsterWaterbound';
+{
+ const actor=reconcileWaterbound(origin,tiles),profile=enemyAIProfile(actor);
+ const score=(a:Combatant,x:number,y:number)=>evaluateDestinationTacticalDelta({enemy:a,cx:x,cy:y,cz:0,nearestPc:swimmer,hostiles:[swimmer],allies:[],allCombatants:[a,swimmer],tileMap:tiles,profile,memory:undefined,meleeWeapon:undefined,rangedWeapon:undefined}).scoreDelta;
+ const dry={...actor,x:7,y:5};
+ assert.equal(score(actor,2,2)-score(actor,7,5),35,'ordinary wet-to-dry movement loses next-turn action and reaction access');
+ const dryActor=reconcileWaterbound(dry,tiles);
+ assert.equal(score(dryActor,2,2)-score(dryActor,7,5),35,'returning to water improves next-turn economy');
+ const unowned={...actor,monsterSaveRoot:undefined};
+ assert.equal(score(unowned,2,2),score(unowned,7,5),'a creature without this rule has no water-contact penalty');
+ const independentlySlowed:Combatant={...actor,conditions:[{name:'Slowed',value:2,sourceId:'another-source'}]};
+ assert.equal(score(independentlySlowed,2,2)-score(independentlySlowed,7,5),10,'do not double-count an independent stronger Slowed condition');
+ assert.equal(actor.conditions.length,0,'virtual scoring does not mutate the source actor');
+}

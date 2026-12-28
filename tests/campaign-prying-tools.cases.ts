@@ -47,3 +47,14 @@ assert.equal(urn.setFlagOnSuccess,'lodge_dead_drop_found');
  assert.equal(check({...kit,equipment:["Adventurer's Kit",'Crowbar (Levered)']})?.modifier,9);
  const droppedKit={...kit,inventory:ensureCharacterInventory(kit).map(i=>({...i,carryState:'dropped' as const}))};assert.equal(check(droppedKit)?.modifier,6);
 }
+
+{
+ const root=classifyImportedFeat('Pathfinder Agent Dedication','Archetype',2),feat=classifyImportedFeat('Forced Entry','Skill',6);
+ const agent={...base,level:6,skills:{...base.skills,athletics:{profRank:4 as const,modifier:13}},feats:[root,feat]};
+ const plain={...agent,feats:[feat]};
+ assert.equal(resolveExplorationCheck(hotspot,[agent],'auto')?.modifier,13);
+ assert.equal(resolveExplorationCheck(hotspot,[plain],'auto')?.modifier,11);
+ const h={...hotspot,dc:20,outcomes:{success:'Open',criticalSuccess:'Preserved',failure:'Closed'}};
+ assert.equal(resolveExplorationAttempt(h,resolveExplorationCheck(h,[agent],'auto'),()=>7)?.check?.degree,'criticalSuccess');
+ assert.equal(resolveExplorationAttempt(h,resolveExplorationCheck(h,[plain],'auto'),()=>9)?.check?.degree,'success');
+}

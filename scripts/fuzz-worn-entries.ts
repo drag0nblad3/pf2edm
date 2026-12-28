@@ -53,13 +53,15 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  const text=doc.system.description?.value?.replace(/<[^>]*>/g,' ')??'',resonance=/resonant power grants you an? \+(\d+) item bonus to (\w+) checks/i.exec(text);
  const resonates=(r:Raw)=>!!resonance&&r.key==='FlatModifier'&&r.predicate===undefined&&[r.selector].flat().join()===resonance[2].toLowerCase();
  const played=published.flatMap((r,index)=>r.key==='FlatModifier'&&compiled.has(index)&&!resonates(r)?[{...r,type:r.type as string|undefined,index}]:[]);
+ // "When you pull up the hood ... (an Interact action)": the published toggle is the hood itself.
+ const hooded=/When you pull up the hood of this [\w ]+ \(an Interact action\)/.test(text.replace(/\s+/g,' '));
  const live=(r:Raw)=>r.key==='FlatModifier'&&[...skills,'perception','perception-dc',...saves,...saves.map(s=>s+'-dc')].some(s=>covers(r,s))||r.key==='FlatModifier'&&[r.selector].flat().some(s=>s==='ac'||/^(?:all|land|climb|swim)-speeds?$/.test(String(s)))||['BaseSpeed','DexterityModifierCap'].includes(String(r.key))||[r.selector].flat().some(s=>String(s).endsWith('-lore')||s==='alchemical-bomb-base-damage')||r.selectors==='alchemical-bomb-base-attack-roll';
  published.forEach((r,i)=>{if((live(r)||r.key==='Resistance')&&!compiled.has(i)&&!entry.unresolvedClauses.some(c=>c.startsWith('Rule '+i+' ')))fail('rule '+i+' is neither played nor listed');});
  const wielded=doc.type==='weapon';
  if(entry.worn?.usage!==(wielded?'wielded weapon':doc.system.usage?.value)||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested')||entry.worn?.publication!==doc.publication?.title)fail('worn use differs from the source');
 
  const bare={id:'wearer',name:'Wearer',className:'Fighter',level:5,equipment:[doc.name],inventory:[],companions:[],wornItemRules:[],perception:10,
-  passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,
+  passiveItemBase:'pathbuilder-skill-perception-v1',...(hooded?{keptUp:{'worn-hood':'on'}}:{}),passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,
   skills:Object.fromEntries(skills.map(s=>[s,{modifier:10,profRank:1}]))} as unknown as CharacterSheet;
  const worn=setWornItemRule(bare,entry.sourceId,true);
  const place=(pc:CharacterSheet)=>({id:'comb-pc-wearer',sourceCharacterId:'wearer',side:'pc',conditions:[],perception:10,wornSkillState:projectWornSkillState(pc),
@@ -80,10 +82,11 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  for(const statistic of [...skills,'perception']){
   const rules=played.filter(r=>covers(r,statistic)||statistic==='perception'&&covers(r,'perception-dc'));
   if(!rules.length)continue;
-  const options=[...new Set(rules.flatMap(r=>[...names(r.predicate)]))].filter(o=>!toggles.has(o));
+  const options=[...new Set(rules.flatMap(r=>[...names(r.predicate)]))].filter(o=>!toggles.has(o)),up=hooded?[...toggles] as string[]:[];
+  if(hooded){cases++;if(wornSkillModifiers(place({...worn,keptUp:{}}),statistic as SkillKey|'perception',{action:'impersonate'})?.candidates.some(m=>m.source.startsWith(entry.sourceId+'/')))fail(statistic+': the hood works while it is down');}
   const actions=[...new Set(options.flatMap(o=>actionOf(o)??[]))],facts=options.filter(o=>!actionOf(o));
   for(const action of [undefined,'unrelated',...actions])for(const present of subsets(facts))for(const distance of [undefined,30,35]){
-   const on=new Set([...present,...options.filter(o=>actionOf(o)!==undefined&&(actionOf(o)===action||actionOf(o)==='perform'&&action?.startsWith('perform')))]);
+   const on=new Set([...up,...present,...options.filter(o=>actionOf(o)!==undefined&&(actionOf(o)===action||actionOf(o)==='perform'&&action?.startsWith('perform')))]);
    const traits=present.filter(o=>/^target:(?:trait|mode):/.test(o)).map(o=>o.split(':')[2]),states=present.filter(o=>o.startsWith('target:condition:')).map(o=>o.split(':')[2]);
    if(states.length>1)continue; // a target is hidden or undetected, not both
    const context:WornCheckContext={action,visual:present.some(o=>traitOf(o)==='visual'),auditory:present.some(o=>traitOf(o)==='auditory'),

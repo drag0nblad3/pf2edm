@@ -6,7 +6,6 @@ import {creatureDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeome
 import {openActionDecision,resolveActionDecision,type ActionDecision} from '../core/actionDecision';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable} from './stunningBlows';
-import {brawlingFocusCritical} from '../combat/monkFeatRules';
 import {TRICKSTERBANE_COUNTERACT,tricksterbanePlan,tricksterbaneOutcome} from './tricksterbaneCounteract';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import {SPINNING_STAFF_DEBIT,spinningStaffSource,spinningStaffCast,spinningStaffWeapon} from './magusSpinningStaff';
@@ -28,10 +27,9 @@ import {createActivity,startActivityStep,finishActivityStep,interruptActivity} f
 import {combineStrikePackets,weaponReady,monkFlurryWeaponEligible} from '../../playerRules';
 import {cannotAct,hasCondition} from '../../combatEngine';
 import {STRIKE,applyStrikeChange,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry} from './atomicStrike';
+import {hitRiders} from './strikeDamageCompletion';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {createStrikeWindows,type StrikeWindowResult} from './strikeWindows';
-import {criticalSpecializationActive} from './criticalSpecialization';
-import {getEffectiveAC} from '../../combatEngine';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 
 export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','published-flurry','spinning-staff','rebounding-toss','inner-upheaval','double-shot','quick-reversal','swipe','impaling-finisher','paired-shots','recharging-flurry'] as const;
@@ -104,11 +102,6 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
    const issues=strikePilotIssues(state,a.id,foe.id,w.id,geometry,'subordinate',0,false,STRIKE,true);
    if(issues.length)return issues;
  }
- // Some critical specializations have immediate or choice-dependent effects
- // whose timing relative to combined damage must be authored separately.
- const scopedBrawlingFlurry=id==='flurry-of-blows'&&[first,second].every(w=>w.group==='brawling'&&brawlingFocusCritical(a,w));
- const activeSpecialization=[first,second].some(w=>criticalSpecializationActive(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard));
- if(activeSpecialization&&!separateDamage(id)&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
  return [];
 }
 /** Rebounding Toss (PC1 fighter L2, feats:5SBFayX7JqKYANwa): a ranged Strike
@@ -209,7 +202,9 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity||!!saved.stunningBlows!==selections(invocation).stunningBlows||!!saved.stumblingFeint!==selections(invocation).stumblingFeint||JSON.stringify(saved.upheaval??null)!==JSON.stringify(selections(invocation).upheaval??null))throw Error('Activity continuation identity mismatch');
    const series=isSeries(saved.id)?bindPublishedStrikeSeries(find(state,saved.actorId)!,geometry):undefined;
    const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons,saved.stepTargets);
-   const shotReadState=(s:readonly Combatant[],index:number)=>series?.sharedShot&&index===1?s.map(a=>a.id===saved.actorId?{...a,weapons:a.weapons.map(w=>w.id===saved.weapons[0]?{...w,loaded:true}:w)}:a):impalingReach(s,saved.id,saved.actorId,saved.targetIds?.[index]??'',saved.weapons[0],index);
+   // A hit whose damage still waits to be combined has already taken the weapon's poison with it.
+   const doseTaken=(s:readonly Combatant[])=>{const taken=saved.hits.flatMap(h=>h.affliction?.weaponId??[]);return taken.length?s.map(a=>a.id===saved.actorId&&a.side==='pc'?{...a,weapons:a.weapons.map(w=>w.appliedPoison&&taken.includes(w.id)?{...w,appliedPoison:undefined}:w)}:a):s;};
+   const shotReadState=(from:readonly Combatant[],index:number,s=doseTaken(from))=>series?.sharedShot&&index===1?s.map(a=>a.id===saved.actorId?{...a,weapons:a.weapons.map(w=>w.id===saved.weapons[0]?{...w,loaded:true}:w)}:a):impalingReach(s,saved.id,saved.actorId,saved.targetIds?.[index]??'',saved.weapons[0],index);
    if(isSeries(saved.id)&&(!series||(series.cost===1)!==(saved.id==='published-flurry')||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||JSON.stringify(saved.stepTargets)!==JSON.stringify(selections(invocation).stepTargets)))throw Error('Invalid published Strike series continuation');
    if(saved.id==='spinning-staff'&&(JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||saved.optionKey!==selections(invocation).optionKey||saved.rank!==selections(invocation).rank||saved.activity.plan.mapTiming!=='sequential'))throw Error('Invalid Spinning Staff continuation');
    let working=[...state];
@@ -238,7 +233,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
        saved.child={id:childId,continuation:r.continuation};
        return {...r,changes,events,trace,continuation:json(saved)};
      }
-     if(r.collected)saved.hits.push(r.collected);
+     if(r.collected)saved.hits.push({...r.collected,strikeId:childId});
      const done=finishActivityStep(saved.activity,saved.activity.revision,childId,r.status==='disrupted'?'disrupted':'completed',(series?.mapCount==='one'||saved.id==='quick-reversal')&&saved.activity.index>0?0:1,r.status==='disrupted');
      saved.activity=done.activity;delete saved.child;map(done.applyMapAdvance);
      if(saved.id==='pike-and-strike'&&saved.weapons.length===1&&saved.pikeHit&&r.status!=='disrupted'){
@@ -362,7 +357,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    if(saved.hits.length){
      const first=saved.hits[0];
-     const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'||saved.id==='paired-shots'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
+     const plan:PendingStrikeDamage={...first,...(saved.hits.length>1?{eachHit:saved.hits.map(hitRiders),affliction:saved.hits.find(h=>h.affliction)?.affliction}:{}),damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'||saved.id==='paired-shots'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
      const target=find(working,saved.targetId);
      // Plan the single damage-triggered reaction from the final combined
      // packets, including bludgeoning contributed only by the second Strike.

@@ -251,7 +251,7 @@ function responseContext(d:SaveAbility,state:readonly Combatant[],origin:Combata
  const spell=d.nativeAbility.spell,hit=lookupCompendiumSpell(spell.name);
  const rank=spell.isCantrip?Math.max(1,Math.ceil(root.level/2)):spell.rank;
  if(!tradition||!hit?.sourceId||hit.sourceId!==spell.publishedSpellSourceId||rank<1||rank>10)return context;
- context.recognition={spell,skill:castingTraditionSkills[tradition],rank,common:!hit.ra||hit.ra==='common',dc:spellRecognitionDC(rank,hit.ra),effectClock:combatEffectClock(state,g)};
+ context.recognition={spell,skill:castingTraditionSkills[tradition],rank,common:!hit.ra||hit.ra==='common',dc:spellRecognitionDC(rank,hit.ra),effectClock:combatEffectClock(state,g),clock:clockFor(g)};
  return context;
 }
 function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder):string|undefined{
@@ -344,6 +344,9 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const branch=d.randomOutcomes?dieRollerFromRandom(random)(d.randomOutcomes.length)-1:undefined;
     const effective=branch===undefined?d:{...d,outcomes:d.randomOutcomes![branch]};
     if(branch!==undefined)events.push(event('random-outcome','check.after',{kind:'random-outcome',branch:branch+1,sides:d.randomOutcomes!.length}));
+    // One roll for everyone, and one for the creatures its text singles out.
+    let kindPackets:DamagePacket[]|undefined;
+    const ofKind=(id:string)=>!!d.kindDamage&&!!live.find(c=>c.id===id)?.traits?.some(t=>t.toLowerCase()===d.kindDamage!.trait),packetsFor=(id:string,shared:DamagePacket[])=>ofKind(id)&&kindPackets?structuredClone(kindPackets):shared;
     const batch=composeSaveBatch(live,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll,around):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
         if(d.immunity&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:d.immunity.scope},target.id,origin.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return {kind:'skipped',detail:'immune'};
@@ -365,13 +368,14 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         },roll,windows,fortuneEnabled,around,g.tileMap)};
       },
       rollDamage:roll=>{
+        if(d.kindDamage&&targets.some(t=>ofKind(t.id)))kindPackets=d.kindDamage.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
         const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
         const bonus=stackModifiers([...(actor.side==='enemy'?liveCompiledModifiers(actor,'damage',d.traits,effectClock):[]),...elementalResonanceModifiers(actor,state,d.traits,g.tileMap)]).total;
         if(packets.length&&bonus)packets[0].amount=Math.max(0,packets[0].amount+bonus);
         return packets;
       },
       settle:(working,target,check,base,roll)=>{
-        const run=()=>settle(applyNativeSaveResponses(working,target.id,responseContext(d,working,actor,working.find(a=>a.id===target.id)!,g,r.id),saveResponseData(check),fortuneEnabled),effective,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
+        const run=()=>settle(applyNativeSaveResponses(working,target.id,responseContext(d,working,actor,working.find(a=>a.id===target.id)!,g,r.id),saveResponseData(check),fortuneEnabled),effective,r,target.id,check.degree,packetsFor(target.id,base),g,roll,g.defensiveWindows?windows:undefined);
         return windows?windows.record(target.id,run):run();
       }
     },dieRollerFromRandom(random));
@@ -380,7 +384,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const id=entry.recipient.id,prefix='recipient:'+index+':';
       if(entry.kind==='skipped'){events.push(event(prefix+'skipped','check.after',{reason:entry.detail},id));continue;}
       const {check,settlement,basePackets,recoveryDice}=entry;
-      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(basePackets),recoveryDice,...(branch===undefined?{}:{branch}),...saveResponseData(check),...windows?.receipt(id)}});
+      changes.push({id:r.id+':'+prefix+'outcome',entityId:id,type:'ability.save-outcome',source:d.source,data:{degree:check.degree,basePackets:json(packetsFor(id,basePackets)),recoveryDice,...(branch===undefined?{}:{branch}),...saveResponseData(check),...windows?.receipt(id)}});
       events.push(event(prefix+'save','check.degree',{subjectId:id,degree:check.degree,saveType:d.save},id));
       if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},settlement.damageRecipientId));
       if(settlement.affliction){

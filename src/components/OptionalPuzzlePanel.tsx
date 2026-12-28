@@ -17,6 +17,7 @@ export interface OptionalPuzzleSolvePayload {
   flag: string;
   noticesSeedId?: string;
   lootReward?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
+  additionalLootReward?: { name: string; gpValue: number; description: string; equipmentSourceId?: string }[];
   detail: string;
 }
 
@@ -78,7 +79,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
     if (correct) {
       solvedRef.current=true;
       playSfx('victory'); setFeedback(puzzle.solveNarration);
-      onSolve({flag:puzzle.setsFlagOnSolve, noticesSeedId:puzzle.noticesSeedId, lootReward:puzzle.lootReward, detail:puzzle.solveNarration});
+      onSolve({flag:puzzle.setsFlagOnSolve, noticesSeedId:puzzle.noticesSeedId, lootReward:puzzle.lootReward, additionalLootReward:puzzle.additionalLootReward, detail:puzzle.solveNarration});
     } else {
       playSfx('click');
       setFeedback(left>0 ? 'The solution is not quite right. Review the clues and try again.' : (puzzle.failNarration || 'The secret remains sealed, but the mission can continue.'));
@@ -102,6 +103,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
         flag: puzzle.setsFlagOnSolve,
         noticesSeedId: puzzle.noticesSeedId,
         lootReward: puzzle.lootReward,
+        additionalLootReward: puzzle.additionalLootReward,
         detail: puzzle.solveNarration,
       });
     } else {
@@ -135,6 +137,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
         flag: puzzle.setsFlagOnSolve,
         noticesSeedId: puzzle.noticesSeedId,
         lootReward: puzzle.lootReward,
+        additionalLootReward: puzzle.additionalLootReward,
         detail: msg,
       });
     } else {
@@ -271,7 +274,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
               <p className={solved ? degreeColorClass('success') : ''}><StoryText text={feedback || puzzle.solveNarration}/></p>
               {solved && puzzle.lootReward && (
                 <div className="mt-1.5 text-[11px] text-[#E5B85C] font-medium">
-                  Secret Reward Claimed: {puzzle.lootReward.name} ({puzzle.lootReward.gpValue} gp)
+                  Secret Reward Claimed: {[puzzle.lootReward,...puzzle.additionalLootReward??[]].map(r=>`${r.name} (${r.gpValue} gp)`).join(', ')}
                 </div>
               )}
             </div>

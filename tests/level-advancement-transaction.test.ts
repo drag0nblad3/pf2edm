@@ -1,3 +1,4 @@
+import './character-statistics.cases';
 import assert from 'node:assert/strict';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';

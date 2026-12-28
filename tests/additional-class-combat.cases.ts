@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 const necromancer=buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',1));
 const inventor7=buildCharacterSheetFromDraft(createRecommendedDraft('Inventor',7));
-import {necromancerGraveSpells,necromancerFocusCapacity,refreshGraveSpell} from '../src/lib/necromancerGraveSpells';
+import {focusPointMaximum} from '../src/lib/rules/spellcasting/focusPool';
+import {necromancerGraveSpells,refreshGraveSpell} from '../src/lib/necromancerGraveSpells';
 assert.equal(necromancer.focusPointsMax,2);
 assert.equal(necromancer.focusPointsCurrent,2);
 assert.deepEqual(necromancer.focusSpells.map(s=>s.name).sort(),['Bone Spear','Create Thrall','Necrotic Bomb','Thrall Charge']);
 assert.equal(necromancer.focusSpells.filter(s=>s.isCantrip).length,2);
 assert.ok(necromancer.focusSpells.every(s=>s.manualOnly&&s.isFocus));
-assert.equal(necromancerFocusCapacity(necromancer.focusSpells),2);
+assert.equal(focusPointMaximum(necromancer),2);
 assert.deepEqual(necromancerGraveSpells(1,[]),[]);
 for(const [pick,spell] of [['Blood','Blood Infusion'],['Flesh','Dead Weight'],['Spirit','Life Tap']]){
  const d=createRecommendedDraft('Necromancer',1);
@@ -178,3 +179,31 @@ assert.equal(construct[0].sourceId,'fixture:construct');
 assert.equal(planOwnedEncounterEntities([thrallOwner],construct,geometry,{...constructPlacement,occurrenceId:'construct-2'}),undefined);
 assert.equal(advanceOwnedEncounterEntities(construct,{kind:'turn',actorId:thrallOwner.id,boundary:'start'},'test-enc').active.length,1);
 assert.deepEqual(advanceOwnedEncounterEntities(construct,{kind:'encounter-end',encounterId:'test-enc'},'test-enc'),{active:[],expired:[]});
+
+// Draining Strike from the board: the button asks which thralls to destroy, up to the level's number, before the roll.
+{
+ const {createBoardClassActions}=await import('../src/lib/rules/integration/boardClassActions'),{classifyImportedFeat}=await import('../src/lib/pf2eCompendium');
+ const {dispatchCombatAction,initialCombatantSnapshot}=await import('../src/lib/rules/integration/basicCombatActions'),{CREATE_THRALL}=await import('../src/lib/rules/integration/thrallLifecycle');
+ const draining={...classifyImportedFeat('Draining Strike','Class',2),slot:'class-2'},encounter={id:'drain',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map<string,GridTile>();
+ const thrall=(i:number,x:number,y:number)=>({id:JSON.stringify(['drain',thrallOwner.id,'cast',i]),ownerId:thrallOwner.id,encounterId:'drain',sourceId:CREATE_THRALL,x,y,zFt:0,size:'Medium' as const,duration:{kind:'turns' as const,actorId:thrallOwner.id,boundary:'start' as const,remaining:9}});
+ const scythe={id:'scythe',name:'Scythe',group:'polearm',attackBonus:20,damageDice:1,damageDie:10,damageBonus:0,damageType:'slashing',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[],handsRequired:2} as unknown as Combatant['weapons'][number];
+ const caster={...commandOwner,level:10,x:2,y:2,currentHp:20,maxHp:100,heroPoints:0,feats:[...thrallOwner.feats!,draining],weapons:[scythe],heldWeaponHands:{scythe:2},freeHands:0,thralls:[thrall(0,1,3),thrall(1,1,1),thrall(2,7,7)]} as unknown as Combatant;
+ const foe={...caster,id:'foe',name:'Foe',side:'enemy',className:undefined,feats:[],focusSpells:[],spellcasters:[],thralls:undefined,weapons:[],heldWeaponHands:{},x:3,y:2,ac:15,currentHp:90,maxHp:100} as unknown as Combatant;
+ const press=(level:number,...answers:string[])=>{
+  const owner={...caster,level},asked:string[][]=[];let state:readonly Combatant[]|undefined;
+  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:owner.id,defensiveWindows:true,outcomeWindows:true}};
+  const ports={activeCombatant:owner,selectedTarget:foe,combatants:[owner,foe],storedCombatants:[owner,foe],encounter,tileMap,round:1,lightSources:[],darknessZones:[],pilotSequence:{current:0},canPay:()=>true,boardStrikeGeometry:()=>geometry,pushLog:(l:{detail:string})=>assert.fail(l.detail),
+   setBoardChoice:(c:{options:{label:string;square?:object}[];onPick:(i:number)=>void})=>{asked.push(c.options.map(o=>o.label));const i=c.options.findIndex(o=>o.label===answers[0]);answers.shift();assert.ok(i>=0,c.options.map(o=>o.label).join(' / '));assert.ok(c.options.slice(0,-1).every(o=>o.square),'each thrall is shown on the map');c.onPick(i);},
+   dispatchBoardTransaction:(r:Parameters<typeof dispatchCombatAction>[1])=>{const done=dispatchCombatAction(initialCombatantSnapshot([owner,foe]),r,0,geometry as never,{next:()=>.5});assert.equal(done.route.route==='resolver'&&done.route.result.status,'completed',JSON.stringify(done.route).slice(0,300));state=done.snapshot.state;return true;}};
+  createBoardClassActions(ports as never).handleClassFeat(draining as never);
+  assert.ok(state&&!answers.length);
+  const me=state.find(c=>c.id===owner.id)!;
+  return {asked,left:me.thralls!.map(t=>t.id),healed:me.currentHp-20,lost:90-state.find(c=>c.id==='foe')!.currentHp,attacks:me.attacksThisTurn};
+ };
+ // A critical hit: 1d10 (6) and a 4 for each thrall, doubled. The third thrall is too far away to be offered.
+ const both=press(10,'Thrall 1, 5 ft away','Thrall 1, 5 ft away');
+ assert.deepEqual([both.asked.map(a=>a.length),both.left.length,both.healed,both.lost,both.attacks],[[3,2],1,16,28,2]);
+ const one=press(10,'Thrall 2, 5 ft away','No more');
+ assert.deepEqual([one.left,one.healed,one.lost],[[thrall(0,0,0).id,thrall(2,0,0).id],8,20]);
+ assert.deepEqual([press(9,'Thrall 1, 5 ft away').asked.length,press(10,'None').left.length,press(10,'None').healed],[1,3,0],'one below level 10, and none if you keep them');
+}

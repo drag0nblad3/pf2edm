@@ -5,6 +5,9 @@ import {canConcentrateWhileRaging,demoralizeHasIntimidatingGlare} from '../../pl
 import {weaponReady} from '../../playerEquipmentRules';
 import {ownedActivatedRules} from '../imports/ownedCheckRules';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {ownsReactionItem} from './reactionItems';
+import {applyCombatDamage} from './combatDamage';
+import type {DieRoller} from '../resolution/checks';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {hasScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {THEORETICAL_ACUMEN,acumenAgainst,spendAcumen} from './theoreticalAcumen';
@@ -41,9 +44,11 @@ export interface StrikeReactionFacts {
  distanceFt?:number;
 }
 interface ReactionRoll {total:number;dc:number;degree:DegreeOfSuccess;label:string}
-/** wasted: the Strike never happens; lowered: its result is one degree worse; undoubled: a critical hit deals a hit's damage. */
-export type StrikeChange='wasted'|'lowered'|'undoubled';
+/** wasted: the Strike never happens; lowered: its result is one degree worse; missed: it fails; undoubled: a critical hit deals a hit's damage. */
+export type StrikeChange='wasted'|'lowered'|'undoubled'|'missed';
 interface PublishedReaction {
+ /** The reaction of an item in its place (reactionItems.ts), not a feat. */
+ item?:true;
  /** 'hit': the attack roll would hit, before damage. */
  id:string;name:string;window:'targeting'|'hit'|'damage';
  traits:readonly string[];
@@ -69,6 +74,8 @@ interface PublishedReaction {
   /** What it leaves on the attacker. */
   gives?(defender:Combatant,degree:DegreeOfSuccess,applicationId:string):ConditionInstance[];
   settle?(attacker:Combatant,defender:Combatant,degree:DegreeOfSuccess):Combatant;
+  /** Damage to the attacker by result. */
+  hurts?(degree:DegreeOfSuccess):{count:number;die:number;type:string;bleed?:string}|undefined;
   /** The attacker is immune to another use after this result. */
   immune?(degree:DegreeOfSuccess):boolean};
  /** What it does to the triggering Strike without a roll. */
@@ -107,6 +114,17 @@ const actedAgainst=(actor:Combatant,targetId:string)=>hasScopedEffect(actor.sour
 /** Its sickened condition cannot be shaken off beside whoever caused it (conditionRecoveryActions.ts). */
 export const GAPING_FLESH='Gaping Flesh';
 const rows:readonly PublishedReaction[]=[
+ {id:'equipment:jYQy2jFxbQL5y36L',item:true,name:'Bite Back',window:'damage',traits:['concentrate','magical'],
+  when:(d,f)=>meleeStrike(f)&&dealt(f)>0&&creatureDistanceFt(d,f.attacker)<=5,
+  roll:{label:'the attacker makes a DC 30 Reflex save or takes 2d6 piercing damage',of:(_d,a,natural)=>saveAgainst(a,'reflex',natural,30,['magical']),
+   hurts:degree=>degree==='failure'?{count:2,die:6,type:'piercing'}:degree==='criticalFailure'?{count:4,die:6,type:'piercing',bleed:'3'}:undefined}},
+ {id:'equipment:99B5wzvBZ8jZ4Ie7',item:true,name:'Shed Cinders',window:'damage',traits:['manipulate'],per:'hour',anyDamage:true,types:['fire'],
+  when:(_d,f)=>dealt(f,['fire'])>0,resistance:()=>15},
+ {id:'equipment:4BDf1LVyQyNyOwka',item:true,name:'Beguiling Crown',window:'hit',traits:['concentrate','magical'],per:'hour',
+  when:()=>true,
+  roll:{label:'the attacker makes a DC 41 Will save or its attack fails',of:(_d,a,natural)=>saveAgainst(a,'will',natural,41,['magical']),
+   strike:degree=>failedCheck(degree)?'missed':undefined,
+   gives:(d,degree,applicationId)=>degree==='criticalFailure'?[{name:'Prone',sourceId:d.id,applicationId}]:[]}},
  {id:'feats:6xBu4BewIkOIt9M0',name:'Cut From the Air',window:'targeting',traits:['fighter'],
   when:(d,f)=>!!f.weapon?.isRanged&&physicalWeapon(f)&&f.aware&&!f.offGuard&&((d.freeHands??0)>=1||wieldsMelee(d))},
  {id:'feats:e7nTmdVOcaVkn2Q9',name:'Deflecting Jewel',window:'targeting',traits:['occult','sarangay'],per:'hour',
@@ -194,6 +212,7 @@ export const publishedReactionIds=rows.map(r=>r.id);
 const prefix='reaction:published:';
 export const PUBLISHED_REACTION_PAYMENT='strike.published-reaction';
 const rowOf=(actionId:string)=>actionId.startsWith(prefix)?rows.find(r=>r.id===actionId.slice(prefix.length)):undefined;
+const owns=(d:Combatant,r:PublishedReaction)=>r.item?ownsReactionItem(d,r.id):ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry']);
 const actionOf=(r:PublishedReaction,d:Combatant)=>({id:prefix+r.id,reaction:true,
  // Think Twice may lose its auditory trait to Intimidating Glare.
  traits:r.id===THINK_TWICE_IMMUNITY&&demoralizeHasIntimidatingGlare(d)?r.traits.filter(t=>t!=='auditory'):[...r.traits]});
@@ -210,7 +229,7 @@ function published(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined
 const PERIOD={'ten-minutes':600,hour:3600} as const;
 function ready(r:PublishedReaction,d:Combatant,attackerId:string,clock:AbilityClock):boolean{
  const action=actionOf(r,d);
- return d.side==='pc'&&!d.masterCombatantId&&d.id!==attackerId&&!d.defeated&&ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry'])&&(r.free?!cannotAct(d):combatReactionEligible(d,action))&&canConcentrateWhileRaging(d,action.traits,action.id)&&
+ return d.side==='pc'&&!d.masterCombatantId&&d.id!==attackerId&&!d.defeated&&owns(d,r)&&(r.free?!cannotAct(d):combatReactionEligible(d,action))&&canConcentrateWhileRaging(d,action.traits,action.id)&&
   (r.per!=='hour'&&r.per!=='ten-minutes'||(clock.encounterId?timedActionReady(d,r.id,clock,PERIOD[r.per]):absoluteActionReady(d.daily,r.id,clock.nowSeconds,PERIOD[r.per])))&&
   (r.per!=='day'||!d.daily?.classFeatureDailyUses?.includes(r.id));
 }
@@ -224,7 +243,7 @@ function effectOf(r:PublishedReaction,d:Combatant,weapon:WeaponAttack|undefined,
 }
 const immunityClock=(c:AbilityClock)=>({encounterId:c.encounterId,...(c.nowSeconds!==undefined?{nowSeconds:c.nowSeconds}:{})});
 /** Cheap first question, before the caller works out sight and cover. */
-export const mayHavePublishedReaction=(d:Combatant)=>rows.some(r=>ownsPublishedFeat(d,r.id,['Class','Archetype','Ancestry']));
+export const mayHavePublishedReaction=(d:Combatant)=>rows.some(r=>owns(d,r));
 export function publishedReactionActions(d:Combatant,window:PublishedReaction['window'],facts:StrikeReactionFacts,clock:AbilityClock):string[]{
  return rows.filter(r=>r.window===window&&ready(r,d,facts.attacker.id,clock)&&r.when(d,facts)&&
   (window!=='targeting'||unseenStateFor(facts.attacker,d)!=='undetected')&&
@@ -243,14 +262,16 @@ export function publishedReactionLabel(actionId:string,defender?:Combatant):stri
  if(r?.marks||r?.gains||r?.roll||r?.strike)return r.name+' ('+(r.marks??r.gains??r.roll??r.strike)!.label+')';
  return r&&r.name+(r.window==='targeting'?' (bonus to AC against this attack)':' (resistance against this attack)');
 }
-export function publishedReactionChanges(id:string,d:Combatant,actionId:string,eventId:string,attacker:Combatant,weapon:WeaponAttack|undefined,clock:AbilityClock,natural?:number,facts:{packets?:readonly DamagePacket[];turnOwnerId?:string}={}):StateChange[]{
+export function publishedReactionChanges(id:string,d:Combatant,actionId:string,eventId:string,attacker:Combatant,weapon:WeaponAttack|undefined,clock:AbilityClock,natural?:number,facts:{packets?:readonly DamagePacket[];turnOwnerId?:string;roll?:DieRoller}={}):StateChange[]{
  const r=rowOf(actionId);
  const effect=r&&effectOf(r,d,weapon,facts.packets);
  if(!r||!effect)throw Error('Unknown published reaction');
  if(r.roll&&natural===undefined)throw Error('Missing reaction roll');
  const degree=r.roll?.of(d,attacker,natural!).degree,attackerId=attacker.id,strike=r.strike?.change??(degree&&r.roll!.strike?.(degree));
- const source={id:r.id,kind:'feat' as const,name:r.name};
- return [{id,type:PUBLISHED_REACTION_PAYMENT,entityId:d.id,source,data:{eventId,attackerId,...effect,...(r.free?{free:true}:{}),...(degree?{natural:natural!,degree}:{}),...(strike?{strike}:{}),...(r.marks&&facts.turnOwnerId===attackerId?{attackerTurn:true}:{}),encounterId:clock.encounterId,round:clock.round,...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}},
+ const source={id:r.id,kind:r.item?'item' as const:'feat' as const,name:r.name},hurts=degree&&r.roll!.hurts?.(degree);
+ if(hurts&&!facts.roll)throw Error('Missing reaction damage dice');
+ const dice=hurts?Array.from({length:hurts.count},()=>facts.roll!(hurts.die)):undefined;
+ return [{id,type:PUBLISHED_REACTION_PAYMENT,entityId:d.id,source,data:{eventId,attackerId,...effect,...(r.free?{free:true}:{}),...(degree?{natural:natural!,degree}:{}),...(strike?{strike}:{}),...(dice?{dice,turnOwnerId:facts.turnOwnerId??attackerId}:{}),...(r.marks&&facts.turnOwnerId===attackerId?{attackerTurn:true}:{}),encounterId:clock.encounterId,round:clock.round,...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}},
   ...(r.per==='attacker-day'&&r.roll?.immune?.(degree!)!==false?[sourceImmunityChange(id+':once',source,d.id,attackerId,immunityClock(clock))]:[])];
 }
 /** The d20 a reaction needs, and what the log says about it. */
@@ -275,5 +296,8 @@ export function applyPublishedReaction(state:readonly Combatant[],change:StateCh
  const next=state.map(c=>c.id===d.id?paid:c.id===attacker.id&&rolled&&r.roll!.settle?r.roll!.settle(c,d,rolled):c);
  // A clock on the attacker's own turn is written without knowing who that is.
  const given=(r.marks?[r.marks.of(d,change.id,change.data.attackerTurn===true)]:rolled?r.roll!.gives?.(d,rolled,change.id)??[]:[]).map(c=>c.expiresOnId==='attacker'?{...c,expiresOnId:attacker.id}:c);
- return given.length?settleCombatConditionGrants(next,attacker.id,given,undefined,false,nowSeconds):next;
+ const settled=given.length?settleCombatConditionGrants(next,attacker.id,given,undefined,false,nowSeconds):next;
+ const hurts=rolled&&r.roll!.hurts?.(rolled),dice=change.data.dice;
+ if(!hurts&&dice!==undefined||hurts&&(!Array.isArray(dice)||dice.length!==hurts.count||!dice.every(n=>Number.isSafeInteger(n)&&Number(n)>=1&&Number(n)<=hurts.die)||typeof change.data.turnOwnerId!=='string'))throw Error('Invalid reaction damage receipt');
+ return hurts?applyCombatDamage(settled,{targetId:attacker.id,rawDamage:(dice as number[]).reduce((n,x)=>n+x,0),damageType:hurts.type,extra:{attackerId:d.id,magical:true,damageSource:{magical:true},...(hurts.bleed?{persistent:[{type:'bleed',formula:hurts.bleed}]}:{})}} as Parameters<typeof applyCombatDamage>[1],String(change.data.turnOwnerId),()=>{throw Error('Reaction damage rolls no more dice');}).state:settled;
 }

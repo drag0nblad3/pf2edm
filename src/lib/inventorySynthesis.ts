@@ -112,7 +112,7 @@ function isPhysicalCarriedWeapon(w: WeaponAttack): boolean {
   return weaponHands(w) > 0;
 }
 
-function parseEquipmentString(raw: string): { name: string; quantity: number } {
+export function parseEquipmentString(raw: string): { name: string; quantity: number } {
   const match = raw.trim().match(/^(.*?)\s*\(×(\d+)\)\s*$/);
   return match ? { name: match[1].trim(), quantity: Math.max(1, parseInt(match[2], 10) || 1) } : { name: raw.trim(), quantity: 1 };
 }
@@ -298,6 +298,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       ...(prev?.affixedToWeaponId?{affixedToWeaponId:prev.affixedToWeaponId}:prev?.affixedToArmorId?{affixedToArmorId:prev.affixedToArmorId}:{}),
       aeonSocketId:prev?.aeonSocketId,
       ...(prev?.madeFor ? { madeFor: prev.madeFor } : {}),
+      ...(prev?.spareShield ? { spareShield: prev.spareShield } : {}),
     });
   }
 

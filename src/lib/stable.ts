@@ -9,10 +9,6 @@ export const stock=[
  {name:'War Pony',id:'BMpBXSq8T20WdUDl',gp:24,level:1,hp:20,ac:16,fort:8,ref:7,will:5,ath:7,attack:7,damage:4,pony:true,war:true},
  {name:'War Horse',id:'ExVmw8bSvUd2wYkI',gp:30,level:2,hp:36,ac:17,fort:8,ref:7,will:6,ath:11,attack:9,damage:5,pony:false,war:true}
 ];
-export function canBuyMount(pc:CharacterSheet,gp:number){
- const wallet=readRecordedWallet(pc.sheetDetails?.currency);
- return !!wallet&&(walletCopper(wallet)??0)>=gp*100;
-}
 export function buyMount(pc:CharacterSheet,id:string,name:string):CharacterSheet|undefined{
  const row=stock.find(s=>s.id===id),wallet=readRecordedWallet(pc.sheetDetails?.currency);
  if(!row||!wallet||walletCopper(wallet)!<row.gp*100)return;

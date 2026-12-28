@@ -458,7 +458,7 @@ import {newRestClock as medicalClock,advanceMinutes as advanceMedicalClock,recor
 }
 
 // One explicitly authored group Hustle journey uses the ordinary scene clock.
-import {groupHustleMinutes,settleHustleTravel,sceneTravel,PICK_UP_THE_PACE_SOURCE} from '../src/lib/campaigns/explorationTime';
+import {groupHustleMinutes,settleHustleTravel,sceneTravel,PICK_UP_THE_PACE_SOURCE,CARAVAN_LEADER_SOURCE} from '../src/lib/campaigns/explorationTime';
 {
  const base=medicalBatchRoster(1)[0];
  const traveler=(id:string,con:number):CharacterSheet=>({...base,id,level:3,currentHp:12,speedFt:25,attributes:{...base.attributes,con},persistentConditions:[],feats:[]});
@@ -467,6 +467,13 @@ import {groupHustleMinutes,settleHustleTravel,sceneTravel,PICK_UP_THE_PACE_SOURC
  const qualified={...leader,feats:[feat]};
  assert.equal(groupHustleMinutes([slow,leader,hardy]),10);
  assert.equal(groupHustleMinutes([slow,qualified,hardy]),40);
+ const caravanFeat={...medicalBatchFeat('Caravan Leader','General',11),publishedFeatSourceId:CARAVAN_LEADER_SOURCE};
+ const caravan={...qualified,level:11,feats:[feat,caravanFeat]};
+ assert.equal(groupHustleMinutes([slow,caravan,hardy]),60);
+ assert.equal(groupHustleMinutes([slow,caravan,{...hardy,level:11,feats:[feat,caravanFeat]}]),60);
+ assert.equal(groupHustleMinutes([slow,{...caravan,feats:[caravanFeat]},hardy]),10);
+ assert.equal(groupHustleMinutes([slow,{...caravan,level:10},hardy]),40);
+ assert.deepEqual(settleHustleTravel(240,[slow,caravan,hardy]),{minutes:180,hustleMinutes:60});
  assert.equal(groupHustleMinutes([slow,{...qualified,attributes:{...qualified.attributes,con:1}},hardy]),10);
  assert.equal(groupHustleMinutes([slow,{...qualified,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]},hardy]),10);
  assert.equal(groupHustleMinutes([slow,{...qualified,currentHp:0},hardy]),0);

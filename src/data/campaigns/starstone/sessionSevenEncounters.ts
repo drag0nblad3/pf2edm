@@ -223,14 +223,19 @@ const RAW_GUARDIAN_SOLO_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: '+1 Striking Returning Azlanti Brass Javelin',
+      name: '+1 Striking Returning Javelin',
       gpValue: 155,
-      description: 'Aerodynamic bronze First Age spear-rod inscribed with +1 Potency, Striking, and Returning runes (2d6 piercing, thrown 30 ft).',
+      description: 'Azlanti brass First Age spear-rod inscribed with +1 Potency, Striking, and Returning runes (2d6 piercing, thrown 30 ft).',
     },
     {
-      name: 'Waterproof Scrolls of Haste & Dispel Magic',
-      gpValue: 65,
-      description: 'Two sealed Azlanti vellum cylinders recovered from the guardian’s maintenance niche.',
+      name: 'Scroll of Haste (Rank 3)',
+      gpValue: 45,
+      description: 'A sealed Azlanti vellum cylinder recovered from the guardian’s maintenance niche.',
+    },
+    {
+      name: 'Scroll of Dispel Magic (Rank 2)',
+      gpValue: 20,
+      description: 'A sealed Azlanti vellum cylinder recovered from the guardian’s maintenance niche.',
     },
   ],
 };

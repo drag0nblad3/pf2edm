@@ -261,9 +261,9 @@ export const nodes: Record<string, SessionNode> = {
         setsFlagOnSolve: 's3_pyrite_safe_opened',
         solveNarration: "The gauges settle together; a quiet puff of dry steam releases the hatch and its pyrite resonator and Bottled Lightning.",
         lootReward: {
-          name: 'Alkenstar Pyrite Resonator & Moderate Bottled Lightning',
+          name: 'Moderate Bottled Lightning',
           gpValue: 16,
-          description: 'Optional secret stash recovered from Transfer House Four’s crane housing.',
+          description: 'Hidden beside a spent pyrite resonator in Transfer House Four’s crane housing.',
         },
       },
       nextNodeId: 'node-s3-warehouse-breach',

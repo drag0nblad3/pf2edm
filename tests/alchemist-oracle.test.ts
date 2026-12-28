@@ -533,7 +533,8 @@ console.log('alchemist-oracle: Chemical Purification shared resource, two persis
 import {applyPoisonRequest,POISON_SPENT,BLOWGUN_POISONER,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft,TENACIOUS_TOXINS} from '../src/lib/rules/integration/injuryPoison';
 import {publishedAfflictionByItem} from '../src/lib/rules/imports/publishedAfflictions';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
-import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,pairedActivityRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemistActions';
 {
  const status=(x:{route:unknown})=>(x.route as {result?:{status?:string}}).result?.status;
@@ -615,6 +616,34 @@ import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemist
  const carrier=bitten.snapshot.state.find(c=>c.id==='foe')!.conditions.find(c=>c.affliction)!.affliction!;
  const lasts=(id:string)=>publishedAfflictionByItem(id)!.review.definition.maximumSeconds!;
  assert.ok(lasts(carrier.sourceItemId)>lasts('equipment:ScclzFrjyB0YJlrb')&&lasts(carrier.sourceItemId)<=2*lasts('equipment:ScclzFrjyB0YJlrb'));
+ // The next Strike carries the poison whatever action it belongs to.
+ const venom={equipmentId:'equipment:ScclzFrjyB0YJlrb'},coatedDagger={...dagger,appliedPoison:venom};
+ const own=(id:string,name:string,category='Class')=>({id,publishedFeatSourceId:id,name,level:1,category,slot:'x'});
+ const striker=(over:Partial<Combatant>)=>({...after,actionsRemaining:3,level:5,weapons:[coatedDagger],feats:[],...over}) as Combatant;
+ const run=(a:Combatant,request:Parameters<typeof dispatchCombatAction>[1],...dice:number[])=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([a,foe({x:2,y:1,weaknesses:[],conditions:[]})]),request,0,g(fum.id),rng(...dice));
+  assert.equal(status(r),'completed','issues' in (r.route as {result:object}).result?JSON.stringify((r.route as unknown as {result:{issues:unknown}}).result.issues):r.route.route);
+  const made=r.snapshot.receipts.flatMap(x=>x.changes);
+  return {left:r.snapshot.state.find(c=>c.id===fum.id)!.weapons.filter(w=>w.appliedPoison).length,exposed:made.filter(c=>c.type===STRIKE_AFFLICTION).length,spent:made.filter(c=>c.type===POISON_SPENT).length,foe:r.snapshot.state.find(c=>c.id==='foe')!.conditions.map(c=>c.name)};
+ };
+ const [fear,knee]=['feats:lkcM4V3VDAtjlR9P','feats:1muxLx8Vacn2SLHc'];
+ const scared=run(striker({feats:[own(fear,'Intimidating Strike')] as Combatant['feats']}),strikeVariantRequest('fear',fum.id,fear,'foe',dagger.id),0.7);
+ assert.deepEqual([scared.left,scared.exposed,scared.spent,scared.foe.includes('Frightened')],[0,1,1,true],'a feat Strike delivers the poison beside its own effect');
+ const unhurt=run(striker({playerAncestry:'Goblin',playerHeritage:'Razortooth Goblin',sourceCharacterId:'hero',feats:[own(knee,'Kneecap','Ancestry')] as Combatant['feats']}),strikeVariantRequest('knee',fum.id,knee,'foe',dagger.id),0.7);
+ assert.deepEqual([unhurt.left,unhurt.exposed,unhurt.spent],[0,0,1],'a hit without damage wastes it');
+ const missed=run({...striker({feats:[own(fear,'Intimidating Strike')] as Combatant['feats']}),weapons:[{...coatedDagger,attackBonus:-1}]} as Combatant,strikeVariantRequest('fear-miss',fum.id,fear,'foe',dagger.id),0.35);
+ assert.equal(missed.exposed,0);
+ // Two poisoned blades deliver two doses; one bow delivers its dose once, even if the second shot goes badly wrong.
+ const pair=striker({className:'Fighter',weapons:[coatedDagger,{...coatedDagger,id:'second'}],heldWeaponHands:{[dagger.id]:1,second:1},freeHands:0,feats:[classifyImportedFeat('Double Slice','Class',1)] as Combatant['feats']});
+ const slices=run(pair,pairedActivityRequest('slices','double-slice',fum.id,'foe',[dagger.id,'second']),0.7);
+ assert.deepEqual([slices.left,slices.exposed,slices.spent],[0,2,2],'both blades');
+ const bow={...coatedDagger,id:'bow',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,reload:0,loaded:true,traits:[],handsRequired:2} as Combatant['weapons'][number];
+ const archer=striker({className:'Ranger',criticalSpecializationFromClass:undefined,hasCritSpecialization:false,huntedPreyId:'foe',weapons:[bow],heldWeaponHands:{bow:2},freeHands:0,feats:[classifyImportedFeat('Hunted Shot','Class',1)] as Combatant['feats']});
+ const volley=(id:string,...dice:number[])=>run(archer,pairedActivityRequest(id,'hunted-shot',fum.id,'foe',['bow','bow']),...dice);
+ const twice=volley('volley',0.7);
+ assert.deepEqual([twice.left,twice.exposed,twice.spent],[0,1,1],'one dose for two hits');
+ const wild=volley('wild',0.7,0.5,0.001,0.5);
+ assert.deepEqual([wild.left,wild.exposed,wild.spent],[0,1,1],'the first arrow already took it');
 }
 console.log('alchemist-oracle: injury poisons ok');
 

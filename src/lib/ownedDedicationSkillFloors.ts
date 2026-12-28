@@ -1,4 +1,5 @@
 import {findDedication} from '../data/archetypes/dedications';
+import {atRank} from './skillRank';
 import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
@@ -21,7 +22,7 @@ export function applyOwnedDedicationSkillFloors(pc:CharacterSheet):CharacterShee
    const current=skills[g.skill];if(!current)continue;
    const rank=(g.legendaryAt&&pc.level>=g.legendaryAt?8:g.masterAt&&pc.level>=g.masterAt?6:4) as ProficiencyRank;
    if(current.profRank>=rank)continue;
-   skills[g.skill]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?pc.level:0)};changed=true;
+   skills[g.skill]=atRank(current,rank,pc.level);changed=true;
   }
  }
  return changed?{...pc,skills}:pc;
