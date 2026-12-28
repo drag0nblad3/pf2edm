@@ -1,8 +1,11 @@
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {ZEALOUS_RUSH} from '../src/lib/rules/integration/vitalityRiders';
+import {settleActionStart} from '../src/lib/rules/integration/combatActionDebit';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
@@ -123,4 +126,24 @@ import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium'
  const spent=(c:Combatant)=>Object.values(c.spellcasters![0].preparedSlots??{}).flat().filter(x=>x.expended&&!x.font).length;
  assert.equal(spent(after),spent(channeler),'never an ordinary slot');
  console.log('Restorative Channel spends one font Heal for the chosen spell.');
+
+ // Zealous Rush: a reaction right after a divine spell that touched only its caster.
+ const rusher=(names:string[],level=8)=>({...built([]),level,reactionAvailable:true,feats:names.map(n=>classifyImportedFeat(n,'Class',8)),spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:26,slotsMax:{1:3},slotsUsed:{},spells:[resolveSpellEntry('Heal',1,'divine',8)]}],speedFt:25,currentHp:20,maxHp:60}) as unknown as Combatant;
+ const rush=(c:Combatant,cost:1|2,on:Combatant,x:number,between=(a:Combatant)=>a)=>{
+  const wide={...g,encounter:{...g.encounter,terrainTiles:[]},turnOwnerId:c.id},opt=buildCastOptions(c).find(o=>o.spell.name==='Heal')!;
+  const start=initialCombatantSnapshot([c,{...ally,x:0,y:1} as unknown as Combatant]),done=executeCompiledEffectSpell(start,compiledEffectSpellRequest('rush-heal',{actorId:c.id,optionKey:opt.key,rank:1,actionCost:cost},on.id),0,wide,{next:()=>.5});
+  assert.equal(done.status,'completed',JSON.stringify(done).slice(0,400));
+  const state=done.snapshot.state.map(a=>a.id===c.id?between(a):a),moved=dispatchCombatAction(initialCombatantSnapshot([...state]),l4ClassFeatRequest('rush',c.id,ZEALOUS_RUSH,[],{mode:x+',0'}),0,{encounter:wide.encounter,tileMap:wide.tileMap,strike:wide},{next:()=>.5});
+  const at=moved.snapshot.state.find(a=>a.id===c.id)!;
+  return {x:at.x,reaction:at.reactionAvailable,actions:at.actionsRemaining};
+ };
+ const zealot=rusher(['Zealous Rush']);
+ assert.deepEqual(rush(zealot,1,zealot,2),{x:2,reaction:false,actions:2},'10 feet after a one-action spell');
+ assert.equal(rush(zealot,1,zealot,3).x,0,'no farther');
+ assert.deepEqual(rush(zealot,2,zealot,5),{x:5,reaction:false,actions:1},'full Speed after two actions');
+ assert.equal(rush(zealot,2,{...ally} as unknown as Combatant,2).x,0,'not after healing someone else');
+ assert.equal(rush(rusher([]),2,rusher([]),2).x,0,'needs the feat');
+ assert.equal(rush(zealot,2,zealot,2,a=>({...a,reactionAvailable:false})).x,0,'needs the reaction');
+ assert.equal(rush(zealot,2,zealot,2,a=>settleActionStart(a,true)).x,0,'only right after the spell');
+ console.log('Zealous Rush follows a divine spell that affected only its caster.');
 }

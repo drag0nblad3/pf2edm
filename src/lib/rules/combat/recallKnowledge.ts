@@ -113,6 +113,8 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
 /** Diabolic Certitude, for the check it grants only. */
 const CERTAIN=[{source:'feats:WxL8NMW9JQ5igu0C',from:'success' as const,to:'criticalSuccess' as const},{source:'feats:WxL8NMW9JQ5igu0C',from:'criticalFailure' as const,to:'failure' as const}];
 const assuredKnowledge={source:'feats:c6CS97Zs0DPmInaI',name:'Assured Knowledge',className:'bard',level:6};
+/** Know-It-All: one more question on a success or a critical success. */
+const knowItAll=(a:Combatant)=>['thaumaturge','bard'].some(className=>ownsReviewedClassFeat(a,{source:'feats:1qJCMbs3zcPMWDux',name:'Know-It-All',className,level:8},true));
 const thoroughResearch={source:'feats:WjEwsu4kkexNvDcN',name:'Thorough Research',className:'investigator',level:6};
 
 /** Assured Knowledge is an alternate fixed proficiency check, not a
@@ -381,8 +383,8 @@ function resolveRecallKnowledgeInner(
   const nowId = () => random?random.factId(factIndex++):`rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
   const report=priorReport(actor,target);
-  const research=ownsReviewedClassFeat(actor,thoroughResearch,true);
-  if (degree === 'criticalSuccess'||(report||research)&&degree==='success') {
+  const further=[report,ownsReviewedClassFeat(actor,thoroughResearch,true),knowItAll(actor)].filter(Boolean).length;
+  if (degree === 'criticalSuccess'||further&&degree==='success') {
     const primaryRes = buildTrueAnswer(target, primaryQuestion, degree==='criticalSuccess');
     const entries: RecalledFactEntry[] = [
       {
@@ -398,7 +400,7 @@ function resolveRecallKnowledgeInner(
     // Organized Play answers one additional question on a critical success;
     // source-owned outcome contributions can increase that information budget.
     const bonusKeys:RecallQuestionKey[]=[];
-    const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0)+(research?1:0);
+    const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+further;
     if(bonusSpec&&(!current.allowedQuestions||current.allowedQuestions.includes(bonusSpec.key))&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
     for(const q of RECALL_QUESTIONS){
       if(bonusKeys.length>=budget)break;

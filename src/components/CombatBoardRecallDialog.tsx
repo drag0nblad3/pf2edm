@@ -25,6 +25,7 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             actor={activeCombatant}
             target={rkTarget}
             assessmentBonus={activeCombatant.combatAssessmentOffer?.bonus}
+            grantedBy={activeCombatant.combatAssessmentOffer?.grantedBy}
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
             ordinaryAvailable={activeActionsRemaining>0||!!giftPaying(activeCombatant,'recall-knowledge')||!!activeCombatant.combatAssessmentOffer||recallSelection?.hunterId===activeCombatant.id}
             allowTraining={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&trainingAvailable(activeCombatant)&&context.canSeeTarget(activeCombatant,rkTarget)}

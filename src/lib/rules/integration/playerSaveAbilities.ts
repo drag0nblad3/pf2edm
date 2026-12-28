@@ -1,3 +1,4 @@
+import {ZEALOUS_RUSH} from './vitalityRiders';
 import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {GLIDER_FORM,MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
@@ -118,6 +119,7 @@ const placedAction=(actionId:string)=>(({
  [CONDUCTIVE_SPHERE]:{label:'Conductive Sphere',actions:2,summary:'Floating metal sphere within 30 ft: grants adjacent allies electricity resistance & Shock, shocks adjacent foe',ask:'Tap a square within 30 ft'},
  [IMPENETRABLE_FOG]:{label:'Impenetrable Fog',actions:3,summary:'10-ft burst within 120 ft of difficult terrain and concealment',ask:'Tap a point within 120 ft',usesUp:'Ends your kinetic aura'},
  [AIR_JUNCTION_FIRST]:{label:'Air junction, before an impulse',actions:0,summary:'Step, or Stride up to half your Speed. Your next action must then be an air impulse of two or more actions',ask:'Tap where you go'},
+ [ZEALOUS_RUSH]:{label:'Zealous Rush ↺',actions:0,summary:'After a divine spell on yourself: Stride up to 10 ft, or your full Speed if it took two or more actions',ask:'Tap where you go'},
  [AIR_JUNCTION_MOVE]:{label:'Air junction',actions:0,summary:'Step, or Stride up to half your Speed',ask:'Tap where you go'},
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},

@@ -1,3 +1,4 @@
+import {recordSelfCast} from '../lib/rules/integration/vitalityRiders';
 import {markMagic} from '../lib/rules/integration/conditionResponses';
 import {spellTraditionModifiers} from '../lib/rules/spellcasting/spellWeakness';
 import {attackMisfortune,spendAttackMisfortune} from '../lib/rules/combat/attackMisfortune';
@@ -536,6 +537,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!castPlan&&witchHex(spell))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,hexCastThisTurn:true}:c));
 
     spendActions(activeCombatant.id, cost+spellshapeCost(spellshapeActive),0,'cast-a-spell',true);
+    if(!composition&&castPlan?.ok&&spell.targetType==='self'&&(cost===1||cost===2||cost===3))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?recordSelfCast({...c,mostRecentAction:{kind:'spell-cast',spellRank:spell.rank,casterIndex:castPlan.option.casterIndex,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false}},spell,[c.id],cost):c));
     if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true,mostRecentAction:{kind:'spell-cast',spellRank:spell.rank,casterIndex:castPlan?.ok?castPlan.option.casterIndex:0,cantrip:!!spell.isCantrip,spellName:spell.name,grantedSelfBloodMagic:false,composition:true}}:c));
     setCombatants(prev=>[...markMagic(prev,activeCombatant.id,spell.publishedSpellSourceId)]);
     setReachSpellActive(false);
