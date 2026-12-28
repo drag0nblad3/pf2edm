@@ -1,4 +1,11 @@
-import type {Combatant,ImportedFeat} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,ImportedFeat} from '../../../types/pf2e';
+import type {StateChange} from '../core/contracts';
+import {applyCombatConditionGrants} from './combatConditionGrants';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {cannotAct,hasCondition} from '../combat/conditionState';
+import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {isThaumaturge,implementHeld,type ImplementKind} from './thaumaturge';
 export const IMPLEMENT_ADEPT_PARENT='class-features:Obm4ItMIIr0whYeO';
 export const adeptSources:Readonly<Record<ImplementKind,string>>={
@@ -39,20 +46,64 @@ export function wandDamageTypes(actor:Combatant):WandElement[]{
  return second?[initial,second]:[initial];
 }
 export function wandRangeFt(actor:Combatant):number{return adeptWandElement(actor)?120:60;}
-/** Amulet Adept (L7): lingering resistance 5 (10 at L15) against one triggering damage type until start of next turn. */
+/** Implements whose reaction answers the target of Exploit Vulnerability. A reaction needs the implement already in hand. */
+export const exploitsWith=(actor:Combatant,kind:ImplementKind,foeId:string|undefined):boolean=>
+ actor.thaumaturgeImplement===kind&&implementHeld(actor)&&!actor.defeated&&!cannotAct(actor)&&foeId!==undefined&&actor.exploitedVulnerability?.targetId===foeId;
+/** Amulet's Abeyance: resistance to all of the triggering damage. */
+export const AMULETS_ABEYANCE='actions:Or6RLXeoZkN8CLdi';
+export const ABEYANCE_TRAITS=['magical','manipulate','thaumaturge'];
+export const abeyanceResistance=(actor:Pick<Combatant,'level'>)=>2+actor.level;
+/** Amulet adept: resistance 5 (10 at 15th level) to one type of that damage until the start of the thaumaturge's next turn. */
 export function amuletAdeptResistance(actor:Partial<Combatant>):number{
  return actor.thaumaturgeImplement==='amulet'&&implementHeld(actor)&&ownsImplementAdept(actor,'amulet')?((actor.level??0)>=15?10:5):0;
+}
+export const markLingeringAbeyance=(actor:Combatant,targetId:string,type:string):Combatant=>({...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],
+ {ownerId:actor.id,targetId,sourceId:adeptSources.amulet,option:type+':'+amuletAdeptResistance(actor)},{kind:'turns',actorId:actor.id,boundary:'start',remaining:1})});
+export const lingeringAbeyance=(state:readonly Combatant[],targetId:string):{type:string;value:number}[]=>state.flatMap(a=>!a.sourceScopedEffects?.length?[]:a.sourceScopedEffects.flatMap(e=>{
+ if(e.ownerId!==a.id||e.sourceId!==adeptSources.amulet||e.targetId!==targetId)return [];
+ const [type,value]=(e.option??'').split(':');
+ return type&&Number(value)>0?[{type,value:Number(value)}]:[];
+}));
+/** Ring Bell: the target of Exploit Vulnerability is about to Strike, or cast a spell at, the thaumaturge or an ally. It saves
+ * against class DC, and what a failure gives lasts until the end of the thaumaturge's next turn (an adept's, two rounds longer). */
+export const RING_BELL='reaction:ring-bell',RING_BELL_CHANGE='strike.ring-bell';
+const RING_BELL_ID='actions:ublVm5gmCIm3eRdQ',BELL_TRAITS=['auditory','magical','manipulate','sonic','thaumaturge'];
+export const bellConditions=['Enfeebled','Clumsy','Stupefied'] as const;
+export type BellCondition=typeof bellConditions[number];
+export const bellRingers=(state:readonly Combatant[],foeId:string,targetIds:readonly string[]):Combatant[]=>{
+ const foe=state.find(c=>c.id===foeId);
+ return !foe||hasCondition(foe,'Deafened')||!Number.isFinite(foe.saves?.will)||!Number.isFinite(foe.saves?.fortitude)?[]:state.filter(c=>c.side!==foe.side&&exploitsWith(c,'bell',foeId)&&!hasCondition(c,'Confused')&&Number.isFinite(c.classDC)&&creatureDistanceFt(c,foe)<=30&&
+  targetIds.some(id=>state.some(t=>t.id===id&&t.side===c.side&&!t.defeated))&&combatReactionEligible(c,{id:RING_BELL_ID,traits:BELL_TRAITS}));
+};
+export function ringBellResult(ringer:Combatant,foe:Combatant,condition:BellCondition,natural:number):{degree:DegreeOfSuccess;value:0|1|2}{
+ const degree=resolveRolledEffectSave(foe,condition==='Stupefied'?'fortitude':'will',natural,ringer.classDC!,BELL_TRAITS,[],undefined,{magical:true}).degree;
+ return {degree,value:degree==='criticalFailure'?2:degree==='failure'?1:0};
+}
+export const ringBellChange=(id:string,ringer:Combatant,foeId:string,condition:BellCondition,natural:number,turnOwnerId:string|undefined):StateChange=>
+ ({id,type:RING_BELL_CHANGE,entityId:ringer.id,source:{id:RING_BELL_ID,kind:'class',name:'Ring Bell'},data:{foeId,condition,natural,...(turnOwnerId===ringer.id?{ownTurn:true}:{})}});
+export function applyRingBell(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const {foeId,condition,natural,ownTurn}=change.data,ringer=state.find(c=>c.id===change.entityId),foe=state.find(c=>c.id===foeId),name=bellConditions.find(n=>n===condition);
+ if(!ringer||!foe||!name||change.source.id!==RING_BELL_ID||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20||!exploitsWith(ringer,'bell',foe.id)||!combatReactionEligible(ringer,{id:RING_BELL_ID,traits:BELL_TRAITS}))throw Error('Invalid Ring Bell receipt');
+ const {value}=ringBellResult(ringer,foe,name,natural),durationRounds=(ownTurn===true?2:1)+(bellAdeptDurationRounds(ringer)-1);
+ return state.map(c=>c.id===ringer.id?spendCombatReaction(c,{id:RING_BELL_ID,traits:BELL_TRAITS}):c.id===foe.id&&value?applyCombatConditionGrants(c,[{name,value,durationRounds,expiresOnId:ringer.id,expiresAt:'end',sourceId:ringer.id}]):c);
 }
 /** Bell Adept (L7): Ring Bell conditions last 3 rounds instead of 1 round. */
 export function bellAdeptDurationRounds(actor:Partial<Combatant>):1|3{
  return actor.thaumaturgeImplement==='bell'&&implementHeld(actor)&&ownsImplementAdept(actor,'bell')?3:1;
 }
-/** Chalice Adept (L7): when empowered by a foe's piercing/slashing crit or persistent bleed within 30 ft,
- * sip grants 2 * level temp HP (instead of max(3, level)) and drain heals 5 * level HP (instead of 3 * level). */
-export function chaliceAdeptAmounts(actor:Partial<Combatant>,empoweredByBlood:boolean):{sipTempHp:number;drainHeal:number}{
- const lvl=Math.max(1,actor.level??1);
- const adept=empoweredByBlood&&actor.thaumaturgeImplement==='chalice'&&implementHeld(actor)&&ownsImplementAdept(actor,'chalice');
- return {sipTempHp:adept?2*lvl:Math.max(3,lvl),drainHeal:(adept?5:3)*lvl};
+/** Chalice adept: an ally within 30 feet (or the thaumaturge) shed blood to a foe's piercing or slashing critical hit, or to
+ * persistent bleeding. Until the end of the thaumaturge's next turn, that creature gets more from the chalice. */
+export function markBloodshed(state:Combatant[],targetId:string,blood:{critical:boolean;attackerId?:string;types:readonly string[];bleeding:boolean},turnOwnerId:string|undefined):Combatant[]{
+ const hurt=state.find(c=>c.id===targetId),foe=state.find(c=>c.id===blood.attackerId);
+ if(!hurt||hurt.side!=='pc'||!blood.bleeding&&!(blood.critical&&foe?.side==='enemy'&&blood.types.some(t=>['piercing','slashing'].includes(t.toLowerCase()))))return state;
+ if(!state.some(c=>c.thaumaturgeImplement&&ownsImplementAdept(c,'chalice')))return state;
+ return state.map(c=>c.side!==hurt.side||c.defeated||!ownsImplementAdept(c,'chalice')||c.id!==hurt.id&&creatureDistanceFt(c,hurt)>30?c:
+  {...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId,sourceId:adeptSources.chalice,option:'blood'},{kind:'turns',actorId:c.id,boundary:'end',remaining:turnOwnerId===c.id?2:1})});
+}
+/** A sip gives max(3, level) temporary Hit Points and draining restores 3 for each level; after bloodshed, 2 and 5 for each level. */
+export function chaliceAmounts(actor:Combatant,targetId:string):{sipTempHp:number;drainHeal:number}{
+ const level=Math.max(1,actor.level),blood=ownsImplementAdept(actor,'chalice')&&hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId,sourceId:adeptSources.chalice,option:'blood'});
+ return blood?{sipTempHp:2*level,drainHeal:5*level}:{sipTempHp:Math.max(3,level),drainHeal:3*level};
 }
 /** Lantern Adept (L7): aura increases to 30-foot bright / 60-foot dim light and reveals invisible/ethereal creatures. */
 export function lanternAdeptActive(actor:Partial<Combatant>):boolean{
@@ -63,10 +114,21 @@ export function regaliaSkillBonus(actor:Partial<Combatant>,skillProfRank:number)
  if(actor.thaumaturgeImplement!=='regalia'||!implementHeld(actor))return 0;
  return ownsImplementAdept(actor,'regalia')&&skillProfRank>=6?2:1;
 }
+/** Regalia adept: the aura also gives a status bonus to damage rolls. */
+export const regaliaDamageBonus=(actor:Partial<Combatant>):0|2|3|4=>actor.thaumaturgeImplement!=='regalia'||!implementHeld(actor)||!ownsImplementAdept(actor,'regalia')?0:(actor.level??0)>=17?4:(actor.level??0)>=11?3:2;
+/** Whoever holds a regalia with this creature in its inspiring aura: 15 feet, in sight, unless mental or emotion effects do nothing to it. */
+export const regaliaBearers=(state:readonly Combatant[],c:Combatant,inAura:(bearer:Combatant,feet:number)=>boolean):Combatant[]=>c.side!=='pc'||c.defeated||hasCondition(c,'Blinded')||c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?[]:
+ state.filter(a=>a.side===c.side&&!a.defeated&&a.thaumaturgeImplement==='regalia'&&implementHeld(a)&&(a.id===c.id||inAura(a,15)));
+export const TOME_ADEPT=adeptSources.tome;
+/** Tome adept: the insight of the check gives +1 circumstance to the next attack against that creature before the next turn. */
+export const tomeInsight=(actor:Combatant,targetId:string):Combatant=>({...actor,conditions:[...actor.conditions.filter(k=>!(k.name==='Known Weaknesses'&&k.vsId===targetId)),
+ {name:'Known Weaknesses' as const,vsId:targetId,sourceId:TOME_ADEPT,durationRounds:1,expiresAt:'start' as const,expiresOnId:actor.id}]});
 /** Tome Adept (L7): start-of-turn free Recall Knowledge grants +1 circumstance bonus to next attack on success. */
 export function ownsTomeAdept(actor:Partial<Combatant>):boolean{
  return actor.thaumaturgeImplement==='tome'&&implementHeld(actor)&&ownsImplementAdept(actor,'tome');
 }
+/** Implement's Interruption: a reaction Strike with the weapon implement; a critical hit disrupts the action. */
+export const IMPLEMENTS_INTERRUPTION='reaction:implements-interruption';
 /** Weapon Adept (L7): failed (non-crit-fail) Implement's Interruption Strike deals 1 damage of the weapon's normal type. */
 export function weaponAdeptMissDamage(actor:Partial<Combatant>):0|1{
  return actor.thaumaturgeImplement==='weapon'&&implementHeld(actor)&&ownsImplementAdept(actor,'weapon')?1:0;

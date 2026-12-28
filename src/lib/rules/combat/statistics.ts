@@ -1,3 +1,5 @@
+import {emblazonedShieldSave} from '../integration/emblazonArmament';
+import {regaliaSkillBonus} from '../integration/implementAdept';
 import {overflowingSaveModifiers} from '../integration/livingNexus';
 import {acumenForCheck} from '../integration/theoreticalAcumen';
 import {lensDistanceFt} from './distortionLens';
@@ -162,7 +164,7 @@ export function resolveCombatSkillCheck(
     {source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,actionScope??action)},
     ...saocAstrologySkillModifier(c),
     ...(c.conditions.find(k=>k.name==='Dragonet Luck')?.value?[{source:'Dragonet Luck',type:'status' as const,value:c.conditions.find(k=>k.name==='Dragonet Luck')!.value!}]:[]),
-    ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')},{source:'Psychic Rapport',type:'circumstance' as const,value:c.conditions.some(k=>k.name==='Psychic Rapport')?1:0}]:[])
+    ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:regaliaSkillBonus(c,projectCombatTemporarySkill(c,skill)?.rank??c.skillRanks?.[skill]??0)},{source:'Psychic Rapport',type:'circumstance' as const,value:c.conditions.some(k=>k.name==='Psychic Rapport')?1:0}]:[])
   ],{action:actionScope??action,target:action||actionScope?target:undefined});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
   const base=unmodifiedBase+(skill==='medicine'?classFeatMedicineAttributeDelta(c,unmodifiedBase,rank,c.playerAttributes):0);
@@ -528,6 +530,7 @@ export function resolveRolledEffectSave(
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
    {source:'Spell Parry',type:'circumstance',value:contributions.magical===true||!!contributions.spellOrigin?spellParryBonus(c):0},
+   {source:'Emblazon Energy',type:'circumstance',value:emblazonedShieldSave(c,normalized)},
    {source:'Esoteric Warden',type:'status',value:esotericWardenBonus(c,contributions.originId,'save')},
    {source:'Spell Protection Array',type:'status',value:spellProtectionArraySaveBonus(c,contributions.allCombatants,contributions.magical===true||!!contributions.spellOrigin)},
    {source:'Undying Conviction',type:'status',value:undyingConvictionSaveBonus(c,contributions.allCombatants,save,normalized)},

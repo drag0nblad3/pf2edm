@@ -19,14 +19,6 @@ export function ignoresRangerTerrain(actor:Combatant,tile:GridTile|undefined):bo
   (actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='favored terrain'&&f.level<=actor.level)===true||ownsTerrainMaster(actor))&&
   validRangerTerrain(actor.rangerFavoredTerrain)&&tile?.terrain==='difficult'&&tile.naturalTerrain===actor.rangerFavoredTerrain;
 }
-/** Trackless Journey (L5 Ranger class feature, class-features:PeZi7E9lI4vz8EGY): automatic Cover Tracks in natural terrain at full speed. */
-export function ownsTracklessJourney(actor:Partial<Combatant>):boolean{
- return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='ranger'&&(actor.level??0)>=5;
-}
-/** Swift Tracker (L6 Ranger, feats:c5ns35FLvvxjimuH): full Speed while Tracking; no hourly recheck at Master Survival. */
-export function ownsSwiftTracker(actor:Partial<Combatant>):boolean{
- return ownsRanger(actor,'swift tracker',6);
-}
 /** Terrain Master (L8 Ranger, feats:VKNxblSUxYXQYlLr): 1 hour of practice adapts favored terrain to current natural terrain. */
 export function ownsTerrainMaster(actor:Partial<Combatant>):boolean{
  return ownsRanger(actor,'terrain master',8);
@@ -41,15 +33,7 @@ export function stalkPrey(ranger:Combatant,state:readonly Combatant[]):Combatant
 }
 export const stalkedOffGuard=(attacker:Combatant,target:Combatant)=>
  !!attacker.sourceScopedEffects?.length&&hasScopedEffect(attacker.sourceScopedEffects,{ownerId:attacker.id,sourceId:NATURE_PROWLER,targetId:target.id,option:'stalked'});
-/** Can't You See? (L8 Ranger, feats:9sl2t3jb5ZdQA3K4): Point Out against you requires a DC 14 flat check. */
-export function cantYouSeePointOutDC(target:Partial<Combatant>):0|14{
- return ownsRanger(target,"can't you see?",8)?14:0;
-}
-/** Eerie Environs (L8 Ranger, feats:po0WNUVwtaEBK8LH): Demoralize while Hidden without losing Hidden. */
-export function eerieEnvironsKeepsHidden(actor:Partial<Combatant>):boolean{
+/** Eerie Environs (L8 Ranger, feats:po0WNUVwtaEBK8LH): a Hidden ranger's Demoralize needs no shared language. Demoralize never ends Hidden here. */
+export function ownsEerieEnvirons(actor:Partial<Combatant>):boolean{
  return ownsRanger(actor,'eerie environs',8);
-}
-/** Eerie Traces (L8 Ranger, feats:BaKEnNbzbGlenmRv): leave eerie tracks at half travel speed to Intimidate/Deceive trackers. */
-export function ownsEerieTraces(actor:Partial<Combatant>):boolean{
- return ownsRanger(actor,'eerie traces',8);
 }

@@ -97,7 +97,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const castable=!!b.damageWindows&&d.amount>0&&mayCastReactionSpell(working),given=resisted.get(victim.id)??[];
    const left=(now:readonly Combatant[],given:readonly ReactionResistance[])=>resolveCombatDamageMitigation(now,now.find(a=>a.id===d.targetId)!,{targetId:d.targetId,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,packets,reactionResistances:given}});
    const mitigated=(castable||victim.lifelink||mayChooseSurvival(victim)||mayRedirectDamage(working,victim.id))&&b.damageWindows?left(working,given).total:undefined;
-   const protectedDamage=windows.protect(working,victim.id,!!d.magical,packets,plan.label,roll,mitigated,{critical:d.isCrit},castable?{left,given,...(b.strike&&!d.splash?{strike:true}:{}),ground:strikeSpellGround(g)}:undefined);
+   const protectedDamage=windows.protect(working,victim.id,!!d.magical,packets,plan.label,roll,mitigated,{critical:d.isCrit},castable?{left,given,attackerId:actor.id,...(b.strike&&!d.splash?{strike:true}:{}),ground:strikeSpellGround(g)}:undefined);
    // Resistance against this attack holds for all of its damage.
    if(protectedDamage.reactionResistances)resisted.set(victim.id,protectedDamage.reactionResistances);
    assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);

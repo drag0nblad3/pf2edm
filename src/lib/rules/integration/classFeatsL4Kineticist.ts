@@ -1,5 +1,15 @@
 import type { Combatant } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
+import type { StateChange } from '../core/contracts';
+import { knownKineticElements } from '../../playerRules';
+import { cannotAct } from '../combat/conditionState';
+import { actionDisruption } from '../effects/conditionChecks';
+import { counteract, type CounteractTarget } from '../effects/counteract';
+import { freeForImpulses } from '../effects/createdArmor';
+import { exclusiveScopedEffect, removeScopedSource, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import { evaluateCheckDegree } from '../resolution/checks';
+import { projectCombatConditions } from './combatConditionProjection';
+import { combatReactionEligible, spendCombatReaction } from './combatReactionDebit';
 
 export type KineticistElement = 'air' | 'earth' | 'fire' | 'metal' | 'water' | 'wood';
 
@@ -68,28 +78,6 @@ export function ownsKineticistL4Feat(actor: Partial<Combatant>, key: KineticistL
   );
 }
 
-export function thermalNimbusAmount(actor: Combatant): number {
-  return ownsKineticistL4Feat(actor, 'thermalNimbus') ? Math.max(1, Math.floor(actor.level / 2)) : 0;
-}
-
-export function deflectingWaveResistance(actor: Combatant, damageType: string): number {
-  if (!ownsKineticistL4Feat(actor, 'deflectingWave')) return 0;
-  const t = damageType.trim().toLowerCase();
-  if (t === 'bludgeoning' || t === 'slashing') return actor.level;
-  if (t === 'acid' || t === 'fire') return actor.level * 2;
-  return 0;
-}
-
-export function safeElementsProtectsAllies(actor: Combatant): boolean {
-  return ownsKineticistL4Feat(actor, 'safeElements');
-}
-
-export function kineticistImpulseCount(actor: Combatant): number {
-  return (Object.keys(KINETICIST_L4_FEAT_SPECS) as KineticistL4FeatKey[]).filter(
-    (k) => KINETICIST_L4_FEAT_SPECS[k].impulse && ownsKineticistL4Feat(actor, k),
-  ).length;
-}
-
 export const KINETICIST_L8_FEAT_SPECS = {
   ashStrider: { id: 'feats:zIDG7JvwJNxybwyh', name: 'Ash Strider', level: 6, actions: '2', elements: ['air', 'fire'], impulse: true, overflow: true, stance: false },
   clearAsAir: { id: 'feats:4DbkL74DuVbMcYuG', name: 'Clear as Air', level: 6, actions: '2', elements: ['air'], impulse: true, overflow: true, stance: false },
@@ -127,73 +115,58 @@ export function ownsKineticistL8Feat(actor: Partial<Combatant>, key: KineticistL
   );
 }
 
-const CONSUME_POWER_TYPES = new Set(['acid', 'electricity', 'fire', 'sonic']);
-export function consumePowerSpec(actor: Combatant, damageType: string): { resistance: number; nextMetalBonus: number } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'consumePower') || !CONSUME_POWER_TYPES.has(damageType.trim().toLowerCase())) return undefined;
-  return { resistance: actor.level, nextMetalBonus: Math.floor(actor.level / 2) };
+type ReactionImpulse = 'consumePower' | 'counterElement' | 'volcanicEscape';
+const reactionOf = (key: ReactionImpulse) => {
+  const { id, elements, overflow } = KINETICIST_L8_FEAT_SPECS[key];
+  return { id: id as string, traits: ['impulse', 'kineticist', 'primal', ...elements, ...(overflow ? ['overflow'] : [])] };
+};
+/** Whether this kineticist could use an impulse that is a reaction now. */
+export function reactionImpulseReady(actor: Combatant, key: ReactionImpulse): boolean {
+  return ownsKineticistL8Feat(actor, key) && !!actor.kineticAuraActive && (actor.classDC ?? 0) > 0 && freeForImpulses(actor) && !actor.defeated && !cannotAct(actor) && combatReactionEligible(actor, reactionOf(key));
 }
+/** The flat check that something like being grabbed asks of it. */
+const reactionWorks = (actor: Combatant, key: ReactionImpulse, natural: number) => {
+  const flat = actionDisruption(projectCombatConditions(actor), reactionOf(key));
+  return !flat || natural >= flat.dc;
+};
 
-export function volcanicEscapeSpec(actor: Combatant): { formula: string; damageType: 'fire'; leapFt: number } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'volcanicEscape') || !actor.kineticAuraActive) return undefined;
-  return { formula: `${1 + Math.floor((actor.level - 6) / 4)}d6`, damageType: 'fire', leapFt: Math.floor(Math.max(0, actor.speedFt) / 2) };
+// ---- Consume Power
+export const CONSUME_POWER: string = KINETICIST_L8_FEAT_SPECS.consumePower.id;
+export const CONSUMABLE_POWER: readonly string[] = ['acid', 'electricity', 'fire', 'sonic'];
+/** Pays for the reaction and, unless it is lost, holds the energy until the end of the kineticist's next turn. */
+export function consumePower(actor: Combatant, natural: number, turnOwnerId: string | undefined): { actor: Combatant; success: boolean } {
+  const paid = spendCombatReaction(actor, reactionOf('consumePower'));
+  if (!reactionWorks(actor, 'consumePower', natural)) return { actor: paid, success: false };
+  return {
+    success: true,
+    actor: { ...paid, sourceScopedEffects: replaceExclusiveScopedEffect(paid.sourceScopedEffects ?? [], actor.id, CONSUME_POWER, {
+      targetId: actor.id, option: String(Math.floor(actor.level / 2)), duration: { kind: 'turns', actorId: actor.id, boundary: 'end', remaining: turnOwnerId === actor.id ? 2 : 1 },
+    }) },
+  };
 }
+/** The status bonus the held energy gives a metal impulse's damage. */
+export const consumedPower = (actor: Combatant, traits: readonly string[]): number =>
+  traits.includes('metal') && traits.includes('impulse') ? Number(exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, CONSUME_POWER)?.option ?? 0) : 0;
+export const releaseConsumedPower = (actor: Combatant, traits: readonly string[]): Combatant =>
+  consumedPower(actor, traits) ? { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, CONSUME_POWER) } : actor;
 
-export function spikeSkinSpec(actor: Combatant): { resistance: number; except: 'adamantine'; retaliationPiercing: number } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'spikeSkin')) return undefined;
-  const steps = Math.max(0, Math.floor((actor.level - 8) / 2));
-  return { resistance: 4 + steps * 2, except: 'adamantine', retaliationPiercing: 2 + steps * 2 };
+// ---- Counter Element
+export const COUNTER_ELEMENT = 'reaction:counter-element';
+const COUNTER_ELEMENT_FEAT: string = KINETICIST_L8_FEAT_SPECS.counterElement.id;
+export const COUNTER_ELEMENT_CHANGE = 'strike.counter-element';
+/** Whether an effect with these traits is one of this kineticist's single element. */
+export function countersElement(actor: Combatant, traits: readonly string[]): boolean {
+  const elements = knownKineticElements([actor.playerSubclass ?? '', ...(actor.playerSpecials ?? [])]);
+  return elements.length === 1 && traits.includes(elements[0]) && reactionImpulseReady(actor, 'counterElement');
 }
-
-export function desertWindDamageBonus(actor: Combatant, singleTarget: boolean): number {
-  if (!ownsKineticistL8Feat(actor, 'desertWind')) return 0;
-  const base = 1 + Math.max(0, Math.floor((actor.level - 6) / 2));
-  return singleTarget ? base * 2 : base;
+export function counterElement(actor: Combatant, target: CounteractTarget, flat: number, natural: number) {
+  if (!reactionWorks(actor, 'counterElement', flat)) return { degree: 'criticalFailure' as const, total: natural, counteracted: false };
+  const total = natural + actor.classDC! - 10, degree = evaluateCheckDegree(natural, total, target.dc);
+  return { degree, total, counteracted: counteract(Math.ceil(actor.level / 2), target, degree).counteracted };
 }
-
-export function steamKnightSpec(actor: Combatant): { speedStatusBonusFt: 10; formula: string; damageType: 'fire'; pushFt: 5 } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'steamKnight')) return undefined;
-  return { speedStatusBonusFt: 10, formula: `${2 + Math.max(0, Math.floor((actor.level - 6) / 5))}d6`, damageType: 'fire', pushFt: 5 };
-}
-
-export function kindleInnerFlamesSpec(actor: Combatant): { statusBonus: 1 | 2; freeStepPerRound: true; postMoveFireDamage: number } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'kindleInnerFlames')) return undefined;
-  return { statusBonus: actor.level >= 12 ? 2 : 1, freeStepPerRound: true, postMoveFireDamage: 2 };
-}
-
-export function counterElementSpec(actor: Combatant): { counteractModifier: number; counteractRank: number } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'counterElement') || !Number.isFinite(actor.classDC)) return undefined;
-  return { counteractModifier: actor.classDC! - 10, counteractRank: Math.ceil(actor.level / 2) };
-}
-
-export function ashStriderDamage(actor: Combatant): { formula: string; damageType: 'fire' } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'ashStrider')) return undefined;
-  return { formula: `${3 + Math.max(0, Math.floor((actor.level - 6) / 2))}d6`, damageType: 'fire' };
-}
-
-export function flingingUpdraftDistanceFt(actor: Combatant): number {
-  return ownsKineticistL8Feat(actor, 'flingingUpdraft') ? 30 + 15 * Math.max(0, Math.floor((actor.level - 6) / 2)) : 0;
-}
-
-export function lightningRodSpec(actor: Combatant, targetIsMetal: boolean): { extraFormula: string; damageType: 'electricity'; electricityPenalty: -1 | -2 } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'lightningRod')) return undefined;
-  return { extraFormula: `${1 + Math.max(0, Math.floor((actor.level - 6) / 6))}d12`, damageType: 'electricity', electricityPenalty: targetIsMetal ? -2 : -1 };
-}
-
-export function moltenWireSpec(actor: Combatant): { initialFormula: string; turnFireFormula: string; escapeDc: number; wireHp: number } | undefined {
-  if (!ownsKineticistL8Feat(actor, 'moltenWire') || !Number.isFinite(actor.classDC)) return undefined;
-  const steps = Math.max(0, Math.floor((actor.level - 6) / 4));
-  return { initialFormula: `${2 + steps}d6`, turnFireFormula: `${2 + steps}d4`, escapeDc: actor.classDC!, wireHp: 75 + steps * 25 };
-}
-
-export function impenetrableFogRadiusFt(actor: Combatant): number {
-  return ownsKineticistL8Feat(actor, 'impenetrableFog') ? 10 + 5 * Math.max(0, Math.floor((actor.level - 8) / 3)) : 0;
-}
-
-export function clearAsAirCondition(actor: Combatant, usedWithinTenMinutes: boolean): 'Invisible' | 'Concealed' | undefined {
-  if (!ownsKineticistL8Feat(actor, 'clearAsAir')) return undefined;
-  return usedWithinTenMinutes ? 'Concealed' : 'Invisible';
-}
-
-export function swimThroughEarthBurrowSpeed(actor: Combatant): number {
-  return ownsKineticistL8Feat(actor, 'swimThroughEarth') ? Math.max(0, actor.speedFt) : 0;
+export const counterElementChange = (id: string, actorId: string): StateChange => ({ id, type: COUNTER_ELEMENT_CHANGE, entityId: actorId, source: { id: COUNTER_ELEMENT_FEAT, kind: 'feat', name: 'Counter Element' }, data: {} });
+export function applyCounterElement(state: readonly Combatant[], change: StateChange): Combatant[] {
+  const actor = state.find((c) => c.id === change.entityId);
+  if (!actor || change.source.id !== COUNTER_ELEMENT_FEAT || !reactionImpulseReady(actor, 'counterElement')) throw Error('Invalid Counter Element receipt');
+  return state.map((c) => (c.id === actor.id ? spendCombatReaction(c, reactionOf('counterElement')) : c));
 }

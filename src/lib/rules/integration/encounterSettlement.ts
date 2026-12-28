@@ -1,3 +1,4 @@
+import {settleTemporaryTalismans} from './talismanAffix';
 import {settleEsotericaScrolls} from '../spellcasting/scrollCasting';
 import {returnEveryone} from './timeShield';
 import {ownCasting} from '../spellcasting/itemActivators';
@@ -133,7 +134,7 @@ export function settleEncounter({ party, combatants:fought, initialRestrictedAut
           spellcastersByPc[c.sourceCharacterId]=ownCasting(c.spellcasters).map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
         }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
-        const daily=settleEsotericaScrolls(settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables),c.consumables);
+        const daily=settleTemporaryTalismans(settleEsotericaScrolls(settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables),c.consumables),c.consumables);
         if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
         conditionsByPc[c.sourceCharacterId]=vitality.conditions;

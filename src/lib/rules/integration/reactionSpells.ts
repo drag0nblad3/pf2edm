@@ -1,4 +1,8 @@
+import {CONSUMABLE_POWER,CONSUME_POWER,consumePower,reactionImpulseReady} from './classFeatsL4Kineticist';
 import {noteCast} from './recentCasts';
+import {ABEYANCE_TRAITS,AMULETS_ABEYANCE,abeyanceResistance,amuletAdeptResistance,exploitsWith,markLingeringAbeyance} from './implementAdept';
+import {actionDisruption} from '../effects/conditionChecks';
+import {projectCombatConditions} from './combatConditionProjection';
 import type {CombatEncounterData,Combatant,DamagePacket,GridTile} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
@@ -24,6 +28,8 @@ export const REACTION_SPELL_CAST='strike.reaction-spell';
 const prefix='reaction:cast-spell:';
 export interface IncomingDamage {
  readonly targetId:string;
+ /** Whoever deals it. */
+ readonly attackerId?:string;
  /** What is left of each type after the target's own defenses. */
  readonly packets:readonly DamagePacket[];
  /** The damage comes from a Strike that hit. */
@@ -40,6 +46,14 @@ export interface ReactionSpellGround {
  /** Whose turn it is, for a benefit that outlasts the damage. */
  readonly turnOwnerId?:string;readonly encounterId?:string;readonly nowSeconds?:number;
 }
+/** Amulet's Abeyance is no spell, but answers the same damage in the same way. An adept names the type that stays resisted. */
+const abeyance='reaction:amulets-abeyance';
+const abeyanceTypeOf=(actionId:string)=>actionId===abeyance?'':actionId.startsWith(abeyance+':')?actionId.slice(abeyance.length+1):undefined;
+const mayAbey=(caster:Combatant,target:Combatant,foeId:string|undefined,g:ReactionSpellGround)=>exploitsWith(caster,'amulet',foeId)&&!hasCondition(caster,'Confused')&&target.side===caster.side&&!target.defeated&&!target.mergedFamiliar&&
+ (caster.id===target.id||!!g.tileMap&&creatureDistanceFt(caster,target)<=15&&!checkCreatureLine(caster,target,g.tileMap as Map<string,GridTile>,15).blocked)&&combatReactionEligible(caster,{id:AMULETS_ABEYANCE,traits:ABEYANCE_TRAITS});
+/** Consume Power: the same again, for the kineticist's own damage of one type. */
+const consume='reaction:consume-power:';
+const consumedTypeOf=(actionId:string)=>actionId.startsWith(consume)?CONSUMABLE_POWER.find(t=>t===actionId.slice(consume.length)):undefined;
 interface Offer {readonly sourceId:string;readonly name:string;readonly book:string;readonly optionKey:string;readonly kind:string;readonly rank:number;readonly data:ReactionSpellData;readonly value:number}
 const known=new WeakMap<Combatant,readonly Offer[]>();
 /** Every way this creature could cast such a spell now. Combatants are never changed in place, so it is worked out once for each. */
@@ -69,7 +83,7 @@ function mayCast(state:readonly Combatant[],caster:Combatant,target:Combatant,of
  return cast.ok&&!spellCastingIssue(caster,cast.spell,g.tileMap as Map<string,GridTile>|undefined)&&combatReactionEligible(caster,{id:offer.sourceId,traits:spellActionTraits(cast.spell)});
 }
 /** Whether anyone at all holds such a spell and a reaction, asked before the damage is worked out. */
-export const mayCastReactionSpell=(state:readonly Combatant[]):boolean=>state.some(c=>c.side==='pc'&&c.reactionAvailable&&!c.defeated&&offersOf(c).length>0);
+export const mayCastReactionSpell=(state:readonly Combatant[]):boolean=>state.some(c=>c.side==='pc'&&c.reactionAvailable&&!c.defeated&&(c.thaumaturgeImplement==='amulet'||reactionImpulseReady(c,'consumePower')||offersOf(c).length>0));
 export interface Square {readonly x:number;readonly y:number}
 /** The squares a spell that teleports its target can take it to. A level, open, unoccupied one in line with it. */
 function squaresOf(state:readonly Combatant[],caster:Combatant,target:Combatant,{teleport}:ReactionSpellData,g:ReactionSpellGround):Square[]{
@@ -100,6 +114,8 @@ export function reactionSpellChoices(state:readonly Combatant[],damage:IncomingD
    const resists=data.chooses?data.resists.filter(r=>types.includes(r)):data.resists;
    return resists.length&&mayCast(state,caster,target,o,g)?resists.flatMap(r=>data.teleport?squaresOf(state,caster,target,data,g).map(to=>idOf(o,r,to)):[idOf(o,r)]):[];
   });
+  if(mayAbey(caster,target,damage.attackerId,g))actionIds.push(...(amuletAdeptResistance(caster)?types.map(t=>abeyance+':'+t):[abeyance]));
+  if(caster.id===target.id&&reactionImpulseReady(caster,'consumePower'))actionIds.push(...types.filter(t=>CONSUMABLE_POWER.includes(t)).map(t=>consume+t));
   return actionIds.length?[{reactorId:caster.id,actionIds}]:[];
  });
 }
@@ -112,7 +128,7 @@ export function reactionSpellSquare(state:readonly Combatant[],choice:Pick<React
  const to=offerOf(state.find(c=>c.id===choice.reactorId),choice.actionId)?.to;
  return to&&{...to,group:labelOf(state,choice,trigger)!};
 }
-export const isReactionSpell=(actionId:string)=>actionId.startsWith(prefix);
+export const isReactionSpell=(actionId:string)=>actionId.startsWith(prefix)||abeyanceTypeOf(actionId)!==undefined||consumedTypeOf(actionId)!==undefined;
 const words=(o:Offer,resists:string)=>'resistance '+o.value+' to '+(resists==='all'?'all':resists)+' damage';
 /** What the prompt says about one choice. */
 export function reactionSpellLabel(state:readonly Combatant[],choice:Pick<ReactionChoice,'actionId'|'reactorId'>,trigger:RuleEvent|undefined):string|undefined{
@@ -120,7 +136,11 @@ export function reactionSpellLabel(state:readonly Combatant[],choice:Pick<Reacti
  return label&&to?label+' — to square '+(to.x+1)+', '+(to.y+1):label;
 }
 function labelOf(state:readonly Combatant[],choice:Pick<ReactionChoice,'actionId'|'reactorId'>,trigger:RuleEvent|undefined):string|undefined{
- const found=offerOf(state.find(c=>c.id===choice.reactorId),choice.actionId),target=state.find(c=>c.id===trigger?.targetIds[0]);
+ const reactor=state.find(c=>c.id===choice.reactorId),target=state.find(c=>c.id===trigger?.targetIds[0]),kept=abeyanceTypeOf(choice.actionId);
+ if(kept!==undefined&&reactor)return "Amulet's Abeyance ↺ — "+(target&&target.id!==reactor.id?target.name+' gains ':'')+'resistance '+abeyanceResistance(reactor)+' to all damage'+(kept?', then '+amuletAdeptResistance(reactor)+' to '+kept+' until your next turn':'')+(typeof trigger?.data.amount==='number'?' ('+trigger.data.amount+' damage is coming)':'');
+ const eaten=consumedTypeOf(choice.actionId);
+ if(eaten&&reactor)return 'Consume Power ↺ — resistance '+reactor.level+' to '+eaten+' damage, then +'+Math.floor(reactor.level/2)+' damage with your next metal impulse'+(typeof trigger?.data.amount==='number'?' ('+trigger.data.amount+' damage is coming)':'');
+ const found=offerOf(reactor,choice.actionId);
  if(!found)return;
  const {offer:o,resists}=found,cost=o.kind==='focus'?'1 Focus Point':o.kind==='prepared'||o.kind==='spontaneous'?'a rank '+o.rank+' slot':o.kind==='innate'?'an innate casting':'your '+o.kind;
  const other=!!target&&target.id!==choice.reactorId;
@@ -128,13 +148,26 @@ function labelOf(state:readonly Combatant[],choice:Pick<ReactionChoice,'actionId
 }
 /** What the combat log says about a casting. */
 export function reactionSpellResult({data,source}:{readonly data:StateChange['data'];readonly source:{readonly id:string}},targetName?:string):string{
- if(data.success!==true)return 'The spell is lost: a flat check of '+data.natural+' fails.';
+ if(data.success!==true)return (source.id===AMULETS_ABEYANCE||source.id===CONSUME_POWER?'The reaction is':'The spell is')+' lost: a flat check of '+data.natural+' fails.';
  return (data.toX===undefined?'':(targetName?targetName+' teleports':'Teleports')+' to square '+(Number(data.toX)+1)+', '+(Number(data.toY)+1)+'. ')+(targetName?targetName+' gains r':'R')+'esistance '+data.value+' to '+(data.resists==='all'?'all':data.resists)+' damage '+(reactionSpellOf(source.id)?.data.lasting?'until their next turn starts.':'against this.');
 }
 export interface ReactionSpellCast {readonly targetId:string;readonly eventId:string;readonly actionId:string;readonly natural:number}
 /** Pays for the spell and casts it. A flat check to cast it can still fail. */
 export function castReactionSpell(state:readonly Combatant[],casterId:string,cast:ReactionSpellCast,g:ReactionSpellGround):{state:Combatant[];resistance?:ReactionResistance;source:RuleSource;resists:string;value:number;success:boolean;to?:Square}{
  const caster=state.find(c=>c.id===casterId),target=state.find(c=>c.id===cast.targetId),found=offerOf(caster,cast.actionId);
+ const kept=abeyanceTypeOf(cast.actionId);
+ if(kept!==undefined){
+  if(!caster||!target||!mayAbey(caster,target,caster.exploitedVulnerability?.targetId,g)||!!kept!==amuletAdeptResistance(caster)>0||!Number.isInteger(cast.natural)||cast.natural<1||cast.natural>20)throw Error("Amulet's Abeyance unavailable");
+  const flat=actionDisruption(projectCombatConditions(caster),{id:AMULETS_ABEYANCE,traits:ABEYANCE_TRAITS}),success=!flat||cast.natural>=flat.dc,value=abeyanceResistance(caster);
+  const paid=spendCombatReaction(caster,{id:AMULETS_ABEYANCE,traits:ABEYANCE_TRAITS}),next=success&&kept?markLingeringAbeyance(paid,target.id,kept):paid;
+  return {source:{id:AMULETS_ABEYANCE,kind:'class',name:"Amulet's Abeyance"},state:state.map(c=>c.id===casterId?next:c),...(success?{resistance:{type:'all',value}}:{}),resists:'all',value,success};
+ }
+ const eaten=consumedTypeOf(cast.actionId);
+ if(eaten){
+  if(!caster||caster.id!==cast.targetId||!reactionImpulseReady(caster,'consumePower')||!Number.isInteger(cast.natural)||cast.natural<1||cast.natural>20)throw Error('Consume Power unavailable');
+  const {actor,success}=consumePower(caster,cast.natural,g.turnOwnerId),value=caster.level;
+  return {source:{id:CONSUME_POWER,kind:'feat',name:'Consume Power'},state:state.map(c=>c.id===casterId?actor:c),...(success?{resistance:{type:eaten,value}}:{}),resists:eaten,value,success};
+ }
  if(!caster||!target||!found||!mayCast(state,caster,target,found.offer,g)||found.to&&!squaresOf(state,caster,target,found.offer.data,g).some(s=>s.x===found.to!.x&&s.y===found.to!.y)||!Number.isInteger(cast.natural)||cast.natural<1||cast.natural>20)throw Error('Reaction spell unavailable');
  const {offer:{sourceId,name,book,optionKey,rank,data,value},resists,to}=found,plan=planCastResources(caster,{actorId:casterId,optionKey,rank});
  if(!plan.ok)throw Error('Reaction spell cannot be paid for');
@@ -157,7 +190,7 @@ export const strikeSpellGround=(g:{readonly encounter:{readonly id:string;readon
  g?{encounterId:g.encounter.id,...(g.encounter.gridWidth&&g.encounter.gridHeight?{grid:{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight}}:{}),tileMap:g.tileMap,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})}:{};
 /** The Strike driver's side: its window, its receipt, and what the receipt gives. */
 export const strikeReactionSpellChoices=(state:readonly Combatant[],trigger:RuleEvent,g:ReactionSpellGround):ReactionChoice[]=>
- !Array.isArray(trigger.data.packets)?[]:reactionSpellChoices(state,{targetId:trigger.targetIds[0],packets:trigger.data.packets as unknown as DamagePacket[],strike:true},g)
+ !Array.isArray(trigger.data.packets)?[]:reactionSpellChoices(state,{targetId:trigger.targetIds[0],attackerId:trigger.actorId,packets:trigger.data.packets as unknown as DamagePacket[],strike:true},g)
   .flatMap(({reactorId,actionIds})=>actionIds.map(actionId=>({id:JSON.stringify([trigger.id,reactorId,actionId.slice(9)]),eventId:trigger.id,reactorId,actionId})));
 export function reactionSpellChange(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,natural:number,g:ReactionSpellGround):StateChange{
  const cast={targetId:trigger.targetIds[0],eventId:trigger.id,actionId:choice.actionId,natural},{source,resists,value,success,to}=castReactionSpell(state,choice.reactorId,cast,g);
@@ -177,14 +210,14 @@ export function applyReactionSpellChange(state:readonly Combatant[],change:State
 export function reactionSpellResistances(changes:readonly StateChange[],eventId:string,targetId:string):ReactionResistance[]{
  return changes.filter(c=>c.type===REACTION_SPELL_CAST).flatMap(c=>{
   const cast=castOf(c),data=reactionSpellOf(c.source.id)?.data;
-  if(cast.eventId!==eventId||cast.targetId!==targetId||!data)throw Error('Invalid reaction spell receipt');
-  return c.data.success===true&&!data.lasting?[{type:String(c.data.resists),value:Number(c.data.value),...(data.initialOnly?{initialOnly:true as const}:{})}]:[];
+  if(cast.eventId!==eventId||cast.targetId!==targetId||!data&&c.source.id!==AMULETS_ABEYANCE&&c.source.id!==CONSUME_POWER)throw Error('Invalid reaction spell receipt');
+  return c.data.success===true&&!data?.lasting?[{type:String(c.data.resists),value:Number(c.data.value),...(data?.initialOnly?{initialOnly:true as const}:{})}]:[];
  });
 }
 
 /** What the shared damage windows need to ask about these spells. */
 export interface ReactionSpellOffer {
- readonly ground:ReactionSpellGround;readonly strike?:boolean;readonly persistent?:boolean;readonly spell?:boolean;
+ readonly ground:ReactionSpellGround;readonly attackerId?:string;readonly strike?:boolean;readonly persistent?:boolean;readonly spell?:boolean;
  /** Resistance already given against this same effect. */
  readonly given?:readonly ReactionResistance[];
  /** What the target would take with this much resistance. */
@@ -195,7 +228,7 @@ export function offerReactionSpells(state:readonly Combatant[],targetId:string,o
  const asked=new Set<string>();
  let working=[...state],given=offer.given??[],left=offer.left(working,given);
  for(;;){
-  const next=reactionSpellChoices(working,{targetId,packets:left.mitigatedPackets,strike:offer.strike,persistent:offer.persistent,spell:offer.spell},offer.ground).find(r=>!asked.has(r.reactorId));
+  const next=reactionSpellChoices(working,{targetId,attackerId:offer.attackerId,packets:left.mitigatedPackets,strike:offer.strike,persistent:offer.persistent,spell:offer.spell},offer.ground).find(r=>!asked.has(r.reactorId));
   if(!next)return {state:working,given,amount:left.total};
   asked.add(next.reactorId);
   const chosen=ask(next.reactorId,next.actionIds,left.total);

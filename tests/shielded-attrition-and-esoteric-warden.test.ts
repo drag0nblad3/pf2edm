@@ -9,6 +9,9 @@ import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../src/lib/combatEngine';
 import { buildCastOptions } from '../src/lib/spellcasting';
+import { instantiateCreature } from '../src/lib/bestiary';
+import { chooseExploit } from '../src/lib/rules/integration/thaumaturge';
+import { resolveCombatDamageMitigation } from '../src/lib/rules/integration/combatDamage';
 import type { RuleSnapshot } from '../src/lib/rules/core/transactions';
 import { compiledEffectSpellRequest, executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
 import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
@@ -379,3 +382,25 @@ console.log('Shielded Attrition suppression & Esoteric Warden Exploit grant pass
   ]);
   assert.equal(promptedReactionNote({ publishedFeatSourceId: THAUMATURGE_FEAT_IDS.instructiveStrike }), undefined);
 }
+
+const breachable = 'pathfinder-monster-core:3QyqHIuAXE3YVLUh';
+// Breached Defenses: offered beside the usual benefits, and only for a resistance that something gets past.
+{
+  const encounter = { id: 'breach', title: '', gridWidth: 12, gridHeight: 12, ambientLight: 'bright', terrainTiles: [], pcSpawns: [], flagEffects: [], enemies: [instantiateCreature({ compendiumId: breachable, id: 'foe', spawnX: 2, spawnY: 1 })] } as unknown as CombatEncounterData;
+  const guarded = initializeCombatants([], encounter, []).find((c) => c.side === 'enemy')!;
+  const breach: ImportedFeat = { id: 'bd', name: 'Breached Defenses', category: 'Class', level: 4, publishedFeatSourceId: 'feats:5EzJVhiHQvr3v72n', summary: '', ruleStatus: 'resolved' } as ImportedFeat;
+  const exploit = (feats: ImportedFeat[], degree: 'success' | 'failure', target = guarded) => applyExploitChange([makeActor({ id: 'th', className: 'Thaumaturge', feats }), target], {
+    id: 'ev:breach', type: EXPLOIT_VULNERABILITY, source: { id: EXPLOIT_VULNERABILITY, kind: 'class', name: 'Exploit Vulnerability' }, entityId: 'th',
+    data: { targetId: target.id, degree, round: 1, encounterId: 'enc-1', total: 30 },
+  });
+  const found = exploit([breach], 'success'), offer = found[0].exploitPending!.choices.find((c) => c.mode === 'breach')!;
+  assert.match(offer.type, /^physical \(except /);
+  const takes = (state: Combatant[], extra: object = { strike: true, physicalAttack: true }, by = 'th') => resolveCombatDamageMitigation(state, state[1], { targetId: state[1].id, rawDamage: 40, damageType: 'slashing', isCrit: false, extra: { attackerId: by, damageSource: { magical: true, ghostTouch: false, materials: [] }, ...extra } } as never).total;
+  const breached = [chooseExploit(found[0], offer), found[1]];
+  assert.equal(takes(breached) - takes([{ ...found[0], exploitPending: undefined }, found[1]]), offer.amount);
+  assert.equal(takes(breached, {}), 40 - offer.amount, 'only Strikes get past it');
+  assert.equal(takes([breached[0], breached[1], makeActor({ id: 'ally' })], undefined, 'ally'), 40 - offer.amount, "not an ally's");
+  const modes = (state: Combatant[]) => state[0].exploitPending?.choices.map((c) => c.mode).includes('breach') ?? false;
+  assert.deepEqual([modes(exploit([], 'success')), modes(exploit([breach], 'failure')), modes(exploit([breach], 'success', { ...guarded, monsterSaveRoot: undefined }))], [false, false, false]);
+}
+console.log('Breached Defenses passed.');

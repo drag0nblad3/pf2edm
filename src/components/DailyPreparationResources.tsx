@@ -1,3 +1,5 @@
+import {ARMOR_HOST,temporaryTalismanChoices,temporaryTalismanCount,temporaryTalismanHosts,temporaryTalismans} from '../lib/rules/integration/talismanAffix';
+import {lookupEquipment} from '../lib/equipmentCompendium';
 import {esotericaScrollChoices,esotericaScrollRanks} from '../lib/rules/spellcasting/scrollCasting';
 import {supportMark} from '../lib/optionSupport';
 import {AncestryPreparationChoices} from './AncestryPreparationChoices';
@@ -58,6 +60,17 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
           <option value="">No emblazoned item</option>{emblazon.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
         </select><span className="block mt-1 text-[#9CA3AF]">A new emblazon replaces the previous one.</span>
       </label>}
+      {temporaryTalismanCount(pc)>0&&(()=>{
+        const picks=temporaryTalismans({...pc,daily}),choices=temporaryTalismanChoices(pc).flatMap(r=>temporaryTalismanHosts(pc,r.id,picks).map(h=>({key:r.id+'@'+h.id,label:r.n+' on '+h.name,sourceId:r.id,host:h.id}))),count=temporaryTalismanCount(pc);
+        const save=(next:typeof picks)=>updateDaily(d=>({...d,talismanEsoterica:next}));
+        return <div className="rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C] space-y-1.5">Talisman Esoterica · {picks.length}/{count} temporary talismans
+          {picks.map(p=><div key={p.host} className="flex items-center justify-between gap-2 text-[#F3F4F6]"><span>{lookupEquipment(p.sourceId)?.n} on {p.host===ARMOR_HOST?'your armor':pc.weapons.find(w=>w.id===p.host)?.name}{p.used?' (used today)':''}</span>{mode==='daily'&&<button type="button" className="min-h-[36px] px-2 rounded bg-white/5 text-[#B4BAC6]" onClick={()=>save(picks.filter(x=>x!==p))}>Remove</button>}</div>)}
+          {mode==='daily'&&picks.length<count&&choices.length>0&&<select className="block w-full rounded bg-[#11141B] text-[#F3F4F6] p-2" value="" onChange={e=>{const c=choices.find(x=>x.key===e.target.value);if(c)save([...picks,{sourceId:c.sourceId,host:c.host}]);}}>
+            <option value="">Add a talisman</option>{choices.map(c=><option key={c.key} value={c.key}>{c.label}</option>)}
+          </select>}
+          <span className="block text-[#9CA3AF]">Made and affixed to your own gear, one on each item. They are gone at your next daily preparations.</span>
+        </div>;
+      })()}
       {esotericaScrollRanks(pc).map(rank=>{
         const pick=daily.scrollEsoterica?.find(s=>s.rank===rank);
         return <label key={'esoterica:'+rank} className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Scroll Esoterica · temporary rank {rank} scroll{pick?.used?' (used today)':''}
