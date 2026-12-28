@@ -12,7 +12,7 @@ import { occupiedSquareKeys } from '../lib/combatEngine';
 import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import { WoodenTokenPiece } from './CombatBoardTokens';
-import { spritePieceStain, tokenRimPx, tokenThicknessPx } from '../lib/tabletopView';
+import { spritePieceStain, tokenRimPx, tokenThicknessPx, wallPiecePx } from '../lib/tabletopView';
 
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   placement,
@@ -41,12 +41,14 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   if (pieceStain) {
     // A physical object on the table: a wooden piece standing on the paper.
     const size = Math.min(width, height) * scale;
-    const items = pieceStain === 'natural';
+    const wall = placement.wallHeightFt;
+    const items = pieceStain === 'natural' && !wall;
     return (
       <div aria-hidden="true" className="absolute pointer-events-none select-none" title={placement.label}
-        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
+        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined,
+          transform: wall && rotation ? `rotate(${rotation}deg)` : undefined }}>
         <WoodenTokenPiece src={src} name={placement.label ?? ''} stain={pieceStain} rim={tokenRimPx(tilePx) * (items ? 0.7 : 1)}
-          thickness={tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} tiltDeg={tiltDeg} isActive={false} isTarget={false} isDying={false}/>
+          thickness={wall ? wallPiecePx(wall, tilePx) : tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} tiltDeg={tiltDeg} isActive={false} isTarget={false} isDying={false}/>
       </div>
     );
   }

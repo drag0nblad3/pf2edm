@@ -60,7 +60,7 @@ export function getBurstCells(
   const rSq = Math.ceil(radiusFt / 5);
   for (let y = Math.max(0, centerY - rSq); y <= Math.min(encounter.gridHeight - 1, centerY + rSq - 1); y++) {
     for (let x = Math.max(0, centerX - rSq); x <= Math.min(encounter.gridWidth - 1, centerX + rSq - 1); x++) {
-      if (tileMap && isWall(x, y, tileMap)) continue;
+      if (tileMap && isWall(x, y, tileMap) && !tileMap.get(tileKey(x, y))?.raisedWall) continue;
       if (stepsFromPointFt(centerX, centerY, x, y) > radiusFt) continue;
       // Line of effect from the origin corner: trace from the nearest square that touches it.
       const sx = x < centerX ? centerX - 1 : centerX;
@@ -97,7 +97,7 @@ export function getConeCells(
   for (let y = Math.max(0, originY - rSq); y <= Math.min(encounter.gridHeight - 1, originY + rSq); y++) {
     for (let x = Math.max(0, originX - rSq); x <= Math.min(encounter.gridWidth - 1, originX + rSq); x++) {
       if (x >= originX && x < originX + n && y >= originY && y < originY + n) continue; // not the caster's own space
-      if (tileMap && isWall(x, y, tileMap)) continue;
+      if (tileMap && isWall(x, y, tileMap) && !tileMap.get(tileKey(x, y))?.raisedWall) continue;
       if (stepsFromPointFt(px, py, x, y) > lengthFt) continue;
       const cellAngle = Math.atan2(y + 0.5 - py, x + 0.5 - px);
       let angleDiff = Math.abs(cellAngle - snapped);
@@ -139,8 +139,10 @@ export function getLineCells(
       if (x >= ax && x < ax + n && y >= ay && y < ay + n) continue;
       if (x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight) break;
       if (stepsFromPointFt(px, py, x, y) > maxRangeFt) break;
-      if (tileMap && isWall(x, y, tileMap)) break; // Line stops at solid wall (LoE)!
-      cells.add(tileKey(x, y));
+      const wall = !!tileMap && isWall(x, y, tileMap); // Line stops at solid wall (LoE)!
+      // It still reaches whoever is over a raised one.
+      if (!wall || tileMap.get(tileKey(x, y))?.raisedWall) cells.add(tileKey(x, y));
+      if (wall) break;
     }
   };
   roll(0, 0);
@@ -170,7 +172,7 @@ export function getEmanationCells(
         if (includeOrigin) cells.add(tileKey(x, y));
         continue;
       }
-      if (tileMap && isWall(x, y, tileMap)) continue;
+      if (tileMap && isWall(x, y, tileMap) && !tileMap.get(tileKey(x, y))?.raisedWall) continue;
       if (stepsFromSpaceFt(originX, originY, n, x, y) > radiusFt) continue;
       const sx = Math.min(Math.max(x, originX), originX + n - 1);
       const sy = Math.min(Math.max(y, originY), originY + n - 1);

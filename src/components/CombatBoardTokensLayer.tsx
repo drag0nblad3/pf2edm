@@ -2,8 +2,10 @@ import { useCallback, useMemo, useRef } from 'react';
 import {useReceiptMovement} from './useReceiptMovement';
 import {
   isFlankedBy,
+  occupiedSquareKeys,
   occupiesSquare,
 } from '../lib/combatEngine';
+import { wallPiecePx } from '../lib/tabletopView';
 import { CombatantStandeeToken, FallenMarker } from './CombatBoardTokens';
 import { deriveTokenImpactCue, type TokenImpactCue } from '../lib/vfx/combatParticleEngine';
 import type { Combatant, MapLightSource } from '../types/pf2e';
@@ -45,6 +47,11 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
     ctx.handleTileClick(c.x, c.y);
   }, []);
 
+  /** Height in pixels of the raised wall a creature is over, or 0. */
+  const wallUnder = (c: Combatant) => {
+    const feet = Math.max(0, ...occupiedSquareKeys(c).map(k => context.visibleTileMap.get(k)?.raisedWall?.heightFt ?? 0));
+    return feet ? wallPiecePx(feet, tilePx) : 0;
+  };
   const activeActorInDisplay = useMemo(
     () => (activeCombatant ? displayedCombatants.find(a => a.id === activeCombatant.id) ?? activeCombatant : undefined),
     [activeCombatant, displayedCombatants],
@@ -99,6 +106,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       isTarget={isTarget}
                       flanked={flanked}
                       tiltDeg={context.camera.tiltDeg}
+                      groundPx={wallUnder(c)}
                       moveTransitionMs={movingUnits[c.id]}
                       routeMotion={motions[c.id]}
                       isSpellTargetable={isSpellTargetable}

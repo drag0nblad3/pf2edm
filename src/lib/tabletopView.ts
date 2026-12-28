@@ -54,6 +54,16 @@ export function overTokenLiftPx(tilePx: number): number {
   return tokenThicknessPx('Gargantuan', tilePx) + 2;
 }
 
+/** Height of a raised wall's piece. The tallest, 20 feet, is half a square, so pieces behind it stay readable. */
+export function wallPiecePx(heightFt: number, tilePx: number): number {
+  return Math.max(4, tilePx * (heightFt / 40));
+}
+
+/** How far above the paper a flier's piece floats: just clear of the tallest raised wall. */
+export function hoverLiftPx(tilePx: number): number {
+  return wallPiecePx(20, tilePx) + Math.max(2, tilePx * 0.12);
+}
+
 export type WoodStain = 'party' | 'companion' | 'ally' | 'enemy' | 'natural';
 
 /** Which stain a piece's wood gets, so sides read at a glance. */
@@ -75,10 +85,11 @@ export function tokenRimPx(tilePx: number): number {
 
 /**
  * Map sprites that are physical things on the table (dropped items, a summoned
- * protector tree) and so are drawn as wooden pieces rather than printed art.
+ * protector tree, a raised wall) and so are drawn as wooden pieces rather than printed art.
  */
 export function spritePieceStain(key: string, spriteId: string): WoodStain | undefined {
   if (key.startsWith('ground-copy:') || key.startsWith('loot:')) return 'natural';
   if (spriteId === 'vfx_timber_sentinel') return 'party';
+  if (key.startsWith('raised-wall:')) return 'natural';
   return undefined;
 }

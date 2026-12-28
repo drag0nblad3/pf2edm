@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {FLAT_CAMERA,TABLETOP_CAMERA,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor} from '../src/lib/tabletopView';
+import {FLAT_CAMERA,TABLETOP_CAMERA,hoverLiftPx,spritePieceStain,wallPiecePx,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor} from '../src/lib/tabletopView';
 import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
   collectBattleMapSpritePlacements,
@@ -336,4 +336,13 @@ test('larger creatures get slightly thicker pieces',()=>{
   assert.ok(t('Gargantuan')>t('Huge'));
   assert.ok(t('Gargantuan')<40*0.5);
   assert.equal(woodStainFor('enemy',false),'enemy');assert.equal(woodStainFor('pc',true),'companion');assert.equal(woodStainFor('pc',false),'party');assert.equal(woodStainFor('ally',false),'ally');
+});
+
+test('raised walls are wooden pieces laid along the wall, and fliers float just above the tallest',()=>{
+  const wall:GridTile={x:3,y:4,terrain:'wall',spriteId:'prop_timber_barricade',label:'Wooden Palisade (20/20 HP)',raisedWall:{ownerId:'k',sourceId:'s',section:0,heightFt:20,angleDeg:45}};
+  const placed=collectBattleMapSpritePlacements({encounter:{id:'e',mapImageUrl:'map.png',objectives:[]} as never,visibleTiles:[wall],lightSources:[],areas:[],showEffectAreas:false,completedObjectiveIds:[],round:1,hazardsDisabled:false,mapLayerMode:'art_rules'} as never);
+  assert.deepEqual(placed.map(p=>[p.key,p.spriteId,p.rotationDeg,p.wallHeightFt]),[['raised-wall:3,4','prop_timber_barricade',45,20]]);
+  assert.equal(spritePieceStain(placed[0].key,placed[0].spriteId),'natural');
+  assert.equal(spritePieceStain('prop:3,4','prop_timber_barricade'),undefined);
+  for(const px of [16,40,72])assert.ok(hoverLiftPx(px)>wallPiecePx(20,px)&&hoverLiftPx(px)<wallPiecePx(20,px)*1.4&&wallPiecePx(15,px)<=wallPiecePx(20,px));
 });

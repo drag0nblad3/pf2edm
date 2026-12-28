@@ -1,3 +1,4 @@
+import {isAirborne} from './groundContact';
 import {bodiesOf} from '../effects/mirrorSelf';
 import {containedById,type ContainmentCarrier} from '../effects/internalContainment';
 import type { GridTile, Combatant, CombatEncounterData } from '../../../types/pf2e';
@@ -79,16 +80,21 @@ export function footprintCorners(c:Footprint):{x:number;y:number}[]{
  return [{x:c.x,y:c.y},{x:c.x+n,y:c.y},{x:c.x,y:c.y+n},{x:c.x+n,y:c.y+n}];
 }
 export function occupiedSquareKeys(c:Footprint):string[]{return footprintCells(c).map(p=>tileKey(p.x,p.y));}
+/** Whoever hovers does so just above a wall somebody raised, and so may be over it. A map's own walls reach the ceiling. */
+const wallStops=(tile:GridTile|undefined,flies:()=>boolean)=>tile?.terrain==='wall'&&!(tile.raisedWall&&flies());
+const hovers=(c:Footprint)=>Array.isArray((c as Partial<Combatant>).conditions)&&isAirborne(c as Combatant);
 /** One creature's footprint at any anchor. Its shape does not depend on the
  * anchor, so a path search resolves it once instead of copying the actor. */
 export interface MovingFootprint {
   keysAt(x:number,y:number):string[];
   stepFits(from:{x:number;y:number},to:{x:number;y:number},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean;
 }
-export function movingFootprint(c:Footprint):MovingFootprint {
+/** `flying`: this move is a flight, whether or not the creature stays in the air afterward. */
+export function movingFootprint(c:Footprint,flying=false):MovingFootprint {
+  const flies=()=>flying||hovers(c);
   const n=footprintWidth(c),offsets=footprintCells({...c,x:0,y:0});
   const fits=(x:number,y:number,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>)=>
-    Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+n<=grid.gridWidth&&y+n<=grid.gridHeight&&offsets.every(o=>tiles.get(tileKey(x+o.x,y+o.y))?.terrain!=='wall');
+    Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+n<=grid.gridWidth&&y+n<=grid.gridHeight&&offsets.every(o=>!wallStops(tiles.get(tileKey(x+o.x,y+o.y)),flies));
   return {
     keysAt:(x,y)=>offsets.map(o=>tileKey(x+o.x,y+o.y)),
     stepFits(from,to,grid,tiles){
@@ -106,9 +112,9 @@ export function footprintsOverlap(a:Footprint,b:Footprint):boolean {
   if(a.mergedFamiliar||b.mergedFamiliar||!!a.burrowDepthFt!==!!b.burrowDepthFt||containedById(a)||containedById(b))return false;
   const na=footprintWidth(a),nb=footprintWidth(b);return a.x<b.x+nb&&b.x<a.x+na&&a.y<b.y+nb&&b.y<a.y+na;
 }
-export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean {
+export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,flying=false):boolean {
   const n=footprintWidth(c);
-  return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>tiles.get(tileKey(p.x,p.y))?.terrain!=='wall');
+  return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>!wallStops(tiles.get(tileKey(p.x,p.y)),()=>flying||hovers(c)));
 }
 export function canPlaceFootprint(c:OccupancyActor,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:readonly (OccupancyActor&{id:string})[]):boolean {
   return footprintFits(c,grid,tiles)&&canShareFootprint(c,actors);
@@ -201,10 +207,10 @@ export function canStandInFootprint(c:OccupancyActor,actors:readonly (OccupancyA
 }
 /** Prevent diagonal movement through the corner of a solid obstacle. The full
  * intermediate footprints must fit, so the swept space of large tokens is checked. */
-export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean{
+export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,flying=false):boolean{
   const dx=to.x-from.x,dy=to.y-from.y;
-  if(Math.abs(dx)>1||Math.abs(dy)>1||(!dx&&!dy)||!footprintFits(to,grid,tiles))return false;
-  return !dx||!dy||(footprintFits({...from,x:to.x},grid,tiles)&&footprintFits({...from,y:to.y},grid,tiles));
+  if(Math.abs(dx)>1||Math.abs(dy)>1||(!dx&&!dy)||!footprintFits(to,grid,tiles,flying))return false;
+  return !dx||!dy||(footprintFits({...from,x:to.x},grid,tiles,flying)&&footprintFits({...from,y:to.y},grid,tiles,flying));
 }
 
 /** Legacy character sheets lack size. Use only unambiguous published ancestry defaults;

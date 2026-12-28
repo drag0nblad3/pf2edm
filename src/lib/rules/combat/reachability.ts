@@ -47,7 +47,7 @@ import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies
 import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
+import { tileKey, footprintFits, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
@@ -339,7 +339,8 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    if(!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
+    // A flight may cross a raised wall, but only what stays in the air can stop over one.
+    if(!footprintFits({...actor,x,y},encounter,tileMap)||!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });
