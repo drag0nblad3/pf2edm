@@ -1,3 +1,10 @@
+import {TOME_ADEPT,chaliceAmounts,tomeInsight} from '../src/lib/rules/integration/implementAdept';
+import {resolveCombatSkillCheck,statusBonus} from '../src/lib/rules/combat/statistics';
+import {auraSaveModifiers} from '../src/lib/rules/integration/commanderBannerAura';
+import {projectStrikeState} from '../src/lib/rules/integration/combatReadProjection';
+import {turnStartTriggerOpen,withTurnStartTriggers} from '../src/lib/rules/integration/turnStartTriggers';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {monsterHunterCandidates} from '../src/lib/rules/integration/monsterHunter';
 import {IMPLEMENT_ADEPT_PARENT,IMPLEMENTS_INTERRUPTION,adeptSources} from '../src/lib/rules/integration/implementAdept';
 import {IMPLEMENT_HAND_ID} from '../src/lib/rules/integration/thaumaturge';
 import {reactionStrikeDisrupts,reactiveStrikeCandidates} from '../src/lib/rules/integration/legacyReactiveStrike';
@@ -214,5 +221,26 @@ const hidebound=(rank=2)=>resolveSpellEntry('Hidebound',rank,'primal',7);
  };
  assert.ok(graze(adept('weapon','Weapon'),IMPLEMENTS_INTERRUPTION)>0,'an adept grazes on a failure');
  assert.deepEqual([graze([],IMPLEMENTS_INTERRUPTION),graze(adept('weapon','Weapon'),'reaction:reactive-strike')],[0,0]);
- console.log("Implements: Amulet's Abeyance, Ring Bell and Implement's Interruption, with their adept benefits.");
+ // Chalice adept: blood shed to a foe's critical hit, or to persistent bleeding, makes the next drink worth more to that creature.
+ const implement=(kind:string,label:string,feats=true,over:Partial<Combatant>={})=>({...holder('bell',{level:7,playerAttributes:{str:0,dex:0,con:0,int:0,wis:0,cha:4},...over}),thaumaturgeImplement:kind,feats:feats?[feature(IMPLEMENT_ADEPT_PARENT,'Implement Adept',label),feature(adeptSources[kind as 'bell'],'Adept Benefit ('+label+')')]:[]}) as Combatant;
+ const foeOf={...enemy,x:1,y:0} as Combatant,wound=(state:Combatant[],over:{isCrit?:boolean;damageType?:string;extra?:object}={})=>applyCombatDamage(state,{targetId:victim.id,rawDamage:20,damageType:'slashing',isCrit:true,extra:{attackerId:foeOf.id,strike:true,physicalAttack:true},...over} as never,foeOf.id,()=>1).state;
+ const cup=implement('chalice','Chalice'),worth=(state:readonly Combatant[],id=victim.id)=>{const {sipTempHp,drainHeal}=chaliceAmounts(state.find(c=>c.id==='holder')!,id);return [sipTempHp,drainHeal];};
+ assert.deepEqual(worth(wound([victim,cup,foeOf])),[14,35]);
+ assert.deepEqual([worth([victim,cup]),worth(wound([victim,cup,foeOf]),'holder'),worth(wound([victim,cup,foeOf],{isCrit:false})),worth(wound([victim,cup,foeOf],{damageType:'fire'})),worth(wound([victim,implement('chalice','Chalice',false),foeOf])),worth(wound([victim,{...cup,x:9,y:9},foeOf]))],Array.from({length:6},()=>[7,21]));
+ assert.deepEqual(worth(applyCombatDamage([{...victim,conditions:[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}]},cup],{targetId:victim.id,rawDamage:3,damageType:'bleed',extra:{persistentRecovery:[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}]}} as never,victim.id,()=>1).state),[14,35]);
+ // Regalia: +1 to three social skills, +2 for an adept who is a master of the skill; the aura helps saves and, for an adept, damage.
+ const crown=(feats:boolean,over:Partial<Combatant>={})=>implement('regalia','Regalia',feats,{skills:{diplomacy:10,arcana:10},skillRanks:{diplomacy:6,arcana:6},...over} as Partial<Combatant>),skill=(c:Combatant,key:'diplomacy'|'arcana')=>resolveCombatSkillCheck(c,key).total;
+ assert.deepEqual([skill(crown(false),'diplomacy'),skill(crown(true),'diplomacy'),skill(crown(true,{skillRanks:{diplomacy:4}}),'diplomacy'),skill(crown(true),'arcana')],[11,12,11,10]);
+ const view={...geometry.strike,encounter:{...encounter,ambientLight:'bright' as const}},near={...victim,x:3,y:1};
+ const help=(bearer:Combatant,traits:string[],who:Combatant=near)=>auraSaveModifiers([who,bearer],who,'will',traits,view as never).filter(m=>m.source==='Regalia aura').length;
+ assert.deepEqual([help(crown(false),['fear','mental']),help(crown(false),['mental']),help(crown(true),['mental']),help(crown(true),['fire']),help(crown(true),['mental'],{...near,x:7,y:7})],[1,0,1,0,0]);
+ const extra=(bearer:Combatant)=>statusBonus(projectStrikeState([near,bearer],geometry.tileMap)[0],'damage');
+ assert.deepEqual([extra(crown(false)),extra(crown(true)),extra(crown(true,{level:11})),extra(crown(true,{x:9,y:9}))],[0,2,3,0]);
+ // Tome adept: a free check as the turn begins, and a success helps the next attack against that creature.
+ const reader=withTurnStartTriggers(implement('tome','Tome'),2,[foeOf]);
+ assert.ok(turnStartTriggerOpen(reader,TOME_ADEPT,'holder')&&!turnStartTriggerOpen(withTurnStartTriggers(implement('tome','Tome',false),2,[foeOf]),TOME_ADEPT,'holder'));
+ const g={...geometry,strike:{...geometry.strike,turnOwnerId:'holder'}},look=dispatchCombatAction(initialCombatantSnapshot([reader,foeOf]),l4ClassFeatRequest('tome','holder',TOME_ADEPT,[foeOf.id]),0,g,{next:()=>.5}).snapshot.state[0];
+ assert.deepEqual([look.combatAssessmentOffer?.targetId,look.actionsRemaining,turnStartTriggerOpen(look,TOME_ADEPT,'holder')],[foeOf.id,reader.actionsRemaining,false]);
+ assert.deepEqual(monsterHunterCandidates(tomeInsight(look,foeOf.id),'Monster Hunter',foeOf.id).map(m=>[m.type,m.value]),[['circumstance',1]]);
+ console.log("Implements: Amulet's Abeyance, Ring Bell and Implement's Interruption, chalice, regalia and tome, with their adept benefits.");
 }

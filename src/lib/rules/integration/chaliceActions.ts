@@ -1,3 +1,4 @@
+import {chaliceAmounts} from './implementAdept';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
@@ -58,8 +59,8 @@ export function applyChaliceChange(state:readonly Combatant[],change:StateChange
  if(!implementHeld(actor)||!target||target.side!==actor.side||target.defeated||hasCondition(target,'Sickened')||d.mode!=='sip'&&d.mode!=='drain'||d.mode==='drain'&&!chaliceCanDrain(actor,round))throw Error('Invalid chalice drink');
  const drained=d.mode==='drain'||!chaliceCanDrain(actor,round);
  const next=state.map(c=>c.id===actor.id?(drained?spendRoundUse(used,refillKey,clock):used):c);
- if(d.mode==='drain')return applyCombatHealing(next,target.id,3*actor.level).state;
- const amount=Math.max(3,actor.level);
+ if(d.mode==='drain')return applyCombatHealing(next,target.id,chaliceAmounts(actor,target.id).drainHeal).state;
+ const amount=chaliceAmounts(actor,target.id).sipTempHp;
  return next.map(c=>c.id===target.id&&amount>=c.tempHp?grantCombatTemporaryHp(c,amount,DRINK_CHALICE+':'+actor.id,true,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}):c);
 }
 export function createChaliceHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{

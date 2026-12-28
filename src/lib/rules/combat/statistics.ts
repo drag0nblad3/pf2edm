@@ -1,3 +1,4 @@
+import {regaliaSkillBonus} from '../integration/implementAdept';
 import {overflowingSaveModifiers} from '../integration/livingNexus';
 import {acumenForCheck} from '../integration/theoreticalAcumen';
 import {lensDistanceFt} from './distortionLens';
@@ -162,7 +163,7 @@ export function resolveCombatSkillCheck(
     {source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,actionScope??action)},
     ...saocAstrologySkillModifier(c),
     ...(c.conditions.find(k=>k.name==='Dragonet Luck')?.value?[{source:'Dragonet Luck',type:'status' as const,value:c.conditions.find(k=>k.name==='Dragonet Luck')!.value!}]:[]),
-    ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')},{source:'Psychic Rapport',type:'circumstance' as const,value:c.conditions.some(k=>k.name==='Psychic Rapport')?1:0}]:[])
+    ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:regaliaSkillBonus(c,projectCombatTemporarySkill(c,skill)?.rank??c.skillRanks?.[skill]??0)},{source:'Psychic Rapport',type:'circumstance' as const,value:c.conditions.some(k=>k.name==='Psychic Rapport')?1:0}]:[])
   ],{action:actionScope??action,target:action||actionScope?target:undefined});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
   const base=unmodifiedBase+(skill==='medicine'?classFeatMedicineAttributeDelta(c,unmodifiedBase,rank,c.playerAttributes):0);

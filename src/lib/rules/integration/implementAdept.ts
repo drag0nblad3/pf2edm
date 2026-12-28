@@ -5,7 +5,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {refreshScopedEffect} from '../effects/sourceScopedEffects';
+import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 import {isThaumaturge,implementHeld,type ImplementKind} from './thaumaturge';
 export const IMPLEMENT_ADEPT_PARENT='class-features:Obm4ItMIIr0whYeO';
 export const adeptSources:Readonly<Record<ImplementKind,string>>={
@@ -91,12 +91,19 @@ export function applyRingBell(state:readonly Combatant[],change:StateChange):Com
 export function bellAdeptDurationRounds(actor:Partial<Combatant>):1|3{
  return actor.thaumaturgeImplement==='bell'&&implementHeld(actor)&&ownsImplementAdept(actor,'bell')?3:1;
 }
-/** Chalice Adept (L7): when empowered by a foe's piercing/slashing crit or persistent bleed within 30 ft,
- * sip grants 2 * level temp HP (instead of max(3, level)) and drain heals 5 * level HP (instead of 3 * level). */
-export function chaliceAdeptAmounts(actor:Partial<Combatant>,empoweredByBlood:boolean):{sipTempHp:number;drainHeal:number}{
- const lvl=Math.max(1,actor.level??1);
- const adept=empoweredByBlood&&actor.thaumaturgeImplement==='chalice'&&implementHeld(actor)&&ownsImplementAdept(actor,'chalice');
- return {sipTempHp:adept?2*lvl:Math.max(3,lvl),drainHeal:(adept?5:3)*lvl};
+/** Chalice adept: an ally within 30 feet (or the thaumaturge) shed blood to a foe's piercing or slashing critical hit, or to
+ * persistent bleeding. Until the end of the thaumaturge's next turn, that creature gets more from the chalice. */
+export function markBloodshed(state:Combatant[],targetId:string,blood:{critical:boolean;attackerId?:string;types:readonly string[];bleeding:boolean},turnOwnerId:string|undefined):Combatant[]{
+ const hurt=state.find(c=>c.id===targetId),foe=state.find(c=>c.id===blood.attackerId);
+ if(!hurt||hurt.side!=='pc'||!blood.bleeding&&!(blood.critical&&foe?.side==='enemy'&&blood.types.some(t=>['piercing','slashing'].includes(t.toLowerCase()))))return state;
+ if(!state.some(c=>c.thaumaturgeImplement&&ownsImplementAdept(c,'chalice')))return state;
+ return state.map(c=>c.side!==hurt.side||c.defeated||!ownsImplementAdept(c,'chalice')||c.id!==hurt.id&&creatureDistanceFt(c,hurt)>30?c:
+  {...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId,sourceId:adeptSources.chalice,option:'blood'},{kind:'turns',actorId:c.id,boundary:'end',remaining:turnOwnerId===c.id?2:1})});
+}
+/** A sip gives max(3, level) temporary Hit Points and draining restores 3 for each level; after bloodshed, 2 and 5 for each level. */
+export function chaliceAmounts(actor:Combatant,targetId:string):{sipTempHp:number;drainHeal:number}{
+ const level=Math.max(1,actor.level),blood=ownsImplementAdept(actor,'chalice')&&hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId,sourceId:adeptSources.chalice,option:'blood'});
+ return blood?{sipTempHp:2*level,drainHeal:5*level}:{sipTempHp:Math.max(3,level),drainHeal:3*level};
 }
 /** Lantern Adept (L7): aura increases to 30-foot bright / 60-foot dim light and reveals invisible/ethereal creatures. */
 export function lanternAdeptActive(actor:Partial<Combatant>):boolean{
@@ -107,6 +114,15 @@ export function regaliaSkillBonus(actor:Partial<Combatant>,skillProfRank:number)
  if(actor.thaumaturgeImplement!=='regalia'||!implementHeld(actor))return 0;
  return ownsImplementAdept(actor,'regalia')&&skillProfRank>=6?2:1;
 }
+/** Regalia adept: the aura also gives a status bonus to damage rolls. */
+export const regaliaDamageBonus=(actor:Partial<Combatant>):0|2|3|4=>actor.thaumaturgeImplement!=='regalia'||!implementHeld(actor)||!ownsImplementAdept(actor,'regalia')?0:(actor.level??0)>=17?4:(actor.level??0)>=11?3:2;
+/** Whoever holds a regalia with this creature in its inspiring aura: 15 feet, in sight, unless mental or emotion effects do nothing to it. */
+export const regaliaBearers=(state:readonly Combatant[],c:Combatant,inAura:(bearer:Combatant,feet:number)=>boolean):Combatant[]=>c.side!=='pc'||c.defeated||hasCondition(c,'Blinded')||c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?[]:
+ state.filter(a=>a.side===c.side&&!a.defeated&&a.thaumaturgeImplement==='regalia'&&implementHeld(a)&&(a.id===c.id||inAura(a,15)));
+export const TOME_ADEPT=adeptSources.tome;
+/** Tome adept: the insight of the check gives +1 circumstance to the next attack against that creature before the next turn. */
+export const tomeInsight=(actor:Combatant,targetId:string):Combatant=>({...actor,conditions:[...actor.conditions.filter(k=>!(k.name==='Known Weaknesses'&&k.vsId===targetId)),
+ {name:'Known Weaknesses' as const,vsId:targetId,sourceId:TOME_ADEPT,durationRounds:1,expiresAt:'start' as const,expiresOnId:actor.id}]});
 /** Tome Adept (L7): start-of-turn free Recall Knowledge grants +1 circumstance bonus to next attack on success. */
 export function ownsTomeAdept(actor:Partial<Combatant>):boolean{
  return actor.thaumaturgeImplement==='tome'&&implementHeld(actor)&&ownsImplementAdept(actor,'tome');

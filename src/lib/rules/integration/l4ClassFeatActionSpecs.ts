@@ -56,6 +56,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Reactions to your own skill check, pressed just before it (skillSurge.ts)
   { id: 'feats:JS24EjgLYcHB9E3T', name: 'Nanite Surge', target: 'self', traits: ['android', 'concentrate'], cost: 0 },
   { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
+  { id: 'class-features:gR8ODlO6au0laXo4', name: 'Tome insight', target: 'creature', traits: ['concentrate'], cost: 0, triggered: true },
   { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },
   // Skill feats (skillFeatActions.ts)
   { id: 'feats:MMaUL7r99DY7nvds', name: 'Comforting Presence', target: 'self', traits: ['concentrate', 'emotion', 'general', 'mental', 'skill'], cost: 0, triggered: true },

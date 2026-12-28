@@ -1,3 +1,4 @@
+import {markBloodshed} from './implementAdept';
 import {shatterCreatedArmor} from '../effects/createdArmor';
 import {closeVessels} from './emptyVessel';
 import {markFallenAllies,markHurt} from './conditionResponses';
@@ -114,7 +115,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const hurt=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),first=opened?{...hurt,state:closeVessels(hurt.state,input.targetId) as Combatant[]}:hurt,water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
  const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
  const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const state=markHurt([...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))],input.targetId,input.extra?.attackerId,settled.damage);return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
+ if(!blocked){const wounded=markHurt([...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))],input.targetId,input.extra?.attackerId,settled.damage),bleeding=!!input.extra?.persistentRecovery?.some(c=>(c.damageType??'bleed')==='bleed');
+  const state=settled.damage>0&&(bleeding||input.isCrit)?markBloodshed(wounded,input.targetId,{critical:input.isCrit===true,attackerId:input.extra?.attackerId,types:input.extra?.packets?.filter(p=>p.amount>0).map(p=>p.type)??[input.damageType],bleeding},turnOwnerId):wounded;return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
