@@ -458,7 +458,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       {source:'aid',type:'circumstance',value:aidCircBonus},
       {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(activeCombatant,stylishBonus):0},
       {source:'Outwit',type:'circumstance',value:outwitSkillBonus(activeCombatant,target.id,maneuverSkill)},
-      ...(isAttackManeuver?monsterHunterCandidates(activeCombatant,'Monster Hunter',target.id):[]),
+      ...(isAttackManeuver?monsterHunterCandidates(activeCombatant,'Monster Hunter',target.id,'maneuver'):[]),
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:skillGuidanceBonus(activeCombatant.conditions)},
@@ -466,7 +466,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     ]).total;
     const plainMod=fixed?0:modifierWith();
     let effectiveMod=plainMod;
-    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeSkillGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id,'maneuver'):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{

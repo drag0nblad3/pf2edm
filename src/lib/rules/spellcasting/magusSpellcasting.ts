@@ -1,4 +1,5 @@
-import type {SpellEntry} from '../../../types/pf2e';
+import type {SpellEntry,SpellcasterProfile,ImportedFeat} from '../../../types/pf2e';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {MAGUS_HYBRID_STUDIES} from '../../earlyClassFeatures';
@@ -38,4 +39,50 @@ export function magusStudiousBookGrants(subclass:string|undefined,level:number):
   if(!entries.some(e=>e.publishedSpellSourceId===entry.publishedSpellSourceId))entries.push(entry);
  }
  return entries;
+}
+
+
+/** The explicitly selected spellbook entry is substituted for an ordinary
+ * preparation without replenishing or changing the prepared slot. */
+export const STANDBY_SPELL={source:'feats:Zn2uUL5i3MAZ0Zwc',name:'Standby Spell',className:'magus',level:8} as const;
+type StandbyOwner={className?:string;level:number;feats?:readonly ImportedFeat[];spellcasters?:SpellcasterProfile[]};
+function magusBook(sc:SpellcasterProfile){
+ return sc.tradition==='arcane'&&sc.castingType==='prepared'&&(!sc.castingSource||sc.castingSource==='class')&&/^magus(?:$|\s*\()/i.test(sc.name);
+}
+/** The currently executable single-recipient damaging spellattack subset of
+ * Spellstrike. Unknown and unsupported spells cannot create a cast option. */
+export function standbyBookSpells(pc:StandbyOwner,sc:SpellcasterProfile):SpellEntry[]{
+ if(pc.className?.toLowerCase()!=='magus'||pc.level<8||!magusBook(sc))return [];
+ const top=Math.max(0,...Object.entries(sc.slotsMax).filter(([,n])=>n>0).map(([r])=>Number(r)));
+ return sc.spells.flatMap(s=>{
+  const hit=lookupCompendiumSpell(s.name);
+  if(!hit?.sourceId||s.publishedSpellSourceId!==hit.sourceId||!hit.tr.includes('arcane')||hit.r<1||hit.r>top||s.isCantrip||s.isFocus||s.isInnate)return [];
+  const spell=resolveSpellEntry(hit.n,hit.r,'arcane',pc.level);
+  return spell.publishedSpellSourceId===hit.sourceId&&!spell.manualOnly&&spell.isSpellAttack===true&&spell.targetType==='singleEnemy'&&!!spell.damageFormula&&(spell.actions===1||spell.actions===2)?[spell]:[];
+ });
+}
+export function standbySpellOptions(pc:StandbyOwner):string[]{
+ const books=(pc.spellcasters??[]).filter(magusBook);
+ return books.length===1?[...new Set(standbyBookSpells(pc,books[0]).map(s=>s.name))].sort():[];
+}
+function standbyFeatRow(pc:StandbyOwner):ImportedFeat|undefined{
+ if(!ownsReviewedClassFeat({...pc,side:'pc'},STANDBY_SPELL))return;
+ const rows=pc.feats?.filter(f=>f.category==='Class'&&f.publishedFeatSourceId===STANDBY_SPELL.source&&f.name===STANDBY_SPELL.name&&f.slot&&f.level>=8&&f.level<=pc.level)??[];
+ return rows.length===1?rows[0]:undefined;
+}
+export function selectedStandbySpell(pc:StandbyOwner,sc:SpellcasterProfile):SpellEntry|undefined{
+ const row=standbyFeatRow(pc);
+ if(!row?.extra||!standbySpellOptions(pc).includes(row.extra))return;
+ return standbyBookSpells(pc,sc).find(s=>s.name===row.extra);
+}
+export function standbyReselection(pc:StandbyOwner):{current:string;choices:string[]}|undefined{
+ const row=standbyFeatRow(pc);if(!row)return;
+ return {current:row.extra??'',choices:standbySpellOptions(pc).filter(n=>n!==row.extra)};
+}
+/** Reselect a book choice only after the caller settles the study activity.
+ * It does not edit a prepared slot, recharge Spellstrike or restore slots. */
+export function planStandbyReselection(pc:StandbyOwner,oldName:string,newName:string,completed:boolean):ImportedFeat[]|undefined{
+ const row=standbyFeatRow(pc),options=standbyReselection(pc);
+ if(!completed||!row||!options||options.current!==oldName||!options.choices.includes(newName))return;
+ return pc.feats!.map(f=>f===row?{...f,extra:newName}:f);
 }

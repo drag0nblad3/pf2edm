@@ -1,3 +1,4 @@
+import {SPELL_RETALIATION,spellRetaliationReady,spellRetaliationOwnerReady,CAPTURE_MAGIC,captureMagicOwnerReady,captureMagicAmplificationReady,amplifyCapturedMagic} from './magusFollowups';
 import {PUT_OFF_CHOICE,type PutOffEffect} from '../combat/suppressedEffects';
 import {AMPED_GUIDANCE,ampedGuidanceBonus,ampedGuidanceCasters,payAmpedGuidance} from './ampedGuidance';
 import {spendNextSave} from './monsterHunter';
@@ -35,12 +36,14 @@ import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffect
 /** turnOwnerId: whose turn it is, for effects lasting "until the end of your next turn". */
 /** spellTradition/targeted/originId/encounterId: facts about a triggering spell (Blood Rising). */
 /** sourceKind: a haunt (Root Magic); spells use spell:true. recognition: Recognize Spell facts. */
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;/** Every condition some result of the save would give. */inflicts?:readonly string[];recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string;/** Campaign time, for a benefit once an hour or a minute; without it none is offered. */nowSeconds?:number;/** Set when the effect can wait until the target's next turn. */putOff?:PutOffEffect}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;harmful?:boolean;sourceKind?:'haunt';fromUndead?:boolean;/** Every condition some result of the save would give. */inflicts?:readonly string[];recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string;/** Campaign time, for a benefit once an hour or a minute; without it none is offered. */nowSeconds?:number;/** Set when the effect can wait until the target's next turn. */putOff?:PutOffEffect}
 /** Root Magic wards against spells and haunts only. */
 const rootMagicKind=(c:SaveResponseContext)=>c.spell===true?'spell' as const:c.sourceKind;
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
+ spellRetaliationDegree?:'success'|'criticalSuccess';
+ captureMagicDegree?:'success'|'criticalSuccess';
  rootMagicSpent?:true;
  bitOfLuckSpent?:true;
  stalwartSong?:true;
@@ -239,7 +242,7 @@ function counteracts({rank,modifier}:{rank:number;modifier:number},natural:numbe
  return counteract(rank,{kind:'spell',rank:Math.min(10,Math.max(1,Math.ceil((origin?.level??20)/2))),dc},evaluateCheckDegree(natural,natural+modifier,dc)).counteracted;
 }
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return SAVE_ANSWERS.some(r=>ownsReactionItem(a,r.id)&&(r.when(c,'success')||r.when(c,'failure'))&&combatReactionEligible(a,{id:r.id,traits:[...r.traits],reaction:true}))||SAVE_REROLLS.some(r=>r.item&&ownsReactionItem(a,r.id))||!!c.putOff&&canPutOffSave(a,c.traits)||preparations(a,c).length>0||compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return c.spell===true&&typeof c.originId==='string'&&c.originId!==a.id&&(c.harmful||!!c.inflicts?.length)&&captureMagicOwnerReady(a)||c.spell===true&&typeof c.originId==='string'&&c.originId!==a.id&&spellRetaliationOwnerReady(a)||SAVE_ANSWERS.some(r=>ownsReactionItem(a,r.id)&&(r.when(c,'success')||r.when(c,'failure'))&&combatReactionEligible(a,{id:r.id,traits:[...r.traits],reaction:true}))||SAVE_REROLLS.some(r=>r.item&&ownsReactionItem(a,r.id))||!!c.putOff&&canPutOffSave(a,c.traits)||preparations(a,c).length>0||compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -247,7 +250,14 @@ export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
 export function resolveNativeSaveResponses<C extends Check>(target:Combatant,context:SaveResponseContext,
  resolve:(actor:Combatant,natural:number,extra:readonly NumericModifier[])=>C,roll:DieRoller,
  windows:ReturnType<typeof createDamageWindows>|undefined,enabled:boolean,around:readonly Combatant[]=[],tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
- const result=settleResponses(target,context,resolve,roll,windows,enabled,around,tileMap);
+ let result=settleResponses(target,context,resolve,roll,windows,enabled,around,tileMap);
+ if(enabled&&windows&&context.spell===true&&(result.degree==='success'||result.degree==='criticalSuccess')&&
+  spellRetaliationReady(target,around.find(a=>a.id===context.originId))&&windows.chooseSaveFreeAction(target,result,SPELL_RETALIATION))
+  result={...result,spellRetaliationDegree:result.degree};
+ if(enabled&&windows&&context.spell===true&&(context.harmful||context.inflicts?.length)&&(result.degree==='success'||result.degree==='criticalSuccess')){
+  const current=applyNativeSaveResponses(around.map(a=>a.id===target.id?target:a),target.id,context,saveResponseData(result),enabled),reactor=current.find(a=>a.id===target.id),origin=current.find(a=>a.id===context.originId);
+  if(reactor&&captureMagicAmplificationReady(reactor,origin)&&windows.chooseSaveFreeAction(reactor,result,CAPTURE_MAGIC))result={...result,captureMagicDegree:result.degree};
+ }
  if(!enabled||!windows||!SAVE_ANSWERS.some(r=>ownsReactionItem(target,r.id)))return result;
  // Whatever answered the save first has already spent the reaction.
  const now=applyNativeSaveResponses(around.map(a=>a.id===target.id?target:a),target.id,context,saveResponseData(result),enabled);
@@ -382,7 +392,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.spellRetaliationDegree?{spellRetaliationDegree:receipt.spellRetaliationDegree}:{}),...(receipt.captureMagicDegree?{captureMagicDegree:receipt.captureMagicDegree}:{}),...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{}),...(receipt.ancestrySaveReaction==='Orc Superstition'&&receipt.degree==='criticalSuccess'?{spellSurvivor:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -391,7 +401,20 @@ export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSu
  * from the authoritative actor and separately replays the recorded dice. */
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
- const {saveAnswer:answer,saveAnswerDegree,counteractNatural:_natural,...rest}=data,settled=applySaveResponses(state,targetId,context,rest,enabled);
+ const {saveAnswer:answer,saveAnswerDegree,counteractNatural:_natural,spellRetaliationDegree,captureMagicDegree,...rest}=data;
+ if(spellRetaliationDegree!==undefined){
+  const target=state.find(a=>a.id===targetId);
+  if(!enabled||context.spell!==true||!target||!spellRetaliationReady(target,state.find(a=>a.id===context.originId))||
+   (spellRetaliationDegree!=='success'&&spellRetaliationDegree!=='criticalSuccess')||data.degree!==undefined&&data.degree!==spellRetaliationDegree)
+   throw Error('Invalid spell defense recharge receipt');
+  state=state.map(a=>a.id===targetId?{...a,spellstrikeSpent:false}:a);
+ }
+ let settled=applySaveResponses(state,targetId,context,rest,enabled);
+ if(captureMagicDegree!==undefined){
+  const target=settled.find(a=>a.id===targetId),origin=settled.find(a=>a.id===context.originId);
+  if(!enabled||!context.spell||!(context.harmful||context.inflicts?.length)||!target||!origin||!captureMagicAmplificationReady(target,origin)||!['success','criticalSuccess'].includes(String(captureMagicDegree))||data.degree!==undefined&&data.degree!==captureMagicDegree)throw Error('Invalid Capture Magic receipt');
+  settled=settled.map(a=>a.id===targetId?amplifyCapturedMagic(a,origin,context.turnOwnerId):a);
+ }
  if(answer===undefined)return settled;
  const degree=degrees.find(d=>d===saveAnswerDegree);
  if(!enabled||!degree)throw Error('Invalid save answer receipt');

@@ -4,17 +4,18 @@ import {ownsClassChoice} from './classChoiceAuthority';
 import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
 import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/contracts';
 import { isPredicate } from '../core/predicates';
-import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
+import { adjustNumericModifiers,stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
 import { translateRule } from './foundryTranslation.mjs';
 import {translateUntrainedProficiency} from './ownedGrantTranslation';
-import {admissibleOwnedValue,linkedSlugs,ownerFormulaFacts,translateOwnedAdjustModifier} from './ownedValueFacts';
+import {admissibleOwnedValue,linkedSlugs,ownerFormulaFacts,translateOwnedAdjustModifier,translateNativeModifierAdjustment,type NativeAdjustmentWindow} from './ownedValueFacts';
 import type {NumericModifierAdjustment} from '../resolution/modifiers';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
+import {isDniFeat} from '../../compendium/contentDni';
 import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,CONTEXTUAL_ACTIONS,contextualRankFacts,contextualRankSkills,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
 import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,type AttackEphemeralContext} from './ownedEphemeral';
 
@@ -86,7 +87,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
      if(binding.ephemeralTargetId)return raw.key==='EphemeralEffect'&&Array.isArray(raw.selectors)&&
        raw.selectors.some(s=>attackTargetSelectors.some(a=>a===s));
      if(raw.key==='EphemeralEffect')return false;
-     if(raw.key==='AdjustModifier'&&binding.ephemeralTargetId)return false;
+     if(raw.key==='AdjustModifier'&&(binding.ephemeralTargetId||translateNativeModifierAdjustment(raw)))return false;
      // Check-only proficiency replacement has its own base-ownership guard.
      if(translateUntrainedProficiency(raw,20)!==undefined)return false;
      if(raw.key==='RollOption')return scoped?.has(r.id+'/rule:'+index)===true;
@@ -188,6 +189,34 @@ export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<
   // Excluded roots are manual admission diagnostics, not failed native rolls.
   issues:[] as RuleIssue[],admissionIssues:automatic.issues};
 }
+
+// Adjust only a native candidate that actually exists. The statistic owner
+// supplies its qualified window (including the published predicate facts).
+export function ownedNativeModifierValue(owner:FeatOwner,window:NativeAdjustmentWindow,value:number):number{
+ if(owner.side!=='pc'||owner.masterCombatantId||!Number.isSafeInteger(owner.level)||!Number.isSafeInteger(value))return value;
+ const automatic=defaultCombatOwnedRules(owner);
+ const elements:RuleElement[]=[];
+ for(const r of automatic.records){
+  if(isDniFeat(r.name,r.id))continue;
+  for(const [i,raw] of r.system.rules.entries()){
+   const t=translateNativeModifierAdjustment(raw);
+   if(!t||t.window!==window||!automatic.ruleIds.has(r.id+'/rule:'+i))continue;
+   elements.push({id:JSON.stringify([owner.id,r.id,i]),type:'AdjustModifier',
+    source:{id:r.id,name:r.name,kind:'feat',edition:r.publication.remaster?'remaster':'legacy'},
+    predicate:t.predicate,data:{selector:window,...t.data}});
+  }
+ }
+ if(!elements.length)return value;
+ const result=registry.collect(elements,{actorId:owner.id,targetIds:[],actionId:window,
+  source:{id:window,name:'Native modifier',kind:'basic'},traits:{},facts:{},
+  options:window==='bow-range-penalty'?['item:group:bow']:[],
+  roll:{id:window,kind:'other',selector:window,subjectId:owner.id}});
+ if(result.issues.length)return value;
+ const adjustments=result.modifierAdjustments.map(a=>({id:a.id,priority:0,target:{source:window},mode:a.mode,value:a.value,reason:a.source.name}));
+ const adjusted=adjustNumericModifiers([{source:window,type:'untyped',value}],adjustments).candidates[0]?.value??value;
+ return window==='bow-range-penalty'?Math.min(0,adjusted):adjusted;
+}
+
 /** Shared vitality damage/healing formula assembly; only admitted whole
  * roots are evaluated. Distinct conflicting overrides fail closed rather
  * than silently applying arbitrary order or stacking an extra die. */

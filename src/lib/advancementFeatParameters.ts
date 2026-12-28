@@ -1,6 +1,8 @@
+import {STANDBY_SPELL,standbySpellOptions} from './rules/spellcasting/magusSpellcasting';
 import {TACTICAL_EXPANSION,commanderExpansionOptions} from './commanderTactics';
 import {atRank} from './skillRank';
 import {ACCLIMATED_MOUNT,acclimatedTerrains,ADVANCED_WEAPONRY_OPTIONS,ENERGY_HEART_OPTIONS,ENERGY_HEART_TYPES,RANGED_COMBATANT_TYPES} from './pf2eCompanions';
+import {MANIFOLD_MODIFICATIONS,manifoldArmorOptions} from './rules/integration/inventorArmorInnovation';
 import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -236,6 +238,8 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
  {source:'feats:oVSlTmdmho8ZQo2k',name:'Ranged Combatant',level:2,className:'summoner',options:RANGED_COMBATANT_TYPES},
  {source:'feats:kFpVgcqREAfDmjXp',name:'Advanced Weaponry',level:1,className:'summoner',options:ADVANCED_WEAPONRY_OPTIONS},
  {source:VARIABLE_CORE,name:'Variable Core',level:1,className:'inventor',options:VARIABLE_CORE_TYPES},
+ {...STANDBY_SPELL,options:standbySpellOptions},
+ {source:MANIFOLD_MODIFICATIONS,name:'Manifold Modifications',level:8,className:'inventor',options:manifoldArmorOptions},
  {source:ACCLIMATED_MOUNT.sourceId,name:ACCLIMATED_MOUNT.feat,level:4,className:'champion',options:acclimatedTerrains},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
@@ -326,7 +330,11 @@ const nested:NestedFeats={
 const eligibilityFeat=(feat:CompendiumFeat)=>{
  // The mandatory worship choice records the second prerequisite.
  if(feat.sourceId==='feats:yWawboNWFoJMVl0g')return {...feat,pre:'trained in Occultism or Religion'};
- const left=publishedChoicePrerequisite(feat);return left?{...feat,pre:left}:feat;};
+ // The actual owned armor choice and distinct initial modification are
+ // proved by manifoldArmorOptions, not a loose feature-name match.
+ if(feat.sourceId===MANIFOLD_MODIFICATIONS&&feat.pre?.toLowerCase()==='initial modification')return {...feat,pre:undefined};
+ const left=publishedChoicePrerequisite(feat);return left?{...feat,pre:left}:feat;
+};
 export {eligibilityFeat as advancementEligibilityFeat};
 function publishedAvailable(pc:CharacterSheet,feat:CompendiumFeat):boolean{
  if(feat.l>pc.level||feat.c==='ancestry'&&!matchesAncestryFeat(feat.t,pc.ancestry,pc.heritage)&&!adoptedFeatAccess(pc.feats,pc.level,feat.sourceId,feat.t))return false;

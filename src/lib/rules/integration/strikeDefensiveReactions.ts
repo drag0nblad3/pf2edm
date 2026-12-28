@@ -1,3 +1,5 @@
+import {variantRangedWeapon} from './strikeVariants';
+import {SPELL_RETALIATION,SPELL_RETALIATION_WINDOW,spellRetaliationReady,CAPTURE_MAGIC,captureMagicAmplificationReady} from './magusFollowups';
 import {answerAtOnce} from './manipulateReactionDriver';
 import {emblazonedShieldResistance,shieldBlocks} from './emblazonArmament';
 import {RING_BELL,bellRingers,ringBellChange,ringBellResult,type BellCondition} from './implementAdept';
@@ -100,6 +102,10 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  if(!geometry.defensiveWindows)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
+ if(trigger.data.window==='spell-defense-capture')return trigger.type==='check.after'&&trigger.data.kind==='spell-attack'&&trigger.data.hit===false&&trigger.data.harmful===true&&captureMagicAmplificationReady(t,a)?
+  [{id:JSON.stringify([trigger.id,t.id,CAPTURE_MAGIC]),eventId:trigger.id,reactorId:t.id,actionId:CAPTURE_MAGIC}]:[];
+ if(trigger.data.window===SPELL_RETALIATION_WINDOW)return trigger.type==='check.after'&&trigger.data.kind==='spell-attack'&&trigger.data.hit===false&&spellRetaliationReady(t,a)?
+  [{id:JSON.stringify([trigger.id,t.id,SPELL_RETALIATION]),eventId:trigger.id,reactorId:t.id,actionId:SPELL_RETALIATION}]:[];
  const retaliation=retaliationAction(trigger);
  if(retaliation)return state.flatMap(p=>p.weapons.filter(w=>retaliationEligible(state,p,a,t,w,trigger)&&!strikePilotIssues(state,p.id,a.id,w.id,geometry,'reaction',0,false,retaliationStrikeAction(retaliation)).length).map(w=>({id:JSON.stringify([trigger.id,p.id,retaliation,w.id]),eventId:trigger.id,reactorId:p.id,actionId:retaliation})));
  if(trigger.actionId!==STRIKE)return [];
@@ -192,7 +198,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  }
  if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length&&hasActionGrant(t,DEFLECT_PROJECTILE)){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
-   const weapon=a.weapons.find(w=>w.id===trigger.data.weaponId);
+   const baseWeapon=a.weapons.find(w=>w.id===trigger.data.weaponId),weapon=baseWeapon&&variantRangedWeapon(trigger.instance?.actionId??trigger.actionId,baseWeapon);
    const offGuard=getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:true}).isOffGuard;
    if(deflectProjectileEligible(t,a,weapon,vis.state!=='hidden',offGuard))choices.push({id:JSON.stringify([trigger.id,t.id,'deflect-projectile']),eventId:trigger.id,reactorId:t.id,actionId:DEFLECT_PROJECTILE});
  }
@@ -202,7 +208,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
      choices.push({id:JSON.stringify([trigger.id,t.id,MISSILE_DEFLECTION_ACTION]),eventId:trigger.id,reactorId:t.id,actionId:MISSILE_DEFLECTION_ACTION});
  }
  if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length){
-   const weapon=a.weapons.find(w=>w.id===trigger.data.weaponId);
+   const baseWeapon=a.weapons.find(w=>w.id===trigger.data.weaponId),weapon=baseWeapon&&variantRangedWeapon(trigger.instance?.actionId??trigger.actionId,baseWeapon);
    if(weapon&&!weapon.isRanged&&useFarabellusFlip(t,true))choices.push({id:JSON.stringify([trigger.id,t.id,'farabellus-flip']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.farabellusFlip});
    if(weapon&&weapon.isRanged&&useHitTheDirt(t,true))choices.push({id:JSON.stringify([trigger.id,t.id,'hit-the-dirt']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.hitTheDirt});
  }
@@ -234,7 +240,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
    choices.push({id:JSON.stringify([trigger.id,t.id,'reactive-dismissal']),eventId:trigger.id,reactorId:t.id,actionId:REACTIVE_DISMISSAL});
  if(regular&&mayHavePublishedReaction(t)&&!geometry.regeneration?.grants.length&&(trigger.data.window==='targeting'||trigger.data.window==='reactive-shield'&&geometry.outcomeWindows||trigger.data.window==='damage'&&Array.isArray(trigger.data.packets))){
    const window=trigger.data.window==='reactive-shield'?'hit':trigger.data.window;
-   const weapon=a.weapons.find(w=>w.id===trigger.data.weaponId);
+   const baseWeapon=a.weapons.find(w=>w.id===trigger.data.weaponId),weapon=baseWeapon&&variantRangedWeapon(trigger.instance?.actionId??trigger.actionId,baseWeapon);
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
    const seen=getStrikeVisibilityState(a,t,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon?.isRanged===true,false,geometry.nowSeconds);
    for(const actionId of publishedReactionActions(t,window,{attacker:a,weapon,shadowed:seen.flatCheckDC>0&&!!seen.light&&!hasCondition(a,'Sure Strike'),vapor:seen.flatCheckDC>0&&!!seen.vapor&&!hasCondition(a,'Sure Strike'),
@@ -250,6 +256,8 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
 const reactionClock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round??1,...(g.nowSeconds!==undefined?{nowSeconds:g.nowSeconds}:{})});
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
+ if(choice.actionId===CAPTURE_MAGIC)return {status:'finished',changes:[{...change(choice.id+':capture','strike.capture-magic',choice.reactorId,{originId:trigger.actorId,turnOwnerId:geometry.turnOwnerId}),source:{id:CAPTURE_MAGIC,kind:'feat',name:'Capture Magic'}}],events:[],trace:[]};
+ if(choice.actionId===SPELL_RETALIATION)return {status:'finished',changes:[{...change(choice.id+':recharge','strike.recharge-spellstrike',choice.reactorId,{}),source:{id:SPELL_RETALIATION,kind:'feat',name:'Spell Retaliation'}}],events:[],trace:[]};
  if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
  const t=target(state,choice.reactorId)!;
  if(choice.actionId===DEFENSIVE_SWAP){
@@ -360,7 +368,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    const shield=t.shield!;
    const hardness=shieldBlockHardness(t,{damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon});
    const origin=target(state,trigger.actorId);
-   const weapon=origin?.weapons.find(w=>w.id===trigger.data.weaponId);
+   const baseWeapon=origin?.weapons.find(w=>w.id===trigger.data.weaponId),weapon=baseWeapon&&variantRangedWeapon(trigger.instance?.actionId??trigger.actionId,baseWeapon);
    const shieldDamageOverride=origin?razingShieldDamage(origin,weapon,physical,hardness):undefined;
    const shieldTakes=shieldDamageOverride??(resisted?Math.max(0,physical-hardness-resisted):undefined);
    const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride:shieldTakes,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});

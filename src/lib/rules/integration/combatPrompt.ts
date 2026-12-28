@@ -11,6 +11,7 @@ import {INSTANT_BACKUP} from '../combat/loadedShot';
 import {FAKE_OUT} from './attackAid';
 import {SAVE_REROLLS,saveAnswer,savePreparation} from './nativeSaveResponses';
 const labels:Record<string,string>={
+ 'feats:F3FJal7SffTQlmFm':'Spell Retaliation (free action) — recharge Spellstrike',
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'actions:iwB73FV58uphEdtt':'Surprising Anatomy',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',

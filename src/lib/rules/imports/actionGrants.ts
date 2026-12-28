@@ -25,6 +25,8 @@ const bindings=[
  {id:'activity:rebounding-toss',names:['Rebounding Toss']},
  {id:'activity:double-shot',names:['Double Shot']},
  {id:'activity:swipe',names:['Swipe']},
+ {id:'activity:spell-swipe',names:['Spell Swipe']},
+ {id:'activity:expanded-spellstrike',names:['Expansive Spellstrike']},
  {id:'activity:impaling-finisher',names:['Impaling Finisher']},
  {id:'activity:paired-shots',names:['Paired Shots']},
  {id:'activity:recharging-flurry',names:['Recharging Flurry']},

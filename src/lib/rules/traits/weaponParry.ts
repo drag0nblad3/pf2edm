@@ -1,3 +1,4 @@
+import {ownedNativeModifierValue} from '../imports/runtimeModifiers';
 import {projectTwistingTreeStaff} from '../integration/magusTwistingTree';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {ownedProtectiveClaws} from '../../ancestryNaturalWeapons';
@@ -21,7 +22,8 @@ function aldoriParry(a:Owner,w:WeaponAttack):boolean{
 export function weaponParryBonus(a:Owner,id:string):number{
  const w=wieldedParryWeapon(a,id);if(!w)return 0;
  const intrinsic=normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='parry'&&t.status==='recognized');
- return Math.max(aldoriParry(a,w)&&availableHands(a)>=1?2:1,classFeatWeaponParryBonus(a,w,intrinsic)??0);
+ const base=Math.max(aldoriParry(a,w)&&availableHands(a)>=1?2:1,classFeatWeaponParryBonus(a,w,intrinsic)??0);
+ return spiritWarriorFist(a,w)&&availableHands(a)>=1?ownedNativeModifierValue(a,'free-hand-fist-parry',base):base;
 }
 export function spiritWarriorFist(a:Owner,w:WeaponAttack){
  return w.id==='wpn-b-fist'&&w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&

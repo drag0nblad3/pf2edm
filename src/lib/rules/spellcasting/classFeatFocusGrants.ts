@@ -64,6 +64,7 @@ function withWardenCaster(pc:CharacterSheet,spells:readonly SpellEntry[]):Spellc
 }
 const grants:readonly Grant[]=[
  {className:'Magus',featId:'feats:mzpLIuRQ81DCYdKU',name:'Force Fang',level:2,spellId:'spells:9mPEoOPN0AMuixIv',needs:'focus'},
+ {className:'Magus',featId:'feats:ZlL18xGsa76isqkX',name:'Runic Impression',level:8,spellId:'spells:oOaEfsdVpgTXRhrY',needs:'focus'},
  {className:'Magus',featId:'feats:hJlLmjW0NNeV1Ous',name:"Conjurer's Countermeasure",level:6,spellId:'spells:rtisvvvhkpZPdgXc',needs:'focus'},
  {className:'Monk',featId:'feats:sNth17W3rRvtqjQp',name:'Ki Cutting Sight',level:6,spellId:'spells:jrlCEw9rqBi4qU6g',requiresSpell:['Inner Upheaval']},
  {className:'Monk',featId:'feats:UWG1USE0L2ZxEPiO',name:'Harmonize Self',level:4,spellId:'spells:qJZZdYBdNaWRJFER',needs:'qi'},

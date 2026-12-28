@@ -1,8 +1,10 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {CharacterSheet,Combatant,ImportedFeat,InventoryItemEntry} from '../../../types/pf2e';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import type {NumericModifier} from '../resolution/modifiers';
 import {lookupEquipment,mundaneArmorRecord} from '../../equipmentCompendium';
 
+export const MANIFOLD_MODIFICATIONS='feats:4osf0dNeZ19KBoTb';
 export const ARMOR_INNOVATION='class-features:fpwtpm8pdwO1I6MO';
 export const HARMONIC_OSCILLATOR='class-features:dsy2w4LfjMIWgy5D';
 const parent='class-features:jIAgXe2FetAKBwt7';
@@ -49,6 +51,9 @@ export function armorProgressionChoices(owned:readonly ArmorChoiceRecord[],level
  if(!ids.has(ARMOR_INNOVATION))return [];
  const suits=owned.filter(f=>f.publishedFeatSourceId===ARMOR_INNOVATION);
  const suit=suits.length===1?suits[0].extra:undefined;
+ const extraRows=owned.filter(f=>f.publishedFeatSourceId===MANIFOLD_MODIFICATIONS);
+ const extra=extraRows.length===1?armorModifications.find(m=>m.name===extraRows[0].extra&&(!m.suit||m.suit===suit)):undefined;
+ if(extra)ids.add(extra.id);
  const priorResistance=armorModifications.filter(m=>m.resistance&&ids.has(m.id));
  // Both later slots admit unused initial modifications. Multiple eligible
  // Enhanced Resistance recipients require a choice carried by the same
@@ -96,10 +101,26 @@ export function wornArmorInnovationId(a:Combatant):string|undefined{
  const suit=innovationArmorCatalog(a);
  return a.side==='pc'&&!a.masterCombatantId&&suit&&a.armorCheck?.sourceId===suit.id&&a.armorCheck.grantedItemId?a.armorCheck.grantedItemId:undefined;
 }
+/** A second initial modification is a persisted feat choice, not an
+ * inferred free modification. Use the same legal suit/modification catalog. */
+export function manifoldArmorOptions(a:Owner):string[]{
+ const armor=chosenSuit(a);
+ if(a.className?.toLowerCase()!=='inventor'||a.level<8||!armor)return [];
+ const breakthrough=acquiredArmorUpgrade(a,7);
+ return armorModifications.filter(m=>m.id!==armor.modification.id&&m.id!==breakthrough?.id&&(!m.suit||m.suit===armor.suit.id)).map(m=>m.name);
+}
+function manifoldArmorModification(a:Owner):ArmorModification|undefined{
+ if(!ownsReviewedClassFeat({...a,side:'pc'},{source:MANIFOLD_MODIFICATIONS,name:'Manifold Modifications',className:'inventor',level:8}))return;
+ const rows=(a.feats??[]).filter(f=>f.publishedFeatSourceId===MANIFOLD_MODIFICATIONS);
+ const row=rows.length===1?rows[0]:undefined;
+ if(!row?.slot||!row.extra||!manifoldArmorOptions(a).includes(row.extra))return;
+ return armorModifications.find(m=>m.name===row.extra);
+}
 function activeArmorModifications(a:Owner,b:ArmorUpgrade|undefined,r:ArmorUpgrade|undefined):ArmorModification[]{
  const initial=chosenSuit(a)?.modification;
  if(!initial)return [];
- return [initial,...armorModifications.filter(m=>m.id===b?.id||m.id===r?.id)];
+ const extra=manifoldArmorModification(a);
+ return [initial,...armorModifications.filter(m=>m.id===b?.id||m.id===r?.id||m.id===extra?.id)];
 }
 export function innovationArmorResistances(a:Combatant,overdriveActive=false):{type:string;value:number}[]{
  if(!wornArmorInnovationId(a))return [];

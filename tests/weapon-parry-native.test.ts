@@ -50,3 +50,18 @@ for(const actor of [{...clawOwner,feats:[]},{...clawOwner,level:4},{...clawOwner
  const blocked=dispatchCombatAction(initialCombatantSnapshot([actor]),clawRequest,0,geometry as never,roll);
  assert.equal(blocked.snapshot.revision,0);
 }
+
+// Native modifier upgrades qualify only the selected fist, not another
+// Parry weapon, and remain bounded to the existing one-action effect.
+const dedication={...classifyImportedFeat('Spirit Warrior Dedication','Archetype',2),slot:'Free Archetype 2'};
+const deflection={...classifyImportedFeat('Flowing Palm Deflection','Archetype',6),slot:'Free Archetype 6'};
+const fist:WeaponAttack={...w,id:'wpn-b-fist',name:'Fist',weaponCategory:'unarmed',group:'brawling',damageType:'bludgeoning',traits:['unarmed','agile','finesse','parry'],handsRequired:0};
+const spiritOwner={...a,level:6,weapons:[w,fist],heldWeaponHands:{weapon:1},feats:[dedication,deflection]};
+const spiritParry=dispatchCombatAction(initialCombatantSnapshot([spiritOwner]),weaponParryRequest('spirit-parry',a.id,fist.id),0,geometry as never,roll);
+assert.ok(spiritParry.route.route==='resolver'&&spiritParry.route.result.status==='completed',JSON.stringify(spiritParry.route));
+assert.equal(spiritParry.snapshot.state[0].actionsRemaining,2);
+assert.equal(weaponParryAC(spiritParry.snapshot.state[0])[0]?.value,2);
+assert.equal(weaponParryAC({...spiritParry.snapshot.state[0],feats:[dedication]})[0]?.value,1);
+assert.equal(weaponParryAC({...spiritParry.snapshot.state[0],heldWeaponHands:{weapon:2}})[0]?.value,1);
+const normalParry=dispatchCombatAction(initialCombatantSnapshot([spiritOwner]),weaponParryRequest('normal-parry',a.id,w.id),0,geometry as never,roll);
+assert.equal(weaponParryAC(normalParry.snapshot.state[0])[0]?.value,1);

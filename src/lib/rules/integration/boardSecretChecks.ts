@@ -25,7 +25,7 @@ import {resolveCombatPerceptionCheck,resolveSeekPerception,resolveCombatSkillChe
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
-import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter,grantKnownWeaknesses,withStratagemRoll,ADDITIONAL_RECOLLECTION,additionalRecollectionTargets} from './monsterHunter';
+import {grantRecallCombatRewards,ownsKnowledgeIsPower,alreadyGrantedMonsterHunter,canTellMonsterHunter,grantKnownWeaknesses,withStratagemRoll,ADDITIONAL_RECOLLECTION,additionalRecollectionTargets} from './monsterHunter';
 import {hideObservers,resolveCombatHide} from './combatHide';
 import { playSfx } from '../../sfx';
 import { planLoremasterEtude } from './bardReactions';
@@ -145,7 +145,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     if(!activeCombatant||!target||!currentSkill)return;
 
     setCombatants((prev) =>
-      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantRecallCombatRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
     if(offer?.stratagem)finishStratagem(offer.targetId,res.settledDegree,toldIds);
 
@@ -165,14 +165,14 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
       headline: res.visiblyFailed
         ? `No New Insight on ${target.name}`
         : `Recalled Lore on ${target.name}`,
-      detail: res.logText+reward,
+      detail: res.logText+reward+(res.settledDegree==='criticalSuccess'&&ownsKnowledgeIsPower(activeCombatant)?' Knowledge is Power: '+recipients.map(c=>c.name).join(', ')+' gain +1 to their next attack, AC and save against this creature.':''),
       tone: 'info',
     });
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',
       action: `Recall Knowledge (${currentSkill.label} · Secret${inspection?' · Expeditious Inspection':training?' · Remember Your Training':automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
-      detail: res.logText+reward,
+      detail: res.logText+reward+(res.settledDegree==='criticalSuccess'&&ownsKnowledgeIsPower(activeCombatant)?' Knowledge is Power: '+recipients.map(c=>c.name).join(', ')+' gain +1 to their next attack, AC and save against this creature.':''),
       isSecret: true,
       gmDetail: res.gmDetail,
     });

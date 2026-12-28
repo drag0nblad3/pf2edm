@@ -5,8 +5,10 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {runicWeaponEligible} from '../../playerRules';
-import {weaponReady} from '../../playerEquipmentRules';
+import {weaponHeld,weaponReady} from '../../playerEquipmentRules';
 
+import {projectHandwraps,isUnarmedWeapon} from './handwrapsRunes';
+import {lookupWeaponPropertyRune,weaponPropertyRuneEntry,weaponAcceptsPropertyRune,normalizeWeaponPropertyRuneKey,handwrapsAcceptsPropertyRune} from './propertyRuneCatalog';
 const keys=['recipient','potency','striking','durationRounds','expires','weaponId'];
 const exact=(v:unknown,k:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid rune evidence');return v;};
@@ -30,9 +32,59 @@ function infusionInput(d:unknown):WeaponGrant|undefined{
   !/^[1-9]d(4|6|8|10|12)$/.test(String(rest.formula))||!isNonemptyString(rest.damageType)||attackBonus!==undefined&&attackBonus!==1||sanctified!==undefined&&sanctified!==true||nextStrike!==undefined&&nextStrike!==true)return;
  return {weaponId:rest.weaponId,durationRounds:Number(rest.durationRounds),mark:{name:'Infused Weapon',weaponInfusion:{name:rest.name,formula:String(rest.formula),damageType:rest.damageType,...(attackBonus?{attackBonus:1}:{}),...(sanctified?{sanctified}:{}),...(nextStrike?{nextStrike}:{})}}};
 }
-interface WeaponGrant {readonly weaponId:string;readonly durationRounds:number;readonly mark:Pick<ConditionInstance,'name'|'value'|'weaponInfusion'>}
-type WeaponGrantKind='rune-upgrade'|'infusion';
+const propertyKeys=['recipient','allowedRunes','durationRounds','expires','weaponId'];
+type RuneChoice={weaponId:string;rune:string;suppress?:string;unarmed?:true};
+const UNARMED='@unarmed';
+function decodeRuneChoice(key:string):RuneChoice|undefined{
+ try{
+  const [weaponId,rune,suppress]=JSON.parse(key);
+  if(!isNonemptyString(weaponId)||!isNonemptyString(rune)||suppress!==null&&!isNonemptyString(suppress)||key!==JSON.stringify([weaponId,rune,suppress]))return;
+  return {weaponId,rune,...(suppress?{suppress}:{}),...(weaponId===UNARMED?{unarmed:true as const}:{})};
+ }catch{return;}
+}
+export function propertyRuneGrantChoices(actor:Combatant,allowedRunes:readonly string[]){
+ const projected=projectHandwraps(actor),unarmed=projected.weapons.filter(isUnarmedWeapon);
+ const candidates=[...projected.weapons.filter(w=>!isUnarmedWeapon(w)&&weaponReady(actor,w)),...(unarmed.length?[{...unarmed[0],id:UNARMED,name:'Unarmed attacks'}]:[])];
+ return candidates.flatMap(w=>allowedRunes.flatMap(rune=>{
+  const spec=lookupWeaponPropertyRune(rune);
+  if(!spec||(w.id===UNARMED?!handwrapsAcceptsPropertyRune(spec):!weaponAcceptsPropertyRune(w,spec)))return [];
+  const existing=w.propertyRunes.map(r=>normalizeWeaponPropertyRuneKey(r.name)).filter((k):k is string=>!!k);
+  if(existing.length!==w.propertyRunes.length)return [];
+  const same=existing.find(k=>k===spec.key);
+  const family=spec.family?existing.find(k=>lookupWeaponPropertyRune(k)?.family===spec.family):undefined;
+  // Zero-potency weapons with no prior rune have nothing to suppress.
+  const suppressions=same?[null]:family?[family]:existing.length&&existing.length>=Math.max(0,w.potency??0)?existing:[null];
+  return suppressions.map(suppress=>({key:JSON.stringify([w.id,rune,suppress]),sourceLabel:w.name+' — '+spec.name+(suppress?' (suppress '+(lookupWeaponPropertyRune(suppress)?.name??suppress)+')':'')}));
+ }));
+}
+function propertyRuneInput(d:unknown):WeaponGrant|undefined{
+ if(!exact(d,propertyKeys)||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||!Array.isArray(d.allowedRunes)||!d.allowedRunes.every(isNonemptyString)||d.expires!=='origin-turn-start'||!Number.isSafeInteger(d.durationRounds)||Number(d.durationRounds)<=0)return;
+ const selected=decodeRuneChoice(d.weaponId);
+ if(!selected||!d.allowedRunes.includes(selected.rune)||!lookupWeaponPropertyRune(selected.rune))return;
+ return {weaponId:selected.weaponId,durationRounds:Number(d.durationRounds),mark:{name:'Item Effect',propertyRuneGrant:{rune:selected.rune,...(selected.suppress?{suppress:selected.suppress}:{}),...(selected.unarmed?{unarmed:true as const}:{})}},propertyChoice:d.weaponId,allowedRunes:d.allowedRunes};
+}
+/** A timed projection never alters etched runes or the underlying inventory. */
+export function projectTemporaryPropertyRunes(actor:Combatant):Combatant{
+ const markers=actor.conditions.filter(c=>c.name==='Item Effect'&&c.propertyRuneGrant&&c.sourceId===actor.id&&c.applicationId&&c.durationRounds!==undefined&&c.durationRounds>0);
+ if(!markers.length)return actor;
+ const weapons=actor.weapons.map(w=>markers.reduce((current,marker)=>{
+  const g=marker.propertyRuneGrant!,spec=lookupWeaponPropertyRune(g.rune);
+  if(!spec||(g.unarmed?!isUnarmedWeapon(w):marker.weaponId!==w.id||!weaponHeld(actor,w)))return current;
+  if(g.unarmed?!handwrapsAcceptsPropertyRune(spec):!weaponAcceptsPropertyRune(w,spec))return current;
+  const retained=current.propertyRunes.filter(r=>normalizeWeaponPropertyRuneKey(r.name)!==g.suppress);
+  return retained.some(r=>normalizeWeaponPropertyRuneKey(r.name)===spec.key)?current:{...current,propertyRunes:[...retained,weaponPropertyRuneEntry(spec)]};
+ },w));
+ return {...actor,weapons};
+}
+/** Losing the chosen held weapon ends the effect, not merely hides it. */
+export function reconcileTemporaryPropertyRunes(actor:Combatant):Combatant{
+ const conditions=actor.conditions.filter(c=>!c.propertyRuneGrant||c.propertyRuneGrant.unarmed||actor.weapons.some(w=>w.id===c.weaponId&&weaponHeld(actor,w)));
+ return conditions.length===actor.conditions.length?actor:{...actor,conditions};
+}
+interface WeaponGrant {readonly weaponId:string;readonly durationRounds:number;readonly mark:Pick<ConditionInstance,'name'|'value'|'weaponInfusion'|'propertyRuneGrant'>;readonly propertyChoice?:string;readonly allowedRunes?:string[]}
+type WeaponGrantKind='rune-upgrade'|'infusion'|'property';
 const kinds:Readonly<Record<WeaponGrantKind,{readonly type:string;readonly input:(d:unknown)=>WeaponGrant|undefined}>>={
+ 'property':{type:'primitive.native-property-rune',input:propertyRuneInput},
  'rune-upgrade':{type:'primitive.native-weapon-rune-upgrade',input:runeInput},infusion:{type:'primitive.native-weapon-infusion',input:infusionInput}};
 /** Temporary fundamental runes, or a spell's infusion, on one weapon wielded by the willing recipient.
  * Runes upgrade (never lower) its potency and striking for the duration; a new
@@ -43,6 +95,10 @@ export function nativePrimitiveWeaponRuneUpgrade(lookup:(id:string)=>ActionDefin
   const i=input(data),origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!i||!origin||!target||new Set(state.map(a=>a.id)).size!==state.length||!eligible(state,originId,targetId,action.source))throw Error('Invalid rune recipient');
   if(origin.defeated||target.defeated||target.side!==origin.side)throw Error('Requires a willing living wielder');
+  if(i.propertyChoice){
+   if(originId!==targetId||!i.allowedRunes||!propertyRuneGrantChoices(origin,i.allowedRunes).some(c=>c.key===i.propertyChoice))throw Error('Invalid temporary property rune choice');
+   return state.map(a=>a.id!==targetId?a:{...a,conditions:[...a.conditions.filter(c=>!(c.propertyRuneGrant&&c.applicationId===action.source.id)),{...i.mark,...(i.mark.propertyRuneGrant?.unarmed?{}:{weaponId:i.weaponId}),sourceId:originId,applicationId:action.source.id,durationRounds:i.durationRounds,expiresOnId:originId,expiresAt:'start' as const}]});
+  }
   const weapon=target.weapons.find(w=>w.id===i.weaponId);
   if(!weapon||!runicWeaponEligible(weapon)||!weaponReady(target,weapon))throw Error('The chosen weapon is not wielded by the recipient');
   const conditions=[...target.conditions.filter(k=>!(k.name===i.mark.name&&k.weaponId===i.weaponId&&k.weaponInfusion?.name===i.mark.weaponInfusion?.name)),{...i.mark,weaponId:i.weaponId,durationRounds:i.durationRounds,expiresOnId:originId,expiresAt:'start' as const}];

@@ -169,7 +169,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
   ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
-  ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
+  ...monsterHunterCandidates(actor,'Monster Hunter',target.id,'maneuver'),
   {source:'guidance',type:'status',value:skillGuidanceBonus(actor.conditions)},
   {source:'Athletic Strategist (Intelligence)',type:'untyped',value:devised!==undefined&&actor.playerAttributes?actor.playerAttributes.int-actor.playerAttributes.str:0}
  ],combatEffectClock(state,g)).total;
@@ -231,7 +231,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   let conditions=removeCondition(used.conditions,'Taking Cover');
   if(!fixed&&!flatFailure){
    conditions=consumeRecallSubjectCheck({...used,conditions},target.id);
-   conditions=consumeMonsterHunterReward((spell===ANEMOS?consumeGuidance:consumeSkillGuidance)(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
+   conditions=consumeMonsterHunterReward((spell===ANEMOS?consumeGuidance:consumeSkillGuidance)(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id,spell===ANEMOS?'ac':'maneuver');
   }
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   const settled=fixed||flatFailure?{...used,conditions}:spendCheckMisfortune({...used,conditions});

@@ -22,6 +22,7 @@ export function unstableBinding(state:readonly Combatant[],actor:Combatant,turnO
 }
 export function unstableDC(a:Combatant){return (a.skillRanks?.crafting??0)>=8?13:15;}
 export {retuneInnovation} from './inventorInnovation';
+const unstableBacklash=(owner:Combatant,sourceId:string)=>sourceId==='feats:cgHpgpUeZdMXyCY4'?{amount:owner.level,type:'sonic'}:{amount:Math.floor(owner.level/2),type:innovationCoreType(owner)};
 /** Post-effect flat check. It does not cancel the already settled activity.
  * The ordinary innovation remains usable; only unstable functions lock. */
 export function applyUnstableChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){
@@ -32,7 +33,8 @@ export function applyUnstableChange(state:readonly Combatant[],change:StateChang
  const tape=[...d.dice] as number[],roll=(sides:number)=>checkedDie(()=>tape.shift()!,sides),nat=roll(20),degree=evaluateCheckDegree(nat,nat,unstableDC(binding.owner));
  let working=[...state];
  if(degree==='failure'||degree==='criticalFailure')working=working.map(c=>c.id===binding.owner.id?{...c,daily:{...c.daily,unstableInnovationItemId:binding.itemId}}:c);
- if(degree==='criticalFailure'&&Math.floor(binding.owner.level/2)>0)working=applyCombatDamage(working,{targetId:a.id,rawDamage:Math.floor(binding.owner.level/2),damageType:innovationCoreType(binding.owner)},g.turnOwnerId,roll).state;
+ const backlash=unstableBacklash(binding.owner,change.source.id);
+ if(degree==='criticalFailure'&&backlash.amount>0)working=applyCombatDamage(working,{targetId:a.id,rawDamage:backlash.amount,damageType:backlash.type},g.turnOwnerId,roll).state;
  if(tape.length)throw Error('Unexpected unstable dice');
  return working;
 }
@@ -46,7 +48,8 @@ export function createUnstableHandler(g:StrikeGeometry|undefined):EffectHandler<
   if(!g||!binding)throw Error('Unstable innovation unavailable');
   const die=dieRollerFromRandom(rng),dice:number[]=[],roll=(sides:number)=>{const n=checkedDie(die,sides);dice.push(n);return n;};
   const natural=roll(20),dc=unstableDC(binding.owner),degree=evaluateCheckDegree(natural,natural,dc);
-  if(degree==='criticalFailure'&&Math.floor(binding.owner.level/2)>0)applyCombatDamage([...state],{targetId:a.id,rawDamage:Math.floor(binding.owner.level/2),damageType:innovationCoreType(binding.owner)},g.turnOwnerId,roll);
+  const backlash=unstableBacklash(binding.owner,i.action.definition.source.id);
+  if(degree==='criticalFailure'&&backlash.amount>0)applyCombatDamage([...state],{targetId:a.id,rawDamage:backlash.amount,damageType:backlash.type},g.turnOwnerId,roll);
   const instance=i.action.context.instance!;
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:instance.rootId,type:'check.after',actorId:a.id,actionId:instance.actionId,instance,targetIds:[],data:{kind:'flat',natural,total:natural,dc,degree}};
   return {status:'continue',trace:[],events:[event],changes:[{id:i.occurrenceId,type:UNSTABLE_EFFECT,source:i.action.definition.source,entityId:a.id,data:{itemId:binding.itemId,dice}}]};

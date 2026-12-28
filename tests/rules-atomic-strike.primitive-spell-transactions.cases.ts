@@ -788,3 +788,46 @@ for(const rank of [1,2]){
  assert.equal(result.snapshot.state[1].tempHp,rank);assert.equal(result.snapshot.state[1].currentHp,20);
  assert.deepEqual(result.snapshot.state[1].temporaryHpTurnDuration,{kind:'turns',actorId:caster.id,boundary:'start',remaining:1});
 }
+
+// A compiled temporary property-rune grant requires a legal explicit weapon
+// and suppression choice, spends focus exactly once, and projects its benefit.
+import {casterWeaponChoices} from '../src/lib/rules/integration/weaponStrikeProgram';
+import {projectTemporaryPropertyRunes,reconcileTemporaryPropertyRunes} from '../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade';
+import {projectStrikeState} from '../src/lib/rules/integration/combatReadProjection';
+import {lookupWeaponPropertyRune} from '../src/lib/rules/integration/propertyRuneCatalog';
+{
+ const spell=resolvePrimitiveSpell('Runic Impression',4,'focus',8,true);
+ const weapon={...saveEnemy.weapons[0],id:'impression-sword',name:'Sword',potency:1 as const,propertyRunes:[{name:'Flaming',damageFormula:'1d6',damageType:'fire'}],handsRequired:1 as const,attackHands:1 as const};
+ const caster:Combatant={...spellHero,level:8,className:'Magus',focusPointsCurrent:2,focusPointsMax:2,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'arcane',spells:[]}],weapons:[weapon],heldWeaponHands:{[weapon.id]:1},heroPoints:0,spellstrikeSpent:true};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);
+ const choice=casterWeaponChoices(caster,spell).find(c=>c.sourceLabel.includes('Frost')&&c.sourceLabel.includes('suppress Flaming'))!;
+ assert.ok(choice,JSON.stringify(casterWeaponChoices(caster,spell)));
+ const request=compiledEffectSpellRequest('grant-property-rune',{actorId:caster.id,optionKey:option.key,rank:4,actionCost:1,programChoice:choice.key},caster.id);
+ const pre=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(pre.allowed,JSON.stringify(pre));
+ const done=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.5});
+ assert.equal(done.status,'completed',JSON.stringify(done));
+ const after=done.snapshot.state[0];
+ assert.equal(after.focusPointsCurrent,1);assert.equal(after.actionsRemaining,caster.actionsRemaining-1);
+ assert.equal(after.spellstrikeSpent,false);
+ assert.deepEqual(after.weapons,caster.weapons);
+ assert.equal(projectStrikeState([after],spellGeometry.tileMap)[0].weapons[0].propertyRunes.map(r=>lookupWeaponPropertyRune(r.name)?.key).join(','),'frost');
+ const stowed=reconcileTemporaryPropertyRunes({...after,heldWeaponHands:{}});
+ assert.equal(stowed.conditions.some(c=>c.propertyRuneGrant),false);
+ assert.equal(projectTemporaryPropertyRunes({...stowed,heldWeaponHands:{[weapon.id]:1}}).weapons[0].propertyRunes[0].name,'Flaming');
+ const invalid=compiledEffectSpellRequest('invalid-property-rune',{actorId:caster.id,optionKey:option.key,rank:4,actionCost:1,programChoice:JSON.stringify([weapon.id,'keen','flaming'])},caster.id);
+ assert.equal(previewCompiledEffectSpell(initial,invalid,spellGeometry).allowed,false);
+ const nine=Array.from({length:9}).reduce<Combatant[]>(state=>tickConditionDurations(state,[caster.id],'start').combatants,[after]);
+ assert.equal(projectStrikeState(nine,spellGeometry.tileMap)[0].weapons[0].propertyRunes[0].name,'Frost');
+ const ten=tickConditionDurations(nine,[caster.id],'start').combatants;
+ assert.equal(projectStrikeState(ten,spellGeometry.tileMap)[0].weapons[0].propertyRunes[0].name,'Flaming');
+ const fist={...weapon,id:'fist',name:'Fist',weaponCategory:'unarmed' as const,traits:['unarmed'],propertyRunes:[],potency:0 as const,handsRequired:0 as const,attackHands:0 as const};
+ const claw={...fist,id:'claw',name:'Claw'};
+ const bare={...caster,weapons:[fist,claw],heldWeaponHands:{}};
+ const unarmedChoice=casterWeaponChoices(bare,spell).find(c=>c.sourceLabel==='Unarmed attacks — Frost')!;
+ assert.ok(unarmedChoice);
+ const bareRequest=compiledEffectSpellRequest('unarmed-rune',{actorId:bare.id,optionKey:option.key,rank:4,actionCost:1,programChoice:unarmedChoice.key},bare.id);
+ const bareDone=executeCompiledEffectSpell(initialCombatantSnapshot([bare]),bareRequest,0,spellGeometry,{next:()=>.5});
+ assert.equal(bareDone.status,'completed',JSON.stringify(bareDone));
+ assert.deepEqual(projectStrikeState(bareDone.snapshot.state,spellGeometry.tileMap)[0].weapons.map(w=>w.propertyRunes[0]?.name),['Frost','Frost']);
+}

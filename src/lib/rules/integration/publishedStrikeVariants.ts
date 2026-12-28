@@ -1,6 +1,6 @@
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {everstandGrip,isShieldAttachment} from '../../playerRules';
-import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation} from './inventorInnovation';
+import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation,activeInnovationItemId} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {animistApparitions} from '../../animistApparitions';
 import {heldByGrappler} from '../combat/athleticsManeuvers';
@@ -20,12 +20,14 @@ import {proudNailStrikeExtraDice} from './l4WeaponProjections';
  * the player sets in Foundry. Here using the action is the switch, so the
  * numbers come from the feat's own rules and nobody sets anything. A row
  * holds only what the text says and the rules leave out. */
+export const SWORD_LIGHT_WAVE='feats:8M7iQfVBRuucR6hJ',GODS_PALM='feats:ZuKEEP4S4b4fbgAt';
+export const GIGATON_STRIKE='feats:Q21KzuubUBBkoges',SILK_BRACELET='feats:bI0PWJ4c3AOcFDWN';
 const SLAYERS_STRIKE='feats:jr2LYiMvjnTNhfMM';
 interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'|'hitSave'|'fixedRangedFt'|'allDamageType'|'hitDamageChoice'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -41,7 +43,19 @@ const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string
  const last=a.lastActionStrike,used=last&&a.weapons.find(x=>x.id===last.weaponId),deals=(x:WeaponAttack|undefined)=>!!x&&unarmed(x)&&types.includes(x.damageType.toLowerCase());
  return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
 };
+const fist=(w:WeaponAttack)=>!w.isRanged&&unarmed(w)&&w.name.trim().toLowerCase()==='fist';
 const rows:readonly PublishedStrike[]=[
+ {id:SWORD_LIGHT_WAVE,name:'Sword-Light Wave',cost:2,traits:['archetype'],needs:(a,t,w)=>(a.side==='enemy')===(t.side==='enemy')||w.isRanged||(!fist(w)&&(unarmed(w)||!(w.handsRequired===1||has(w,'agile')||has(w,'finesse'))))?'Requires an opposing creature and a one-handed, agile or finesse melee weapon, or fist':undefined,
+  rest:{fixedRangedFt:60,allDamageType:'spirit'}},
+ {id:GODS_PALM,name:"Gods' Palm",cost:1,traits:['archetype','flourish'],needs:(_a,_t,w)=>fist(w)?undefined:'Requires a fist Strike',rest:{hitDamageChoice:{type:'spirit',temporaryHp:a=>Math.floor(a.level/2)}}},
+
+ {id:SILK_BRACELET,name:'Silk Bracelet',cost:2,traits:['inventor','manipulate'],needs:(a,_t,w)=>!activeInnovationItemId(a)?'Requires your functioning equipped innovation':w.isRanged?'Requires a melee Strike':undefined,
+  rest:{hitSave:(a,t)=>({source:{id:SILK_BRACELET,kind:'feat',name:'Silk Bracelet'},save:'fortitude',traits:['inventor','manipulate'],conditions:degree=>degree==='criticalSuccess'?[]:[
+   {name:'Item Effect',sourceId:a.id,applicationId:SILK_BRACELET,conditionSpeedPenaltyFt:-10,penalizesAllSpeeds:true,...untilYourNextTurn(a)},
+   ...(degree==='success'?[]:[{name:'Persistent Damage' as const,sourceId:a.id,damageType:'poison',damageFormula:Math.floor(a.level/6)+'d4'}]),
+   ...(degree==='criticalFailure'?[{name:'Immobilized' as const,sourceId:a.id,durationRounds:1,expiresOnId:t.id,expiresAt:'end' as const}]:[])
+  ]})}},
+
  {id:'feats:HtLFPJeL0QTDLEfq',name:'Shoulder Check',cost:1,traits:['guardian'],needs:(a,_t,w)=>
   a.wornArmorCategory!=='medium'&&a.wornArmorCategory!=='heavy'?'Requires medium or heavy armor':
   w.isRanged||!(unarmed(w)&&w.name==='Fist'||['Gauntlet','Spiked Gauntlet'].includes(weaponEquipmentSource(w)?.n??''))?'Strike with a fist or gauntlet':undefined,
@@ -94,7 +108,7 @@ const rows:readonly PublishedStrike[]=[
   rest:{onHit:a=>[{name:'Unsteadying Strike',sourceId:a.id,maneuverPenalties:{grapple:-2,reposition:-2,shove:-2,disarm:-2},...untilYourNextTurn(a)}]}},
  // Inventor: the Strike comes from the innovation itself.
  ...([undefined,'unstable'] as const).map((version):PublishedStrike=>({id:MEGATON_STRIKE+(version?':'+version:''),feat:MEGATON_STRIKE,name:'Megaton Strike',cost:2,traits:version?['inventor','unstable']:['inventor'],needs:megatonWeapon,
-  rest:{version:version?'Unstable: one more damage die, then a flat check':'Megaton Strike',...(version?{unstable:true as const}:{}),damage:a=>({extraDice:(a.level>=18?3:a.level>=10?2:1)+(version?1:0)})}})),
+  rest:{version:version?'Unstable: one more damage die, then a flat check':'Megaton Strike',...(version?{unstable:true as const,hitSave:(a:Combatant)=>a.level>=8&&ownsPublishedFeat(a,GIGATON_STRIKE)?{source:{id:GIGATON_STRIKE,kind:'feat' as const,name:'Gigaton Strike'},save:'fortitude' as const,traits:['inventor','unstable'],pushFt:{success:5,failure:10,criticalFailure:20}}:undefined}:{}),damage:a=>({extraDice:(a.level>=18?3:a.level>=10?2:1)+(version?1:0)})}})),
  {id:WUKONG_EXTENSION,name:'Wukong Extension',cost:1,traits:['inventor','manipulate','unstable'],needs:(a,_t,w)=>w.isRanged||wieldedInnovation(a)?.id!==w.id?'Strike with your melee weapon innovation':undefined,rest:{reachFt:30,unstable:true}},
  {id:'feats:3y459uK2qfWtS9q4',name:'Everstand Strike',cost:1,traits:['champion','fighter','press'],needs:(a,_t,w)=>!everstandGrip(a)?'Hold your shield in two hands':!isShieldAttachment(w)?'Strike with your shield':undefined,rest:{raisesShield:true}},
  // Gunslinger: the target decides to duck before the roll.

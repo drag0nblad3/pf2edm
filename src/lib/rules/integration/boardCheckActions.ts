@@ -19,6 +19,8 @@ export type HeroCheckTask = {
     totalOf: (nat: number) => number;
     degreeOf: (nat: number) => DegreeOfSuccess;
     apply: (nat: number) => void;
+    /** Optional response to the final check, before applying its consequences. */
+    beforeApply?: (nat:number,continueCheck:()=>void)=>void;
     fortuneApplied?:()=>boolean;
     /** What an ally's amped Guidance would add once bonuses stack, and how the check takes it. */
     guided?: { gain: (bonus: NumericModifier) => number; add: (gain: number) => void };
@@ -78,8 +80,9 @@ export function createBoardCheckActions({ combatants, tileMap = new Map(), setCo
     };
     offerGuidance(t.pc, { label: t.label, previousTotal: t.totalOf(nat), previousNat: nat, dc: t.dc }, turns, (bonus) => {
       if (bonus) lift?.add(lift.gain(bonus));
-      t.apply(nat);
-      next();
+      let applied=false;
+      const apply=()=>{if(applied)return;applied=true;t.apply(nat);next();};
+      if(t.beforeApply)t.beforeApply(nat,apply);else apply();
     });
   };
   const runChecksWithHeroPoints = (tasks: HeroCheckTask[], done?: () => void) => {

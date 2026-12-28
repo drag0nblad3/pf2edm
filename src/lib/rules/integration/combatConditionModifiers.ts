@@ -1,3 +1,4 @@
+import {validEquipmentInterference} from './conditionDependencies';
 import {EMPATHETIC_PLEA_IMMUNITY} from './socialSkillSourceIds';
 import {effectCheckModifiers} from '../effects/conditions';
 import {wornIgnoresMinorSkillCondition} from './wornResistanceEquipment';
@@ -171,4 +172,10 @@ export function marshalSaveModifiers(
  if(save==='fortitude'&&names.has('steel-yourself!'))out.push({source:'steel-yourself',type:'circumstance',value:2});
  if(originTraits?.some(t=>t.trim().toLowerCase()==='undead')&&names.has('push-back-the-dead!'))out.push({source:'push-back-the-dead',type:'circumstance',value:2});
  return out;
+}
+
+/** Source-scoped equipment interference is independent of the creature's other
+ * weapons and participates in ordinary typed modifier stacking. */
+export function equipmentInterferenceModifiers(actor:Pick<Combatant,'conditions'>,weaponId:string,kind:'attack'|'damage'):NumericModifier[]{
+ return actor.conditions.flatMap(c=>validEquipmentInterference(c)&&c.equipmentInterference?.kind==='weapon'&&c.weaponId===weaponId?[{source:c.applicationId!,type:'circumstance' as const,value:c.equipmentInterference[kind]}]:[]);
 }

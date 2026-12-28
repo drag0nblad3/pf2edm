@@ -1,3 +1,6 @@
+import {CUTTING_HEAVEN,cuttingHeavenChoices} from './handwrapsRunes';
+import {shareOverdrive,OVERDRIVE_ALLY} from './inventorOverdrive';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import { attackMisfortune, spendAttackMisfortune } from '../combat/attackMisfortune';
 import { TOME_ADEPT, ownsTomeAdept } from './implementAdept';
 import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
@@ -37,7 +40,7 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach,isNear} from '../combat/gridGeometry';
+import { footprintFits, occupiesSquare, canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach, isNear } from '../combat/gridGeometry';
 import { encounterHideShelter, resolveCombatHide, applyAlarmingDisappearance } from './combatHide';
 import { combatEffectClock } from './reviewedAuraBoundary';
 import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto, MIRROR_ADEPT_ID, mirrorSelvesBeside, planMirrorShatter } from '../effects/mirrorSelf';
@@ -102,9 +105,11 @@ import { afflictionKind, reduceAfflictionStageCondition } from './afflictionCond
 import { resolveSpellDC } from './spellChecks';
 import { isLiving } from '../../spellEffects';
 import { strikeRangeIncrement, weaponReady } from '../../playerRules';
-import { UNSTABLE_EFFECT } from './inventorInnovation';
+import { CLOCKWORK_CELERITY, UNSTABLE_EFFECT } from './inventorInnovation';
+import {wornArmorInnovationId} from './inventorArmorInnovation';
+import {classFeatSwimEqualsLand} from '../combat/classFeatPassives';
 import { MORTAL_VOW } from './bespellStrikes';
-import { availableHands, equipWeapon } from '../../playerEquipmentRules';
+import { availableHands, equipWeapon, weaponHeld } from '../../playerEquipmentRules';
 import { commanderBannerReady } from './commanderBanner';
 import {commanderBannerAffects} from './commanderBannerAura';
 import { GEOLOGIC_ATTUNEMENT, MAGNETIC_FIELD, THERMAL_NIMBUS_SOURCE, markThermalNimbus, polarityOf, setPolarity, type Polarity } from './kineticistAuraJunctions';
@@ -462,6 +467,42 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       }));
     },
   },
+  // Physical equipment penalty with the existing source-owned self-Interact recovery.
+  'feats:SheifYobjKqyK3Fv': {
+    modes: ({target}) => target ? [
+      ...(target.wearingArmor===true||target.armorCheck&&target.wornArmorCategory!=='unarmored' ? [{key:'armor',label:'Worn armor'}] : []),
+      ...target.weapons.filter(w=>!w.traits.some(t=>t.toLowerCase()==='unarmed')&&w.weaponCategory!=='unarmed'&&weaponHeld(target,w)).map(w=>({key:'weapon:'+w.id,label:w.name})),
+    ] : [],
+    run(r) {
+      owned(r);
+      const target=targetOf(r);
+      need(target.side!==r.actor.side && availableHands(r.actor)>0, 'Requires an enemy and a free hand');
+      need(withinCreatureReach(r.actor,target,5)&&!checkCreatureLine(r.actor,target,r.g.tileMap,5,true).blocked,'Choose held equipment within reach');
+      const {degree}=rollSkill(r,target,'crafting',10+getEffectiveSave(target,'reflex'),'tamper');
+      if(degree==='criticalFailure')return applyCombatDamage([...r.state],{targetId:r.actor.id,rawDamage:r.actor.level,damageType:'fire',isCrit:false},r.g.turnOwnerId,r.roll).state;
+      if(!succeeded(degree))return [...r.state];
+      const armor=r.mode==='armor',id=r.spec.id+':'+r.actor.id+':'+r.mode;
+      const duration=degree==='criticalSuccess'?{}:{durationRounds:1,expiresOnId:r.actor.id,expiresAt:'start' as const};
+      const marker:ConditionInstance={name:'Item Effect',sourceId:r.actor.id,applicationId:id,interactRecovery:'self',...duration,...(armor?
+        {equipmentInterference:{kind:'armor',speed:-10},conditionSpeedPenaltyFt:-10,penalizesAllSpeeds:true}:
+        {equipmentInterference:{kind:'weapon',attack:-2,damage:-2},weaponId:r.mode!.slice(7)})};
+      const cleared=patch(r.state,target.id,c=>({...c,conditions:c.conditions.filter(k=>k.applicationId!==id&&k.applicationId!==id+':off-guard')}));
+      return settleCombatConditionGrants(cleared,target.id,[marker,...(armor?[{name:'Off-Guard' as const,sourceId:r.actor.id,applicationId:id+':off-guard',expiresWithCondition:{name:'Item Effect' as const,sourceId:r.actor.id,applicationId:id}}]:[])]);
+    },
+  },
+  // The armor innovation branch has a restricted, non-stacking Quickened action
+  // for this turn. It is earned at the actual turn-start window.
+  [CLOCKWORK_CELERITY]: {
+    run(r) {
+      owned(r);
+      need(!!wornArmorInnovationId(r.actor) && !r.actor.daily?.unstableInnovationItemId, 'Requires a functioning worn armor innovation');
+      need(turnStartTriggerOpen(r.actor, CLOCKWORK_CELERITY, r.g.turnOwnerId), 'Clockwork Celerity is only possible as your turn begins');
+      const extraActions=['basic:step','basic:stride',...(classFeatSwimEqualsLand(r.actor)?['basic:swim']:[])];
+      const next=patch(r.state,r.actor.id,c=>({...consumeTurnStartTrigger(c,CLOCKWORK_CELERITY),quickenedAction:true}));
+      r.note({detail:'Quickened for this turn: '+extraActions.map(a=>a.slice(6)).join(', ')});
+      return settleCombatConditionGrants(next,r.actor.id,[{name:'Quickened',extraActions,durationRounds:1,expiresAt:'end',expiresOnId:r.actor.id,sourceId:r.actor.id,applicationId:CLOCKWORK_CELERITY}]);
+    },
+  },
   [TOME_ADEPT]: {
     run(r) {
       const target = targetOf(r);
@@ -707,6 +748,42 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(target.traits?.some((t) => /^(holy|unholy)$/i.test(t.trim())), 'Choose a creature with the holy or unholy trait');
       need(!r.state.some((c) => !c.defeated && marked(r.actor, MORTAL_VOW, c.id, 'vow')), 'Your current vow still stands');
       return patch(r.state, r.actor.id, (c) => mark(c, MORTAL_VOW, target.id, 'vow', { kind: 'encounter', encounterId: r.g.encounter.id }));
+    },
+  },
+  [CUTTING_HEAVEN]:{
+    modes:({actor})=>cuttingHeavenChoices(actor).map(w=>({key:w.id,label:'Mirror handwrap runes onto '+w.name})),
+    run(r){
+      need(cuttingHeavenChoices(r.actor).some(w=>w.id===r.mode),'Choose a wielded qualifying melee weapon while wearing invested handwraps');
+      return patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,CUTTING_HEAVEN,{targetId:c.id,option:r.mode!,duration:{kind:'until-removed'}})}));
+    },
+  },
+  ['feats:HP1DKj4FLwtStzYq']:{
+    freeMode:true,
+    run(r){
+      need(ownsPublishedFeat(r.actor,r.spec.id,['Archetype'])&&ownedArchetypeGrant(r.actor,'spiritWarrior')&&r.actor.level>=8,'Acquire Sheltering Pulse through Spirit Warrior');
+      const at=/^(\d+),(\d+)$/.exec(r.mode??'');
+      need(at,'Choose the center of the sheltering nexus');
+      const x=Number(at![1]),y=Number(at![2]),spot={x,y,zFt:getTileElevationFt(x,y,r.g.tileMap),size:'Medium'};
+      need(footprintFits(spot,r.g.encounter,r.g.tileMap)&&validateSpellPoint(r.actor,spot,15,r.g.encounter,r.g.tileMap).ok&&!r.state.some(c=>!c.defeated&&occupiesSquare(c,x,y)),'Choose an unoccupied square within 15 feet with line of effect');
+      return patch(r.state,r.actor.id,c=>mark(c,r.spec.id,c.id,`${x},${y}`,turns(c.id,'start',3)));
+    },
+  },
+  ['feats:ho5qkbgW4XxvkXuC']: {
+    run(r) {
+      need(ownsPublishedFeat(r.actor,r.spec.id,['Archetype'])&&ownedArchetypeGrant(r.actor,'spiritWarrior')&&r.actor.level>=6,'Acquire Spirit of the Blade through Spirit Warrior');
+      return patch(r.state,r.actor.id,c=>({...c,conditions:[...c.conditions.filter(k=>!(k.name==='Infused Weapon'&&k.sourceId===r.spec.id)),{
+        name:'Infused Weapon',sourceId:r.spec.id,weaponInfusion:{name:r.spec.name,formula:(c.level>=18?3:c.level>=10?2:1)+'d6',damageType:'spirit',nextStrike:true,weaponFilter:'melee-or-fist'},
+        durationRounds:1,expiresOnId:c.id,expiresAt:'start'
+      }]}));
+    },
+  },
+  [OVERDRIVE_ALLY.source]:{
+    run(r){
+      const target=targetOf(r);
+      need(creatureDistanceFt(r.actor,target)<=30&&!checkCreatureLine(r.actor,target,r.g.tileMap).blocked,'Choose an ally within 30 feet with line of effect');
+      const shared=shareOverdrive(r.actor,target);
+      need(shared,'Requires a successful active Overdrive and the acquired feat');
+      return patch(r.state,r.actor.id,()=>shared!);
     },
   },
   [NONCORE_MARTIAL_FEAT_SPECS.oilFire.id]: {

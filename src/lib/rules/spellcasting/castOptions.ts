@@ -1,3 +1,4 @@
+import {selectedStandbySpell} from './magusSpellcasting';
 import {spiralLight,CYCLE_SPELL} from '../effects/compiledLights';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {repeatReady} from './repeatedCast';
@@ -230,6 +231,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           groups.set(k, g);
         }
       }
+      const standby=selectedStandbySpell(pc,sc);
       for (const g of groups.values()) {
         const base = apparitionSpell(g.name)??rankedGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(g.name)&&s.rank<=g.rank)??findOrResolveSpell(sc, g.name, pc.level);
         out.push({
@@ -244,6 +246,11 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           preparedPool: g.pool,
           usable: g.free > 0,
         });
+        if(g.pool==='ordinary'&&standby&&standby.rank<=g.rank&&normalizeRulesName(standby.name)!==normalizeRulesName(g.name)){
+          const spell=resolveSpellEntry(standby.name,g.rank,'arcane',pc.level);
+          if(spell.publishedSpellSourceId===standby.publishedSpellSourceId&&!spell.manualOnly)
+            out.push({key:`p${ci}-${normalizeRulesName(g.name)}-${g.rank}-standby-${normalizeRulesName(standby.name)}`,kind:'prepared',casterIndex:ci,spell,slotSpell:g.name,ranks:[{rank:g.rank,free:g.free}],defaultRank:g.rank,remaining:g.free,prepared:g.total,preparedPool:g.pool,usable:g.free>0});
+        }
         if(g.pool==='divine-font'&&normalizeRulesName(g.name)==='heal'&&sc.tradition==='divine'&&ownsReviewedClassFeat({...pc,side:'pc'},RESTORATIVE_CHANNEL,true))
           for(const name of CHANNELED_SPELLS){
             const spell=resolveSpellEntry(name,g.rank,'divine',pc.level);

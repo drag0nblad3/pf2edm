@@ -53,7 +53,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat;remedy?:string}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
   const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
-  const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
+  const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string;mode?:'swipe'|'expanded';secondTargetId?:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
   const [storedLightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[

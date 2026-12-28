@@ -197,3 +197,16 @@ assert.equal(degree({...ancestrySaveOwner,feats:[{...ancestrySaveOwner.feats![1]
 const snoutSource=(inventory.records as unknown as SourceRecord[]).find(r=>r.id===snoutId)!;
 assert.ok(defaultOwnedSourceIssues({...snoutSource,system:{...snoutSource.system,rules:[{...snoutSource.system.rules[0],adjustment:{all:'one-degree-better',failure:'one-degree-better'}}]}}).some(i=>i.code==='unsupported-degree-adjustment'));
 console.log('Ancestry save trait admission: cold and water, inhaled and olfactory, disease/poison/radiation, all-degree upgrade and exact ownership passed');
+
+import {ownedNativeModifierValue} from '../src/lib/rules/imports/runtimeModifiers';
+const distant='feats:UlbviuA09S5bldJE';
+const bowOwner:FeatOwner={id:'centaur',side:'pc',level:5,feats:[{id:'distant',name:'Distant Archer',level:5,category:'Ancestry',actions:'passive',publishedFeatSourceId:distant}]};
+assert.deepEqual(defaultOwnedRuleDisposition(distant),[]);
+assert.deepEqual(defaultOwnedRuleDisposition('feats:74WUIwtTHHFrw0CM'),[]);
+assert.equal(ownedNativeModifierValue(bowOwner,'bow-range-penalty',-2),-1);
+assert.equal(ownedNativeModifierValue(bowOwner,'bow-range-penalty',-4),-3);
+assert.equal(ownedNativeModifierValue(bowOwner,'bow-range-penalty',0),0);
+assert.equal(ownedNativeModifierValue({...bowOwner,level:4},'bow-range-penalty',-2),-2);
+assert.equal(ownedNativeModifierValue({...bowOwner,feats:[...bowOwner.feats!,bowOwner.feats![0]]},'bow-range-penalty',-2),-1);
+assert.equal(ownedNativeModifierValue({...bowOwner,feats:[]},'bow-range-penalty',-2),-2);
+assert.equal(ownedNativeModifierValue(bowOwner,'free-hand-fist-parry',1),1);

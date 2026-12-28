@@ -1,12 +1,15 @@
 import {equipmentUsable} from '../resolution/equipmentDurability';
-import {creatureDistanceFt} from './gridGeometry';
+import {creatureDistanceFt,getTileElevationFt} from './gridGeometry';
+import {checkCreatureLine} from './visibility';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {raiseSymbolSaveDegree} from '../integration/raiseSymbol';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
-import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {exclusiveScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
 import {isDniFeat} from '../../compendium/contentDni';
 import {isAirborne} from './groundContact';
 import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
@@ -312,3 +315,18 @@ export const GHOST_WRANGLER_SOURCE='feats:00OnDt8UEMwfoYWH';
 export const STRATEGIC_REPOSE='feats:3geVePXUZELDVQZG';
 export const strategicReposeChosen=(actor:Pick<Combatant,'id'|'className'|'level'|'feats'|'side'>&Partial<Pick<Combatant,'sourceScopedEffects'>>)=>
  !!actor.sourceScopedEffects?.some(e=>e.sourceId===STRATEGIC_REPOSE&&e.ownerId===actor.id)&&ownsReviewedClassFeat(actor,{source:STRATEGIC_REPOSE,name:'Strategic Repose',className:'investigator',level:4},true);
+
+
+// Fixed-location auras are independent of the caster's movement. The saved
+// coordinates and duration are data; only an acquired source grants a bonus.
+export const SHELTERING_PULSE='feats:HP1DKj4FLwtStzYq';
+const fixedACAreas=[{id:SHELTERING_PULSE,name:'Sheltering Pulse',radiusFt:15,bonus:1,maxRounds:3,owns:(a:Combatant)=>a.level>=8&&ownsPublishedFeat(a,SHELTERING_PULSE,['Archetype'])&&!!ownedArchetypeGrant(a,'spiritWarrior')}];
+export function fixedAreaACModifiers(recipient:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return fixedACAreas.flatMap(spec=>state.some(owner=>owner.side===recipient.side&&spec.owns(owner)&&(owner.sourceScopedEffects??[]).some(e=>{
+  if(e.ownerId!==owner.id||e.sourceId!==spec.id||e.targetId!==owner.id||!isValidScopedEffect(e)||e.duration.kind!=='turns'||e.duration.actorId!==owner.id||e.duration.boundary!=='start'||e.duration.remaining>spec.maxRounds)return false;
+  const m=/^(\d+),(\d+)$/.exec(e.option);if(!m)return false;
+  const x=Number(m[1]),y=Number(m[2]);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return false;
+  const center={x,y,zFt:getTileElevationFt(x,y,tiles),size:'Medium'};
+  return creatureDistanceFt(center,recipient)<=spec.radiusFt&&!checkCreatureLine(center,recipient,tiles).blocked;
+ }))?[{source:spec.name,type:'status' as const,value:spec.bonus}]:[]);
+}
