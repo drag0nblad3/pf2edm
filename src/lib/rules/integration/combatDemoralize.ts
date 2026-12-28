@@ -39,9 +39,12 @@ export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefi
  return !!target&&ordinaryDemoralizeEligible(actor,target,loses,policy)&&unseenStateFor(target,actor)!=='undetected'&&
   creatureDistanceFt(actor,target)<=rangeFt&&!checkCreatureLine(actor,target,tiles,rangeFt).blocked;
 }
+/** The -4 for a target that does not understand the actor, or 0 where something gets past it. */
+export function demoralizeLanguagePenalty(state:readonly Combatant[],actor:Combatant,target:Combatant,policy:DemoralizePolicy={}):0|-4{
+ return policy.ignoreLanguage||ownsEerieEnvirons(actor)&&unseenStateFor(actor,target)==='hidden'||(!policy.audible&&demoralizeHasIntimidatingGlare(actor))||shareCreatureLanguage(actor,target)||threatDisplay(state,actor,target)?0:-4;
+}
 export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller,circumstanceBonus=0,policy:DemoralizePolicy={}){
- const shared=shareCreatureLanguage(actor,target);
- const languagePenalty=policy.ignoreLanguage||ownsEerieEnvirons(actor)&&unseenStateFor(actor,target)==='hidden'||(!policy.audible&&demoralizeHasIntimidatingGlare(actor))||shared||threatDisplay(state,actor,target)?0:-4;
+ const languagePenalty=demoralizeLanguagePenalty(state,actor,target,policy);
  const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty},...(circumstanceBonus?[{source:'Demoralize bonus',type:'circumstance' as const,value:circumstanceBonus}]:[])],'rolled-skill','demoralize',{traits:target.traits}).total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
  return {...check,degree:ownedSkillDegree(actor,'intimidation','demoralize',check.degree,temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree),target)};
 }
