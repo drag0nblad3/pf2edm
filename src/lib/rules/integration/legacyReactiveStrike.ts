@@ -19,6 +19,9 @@ import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 import { weaponReady } from '../../playerRules';
 
+/** Snap Shot (ranger 6): a ranged weapon may make a reaction's melee Strike, as if it had a reach of 5 feet. */
+const SNAP_SHOT={source:'feats:0UdHPOv3DX8TY9yb',name:'Snap Shot',className:'ranger',level:6} as const;
+const snapsShot=(a:Combatant,w:WeaponAttack)=>w.isRanged&&!w.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&ownsReviewedClassFeat(a,SNAP_SHOT,true);
 const SHIELDED_ATTRITION_SOURCE = 'feats:IQGx2nSNsyPGtzYt';
 
 export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
@@ -75,9 +78,9 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
       {source:b.action.source,actionId:r.actionId,actorId:actor.id,targetIds:[],traits:{action:traits},options,facts:{}})));
     const departures=phase==='departure'&&combatReactionEligible(reactor,{id:'strike',traits:['attack']})?departureOutcomes.filter(p=>ownsReviewedClassFeat(reactor,p,true)&&reactor.stanceState?.active?.id===p.requiredStance):[];
     if(!strikes.length&&!departures.length)continue;
-    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||extraStrikeReactionEligible(reactor,w,clock?.encounter?.id)||hasStoredReaction(reactor,'reaction:reactive-strike')&&strikes.some(r=>r.actionId==='reaction:reactive-strike')&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},true))&&reactionWeaponAllowed(reactor,w)&&
-      withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))
-      .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
+    const weapon=reactor.weapons.filter(w=>(!w.isRanged||snapsShot(reactor,w))&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||extraStrikeReactionEligible(reactor,w,clock?.encounter?.id)||hasStoredReaction(reactor,'reaction:reactive-strike')&&strikes.some(r=>r.actionId==='reaction:reactive-strike')&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},true))&&reactionWeaponAllowed(reactor,w)&&
+      withinCreatureReach(reactor,{...actor,...from},w.isRanged?5:meleeReachFt(reactor,w)))
+      .sort((a,b)=>Number(a.isRanged)-Number(b.isRanged)||b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;
     for(const r of [...strikes,...departures])found.push({reactor,weapon,actionId:r.actionId});
   }
