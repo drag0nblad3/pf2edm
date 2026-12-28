@@ -5,7 +5,7 @@ import {smokeBallRadius} from '../integration/terrainConsumableSources';
 import {weaponHeld,weaponHands} from '../../playerEquipmentRules';
 import {creatureForm,planCreatureForm} from '../integration/creatureForms';
 import {chooseDiversionThenSneak,type DiversionSneakSelection} from '../integration/diversionThenSneak';
-import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStrike';
+import {chooseBattlefieldObjectStrike,strikeWallChoices} from '../integration/battlefieldObjectStrike';
 import {chooseBurrow} from '../integration/burrowMovement';
 import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
 import {containedById,interiorLine} from '../effects/internalContainment';
@@ -44,7 +44,7 @@ import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
 import {strikeRangeIncrement} from '../../playerRules';
-import { creatureDistanceFt, withinCreatureReach, canStandInFootprint } from './gridGeometry';
+import { creatureDistanceFt, getPf2eDistanceFt, withinCreatureReach, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
@@ -107,7 +107,7 @@ export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'engulf' | 'landing' | 'dust-form' | 'rush' | 'creature-cloud' | 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'focused-strike' | 'held-strike' | 'long-strike' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'trail-stride' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'strike-wall' | 'engulf' | 'landing' | 'dust-form' | 'rush' | 'creature-cloud' | 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'focused-strike' | 'held-strike' | 'long-strike' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'trail-stride' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
@@ -718,5 +718,11 @@ export function decideEnemyAction(
     }
   }
 
+  // Shut in or shut out by a raised wall: break the section nearest to a foe.
+  if (canAttack && nativeActivityAvailable) {
+    const gap=(c:{x:number;y:number})=>getPf2eDistanceFt(c.x,c.y,nearestPc.x,nearestPc.y);
+    const breach=strikeWallChoices(enemy,allCombatants,{tileMap}).sort((a,b)=>gap(a)-gap(b)||a.hp-b.hp)[0],weapon=breach&&meleeWeapons.find(w=>w.id===breach.weaponId);
+    if(breach&&weapon)return {type:'strike-wall',destX:breach.x,destY:breach.y,weapon};
+  }
   return { type: 'end' };
 }

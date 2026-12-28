@@ -1,6 +1,6 @@
 import {checkCreatureLine,getTargetVisibilityState} from './visibility';
 import {hasCondition} from './conditionState';
-import {ownsLowLevelSource,lowLevelSkillSources,followerCircumstance} from '../exploration/lowLevelSkillFeats';
+import {ownsLowLevelSource,lowLevelSkillSources,canLeadExpert,followerCircumstance} from '../exploration/lowLevelSkillFeats';
 import type {CharacterSheet,Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
@@ -33,7 +33,7 @@ export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:Explo
 
   // Find best expert ally for Follow the Expert (prefers Avoid Notice Stealth expert, else highest Perception)
   const avoidNoticeExpert = [...mobileParty]
-    .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
+    .filter((p) => p.explorationActivity === 'Avoid Notice' && canLeadExpert(p, p.skills?.stealth?.profRank ?? 0))
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
   return {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert,partyScoutBonus:(id:string)=>dedicationScouts.length||guides.length||[...improvedScoutIds].some(s=>s!==id)?2:hasPartyScout?1:0};

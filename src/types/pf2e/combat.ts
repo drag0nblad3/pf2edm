@@ -575,6 +575,8 @@ export interface GridTile {
   objectKind?: 'crate' | 'ladder';
   /** Explicit targetable unattended cover; HP is projected from committed battlefield receipts. */
   durableObject?: {sourceId:string;ac:number;hp:number;maxHp:number;hardness:number;brokenThreshold:number};
+  /** A section of a wall somebody raised, and the ground under it. */
+  raisedWall?: {ownerId:string;sourceId:string;section:number;over?:GridTile};
   /** Runtime terrain overlay; replay restores the previous floor, not arbitrary open ground. */
   clearableDebris?: {terrain:'open'|'difficult';label?:string;spriteId?:import('../../data/battleMapSpriteAtlas').BattleMapSpriteId};
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
@@ -597,6 +599,8 @@ export interface MapLightSource {
   x: number;
   y: number;
   brightRadiusFt: number;
+  /** Its bright light shows invisible creatures, which stay concealed. */
+  revealsInvisible?: true;
   /** Magical aura bright light ignores intervening cover. */
   unoccludedBright?: true;
   dimRadiusFt: number;

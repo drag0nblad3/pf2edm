@@ -1,6 +1,6 @@
 import {CONSUMABLE_POWER,CONSUME_POWER,consumePower,reactionImpulseReady} from './classFeatsL4Kineticist';
 import {noteCast} from './recentCasts';
-import {ABEYANCE_TRAITS,AMULETS_ABEYANCE,abeyanceResistance,amuletAdeptResistance,exploitsWith,markLingeringAbeyance} from './implementAdept';
+import {ABEYANCE_TRAITS,AMULETS_ABEYANCE,abeyanceResistance,amuletAdeptResistance,exploitsWith,markLingeringAbeyance,takesUp} from './implementAdept';
 import {actionDisruption} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import type {CombatEncounterData,Combatant,DamagePacket,GridTile} from '../../../types/pf2e';
@@ -83,7 +83,7 @@ function mayCast(state:readonly Combatant[],caster:Combatant,target:Combatant,of
  return cast.ok&&!spellCastingIssue(caster,cast.spell,g.tileMap as Map<string,GridTile>|undefined)&&combatReactionEligible(caster,{id:offer.sourceId,traits:spellActionTraits(cast.spell)});
 }
 /** Whether anyone at all holds such a spell and a reaction, asked before the damage is worked out. */
-export const mayCastReactionSpell=(state:readonly Combatant[]):boolean=>state.some(c=>c.side==='pc'&&c.reactionAvailable&&!c.defeated&&(c.thaumaturgeImplement==='amulet'||reactionImpulseReady(c,'consumePower')||offersOf(c).length>0));
+export const mayCastReactionSpell=(state:readonly Combatant[]):boolean=>state.some(c=>c.side==='pc'&&c.reactionAvailable&&!c.defeated&&(c.thaumaturgeImplement==='amulet'||c.thaumaturgeFirstImplement==='amulet'||c.secondImplement?.kind==='amulet'||reactionImpulseReady(c,'consumePower')||offersOf(c).length>0));
 export interface Square {readonly x:number;readonly y:number}
 /** The squares a spell that teleports its target can take it to. A level, open, unoccupied one in line with it. */
 function squaresOf(state:readonly Combatant[],caster:Combatant,target:Combatant,{teleport}:ReactionSpellData,g:ReactionSpellGround):Square[]{
@@ -114,7 +114,7 @@ export function reactionSpellChoices(state:readonly Combatant[],damage:IncomingD
    const resists=data.chooses?data.resists.filter(r=>types.includes(r)):data.resists;
    return resists.length&&mayCast(state,caster,target,o,g)?resists.flatMap(r=>data.teleport?squaresOf(state,caster,target,data,g).map(to=>idOf(o,r,to)):[idOf(o,r)]):[];
   });
-  if(mayAbey(caster,target,damage.attackerId,g))actionIds.push(...(amuletAdeptResistance(caster)?types.map(t=>abeyance+':'+t):[abeyance]));
+  if(mayAbey(caster,target,damage.attackerId,g))actionIds.push(...(amuletAdeptResistance(takesUp(caster,'amulet'))?types.map(t=>abeyance+':'+t):[abeyance]));
   if(caster.id===target.id&&reactionImpulseReady(caster,'consumePower'))actionIds.push(...types.filter(t=>CONSUMABLE_POWER.includes(t)).map(t=>consume+t));
   return actionIds.length?[{reactorId:caster.id,actionIds}]:[];
  });
@@ -137,7 +137,7 @@ export function reactionSpellLabel(state:readonly Combatant[],choice:Pick<Reacti
 }
 function labelOf(state:readonly Combatant[],choice:Pick<ReactionChoice,'actionId'|'reactorId'>,trigger:RuleEvent|undefined):string|undefined{
  const reactor=state.find(c=>c.id===choice.reactorId),target=state.find(c=>c.id===trigger?.targetIds[0]),kept=abeyanceTypeOf(choice.actionId);
- if(kept!==undefined&&reactor)return "Amulet's Abeyance ↺ — "+(target&&target.id!==reactor.id?target.name+' gains ':'')+'resistance '+abeyanceResistance(reactor)+' to all damage'+(kept?', then '+amuletAdeptResistance(reactor)+' to '+kept+' until your next turn':'')+(typeof trigger?.data.amount==='number'?' ('+trigger.data.amount+' damage is coming)':'');
+ if(kept!==undefined&&reactor)return "Amulet's Abeyance ↺ — "+(target&&target.id!==reactor.id?target.name+' gains ':'')+'resistance '+abeyanceResistance(reactor)+' to all damage'+(kept?', then '+amuletAdeptResistance(takesUp(reactor,'amulet'))+' to '+kept+' until your next turn':'')+(typeof trigger?.data.amount==='number'?' ('+trigger.data.amount+' damage is coming)':'');
  const eaten=consumedTypeOf(choice.actionId);
  if(eaten&&reactor)return 'Consume Power ↺ — resistance '+reactor.level+' to '+eaten+' damage, then +'+Math.floor(reactor.level/2)+' damage with your next metal impulse'+(typeof trigger?.data.amount==='number'?' ('+trigger.data.amount+' damage is coming)':'');
  const found=offerOf(reactor,choice.actionId);
@@ -157,9 +157,9 @@ export function castReactionSpell(state:readonly Combatant[],casterId:string,cas
  const caster=state.find(c=>c.id===casterId),target=state.find(c=>c.id===cast.targetId),found=offerOf(caster,cast.actionId);
  const kept=abeyanceTypeOf(cast.actionId);
  if(kept!==undefined){
-  if(!caster||!target||!mayAbey(caster,target,caster.exploitedVulnerability?.targetId,g)||!!kept!==amuletAdeptResistance(caster)>0||!Number.isInteger(cast.natural)||cast.natural<1||cast.natural>20)throw Error("Amulet's Abeyance unavailable");
+  if(!caster||!target||!mayAbey(caster,target,caster.exploitedVulnerability?.targetId,g)||!!kept!==amuletAdeptResistance(takesUp(caster,'amulet'))>0||!Number.isInteger(cast.natural)||cast.natural<1||cast.natural>20)throw Error("Amulet's Abeyance unavailable");
   const flat=actionDisruption(projectCombatConditions(caster),{id:AMULETS_ABEYANCE,traits:ABEYANCE_TRAITS}),success=!flat||cast.natural>=flat.dc,value=abeyanceResistance(caster);
-  const paid=spendCombatReaction(caster,{id:AMULETS_ABEYANCE,traits:ABEYANCE_TRAITS}),next=success&&kept?markLingeringAbeyance(paid,target.id,kept):paid;
+  const paid=spendCombatReaction(takesUp(caster,'amulet'),{id:AMULETS_ABEYANCE,traits:ABEYANCE_TRAITS}),next=success&&kept?markLingeringAbeyance(paid,target.id,kept):paid;
   return {source:{id:AMULETS_ABEYANCE,kind:'class',name:"Amulet's Abeyance"},state:state.map(c=>c.id===casterId?next:c),...(success?{resistance:{type:'all',value}}:{}),resists:'all',value,success};
  }
  const eaten=consumedTypeOf(cast.actionId);
