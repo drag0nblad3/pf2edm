@@ -1,3 +1,8 @@
+import {PLAYER_AMMUNITION_CHANGE,ammunitionTracked,applyPlayerAmmunitionChange,playerAmmunitionIssue,playerAmmunitionReceipt} from './playerAmmunition';
+import {propertyRuneExtraDamage} from './propertyRuneRiders';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {strikeRangeIncrement} from '../../playerRules';
+import {rangedStrikeLimitFt} from '../combat/weaponRange';
 import {raisedWall,setRaisedWall,wallName,SCRAP_BARRICADE} from './auraStanceTerrain';
 import {settleActivityBlast} from './activityBlast';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -81,23 +86,29 @@ export function projectBattlefieldObjectStrike(encounter:CombatEncounterData,til
  return next;
 }
 
-/** One melee Strike at a section of a raised wall, by anyone. It counts toward the multiple attack penalty. */
+/** One Strike at a section of a raised wall, by anyone. It counts toward the multiple attack penalty. */
 export const STRIKE_WALL='basic:strike-wall',STRIKE_WALL_CHANGE='battlefield.strike-wall';
 const wallSource={id:STRIKE_WALL,kind:'basic' as const,name:'Strike a wall'};
 export const strikeWallDefinition:ActionDefinition={id:STRIKE_WALL,source:wallSource,automation:'automated',traits:{action:[{id:'attack'}]},costs:[{id:STRIKE_WALL+':action',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:STRIKE_WALL+':wall',type:STRIKE_WALL_CHANGE,data:{}}]};
 export const strikeWallRequest=(id:string,actorId:string,x:number,y:number,weaponId:string):ActionRequest=>({id,actorId,actionId:STRIKE_WALL,targetIds:[],choices:{x,y,weaponId}});
-function wallPlan(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,weaponId:unknown,g:Pick<StrikeGeometry,'tileMap'>){
+function wallPlan(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,weaponId:unknown,g:Pick<StrikeGeometry,'tileMap'|'encounter'>){
  const actor=state.find(c=>c.id===actorId);
  if(!actor||actor.defeated||actor.currentHp<=0||actor.mergedFamiliar||typeof x!=='number'||typeof y!=='number'||combatActionRestrictions(actor,{id:'strike',traits:['attack']}).length)return;
  const at=g.tileMap.get(tileKey(x,y))?.raisedWall,owner=at&&state.find(c=>c.id===at.ownerId),wall=owner&&raisedWall(owner,at.sourceId);
  const weapon=actor.weapons.find(w=>w.id===weaponId);
- if(!at||!owner||!wall||!(wall.hp[at.section]>0)||!weapon||weapon.isRanged||weapon.reload>0||weapon.jammed||weapon.onlyForAction||!weaponReady(actor,weapon)||stanceStrikeProblem(actor,weapon))return;
- const reach=meleeReachFt(actor,weapon),from=footprintCells(actor).find(c=>getPf2eDistanceFt(c.x,c.y,x,y)<=reach&&!checkLineAndCover(c.x,c.y,x,y,g.tileMap).blocked);
- return from&&{actor,owner,wall,at,weapon,distanceFt:getPf2eDistanceFt(from.x,from.y,x,y)};
+ if(!at||!owner||!wall||!(wall.hp[at.section]>0)||!weapon||weapon.jammed||weapon.reload>0&&weapon.loaded===false||weapon.onlyForAction||!weaponReady(actor,weapon)||stanceStrikeProblem(actor,weapon))return;
+ const increment=weapon.isRanged?strikeRangeIncrement(actor,weapon):undefined;
+ // Thrown weapons leave the hand, and an enemy's shots come from stock of their own: neither is spent on a wall.
+ if(weapon.isRanged&&(actor.side!=='pc'||weapon.traits.some(t=>/^(thrown|bomb|splash|consumable)/i.test(t.trim()))||playerAmmunitionIssue(actor,weapon,ammunitionTracked(g.encounter))||
+  reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,g.tileMap).blocked).length))return;
+ const reach=weapon.isRanged?rangedStrikeLimitFt(weapon,increment):meleeReachFt(actor,weapon),from=footprintCells(actor).find(c=>getPf2eDistanceFt(c.x,c.y,x,y)<=reach&&!checkLineAndCover(c.x,c.y,x,y,g.tileMap).blocked);
+ if(!from)return;
+ const distanceFt=getPf2eDistanceFt(from.x,from.y,x,y);
+ return {actor,owner,wall,at,weapon,distanceFt,rangePenalty:increment&&distanceFt>increment?2*(Math.ceil(distanceFt/increment)-1):0};
 }
 export interface WallStrike {readonly x:number;readonly y:number;readonly weaponId:string;readonly weapon:string;readonly wall:string;readonly hp:number}
 /** Each section and weapon this creature could use now, one square for a section. */
-export function strikeWallChoices(actor:Combatant,state:readonly Combatant[],g:Pick<StrikeGeometry,'tileMap'>):WallStrike[]{
+export function strikeWallChoices(actor:Combatant,state:readonly Combatant[],g:Pick<StrikeGeometry,'tileMap'|'encounter'>):WallStrike[]{
  const found=new Map<string,WallStrike>();
  for(const t of g.tileMap.values()){
   if(!t.raisedWall)continue;
@@ -109,19 +120,25 @@ export function strikeWallChoices(actor:Combatant,state:readonly Combatant[],g:P
  return [...found.values()];
 }
 /** What a creature's Strike deals besides the weapon's own dice: energy and other riders, not persistent or precision damage. */
-const extraDamage=(actor:Combatant,weapon:Combatant['weapons'][number],roll:DieRoller)=>actor.side!=='enemy'?0:
+const extraDamage=(actor:Combatant,weapon:Combatant['weapons'][number],wall:Combatant,roll:DieRoller)=>actor.side!=='enemy'?
+ weapon.propertyRunes.flatMap(r=>propertyRuneExtraDamage(r,weapon,wall)).reduce((n,p)=>n+rollFormula(p.formula,roll).total,0):
  (weapon.damageComponents??[]).slice(1).reduce((n,p)=>n+(p.category?0:rollFormula(p.formula,roll).total),0);
 function settleWallStrike(state:readonly Combatant[],actorId:string,choices:{x:unknown;y:unknown;weaponId:unknown},g:StrikeGeometry,roll:DieRoller){
  const p=wallPlan(state,actorId,choices.x,choices.y,choices.weaponId,g);
  if(!p)return;
  const {actor,owner,wall,at,weapon}=p,name=wallName(at.sourceId),notes:string[]=[];
- const struck=rollObjectStrike(actor,weapon,{id:'wall:'+owner.id+':'+at.section,sourceId:at.sourceId,ac:g.tileMap.get(tileKey(Number(choices.x),Number(choices.y)))!.durableObject!.ac,distanceFt:p.distanceFt,lineOfEffect:true,criticalImmune:true,precisionImmune:true},roll,actor.attacksThisTurn);
- const amount=struck.damage?struck.amount+extraDamage(actor,weapon,roll):0,before=wall.hp[at.section];
+ const struck=rollObjectStrike(actor,weapon,{id:'wall:'+owner.id+':'+at.section,sourceId:at.sourceId,ac:g.tileMap.get(tileKey(Number(choices.x),Number(choices.y)))!.durableObject!.ac,distanceFt:p.distanceFt,lineOfEffect:true,criticalImmune:true,precisionImmune:true},roll,actor.attacksThisTurn,p.rangePenalty);
+ const amount=struck.damage?struck.amount+extraDamage(actor,weapon,{...owner,traits:[],weaknesses:[],resistances:[],immunities:[]},roll):0,before=wall.hp[at.section];
  const after=amount?resolveObjectDamage({hp:before,maxHp:wall.maxHp,hardness:g.tileMap.get(tileKey(Number(choices.x),Number(choices.y)))!.durableObject!.hardness,brokenThreshold:0},amount).object.hp:before;
  const hits=struck.check.degree==='success'||struck.check.degree==='criticalSuccess';
  notes.push(weapon.name+' '+struck.check.total+' vs AC 10: '+(!hits?'misses the '+name+'.':amount+' damage, '+(before-after)+' past its Hardness. The section has '+after+' of '+wall.maxHp+' Hit Points left.'));
  const spent={...revealed(jinxed(actor,struck,roll)),attacksThisTurn:actor.attacksThisTurn+1};
  let next=state.map(c=>c.id===actor.id?spent:c);
+ if(weapon.isRanged){
+  const shot=playerAmmunitionReceipt(actor,weapon,ammunitionTracked(g.encounter));
+  if(shot)next=applyPlayerAmmunitionChange(next,{id:'wall:'+actor.id+':strike.ammunition',type:PLAYER_AMMUNITION_CHANGE,entityId:actor.id,source:{id:'basic:strike',kind:'basic',name:'Strike'},data:shot});
+  if(weapon.reload>0)next=next.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,loaded:false}:w)}:c);
+ }
  const falls=after===0&&at.sourceId===SCRAP_BARRICADE;
  next=next.map(c=>c.id===owner.id?setRaisedWall(c,at.sourceId,falls?undefined:{...wall,hp:wall.hp.map((n,i)=>i===at.section?after:n)}):c);
  if(after===0&&!falls)notes.push('That section is destroyed.');
@@ -137,7 +154,7 @@ function settleWallStrike(state:readonly Combatant[],actorId:string,choices:{x:u
 const wallFacts=(facts:Readonly<Record<string,unknown>>)=>({x:facts['wall.x'],y:facts['wall.y'],weaponId:facts['wall.weaponId']});
 export function createStrikeWallHandler(g:StrikeGeometry|undefined):EffectHandler<Combatant[]>{
  const ready=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{const {actorId,facts}=i.action.context,f=wallFacts(facts);return !!g&&g.turnOwnerId===actorId&&!!wallPlan(state,actorId,f.x,f.y,f.weaponId,g);};
- return {type:STRIKE_WALL_CHANGE,validate(state,i){return ready(state,i)?[]:[{code:'wall-unavailable',ruleId:STRIKE_WALL,message:'Requires a melee weapon in hand and a raised wall within its reach'}];},begin(state,i,rng){
+ return {type:STRIKE_WALL_CHANGE,validate(state,i){return ready(state,i)?[]:[{code:'wall-unavailable',ruleId:STRIKE_WALL,message:'Requires a ready weapon and a raised wall within its reach or range'}];},begin(state,i,rng){
   const c=i.action.context,f=wallFacts(c.facts),rolls:number[]=[],die=dieRollerFromRandom(rng);
   const done=g&&ready(state,i)?settleWallStrike(state,c.actorId,f,g,s=>{const r=die(s);rolls.push(r);return r;}):undefined;
   if(!done)throw Error('No wall to Strike');

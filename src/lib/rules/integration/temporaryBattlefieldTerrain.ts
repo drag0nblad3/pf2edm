@@ -455,7 +455,7 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
  * accidentally waive magical difficult terrain. */
 export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Board,tiles:Map<string,GridTile>,flying=false):ReadonlySet<string>|undefined{
  const slows=(g:TemporaryTerrainGrant)=>g.difficult&&(!flying||g.barriers?.fliers===true);
- if(!state.some(a=>a.temporaryTerrain?.some(slows)))return;
+ if(!state.some(a=>a.temporaryTerrain?.some(slows)||hasStanceTerrain(a)&&stanceTerrain(a,board.id).some(slows)))return;
  return new Set(temporaryDifficultTerrainCells(combatTerrainRoster(state,board).filter(slows),board,tiles).map(c=>tileKey(c.x,c.y)));
 }
 /** Whether barriers stand in this square. */
