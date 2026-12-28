@@ -793,7 +793,7 @@ assert.equal(wrongQi.length,1,'Qi Rush is not Inner Upheaval');
 import { initializeCombatants } from '../src/lib/combatEngine';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
 import { effectiveShieldHardness } from '../src/lib/playerEquipmentRules';
-import { emblazonArmamentOptions, emblazonWeaponKey, emblazonShieldKey } from '../src/lib/rules/integration/emblazonArmament';
+import { emblazonArmamentOptions, emblazonEnergyKey, emblazonWeaponKey, emblazonShieldKey } from '../src/lib/rules/integration/emblazonArmament';
 import { refreshDailyResources } from '../src/lib/dailyResources';
 {
   const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Cleric', 2), selectedFeats: [], freeArchetypeFeats: [], attachCompanion: false });
@@ -810,6 +810,20 @@ import { refreshDailyResources } from '../src/lib/dailyResources';
   assert.equal(dmg(actor(emblazonWeaponKey(weapon))), dmg(actor()) + 1);
   const shielded = actor(emblazonShieldKey(pc.shield!.name));
   assert.equal(effectiveShieldHardness(shielded), effectiveShieldHardness(actor()) + 1);
+  // Emblazon Energy (level 8): 1d4 of an energy, 1d6 with a domain spell of that energy, instead of the status damage.
+  const energyPc = { ...pc, level: 8, feats: [...pc.feats, classifyImportedFeat('Emblazon Energy', 'Class', 8)], focusSpells: [] as typeof pc.focusSpells };
+  const fireRay = resolveSpellEntry('Fire Ray', 4, 'focus', 8, true);
+  const fire = emblazonEnergyKey(weapon, 'fire');
+  assert.ok(!options.some(o => o.value === fire), 'needs Emblazon Energy');
+  assert.ok(emblazonArmamentOptions(energyPc).some(o => o.value === fire && o.label.includes('1d4 fire')));
+  assert.ok(emblazonArmamentOptions({ ...energyPc, focusSpells: [fireRay] }).some(o => o.value === fire && o.label.includes('1d6 fire')));
+  const energized = (focusSpells: typeof pc.focusSpells, chosen?: string) => {
+    const a = initializeCombatants([{ ...energyPc, focusSpells, daily: { ...pc.daily, ...(chosen ? { emblazonedItemId: chosen } : {}) } }], encounter, []).find(c => c.side === 'pc')!;
+    return planStrikeDamage(a, target, a.weapons.find(w => w.id === weapon.id)!, [a, target], 1, false, false, false, undefined, s => s).extraPackets.filter(p => p.type === 'fire').map(p => p.amount);
+  };
+  assert.deepEqual(energized([]), []);
+  assert.deepEqual(energized([], fire), [4]);
+  assert.deepEqual(energized([fireRay], fire), [6]);
   // The emblazon persists through daily preparations.
   assert.equal(refreshDailyResources(pc, { emblazonedItemId: emblazonWeaponKey(weapon) }).emblazonedItemId, emblazonWeaponKey(weapon));
 }

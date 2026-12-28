@@ -319,3 +319,64 @@ const spot=(c:Combatant)=>c.x+','+c.y;
  assert.equal(settleCombatConditionList(lasting,lasting.conditions.filter(c=>c.name!=='Flashforged Item')).weapons.length,smith.weapons.length,'and it goes when its time is up');
 }
 console.log('Impulses that move, attack, heal and grow armor play, with the junction of every gate.');
+
+import {
+ ASH_STRIDER,CLEAR_AS_AIR,CONDUCTIVE_SPHERE,CRAWLING_FIRE,DESERT_WIND,ELEMENTAL_ARTILLERY,FEARSOME_FAMILIAR,
+ FLINGING_UPDRAFT,IMPENETRABLE_FOG,JAGGED_BERMS,KINDLE_INNER_FLAMES,LIGHTNING_ROD,MOLTEN_WIRE,SAND_SNATCHER,
+ SCRAP_BARRICADE,SPIKE_SKIN,STEAM_KNIGHT,SWIM_THROUGH_EARTH,TREE_OF_DUALITY,WOODEN_PALISADE,
+} from '../src/lib/rules/integration/impulseActions';
+// ---- L6–8 Kineticist board impulses (walls, zones, minions, attacks, stances, utility)
+{
+ // Ash Strider + Clear as Air + Flinging Updraft + Desert Wind
+ const airFire=kineticist('Air',8,'Ash Strider','Clear as Air','Flinging Updraft','Desert Wind','Fearsome Familiar');
+ const foe=other(airFire,'foe',5,5,{saves:{fortitude:0,reflex:-20,will:0}});
+ const ash=play([airFire,foe],airFire,ASH_STRIDER,{mode:'7,5',face:.1});assert.ok(ash.ok,ash.why);
+ assert.equal(spot(ash.of(airFire.id)),'7,5');assert.ok(ash.of('foe').currentHp<100);
+ assert.ok(ash.of(airFire.id).conditions.some(k=>k.name==='Concealed'));assert.equal(ash.of(airFire.id).kineticAuraActive,false);
+ const clear1=play([airFire],airFire,CLEAR_AS_AIR);assert.ok(clear1.ok,clear1.why);
+ assert.ok(clear1.of(airFire.id).conditions.some(k=>k.name==='Invisible'));
+ const clear2=play([clear1.of(airFire.id)].map(c=>({...c,kineticAuraActive:true,actionsRemaining:3,classActionUses:undefined,sourceScopedEffects:c.sourceScopedEffects?.filter(e=>e.sourceId!==OVERFLOW_USE)})),airFire,CLEAR_AS_AIR,{round:2});
+ assert.ok(clear2.ok,clear2.why);assert.ok(clear2.of(airFire.id).conditions.some(k=>k.name==='Concealed'));
+ const updraft=play([airFire,foe],airFire,FLINGING_UPDRAFT,{target:'foe',face:.1});assert.ok(updraft.ok,updraft.why);
+ assert.ok(updraft.of('foe').x>5);
+ const dw=play([airFire],airFire,DESERT_WIND);assert.ok(dw.ok,dw.why);assert.equal(dw.of(airFire.id).stanceState?.active?.id,DESERT_WIND);
+ const ff=play([airFire],airFire,FEARSOME_FAMILIAR);assert.ok(ff.ok,ff.why);
+
+ // Walls, fog, berms, tree, minions, attacks & stances
+ const earthWood=kineticist('Earth',8,'Jagged Berms','Wooden Palisade','Sand Snatcher','Spike Skin','Swim Through Earth','Tree of Duality');
+ const ally=other(earthWood,'ally',4,5,{side:'pc',currentHp:20});
+ const foeAdj=other(earthWood,'foe',6,5,{ac:1,saves:{fortitude:-20,reflex:-20,will:0}});
+ const berms=play([earthWood,foeAdj],earthWood,JAGGED_BERMS,{mode:'8,5'});assert.ok(berms.ok,berms.why);
+ assert.ok(combatTerrainRoster(berms.state,field).some(z=>z.sourceId===JAGGED_BERMS&&z.damage?.type==='piercing'));
+ const wall=play([earthWood],earthWood,WOODEN_PALISADE,{mode:'8,5'});assert.ok(wall.ok,wall.why);
+ assert.ok(combatTerrainRoster(wall.state,field).some(z=>z.sourceId===WOODEN_PALISADE&&z.barriers?.fliers===true));
+ const snatcher=play([earthWood,foeAdj],earthWood,SAND_SNATCHER,{mode:'5,5',face:.95});assert.ok(snatcher.ok,snatcher.why);
+ assert.ok(snatcher.of('foe').conditions.some(k=>k.name==='Grabbed'||k.name==='Restrained'));
+ const spike=play([earthWood,ally],earthWood,SPIKE_SKIN,{target:'ally'});assert.ok(spike.ok,spike.why);
+ assert.equal(play(spike.state.map(c=>c.id===earthWood.id?{...c,actionsRemaining:3}:c),earthWood,SPIKE_SKIN,{target:'ally'}).ok,false,'1-hour target immunity');
+ const burrow=play([earthWood],earthWood,SWIM_THROUGH_EARTH);assert.ok(burrow.ok,burrow.why);
+ const tree=play([earthWood,ally,foeAdj],earthWood,TREE_OF_DUALITY,{mode:'5,5'});assert.ok(tree.ok,tree.why);
+ assert.ok(tree.of('ally').currentHp>20);assert.ok(tree.of('foe').conditions.some(k=>k.name==='Dazzled'));
+
+ const metalFire=kineticist('Metal',8,'Elemental Artillery','Scrap Barricade','Conductive Sphere','Lightning Rod','Molten Wire','Crawling Fire','Kindle Inner Flames');
+ const target=other(metalFire,'foe',5,5,{ac:1,saves:{fortitude:0,reflex:-20,will:0}});
+ const art=play([metalFire,target],metalFire,ELEMENTAL_ARTILLERY,{mode:'4,5',picks:['No junction'],face:.95});assert.ok(art.ok,art.why);
+ assert.ok(art.of('foe').currentHp<100);
+ const scrap=play([metalFire],metalFire,SCRAP_BARRICADE,{mode:'8,5',picks:['No junction']});assert.ok(scrap.ok,scrap.why);
+ assert.ok(combatTerrainRoster(scrap.state,field).some(z=>z.sourceId===SCRAP_BARRICADE));
+ const sphere=play([metalFire,target],metalFire,CONDUCTIVE_SPHERE,{mode:'4,5',picks:['No junction'],face:.1});assert.ok(sphere.ok,sphere.why);
+ assert.ok(sphere.of('foe').currentHp<100);
+ const rod=play([metalFire,target],metalFire,LIGHTNING_ROD,{target:'foe',picks:['No junction'],face:.95});assert.ok(rod.ok,rod.why);
+ assert.ok(rod.of('foe').currentHp<100);
+ const wire=play([metalFire,target],metalFire,MOLTEN_WIRE,{target:'foe',picks:['No junction'],face:.95});assert.ok(wire.ok,wire.why);
+ assert.ok(wire.of('foe').conditions.some(k=>k.name==='Clumsy'));
+ assert.ok(wire.of('foe').conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='fire'));
+ const crawl=play([metalFire],metalFire,CRAWLING_FIRE,{mode:'4,5'});assert.ok(crawl.ok,crawl.why);
+ const kindle=play([metalFire],metalFire,KINDLE_INNER_FLAMES);assert.ok(kindle.ok,kindle.why);assert.equal(kindle.of(metalFire.id).stanceState?.active?.id,KINDLE_INNER_FLAMES);
+
+ const water=kineticist('Water',8,'Impenetrable Fog','Steam Knight');
+ const fog=play([water],water,IMPENETRABLE_FOG,{mode:'7,5'});assert.ok(fog.ok,fog.why);
+ assert.ok(combatTerrainRoster(fog.state,field).some(z=>z.sourceId===IMPENETRABLE_FOG&&z.difficult&&z.concealment));
+ const steam=play([water],water,STEAM_KNIGHT);assert.ok(steam.ok,steam.why);assert.equal(steam.of(water.id).stanceState?.active?.id,STEAM_KNIGHT);
+}
+console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');

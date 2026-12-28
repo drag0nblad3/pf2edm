@@ -137,6 +137,9 @@ export interface ImportedFeat {
     | 'poison_weapon'
     | 'divine_infusion'
     | 'cast_down'
+    | 'heroic_recovery'
+    | 'defensive_recovery'
+    | 'martyr'
     | 'restorative_strike'
     | 'snowdrift_spell'
     | 'in_tune'
@@ -237,7 +240,7 @@ export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Returning'|'Shifting'
 export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:ChampionArmamentRune;grantTracked?:true};
 
 /** Second implement choices with connected initiate activities. */
-export type SecondImplementSelection={kind:'chalice'}|{kind:'wand';wandType:'cold'|'electricity'|'fire'};
+export type SecondImplementSelection={kind:'amulet'|'bell'|'chalice'|'lantern'|'mirror'|'regalia'|'tome'|'weapon'}|{kind:'wand';wandType:'cold'|'electricity'|'fire'};
 
 export interface ShieldProfile {
   /** Pinned base equipment identity; authored HP and reinforcing state stay separate. */

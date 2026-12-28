@@ -4,7 +4,7 @@ const root=new URL('../',import.meta.url);
 function compile(rows){
  const result={};
  const get=(text)=>Object.fromEntries([...text.matchAll(/(cantrip|[1-9](?:st|nd|rd|th))\s*:?\s*@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\]/gi)].map(m=>[m[1].toLowerCase()==='cantrip'?0:parseInt(m[1],10),m[2]]));
- for(const row of rows.filter(x=>/^Bloodline: (Aberrant|Undead|Hag|Elemental|Imperial|Draconic|Fey|Diabolic|Angelic|Demonic)$/.test(x.name))){
+ for(const row of rows.filter(x=>/^Bloodline: (Aberrant|Aesir|Undead|Hag|Elemental|Imperial|Draconic|Fey|Diabolic|Angelic|Demonic)$/.test(x.name))){
   const text=row.system.description.value.replace(/<[^>]*>/g," ").replace(/\s+/g," ");
   const start=text.search(/Sorcerous Gifts|Granted Spells/),end=text.indexOf("Bloodline Spells",start);
   if(start<0||end<0)throw Error(row.name);
@@ -23,7 +23,7 @@ function compile(rows){
     add('Elemental — '+element+' (Primal)',get(section.slice(start,end)));
    }
   }else{
-   const tradition={Aberrant:'Occult',Undead:'Divine',Hag:'Occult',Imperial:'Arcane',Fey:'Primal',Diabolic:'Divine',Angelic:'Divine',Demonic:'Divine'}[name];
+   const tradition={Aberrant:'Occult',Aesir:'Divine',Undead:'Divine',Hag:'Occult',Imperial:'Arcane',Fey:'Primal',Diabolic:'Divine',Angelic:'Divine',Demonic:'Divine'}[name];
    add(name+' ('+tradition+')');
   }
  }

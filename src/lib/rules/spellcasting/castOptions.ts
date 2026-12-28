@@ -12,7 +12,7 @@ import {scrollCastOptions,wandCastOptions,type ScrollHands} from './scrollCastin
 import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
-import { extraSlotOf,extraSlotSpent } from './extraSlotCasting';
+import { extraSlotOf,extraSlotSpent,projectSorcererEvolutionSpells } from './extraSlotCasting';
 import {witchHex} from '../integration/witchPatrons';
 import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpFeats, psiAmpSpell } from './psychicCantrips';
 import {psiFormOf} from '../../compendium/psiForms';
@@ -154,7 +154,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const apparitionSpell=(name:string)=>apparitionGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name));
     const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&(s.tr.includes('divine')||dragonArcanaAccess(pc,rawSc,s))&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
     const seenCantrips = new Set<string>();
-    const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
+    const sc = projectSorcererEvolutionSpells(pc,projectPolymathSpell(pc,ensurePreparedSlots(rawSc)));
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
         ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))

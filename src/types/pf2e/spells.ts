@@ -247,6 +247,11 @@ export interface SpellcasterProfile {
   /** Esoteric Polymath: separately recorded learned spells, plus one daily choice. */
   polymathBook?:string[];
   polymathPrepared?:{name:string;rank:number};
+  /** Arcane Evolution (PC2, feats:qxh4evekG28Gt1vj): learned arcane spells and daily signature/temporary choice. */
+  arcaneEvolutionBook?:string[];
+  arcaneEvolutionPrepared?:{name:string;rank:number};
+  /** Occult Evolution (PC2, feats:lL2fQJ2oRyBgga8Q): 1/day temporary mental occult spell until next daily preparations. */
+  occultEvolutionSpell?:{name:string;rank:number};
   /** Prepared casters only: the cantrips prepared today (5 normally). Undefined = not set up yet. */
   preparedCantrips?: string[];
   /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */

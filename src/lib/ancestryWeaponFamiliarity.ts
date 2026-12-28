@@ -10,6 +10,7 @@ import {VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoice
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Familiarity={feat:string;sourceId:string;trait?:string;bases:readonly string[];groups?:readonly WeaponGroup[];trainedOnly?:boolean;martialOnly?:boolean;critical?:boolean;simple?:boolean};
 export const fixedWeaponFamiliarity:readonly Familiarity[]=[
+ {feat:'Halfling Weapon Familiarity',sourceId:'feats:2ebcYbg68pCZfAFQ',bases:['frying-pan'],trainedOnly:true},
  {feat:'Oni Weapon Familiarity',sourceId:'feats:3o5tWjDIcfIARHIj',bases:['khakkhara','nodachi','ogre-hook','tetsubo'],critical:true,simple:true},
  {feat:'Kholo Weapon Familiarity',sourceId:'feats:zb7F0M3H8PN3XsdX',trait:'kholo',bases:['flail','khopesh','mambele','war-flail'],critical:true},
  {feat:'Jotunborn Weapon Familiarity',sourceId:'feats:eQcR4pdNVOhGmPTn',trait:'jotunborn',bases:['bola','greataxe','halberd','maul','longspear','war-flail']},

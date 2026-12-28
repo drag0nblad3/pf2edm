@@ -11,7 +11,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {ARMOR_IN_EARTH,METAL_CARAPACE,canCreateShield,createdArmor,endCreatedArmor,freeForImpulses,growArmor} from '../effects/createdArmor';
-import {getConeCells,getEmanationCells,getLineCells} from '../combat/areaGeometry';
+import {getBurstCells,getConeCells,getEmanationCells,getLineCells} from '../combat/areaGeometry';
 import {getEffectiveAC} from '../combat/armorClass';
 import {hasCondition} from '../combat/conditionState';
 import {contactsGroundDuringMove} from '../combat/groundContact';
@@ -25,6 +25,7 @@ import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources'
 import {settleActivityBlast} from './activityBlast';
 import {afflictionKind,reduceAfflictionStageCondition} from './afflictionConditions';
 import {projectSpellAuras} from './combatReadProjection';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatDamage} from './combatDamage';
 import {applyCombatHealing} from './combatHealing';
 import {impulseAttackModifier} from './dedicationCombatEffects';
@@ -39,11 +40,16 @@ import {enteredHazardTiles} from './movementEntryConsequences';
 import {snaresSprung} from './snares';
 import {validateSpellPoint} from './spellTargeting';
 import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
-import {BOOMERANG_RETURN,combatTerrainRoster,hasCombatTerrain,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {BOOMERANG_RETURN,combatTerrainRoster,hasCombatTerrain,planTemporaryTerrainDamage,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 
 /** Impulses that are more than an area and a save, played through the shared table of class feat actions. */
 export const FOUR_WINDS='feats:iySa8O4NaTdLPKQl',BURNING_JET='feats:vS3GSv6ndGmh8FXz',MAGNETIC_PINIONS='feats:IAo6UeLgWqG7KK1x',LIGHTNING_DASH='feats:8GG4h6DbpAEGGETG',LAVA_LEAP='feats:OFCeTaAX99YbXOu0',
- TORRENT_IN_THE_BLOOD='feats:ijsMs8iv9AsHQWrv',CALL_THE_HURRICANE='feats:YUHSK1ivdT1nLJk3',WHISPER_ON_THE_WIND='feats:apKvJtD1Qpvt3O9f';
+ TORRENT_IN_THE_BLOOD='feats:ijsMs8iv9AsHQWrv',CALL_THE_HURRICANE='feats:YUHSK1ivdT1nLJk3',WHISPER_ON_THE_WIND='feats:apKvJtD1Qpvt3O9f',
+ ASH_STRIDER='feats:zIDG7JvwJNxybwyh',CLEAR_AS_AIR='feats:4DbkL74DuVbMcYuG',CRAWLING_FIRE='feats:rpBHUvBKodPCHaET',DESERT_WIND='feats:ti6rPcSBsCuyEHqy',
+ ELEMENTAL_ARTILLERY='feats:E7j1e8R9FXaFUq0V',FEARSOME_FAMILIAR='feats:PkQo8tb0Yby1pFU0',FLINGING_UPDRAFT='feats:RKh9lvo0PdE2Yto4',JAGGED_BERMS='feats:9L6c9sxweM4IdOse',
+ LIGHTNING_ROD='feats:GabSQXUprub2eyUm',MOLTEN_WIRE='feats:pyaPfKPAN4H7hkLM',SAND_SNATCHER='feats:40mZVDnIP5qBNhTH',SCRAP_BARRICADE='feats:f01ieQOcJFY7Ta7m',
+ STEAM_KNIGHT='feats:7PjBANpMMoBxTYq3',TREE_OF_DUALITY='feats:KqpXb13Scv7uzole',WOODEN_PALISADE='feats:zwxRIi0qqmyWlaTd',CONDUCTIVE_SPHERE='feats:BmngPSf3ZrzcmXcW',
+ IMPENETRABLE_FOG='feats:KdKkLGcUYOpI0deP',KINDLE_INNER_FLAMES='feats:ySeT8hrMEPF9AsQu',SPIKE_SKIN='feats:9p28s0zg4Vv4r5i2',SWIM_THROUGH_EARTH='feats:ZvCG3exhs9ZhhKPV';
 
 /** What an action of the shared table hands over to run. */
 interface Run {
@@ -378,6 +384,242 @@ function waterPush(r:Run):Outcome|string{
  return {state:patch(state,r.actor.id,c=>spendMovementJunction(c,clock))};
 }
 
+// ---- L6–8 impulses (walls, zones, minions, attacks, stances, utility)
+const isOccupied=(r:Run,at:Square)=>r.state.some(c=>!c.defeated&&!c.mergedFamiliar&&occupiedSquareKeys(c).includes(tileKey(at.x,at.y)));
+const storePlacedZone=(r:Run,sourceId:string,keys:Iterable<string>,spec:{difficult:boolean;concealment?:true;damage?:{formula:string;type:string;trigger:'enter-square'};barriers?:{clearedBy:'interact';fliers:boolean}},remaining=2)=>
+ patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,sourceId,{
+  targetId:c.id,
+  option:JSON.stringify({cells:[...keys].map(k=>{const p=cellOf(k);return [p.x,p.y,getTileElevationFt(p.x,p.y,r.g.tileMap)];}),...spec,traits:r.spec.traits}),
+  duration:{kind:'turns',actorId:c.id,boundary:'end',remaining},
+ })}));
+const dealImpulseDamage=(state:readonly Combatant[],r:Run,targetId:string,rawDamage:number,damageType:string,isCrit:boolean)=>
+ applyCombatDamage([...state],{targetId,rawDamage,damageType,isCrit,extra:{attackerId:r.actor.id,magical:true,damageSource:{magical:true,directEffectTraits:r.spec.traits}}},r.g.turnOwnerId,r.roll,r.g.regeneration).state;
+const impulseAttack=(r:Run,target:Combatant,extraPenalty=0)=>{
+ const mod=(impulseAttackModifier(r.actor)??(r.actor.classDC!-10))+extraPenalty;
+ const ac=getEffectiveAC(target,r.actor,[...r.state],r.g.tileMap).ac;
+ const nat=r.roll(20);
+ return {nat,total:nat+mod,ac,degree:evaluateDegreeOfSuccess(nat,nat+mod,ac)};
+};
+const enterImpulseStance=(id:string,detail:string)=>(r:Run):Outcome=>{
+ r.note({detail});
+ return {state:patch(r.state,r.actor.id,c=>({...c,stanceState:{active:{id,effectIds:[id]}}}))};
+};
+function ashStrider(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose where you land';
+ const dist=getPf2eDistanceFt(r.actor.x,r.actor.y,at.x,at.y),maxFt=movementAllowanceFt(r.actor,r.state,'stride',r.g.nowSeconds);
+ if(dist<=0||dist>maxFt)return `Choose an unoccupied square within ${maxFt} feet`;
+ const dest={x:at.x,y:at.y,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)};
+ if(!canPlaceFootprint({...r.actor,...dest},r.g.encounter,r.g.tileMap,r.state))return 'Destination square is blocked';
+ const cells=getLineCells(r.actor.x,r.actor.y,at.x,at.y,dist,r.g.encounter,r.g.tileMap);
+ let state=applyNonTraversalPlacement(r.state,r.actor.id,dest);
+ const first=r.state.find(c=>c.id!==r.actor.id&&c.side!==r.actor.side&&!c.defeated&&cells.has(tileKey(c.x,c.y)));
+ const affected:string[]=[];
+ if(first){
+  const dc=r.actor.classDC!,save=resolveRolledEffectSave(first,'reflex',r.roll(20),dc,r.spec.traits);
+  const raw=dice(r,grown(r,3,6,2),6);
+  const dealt=save.degree==='criticalSuccess'?0:save.degree==='success'?Math.floor(raw/2):save.degree==='criticalFailure'?raw*2:raw;
+  if(dealt>0){state=dealImpulseDamage(state,r,first.id,dealt,'fire',save.degree==='criticalFailure');affected.push(first.id);}
+  r.note({detail:`Ash Strider burns ${first.name} (${save.degree}, ${dealt} fire)`,degree:save.degree,targetId:first.id});
+ }
+ state=settleCombatConditionGrants(state,r.actor.id,[{name:'Concealed',sourceId:ASH_STRIDER,durationRounds:1,expiresAt:'start',expiresOnId:r.actor.id}]);
+ r.note({detail:'Ash Strider moves without reactions and leaves you Concealed until the start of your next turn'});
+ return {state,affected};
+}
+function clearAsAir(r:Run):Outcome{
+ const recent=!!exclusiveScopedEffect(r.actor.sourceScopedEffects??[],r.actor.id,CLEAR_AS_AIR+':cooldown');
+ const cond=recent?'Concealed':'Invisible';
+ const now=r.g.nowSeconds;
+ let state=settleCombatConditionGrants(r.state,r.actor.id,[{name:cond,sourceId:CLEAR_AS_AIR,durationRounds:2,expiresAt:'end',expiresOnId:r.actor.id}]);
+ state=patch(state,r.actor.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId:c.id,sourceId:CLEAR_AS_AIR+':cooldown',option:'used'},now===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:now+600})}));
+ r.note({detail:`Clear as Air makes you ${cond} until the end of your next turn`});
+ return {state};
+}
+function spikeSkin(r:Run):Outcome|string{
+ const t=r.target;
+ if(!t||t.side!==r.actor.side||t.defeated)return 'Choose yourself or a willing ally';
+ if(t.id!==r.actor.id&&creatureDistanceFt(r.actor,t)>5)return 'Spike Skin has a range of touch';
+ if(exclusiveScopedEffect(r.actor.sourceScopedEffects??[],r.actor.id,SPIKE_SKIN+':immune:'+t.id))return `${t.name} is temporarily immune to Spike Skin`;
+ const steps=Math.max(0,Math.floor((r.actor.level-8)/2)),res=4+steps*2,ret=2+steps*2,now=r.g.nowSeconds;
+ const dur=now===undefined?{kind:'encounter' as const,encounterId:r.g.encounter.id}:{kind:'elapsed' as const,expiresAtSeconds:now+600};
+ const immDur=now===undefined?{kind:'encounter' as const,encounterId:r.g.encounter.id}:{kind:'elapsed' as const,expiresAtSeconds:now+3600};
+ const state=patch(r.state,r.actor.id,c=>({
+  ...c,
+  sourceScopedEffects:refreshScopedEffect(
+   replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,SPIKE_SKIN,{targetId:t.id,option:`${res}:${ret}`,duration:dur}),
+   {ownerId:c.id,targetId:t.id,sourceId:SPIKE_SKIN+':immune:'+t.id,option:'immune'},immDur),
+ }));
+ r.note({detail:`Spike Skin grants ${t.name} resistance ${res} to physical (except adamantine) and ${ret} piercing melee retaliation`,targetId:t.id});
+ return {state,affected:[t.id]};
+}
+function swimThroughEarth(r:Run):Outcome{
+ const state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,SWIM_THROUGH_EARTH,{targetId:c.id,option:String(c.speedFt),duration:{kind:'turns',actorId:c.id,boundary:'end',remaining:2}})}));
+ r.note({detail:`Swim Through Earth grants a ${r.actor.speedFt}-ft burrow Speed until the end of your next turn`});
+ return {state};
+}
+function flingingUpdraft(r:Run):Outcome|string{
+ const t=r.target;
+ if(!t||t.defeated||creatureDistanceFt(r.actor,t)>60)return 'Choose a creature within 60 feet';
+ const maxFt=30+15*Math.max(0,Math.floor((r.actor.level-6)/2));
+ if(t.side!==r.actor.side){
+  const save=resolveRolledEffectSave(t,'reflex',r.roll(20),r.actor.classDC!,r.spec.traits);
+  if(save.degree==='success'||save.degree==='criticalSuccess'){r.note({detail:`${t.name} resists Flinging Updraft (${save.degree})`,degree:save.degree,targetId:t.id});return {state:[...r.state]};}
+  const jumpFt=save.degree==='criticalFailure'?maxFt:Math.floor(maxFt/2);
+  const pushed=settleRadialForcedMovement(r.state,r.actor.id,t.id,{direction:'away',feet:jumpFt},r.g.encounter,r.g.tileMap);
+  r.note({detail:`Flinging Updraft launches ${t.name} up to ${jumpFt} feet (${save.degree})`,degree:save.degree,targetId:t.id});
+  return {state:pushed.state,affected:[t.id]};
+ }
+ const pushed=settleRadialForcedMovement(r.state,r.actor.id,t.id,{direction:'away',feet:maxFt},r.g.encounter,r.g.tileMap);
+ r.note({detail:`Flinging Updraft launches willing ${t.name} up to ${maxFt} feet`,targetId:t.id});
+ return {state:pushed.state,affected:[t.id]};
+}
+function moltenWire(r:Run):Outcome|string{
+ const t=r.target;
+ if(!t||t.side===r.actor.side||t.defeated||creatureDistanceFt(r.actor,t)>15)return 'Choose an enemy within 15 feet';
+ const atk=impulseAttack(r,t,computeMAP(r.actor.attacksThisTurn??0,[]));
+ let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
+ if(atk.degree==='failure'||atk.degree==='criticalFailure'){r.note({detail:`Molten Wire misses ${t.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:t.id});return {state};}
+ const steps=Math.max(0,Math.floor((r.actor.level-6)/4));
+ const raw=dice(r,2+steps,6)*(atk.degree==='criticalSuccess'?2:1);
+ state=dealImpulseDamage(state,r,t.id,raw,'slashing',atk.degree==='criticalSuccess');
+ state=settleCombatConditionGrants(state,t.id,[
+  {name:'Clumsy',value:1,sourceId:MOLTEN_WIRE},
+  {name:'Persistent Damage',damageFormula:`${2+steps}d4`,damageType:'fire',sourceId:MOLTEN_WIRE},
+ ]);
+ r.note({detail:`Molten Wire hits ${t.name} for ${raw} slashing, Clumsy 1, and ${2+steps}d4 persistent fire (Escape DC ${r.actor.classDC})`,degree:atk.degree,targetId:t.id});
+ return {state,affected:[t.id]};
+}
+function lightningRod(r:Run):Outcome|string{
+ const t=r.target;
+ if(!t||t.side===r.actor.side||t.defeated||creatureDistanceFt(r.actor,t)>60)return 'Choose an enemy within 60 feet';
+ const atk=impulseAttack(r,t,computeMAP(r.actor.attacksThisTurn??0,[]));
+ let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
+ if(atk.degree==='failure'||atk.degree==='criticalFailure'){r.note({detail:`Lightning Rod misses ${t.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:t.id});return {state};}
+ const blastDice=1+Math.floor((r.actor.level-1)/4),elecDice=1+Math.max(0,Math.floor((r.actor.level-6)/6));
+ const mult=atk.degree==='criticalSuccess'?2:1;
+ const metalDmg=dice(r,blastDice,8)*mult,elecDmg=dice(r,elecDice,12)*mult;
+ state=dealImpulseDamage(state,r,t.id,metalDmg,'piercing',mult===2);
+ state=dealImpulseDamage(state,r,t.id,elecDmg,'electricity',mult===2);
+ const pen=metalClad(t)?-2:-1;
+ state=patch(state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,LIGHTNING_ROD,{targetId:t.id,option:String(pen),duration:{kind:'encounter',encounterId:r.g.encounter.id}})}));
+ r.note({detail:`Lightning Rod skewers ${t.name} for ${metalDmg} piercing + ${elecDmg} electricity (${pen} vs electricity)`,degree:atk.degree,targetId:t.id});
+ return {state,affected:[t.id]};
+}
+function elementalArtillery(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 30 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},30,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 30 feet';
+ let state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,ELEMENTAL_ARTILLERY,{targetId:c.id,option:`${at.x},${at.y}`,duration:{kind:'turns',actorId:c.id,boundary:'end',remaining:2}})}));
+ const target=r.state.find(c=>c.side!==r.actor.side&&!c.defeated&&getPf2eDistanceFt(at.x,at.y,c.x,c.y)<=120);
+ const affected:string[]=[];
+ if(target){
+  const atk=impulseAttack(r,target,computeMAP(r.actor.attacksThisTurn??0,[]));
+  state=patch(state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
+  if(atk.degree==='success'||atk.degree==='criticalSuccess'){
+   const dmg=dice(r,grown(r,3,6,3),12)*(atk.degree==='criticalSuccess'?2:1);
+   state=dealImpulseDamage(state,r,target.id,dmg,'piercing',atk.degree==='criticalSuccess');
+   affected.push(target.id);
+   r.note({detail:`Elemental Artillery fires at ${target.name} for ${dmg} piercing`,degree:atk.degree,targetId:target.id});
+  }else r.note({detail:`Elemental Artillery misses ${target.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:target.id});
+ }else r.note({detail:`Elemental Artillery appears at (${at.x}, ${at.y})`});
+ return {state,affected};
+}
+function sandSnatcher(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 30 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},30,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 30 feet';
+ let state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,SAND_SNATCHER,{targetId:c.id,option:`${at.x},${at.y}`,duration:{kind:'turns',actorId:c.id,boundary:'end',remaining:2}})}));
+ const adj=r.state.find(c=>c.side!==r.actor.side&&!c.defeated&&Math.max(Math.abs(c.x-at.x),Math.abs(c.y-at.y))<=1);
+ const affected:string[]=[];
+ if(adj){
+  const mod=(impulseAttackModifier(r.actor)??(r.actor.classDC!-10))+computeMAP(r.actor.attacksThisTurn??0,[]);
+  const dc=10+(adj.saves?.fortitude??0),nat=r.roll(20),deg=evaluateDegreeOfSuccess(nat,nat+mod,dc);
+  state=patch(state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
+  if(deg==='success'||deg==='criticalSuccess'){
+   state=settleCombatConditionGrants(state,adj.id,[{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:r.actor.id,durationRounds:2,expiresAt:'end',expiresOnId:r.actor.id}]);
+   affected.push(adj.id);
+   r.note({detail:`Sand Snatcher grapples ${adj.name} (${deg==='criticalSuccess'?'Restrained':'Grabbed'}, Escape DC ${r.actor.classDC})`,degree:deg,targetId:adj.id});
+  }else r.note({detail:`Sand Snatcher fails to grapple ${adj.name}`,degree:deg,targetId:adj.id});
+ }else r.note({detail:`Sand Snatcher arises at (${at.x}, ${at.y})`});
+ return {state,affected};
+}
+function crawlingFire(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 30 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},30,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 30 feet';
+ const state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,CRAWLING_FIRE,{targetId:c.id,option:`${at.x},${at.y}`,duration:{kind:'turns',actorId:c.id,boundary:'end',remaining:2}})}));
+ r.note({detail:`Crawling Fire manifests at (${at.x}, ${at.y}); fire impulses can originate from its space`});
+ return {state};
+}
+function treeOfDuality(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 60 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},60,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 60 feet';
+ const cells=getEmanationCells(at.x,at.y,10,r.g.encounter,r.g.tileMap,true);
+ const now=r.g.nowSeconds,healAmt=dice(r,grown(r,3,6,2),4);
+ let state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,TREE_OF_DUALITY,{targetId:c.id,option:`${at.x},${at.y}`,duration:{kind:'turns',actorId:c.id,boundary:'end',remaining:2}})}));
+ const affected:string[]=[];
+ for(const c of r.state){
+  if(c.defeated||!cells.has(tileKey(c.x,c.y)))continue;
+  if(c.side===r.actor.side&&isLiving(c)&&!exclusiveScopedEffect(r.actor.sourceScopedEffects??[],r.actor.id,TREE_OF_DUALITY+':immune:'+c.id)){
+   state=applyCombatHealing(state,c.id,healAmt,{magical:true,healingPolarity:'vitality',nowSeconds:now}).state;
+   state=patch(state,r.actor.id,a=>({...a,sourceScopedEffects:refreshScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:c.id,sourceId:TREE_OF_DUALITY+':immune:'+c.id,option:'immune'},now===undefined?{kind:'encounter',encounterId:r.g.encounter.id}:{kind:'elapsed',expiresAtSeconds:now+600})}));
+   affected.push(c.id);
+  }else if(c.side!==r.actor.side){
+   state=settleCombatConditionGrants(state,c.id,[{name:'Dazzled',sourceId:TREE_OF_DUALITY,durationRounds:1,expiresAt:'start',expiresOnId:c.id}]);
+   affected.push(c.id);
+  }
+ }
+ r.note({detail:`Tree of Duality blooms at (${at.x}, ${at.y}): allies healed ${healAmt} HP, foes Dazzled`});
+ return {state,affected};
+}
+function conductiveSphere(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose a square within 30 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},30,r.g.encounter,r.g.tileMap).ok)return 'Choose a square within 30 feet';
+ let state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,CONDUCTIVE_SPHERE,{targetId:c.id,option:`${at.x},${at.y}:${r.actor.level}`,duration:{kind:'turns',actorId:c.id,boundary:'end',remaining:2}})}));
+ const adj=r.state.find(c=>c.side!==r.actor.side&&!c.defeated&&Math.max(Math.abs(c.x-at.x),Math.abs(c.y-at.y))<=1);
+ const affected:string[]=[];
+ if(adj){
+  const dc=r.actor.classDC!,save=resolveRolledEffectSave(adj,'reflex',r.roll(20),dc,r.spec.traits);
+  const raw=dice(r,Math.max(1,Math.floor((r.actor.level-5)/3)),12);
+  const dealt=save.degree==='criticalSuccess'?0:save.degree==='success'?Math.floor(raw/2):save.degree==='criticalFailure'?raw*2:raw;
+  if(dealt>0){state=dealImpulseDamage(state,r,adj.id,dealt,'electricity',save.degree==='criticalFailure');affected.push(adj.id);}
+  r.note({detail:`Conductive Sphere shocks ${adj.name} (${save.degree}, ${dealt} electricity)`,degree:save.degree,targetId:adj.id});
+ }else r.note({detail:`Conductive Sphere floats at (${at.x}, ${at.y}): adjacent allies gain electricity resistance ${r.actor.level} and Shock rune`});
+ return {state,affected};
+}
+function impenetrableFog(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose a point within 120 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok)return 'Choose a point within 120 feet';
+ const radius=10+5*Math.max(0,Math.floor((r.actor.level-8)/3));
+ const cells=getBurstCells(at.x,at.y,radius,r.g.encounter,r.g.tileMap);
+ const state=storePlacedZone(r,IMPENETRABLE_FOG,cells,{difficult:true,concealment:true});
+ r.note({detail:`Impenetrable Fog fills a ${radius}-ft burst at (${at.x}, ${at.y}) with difficult terrain and concealment`});
+ return {state};
+}
+function jaggedBerms(r:Run):Outcome|string{
+ const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 120 feet';
+ if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
+ const stakesFormula=`${grown(r,2,6,2)}d6`;
+ const cells=getBurstCells(at.x,at.y,5,r.g.encounter,r.g.tileMap);
+ const state=storePlacedZone(r,JAGGED_BERMS,cells,{difficult:true,damage:{formula:stakesFormula,type:'piercing',trigger:'enter-square'},barriers:{clearedBy:'interact',fliers:false}},99);
+ r.note({detail:`Jagged Berms raises earth mounds and ${stakesFormula} piercing wooden stakes at (${at.x}, ${at.y})`});
+ return {state};
+}
+function wallImpulse(sourceId:string,label:string):ImpulseAction{
+ return {square:true,run(r){
+  const at=squareOf(r.mode);if(!at)return 'Choose a starting square within 120 feet';
+  if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
+  const lengthFt=30+10*Math.max(0,Math.floor((r.actor.level-6)/2));
+  const cells=getLineCells(at.x,at.y,Math.min(r.g.encounter.gridWidth-1,at.x+Math.floor(lengthFt/5)-1),at.y,lengthFt,r.g.encounter,r.g.tileMap);
+  const state=storePlacedZone(r,sourceId,cells,{difficult:true,barriers:{clearedBy:'interact',fliers:true}});
+  r.note({detail:`${label} raises a ${lengthFt}-ft barrier at (${at.x}, ${at.y})`});
+  return {state};
+ }};
+}
+function fearsomeFamiliar(r:Run):Outcome|string{
+ const maxElemLevel=Math.max(-1,r.actor.level-4);
+ const used=exclusiveScopedEffect(r.actor.sourceScopedEffects??[],r.actor.id,FEARSOME_FAMILIAR+':daily');
+ const state=patch(r.state,r.actor.id,c=>({...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,FEARSOME_FAMILIAR+':daily',{targetId:c.id,option:used?'second':'first',duration:{kind:'daily-preparations',actorId:c.id}})}));
+ r.note({detail:`Fearsome Familiar trades places with a summoned elemental (level ≤ ${maxElemLevel})${used?' (second daily use — familiar will perish on return)':''}`});
+ return {state};
+}
+
 export interface ImpulseAction {
  readonly run:(r:Run)=>Outcome|string;
  readonly modes?:(r:Pick<Run,'state'|'actor'|'g'>)=>readonly {key:string;label:string}[];
@@ -395,6 +637,16 @@ export const impulseActions=():Readonly<Record<string,ImpulseAction>>=>table??={
  [ARMOR_IN_EARTH+':dismiss']:dismissArmor(ARMOR_IN_EARTH,'Armor in Earth'),[METAL_CARAPACE+':dismiss']:dismissArmor(METAL_CARAPACE,'Metal Carapace'),
  [ETERNAL_TORCH]:{run:eternalTorch},[ETERNAL_TORCH+':dismiss']:{run:dismissTorch,follows:true},[WHISPER_ON_THE_WIND]:{run:whisper},[FLASHFORGE]:{run:flashforge},
  [AIR_JUNCTION_FIRST]:{run:airStepFirst,square:true,follows:true},[AIR_JUNCTION_MOVE]:{run:airStep,square:true,follows:true},[WATER_JUNCTION_MOVE]:{run:waterPush,square:true,follows:true},
+ [ASH_STRIDER]:{run:ashStrider,square:true},[CLEAR_AS_AIR]:{run:clearAsAir},[CRAWLING_FIRE]:{run:crawlingFire,square:true},
+ [DESERT_WIND]:{run:enterImpulseStance(DESERT_WIND,'Desert Wind stance active: aura concealment and bonus slashing on air impulses')},
+ [ELEMENTAL_ARTILLERY]:{run:elementalArtillery,square:true},[FEARSOME_FAMILIAR]:{run:fearsomeFamiliar},[FLINGING_UPDRAFT]:{run:flingingUpdraft},
+ [JAGGED_BERMS]:{run:jaggedBerms,square:true},[LIGHTNING_ROD]:{run:lightningRod},[MOLTEN_WIRE]:{run:moltenWire},[SAND_SNATCHER]:{run:sandSnatcher,square:true},
+ [SCRAP_BARRICADE]:wallImpulse(SCRAP_BARRICADE,'Scrap Barricade'),
+ [STEAM_KNIGHT]:{run:enterImpulseStance(STEAM_KNIGHT,'Steam Knight stance active: +10-ft status Speed and steam burst aura')},
+ [TREE_OF_DUALITY]:{run:treeOfDuality,square:true},[WOODEN_PALISADE]:wallImpulse(WOODEN_PALISADE,'Wooden Palisade'),
+ [CONDUCTIVE_SPHERE]:{run:conductiveSphere,square:true},[IMPENETRABLE_FOG]:{run:impenetrableFog,square:true},
+ [KINDLE_INNER_FLAMES]:{run:enterImpulseStance(KINDLE_INNER_FLAMES,'Kindle Inner Flames stance active: +1 Reflex/Acrobatics, free Step, +2 fire after Move')},
+ [SPIKE_SKIN]:{run:spikeSkin},[SWIM_THROUGH_EARTH]:{run:swimThroughEarth},
 };
 /** Ownership, what every impulse needs, the impulse itself and what its gate adds. */
 export function runImpulse(action:ImpulseAction,r:Run):Combatant[]|string{
@@ -413,4 +665,11 @@ export function impulsePreview(actionId:string,actor:Combatant,at:Square,state:r
  if(actionId===LAVA_LEAP)return {targetIds:lavaReaches(actor,at,state,g).map(c=>c.id)};
  if(actionId===CALL_THE_HURRICANE)return {cells:getEmanationCells(actor.x,actor.y,hurricaneFeet(actor,g),g.encounter,g.tileMap,false,actor.size,actor.spaceSquares),targetIds:hurricaneReaches(actor,state,g).map(c=>c.id)};
  if(actionId===TORRENT_IN_THE_BLOOD)return {cells:torrentCells(actor,at,g),targetIds:torrentReaches(actor,at,state,g).map(c=>c.id)};
+ if(actionId===ASH_STRIDER){const dist=getPf2eDistanceFt(actor.x,actor.y,at.x,at.y);const cells=getLineCells(actor.x,actor.y,at.x,at.y,Math.max(5,dist),g.encounter,g.tileMap);return {cells,targetIds:caughtIn(state,actor,cells,actor.zFt??0).slice(0,1).map(c=>c.id)};}
+ if(actionId===IMPENETRABLE_FOG){const r=10+5*Math.max(0,Math.floor((actor.level-8)/3));const cells=getBurstCells(at.x,at.y,r,g.encounter,g.tileMap);return {cells,targetIds:[]};}
+ if(actionId===TREE_OF_DUALITY){const cells=getEmanationCells(at.x,at.y,10,g.encounter,g.tileMap,true);return {cells,targetIds:state.filter(c=>!c.defeated&&cells.has(tileKey(c.x,c.y))).map(c=>c.id)};}
+ if(actionId===JAGGED_BERMS){const cells=getBurstCells(at.x,at.y,5,g.encounter,g.tileMap);return {cells,targetIds:[]};}
+ if(actionId===CONDUCTIVE_SPHERE||actionId===SAND_SNATCHER||actionId===CRAWLING_FIRE||actionId===ELEMENTAL_ARTILLERY||actionId===SCRAP_BARRICADE||actionId===WOODEN_PALISADE){
+  return {cells:new Set([tileKey(at.x,at.y)]),targetIds:[]};
+ }
 }

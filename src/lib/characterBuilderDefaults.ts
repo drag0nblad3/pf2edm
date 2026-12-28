@@ -175,7 +175,7 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   perception:ProficiencyRank;saves:Record<SaveKey,ProficiencyRank>;skills:Record<SkillKey,ProficiencyRank>
 }{
   const lvl=Math.max(1,Math.min(20,draft.level));
-  const prog=getClassProgressionProfile(draft.className);
+  const prog=getClassProgressionProfile(draft.className, draft.subclassName);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
   const bg = resolveBuilderBackground(draft);
   const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)||cls.name==='Summoner'?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);

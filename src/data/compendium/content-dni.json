@@ -21278,6 +21278,36 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Requires an assumed form. The placed guards spawn in their true form, and the only acquisition activity is DNI; no substitute combat bonus."
+    },
+    {
+      "id": "feats:0u1SZ1c6gDo6l0hS",
+      "name": "Climate Adaptation",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Mild and severe environmental cold/heat exposure is not modeled in the campaigns as built. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#QLpCft5YSm98kbx4",
+      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "ability": "Speak with Animals (Arthropods Only, At Will)",
+      "name": "Mitflit: Speak with Animals (Arthropods Only, At Will)",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "User-directed exclusion of further Mitflit work; arthropod-only conversation has no authored combat effect in the placed encounters. Preserve Bane and combat abilities; no replacement."
+    },
+    {
+      "id": "pathfinder-npc-core:Aktz95gNNzfAiTzk#hhHz8e6TMo9bnJpk",
+      "name": "Guard: carried Dagger",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "This NPC carries a dagger but the pinned statblock lists only crossbow, sap and fist Strikes. No authored dagger interaction in its encounters; do not synthesize a new Strike or alter loot. Player dagger remains eligible."
+    },
+    {
+      "id": "pathfinder-npc-core:Aktz95gNNzfAiTzk#iUFcnZK0pV8uKCS7",
+      "name": "Guard: Signal Whistle",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Off-map signaling has no authored response or encounter rule for this NPC; do not invent reinforcements or replace the carried item."
     }
   ],
   "clauseExclusions": [

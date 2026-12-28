@@ -7,8 +7,8 @@ import {cannotAct} from '../combat/conditionState';
 /** Tap into Blood (Player Core 2 sorcerer L1, feats concentrate): requires a
  * live blood magic effect on you. Occult: Step up to 10 feet. Divine: Step
  * (the Religion Reposition alternative is not native yet). Primal: Demoralize
- * with Nature (a social-check choice, see nativeSocialChecks). Arcane's
- * Recall Knowledge has no native subject system and stays unavailable. */
+ * with Nature (a social-check choice, see nativeSocialChecks). Arcane: Recall
+ * Knowledge with Arcana for any subject, crit fail -> fail (see recallKnowledge). */
 export const TAP_INTO_BLOOD='feat:tap-into-blood';
 export const tapIntoBloodSource={id:TAP_INTO_BLOOD,kind:'feat',name:'Tap into Blood'} as const;
 export const tapIntoBloodDefinition:ActionDefinition={id:TAP_INTO_BLOOD,source:tapIntoBloodSource,automation:'automated',

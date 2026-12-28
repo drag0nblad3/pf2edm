@@ -59,8 +59,11 @@ export function counterspellOptions(state:readonly Combatant[],casterId:string,s
  });
 }
 export interface CounterspellOutcome {reactorId:string;optionKey:string;rank:number;natural:number;total:number;degree:string;counteracted:boolean}
+export const ELABORATE_FLOURISH_PENALTY=-2;
+/** Circumstance penalty to Recall Knowledge identification or Counterspell checks against an Elaborate Flourish cast. */
+export const elaborateFlourishPenalty=(active:boolean):number=>active?ELABORATE_FLOURISH_PENALTY:0;
 /** Expend the slot, pay the reaction and roll the counteract check. */
-export function settleCounterspell(state:readonly Combatant[],option:CounterspellOption,spell:CounteredSpell,dc:number,roll:DieRoller):{state:Combatant[];outcome:CounterspellOutcome}{
+export function settleCounterspell(state:readonly Combatant[],option:CounterspellOption,spell:CounteredSpell,dc:number,roll:DieRoller,elaborateFlourish=false):{state:Combatant[];outcome:CounterspellOutcome}{
  const a=state.find(c=>c.id===option.reactorId);
  if(!a||!owns(a)&&!counterThought(a,spell))throw Error('Counterspell reactor unavailable');
  const slot=counterOption(a,spell);
@@ -69,7 +72,8 @@ export function settleCounterspell(state:readonly Combatant[],option:Counterspel
  if(!plan.ok||!plan.resources.spellcasters)throw Error('Counterspell slot unavailable');
  const sc=plan.resources.spellcasters[plan.option.casterIndex];
  if(!sc||!Number.isSafeInteger(sc.attackBonus)||!Number.isSafeInteger(dc)||!Number.isSafeInteger(spell.rank))throw Error('Counterspell statistic unavailable');
- const modifier=sc.attackBonus+stackModifiers(combatConditionCandidates(a,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total;
+ const penalty=elaborateFlourish?[{source:'feats:pCVegyXxNibF4ulp',type:'circumstance' as const,value:ELABORATE_FLOURISH_PENALTY}]:[];
+ const modifier=sc.attackBonus+stackModifiers([...combatConditionCandidates(a,'attack-spell',sc.ability).filter(m=>m.source!=='baned'),...penalty]).total;
  const natural=checkedDie(roll,20),total=natural+modifier,degree=evaluateCheckDegree(natural,total,dc);
  const result=counteract(option.rank,{kind:'spell',rank:spell.rank,dc},degree);
  const paid=spendCombatReaction({...a,spellcasters:plan.resources.spellcasters});

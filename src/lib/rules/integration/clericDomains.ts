@@ -105,7 +105,7 @@ export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{retu
  * catalog IDs are adjusted, never a guessed imported weapon name. */
 export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:string,choice:CharacterBuilderDraft['clericSanctification']):CharacterSheet|undefined{
  const deity=clericDeityBenefits(deityId),sc=sheet.spellcasters.find(s=>s.fontAcquisition?.deityId===deityId&&s.fontAcquisition.ownerId===sheet.id);
- if(!deity||!sc||sheet.source!=='builder'||sheet.className!=='Cleric'||sheet.level<1||sheet.level>5)return;
+ if(!deity||!sc||sheet.source!=='builder'||sheet.className!=='Cleric'||sheet.level<1||sheet.level>8)return;
  if(choice&&choice.deityId!==deityId)return;
  const sanctification=choice?.choice??(deity.required?deity.sanctification[0]:'None');
  const chosenSkill=choice?.skill??(deity.skills.length===1?deity.skill:undefined);
@@ -140,11 +140,11 @@ export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:strin
  return {...sheet,skills,weapons,feats,sanctification,specials:[...sheet.specials,'Deity: '+deity.name,...items.map(i=>'Favored Weapon: '+i.name)]};
 }
 
-/** Exact catalog weapons in native level 1–3 Cleric builds. A favored weapon
+/** Exact catalog weapons in native level 1–8 Cleric builds. A favored weapon
  * is trained from the beginning, and never gains the same training twice. */
 export function earlyClericWeaponProficiencyDelta(sheet:CharacterSheet,weaponId:string,toLevel:number):number|undefined{
  if(sheet.source!=='builder'||sheet.className!=='Cleric'||!['Warpriest','Cloistered Cleric'].includes(sheet.subclass??'')||
-  sheet.level<1||toLevel!==sheet.level+1||toLevel>3)return;
+  sheet.level<1||toLevel!==sheet.level+1||toLevel>8)return;
  const item=WEAPON_CATALOG.find(w=>'wpn-b-'+w.id===weaponId);
  if(!item)return;
  const acquisition=sheet.spellcasters.find(s=>s.fontAcquisition?.ownerId===sheet.id)?.fontAcquisition;
