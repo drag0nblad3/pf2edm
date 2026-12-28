@@ -81,6 +81,12 @@ export function readFocusedStrike(text:string,strikes:readonly string[]):{weapon
  const weapon=said&&named('leaf',strikes),limbs=LIMBS[said?.[2]??''];
  return said&&weapon&&limbs?{weapon,limbs,formula:Number(said[3])*(limbs-1)+said[4],...(said[5]?{type:said[5]}:{})}:undefined;
 }
+/** "Requirements The crocodile must have a creature Grabbed Effect … It makes a jaws Strike with a +2 circumstance bonus … against the grabbed creature. If it hits, it also knocks the creature Prone. If it fails, it releases the creature." */
+export function readHeldStrike(text:string,strikes:readonly string[]):{weapon:string;bonus:number;holds:string[]}|undefined{
+ const said=/^Requirements [\w' -]+? (?:must have|has) a creature (Grabbed(?: or Restrained)?)\.? Effect [\w' -]+, twisting (?:its|her|his|their) victim\. (?:It|She|He|They) makes? an? ([\w ]+?) Strike with a \+(\d) circumstance bonus to the attack roll against the grabbed(?: or restrained)? creature\. If it hits, (?:it|she|he|they) also knocks? the creature Prone\. If it fails, (?:it|she|he|they) releases? the creature\.$/.exec(text.replace(/@UUID\[[^\]]*\.Item\.([^\]]*)\](?:\{([^}]*)\})?/g,(_,n,l)=>l??n).replace(/\s+/g,' ').trim());
+ const weapon=said&&named(said[2],strikes);
+ return said&&weapon?{weapon,bonus:Number(said[3]),holds:said[1].split(' or ')}:undefined;
+}
 /** "Trigger A creature hits or touches the flytrap. Effect The flytrap makes a leaf Strike against the triggering creature." */
 export function readHitRetaliation(text:string,strikes:readonly string[]):{weapon:string;grabs?:true;unplayed:string[]}|undefined{
  const said=/^Trigger A creature hits( or touches)? the ([\w -]+)\. Effect The \2 makes an? ([\w ]+) Strike against the triggering creature\.( If it hits, the creature is Grabbed in that \3\.)?$/.exec(text.replace(/\s+/g,' ').trim());

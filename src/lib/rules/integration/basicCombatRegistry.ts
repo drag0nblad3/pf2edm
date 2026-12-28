@@ -44,7 +44,7 @@ import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from 
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import { l4ClassFeatActionDefinitions } from './l4ClassFeatActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
-import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
+import {disturbingKnowledgeDefinition,bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import {sustainTerrainDefinition} from './terrainSustain';
 import {deathBlastDefinition} from './deathBlast';
@@ -368,6 +368,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(wispFeedDefinition);
  registry.registerAction(wispGoDarkDefinition);
  registry.registerAction(goblinSongDefinition);
+ registry.registerAction(disturbingKnowledgeDefinition);
  registry.registerAction(bonMotDefinition);
  registry.registerAction(dirtyTrickDefinition);
  registry.registerAction(createDiversionDefinition);

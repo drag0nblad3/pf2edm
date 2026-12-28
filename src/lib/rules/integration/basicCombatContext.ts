@@ -1,3 +1,4 @@
+import {thrallsNear} from './thrallLifecycle';
 import {justUnleashed} from './psychicPsyche';
 import {MANEUVER_FLURRY} from './maneuverFlurry';
 import {strikeIntoManeuver} from './strikeIntoManeuver';
@@ -44,7 +45,7 @@ import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {FLING_MAGIC, DRINK_CHALICE} from './thaumaturgeActions';
 import {combatStanceActionIds, combatStancePlan} from './classStanceActions';
 import {L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActionSpecs';
-import {BON_MOT, FASCINATING_PERFORMANCE} from './socialSkillActions';
+import {DISTURBING_KNOWLEDGE,BON_MOT, FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION, DISTRACTING_PERFORMANCE} from './createDiversion';
 import {GOBLIN_SONG, SCAMPER, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, TERRIFYING_CROAK, ASK_THE_BONES} from './ancestryActions';
 import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './ancestryActionsBatch';
@@ -119,6 +120,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
     if(isBespellAction(d.id)){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
+    if(d.id===BATTLE_MEDICINE&&r.choices?.remedy!==undefined)facts['medicine.remedy']=r.choices.remedy;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
     if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&isAidMode(r.choices?.mode)&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
@@ -215,7 +217,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
     }
     // Skill-defense actions derive required sound/concentration from their registered traits.
-    if(d.id==='feat:one-for-all'||d.id==='feat:enjoy-the-show'||d.id===GOBLIN_SONG||d.id===INVIGORATING_MELODY||d.id===TERRIFYING_CROAK||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
+    if(d.id==='feat:one-for-all'||d.id==='feat:enjoy-the-show'||d.id===GOBLIN_SONG||d.id===INVIGORATING_MELODY||d.id===TERRIFYING_CROAK||d.id===DISTURBING_KNOWLEDGE||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
       d.effects.some(e=>e.type==='check.skill-vs-defense')&&d.traits.action?.some(t=>t.id==='auditory'||t.id==='concentrate')){
       if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);
@@ -384,6 +386,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
       if(d.id===CHANNEL_SMITE||r.choices?.expendSlot!==undefined){
         if(d.id===CHANNEL_SMITE&&channelSmiteSlot(actorFor(state,r.actorId),r.choices?.expendSlot))facts['strike.expendSlot']=r.choices!.expendSlot;
+        else facts['strike.invalidChoice']=true;
+      }
+      if(r.choices?.thrallIds!==undefined){
+        const ids=r.choices.thrallIds,spends=strikeVariant(d.id)?.spendsThralls,actor=actorFor(state,r.actorId),target=actorFor(state,r.targetIds[0]),near=spends&&actor&&target?thrallsNear(actor,target,spends.rangeFt).map(t=>t.id):[];
+        if(spends&&actor&&Array.isArray(ids)&&ids.length>0&&ids.length<=spends.most(actor)&&new Set(ids).size===ids.length&&ids.every(id=>near.includes(id as string)))facts['strike.thrallIds']=ids;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.pressMove!==undefined){

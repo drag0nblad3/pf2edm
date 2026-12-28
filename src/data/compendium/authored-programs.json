@@ -1,6 +1,43 @@
 {
  "schemaVersion": 1,
  "programs": {
+  "feats:1muxLx8Vacn2SLHc": {
+   "name": "Kneecap",
+   "text": "You deliver a punishing blow to an enemy's knee, shin, or other vulnerable anatomy within your reach. Make a melee Strike with a melee weapon or melee unarmed attack. This attack doesn't deal damage. On a hit, the target takes a –10-foot status penalty to its Speed (or a –15-foot status penalty on a critical hit). The penalty lasts for 1 round. This penalty applies only if the target has a land Speed and depends on legs or other targetable appendages to use its land Speed. As with all penalties to Speed, this can't reduce a creature's Speed below 5 feet. Effect: Kneecap",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee",
+      "noDamage": true
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Kneecap",
+      "value": 10,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Kneecap",
+      "value": 15,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    }
+   ]
+  },
   "feats:2xk4jdwcCfmasYfT": {
    "name": "Vicious Swing",
    "text": "You unleash a particularly powerful attack that clobbers your foe but leaves you a bit unsteady. Make a melee Strike. This counts as two attacks when calculating your multiple attack penalty. If this Strike hits, you deal an extra die of weapon damage. If you're at least 10th level, increase this to two extra dice, and if you're at least 18th level, increase it to three extra dice.",
@@ -100,6 +137,49 @@
      ],
      "data": {
       "bonus": 2
+     }
+    }
+   ]
+  },
+  "feats:7dRLt7NO4AxziQ8T": {
+   "name": "Draining Strike",
+   "text": "Frequency once per turn You draw the life out of your target using both your weapon and your thralls as a conduit. Make a Strike. This counts as two attacks when calculating your multiple attack penalty. On a success, you can destroy a thrall that is within 10 feet of you or your target to have your Strike deal an additional 1d6 spirit damage. You regain Hit Points equal to the spirit damage dealt. At 10th and 18th level, you can destroy up to one additional thrall as part of this action to deal an additional 1d6 damage for each additional thrall destroyed.",
+   "restates": [
+    "DamageDice"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "attacks": 2,
+      "oncePerTurn": true
+     }
+    },
+    {
+     "type": "thralls.spend",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "spirit",
+      "sides": 6,
+      "brackets": [
+       {
+        "start": 1,
+        "value": 1
+       },
+       {
+        "start": 10,
+        "value": 2
+       },
+       {
+        "start": 18,
+        "value": 3
+       }
+      ],
+      "rangeFt": 10,
+      "heals": true
      }
     }
    ]
@@ -215,6 +295,24 @@
     }
    ]
   },
+  "feats:RCjMbLyRnG70R7cO": {
+   "name": "Frighten Undead",
+   "text": "Your very presence chills creatures of the night down to their core and you can use the spiritual power and faithful life force of religious verses to frighten even mindless undead. Attempt to [[/act demoralize skill=religion]] an undead target using your Religion modifier instead of your Intimidation modifier if it's higher. If you use your Religion modifier, the Demoralize action loses the emotion and mental traits, as your faith connects to the undead on an instinctual level.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "demoralize",
+      "skill": "religion",
+      "loses": [
+       "emotion",
+       "mental"
+      ],
+      "targetTrait": "undead"
+     }
+    }
+   ]
+  },
   "feats:UiQbjeqBUFjUtgUR": {
    "name": "Assisting Shot",
    "text": "Requirements You are wielding a ranged weapon. Using your last shot to gauge your accuracy, you can fire off a quick shot to interfere with a foe in combat. Make a Strike with a ranged weapon. If the Strike hits, the next creature other than you to attack the same target before the start of your next turn gains a +1 circumstance bonus to their roll, or a +2 circumstance bonus if your Strike was a critical hit. Effect: Assisting Shot",
@@ -275,6 +373,49 @@
       "name": "Grabbed",
       "heldBy": "free-hand",
       "until": "end-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:dHQovShiOg8CsuhJ": {
+   "name": "Blessed Thorn Strike",
+   "text": "Requirements You witnessed an enemy harm an ally with a Strike or spell last round. When you see a foe hurt one of your allies, your righteous retribution causes your weapon to sprout holy thorns. Make a Strike against the triggering enemy. If you hit and deal damage, the target must also succeed at a @Check[fortitude|against:class-spell|options:inflicts:enfeebled] saving throw against your class DC or spell DC, whichever is higher, or become Enfeebled 1 (or Enfeebled 2 on a critical failure).",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "requires": [
+       "saw-it-harm-an-ally"
+      ]
+     }
+    },
+    {
+     "type": "save.condition",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "save": "fortitude",
+      "against": "class-or-spell-dc",
+      "ifDamaged": true,
+      "name": "Enfeebled",
+      "failure": 1,
+      "criticalFailure": 2
+     }
+    }
+   ]
+  },
+  "feats:gS9FYlD0Vt8yyZkP": {
+   "name": "Grovel",
+   "text": "You convince your foe you're less of a threat. You attempt to Feint against a creature. Unlike a normal Feint, the creature can be within 30 feet instead of in your melee reach, and you make your check against its Will DC instead of its Perception DC.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "feint",
+      "rangeFt": 30,
+      "against": "will"
      }
     }
    ]
@@ -374,6 +515,48 @@
     }
    ]
   },
+  "feats:mhfD080t3EpF7iAv": {
+   "name": "Stone Blows",
+   "text": "Frequency once per 10 minutes You harden your skin into a powerful weapon. Make a melee unarmed Strike. This counts as two attacks when calculating your multiple attack penalty. If the Strike hits, it deals an additional 1d6 bludgeoning damage. This additional damage increases to 2d6 at 10th level and to 3d6 at 18th level.",
+   "restates": [
+    "DamageDice"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee unarmed",
+      "attacks": 2,
+      "everySeconds": 600
+     }
+    },
+    {
+     "type": "damage.dice",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "bludgeoning",
+      "sides": 6,
+      "brackets": [
+       {
+        "start": 1,
+        "value": 1
+       },
+       {
+        "start": 10,
+        "value": 2
+       },
+       {
+        "start": 18,
+        "value": 3
+       }
+      ]
+     }
+    }
+   ]
+  },
   "feats:rTkr1EqpAN6YtnAh": {
    "name": "Lunge",
    "text": "Requirements You are wielding a melee weapon. You attack an enemy at the edge of your reach. Make a Strike with a melee weapon, increasing your reach by 5 feet for that Strike. If the weapon has the disarm, shove, or trip trait, you can use the corresponding action instead of a Strike.",
@@ -386,6 +569,33 @@
      "data": {
       "weapon": "melee weapon",
       "extraReachFt": 5
+     }
+    }
+   ]
+  },
+  "feats:sQLgEcqoQ0SYtbTg": {
+   "name": "Tail Snatch",
+   "text": "You can whip your tail around to lash items from the unwary's grip. You attempt to Disarm a creature, ignoring the requirement that you must have at least one hand free. As normal, your tail can't hold the items it disarms.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "disarm",
+      "withoutHand": true
+     }
+    }
+   ]
+  },
+  "feats:y0Ru2hRmoRwkRsxZ": {
+   "name": "Tongue Disarm",
+   "text": "You lash out with your tongue to disarm your foe. You attempt to Disarm a creature within 10 feet, ignoring the requirement that you must have at least one hand free.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "disarm",
+      "rangeFt": 10,
+      "withoutHand": true
      }
     }
    ]

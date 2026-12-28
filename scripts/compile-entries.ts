@@ -38,7 +38,7 @@ import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
 import {readDeathBlast} from './entry-death-blast';
 import {readTraditionBite,readTraditionBreath} from './entry-tradition-breath';
-import {readAdhesive,readDustForm,readLanding,readSpellAnswer,readWaterAversion,readRush,readCloud,readSmokeVision,readEngulf,readCriticalWard,readExtraReactions,readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
+import {readAdhesive,readDustForm,readLanding,readSpellAnswer,readWaterAversion,readRush,readCloud,readSmokeVision,readEngulf,readCriticalWard,readExtraReactions,readPounce,readWoundSpray,readAfterCast,readAfterHolyCast,readFocusedStrike,readHeldStrike,readGuard,readTrail,readAttachedYoung,readHitRetaliation,readInterpose,readGuildDuty,readRally,readCriticalRecoil,readWeaknessAnswer,readLongStrike,readSplit,readCriticalRecharge,readSpellSlots,readStrideStrike,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -419,6 +419,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const reactions=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length&&!traitIds.length?readExtraReactions(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name)):undefined;
  const melee=(root?.items??[]).filter(i=>i.type==='melee'&&!i.system.range).map(i=>i.name);
  const focused=!series&&!stride&&bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readFocusedStrike(text,melee):undefined;
+ const heldStrike=!pounce&&root?.type==='npc'&&!override&&traitIds.every(t=>t==='attack')&&JSON.stringify(unresolved)===JSON.stringify(pair)&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readHeldStrike(text,melee):undefined;
  const long=root?.type==='npc'&&!override&&!traitIds.length&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===1?readLongStrike(text,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name),published):undefined;
  const engulfs=root?.type==='npc'&&!override&&!resources.length&&!rules.length&&!traitIds.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readEngulf(String(d.system.description?.value??'')):undefined;
  const rush=root?.type==='npc'&&!override&&!resources.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readRush(text):undefined;
@@ -465,6 +466,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   unresolved.splice(0,unresolved.length,awaitingVerification,notPlayed+'Damage from a spell or anything else that is not a Strike.');
  }else if(focused){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/focused',type:'strike.focused',data:{...focused}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(heldStrike){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/held',type:'strike.held',data:{...heldStrike}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(engulfs){
   const {unplayed,...data}=engulfs;
@@ -863,7 +867,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.rush','creature.cloud','creature.smoke-vision','creature.water-aversion','creature.spell-answer','strike.landing','creature.adhesive','creature.dust-form','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.rush','creature.cloud','creature.smoke-vision','creature.water-aversion','creature.spell-answer','strike.landing','creature.adhesive','creature.dust-form','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.held','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */
@@ -917,7 +921,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['strike.resolve','movement.fly','spell.timed-benefit','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['strike.resolve','check.skill-action','movement.fly','spell.timed-benefit','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

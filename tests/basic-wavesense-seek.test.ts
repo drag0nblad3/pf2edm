@@ -343,3 +343,47 @@ import {streetWatcherRootId,hasReviewedKeenEyes} from '../src/lib/rules/integrat
  assert.equal(resolveCombatPerceptionCheck(seeker,{...context,action:undefined}).total,resolveCombatPerceptionCheck(comparison,{...context,action:undefined}).total);
  assert.equal(resolveCombatPerceptionCheck({...seeker,conditions:[{name:'Deafened'}]},context).total,resolveCombatPerceptionCheck({...comparison,conditions:[{name:'Deafened'}]},context).total);
 }
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
+import {encounterHideShelter,hideRequest} from '../src/lib/rules/integration/combatHide';
+import {detectionFor} from '../src/lib/rules/combat/stealthDetection';
+{
+ const bloodsense=classifyImportedFeat('Bloodsense','Skill',7);
+ assert.equal(bloodsense.publishedFeatSourceId,'feats:QRL79whClQDHljoi');
+ const scout={...a,id:'blood-scout',sourceEnemyId:undefined,monsterSaveRoot:undefined,abilities:[],side:'pc' as const,level:7,feats:[bloodsense]};
+ const foe={...t,id:'blood-foe',side:'enemy' as const,traits:['humanoid'],conditions:[{name:'Undetected' as const,vsId:scout.id}]};
+ const map=new Map<string,GridTile>();
+ assert.equal(impreciseArchetypeSense(scout,foe,map),'bloodsense');
+ assert.equal(unseenStateFor(run(map,scout,foe).snapshot.state[1],scout),'hidden');
+ for(const bloodless of [{...foe,immunities:['bleed']},{...foe,traits:['construct']},{...foe,x:4}]){
+  assert.equal(impreciseArchetypeSense(scout,bloodless,map),undefined);
+  assert.equal(unseenStateFor(run(map,scout,bloodless).snapshot.state[1],scout),'undetected');
+ }
+ assert.equal(impreciseArchetypeSense({...scout,feats:[]},foe,map),undefined);
+ assert.equal(impreciseArchetypeSense(scout,foe,new Map([['1,0',{x:1,y:0,terrain:'wall'}]])),undefined);
+}
+{
+ const stalker={...classifyImportedFeat('Terrain Stalker','Skill',1),extra:'underbrush'};
+ const vanish=classifyImportedFeat('Vanish Into the Land','Skill',7);
+ const scout={...t,side:'pc' as const,id:'terrain-hero',level:7,x:0,conditions:[],vision:'darkvision' as const,skills:{stealth:20,survival:6},skillRanks:{stealth:6 as const,survival:2 as const},feats:[stalker,vanish]};
+ const foe={...a,id:'terrain-foe',x:4,conditions:[],perception:0};
+ const map=new Map<string,GridTile>([['0,0',{x:0,y:0,terrain:'difficult',movementTerrainCause:'underbrush'}]]);
+ const strike={encounter,tileMap:map,lightSources:[],darknessZones:[],round:1,turnOwnerId:scout.id,defensiveWindows:true,outcomeWindows:true};
+ assert.equal(encounterHideShelter([scout,foe],scout,strike)(foe).specialShelter,true);
+ const hidden=dispatchCombatAction(initialCombatantSnapshot([scout,foe]),hideRequest('terrain-hide',scout.id),0,{encounter,tileMap:map,strike},{next:()=>.99});
+ assert.equal(hidden.snapshot.state[0].actionsRemaining,2);
+ assert.equal(detectionFor(hidden.snapshot.state[0].conditions,foe.id),'hidden');
+ assert.equal(encounterHideShelter([scout,foe],{...scout,feats:[vanish]},strike)(foe).specialShelter,false);
+ assert.equal(encounterHideShelter([scout,foe],scout,{...strike,tileMap:new Map()})(foe).specialShelter,false);
+ const privateer={...scout,feats:[classifyImportedFeat('Undersea Privateer Dedication','Archetype',2),classifyImportedFeat('Stealthy As An Octopus','Skill',6)]};
+ const water=new Map<string,GridTile>([0,1,2,3,4].map(x=>[x+',0',{x,y:0,terrain:'water'}]));
+ const seaStrike={...strike,tileMap:water};
+ assert.equal(encounterHideShelter([privateer,foe],privateer,seaStrike)(foe).specialShelter,true);
+ const seaHidden=dispatchCombatAction(initialCombatantSnapshot([privateer,foe]),hideRequest('water-hide',scout.id),0,{encounter,tileMap:water,strike:seaStrike},{next:()=>.99});
+ assert.equal(detectionFor(seaHidden.snapshot.state[0].conditions,foe.id),'hidden');
+ assert.equal(encounterHideShelter([privateer,foe],privateer,seaStrike)({...foe,x:3}).specialShelter,false);
+ assert.equal(encounterHideShelter([privateer,foe],privateer,seaStrike,'sneak')(foe).specialShelter,false);
+ water.delete('2,0');
+ assert.equal(encounterHideShelter([privateer,foe],privateer,seaStrike)(foe).specialShelter,false);
+}

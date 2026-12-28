@@ -147,6 +147,10 @@ function classifyFeatDisplay(
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Free hand: Thievery vs Reflex DC; Clumsy 1 for one round (critical success until Interact), critical failure Prone. Manipulate reaction windows not yet integrated.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'dirty_trick',ruleStatus:'resolved'};
   }
+  if(norm==='disturbing knowledge'&&category==='Skill'){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:2,summary:'Occultism vs enemy Will DC within 30 ft; frightened 1 on success, also confused for 1 round on critical success; self frightened 1 on critical failure. 24-hour immunity. Native legendary multi-target, board single selection.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'disturbing_knowledge',ruleStatus:'resolved'};
+  }
   if(norm==='bon mot'&&(category==='Skill'||category==='General')){
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Diplomacy vs Will DC: target takes a −2 status penalty to Perception and Will saves for 1 minute (−3 on critical success). Early retorts require adjudication.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'bon_mot',ruleStatus:'resolved'};

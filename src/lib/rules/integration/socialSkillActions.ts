@@ -51,6 +51,30 @@ export const bonMotBinding:DefenseBinding={definition:bonMotDefinition,admit:(st
  return undefined;
 }};
 
+/** Declarative opposed-check programs for source-owned social/mental activities.
+ * Targeting and payment remain on the native resolver; outcomes share skillDefenseEffects. */
+export const DISTURBING_KNOWLEDGE='feat:disturbing-knowledge';
+export const DISTURBING_SOURCE='feats:hkSuxXOc9qBleJbd';
+const disturbingSource:RuleSource={id:DISTURBING_SOURCE,kind:'feat',name:'Disturbing Knowledge'};
+const disturbingTraits=['emotion','fear','mental'];
+const disturbingPolicy:SkillDefensePolicy={skill:'occultism',defense:'will',shared:true,auditory:false,criticalFailureImmunity:false,immunityOnExposure:true,
+ grants:[{condition:{name:'Frightened',value:1},successRounds:null,criticalSuccessRounds:null,changeSuffix:'fear',eventSuffix:'cond:frightened'},
+  {condition:{name:'Confused'},criticalSuccessRounds:1,changeSuffix:'confuse',eventSuffix:'cond:confused'}],
+ actorCriticalFailure:{condition:{name:'Frightened',value:1},rounds:null,clearOnSuccess:false}};
+export const disturbingKnowledgeDefinition:ActionDefinition={id:DISTURBING_KNOWLEDGE,source:disturbingSource,automation:'automated',
+ traits:{action:disturbingTraits.map(id=>({id}))},costs:[{id:DISTURBING_KNOWLEDGE+':action',resource:'actions',amount:2}],
+ target:{kind:'creature',min:1,max:Number.MAX_SAFE_INTEGER},effects:[defenseEffect(DISTURBING_KNOWLEDGE,disturbingPolicy)]};
+export const ownsDisturbingKnowledge=(actor:Combatant)=>actor.side==='pc'&&(effectiveCombatSkillRank(actor,'occultism')??0)>=6&&ownsLowLevelSource(actor,DISTURBING_SOURCE,7,'Skill');
+export function disturbingKnowledgeRequest(id:string,actorId:string,targetIds:readonly string[]):ActionRequest{return {id,actorId,actionId:DISTURBING_KNOWLEDGE,targetIds:[...targetIds]};}
+export const disturbingKnowledgeBinding:DefenseBinding={definition:disturbingKnowledgeDefinition,admit:(state,ctx,g)=>{
+ const a=state.find(c=>c.id===ctx.actorId);
+ if(!a||!ownsDisturbingKnowledge(a)||g.turnOwnerId!==a.id||cannotAct(a)||combatActionRestrictions(a,{id:DISTURBING_KNOWLEDGE,traits:disturbingTraits}).length||hasCondition(a,'Confused')||hasCondition(a,'Fleeing'))return 'Disturbing Knowledge requires master Occultism on your turn';
+ if(ctx.targetIds.length>1&&(effectiveCombatSkillRank(a,'occultism')??0)<8)return 'Legendary Occultism required for multiple targets';
+ const clock=combatImmunityClock(g);
+ if(ctx.targetIds.some(id=>{const t=state.find(c=>c.id===id);return !t||t.side===a.side||t.defeated||creatureDistanceFt(a,t)>30||checkCreatureLine(a,t,g.tileMap).blocked||sourceImmunityBlocks(t,DISTURBING_SOURCE,a.id,clock);}))return 'Choose nonimmune enemies within 30 feet and line of effect';
+ return undefined;
+}};
+
 export const FASCINATING_PERFORMANCE='feat:fascinating-performance';
 const performanceSource:RuleSource={id:'feats:7LB00jkh6JaJr3vS',kind:'feat',name:'Fascinating Performance'};
 const performanceTraits=['auditory','concentrate','incapacitation','mental'];

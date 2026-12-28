@@ -15,13 +15,22 @@ export interface AuthoredProgram {
 }
 const whole=(v:Json|undefined)=>Number.isSafeInteger(v)&&Number(v)>0,oneOf=(...xs:Json[])=>(v:Json)=>xs.includes(v);
 const typed=(v:Json)=>['circumstance','status','item'].includes(String((v as {type?:Json}|null)?.type));
+const brackets=(v:Json)=>Array.isArray(v)&&v.length>0&&(v as {start?:Json;value?:Json}[]).every((b,i,all)=>whole(b.start)&&whole(b.value)&&(!i||Number(b.start)>Number(all[i-1].start)));
+/** A printed frequency a program may repeat, in seconds. */
+const periods:Readonly<Record<string,number>>={PT10M:600};
 /** Every step and field a program may use, with the values it may take. */
 const vocabulary:Record<string,Record<string,(v:Json)=>boolean>>={
- 'strike.resolve':{weapon:oneOf('melee','melee weapon','two-handed melee','melee finesse or polearm','melee flail','ranged','ranged weapon'),attacks:oneOf(2),extraReachFt:oneOf(5),
-  requires:v=>Array.isArray(v)&&v.length>0&&v.every(oneOf('free-hand','target-in-hand-reach','hunted-prey')),
+ 'check.skill-action':{action:oneOf('disarm','grapple','shove','trip','demoralize','feint'),rangeFt:whole,withoutHand:oneOf(true),against:oneOf('will'),skill:oneOf('religion'),
+  loses:v=>Array.isArray(v)&&v.length>0&&v.every(oneOf('emotion','mental')),targetTrait:oneOf('undead')},
+ 'strike.resolve':{weapon:oneOf('melee','melee weapon','melee unarmed','two-handed melee','melee finesse or polearm','melee flail','ranged','ranged weapon'),attacks:oneOf(2),extraReachFt:oneOf(5),
+  requires:v=>Array.isArray(v)&&v.length>0&&v.every(oneOf('free-hand','target-in-hand-reach','hunted-prey','saw-it-harm-an-ally')),
+  noDamage:oneOf(true),everySeconds:whole,oncePerTurn:oneOf(true),
   attackBonus:v=>typed(v)&&whole((v as {value?:Json}).value),ignores:v=>Array.isArray(v)&&v.length>0&&v.every(oneOf('concealed','lesser-cover'))},
  'damage.bonus':{type:v=>typed({type:v}),per:oneOf('others-who-hurt-it-since-its-turn'),max:whole},
- 'damage.weapon-dice':{brackets:v=>Array.isArray(v)&&v.length>0&&(v as {start?:Json;value?:Json}[]).every((b,i,all)=>whole(b.start)&&whole(b.value)&&(!i||Number(b.start)>Number(all[i-1].start)))},
+ 'damage.weapon-dice':{brackets},
+ 'damage.dice':{type:oneOf('bludgeoning'),sides:oneOf(4,6,8,10,12),brackets},
+ 'thralls.spend':{type:oneOf('spirit'),sides:oneOf(4,6,8,10,12),brackets,rangeFt:whole,heals:oneOf(true)},
+ 'save.condition':{save:oneOf('fortitude','reflex','will'),against:oneOf('class-or-spell-dc'),ifDamaged:oneOf(true),name:v=>typeof v==='string'&&!!v,failure:whole,criticalFailure:whole},
  'condition.apply':{name:v=>typeof v==='string'&&!!v,value:whole,ifDamaged:oneOf(true),heldBy:oneOf('free-hand'),within:oneOf('hand-reach'),nextAttackBonus:whole,onLegs:oneOf(true),until:oneOf('end-of-turn','start-of-next-turn','end-of-next-turn')},
  'target.move':{how:oneOf('shove','pull','reposition')},
  'knowledge.recall':{bonus:whole},
@@ -29,7 +38,8 @@ const vocabulary:Record<string,Record<string,(v:Json)=>boolean>>={
  'penalty.uncounted':{},
 };
 /** Fields a step means nothing without. */
-const needed:Record<string,string>={'damage.weapon-dice':'brackets','damage.bonus':'per','condition.apply':'name','target.move':'how'};
+const roots=['strike.resolve','check.skill-action'];
+const needed:Record<string,string>={'check.skill-action':'action','damage.weapon-dice':'brackets','damage.dice':'brackets','thralls.spend':'brackets','save.condition':'save','damage.bonus':'per','condition.apply':'name','target.move':'how'};
 /** Rules behind a switch the player sets in Foundry. Here using the action is the switch, and the program says what it does. */
 const onlySwitched=(restates:readonly string[],rules:readonly {key?:string;option?:string;toggleable?:unknown;predicate?:readonly unknown[]}[])=>{
  const switches=rules.filter(r=>r.key==='RollOption'&&r.toggleable).map(r=>r.option);
@@ -39,10 +49,13 @@ export function authoredProgram(d:SourceDoc,program:AuthoredProgram,source:RuleS
  const fail=(why:string):never=>{throw Error('Authored program '+d.id+': '+why);},s=d.system;
  if(program.name!==d.name||program.text!==text)fail('the published text is not the one it was written from');
  if(s.actionType?.value!=='action'||![1,2,3].includes(s.actions?.value))fail('only activities with a printed number of actions are supported');
- if(s.frequency||!onlySwitched(program.restates??[],s.rules??[]))fail('it has a frequency or rules of its own');
+ const often=s.frequency as {max?:number;per?:string}|undefined,first=program.steps[0]?.data??{},turnly=often?.per==='turn';
+ if(often&&often.max!==1||(often&&!turnly?periods[often.per??'']??0:undefined)!==first.everySeconds||turnly!==(first.oncePerTurn===true))fail('its frequency is not the printed one');
+ if(!onlySwitched(program.restates??[],s.rules??[]))fail('it has rules of its own');
  for(const [sentence,file] of Object.entries(program.elsewhere??{}))if(!text.includes(sentence)||!fs.existsSync(file))fail('nothing plays '+JSON.stringify(sentence));
  const [strike,...rest]=program.steps;
- if(strike?.type!=='strike.resolve'||strike.on||rest.some(x=>x.type==='strike.resolve'))fail('it starts with its one Strike');
+ if(!roots.includes(strike?.type)||strike.on||rest.some(x=>roots.includes(x.type)))fail('it starts with its one Strike or skill action');
+ if(strike.type==='check.skill-action'&&rest.length)fail('a skill action keeps its own results');
  for(const x of program.steps){
   const fields=vocabulary[x.type]??fail('unknown step '+x.type);
   for(const [k,v] of Object.entries(x.data))if(!Object.hasOwn(fields,k)||!fields[k](v))fail('unknown '+x.type+' '+k+' '+JSON.stringify(v));

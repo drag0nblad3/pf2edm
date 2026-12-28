@@ -124,6 +124,9 @@ import {recordWeaponAttempt,weaponTurnId} from './weaponHistory';
 import {attackRetaliationModifiers,consumeAttackRetaliation} from './monsterDamageHistory';
 import {hasCondition,isShieldBroken,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
+import {liveThrallSnapshot,settleThrallDestruction,storeThrallSnapshot} from './thrallLifecycle';
+import {applyCombatHealing} from './combatHealing';
+import {spendAbsoluteAction} from './timedActionCooldown';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -166,6 +169,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===INTERPOSE_PAYMENT)return applyInterposePayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return change.data.key==='reactiveDismissal'?payReactiveDismissal(state,change.entityId,geometry?.turnOwnerId):applyL4DefensiveReactionPayment(state,change);
+ if(change.type==='strike.release-hold')return state.map(c=>c.id===change.data.targetId?{...c,conditions:c.conditions.filter(x=>!(['Grabbed','Restrained'].includes(x.name)&&x.sourceId===change.entityId))}:c);
  if(change.type==='strike.end-confusion')return state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,'Confused')}:c);
  if(change.type==='strike.lower-own-condition'){
   if(!state.some(c=>c.id===change.entityId&&c.conditions.some(k=>k.name===change.data.name&&(k.value??0)>0)))throw Error('Invalid condition reduction');
@@ -268,6 +272,14 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
  if(change.type==='strike.instant-backup')return applyBackup(state,change);
  if(change.type===ATTACK_AID)return applyAttackAid(state,change);
+ if(change.type==='strike.spend-thralls'){
+  const spent=settleThrallDestruction(liveThrallSnapshot(state),change.data.thrallIds as string[],String(change.data.encounterId));
+  if(!spent||spent.destroyed.some(t=>t.ownerId!==change.entityId))throw Error('Thralls unavailable');
+  // Flesh terrain is optional; this route declines it.
+  return storeThrallSnapshot(spent);
+ }
+ if(change.type==='strike.drain-heal')return applyCombatHealing([...state],change.entityId,Number(change.data.amount),{magical:true}).state;
+ if(change.type==='strike.timed-use')return state.map(c=>c.id===change.entityId?{...c,daily:spendAbsoluteAction(c.daily,change.source.id,Number(change.data.nowSeconds),Number(change.data.seconds))}:c);
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');

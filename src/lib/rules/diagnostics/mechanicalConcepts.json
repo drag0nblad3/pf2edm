@@ -5556,5 +5556,54 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeVariants.ts"
     ]
+  },
+  {
+    "id": "check.authored-skill-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/checkPrograms.ts",
+      "symbol": "checkPrograms"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryAthleticsActions.ts",
+      "src/lib/rules/integration/socialStyles.ts"
+    ]
+  },
+  {
+    "id": "condition.adjacent-value-transfer",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/skillFeatActions.ts",
+      "symbol": "conditionTransfer"
+    },
+    "testCandidate": "tests/l4-class-feat-actions.test.ts",
+    "integrationEvidence": [
+      "Condition response marks the first gain, reduces actual adjacent ally values, then grants only the amount removed to the reacting owner; decline and stale target checks."
+    ]
+  },
+  {
+    "id": "check.origin-bound-condition-remedy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/skillFeatActions.ts",
+      "symbol": "conditionRemedy"
+    },
+    "testCandidate": "tests/l4-class-feat-actions.test.ts",
+    "integrationEvidence": [
+      "Source DC must be recorded and unambiguous; source-bound two-action Medicine check reduces or increases the selected condition, rejects unsupported duration/affliction grants."
+    ]
+  },
+  {
+    "id": "check.lore-subject-substitution",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/lowLevelSkillFeats.ts",
+      "symbol": "loreMatchesSubject"
+    },
+    "testCandidate": "tests/campaign-skill-substitutions.cases.ts",
+    "integrationEvidence": [
+      "Owned master Games Lore substitutes for Warfare in actual encounter recall and authored checks without changing sheet Lore entries."
+    ]
   }
 ]

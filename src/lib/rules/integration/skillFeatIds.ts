@@ -13,3 +13,7 @@ export const ABSORB_MAGIC='actions:hB8AWOWSyHCupV8T';
 export const OVERFLOWING_BLADE='actions:dEN2xLWOMXWhjGAF';
 /** One extra recovery check from help each round, whoever gives it. */
 export const ASSISTED_RECOVERY='assisted-recovery:persistent-damage';
+
+export const COMFORTING_PRESENCE='feats:MMaUL7r99DY7nvds';
+export const VOICE_COLD_AS_DEATH='feats:WQtt44keeBP8t25P';
+export const SNAP_OUT_OF_IT_AGENT='feats:n3vpCWPjXAInRTyR';

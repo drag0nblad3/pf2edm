@@ -24,7 +24,7 @@ import {advanceCombatOwnedEffects} from './liveCompiledEffects';
 import {advanceCombatTerrain} from './temporaryBattlefieldTerrain';
 import {encounterRoundSeconds} from './encounterTime';
 import {grantCombatTemporaryHp,grantRecurringConsumableTemporaryHp} from './combatTemporaryHp';
-import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition} from '../combat/conditionState';
+import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition,ownedConditionReduction} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
@@ -42,7 +42,7 @@ import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName } from '../../../types/pf2e';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, tickConditionDurations } from '../../combatEngine';
 import { ancestryFrightenedReduction } from '../../ancestryFeatEffects';
-import { lowerFrightened, applyRageFatigue } from '../../playerRules';
+import { applyRageFatigue } from '../../playerRules';
 import {expireHymnTurnGrants} from './bardHymn';
 import { expireQuickAlchemy } from './alchemistActions';
 import {passOutOfTime} from './timeShield';
@@ -122,13 +122,13 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         if (endingUnitIds.has(c.id)) {
           updated=forgetTrickedItems(expireQuickAlchemy(updated,'end',round));
           updated=expireRestrictedFocus(updated);
-          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,castBeforeThisAction:undefined,lastActionStrike:undefined,strikeBeforeThisAction:undefined,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
+          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,castBeforeThisAction:undefined,lastActionStrike:undefined,strikeBeforeThisAction:undefined,damageSourceIdsSinceTurnEnd:[],...(updated.witnessedHarmBy?{witnessedHarmBy:undefined}:{}),witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const antagonized=antagonizeEndOfTurn(updated,prev);
           if(antagonized.conditions.length!==updated.conditions.length||antagonized.floor)updated={...updated,conditions:antagonized.conditions};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const fearFloor=Math.max(antagonized.floor,(hasCondition(updated,'Remorseless Lash')||hasCondition(updated,'Terrifying Croak')||sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)))?1:0);
-            const reduction=Math.min(ancestryFrightenedReduction(updated),Math.max(0,fr-fearFloor));
+            const reduction=Math.min(ownedConditionReduction(updated,'Frightened',ancestryFrightenedReduction(updated)),Math.max(0,fr-fearFloor));
             const nextCond=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
              nextCond.filter(k=>k.sourceId!=='mount:panic'):nextCond };
@@ -195,9 +195,9 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       });
       // The bearer already reduces their own frightened through the ordinary end-turn rule.
       const bearer=mapped.find(c=>c.id===turnOwner.id);
-      const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
+      const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:reduceLiveCondition(c.conditions,'Frightened',1,c)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const courageMapped=bearer&&sizeGeometry?auraMapped.map(c=>courageAuraReaches(bearer,c,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)?{...c,conditions:reduceLiveCondition(c.conditions,'Frightened',1)}:c):auraMapped;
+      const courageMapped=bearer&&sizeGeometry?auraMapped.map(c=>courageAuraReaches(bearer,c,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)?{...c,conditions:reduceLiveCondition(c.conditions,'Frightened',1,c)}:c):auraMapped;
       const endTick = tickConditionDurations(courageMapped, [...endingUnitIds], 'end',sizeGeometry);
       const crossedState=skippedPrimaryIds.reduce((state,id)=>{
        const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];

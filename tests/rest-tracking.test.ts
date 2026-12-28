@@ -288,6 +288,11 @@ runMedicRecoveryCases();
 test('Robust Health grants patient-level circumstance healing and shared one-hour immunity',()=>{
  const robust={id:'robust',level:3,feats:[{name:'Robust Health'}]};
  assert.equal(medicineHealingBonus(robust,'success'),3);
+ const pinned={...robust,feats:[{name:'Robust Health',category:'General' as const,level:3,publishedFeatSourceId:'feats:yTLGclKtWVFZLKIz'}]};
+ assert.equal(medicineHealingBonus(pinned,'success'),3);
+ const unrelated={...pinned,feats:[{...pinned.feats[0],publishedFeatSourceId:'feats:other'}]};
+ assert.equal(medicineHealingBonus(unrelated,'success'),0);
+ assert.equal(shortBattleMedicineImmunity(unrelated),false);
  assert.equal(medicineHealingBonus(robust,'criticalSuccess',5),5);
  assert.equal(medicineHealingBonus(robust,'failure'),0);
  assert.equal(medicineHealingBonus({...robust,level:2},'success'),0);

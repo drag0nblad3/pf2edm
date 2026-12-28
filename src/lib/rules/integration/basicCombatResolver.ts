@@ -394,6 +394,7 @@ localEffects.register({
      ...(retreatStepChoice(a.facts['strike.retreatStep'])?{retreatStep:retreatStepChoice(a.facts['strike.retreatStep'])}:{}),
      ...(a.facts['strike.pressMove']!==undefined?{pressMove:a.facts['strike.pressMove']}:{}),
      ...(typeof a.facts['strike.sharedAllyId']==='string'?{sharedAllyId:a.facts['strike.sharedAllyId']}:{}),
+     ...(Array.isArray(a.facts['strike.thrallIds'])?{thrallIds:a.facts['strike.thrallIds'] as string[]}:{}),
      ...(typeof a.facts['strike.expendSlot']==='string'?{expendSlot:a.facts['strike.expendSlot']}:{})
    },random);
  },

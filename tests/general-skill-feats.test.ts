@@ -411,3 +411,11 @@ const run=(state:Combatant[],actionId:string,targets:string[],patch:{mode?:strin
  assert.equal(getConditionValue(start(sheet,speaker,enemy,entries,['pat'])[1],'Frightened'),0);
 }
 console.log('general-skill-feats: ok');
+
+import {reduceLiveCondition as reduceOwnedCondition} from '../src/lib/rules/combat/conditionState';
+{
+ const owner={id:'calm',level:8,side:'pc',skillRanks:{occultism:6},feats:[{id:'feats:MSyU208twPGKU16W',name:'Calm and Centered',category:'Skill',level:8}],conditions:[{name:'Frightened',value:3},{name:'Stupefied',value:2}]} as unknown as import('../src/types/pf2e').Combatant;
+ assert.equal(reduceOwnedCondition(owner.conditions,'Frightened',1,owner).find(c=>c.name==='Frightened')?.value,1);
+ assert.ok(!reduceOwnedCondition(owner.conditions,'Stupefied',1,owner).some(c=>c.name==='Stupefied'));
+ assert.equal(reduceOwnedCondition(owner.conditions,'Frightened',1,{...owner,feats:[]}).find(c=>c.name==='Frightened')?.value,2);
+}

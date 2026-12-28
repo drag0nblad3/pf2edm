@@ -1,4 +1,5 @@
 import {publishedRankFloor} from './rules/imports/ownedRankUpgrades';
+import {atRank} from './skillRank';
 import {classFeatSkillRankFloors} from './classFeatSkillGrants';
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
@@ -42,7 +43,7 @@ export function projectClassSkillFloors(pc:CharacterSheet,targetLevel:number,gra
  for(const [key,rank] of Object.entries(ranks) as [SkillKey,ProficiencyRank][]){
   const old=skills[key];
   if(old.profRank>=rank)continue;
-  skills[key]={...old,profRank:rank,modifier:old.modifier+rank-old.profRank+(old.profRank===0?pc.level:0)};
+  skills[key]=atRank(old,rank,pc.level);
  }
  return {...pc,skills};
 }
