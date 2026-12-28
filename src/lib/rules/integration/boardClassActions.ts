@@ -1,3 +1,4 @@
+import {thrallsNear} from './thrallLifecycle';
 import {relinquishedActionIssue} from '../../animistPractices';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
@@ -213,13 +214,24 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
       const geometry=boardStrikeGeometry().strike,turnOwnerId=geometry?.turnOwnerId,clock=geometry&&combatImmunityClock(geometry);
       const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId,false,clock)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w)).allowed):[];
-      const go=(w:WeaponAttack,ally?:string,slot?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot),boardStrikeGeometry());};
+      const go=(w:WeaponAttack,ally?:string,slot?:string,thrallIds?:readonly string[])=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot,thrallIds),boardStrikeGeometry());};
       const strike=(w:WeaponAttack)=>{
         if(variant.id===CHANNEL_SMITE){
           const slots=channelSmiteSlots(activeCombatant);
           if(slots.length===1||!setBoardChoice)go(w,undefined,slots[0].key);
           else setBoardChoice({title:variant.source.name,text:'Which spell do you expend? It is spent even if the Strike misses.',options:slots.map(s=>({label:(s.spell==='heal'?'Heal':'Harm')+', rank '+s.rank+(selectedTarget&&!channelSmiteDamage(activeCombatant,selectedTarget,s.key).length?' (does not hurt '+selectedTarget.name+')':'')})),onPick:i=>go(w,undefined,slots[i].key)});
           return;
+        }
+        const spends=variant.spendsThralls;
+        if(spends&&selectedTarget&&setBoardChoice){
+          const foe=selectedTarget,most=spends.most(activeCombatant);
+          const ask=(picked:readonly string[])=>{
+            const left=thrallsNear(activeCombatant,foe,spends.rangeFt).filter(t=>!picked.includes(t.id));
+            if(!left.length||picked.length>=most){go(w,undefined,undefined,picked);return;}
+            setBoardChoice({title:variant.source.name,text:picked.length?'Destroy another thrall too?':'If the Strike hits, which thrall do you destroy for 1d'+spends.sides+' more '+spends.type+' damage?',
+              options:[...left.map((t,i)=>({label:'Thrall '+(i+1)+', '+Math.min(creatureDistanceFt(activeCombatant,t),creatureDistanceFt(foe,t))+' ft away',square:{x:t.x,y:t.y,group:'Thrall'}})),{label:picked.length?'No more':'None'}],onPick:i=>left[i]?ask([...picked,left[i].id]):go(w,undefined,undefined,picked)});
+          };
+          ask([]);return;
         }
         const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
         if(!allies.length||!setBoardChoice){go(w);return;}

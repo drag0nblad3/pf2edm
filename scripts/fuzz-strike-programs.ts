@@ -2,6 +2,8 @@
 // should do is read again here from the published text, never from the program,
 // so a program that says something else fails.
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {CREATE_THRALL} from '../src/lib/rules/integration/thrallLifecycle';
 import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {strikeVariant,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
@@ -37,6 +39,10 @@ export function publishedStrikeProgram(doc:SourceDoc){
   extra:(level:number)=>{const m=/deals an additional (\d)d(\d+) (\w+) damage/.exec(text);return m?{sides:Number(m[2]),count:[...text.matchAll(/increases? to (\d)d\d+ at (\d+)th level|and to (\d)d\d+ at (\d+)th level/g)].reduce((n,g)=>level>=Number(g[2]??g[4])?Number(g[1]??g[3]):n,Number(m[1]))}:{sides:1,count:0};},
   // "must also succeed at a Fortitude saving throw … or become X (or Y on a critical failure)"
   save:(()=>{const m=/@Check\[(\w+)\|against:class-spell[^\]]*\] saving throw against your class DC or spell DC, whichever is higher, or become @UUID\[[^\]]*\]\{(\w+) (\d)\} \(or @UUID\[[^\]]*\]\{\w+ (\d)\} on a critical failure/.exec(html);return m?{save:m[1] as 'fortitude'|'reflex'|'will',name:m[2],failure:Number(m[3]),criticalFailure:Number(m[4])}:undefined;})(),
+  turnly:doc.system.frequency?.per==='turn',
+  // "you can destroy a thrall that is within 10 feet of you or your target to have your Strike deal an additional 1d6 spirit damage"
+  thralls:(()=>{const m=/On a success, you can destroy a thrall that is within (\d+) feet of you or your target to have your Strike deal an additional 1d(\d+) (\w+) damage\./.exec(text),more=/At (\d+)th and (\d+)th level, you can destroy up to one additional thrall/.exec(text);
+   return m?{rangeFt:Number(m[1]),sides:Number(m[2]),type:m[3],heals:/You regain Hit Points equal to the spirit damage dealt/.test(text),most:(level:number)=>1+(more?Number(level>=Number(more[1]))+Number(level>=Number(more[2])):0),levels:more?[Number(more[1])-1,Number(more[1]),Number(more[2])-1,Number(more[2])]:[4]}:undefined;})(),
   holy:traits.includes('sanctified'),magical:['magical','arcane','divine','occult','primal'].some(t=>traits.includes(t)),
   freeHand:/one hand free/.test(text),handReach:/within reach of that hand/.test(text),reach:Number(/increasing your reach by (\d+) feet/.exec(text)?.[1]??0),
   attackBonus:Number(/gain a \+(\d+) circumstance bonus to the attack roll/.exec(text)?.[1]??0),ignores:/and ignore your prey's Concealed condition and any lesser cover/.test(text),
@@ -50,6 +56,43 @@ export function publishedStrikeProgram(doc:SourceDoc){
   levels:/additional \dd\d+ \w+ damage/.test(text)&&/at \d+th level/.test(text)?[...text.matchAll(/at (\d+)th level/g)].flatMap(m=>[Number(m[1])-1,Number(m[1])]):more.length?more.flatMap(m=>[Number(m[1])-1,Number(m[1])]):[4],
   move:/automatically Shove/.test(text)?'shove':/move it 5 feet toward you/.test(text)?'pull':/automatically Reposition/.test(text)?'reposition':undefined,
   recall:/On a hit, you can immediately attempt a check to Recall Knowledge/.test(text),recallBonus:Number(/On a critical hit, you gain a \+(\d+) circumstance bonus to the check/.exec(text)?.[1]??0)};
+}
+const necromancers=new Map<string,Partial<Combatant>>();
+/** A necromancer the builder makes, with this grim fascination. */
+function necromancer(fascination:string):Partial<Combatant>{
+ const kept=necromancers.get(fascination);
+ if(kept)return kept;
+ const draft=createRecommendedDraft('Necromancer',1);
+ draft.taggedClassChoices=draft.taggedClassChoices!.map(c=>c.flag==='grimFascination'?{...c,value:fascination}:c);
+ const sheet=buildCharacterSheetFromDraft(draft),made={className:'Necromancer',feats:sheet.feats,focusSpells:sheet.focusSpells,spellcasters:sheet.spellcasters} as Partial<Combatant>;
+ necromancers.set(fascination,made);
+ return made;
+}
+type Spends=NonNullable<ReturnType<typeof publishedStrikeProgram>['thralls']>;
+/** Thralls spent on a hit: how many, from where, what each adds, and what comes back. */
+function checkThralls(id:string,want:Spends,hero:(over:Partial<Combatant>)=>Combatant,foe:(over?:Partial<Combatant>)=>Combatant,play:(a:Combatant,t:Combatant,ids:string[],ac:number)=>readonly Combatant[]|undefined,total:number,plain:number):string[]{
+ const wrong:string[]=[],name=(i:number,owner='hero')=>JSON.stringify(['fuzz',owner,'cast',i]),steps=want.rangeFt/5;
+ const thrall=(i:number,x:number,y:number,owner='hero')=>({id:name(i,owner),ownerId:owner,encounterId:'fuzz',sourceId:CREATE_THRALL,x,y,zFt:0,size:'Medium',duration:{kind:'turns',actorId:owner,boundary:'start',remaining:10}}) as NonNullable<Combatant['thralls']>[number];
+ // The hero stands at 4,4 and the target at 5,4. The last thrall is near the target only.
+ const near=[thrall(0,3,5),thrall(1,4,6),thrall(2,5+steps,4)];
+ for(const fascination of ['Bone','Blood'])for(const level of want.levels){
+  const base=necromancer(fascination),feat=hero({}).feats!,caster=(over:Partial<Combatant>={})=>hero({...base,feats:[...base.feats!,...feat],level,currentHp:500,maxHp:999,thralls:near,...over}),most=want.most(level),label=fascination+' at level '+level+': ';
+  for(let count=1;count<=3;count++)for(const [degree,ac] of [['criticalSuccess',total-15],['success',total-5],['failure',total+5]] as const)for(const guard of ['none','resists','immune']){
+   const ids=near.slice(3-count).map(t=>t.id),after=play(caster(),foe({...(guard==='resists'?{resistances:[{type:want.type,value:3}]}:guard==='immune'?{immunities:[want.type]}:{})}),ids,ac);
+   if(!!after!==count<=most){wrong.push(label+count+' thralls were '+(after?'allowed':'refused'));continue;}
+   if(!after)continue;
+   const hit=degree!=='failure',double=degree==='criticalSuccess'?2:1,rolled=count*(Math.floor(.5*want.sides)+1)*double,through=!hit||guard==='immune'?0:guard==='resists'?Math.max(0,rolled-3):rolled;
+   const me=after.find(c=>c.id==='hero')!,lost=999-after.find(c=>c.id==='foe')!.currentHp,left=(me.thralls??[]).length,healed=me.currentHp-500,blood=hit&&fascination==='Blood'?count*Math.ceil(level/4):0;
+   if(lost!==(hit?plain*double:0)+through)wrong.push(label+'dealt '+lost+' with '+count+' on a '+degree+' ('+guard+')');
+   if(left!==(hit?3-count:3))wrong.push(label+'left '+left+' thralls after spending '+count+' on a '+degree);
+   if(healed!==(want.heals?through:0)+blood)wrong.push(label+'healed '+healed+' on a '+degree+' ('+guard+'), by the text '+((want.heals?through:0)+blood));
+  }
+  const refused:[string,Combatant,string[]][]=[['one out of range',caster({thralls:[thrall(0,5+steps+1,4)]}),[name(0)]],['someone else’s',caster({thralls:[thrall(0,3,5,'ally')]}),[name(0,'ally')]],['the same one twice',caster(),[name(0),name(0)]],['one that is gone',caster({thralls:[]}),[name(0)]]];
+  for(const [what,a,ids] of refused)if(play(a,foe(),ids,total-5))wrong.push(label+'spent '+what);
+  const none=play(caster(),foe(),[],total-5)?.find(c=>c.id==='hero');
+  if(none?.thralls?.length!==3||none.currentHp!==500)wrong.push(label+'spending none still does something');
+ }
+ return wrong;
 }
 export function checkStrikeProgram(entry:CompiledEntry,doc:SourceDoc,trials=96):ReactionResult{
  const id=entry.sourceId,want=publishedStrikeProgram(doc),failures:string[]=[],seen=new Set<string>();
@@ -107,6 +150,14 @@ export function checkStrikeProgram(entry:CompiledEntry,doc:SourceDoc,trials=96):
   const spent=play(hero(),foe(),'hero',still).snapshot.state.find(c=>c.id==='hero')!,again=(clock:number)=>settled(play({...hero(),daily:spent.daily} as Combatant,foe(),'hero',still,{clock}));
   if(again(100+want.everySeconds-1)||!again(100+want.everySeconds))failures.push(id+': its frequency is wrong');
  }
+ if(want.turnly){
+  const once=play(hero(),foe(),'hero',still).snapshot.state.find(c=>c.id==='hero')!;
+  if(settled(play({...once,actionsRemaining:3},foe(),'hero',still)))failures.push(id+': was allowed twice in a turn');
+ }
+ if(want.thralls)failures.push(...checkThralls(id,want.thralls,hero,foe,(a,t,thrallIds,ac)=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([a,{...t,ac}]),strikeVariantRequest('thralls-'+ran++,'hero',id,'foe','arm',undefined,undefined,thrallIds),0,geometry(),{next:()=>.5});
+  return settled(r)?r.snapshot.state:undefined;
+ },11+own.attackBonus,(Math.floor(.5*own.damageDie)+1)+own.damageBonus).map(f=>id+': '+f));
  if(want.witnessed){
   const ally=person({id:'ally',side:'pc',size:'Medium',x:5,y:5}),harm=(watcher:Partial<Combatant>,extra:object,victim='ally')=>applyCombatDamage([hero({witnessedHarmBy:undefined,...watcher}),ally,foe()],{targetId:victim,rawDamage:3,damageType:'slashing',extra:{attackerId:'foe',...extra}},'foe',()=>1).state.find(c=>c.id==='hero')!;
   const saw=(c:Combatant)=>!!c.witnessedHarmBy?.includes('foe'),cases:[string,boolean,Combatant][]=[['a Strike',true,harm({},{strike:true})],['a spell',true,harm({},{spell:true})],['other damage',false,harm({},{})],['harm to itself',false,harm({},{strike:true},'hero')],['harm it cannot see',false,harm({conditions:[{name:'Blinded'}]},{strike:true})],['harm without the feat',false,harm({feats:[]},{strike:true})]];

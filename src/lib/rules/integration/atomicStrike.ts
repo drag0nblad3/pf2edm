@@ -288,6 +288,7 @@ export interface PendingStrikeCheck {
  undoubled?:true;
  /** The attack rolls against this DC instead of AC. */
  targetDc?:number;
+ /** Thralls this Strike destroys if it hits. */thrallIds?:readonly string[];
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
@@ -311,7 +312,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{/** Aid from a reaction before the roll. */attackAid?:number;/** A reaction made the attack roll against this DC instead of AC. */targetDc?:number;/** A reaction raised the flat check to target the defender. */flatDc?:number;misfires?:boolean;combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;expendSlot?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{/** Aid from a reaction before the roll. */attackAid?:number;/** A reaction made the attack roll against this DC instead of AC. */targetDc?:number;/** A reaction raised the flat check to target the defender. */flatDc?:number;misfires?:boolean;combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};thrallIds?:readonly string[];sharedAllyId?:string;expendSlot?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -482,6 +483,7 @@ export function resolvePilotStrike(
    ...(options.deflectProjectile?{deflectProjectile:true}:{}),
    ...(options.l4AcBonus?{l4AcBonus:options.l4AcBonus}:{}),
    ...(options.retreatStep?{retreatStep:{...options.retreatStep}}:{}),
+   ...(options.thrallIds?{thrallIds:[...options.thrallIds]}:{}),
    ...(options.sharedAllyId?{sharedAllyId:options.sharedAllyId}:{}),
    ...(chosenPress?{pressMove:chosenPress}:{}),
    fortune:check.mode!=='normal'||check.fortuneCancelled,
@@ -628,6 +630,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      if(n===undefined||!Number.isFinite(n)||n<0||n>=1)throw Error('Shared Strike damage dice unavailable');
      return 1+Math.floor(n*sides);
    }:roll;
+   const drains=hit&&plan.thrallIds?.length?strikeVariant(instance.actionId)?.spendsThralls:undefined;
+   if(drains){
+     append('strike.spend-thralls',attacker.id,{thrallIds:[...plan.thrallIds!],encounterId:geometry.encounter.id});
+     events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:strikeVariant(instance.actionId)!.source.name,detail:attacker.name+' destroys '+(plan.thrallIds!.length===1?'a thrall':plan.thrallIds!.length+' thralls')+'.'}),id:instance.id+':spend-thralls'});
+   }
    const damageRollOwner=working.find(c=>c.id===attacker.id)??attacker;
    const retaliation=attackRetaliationModifiers(damageRollOwner,weapon,targetId).length>0;
    const shot=readyAmmunition(attacker,weaponId)?.piece;
@@ -641,7 +648,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      plan.offGuard,
      useInt,
      {
-       ...withActivatedDamage(plan.damageContributions,hit?strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[]:[]),
+       ...withActivatedDamage(plan.damageContributions,hit?[...strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[],...(drains?[{category:'ordinary' as const,damageType:drains.type,formula:plan.thrallIds!.length+'d'+drains.sides}]:[])]:[]),
        damageRollOwner,
        attackerUnseen:!visualOriginVisible(target,attacker,state,geometry),
        previousMovementEvidence:plan.previousMovementEvidence,
@@ -749,6 +756,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(submergedWaterFootprint(target,geometry.tileMap)?{aquaticResistance:true}:{}),
      ...(affliction?{affliction}:{}),
      ...(saveRider?{saveRider}:{}),
+     ...(drains?.heals?{drains:drains.type}:{}),
      ...(ammunition?{ammunition}:{}),
      ...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),
      targetId,
