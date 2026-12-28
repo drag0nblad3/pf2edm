@@ -59,9 +59,10 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if (r.root) integrabilityByAbility.set(key(r.root,String(r.ability).toLowerCase()),r);
     else integrabilityById.set(r.id,r);
   }
-  const dniById=new Map(), dniByAbility=new Map();
+  const dniById=new Map(), dniByAbility=new Map(), dniByEmbeddedId=new Map();
   for(const r of contentDni?.entries??[]) {
     if(r.status!=='DNI') continue;
+    if(r.id.includes('#'))dniByEmbeddedId.set(r.id.replace('#','/item:'),r);
     if(r.root) dniByAbility.set(key(r.root,String(r.ability).toLowerCase()),r);
     else dniById.set(r.id,r);
   }
@@ -325,6 +326,22 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           if(q.domain==='movement'||q.domain==='archive-movement'){const sp=q.domain==='movement'?q.detail:q.detail?.speed;return evidence.some(p=>p.domain==='movement'&&p.type===sp?.type&&p.value===sp?.value);}
           if(q.domain==='strike-rider'){const [,i]=q.occurrence.split(':');const s=strikeAt(i);return !!s&&strikeGreen(s)&&arr(arr(enemy.weapons)[Number(i)]?.attackEffects).includes(q.name);}
           if(q.domain==='archive-rule'){const id=String(q.detail?.itemId??'').replace('/item:','/');return abilityRows.some(r=>((r.status==='automated'||r.suitability?.status==='DNI')&&r.foundryAction?.id===id)||(r.suitability?.status==='DNI'&&r.suitability.id.replace('#','/')===id));}
+          if(q.domain==='archive-casting'){
+            // Innate entries without a shared slot pool are fully accounted
+            // for only when every exact spell occurrence has passing owned
+            // execution evidence or a recorded DNI exclusion.
+            const system=q.detail?.system, castingId=q.detail?.itemId?.split('/item:')[1];
+            const embedded=arr(enemyArchive?.get(enemy.compendiumId)?.items).filter(i=>i.type==='spell'&&i.system?.location?.value===castingId);
+            if(system?.prepared?.value!=='innate'||Object.keys(system.slots??{}).length||arr(system.rules).length||!embedded.length)return false;
+            return embedded.every(i=>{
+              const matching=root.requirements.filter(r=>r.domain==='spell'&&r.name===i.name&&r.detail?.sourceOccurrence?.location===castingId);
+              return matching.length===1&&abilityRequirementSatisfied(matching[0],abilityRows,enemy.abilities);
+            });
+          }
+          if(q.domain==='archive-inventory'){
+            if(dniByEmbeddedId.has(q.detail?.itemId))return true;
+            if(q.detail?.type==='consumable'&&mundane(q.detail)&&evidence.some(p=>p.domain==='consumable-stock'&&q.detail.itemId===enemy.compendiumId+'/item:'+p.itemId&&q.detail.quantity===p.quantity))return true;
+          }
           if(q.domain==='archive-inventory'&&mundane(q.detail)&&evidence.some(p=>p.domain==='carried-throw'&&q.detail?.itemId===enemy.compendiumId+'/item:'+p.itemId&&q.detail.quantity===p.quantity&&weaponGreen(p.thrownId)))return true;
           if(q.domain==='archive-inventory'&&mundane(q.detail)&&arr(q.detail?.quantity===undefined?[1]:[q.detail.quantity]).every(n=>n>=1)){
             if(q.detail.type==='armor')return executed.includes('statblock')&&!arr(turn.statblock).length;
@@ -337,7 +354,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
         add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
           enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
-          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved,excludedDniAbilities:abilityRows.filter(r=>r.suitability?.status==='DNI').map(r=>({name:r.name,id:r.suitability.id}))});
+          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved,excludedDniInventory:root.requirements.filter(q=>q.domain==='archive-inventory'&&dniByEmbeddedId.has(q.detail?.itemId)).map(q=>({name:q.name,id:dniByEmbeddedId.get(q.detail.itemId).id})),excludedDniAbilities:abilityRows.filter(r=>r.suitability?.status==='DNI').map(r=>({name:r.name,id:r.suitability.id}))});
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
           // gate runs through the native resolver in an ordinary context.

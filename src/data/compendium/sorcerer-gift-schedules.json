@@ -14,6 +14,21 @@
       "9": "Unfathomable Song"
     }
   },
+  "Aesir (Divine)": {
+    "sourceId": "class-features:TFihgf3jDhmKd0fa",
+    "gifts": {
+      "0": "Shield",
+      "1": "Mystic Armor",
+      "2": "Spiritual Armament",
+      "3": "Heroism",
+      "4": "Seal Fate",
+      "5": "Invoke Spirits",
+      "6": "Blinding Fury",
+      "7": "Execute",
+      "8": "Spirit Song",
+      "9": "Massacre"
+    }
+  },
   "Angelic (Divine)": {
     "sourceId": "class-features:vhW3glAaEfq2DKrw",
     "gifts": {

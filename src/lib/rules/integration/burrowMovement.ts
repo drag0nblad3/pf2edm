@@ -31,26 +31,34 @@ export const reviewedBurrowSpeed=(a:Combatant)=>a.battleForm?battleFormRank(a)?.
 type Destination={x:number;y:number;surface:boolean;cost:number};
 /** Shallow soil only: full swept footprint, level floor, no water, stone,
  * structures or uncertain hazardous substrate. Vertical transition costs 5 ft.
- * Cardinal paths are a conservative supported subset; no arbitrary tunneling. */
+ * Diagonal paths use alternating 5/10-foot costs and cannot cut corners. */
 export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:GroundGeometry|undefined,movementPenaltyFt=0):Destination[]{
  const speed=reviewedBurrowSpeed(a),under=a.burrowDepthFt===5;
  if(!g?.strike||g.strike.turnOwnerId!==a.id||!speed||cannotAct(a)||a.currentHp<=0||a.mountedOnId||a.mountedRiderId||a.masterCombatantId||a.companionKind||containedById(a)||state.some(c=>containedById(c)===a.id)||hasCondition(a,'Flying')||hasCondition(a,'Prone')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id:BURROW,traits:['move']}).length||g.strike.regeneration?.grants.length)return [];
  const budget=movementAllowanceFt(a,state,'stride',speed,5,g.strike.nowSeconds,movementPenaltyFt),floor=a.zFt??0;
  const soil=(x:number,y:number)=>footprintCells({...a,x,y,burrowDepthFt:undefined}).every(p=>{
   const t=g.tileMap.get(tileKey(p.x,p.y));
-  return p.x>=0&&p.y>=0&&p.x<g.encounter.gridWidth&&p.y<g.encounter.gridHeight&&getTileElevationFt(p.x,p.y,g.tileMap)===floor&&(!t||t.terrain==='open'&&(!t.floorMaterial||t.floorMaterial==='earth'));
+  return p.x>=0&&p.y>=0&&p.x<g.encounter.gridWidth&&p.y<g.encounter.gridHeight&&getTileElevationFt(p.x,p.y,g.tileMap)===floor&&(!t||!t.objectKind&&(t.terrain==='open'&&(!t.floorMaterial||t.floorMaterial==='earth')||t.floorMaterial==='earth'&&(t.terrain==='difficult'||t.terrain==='greater_difficult')));
  })&&!state.some(c=>c.id!==a.id&&!c.defeated&&c.burrowDepthFt===5&&footprintsOverlap({...a,x,y,burrowDepthFt:undefined},{...c,burrowDepthFt:undefined}));
  if(!soil(a.x,a.y))return [];
- const start={x:a.x,y:a.y,cost:under?0:5},q=[start],seen=new Set([tileKey(a.x,a.y)]),out:Destination[]=[];
- for(let i=0;i<q.length;i++){
-  const p=q[i];if(p.cost>budget)continue;
-  if(p.cost>0)out.push({...p,surface:false});
-  if(under&&p.cost+5<=budget&&canPlaceFootprint({...a,x:p.x,y:p.y,burrowDepthFt:undefined},g.encounter,g.tileMap,state))out.push({...p,surface:true,cost:p.cost+5});
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=p.x+dx,y=p.y+dy,key=tileKey(x,y);
-   if(!seen.has(key)&&p.cost+5<=budget&&soil(x,y)){seen.add(key);q.push({x,y,cost:p.cost+5});}
+ // Track diagonal parity: a longer arrival can have a cheaper next diagonal.
+ // Select the lowest total cost for each destination across both parity states.
+ const start={x:a.x,y:a.y,cost:under?0:5,parity:0},q=[start],best=new Map([[tileKey(a.x,a.y)+'|0',start.cost]]),destinations=new Map<string,Destination>();
+ const remember=(p:Destination)=>{const key=tileKey(p.x,p.y)+'|'+p.surface;if(p.cost<(destinations.get(key)?.cost??Infinity))destinations.set(key,p);};
+ while(q.length){
+  q.sort((a,b)=>b.cost-a.cost);
+  const p=q.pop()!;
+  if(p.cost>budget||best.get(tileKey(p.x,p.y)+'|'+p.parity)!==p.cost)continue;
+  if(p.cost>0&&(!under||p.x!==a.x||p.y!==a.y))remember({x:p.x,y:p.y,cost:p.cost,surface:false});
+  if(under&&p.cost+5<=budget&&canPlaceFootprint({...a,x:p.x,y:p.y,burrowDepthFt:undefined},g.encounter,g.tileMap,state))remember({x:p.x,y:p.y,surface:true,cost:p.cost+5});
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const x=p.x+dx,y=p.y+dy,diagonal=!!dx&&!!dy,parity=diagonal?1-p.parity:p.parity;
+   const cost=p.cost+(diagonal&&p.parity?10:5),key=tileKey(x,y)+'|'+parity;
+   if(cost>budget||cost>=(best.get(key)??Infinity)||!soil(x,y)||diagonal&&(!soil(x,p.y)||!soil(p.x,y)))continue;
+   best.set(key,cost);q.push({x,y,cost,parity});
   }
  }
+ const out=[...destinations.values()];
  // Never enter a layer that has no currently legal surface exit.
  return under?out:out.filter(p=>canPlaceFootprint({...a,x:p.x,y:p.y,burrowDepthFt:undefined},g.encounter,g.tileMap,state));
 }

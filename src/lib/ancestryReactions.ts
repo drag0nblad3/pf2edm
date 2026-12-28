@@ -14,7 +14,7 @@ export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's 
 /** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
  * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|"Let's Try That Again"|'Spiritual Guides';
-const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Let's Try That Again", "Empty Vessel", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
+const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Let's Try That Again", "Empty Vessel", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection", "Elven Persistence", "Mask of Rejection", "Noble Bloom"] as const;
 export type AncestryDailyUse=typeof ancestryDailyUseKeys[number];
 export function isAncestryDailyUse(key:unknown):key is AncestryDailyUse{return typeof key==='string'&&ancestryDailyUseKeys.some(k=>k===key);}
 export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition'|'Find Fault'|'Unwavering Resilience'|'Empty Vessel'|'Theoretical Acumen';
@@ -167,6 +167,89 @@ export function applyUnexpectedShift(actor:Combatant,damage:number,flatRoll:numb
   succeeded:true,
   resistanceAll:Math.max(1,actor.level),
   saveBonus:2,
+ };
+}
+
+/** Spell Survivor (Orc L5 uncommon ORC, feats:QkDZ96UR3PzW8FDB): when you
+ * critically succeed on a save against a spell using Orc Superstition (or
+ * Pervasive Superstition), gain resistance 1 (+1 at L9/13/17) to all damage
+ * dealt by that caster until the end of their next turn. */
+export function ownsSpellSurvivor(actor:Combatant):boolean{
+ return actor.level>=5&&ownsReactionFeat(actor,'orc','Spell Survivor','feats:QkDZ96UR3PzW8FDB');
+}
+export function spellSurvivorResistance(level:number):number{
+ return 1+Math.floor(Math.max(0,level-5)/4);
+}
+export function applySpellSurvivor(actor:Combatant,casterId:string|undefined):Combatant{
+ if(!casterId||!ownsSpellSurvivor(actor))return actor;
+ const value=spellSurvivorResistance(actor.level);
+ return {
+  ...actor,
+  conditions:[
+   ...actor.conditions.filter(c=>!(c.name==='Spell Survivor'&&c.vsId===casterId)),
+   {name:'Spell Survivor',value,vsId:casterId,durationRounds:1,expiresAt:'end',expiresOnId:casterId,sourceId:actor.id,applicationId:'feats:QkDZ96UR3PzW8FDB'},
+  ],
+ };
+}
+
+/** Elven Persistence (Elf L5 ORC, feats:y1Jp8e5zmO1InHMe): free action, 1/day,
+ * when you fail a skill check you are at least trained in → result becomes
+ * 12 + proficiency bonus (no other bonuses, penalties, or modifiers). */
+export function elvenPersistenceReady(actor:Combatant,skillRank:number,degree:DegreeOfSuccess):boolean{
+ return degree==='failure'&&skillRank>=2&&actor.level>=5&&!actor.defeated&&
+  !actor.conditions.some(c=>reactionBlockedConditions.has(c.name))&&
+  !(actor.daily?.ancestryUses??[]).includes('Elven Persistence')&&
+  ownsReactionFeat(actor,'elf','Elven Persistence','feats:y1Jp8e5zmO1InHMe');
+}
+export function elvenPersistenceTotal(level:number,skillRank:number):number{
+ return 12+level+skillRank;
+}
+export function payElvenPersistence<T extends Combatant>(actor:T):T{
+ return {...actor,daily:spendAncestryDailyUse(actor.daily,'Elven Persistence')};
+}
+
+/** Mask of Rejection (Orc L5 OGL, feats:vxE9hBKB6F2ctOX3): reaction, 1/day,
+ * requires Orc Warmask (worn). Trigger: fail a saving throw against an effect
+ * from your warmask's magical tradition → reroll with +2 circumstance bonus. */
+export function maskOfRejectionReady(actor:Combatant,warmaskTradition:string|undefined,effectTraits:readonly string[]|undefined,degree:DegreeOfSuccess,wearingWarmask=true):boolean{
+ if(!wearingWarmask||!warmaskTradition||!failed(degree)||actor.level<5)return false;
+ if(!hasTrait(effectTraits,warmaskTradition.trim().toLowerCase()))return false;
+ if((actor.daily?.ancestryUses??[]).includes('Mask of Rejection'))return false;
+ if(!ownsReactionFeat(actor,'orc','Orc Warmask','feats:1HsH8hE79MDsi8kK'))return false;
+ if(!ownsReactionFeat(actor,'orc','Mask of Rejection','feats:vxE9hBKB6F2ctOX3'))return false;
+ return combatReactionEligible(actor,{id:'feats:vxE9hBKB6F2ctOX3',traits:['fortune','orc'],reaction:true});
+}
+export function payMaskOfRejection<T extends Combatant>(actor:T):{actor:T;modifier:NumericModifier}{
+ const paid=spendCombatReaction(actor,{id:'feats:vxE9hBKB6F2ctOX3',traits:['fortune','orc'],reaction:true});
+ return {
+  actor:{...paid,daily:spendAncestryDailyUse(paid.daily,'Mask of Rejection')},
+  modifier:{source:'feats:vxE9hBKB6F2ctOX3',type:'circumstance',value:2},
+ };
+}
+
+/** Defiance Unto Death (Elf L5 uncommon OGL, feats:5AnJTAZnuWrkL8fa): if you
+ * start your turn Confused, Controlled, or Fleeing from a failed Will save,
+ * attempt a Will save vs the same DC; on success, become Paralyzed until your
+ * next turn instead. */
+const defianceConditions=new Set(['Confused','Controlled','Fleeing']);
+export function defianceUntoDeathEligible(actor:Combatant):boolean{
+ return actor.level>=5&&!actor.defeated&&ownsReactionFeat(actor,'elf','Defiance Unto Death','feats:5AnJTAZnuWrkL8fa')&&
+  actor.conditions.some(c=>defianceConditions.has(c.name));
+}
+export function resolveDefianceUntoDeath(actor:Combatant,natural:number,dc:number):{actor:Combatant;succeeded:boolean;total:number}{
+ const total=natural+resolveEffectiveSave(actor,'will').total;
+ const succeeded=total>=dc&&!(natural===1&&total-dc<10)||natural===20&&total-dc>-10;
+ if(!succeeded)return {actor,succeeded:false,total};
+ return {
+  actor:{
+   ...actor,
+   conditions:[
+    ...actor.conditions.filter(c=>!defianceConditions.has(c.name)),
+    {name:'Paralyzed',durationRounds:1,expiresAt:'start',expiresOnId:actor.id,sourceId:actor.id,applicationId:'feats:5AnJTAZnuWrkL8fa'},
+   ],
+  },
+  succeeded:true,
+  total,
  };
 }
 

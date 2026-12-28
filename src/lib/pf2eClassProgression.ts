@@ -49,21 +49,18 @@ export function getClassHpPerLevel(className: string): number {
 const reviewedEarlyRanks: Readonly<Record<string, Partial<Record<
   'fortBumpLevels' | 'refBumpLevels' | 'willBumpLevels' | 'perceptionBumpLevels', number
 >>>> = {
-  cleric: { perceptionBumpLevels: 5 }, // BhM5T: Perception Expertise
   bard: { refBumpLevels: 3 }, // UKinY: Reflex Expertise
   druid: { fortBumpLevels: 3, perceptionBumpLevels: 3 }, // ZdbqS, XOa0H
   sorcerer: { fortBumpLevels: 5 }, // tr1s2: Magical Fortitude
   summoner: { perceptionBumpLevels: 3 }, // 4mev6: Shared Vigilance (summoner's own rank)
   magus: { refBumpLevels: 5 }, // yKZAU: Reflex Expertise
   swashbuckler: { fortBumpLevels: 3 }, // t8VSZ: Fortitude Expertise
-  thaumaturge: { refBumpLevels: 3 }, // o1UCf: Reflex Expertise
   witch: { fortBumpLevels: 5 }, // vkt9a: Magical Fortitude
-  kineticist: { willBumpLevels: 3 }, // lS1AZ: Will Expertise
   oracle: { refBumpLevels: 13, willBumpLevels: 7 }, // Premonition Reflexes (13), Mysterious Resolve (7)
 };
 
-export function getClassProgressionProfile(className: string): ClassProgressionProfile {
-  const profile = getBaseClassProgressionProfile(className);
+export function getClassProgressionProfile(className: string, subclass?: string): ClassProgressionProfile {
+  const profile = getBaseClassProgressionProfile(className, subclass);
   const review = reviewedEarlyRanks[className.trim().toLowerCase()];
   if (!review) return profile;
   for (const key of Object.keys(review) as Array<keyof typeof review>) {
@@ -73,7 +70,7 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
   return profile;
 }
 
-function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
+function getBaseClassProgressionProfile(className: string, subclass?: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
   if (isAdditionalClass(className)) {
     const sourced=sourceClassProfile(className);
@@ -195,19 +192,51 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: true,
     };
   }
-  if (lower === 'swashbuckler' || lower === 'gunslinger' || lower === 'thaumaturge' || lower === 'inventor' || lower === 'kineticist') {
+  if (lower === 'thaumaturge') {
+    return {
+      weaponBumpLevels: [5, 13],
+      armorBumpLevels: [11, 19],
+      spellBumpLevels: [],
+      fortBumpLevels: [15],
+      refBumpLevels: [3],
+      willBumpLevels: [7, 13],
+      perceptionBumpLevels: [9],
+      classDcBumpLevels: [9, 17],
+      weaponSpecLevels: [7, 15],
+      startProf: { weapon: 2, armor: 2, spell: 0, fort: 4, ref: 2, will: 4, perception: 4, classDc: 2 },
+      isFullCaster: false,
+      isBoundedCaster: false,
+      extraSlotsPerRank: 0,
+      skillIncreaseEveryLevel: false,
+    };
+  }
+  if (lower === 'kineticist') {
+    return {
+      weaponBumpLevels: [11],
+      armorBumpLevels: [13, 19],
+      spellBumpLevels: [],
+      fortBumpLevels: [7, 15],
+      refBumpLevels: [11],
+      willBumpLevels: [3],
+      perceptionBumpLevels: [9],
+      classDcBumpLevels: [7, 15, 19],
+      weaponSpecLevels: [13],
+      startProf: { weapon: 2, armor: 2, spell: 0, fort: 4, ref: 4, will: 2, perception: 2, classDc: 2 },
+      isFullCaster: false,
+      isBoundedCaster: false,
+      extraSlotsPerRank: 0,
+      skillIncreaseEveryLevel: false,
+    };
+  }
+  if (lower === 'swashbuckler' || lower === 'gunslinger' || lower === 'inventor') {
     const isGunslinger = lower === 'gunslinger';
-    // Starting saves and Perception per class (Player Core 2 / Guns & Gears / Dark Archive / Rage of Elements).
+    // Starting saves and Perception per class (Player Core 2 / Guns & Gears).
     const T = 2 as ProficiencyRank;
     const E = 4 as ProficiencyRank;
-    const saveStart = lower === 'kineticist'
-      ? { fort: E, ref: E, will: T, perception: T }
-      : lower === 'inventor'
+    const saveStart = lower === 'inventor'
       ? { fort: E, ref: T, will: E, perception: T }
       : isGunslinger
       ? { fort: E, ref: E, will: T, perception: E }
-      : lower === 'thaumaturge'
-      ? { fort: E, ref: T, will: E, perception: E }
       : { fort: T, ref: E, will: E, perception: E }; // swashbuckler
     return {
       weaponBumpLevels: [5, 13],
@@ -264,7 +293,35 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
   }
   const noncaster=sourceNoncasterProfile(className);
   if(noncaster)return noncaster;
-  // Full Casters (Wizard, Cleric, Druid, Bard, Sorcerer, Witch, Psychic, Oracle, Animist)
+  if (lower === 'cleric') {
+    const warpriest = subclass === 'Warpriest';
+    return {
+      weaponBumpLevels: warpriest ? [7] : [11],
+      armorBumpLevels: [13],
+      spellBumpLevels: warpriest ? [11, 19] : [7, 15, 19],
+      fortBumpLevels: warpriest ? [15] : [3],
+      refBumpLevels: [11],
+      willBumpLevels: [9],
+      perceptionBumpLevels: [5],
+      classDcBumpLevels: [11],
+      weaponSpecLevels: [13],
+      startProf: {
+        weapon: 2,
+        armor: 2,
+        spell: 2,
+        fort: warpriest ? 4 : 2,
+        ref: 2,
+        will: 4,
+        perception: 2,
+        classDc: 2,
+      },
+      isFullCaster: true,
+      isBoundedCaster: false,
+      extraSlotsPerRank: 0,
+      skillIncreaseEveryLevel: false,
+    };
+  }
+  // Full Casters (Wizard, Druid, Bard, Sorcerer, Witch, Psychic, Oracle, Animist)
   const isThreeSlotCaster = lower === 'sorcerer' || lower === 'wizard';
   const isBard = lower === 'bard';
   return {
@@ -449,18 +506,19 @@ export function getFreeArchetypeSlotCount(level: number): number {
 // Exact starting category ranks from pinned remaster class records, plus
 // reviewed low-level feature gates. Conditional item/deity/feat grants are
 // not inferred from a weapon name or category.
-/** Pinned Cleric base ranks and first/second doctrine floors, levels 1–5.
+/** Pinned Cleric base ranks and first/second/third doctrine floors, levels 1–8.
  * Accept only an actual native builder option. This is not imported-choice
  * reconstruction and does not account for independent deity/feat grants.
  * Native rank encoding is twice the Foundry 0–4 rank. */
 export function getReviewedEarlyClericRanks(className:string,level:number,subclass?:string) {
-  if(className !== 'Cleric' || !Number.isSafeInteger(level) || level < 1 || level > 5) return undefined;
+  if(className !== 'Cleric' || !Number.isSafeInteger(level) || level < 1 || level > 8) return undefined;
   const warpriest = subclass === 'Warpriest';
   const cloistered = subclass === 'Cloistered Cleric';
   return {
     fortitude: (warpriest || (cloistered && level >= 3) ? 4 : 2) as ProficiencyRank,
     armor: {unarmored:2,light:warpriest?2:0,medium:warpriest?2:0,heavy:0} as Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>,
-    martial: (warpriest && level >= 3 ? 2 : 0) as ProficiencyRank,
+    martial: (warpriest ? (level >= 7 ? 4 : level >= 3 ? 2 : 0) : 0) as ProficiencyRank,
+    spell: (cloistered && level >= 7 ? 4 : 2) as ProficiencyRank,
   };
 }
 export type WeaponProficiencyCategory = 'simple' | 'martial' | 'advanced' | 'unarmed';
@@ -500,7 +558,7 @@ export function getClassWeaponRank(
     if (startingRank===0) return 0;
     // The summoner's level-five upgrade is eidolon-only. Kinetic Expertise
     // is likewise not a weapon upgrade. Both have weapon expertise at 11.
-    const bumps = name === 'summoner' || name === 'kineticist' ? [11] : getClassProgressionProfile(name).weaponBumpLevels;
+    const bumps = name === 'summoner' || name === 'kineticist' ? [11] : getClassProgressionProfile(name, subclass).weaponBumpLevels;
     return computeProfAtLevel(startingRank, bumps, level);
   }
   // Known new classes have direct source category ranks rather than a caster fallback.

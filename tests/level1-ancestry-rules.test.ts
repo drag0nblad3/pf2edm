@@ -1819,6 +1819,9 @@ import {
   const tcEndTurn = settleTurnBoundary(tcRes.snapshot.state, tcFoe.id, 1, new Set([tcFoe.id]), {});
   assert.equal(tcEndTurn.state.find((c) => c.id === tcFoe.id)!.conditions.find((c) => c.name === 'Frightened')?.value, 1, 'Terrifying Croak prevents Frightened from reducing below 1');
 
+  const swarmCroak=dispatchCombatAction(initialCombatantSnapshot([tripkee,{...tcFoe,immunities:['swarm-mind']}]), terrifyingCroakRequest('tc-swarm',tripkee.id,tcFoe.id),0,geometryFor(tiles,tripkee.id),seqRandom([d20Roll(20)]));
+  assert.ok(!swarmCroak.snapshot.state.find(c=>c.id===tcFoe.id)!.conditions.some(c=>c.name==='Frightened'||c.name==='Terrifying Croak'),'Swarm Mind prevents a limited mental ancestry action');
+
   // Play Dead (1A -> Prone + Playing Dead with Deception DC)
   const skelDead = makePc('sk-pd', 'Skeleton', 'Compact Skeleton', ['Play Dead'], { skills: { deception: 6 } });
   const pdRes = dispatchCombatAction(initialCombatantSnapshot([skelDead]), playDeadRequest('pd-1', skelDead.id), 0, geometryFor(tiles, skelDead.id), seqRandom([]));

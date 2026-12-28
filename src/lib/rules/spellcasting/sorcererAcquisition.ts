@@ -53,6 +53,8 @@ export const SORCERER_BLOODLINES: readonly SorcererBloodline[] = [
     ['Daze', 'Illusory Disguise', 'Stupefy'], 'Jealous Hex'),
   fixed('Undead (Divine)', 'divine', ['intimidation', 'religion'],
     ['Void Warp', 'Harm', 'See the Unseen'], "Undeath's Blessing"),
+  fixed('Aesir (Divine)', 'divine', ['intimidation', 'religion'],
+    ['Shield', 'Mystic Armor', 'Spiritual Armament'], 'Barbed Spear'),
   ...elements.map(([element, cantrip, first]) => fixed(
     `Elemental — ${element} (Primal)`, 'primal', ['intimidation', 'nature'],
     [cantrip, first, 'Resist Energy'], 'Elemental Toss')),

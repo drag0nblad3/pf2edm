@@ -1,6 +1,7 @@
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {checkCreatureLine} from '../combat/visibility';
 import type {GridTile} from '../../../types/pf2e';
+import {classFeatHazardDefense} from '../combat/classFeatPassives';
 import {waryDisarmamentModifiers,premonitionOfAvoidance} from './hazardDefenseFeats';
 import type {NumericModifier} from '../resolution/modifiers';
 import archive from '../../../data/compendium/source-databases/hazards-001.json';
@@ -84,7 +85,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
   if(area.spatialAreaTiles)modifiers.push(...classFeatSpatialSaveModifiers(actors,target,d.save,d.traits,true,(a,b)=>!checkCreatureLine(a,b,area.spatialAreaTiles!).blocked));
-  modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
+  modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId),...classFeatHazardDefense(target));
   // Premonition of Avoidance spends the reaction before the die is rolled.
   const offered=premonitionOfAvoidance(target);
   const premonition=offered&&area.chooseReaction?.(target.id,'premonition-of-avoidance')===true?offered:undefined;

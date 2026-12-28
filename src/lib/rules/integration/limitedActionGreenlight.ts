@@ -175,6 +175,10 @@ export function innateTeleportGreenlightIssues(actor:Combatant,ability:EnemyAbil
  try{
   const valid=run('innate-teleport-probe',20),after=valid.snapshot.state[0];
   if(valid.route.route!=='resolver'||valid.route.result.status!=='completed'||after.x!==20||after.actionsRemaining!==1||after.attacksThisTurn!==0||run('innate-teleport-too-far',26).snapshot.revision!==start.revision)return ['Native rank-four teleport probe failed'];
-  return ['Rank-four native ordinary teleport verified, including shared casting disruption and Manipulate reactions; complex reaction contexts and linked or elevated relocation need lifecycle verification'];
+  const elevatedTiles=new Map<string,GridTile>([['6,1',{x:6,y:1,terrain:'open',elevationFt:10}]]);
+  const raised={...g,tileMap:elevatedTiles,strike:{...g.strike,tileMap:elevatedTiles}};
+  const elevated=dispatchCombatAction(start,innateTeleportRequest('innate-teleport-elevated',a.id,6,1),0,raised,noDice);
+  if(elevated.route.route!=='resolver'||elevated.route.result.status!=='completed'||elevated.snapshot.state[0].zFt!==10||elevated.snapshot.state[0].actionsRemaining!==1)return ['Native elevated teleport probe failed'];
+  return ['Native rank-four ground and elevated teleport verified, including shared casting disruption and Manipulate reactions; complex reaction contexts and linked relocation remain partial'];
  }catch(e){return ['Native rank-four teleport probe: '+String(e)];}
 }

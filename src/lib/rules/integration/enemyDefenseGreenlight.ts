@@ -4,12 +4,13 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {materialTokens,hasReviewedMonsterDamageDefense,type DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {archivedResistances} from '../imports/archivedResistances';
 import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
 import {planStrikeDamage} from './strikeDamage';
 
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','bleed'] as const;
 const physical=['bludgeoning','piercing','slashing'];
-type Evidence={occurrence:string;type:string;value?:number;published?:true;conditionalRow?:{type:string;value:number;exceptions:string[];doubleVs:string[]}};
+type Evidence={occurrence:string;type:string;value?:number;published?:true;conditionalRow?:{type:string;value:number;exceptions:string[];doubleVs?:string[]}};
 
 /** Authored simple numeric defenses have no external archive exceptions.
  * Require the actual spawned row and exercise the shared damage/HP owner,
@@ -28,19 +29,20 @@ export function authoredDefenseGreenlight(authored:EnemyStatblock,actor:Combatan
  * exact archived row, including each exception and the doubled source case. */
 function conditionalResistanceEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
  const root=actor.monsterSaveRoot;
- if(!root||root.parentId!==authored.compendiumId||root.resistanceSuppressed||!hasReviewedMonsterDamageDefense(root.parentId))return [];
+ if(!root||root.parentId!==authored.compendiumId||root.resistanceSuppressed||!hasReviewedMonsterDamageDefense(root.parentId)&&!archivedResistances(root.parentId).length)return [];
  const rows=creatureSourceFacts[root.parentId]?.sourceDefenses.resistances??[];
  if(rows.length!==1)return [];
  const raw=rows[0] as {type?:unknown;value?:unknown;exceptions?:unknown;doubleVs?:unknown};
  const {type,value}=raw;
  if((type!=='physical'&&type!=='all-damage')||typeof value!=='number'||!Number.isSafeInteger(value)||value<=0||
-    !Array.isArray(raw.exceptions)||!raw.exceptions.every(v=>typeof v==='string')||!Array.isArray(raw.doubleVs)||
-    !raw.doubleVs.every(v=>v==='non-magical')||Object.keys(raw).some(k=>!['type','value','exceptions','doubleVs'].includes(k)))return [];
- const exceptions=raw.exceptions as string[],doubleVs=raw.doubleVs as string[];
+    !Array.isArray(raw.exceptions)||!raw.exceptions.every(v=>typeof v==='string')||raw.doubleVs!==undefined&&(!Array.isArray(raw.doubleVs)||!raw.doubleVs.every(v=>v==='non-magical'))||Object.keys(raw).some(k=>!['type','value','exceptions','doubleVs'].includes(k)))return [];
+ const exceptions=raw.exceptions as string[],doubleVs=(raw.doubleVs??[]) as string[];
  const controlled={...actor,monsterSaveRoot:{...root,resistanceSuppressed:true as const}};
  const normal:DamageSourceContext={magical:true,ghostTouch:false,materials:[]};
- const cases:{type:string;context:DamageSourceContext;delta:number}[]=[{type:'piercing',context:normal,delta:value},
-  {type:'piercing',context:{...normal,magical:false},delta:doubleVs.includes('non-magical')?value*2:value}];
+ const sample=physical.find(t=>!exceptions.includes(t));
+ if(!sample)return [];
+ const cases:{type:string;context:DamageSourceContext;delta:number}[]=[{type:sample,context:normal,delta:value},
+  {type:sample,context:{...normal,magical:false},delta:doubleVs.includes('non-magical')?value*2:value}];
  if(type==='physical')cases.push({type:'fire',context:normal,delta:0});
  for(const e of exceptions){
   if(materialTokens.has(e))cases.push({type:'piercing',context:{...normal,materials:[e]},delta:0});
@@ -52,9 +54,9 @@ function conditionalResistanceEvidence(authored:EnemyStatblock,actor:Combatant):
   for(const c of cases){
    const hit=(a:Combatant)=>resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:Math.max(20,value*2+1),damageType:c.type,extra:{damageSource:c.context}});
    const actual=hit(actor),control=hit(controlled);
-   if(control.total-actual.total!==c.delta||c.delta>0&&!actual.resistances.some(r=>r.type===type&&r.value===c.delta))return [];
+   if(control.total-actual.total!==c.delta||c.delta>0&&!actual.resistances.some(r=>(r.type===type||r.type===type+' (except '+exceptions.join(', ')+')')&&r.value===c.delta))return [];
   }
-  return [{occurrence:'archive:resistances:0',type,value,conditionalRow:{type,value,exceptions,doubleVs}}];
+  return [{occurrence:'archive:resistances:0',type,value,conditionalRow:{type,value,exceptions,...(raw.doubleVs===undefined?{}:{doubleVs})}}];
  }catch{return [];}
 }
 function defenseEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
@@ -79,6 +81,17 @@ function defenseEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
        plain.damage===hit(control,'piercing',[]).damage&&other.damage===hit(control,'fire',[type]).damage&&
        affected.state[0].currentHp===hp-affected.damage)evidence.push({occurrence:kind+':'+i,type,value});
     }catch{/* missing material proof */}
+    continue;
+   }
+   if(kind==='weaknesses'&&(type==='area-damage'||type==='splash-damage')){
+    const hp=Math.max(actor.maxHp,100),original={...actor,tempHp:0,conditions:[],maxHp:hp,currentHp:hp};
+    const control={...original,weaknesses:live.filter(r=>r.type!==type)};
+    const source:DamageSourceContext=type==='area-damage'?{areaDamage:true}:{splashDamage:true};
+    const hit=(a:Combatant,damageSource?:DamageSourceContext)=>applyCombatDamage([structuredClone(a)],{targetId:a.id,rawDamage:10,damageType:'fire',extra:{damageSource}},a.id,()=>1);
+    try{
+     const affected=hit(original,source),unaffected=hit(control,source);
+     if(affected.damage-unaffected.damage===value&&affected.state[0].currentHp===hp-affected.damage&&affected.mitigation?.weaknesses.some(w=>w.type===type&&w.value===value)&&hit(original).damage===hit(control).damage)evidence.push({occurrence:kind+':'+i,type,value});
+    }catch{/* no proof */}
     continue;
    }
    const matching=type==='physical'?physical:types.includes(type as typeof types[number])?[type]:[];
@@ -120,7 +133,7 @@ function authoredImmunityEvidence(authored:EnemyStatblock,actor:Combatant):Evide
   const type=row.trim().toLowerCase();
   if(rows.filter(r=>typeof r==='string'&&r.trim().toLowerCase()===type).length!==1||live.filter(r=>r.trim().toLowerCase()===type).length!==1)continue;
   const hp=Math.max(actor.maxHp,100),original={...actor,tempHp:0,conditions:[],maxHp:hp,currentHp:hp};
-  const control={...original,immunities:live.filter(r=>r.trim().toLowerCase()!==type)};
+  const control={...original,immunities:live.filter(r=>r.trim().toLowerCase()!==type),...(type==='precision'?{hasPrecisionImmunity:false}:{})};
   const checks:((a:Combatant)=>boolean)[]=[];
   if(types.includes(type as typeof types[number])){
    checks.push(a=>applyCombatDamage([structuredClone(a)],{targetId:a.id,rawDamage:6,damageType:type},a.id,()=>1).state[0].currentHp<a.currentHp);
@@ -137,7 +150,7 @@ function authoredImmunityEvidence(authored:EnemyStatblock,actor:Combatant):Evide
    const isolated=type==='mental'?{...a,traits:a.traits?.filter(t=>t.trim().toLowerCase()!=='mindless')}:a;
    return !explicitEffectTraitImmunities(isolated,[traitImmunities[type]]).length;
   });
-  if(type==='precision')checks.push(a=>resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:5,damageType:'piercing',extra:{packets:[{type:'piercing',amount:5,precision:5}]}}).total>0);
+  if(type==='precision')checks.push(a=>resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:100,damageType:'piercing',extra:{packets:[{type:'piercing',amount:100,precision:100}]}}).total>0);
   if(type==='critical-hits'){
    const w=actor.weapons.find(v=>!v.isRanged);
    if(w)checks.push(a=>{

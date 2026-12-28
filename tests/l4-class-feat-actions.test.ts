@@ -425,8 +425,25 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const firstNew = L4_CLASS_FEAT_ACTION_SPECS.findIndex((s) => s.name === "Hellbreaker's Resolve");
   for (const s of L4_CLASS_FEAT_ACTION_SPECS.slice(firstNew).filter((x) => !x.feat)) {
     const published = lookupCompendiumFeat(s.name)!;
-    assert.deepEqual([published.sourceId, Number(published.a), [...published.t].sort()], [s.id, s.cost ?? 1, [...s.traits].sort()], s.name);
-    assert.equal(classifyImportedFeat(s.name, 'Archetype', 4).combatActionKey, 'custom_active', s.name + ' is offered on the board');
+    // A passive feat can explicitly grant a paid activity without a printed
+    // action icon on the feat itself. Verify those grants by source and action metadata.
+    if (published.a === 'p') {
+      const grants: Record<string, { cost: number; traits: string[] }> = {
+        'feats:ShH7Wl7xfJL07DZC': { cost: 1, traits: ['leshy', 'move'] },
+        'feats:leVsltEM29FfKSr0': { cost: 1, traits: ['gnome', 'manipulate'] },
+      };
+      const granted = grants[s.id];
+      assert.ok(granted, s.name + ' must explicitly grant an action');
+      assert.equal(published.sourceId, s.id, s.name);
+      assert.ok(published.t.every((trait) => s.traits.includes(trait)), s.name);
+      assert.deepEqual([s.cost ?? 1, [...s.traits].sort()], [granted.cost, [...granted.traits].sort()], s.name);
+      // Import preserves the passive parent; native action routing uses its published source ID.
+      const imported = classifyImportedFeat(s.name, 'Ancestry', 5);
+      assert.deepEqual([imported.publishedFeatSourceId, imported.actions], [s.id, 'passive'], s.name);
+    } else {
+      assert.deepEqual([published.sourceId, published.a === 'f' ? 0 : Number(published.a), [...published.t].sort()], [s.id, s.cost ?? 1, [...s.traits].sort()], s.name);
+      assert.equal(classifyImportedFeat(s.name, 'Archetype', 4).combatActionKey, 'custom_active', s.name + ' is offered on the board');
+    }
   }
   const owner = (name: string, o: Partial<Combatant> = {}, category: ImportedFeat['category'] = 'Archetype') => actor({ feats: [feat(name, 4, category)], ...o });
   const blade = (o: object = {}) => ({ id: 'w', name: 'Longsword', damageDice: 2, damageDie: 8, damageBonus: 0, attackBonus: 10, damageType: 'slashing', isRanged: false, traits: [], propertyRunes: [], group: 'sword', reload: 0, reachFt: 5, ...o }) as unknown as NonNullable<Combatant['weapons']>[number];
@@ -499,6 +516,7 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const speaker = owner('Fabricate Truth', { languages: ['Common'] });
   for (const [d20, value] of [[20, 2], [10, 1], [3, 0]]) assert.equal(getConditionValue(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20 }).other('foe'), 'Stupefied'), value);
   denied(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20: 3 }).state, 'Fabricate Truth', ['foe']);
+  denied([speaker,{...foe,immunities:['swarm-mind']}],'Fabricate Truth',['foe']);
 
   const gun = blade({ id: 'g', name: 'Flintlock Pistol', group: 'firearm', isRanged: true, reload: 1, loaded: true, rangeIncrementFt: 40, handsRequired: 1 });
   const phenom = owner('Gunpowder Gauntlet', { weapons: [gun], heldWeaponHands: { g: 1 }, freeHands: 1 });

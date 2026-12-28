@@ -234,7 +234,7 @@ export function expireQuickAlchemy(c: Combatant, phase: 'start' | 'end', round: 
 
 // ---------------------------------------------------------------- Bomb Strikes
 
-export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; damageSource?:DamageSourceContext; persistent?: import('../../../types/pf2e').PersistentDamageComponent; additionalPersistent?: import('../../../types/pf2e').PersistentDamageComponent[] }
+export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; splashAmount?:number; damageSource?:DamageSourceContext; persistent?: import('../../../types/pf2e').PersistentDamageComponent; additionalPersistent?: import('../../../types/pf2e').PersistentDamageComponent[] }
 export interface BombStrikePlan {
   natural: number; total: number; ac: number; degree: DegreeOfSuccess; targetName: string;
   damage: BombDamage[]; condition?: { targetId: string; condition: ConditionInstance; requiresDamage?:true };
@@ -340,7 +340,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     const penalty=stackModifiers(timedConsumableStrikeDamageModifiers(attacker.conditions,count)).total;
     const base=reviewed?.persistentOnly?0:penalty?Math.max(1,rolled+penalty):rolled;
     const purified=item.additive===CHEMICAL_PURIFICATION_ADDITIVE&&(t.voidHealing||t.traits?.some(x=>norm(x)==='undead'))&&!damageTypeImmunity(t,'vitality');
-    damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
+    damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false, ...(splash?{splashAmount:splash}:{}),
       ...(purified?{additionalPersistent:[{formula:crit?'2d4':'1d4',type:'vitality'}]}:{}),
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type,...(reviewed?.persistentRecoveryInteract?{recoveryInteract:true as const,speedPenaltyFt:reviewed.persistentSpeedPenaltyFt}:{}) } } : {}) });
   } else if (degree === 'failure' && splash > 0) {

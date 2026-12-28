@@ -191,3 +191,18 @@ import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponC
  const pc={...actor,side:'pc' as const};
  assert.ok(strikeWeaponTraitIssue(pc,weapon,arena));
 }
+
+// Area and splash are effect provenance, not ordinary damage types, and an
+// individual weakness applies only once even to a mixed effect.
+{
+ const d={weaknesses:[{type:'area-damage',value:3},{type:'splash-damage',value:4}],resistances:[{type:'fire',value:2}]};
+ const parts=[{type:'fire',amount:8},{type:'cold',amount:4}];
+ assert.equal(resolveDamagePackets(d,parts).total,10);
+ const area=resolveDamagePackets(d,parts,undefined,{areaDamage:true});
+ assert.equal(area.total,13);
+ assert.deepEqual(area.weaknesses,[{type:'area-damage',value:3}]);
+ const splash=resolveDamagePackets(d,[{type:'fire',amount:8},{type:'fire',amount:2,tags:['splash-damage']}]);
+ assert.equal(splash.total,12);
+ assert.deepEqual(splash.weaknesses,[{type:'splash-damage',value:4}]);
+ assert.equal(resolveDamagePackets(d,[{type:'fire',amount:0}],undefined,{areaDamage:true}).total,0);
+}

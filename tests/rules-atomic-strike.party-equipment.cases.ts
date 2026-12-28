@@ -66,3 +66,44 @@ console.log('Torch: expedition ignition, held emitter and one-hour expiry for ea
  assert.deepEqual(probePassiveFeats(without,kyra),[],'no owned feat, no probe');
  console.log('Passive feats: Cantrip Expansion capacity measured and cast natively.');
 }
+
+// Reload-2 mundane weapons use the same source-backed Strike and individual
+// paid Interacts; the general probe verifies interruption between rounds.
+{
+ const {lookupEquipmentByName}=await import('../src/lib/equipmentCompendium');
+ const {acquiredMundaneWeapon}=await import('../src/lib/inventoryWeapon');
+ const {reloadModeIssues}=await import('../src/lib/rules/integration/partyWeaponReloadGreenlight');
+ const [sheet]=party(['iconic-valeros'],2);
+ const [owner]=initializeCombatants([sheet],arena,[]).filter(c=>c.side==='pc');
+ const w=acquiredMundaneWeapon({...sheet,source:'builder',feats:[]},lookupEquipmentByName('Heavy Crossbow'),'Heavy Crossbow','wpn-inv-heavy-crossbow')!;
+ assert.equal(w.reload,2);
+ const actor={...owner,weapons:[w],shield:undefined,shieldHeld:false,heldWeaponHands:{[w.id]:2 as const}};
+ assert.deepEqual(reloadModeIssues(actor,w,arena),[]);
+ const piercer=acquiredMundaneWeapon({...sheet,source:'builder',feats:[]},lookupEquipmentByName('Phalanx Piercer'),'Phalanx Piercer','wpn-inv-piercer')!;
+ assert.ok(piercer&&piercer.reload===1);
+ const bow={...owner,weapons:[piercer],shield:undefined,shieldHeld:false,heldWeaponHands:{[piercer.id]:piercer.handsRequired===2?2 as const:1 as const}};
+ assert.deepEqual(reloadModeIssues(bow,piercer,arena),[]);
+}
+
+// A published Tearing weapon applies its persistent bleed rider on an
+// ordinary hit and doubles that rider on a critical hit (greater rune scale).
+{
+ const {lookupEquipmentByName}=await import('../src/lib/equipmentCompendium');
+ const {acquiredMundaneWeapon}=await import('../src/lib/inventoryWeapon');
+ const {planStrikeDamage}=await import('../src/lib/rules/integration/strikeDamage');
+ const {strikeWeaponTraitIssue}=await import('../src/lib/rules/integration/strikeWeaponCapability');
+ const [sheet]=party(['iconic-valeros'],2);
+ const [owner,target]=initializeCombatants([sheet,...party(['iconic-merisiel'],2)],arena,[]).filter(c=>c.side==='pc');
+ const w=acquiredMundaneWeapon({...sheet,source:'builder',feats:[]},lookupEquipmentByName('Macuahuitl'),'Macuahuitl','wpn-inv-tearing')!;
+ for(const striking of [0,2] as const){
+  const weapon={...w,striking,damageDice:striking+1};
+  const a={...owner,weapons:[weapon],heldWeaponHands:{[weapon.id]:1 as const}};
+  const foe={...target,side:'enemy' as const,immunities:[]};
+  assert.equal(strikeWeaponTraitIssue(a,weapon,arena),undefined);
+  for(const crit of [false,true]){
+   const plan=planStrikeDamage(a,foe,weapon,[a,foe],1,crit,false,false,{tileMap:new Map()},()=>1);
+   assert.ok(plan.persistentOnHit.some(p=>p.type==='bleed'&&p.formula===String((striking===2?2:1)*(crit?2:1))));
+  }
+  assert.notEqual(strikeWeaponTraitIssue(a,{...weapon,equipmentSourceId:undefined},arena),undefined);
+ }
+}

@@ -10,7 +10,17 @@ import {openConditionResponses} from '../src/lib/rules/integration/conditionResp
 import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {canNativeEnemyRetch} from '../src/lib/rules/integration/enemyRetch';
-import {ancestryWeaponAttackModifiers} from '../src/lib/ancestryCombatPassives';
+import {ancestryWeaponAttackModifiers,agelessPatienceDegree,agelessPatienceModifiers,defensiveNeedlesDamage} from '../src/lib/ancestryCombatPassives';
+import {borrowedMartialTraining} from '../src/lib/rules/combat/borrowedTraining';
+import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+import {applyAlarmingDisappearance} from '../src/lib/rules/integration/combatHide';
+import {applyNobleBloom,applyVictoriousVigor,applyDemonbloodFrenzy,applyShameTheSin,demonbloodFrenzyEligible,nobleBloomEligible,shameTheSinDice,shameTheSinEligible,victoriousVigorEligible} from '../src/lib/rules/integration/ancestryDamageReactions';
+import {applySpellSurvivor,defianceUntoDeathEligible,elvenPersistenceReady,elvenPersistenceTotal,maskOfRejectionReady,payElvenPersistence,payMaskOfRejection,resolveDefianceUntoDeath,spellSurvivorResistance} from '../src/lib/ancestryReactions';
+import {adaptiveAdeptSpell,maskOfPowerSpell,ornateTattooSpell} from '../src/lib/ancestryFeatMagic';
+import {characterBulkProjection} from '../src/lib/inventoryEncumbrance';
+import {nightlyArmorOption} from '../src/lib/inventoryArmor';
+import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
+import {isDniFeat} from '../src/lib/compendium/contentDni';
 import type {ActionRequest} from '../src/lib/rules/core/contracts';
 
 /** Level 5 ancestry feats that answer a Strike, a spell or a save, played through the encounter's own abilities. */
@@ -154,5 +164,134 @@ const CRIT=[d20(20),.5];
  assert.deepEqual([of(cheer,party.id),of(cheer,'comb-pc-b')].map(c=>c.conditions.map(k=>[k.name,k.durationRounds,k.expiresOnId])),[[['Off-Guard',2,party.id]],[['Hasty Celebration',2,party.id]]]);
  assert.equal(open(hit(20,[])).length,0,'nobody to cheer on');
  assert.equal(open(hit(12,[ally])).length,0,'a plain hit is no reason to celebrate');
+}
+// Level 5 ancestry feats across gnome, human, minotaur, elf, orc, and leshy.
+{
+ const runL4=(state:readonly Combatant[],actorId:string,actionId:string,mode?:string,tileMap=new Map<string,any>(),now=1000)=>{
+  const g={encounter:field,tileMap,strike:{encounter:field,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actorId,nowSeconds:now,defensiveWindows:true,outcomeWindows:true}};
+  const res=dispatchCombatAction(initialCombatantSnapshot([...state]),l4ClassFeatRequest('l5',actorId,actionId,[],mode?{mode}:undefined),0,g,dice([d20(18),.5]));
+  return res;
+ };
+ const feat=(name:string)=>({...classifyImportedFeat(name,'Ancestry',lookupCompendiumFeat(name)!.l),slot:'Ancestry'});
+
+ // Minotaur: Beast of Burden (+4 Bulk & rest in medium armor) + Alarming Disappearance
+ {
+  const minotaurPc={id:'pc-m',name:'Tau',ancestry:'Minotaur',heritage:'Stalker Minotaur',className:'Fighter',level:5,size:'Large',attributes:{str:4,dex:1,con:2,int:0,wis:1,cha:0},feats:[feat('Beast of Burden')],specials:[],skills:{},equipment:[],consumables:[],weapons:[],inventory:[{id:'arm-1',name:'Breastplate',category:'armor',carryState:'worn',quantity:1,bulk:2,bulkVerified:true}],persistentConditions:[]} as any;
+  const plainPc={...minotaurPc,feats:[]};
+  assert.equal(characterBulkProjection(minotaurPc).capacityBonus,4,'Beast of Burden adds +4 Bulk capacity');
+  assert.equal(characterBulkProjection(minotaurPc).bulk.maxBulk-characterBulkProjection(plainPc).bulk.maxBulk,8,'Large +4 scales by size');
+  assert.equal(nightlyArmorOption(minotaurPc)?.causesFatigue,false,'Beast of Burden rests normally in medium armor');
+  assert.equal(nightlyArmorOption(plainPc)?.causesFatigue,true,'Without Beast of Burden, medium armor causes Fatigue');
+
+  const hider=hero('Minotaur','Stalker Minotaur',['Alarming Disappearance'],{skills:{stealth:13},skillRanks:{stealth:4}});
+  const scared=applyAlarmingDisappearance([hider,brute],hider,[brute.id],1000);
+  assert.equal(of(scared,brute.id).conditions.find(c=>c.name==='Frightened')?.value,1,'Alarming Disappearance frightens newly hidden foes');
+  const second=applyAlarmingDisappearance(scared,hider,[brute.id],1200);
+  assert.equal(of(second,brute.id).conditions.filter(c=>c.name==='Frightened').length,1,'1-hour immunity prevents repeat');
+ }
+
+ // Leshy: Anchoring Roots (Anchor), Leshy Glide, Noble Bloom, Defensive Needles, Climate Adaptation DNI
+ {
+  const rootLeshy=hero('Leshy','Root Leshy',['Anchoring Roots']),leafBase=hero('Leshy','Leaf Leshy',['Anchoring Roots']);
+  const anchored=runL4([rootLeshy,brute],rootLeshy.id,'actions:xpsD4DsYHKXCB4ac');
+  assert.ok(anchored.snapshot.revision>0,'Anchor succeeds on solid ground');
+  assert.equal(maneuverDefenseDC(of(anchored.snapshot.state,rootLeshy.id),'fortitude','shove')-maneuverDefenseDC(leafBase,'fortitude','shove'),4,'Root Leshy gets +4 total circ vs Shove');
+  assert.equal(maneuverDefenseDC(of(anchored.snapshot.state,rootLeshy.id),'fortitude','shove')-maneuverDefenseDC(rootLeshy,'fortitude','shove'),2,'Root Leshy +4 circ stacks over +2 heritage circ for +2 net');
+  const leafLeshy=hero('Leshy','Leaf Leshy',['Leshy Glide'],{zFt:15});
+  const glided=runL4([leafLeshy,brute],leafLeshy.id,'feats:ShH7Wl7xfJL07DZC','6,3');
+  assert.ok(glided.snapshot.revision>0,'Leshy Glide moves forward and 5 ft down');
+  assert.deepEqual([of(glided.snapshot.state,leafLeshy.id).x,of(glided.snapshot.state,leafLeshy.id).zFt],[6,10]);
+  assert.equal(runL4([hero('Leshy','Root Leshy',['Leshy Glide'],{zFt:15}),brute],leafLeshy.id,'feats:ShH7Wl7xfJL07DZC','6,3').snapshot.revision,0,'Leshy Glide rejects without Leaf Leshy or Cat Fall');
+
+  const bloom=hero('Leshy','Chrysanthemum Leshy',['Noble Bloom']);
+  const ally=hero('Human','Skilled Human',[],{id:'comb-pc-b',sourceCharacterId:'b',name:'Bea',currentHp:0,x:3,y:5});
+  assert.ok(nobleBloomEligible(bloom,ally,10,false)&&!nobleBloomEligible(bloom,ally,35,false)&&!nobleBloomEligible(bloom,ally,10,true));
+  const saved=applyNobleBloom([bloom,ally],bloom.id,ally.id,10);
+  assert.equal(of(saved,ally.id).currentHp,1,'Noble Bloom keeps ally at 1 HP');
+  assert.equal(of(saved,ally.id).conditions.find(c=>c.name==='Wounded')?.value,1,'Ally Wounded +1');
+  assert.equal(of(saved,bloom.id).conditions.find(c=>c.name==='Wounded')?.value,1,'Leshy Wounded +1');
+  assert.ok(!nobleBloomEligible(of(saved,bloom.id),of(saved,ally.id),10,false),'Noble Bloom is 1/day');
+
+  assert.equal(defensiveNeedlesDamage(hero('Leshy','Cactus Leshy',['Defensive Needles'],{level:5})),2);
+  assert.equal(defensiveNeedlesDamage(hero('Leshy','Pine Leshy',['Defensive Needles'],{level:13})),4);
+  assert.equal(defensiveNeedlesDamage(hero('Leshy','Leaf Leshy',['Defensive Needles'],{level:5})),0);
+  assert.ok(isDniFeat('Climate Adaptation','feats:0u1SZ1c6gDo6l0hS'),'Climate Adaptation is recorded DNI');
+ }
+
+ // Elf: Ageless Patience, Elven Persistence, Martial Experience, Shame the Sin, Swamp/Forest Stealth, Ancestral Suspicion Sense Motive, Defiance Unto Death
+ {
+  const elf=hero('Elf','Woodland Elf',['Ageless Patience','Elven Persistence','Martial Experience','Shame the Sin','Swamp Stealth','Forest Stealth','Ancestral Suspicion','Defiance Unto Death'],{skills:{stealth:13},skillRanks:{stealth:4}});
+  assert.equal(agelessPatienceModifiers(elf,true)[0]?.value,2,'Ageless Patience +2 circ');
+  assert.equal(agelessPatienceDegree(elf,true,1,20,20,'failure'),'success','Ageless Patience prevents natural-1 downgrade');
+  assert.ok(elvenPersistenceReady(elf,4,'failure')&&!elvenPersistenceReady(elf,0,'failure'));
+  assert.equal(elvenPersistenceTotal(5,4),21,'Elven Persistence = 12 + level + rank');
+  assert.ok(!elvenPersistenceReady(payElvenPersistence(elf),4,'failure'),'Elven Persistence is 1/day');
+
+  const untrainedBlade={...maul,id:'untrained',name:'Falcata',weaponCategory:'advanced',attackBonus:4,potency:0} as unknown as WeaponAttack;
+  assert.equal(borrowedMartialTraining(elf,untrainedBlade)[0]?.value,5,'Martial Experience adds level at L5');
+  assert.equal(borrowedMartialTraining({...elf,level:11},untrainedBlade)[0]?.value,13,'Martial Experience grants trained (level+2) at L11');
+  assert.equal(borrowedMartialTraining(elf,{...untrainedBlade,attackBonus:11}).length,0,'No double-count when already trained');
+
+  const demon={...brute,traits:['fiend','demon']};
+  assert.ok(shameTheSinEligible(elf,demon,true,1000)&&!shameTheSinEligible(elf,brute,true,1000));
+  assert.deepEqual([shameTheSinDice(5),shameTheSinDice(13),shameTheSinDice(17)],[1,2,3]);
+  const shamed=applyShameTheSin(elf,1000);
+  assert.ok(!shameTheSinEligible(shamed.actor,demon,true,2000)&&shameTheSinEligible(shamed.actor,demon,true,4700),'Shame the Sin is 1/hour');
+
+  assert.ok(runL4([elf,brute],elf.id,'feats:qz2gKNsHDMITpGPH').snapshot.revision>0,'Swamp Stealth succeeds with expert Stealth');
+  assert.ok(runL4([elf,brute],elf.id,'feats:zgriBCYR4TmBoDqO').snapshot.revision>0,'Forest Stealth succeeds with expert Stealth');
+  assert.equal(ancestrySocialModifiers({id:elf.id,ancestry:'Elf',heritage:'Woodland Elf',feats:elf.feats??[],level:5},'perception','sense-motive',undefined,{detectingInfluence:'enchantment'})[0]?.value,2,'Ancestral Suspicion Sense Motive +2');
+
+  const confusedElf={...elf,conditions:[{name:'Confused' as const}]};
+  assert.ok(defianceUntoDeathEligible(confusedElf));
+  const defiant=resolveDefianceUntoDeath(confusedElf,15,20);
+  assert.ok(defiant.succeeded&&defiant.actor.conditions.some(c=>c.name==='Paralyzed')&&!defiant.actor.conditions.some(c=>c.name==='Confused'));
+ }
+
+ // Orc: Spell Survivor, Victorious Vigor, Demonblood Frenzy, Mask of Power, Mask of Rejection
+ {
+  const orc=hero('Orc','Hold-Scarred Orc',['Orc Superstition','Spell Survivor','Victorious Vigor','Demonblood Frenzy','Orc Warmask','Mask of Power','Mask of Rejection']);
+  assert.deepEqual([spellSurvivorResistance(5),spellSurvivorResistance(9),spellSurvivorResistance(13),spellSurvivorResistance(17)],[1,2,3,4]);
+  const survived=applySpellSurvivor(orc,brute.id);
+  assert.equal(survived.conditions.find(c=>c.name==='Spell Survivor')?.value,1,'Spell Survivor grants resistance 1 at L5');
+
+  assert.ok(victoriousVigorEligible(orc,true)&&!victoriousVigorEligible(orc,false));
+  const vigorous=applyVictoriousVigor(orc);
+  assert.equal(vigorous.tempHp,2,'Victorious Vigor grants temp HP equal to Con mod');
+  assert.equal(vigorous.reactionAvailable,false);
+
+  const fiend={...brute,traits:['fiend']};
+  assert.ok(demonbloodFrenzyEligible(orc,fiend,'Tusks',true,1000)&&!demonbloodFrenzyEligible(orc,brute,'Tusks',true,1000));
+  const frenzied=applyDemonbloodFrenzy(orc,1000);
+  assert.ok(frenzied.conditions.some(c=>c.name==='Quickened')&&!demonbloodFrenzyEligible({...frenzied,reactionAvailable:true},fiend,'Tusks',true,1020));
+
+  assert.equal(maskOfPowerSpell(orc.feats??[],5,'occult','Fear')?.name,'Fear');
+  assert.equal(maskOfPowerSpell(orc.feats??[],5,'occult','Fireball'),undefined,'Mask of Power restricts to Fear/Phantom Pain/Sure Strike');
+  assert.ok(maskOfRejectionReady(orc,'occult',['occult','mental'],'failure',true)&&!maskOfRejectionReady(orc,'occult',['arcane'],'failure',true));
+  const rej=payMaskOfRejection(orc);
+  assert.equal(rej.modifier.value,2);
+  assert.ok(!maskOfRejectionReady({...rej.actor,reactionAvailable:true},'occult',['occult'],'failure',true),'Mask of Rejection is 1/day');
+ }
+
+ // Human: Adaptive Adept, Ornate Tattoo
+ {
+  const humanFeats=[feat('Adapted Cantrip'),feat('Adaptive Adept'),feat('Arcane Tattoos'),feat('Ornate Tattoo')];
+  assert.equal(adaptiveAdeptSpell(humanFeats,5,'divine','arcane',{spell:'Force Barrage'},true)?.tradition,'divine');
+  assert.equal(adaptiveAdeptSpell(humanFeats,5,'divine','arcane',{spell:'Fireball'},true),undefined,'Adaptive Adept rejects 3rd-rank spells');
+  assert.equal(ornateTattooSpell(humanFeats,5,'Force Barrage')?.isInnate,true);
+ }
+
+ // Gnome: Briny Beverage, Eclectic Obsession, Intuitive Illusions
+ {
+  const waterMap=new Map<string,any>([['3,3',{x:3,y:3,terrain:'water',elevationFt:0}]]);
+  const kiji=hero('Gnome','Kijimuna Gnome',['Briny Beverage','Gnome Obsession','Eclectic Obsession','Illusion Sense','Intuitive Illusions']);
+  const briny=runL4([kiji,brute],kiji.id,'feats:leVsltEM29FfKSr0',undefined,waterMap);
+  assert.ok(briny.snapshot.revision>0&&of(briny.snapshot.state,kiji.id).conditions.some(c=>c.name==='Briny Beverage'),'Briny Beverage grants wavesense near water');
+  assert.equal(runL4([kiji,brute],kiji.id,'feats:leVsltEM29FfKSr0').snapshot.revision,0,'Briny Beverage rejects away from water');
+  const obs=runL4([kiji,brute],kiji.id,'feats:0ihK3qYItmi8eVZs','Sailing Lore');
+  assert.ok(obs.snapshot.revision>0&&of(obs.snapshot.state,kiji.id).conditions.some(c=>c.name==='Eclectic Obsession'));
+  const ill=runL4([kiji,brute],kiji.id,'feats:MwjnRpVn3br88Caj');
+  assert.ok(ill.snapshot.revision>0&&of(ill.snapshot.state,kiji.id).conditions.some(c=>c.name==='Intuitive Illusions Sustained'));
+ }
 }
 console.log('Level 5 ancestry reactions, rerolls and answers passed');

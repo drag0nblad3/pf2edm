@@ -284,6 +284,65 @@ export function withAdaptedCantrip(spells:readonly SpellEntry[],castingType:stri
  if(castingType!=='spontaneous')return [...spells,adapted];
  return spells.some(s=>s.isCantrip&&same(s,replaces))?[...spells.filter(s=>!(s.isCantrip&&same(s,replaces))),adapted]:[...spells];
 }
+/** Adaptive Adept (Human L5, feats:DBWfPOYZaupwo3rz): choose a cantrip or
+ * 1st-rank spell from the same tradition as Adapted Cantrip, added to class
+ * spell options and cast as the character's class tradition. A 1st-rank spell
+ * cannot be heightened (fixed at rank 1). */
+export function adaptiveAdeptSpell(
+  feats:readonly ImportedFeat[],
+  level:number,
+  classTradition:Tradition|undefined,
+  adaptedTradition:Tradition|undefined,
+  choice:{spell:string}|undefined,
+  canCastRank3=level>=5,
+){
+  if(!classTradition||!adaptedTradition||adaptedTradition===classTradition||!choice||!canCastRank3||level<5)return undefined;
+  if(!ownedFixedAncestrySource(feats,level,{feat:'Adapted Cantrip',sourceId:'feats:X9tKWtQrAcmn26Nv'},revision))return undefined;
+  if((ownedFixedAncestrySource(feats,level,{feat:'Adaptive Adept',sourceId:'feats:DBWfPOYZaupwo3rz'},revision)?.level??0)<5)return undefined;
+  const hit=lookupCompendiumSpell(choice.spell);
+  if(!hit||isDniCompendiumSpell(hit)||hit.fo||!hit.tr.includes(adaptedTradition))return undefined;
+  const isCantrip=hit.r===0||hit.t.includes('cantrip');
+  if(!isCantrip&&hit.r!==1)return undefined;
+  return resolveSpellEntry(hit.n,isCantrip?0:1,classTradition,level,false,false);
+}
+/** Mask of Power (Orc L5, feats:RrtqD8WmoUumauJD): requires Orc Warmask.
+ * During daily preparations, choose Fear, Phantom Pain, or Sure Strike to cast
+ * once per day as a 1st-rank innate spell of the warmask's tradition. */
+export const MASK_OF_POWER_OPTIONS=[
+  {spell:'Fear',spellId:'spells:4koZzrnMXhhosn0D'},
+  {spell:'Phantom Pain',spellId:'spells:R8bqnYiThB6MYTxD'},
+  {spell:'Sure Strike',spellId:'spells:Gb7SeieEvd0pL2Eh'},
+] as const;
+export function maskOfPowerSpell(
+  feats:readonly ImportedFeat[],
+  level:number,
+  warmaskTradition:Tradition|undefined,
+  choice:string|undefined,
+  wearingWarmask=true,
+){
+  if(!warmaskTradition||!choice||!wearingWarmask||level<5)return undefined;
+  if(!ownedFixedAncestrySource(feats,level,{feat:'Orc Warmask',sourceId:'feats:1HsH8hE79MDsi8kK'},revision))return undefined;
+  if((ownedFixedAncestrySource(feats,level,{feat:'Mask of Power',sourceId:'feats:RrtqD8WmoUumauJD'},revision)?.level??0)<5)return undefined;
+  const opt=MASK_OF_POWER_OPTIONS.find(o=>o.spell.toLowerCase()===choice.trim().toLowerCase());
+  if(!opt)return undefined;
+  const spell=resolveSpellEntry(opt.spell,1,warmaskTradition,level,false,true);
+  return spell.publishedSpellSourceId===opt.spellId?{...spell,innateUsesPerDay:1}:undefined;
+}
+/** Ornate Tattoo (Human L5, feats:8RZ4VKXJgtl1aN27): requires Arcane Tattoos.
+ * Choose a 1st-rank common arcane spell to cast once per day as an innate arcane spell. */
+export function ornateTattooSpell(
+  feats:readonly ImportedFeat[],
+  level:number,
+  choice:string|undefined,
+){
+  if(!choice||level<5)return undefined;
+  if(!ownedFixedAncestrySource(feats,level,{feat:'Arcane Tattoos',sourceId:'feats:Dq4JSejEdCzGNeTc'},revision))return undefined;
+  if((ownedFixedAncestrySource(feats,level,{feat:'Ornate Tattoo',sourceId:'feats:8RZ4VKXJgtl1aN27'},revision)?.level??0)<5)return undefined;
+  const hit=lookupCompendiumSpell(choice);
+  if(!hit||isDniCompendiumSpell(hit)||hit.fo||hit.r!==1||!hit.tr.includes('arcane'))return undefined;
+  const spell=resolveSpellEntry(hit.n,1,'arcane',level,false,true);
+  return {...spell,innateUsesPerDay:1};
+}
 /** Tupilaq Carver (feats:m9tKNsZQQjHdsmEN): add Summon Construct to a divine
  * or primal spellcaster's spell list (summoned constructs also gain +4 status
  * bonus to Perception checks to sense/locate the target creature). */
