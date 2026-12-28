@@ -373,9 +373,8 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
 
         if (fx.kind === 'defense_badge' && fx.defenseItems && fx.defenseItems.length > 0) {
           const badgeScale = Math.max(0.78, Math.min(1.38, tilePx / 46));
-          const anchorY = y2 + tilePx * 0.44;
           return (
-            <g key={fx.id} transform={`translate(${x2}, ${anchorY})`}>
+            <g key={fx.id} style={{ transform: `translate(${x2}px, ${y2}px) rotate(var(--face,0deg)) translateY(${tilePx * 0.44}px)` }}>
               <g className="vfx-overlay-pop">
                 <g transform={`scale(${badgeScale})`}>
                   {fx.defenseItems.map((item, idx) => {

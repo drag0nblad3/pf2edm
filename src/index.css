@@ -871,9 +871,9 @@
   box-shadow:
     0 0 0 10px #ece1c6,
     0 0 0 11px rgba(120,96,60,0.55),
-    0 3px 0 11px #cbbd99,
-    0 4px 0 11px rgba(70,50,30,0.6),
-    0 12px 18px 4px rgba(0,0,0,0.45);
+    calc(var(--near-x,0)*3px) calc(var(--near-y,1)*3px) 0 11px #cbbd99,
+    calc(var(--near-x,0)*4px) calc(var(--near-y,1)*4px) 0 11px rgba(70,50,30,0.6),
+    calc(var(--near-x,0)*12px) calc(var(--near-y,1)*12px) 18px 4px rgba(0,0,0,0.45);
 }
 /* Lamp light over the table: warm pool in the middle, falling off to the edges. */
 .battle-lamp {

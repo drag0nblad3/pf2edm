@@ -4,6 +4,7 @@ import { useBattleMapSprite } from '../data/battleMapSpriteAtlas';
 import {
   collectBattleMapSpritePlacements,
   raisedPieces,
+  turnRaisedPiece,
   type BattleMapSpritePlacement,
 } from '../lib/battleMapSpriteResolver';
 import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
@@ -16,7 +17,7 @@ import { JAGGED_BERMS, SCRAP_BARRICADE } from '../lib/rules/integration/auraStan
 import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import { WoodenTokenPiece } from './CombatBoardTokens';
-import { spritePieceStain, tokenRimPx, tokenThicknessPx, wallDepthPx, wallPiecePx } from '../lib/tabletopView';
+import { FACE_VIEWER, turnPoint, type MapTurn, spritePieceStain, tokenRimPx, tokenThicknessPx, wallDepthPx, wallPiecePx } from '../lib/tabletopView';
 
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   placement,
@@ -48,7 +49,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
     const items = pieceStain === 'natural';
     return (
       <div aria-hidden="true" className="absolute pointer-events-none select-none" title={placement.label}
-        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
+        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transform: FACE_VIEWER, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
         <WoodenTokenPiece src={src} name={placement.label ?? ''} stain={pieceStain} rim={tokenRimPx(tilePx) * (items ? 0.7 : 1)}
           thickness={tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} tiltDeg={tiltDeg} isActive={false} isTarget={false} isDying={false}/>
       </div>
@@ -247,11 +248,13 @@ const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sou
 });
 
 /** Every raised wall and mound in sight. */
-export const RaisedPieceBand = memo(function RaisedPieceBand({ tiles, tilePx, tiltDeg = 36 }: { tiles: ReadonlyMap<string, GridTile>; tilePx: number; tiltDeg?: number }) {
-  const pieces = useMemo(() => raisedPieces(tiles.values()), [tiles]);
+export const RaisedPieceBand = memo(function RaisedPieceBand({ tiles, tilePx, tiltDeg = 36, turn = 0, gridWidth, gridHeight }: { tiles: ReadonlyMap<string, GridTile>; tilePx: number; tiltDeg?: number; turn?: MapTurn; gridWidth: number; gridHeight: number }) {
+  // Laid out as the viewer sees them, so the walls across the view are the ones that show their face, whichever way the map is turned.
+  const pieces = useMemo(() => raisedPieces(tiles.values()).map(piece => turnRaisedPiece(piece, gridWidth, gridHeight, turn)), [tiles, turn, gridWidth, gridHeight]);
+  const corner = turnPoint(0, 0, gridWidth, gridHeight, turn);
   if (!pieces.length) return null;
   return (
-    <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
+    <div aria-hidden="true" className="absolute left-0 top-0 pointer-events-none" style={{ transformOrigin: '0 0', transform: turn ? `rotate(${-90 * turn}deg) translate(${-corner.x * tilePx}px, ${-corner.y * tilePx}px)` : undefined, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
       {pieces.map(({ key, ...piece }) => <RaisedPieceNode key={key} {...piece} tilePx={tilePx} tiltDeg={tiltDeg}/>)}
     </div>
   );

@@ -1,7 +1,7 @@
 import {readMapPreference,writeMapPreference,isZoomPreference} from '../lib/battleMapPreferences';
 import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CombatEncounterData } from '../types/pf2e';
-import { FLAT_CAMERA, TABLETOP_CAMERA, screenToPlane } from '../lib/tabletopView';
+import { FLAT_CAMERA, TABLETOP_CAMERA, normalTurn, screenToPlane, turnPoint, unturnPoint, type MapTurn } from '../lib/tabletopView';
 
 export const MIN_TILE_PX = 12;
 export const MAX_TILE_PX = 64;
@@ -65,6 +65,16 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   const watchers = useRef(new Set<() => void>());
   const settleTimer = useRef<number | undefined>(undefined);
 
+  /** The viewport's place on screen, read once per gesture so that moving never waits for layout. */
+  const frame = useRef({ left: 0, top: 0, w: 0, h: 0 });
+  // The map can be turned a quarter at a time. `pan` places the turned map's top left.
+  const [mapTurn, setMapTurn] = useState<MapTurn>(0);
+  const turnRef = useRef<MapTurn>(0);
+  /** Degrees still to go of a turn being shown. */
+  const spin = useRef(0);
+  const turnedW = () => (turnRef.current % 2 ? encounter.gridHeight : encounter.gridWidth);
+  const turnedH = () => (turnRef.current % 2 ? encounter.gridWidth : encounter.gridHeight);
+
   const paintLayer = (el: HTMLElement, kind: 'board' | 'table') => {
     const { pan, tilePx: size } = view.current;
     if (kind === 'table') {
@@ -72,7 +82,15 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
       return;
     }
     const scale = size / drawnTilePx.current;
-    el.style.transform = `translate3d(${pan.x}px, ${pan.y}px, 0)${scale === 1 ? '' : ` scale3d(${scale}, ${scale}, ${scale})`}`;
+    const turn = turnRef.current, drawn = drawnTilePx.current, { w, h } = frame.current;
+    const swing = spin.current ? `translate(${w / 2}px, ${h / 2}px) rotate(${spin.current}deg) translate(${-w / 2}px, ${-h / 2}px) ` : '';
+    const corner = turnPoint(0, 0, encounter.gridWidth, encounter.gridHeight, turn);
+    el.style.transform = `${swing}translate3d(${pan.x}px, ${pan.y}px, 0)${scale === 1 ? '' : ` scale3d(${scale}, ${scale}, ${scale})`}${turn ? ` translate(${corner.x * drawn}px, ${corner.y * drawn}px) rotate(${turn * 90}deg)` : ''}`;
+    const angle = turn * 90 + spin.current, rad = (angle * Math.PI) / 180;
+    el.style.setProperty('--face', `${-angle}deg`);
+    // Which way on the sheet is toward the viewer, for its thickness and shadow.
+    el.style.setProperty('--near-x', Math.sin(rad).toFixed(3));
+    el.style.setProperty('--near-y', Math.cos(rad).toFixed(3));
   };
   const paint = () => {
     layers.current.forEach((kind, el) => paintLayer(el, kind));
@@ -115,8 +133,6 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     settleZoom();
   };
 
-  /** The viewport's place on screen, read once per gesture so that moving never waits for layout. */
-  const frame = useRef({ left: 0, top: 0, w: 0, h: 0 });
   const measure = () => {
     const vp = viewportRef.current;
     if (!vp) return false;
@@ -133,12 +149,13 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   const squareAt = (clientX: number, clientY: number): Point | null => {
     if (!measure()) return null;
     const plane = toPlane(clientX, clientY), { pan, tilePx: size } = view.current;
-    const x = Math.floor((plane.x - pan.x) / size), y = Math.floor((plane.y - pan.y) / size);
+    const at = unturnPoint((plane.x - pan.x) / size, (plane.y - pan.y) / size, encounter.gridWidth, encounter.gridHeight, turnRef.current);
+    const x = Math.floor(at.x), y = Math.floor(at.y);
     return x >= 0 && y >= 0 && x < encounter.gridWidth && y < encounter.gridHeight ? { x, y } : null;
   };
   const clampPan = (rawX: number, rawY: number, size: number): Point => {
     if (!frame.current.w && !measure()) return { x: rawX, y: rawY };
-    return clampTacticalPan(rawX, rawY, size, encounter.gridWidth, encounter.gridHeight, frame.current.w, frame.current.h, FEED_INSET_PX);
+    return clampTacticalPan(rawX, rawY, size, turnedW(), turnedH(), frame.current.w, frame.current.h, FEED_INSET_PX);
   };
 
   const activePointersRef = useRef<Map<number, Point>>(new Map());
@@ -172,6 +189,8 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     if (motionRaf.current !== null) {
       cancelAnimationFrame(motionRaf.current);
       motionRaf.current = null;
+      // A turn cut short by a touch or a newer motion snaps to its end.
+      if (spin.current) { spin.current = 0; paint(); }
     }
     wheelTarget.current = null;
     if (clearSavedReturn) {
@@ -223,8 +242,36 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
 
   const computeCenteredPan = (gx: number, gy: number, size: number): Point | null => {
     if (!measure()) return null;
-    const { w, h } = frame.current;
-    return clampPan(w / 2 - (gx + 0.5) * size, (h - FEED_INSET_PX) / 2 + 12 - (gy + 0.5) * size, size);
+    const { w, h } = frame.current, at = turnPoint(gx + 0.5, gy + 0.5, encounter.gridWidth, encounter.gridHeight, turnRef.current);
+    return clampPan(w / 2 - at.x * size, (h - FEED_INSET_PX) / 2 + 12 - at.y * size, size);
+  };
+
+  /** A point of the map, in squares, to the flat plane point it is drawn at. */
+  const toMapPlane = (x: number, y: number): Point => {
+    const { pan, tilePx: size } = view.current, at = turnPoint(x, y, encounter.gridWidth, encounter.gridHeight, turnRef.current);
+    return { x: pan.x + at.x * size, y: pan.y + at.y * size };
+  };
+
+  /** Turn the map a quarter around the middle of the view, clockwise for 1 and back for -1. */
+  const turnMap = (by: 1 | -1) => {
+    if (!measure()) return;
+    cancelCameraAnimation(true);
+    const { pan, tilePx: size } = view.current, { w, h } = frame.current;
+    const middle = unturnPoint((w / 2 - pan.x) / size, (h / 2 - pan.y) / size, encounter.gridWidth, encounter.gridHeight, turnRef.current);
+    const next = normalTurn(turnRef.current + by), left = spin.current - by * 90;
+    turnRef.current = next;
+    setMapTurn(next);
+    const at = turnPoint(middle.x, middle.y, encounter.gridWidth, encounter.gridHeight, next);
+    const from = { x: w / 2 - at.x * size, y: h / 2 - at.y * size }, to = clampPan(from.x, from.y, size);
+    if (reducedMotion()) { spin.current = 0; setView(size, to); return; }
+    spin.current = left;
+    setView(size, from);
+    runMotion((_dt, elapsed) => {
+      const t = Math.max(0, Math.min(1, elapsed / 340)), eased = 1 - Math.pow(1 - t, 3);
+      spin.current = t === 1 ? 0 : left * (1 - eased);
+      setView(size, t === 1 ? to : { x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased });
+      return t < 1;
+    });
   };
 
   // Auto-center camera smoothly on a grid coordinate
@@ -249,8 +296,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
 
     const pad = 54;
     const allVisibleNow = points.every((p) => {
-      const sx = curPan.x + (p.x + 0.5) * curSize;
-      const sy = curPan.y + (p.y + 0.5) * curSize;
+      const { x: sx, y: sy } = toMapPlane(p.x + 0.5, p.y + 0.5);
       return sx >= pad && sx <= vw - pad && sy >= pad + 24 && sy <= vh - pad - FEED_INSET_PX;
     });
     if (allVisibleNow) return;
@@ -260,8 +306,9 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     }
     const restoreSize = savedCameraRef.current.tilePx;
 
-    const spanTilesX = Math.max(4, maxX - minX + 4);
-    const spanTilesY = Math.max(4, maxY - minY + 4);
+    const across = turnRef.current % 2 ? maxY - minY : maxX - minX, down = turnRef.current % 2 ? maxX - minX : maxY - minY;
+    const spanTilesX = Math.max(4, across + 4);
+    const spanTilesY = Math.max(4, down + 4);
     const fitSize = Math.min((vw - 64) / spanTilesX, (vh - 64 - FEED_INSET_PX) / spanTilesY);
     const targetSize = Math.max(MIN_TILE_PX, Math.min(curSize, fitSize));
     const midX = (minX + maxX) / 2;
@@ -302,8 +349,8 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     if (!measure()) return;
     cancelCameraAnimation(true);
     const { w, h } = frame.current;
-    const fitSize = clampTile(Math.floor(Math.min((w - 16) / encounter.gridWidth, (h - 16) / encounter.gridHeight)));
-    glideTo(fitSize, { x: (w - encounter.gridWidth * fitSize) / 2, y: (h - encounter.gridHeight * fitSize) / 2 }, 260);
+    const fitSize = clampTile(Math.floor(Math.min((w - 16) / turnedW(), (h - 16) / turnedH())));
+    glideTo(fitSize, { x: (w - turnedW() * fitSize) / 2, y: (h - turnedH() * fitSize) / 2 }, 260);
   };
 
   // Non-passive mouse-wheel / trackpad pinch zoom centered on cursor
@@ -433,5 +480,5 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   };
 
   useEffect(() => () => { cancelCameraAnimation(true); window.clearTimeout(settleTimer.current); }, []);
-  return { viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
+  return { mapTurn, turnMap, toMapPlane, viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
 }
