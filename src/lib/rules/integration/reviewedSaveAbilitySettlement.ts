@@ -6,7 +6,9 @@ import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {grantTemporaryImmunity} from '../effects/temporaryImmunity';
 import { withMentalEffectSave, withCounteractOrigin } from '../effects/effectSaveOrigin';
 import {settlePushOutOfArea,settleRadialForcedMovement} from '../combat/legacyBoardMovement';
-import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
+import {anchorAgainstPush,BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
+import {randomFromRoll} from '../resolution/checks';
+import {spendCombatReaction} from './combatReactionDebit';
 import {EXTRACT_ELEMENT,extractedImpulseDefense,settleExtractElement} from './kineticistExtractElement';
 import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
 import type {Combatant,ConditionInstance,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
@@ -113,7 +115,12 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],give
   const origin=next.find(c=>c.id===r.actorId),target=next.find(c=>c.id===targetId);
   const brake=!!windows&&trial.status==='moved'&&!!origin&&!!target&&bladeBrakeEligible(next,origin,target,g.tileMap)&&
    windows.offerReaction(targetId,BLADE_BRAKE,targetId,'movement.leave',{window:'blade-brake',feet:forced.feet});
-  next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{...to,bladeBrake:true}):trial).state;
+  const met=brake?anchorAgainstPush(next,targetId,{id:r.id+':'+targetId,rootId:r.id},g,randomFromRoll(roll)):undefined;
+  if(!met)next=trial.state;
+  else{
+   next=met.anchored?met.state:met.state.map(c=>c.id===targetId&&!met.down?spendCombatReaction(c,{id:BLADE_BRAKE,traits:['fighter','manipulate']}):c);
+   next=settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{...to,...(met.anchored?{bladeBrake:true}:{})}).state;
+  }
  }
  if(isOwnedSaveAbility(d)&&d.clearsArea&&degree==='failure'&&d.target.kind==='area'){
   const origin=next.find(c=>c.id===r.actorId),{aimX:x,aimY:y}=r.choices??{};

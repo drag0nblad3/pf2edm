@@ -38,7 +38,9 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
   }
   for(const {aura} of entered)if(unresolvedDamageReaction(working,targetId,true,false)||saveResponsePossible(previous,{save:aura.save,traits:aura.traits,magical:true,spell:true}))throw Error('Forced area contact requires reaction or save response authority');
   const snares=springs(working,previous);
-  working=applyForcedMovementPlacement(working,targetId,point,g.tileMap);traversed.push(point);
+  working=applyForcedMovementPlacement(working,targetId,point,g.tileMap);
+  {const now=working.find(a=>a.id===targetId)!;if(now.x!==point.x||now.y!==point.y)break;}
+  traversed.push(point);
   if(!roll)continue;
   for(const hit of contacts){
    const actor=working.find(a=>a.id===targetId)!;if(actor.defeated)break;

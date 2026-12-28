@@ -196,7 +196,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     const groupPrecision=ownedWeaponGroupPrecision(attacker,weapon,roll);
     let precisionDmg=groupPrecision.amount;
-    const enemyRider=publishedEnemyStrikeDamage(attacker,weapon,target,isCrit);
+    const enemyRider=publishedEnemyStrikeDamage(attacker,weapon,target,isCrit,isOffGuard);
     if(enemyRider?.category==='precision'){baseDiceCount+=countFormulaDice(enemyRider.formula);precisionDmg+=formula(enemyRider.formula).total;}
     baseDiceCount+=groupPrecision.dice;
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
@@ -308,7 +308,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       const amount=formula(d.formula!).total*immediateMultiplier;
       extraPackets.push({amount,type:d.damageType!,...(d.trait?{tags:[d.trait]}:{})});weaponComponentPackets++;
     }
-    if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
+    if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent',...('stanchDC' in enemyRider&&enemyRider.stanchDC?{counteractTarget:{kind:'nonspell' as const,level:attacker.level,dc:enemyRider.stanchDC}}:{})});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(reposed&&canReceiveVitalDamage('vitality',target)){extraPackets.push({amount:reposed*immediateMultiplier,type:'vitality',precision:reposed*immediateMultiplier});weaponComponentPackets++;}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});

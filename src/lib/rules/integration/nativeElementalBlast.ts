@@ -10,6 +10,8 @@ import {weaponTurnId} from './weaponHistory';
 import {blastReachFt,infusedBlast,recordInfusedBlast,validWeaponInfusion,type WeaponInfusion} from './weaponInfusion';
 import {nextAttackModifiers,spendNextAttackHelp} from '../combat/nextAttack';
 import {mayChooseSurvival} from '../effects/survivalReaction';
+import type {AnsweredMove} from './delegatedTacticMovement';
+import type {DieRoller} from '../resolution/checks';
 import {airJunctionPlan,applyAirJunction,applyWaterJunction,waterJunctionPaths,type MovementJunctionChoice} from './kineticistMovementJunctions';
 import {settleRadialForcedMovement,forcedDescentPoint,applyForcedMovementPlacement} from '../combat/legacyBoardMovement';
 import {getTileElevationFt} from '../combat/gridGeometry';
@@ -73,14 +75,18 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
 }
 const chargeBlast=(state:readonly Combatant[],id:string,cost:1|2)=>{const debit=planCombatActionDebit(state,id,cost,1);if(!debit)throw Error('Impulse debit unavailable');return applyCombatActionDebit(state,debit);};
 function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,paid=false):PlannedAttackOutcome{
- const move=c.movementJunction;
- if(move?.kind==='air'&&move.timing==='before')state=applyAirJunction(state,state.find(a=>a.id===r.actorId)!,move,g)!;
+ const move=c.movementJunction,met:{detail:string;targetId:string}[]=[],label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
+ if(move?.kind==='air'&&move.timing==='before'){
+  state=applyAirJunction(state,state.find(a=>a.id===r.actorId)!,move,g,{roll,tell:rows=>met.push(...rows)})!;
+  // Stopped on the way: the blast goes only if it still can from there. One who went down has spent its actions all the same.
+  const mover=state.find(a=>a.id===r.actorId)!,down=mover.defeated||mover.currentHp<=0;
+  if(down||(mover.x!==move.destination.x||mover.y!==move.destination.y)&&issue(state,r,{...c,movementJunction:undefined},g,paid))return {state:paid?[...state]:down?state.map(x=>x.id===mover.id?{...x,actionsRemaining:Math.max(0,x.actionsRemaining-c.cost)}:x):chargeBlast(state,r.actorId,c.cost),label,damage:[],skipped:'Stopped on the way',notes:met};
+ }
  const a=projectSpellAuras(state,g.tileMap).find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
  const clock={encounterId:g.encounter.id,round:g.round},junction=availableBlastJunction(a,c.element,c.damageType,c.cost,clock,c.metalType,move?.kind==='air'&&move.timing==='before'?'air':undefined);
  let working=(paid?[...state]:chargeBlast(state,a.id,c.cost)).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(releaseConsumedPower(x,[c.element,'impulse'])),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,c.metalType):x);
- const label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
- if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,t.id,visibility)&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
+ if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,t.id,visibility)&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check',...(met.length?{notes:met}:{})};
  const shape=infusedBlast(a,c.infusion,t.id,creatureDistanceFt(a,t),weaponTurnId(a,g.turnOwnerId,g.round));
  const jinxed=!!attackMisfortune(a),first=roll(20),natural=jinxed?Math.min(first,roll(20)):first,mod=impulseAttackModifier(a)!+computeMAP(a.attacksThisTurn-(paid?1:0),shape.agile?['agile']:[])+shape.attack-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+Math.max(0,...[...monsterHunterCandidates(a,'Monster Hunter',t.id),...nextAttackModifiers(t,a,state,c.mode==='melee')].map(m=>m.value),shape.circumstance);
  const ac=getEffectiveAC(t,a,[...state],g.tileMap,{ranged:c.mode==='ranged',extraModifiers:extractedImpulseDefense(a,t)}).ac,total=natural+mod,degree=evaluateDegreeOfSuccess(natural,total,ac);
@@ -94,17 +100,19 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  const condition=c.criticalJunction==='skip'?undefined:earthCriticalBlastCondition(a,c.element,degree,t,g.tileMap)??woodCriticalBlastCondition(a,c.element,degree,t,g.tileMap,r.id);
  const splash=c.criticalJunction==='skip'?0:waterCriticalBlastSplash(a,c.element,degree,dice);
  const splashDamage=splash?splashRecipients(state,t,degree,false,g.tileMap).filter(v=>v.id!==t.id&&!v.mergedFamiliar&&!weaponParrySplashImmune(v)).map(v=>({targetId:v.id,type:c.infusion?.damageType??c.damageType,amount:splash,isCrit:false,magical:true,splash:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:[c.element,'impulse']}})):[];
- return {state:working,label,check:{natural,total,ac,degree},...(condition?{condition:{targetId:t.id,condition}}:{}),damage:hit?[{targetId:t.id,type:c.infusion?.damageType??c.damageType,amount:amount+(weaponParrySplashImmune(t)?0:splash),...(splash&&!weaponParrySplashImmune(t)?{splashAmount:splash}:{}),isCrit:critical,magical:true,persistent:c.criticalJunction==='skip'?undefined:criticalBlastPersistent(a,c.element,degree,t),damageSource:{magical:true,ghostTouch:false,...extractedBlastDamageSource(a,t,c.infusion?.damageType??c.damageType),directEffectTraits:[c.element,'impulse']}},...splashDamage]:[]};
+ return {state:working,label,...(met.length?{notes:met}:{}),check:{natural,total,ac,degree},...(condition?{condition:{targetId:t.id,condition}}:{}),damage:hit?[{targetId:t.id,type:c.infusion?.damageType??c.damageType,amount:amount+(weaponParrySplashImmune(t)?0:splash),...(splash&&!weaponParrySplashImmune(t)?{splashAmount:splash}:{}),isCrit:critical,magical:true,persistent:c.criticalJunction==='skip'?undefined:criticalBlastPersistent(a,c.element,degree,t),damageSource:{magical:true,ghostTouch:false,...extractedBlastDamageSource(a,t,c.infusion?.damageType??c.damageType),directEffectTraits:[c.element,'impulse']}},...splashDamage]:[]};
 }
-function settleMovementJunction(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,plan:PlannedAttackOutcome):Combatant[]{
+function settleMovementJunction(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,plan:PlannedAttackOutcome,live:{roll:DieRoller;tell(told:AnsweredMove['told']):void}):Combatant[]{
  const move=c.movementJunction,a=state.find(x=>x.id===r.actorId);
  if(!move||!a||a.defeated||a.currentHp<=0||move.kind==='air'&&move.timing==='before')return [...state];
  const clock={encounterId:g.encounter.id,round:g.round};
  const junction=availableBlastJunction(a,c.element,c.damageType,c.cost,clock,undefined,move.kind);
  if(junction!==move.kind)return [...state];
  const target=state.find(x=>x.id===r.targetIds[0]);
- const moved=move.kind==='air'?applyAirJunction(state,a,move,g):target&&!target.defeated&&(plan.check?.degree==='success'||plan.check?.degree==='criticalSuccess')?applyWaterJunction(state,target,move,g):undefined;
- return moved?moved.map(x=>x.id===a.id?settleBlastJunction(x,junction,clock):x):[...state];
+ // Used first: whoever goes down on the way has used it as well.
+ const used=state.map(x=>x.id===a.id?settleBlastJunction(x,junction,clock):x),mover=used.find(x=>x.id===a.id)!;
+ const moved=move.kind==='air'?applyAirJunction(used,mover,move,g,live):target&&!target.defeated&&(plan.check?.degree==='success'||plan.check?.degree==='criticalSuccess')?applyWaterJunction(used,target,move,g):undefined;
+ return moved??[...state];
 }
 /** The supported radial push uses the standard maximum-distance default;
  * the shared forced movement owner clips legal distance and preserves holds. */
@@ -120,5 +128,5 @@ function settleCriticalBlastMovement(state:readonly Combatant[],r:ActionRequest,
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost),issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(c.element==='water'&&p.check?.degree==='criticalSuccess'?chillOnIce(s,s,r.actorId,r.targetIds[0],g):s,r,c,g,p),r,c,g,p)},random,decision);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost),issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome,roll,tell)=>settleCriticalBlastMovement(settleMovementJunction(c.element==='water'&&p.check?.degree==='criticalSuccess'?chillOnIce(s,s,r.actorId,r.targetIds[0],g):s,r,c,g,p,{roll,tell}),r,c,g,p)},random,decision);
 }

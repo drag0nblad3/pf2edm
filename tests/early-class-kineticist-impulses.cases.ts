@@ -6,7 +6,7 @@ import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 import {footprintFits,footprintStepFits} from '../src/lib/rules/combat/gridGeometry';
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
-import {projectRaisedWalls,raisedWall,setPerch} from '../src/lib/rules/integration/auraStanceTerrain';
+import {hurtByFall,projectRaisedWalls,raisedWall,setPerch} from '../src/lib/rules/integration/auraStanceTerrain';
 import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
 import {mapWall,mapWallChoices,strikeWallChoices,strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
@@ -676,6 +676,15 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.deepEqual(down16(pushed(7,4,5,{},first.state).c),[5,4,0,95,true,undefined,{feet:10,damage:5,count:1}],'and off a ladder, from as high as one was');
  assert.equal(pushed(5,4,10).r.status,'blocked','the wall holds');
  assert.deepEqual(down16(applyForcedMovementPlacement(top.state,'climber',{x:5,y:5,zFt:16}).find(c=>c.id==='climber')!),[5,5,0,92,true,undefined,{feet:16,damage:8,count:1}]);
+ // With a reaction left it tries to hold on (Reflex or Acrobatics, DC 15; 10 on a ladder), and lies at the edge if it does. With no hand free only a critical success will do.
+ const sure={fortitude:0,reflex:40,will:0},hold=(extra:object,from=top.state)=>pushed(7,4,10,{reactionAvailable:true,freeHands:1,heldWeaponHands:undefined,skills:{acrobatics:-20},saves:{fortitude:0,reflex:-20,will:0},...extra} as Partial<Combatant>,from);
+ const held=hold({saves:sure});assert.deepEqual([held.r.status,held.r.distanceFt,held.c.x,held.c.zFt,held.c.currentHp,held.c.conditions.some(k=>k.name==='Prone'),held.c.reactionAvailable,held.c.lastFall?.saved],['moved',0,6,16,100,true,false,'edge']);
+ assert.deepEqual(hold({saves:sure}).c,held.c,'worked out again, it comes out the same');
+ const slips=hold({});assert.deepEqual([slips.c.x,slips.c.zFt,slips.c.currentHp,slips.c.reactionAvailable,slips.c.lastFall?.check?.dc],[5,0,92,false,15]);
+ const rung=hold({saves:sure},first.state);assert.deepEqual([perchOf(rung.c)?.feet,rung.c.conditions.length,rung.c.lastFall?.check?.dc],[10,0,10]);
+ // Whoever can Fly may slow the fall instead, whatever made it fall.
+ const arrested=hurtByFall([{...climber,reactionAvailable:true,saves:sure,alternateSpeeds:{fly:30}} as Combatant],'climber',40)[0];
+ assert.deepEqual([arrested.currentHp,arrested.reactionAvailable,arrested.lastFall?.saved,arrested.conditions.length],[100,false,'arrest',0]);
  // Any edge is the same: 20 feet down is 10 damage, whatever does the pushing.
  const cliff=new Map([['3,2',{x:3,y:2,terrain:'open' as const,elevationFt:-20}]]),edge=settleRadialForcedMovement([other(wood,'wind',1,2),other(wood,'falls',2,2)],'wind','falls',{direction:'away',feet:10},ledgeGrid,cliff);
  assert.deepEqual(down16(edge.state[1]),[3,2,-20,90,true,undefined,{feet:20,damage:10,count:1}]);
@@ -694,11 +703,20 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
   const me=snap.state.find(c=>c.id==='climber')!,tiles=projectRaisedWalls(ground,snap.state),g=at('climber',tiles),d=decideEnemyAction(me,[...snap.state],field,tiles,1,[],[],g as never,()=>.5);
   did.push(d.type==='ladder'?d.ladder!.way:d.type);
   if(!['ladder','move','stand'].includes(d.type))break;
-  const request=d.type==='move'?moveRequest('raid:'+(++n),me.id,'stride',d.destX!,d.destY!):nativeEnemyDecisionRequest('raid:'+(++n),me,d)!;snap=dispatchCombatAction(snap,request,snap.revision,g,{next:()=>.5}).snapshot;assert.equal(snap.receipts.at(-1)?.status,'completed',d.type);
+  const request=d.type==='move'?moveRequest('raid:'+(++n),me.id,d.moveMode==='climb'?'climb':'stride',d.destX!,d.destY!):nativeEnemyDecisionRequest('raid:'+(++n),me,d)!;snap=dispatchCombatAction(snap,request,snap.revision,g,{next:()=>.5}).snapshot;assert.equal(snap.receipts.at(-1)?.status,'completed',d.type);
  }return {did,snap};};
  const party=raised.state.map(c=>c.id===wood.id?{...c,x:18,y:18}:c),lookout=(x:number)=>setPerch(other(wood,'lookout',x,8,{side:'pc'}),{ownerId:wood.id,x,y:8,feet:16,groundFt:0},field.id);
  const up=plays([...party.map(c=>({...c,defeated:c.id!==wood.id})),lookout(6),raider(2,4)]);
  assert.deepEqual([up.did.includes('up'),up.did.at(-1)],[true,'strike'],up.did.join());assert.ok(perchOf(who(up.snap)),'and fights from up there');
+ // Something Large takes the ladder and the wall as well, in a space of its own size.
+ for(const away of [9,10,12]){const huge=plays([...party.map(c=>({...c,defeated:true})),other(wood,'prey',away,6,{side:'pc'}),raider(5,6,{size:'Large',spaceSquares:2} as never)],12,new Map([0,1,2,9,10,11].map(y=>['7,'+y,{x:7,y,terrain:'wall' as const}])) as never);
+ assert.deepEqual([huge.did.includes('up'),huge.did.includes('over'),who(huge.snap).x>=7],[true,true,true],away+huge.did.join());}
+ // Mounds across the only way are climbed.
+ {
+  const digger=kineticist('Earth',8,'Jagged Berms'),dug=play([digger],digger,JAGGED_BERMS,{mode:'8,4',picks:['South, up to','3 mounds','Stakes: no stakes']});assert.ok(dug.ok,dug.why);
+  const gap=new Map([0,1,2,3,7,8,9,10,11].map(y=>['8,'+y,{x:8,y,terrain:'wall' as const}])),across=plays([...dug.state.map(c=>c.id===digger.id?{...c,x:1,y:1,defeated:true}:c),other(wood,'prey',11,5,{side:'pc'}),raider(6,5)],10,gap as never);
+  assert.ok(who(across.snap).x>8,across.did.join()+' '+who(across.snap).x);
+ }
  // Whatever an enemy decides, the board plays: a decision nobody carries out would end its turn.
  const decided=readFileSync('src/lib/rules/combat/enemyAI.ts','utf8').match(/^  type: ('.*);$/m)![1].match(/'[a-z-]+'/g)!,board=readFileSync('src/components/executeLegacyEnemyTurn.ts','utf8');
  assert.deepEqual([decided.length>40,decided.filter(type=>!board.includes('decision.type==='+type)&&!board.includes('decision.type === '+type))],[true,[]]);

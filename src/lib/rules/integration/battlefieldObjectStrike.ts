@@ -16,6 +16,7 @@ import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {isAirborne} from '../combat/groundContact';
 import {combatEffectClock} from './reviewedAuraBoundary';
+import {HALVES_HARDNESS} from './publishedManeuverSources';
 import {JAGGED_BERMS,SCRAP_BARRICADE,WALL_AC,WALL_HARDNESS,dropFromLedges,edgeSquares,fallFrom,hurtByFall,raisedHeightFt,ledgeOver,offMounds,setPerch,WOODEN_PALISADE,raisedBerms,raisedWall,sectionOf,setBerms,setRaisedWall,wallName,type RaisedWall} from './auraStanceTerrain';
 import {mapWallKind,WALL_MATERIALS} from '../../../data/mapWalls';
 import {publishedCarriedStrikeIssue,publishedReloadBinding} from './publishedReloadStock';
@@ -36,7 +37,7 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {TransactionReceipt} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
-import {canShareFootprint,footprintFits,footprintWidth,getTileElevationFt,LEDGE_FT,perchOf,footprintCells,getPf2eDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {canShareFootprint,footprintFits,footprintStepFits,footprintWidth,getTileElevationFt,LEDGE_FT,perchOf,footprintCells,getPf2eDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
 import {checkLineAndCover} from '../combat/visibility';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {objectStrikeWeapon,rollObjectStrikeSeries} from './objectStrike';
@@ -235,7 +236,7 @@ function settleWallStrike(state:readonly Combatant[],actorId:string,choices:{x:u
  // A bomb splashes on anything but a critical miss, and the wall itself is splashed too.
  const splash=degree==='criticalFailure'?0:p.bomb?alchemistBombSplash(actor,p.bomb):isBomb(weapon)?(weapon.damageComponents??[]).reduce((n,d)=>n+(d.category==='splash'&&!spares.has(d.type)?rollFormula(d.formula,roll).total:0),0):0;
  const amount=splash+(!hits?0:p.bomb?rollFormula(p.bomb.damageFormula!,roll).total*(built&&degree==='criticalSuccess'?2:1):spares.has(weapon.damageType)&&isBomb(weapon)?0:struck.amount+extraDamage(actor,weapon,{...(owner??actor),traits:[],weaknesses:[],resistances:[],immunities:[]},roll));
- const after=amount?resolveObjectDamage({hp:before,maxHp:at.maxHp,hardness:at.hardness,brokenThreshold:0},amount).object.hp:before;
+ const after=amount?resolveObjectDamage({hp:before,maxHp:at.maxHp,hardness:weapon.attackEffects?.includes(HALVES_HARDNESS)?Math.floor(at.hardness/2):at.hardness,brokenThreshold:0},amount).object.hp:before;
  notes.push(weapon.name+' '+struck.check.total+' vs AC 10: '+(!hits&&!amount?'misses the '+name+'.':(hits?'':'misses but splashes, ')+amount+' damage, '+(before-after)+' past its Hardness. '+(built?'It':at.sourceId===JAGGED_BERMS?'The mound':'The section')+' has '+after+' of '+at.maxHp+' Hit Points left.'));
  const spent={...revealed(jinxed(actor,struck,roll)),attacksThisTurn:actor.attacksThisTurn+1};
  let next=state.map(c=>c.id===actor.id?spent:c);
@@ -312,22 +313,23 @@ export interface LadderChoice {readonly way:LadderWay;readonly x:number;readonly
 export const climbsFreely=(c:Combatant)=>reviewedClimbSpeed(c)!==undefined||derivedSpeedFraction(c,'climb')!==undefined;
 const wallTopFt=()=>raisedHeightFt(WOODEN_PALISADE);
 /** The squares across the wall from a ledge, past sections that stand. */
-export const beyondLedge=(state:readonly Combatant[],ownerId:string,x:number,y:number):(readonly [number,number])[]=>{
+export const beyondLedge=(state:readonly Combatant[],ownerId:string,x:number,y:number,width=1):(readonly [number,number])[]=>{
  const owner=state.find(c=>c.id===ownerId),wall=owner&&raisedWall(owner,WOODEN_PALISADE);
- return wall?.ledges?.flatMap((l,i)=>l[0]===x&&l[1]===y&&wall.hp[sectionOf(wall,i)]>0?edgeSquares(wall.edges[i]).filter(s=>s[0]!==x||s[1]!==y):[])??[];
+ const across=wall?.ledges?.flatMap((l,i)=>l[0]>=x&&l[0]<x+width&&l[1]>=y&&l[1]<y+width&&wall.hp[sectionOf(wall,i)]>0?edgeSquares(wall.edges[i]).filter(s=>s[0]!==l[0]||s[1]!==l[1]).map(s=>[x+(s[0]-l[0])*width,y+(s[1]-l[1])*width] as const):[])??[];
+ return [...new Map(across.map(s=>[tileKey(s[0],s[1]),s])).values()];
 };
 /** What this creature could do on the ledges now. */
 export function ladderChoices(actor:Combatant,state:readonly Combatant[],g:WallGeometry):LadderChoice[]{
- if(actor.defeated||actor.currentHp<=0||actor.mergedFamiliar||actor.mountedOnId||actor.mountedRiderId||actor.burrowDepthFt||isAirborne(actor)||footprintWidth(actor)!==1||combatActionRestrictions(actor,{id:'climb',traits:['move']}).length||actor.conditions.some(c=>c.name==='Prone'))return [];
- const perch=perchOf(actor),walls=state.flatMap(o=>{const wall=raisedWall(o,WOODEN_PALISADE);return wall?.ledges?[{o,ledges:wall.ledges}]:[];});
- const mine=perch?walls.find(w=>w.o.id===perch.ownerId):walls.find(w=>ledgeOver(state,w.o.id,actor.x,actor.y));
+ if(actor.defeated||actor.currentHp<=0||actor.mergedFamiliar||actor.mountedOnId||actor.mountedRiderId||actor.burrowDepthFt||isAirborne(actor)||combatActionRestrictions(actor,{id:'climb',traits:['move']}).length||actor.conditions.some(c=>c.name==='Prone'))return [];
+ const wide=footprintWidth(actor),perch=perchOf(actor),walls=state.flatMap(o=>{const wall=raisedWall(o,WOODEN_PALISADE);return wall?.ledges?[{o,ledges:wall.ledges}]:[];});
+ const mine=perch?walls.find(w=>w.o.id===perch.ownerId):walls.find(w=>ledgeOver(state,w.o.id,actor.x,actor.y,wide));
  if(!mine||!perch&&g.tileMap.get(tileKey(actor.x,actor.y))?.mound)return [];
  const feet=perch?.feet??0,here={x:actor.x,y:actor.y,ownerId:mine.o.id},out:LadderChoice[]=[];
  if(feet<LEDGE_FT)out.push({way:'up',...here,feet:LEDGE_FT-feet});
  if(perch)out.push({way:'down',...here,feet},{way:'jump',...here,feet});
  if(feet!==LEDGE_FT)return out;
  // The far side of the wall is a drop from the top of it, or a climb down for whoever climbs as others walk.
- for(const [x,y] of beyondLedge(state,mine.o.id,actor.x,actor.y)){
+ for(const [x,y] of beyondLedge(state,mine.o.id,actor.x,actor.y,wide)){
   const next={...actor,x,y,zFt:getTileElevationFt(x,y,g.tileMap)};
   if(footprintFits(next,g.encounter,g.tileMap)&&canShareFootprint(next,state)&&perch!.groundFt+wallTopFt()>next.zFt)out.push({way:'over',x,y,ownerId:mine.o.id,feet:perch!.groundFt+wallTopFt()-next.zFt});
  }
@@ -335,9 +337,9 @@ export function ladderChoices(actor:Combatant,state:readonly Combatant[],g:WallG
  const speed=movementAllowanceFt(actor,state,'stride'),seen=new Map([[tileKey(actor.x,actor.y),0]]),queue=[{x:actor.x,y:actor.y}];
  for(let i=0;i<queue.length;i++){
   const at=queue[i],spent=seen.get(tileKey(at.x,at.y))!;
-  for(const [x,y] of mine.ledges){
-   const key=tileKey(x,y);
-   if(seen.has(key)||Math.max(Math.abs(x-at.x),Math.abs(y-at.y))!==1||!ledgeOver(state,mine.o.id,x,y)||getTileElevationFt(x,y,g.tileMap)!==perch!.groundFt||!canShareFootprint({...actor,x,y},state))continue;
+  for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+   const x=at.x+dx,y=at.y+dy,key=tileKey(x,y);
+   if(seen.has(key)||!ledgeOver(state,mine.o.id,x,y,wide)||!footprintStepFits({...actor,...at},{...actor,x,y},g.encounter,g.tileMap)||getTileElevationFt(x,y,g.tileMap)!==perch!.groundFt||!canShareFootprint({...actor,x,y},state))continue;
    seen.set(key,spent+(x!==at.x&&y!==at.y?10:5));
    if(seen.get(key)!<=speed){queue.push({x,y});out.push({way:'along',x,y,ownerId:mine.o.id,feet:seen.get(key)!});}
   }

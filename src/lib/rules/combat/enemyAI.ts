@@ -114,7 +114,7 @@ export interface EnemyDecision {
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
-  moveMode?:'stride'|'step'|'crawl'|'swim'|'sneak';
+  moveMode?:'stride'|'step'|'crawl'|'swim'|'sneak'|'climb';
   targetId?: string;
   destX?: number;
   /** A raised wall's side of that square, or the mound in it. */
@@ -694,8 +694,9 @@ export function decideEnemyAction(
   const raised=[...tileMap.values()].some(t=>t.raised||t.mound);
   const way=raised&&nativeGeometry?.strike&&mover===enemy&&!flight&&!canShoot?chooseWay(enemy,livePcs,allCombatants,nativeGeometry.strike,{reachFt:Math.max(0,...meleeWeapons.map(w=>meleeReachFt(enemy,w))),rangeFt:rangedWeapon?rangedMaxRangeFt:0},reachable):undefined;
   if(way?.go==='ladder')return {type:'ladder',ladder:way.choice};
-  const walk=way&&nativeGeometry&&planGroundMovement(allCombatants,enemy.id,'stride',way.x,way.y,nativeGeometry).route==='resolver'?{type:'move' as const,destX:way.x,destY:way.y}:undefined;
-  if(walk&&way?.toLadder)return walk;
+  if(way?.go==='climb'&&nativeGeometry&&planGroundMovement(allCombatants,enemy.id,'climb',way.x,way.y,nativeGeometry).route==='resolver')return {type:'move',moveMode:'climb',destX:way.x,destY:way.y};
+  const walk=way?.go==='walk'&&nativeGeometry&&planGroundMovement(allCombatants,enemy.id,'stride',way.x,way.y,nativeGeometry).route==='resolver'?{type:'move' as const,destX:way.x,destY:way.y}:undefined;
+  if(walk&&way?.go==='walk'&&way.toLadder)return walk;
   const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
   if(rush)return {type:'wriggling-rush',rush};
   const together=nativeGeometry&&chooseSwimTogether(enemy,allCombatants,nearestPc,nativeGeometry);

@@ -1,5 +1,3 @@
-import {answerAtOnce} from './manipulateReactionDriver';
-import {randomFromRoll} from '../resolution/checks';
 import {dropFromLedges,offMounds,raisedBerms,edgeSquares,WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setBerms,setRaisedWall,wallName,type WallEdge} from './auraStanceTerrain';
 import {VOLCANIC_ESCAPE,takeConditionResponse} from './conditionResponses';
 import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
@@ -34,7 +32,7 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatDamage} from './combatDamage';
 import {applyCombatHealing} from './combatHealing';
 import {impulseAttackModifier} from './dedicationCombatEffects';
-import {safeDelegatedMove} from './delegatedTacticMovement';
+import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {metalClad} from './kineticistAuraJunctions';
 import {extractedImpulseDefense,reconcileExtractElement} from './kineticistExtractElement';
@@ -168,11 +166,9 @@ function fourWinds(r:Run):Outcome|string{
   const to=r.ask('where:'+n,pick.moves.map(m=>({key:m.x+','+m.y,label:`Stride to ${m.x+1}, ${m.y+1}`,value:m.x+','+m.y})));
   const move=pick.moves.find(m=>m.x+','+m.y===to)!;
   moved.add(who);
-  const met=answerAtOnce(state,who,'departure',{id:r.spec.id+':'+who,rootId:r.spec.id},r.g,randomFromRoll(r.roll));
-  state=met.state;
-  for(const detail of met.told)r.note({detail,targetId:who});
+  const met=strideAnswered(state,who,move,r.g,r.roll,r.spec.id+':'+who);
+  state=met.state;met.told.forEach(r.note);
   if(met.stopped)continue;
-  state=projectGroundMove(state,who,move,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
   r.note({detail:`${pick.c.name} Strides ${move.cost} feet on the wind`,targetId:who});
  }
  return moved.size?{state}:'Nobody within 30 feet can move without risk';
@@ -349,7 +345,7 @@ function airStep(r:Run):Outcome|string{
  if(!at)return 'Choose where you go';
  // A Step where one will do, because it triggers nothing.
  const choice=(['step','stride'] as const).map((mode):Extract<MovementJunctionChoice,{kind:'air'}>=>({kind:'air',mode,timing:'after',destination:at})).find(c=>airJunctionPlan(r.state,r.actor,c,r.g));
- const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g);
+ const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g,{roll:r.roll,tell:rows=>rows.forEach(r.note)});
  if(!state)return 'You cannot safely Step or Stride half your Speed there';
  r.note({detail:choice.mode==='step'?'Steps':'Strides up to half its Speed'});
  return {state:patch(state,r.actor.id,c=>spendMovementJunction(c,clock))};
@@ -367,7 +363,7 @@ function airStepFirst(r:Run):Outcome|string{
  if(!canMoveBeforeAirImpulse(r.actor,r.g))return 'You need the air junction and an air impulse of two or more actions to follow it';
  if(!at)return 'Choose where you go';
  const choice=(['step','stride'] as const).map((mode):Extract<MovementJunctionChoice,{kind:'air'}>=>({kind:'air',mode,timing:'before',destination:at})).find(c=>airJunctionPlan(r.state,r.actor,c,r.g));
- const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g);
+ const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g,{roll:r.roll,tell:rows=>rows.forEach(r.note)});
  if(!state)return 'You cannot safely Step or Stride half your Speed there';
  r.note({detail:(choice.mode==='step'?'Steps':'Strides up to half its Speed')+' before an air impulse'});
  return {state:patch(state,r.actor.id,c=>pledgeAirImpulse(c,clockOf(r.g)))};

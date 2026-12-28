@@ -63,6 +63,7 @@ import {
   formatMod,
   rollD20,
   rollDie,
+  rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { bardSkillForAction,bestBamboozlingSkill } from '../lib/rules/integration/bardFeatures';
@@ -220,6 +221,8 @@ export function executeLegacyBoardSkill(ports:Ports,
       playSfx(succeeded ? 'heal' : 'miss');
 
       setCombatants(prev=>reconcileReachBoundConditions(settleEscapeState(prev,activeCombatant.id,choice.condition,deg,{encounter,tileMap},{skill:escapeSkill,creatureId:prev.find(t=>t.id===choice.condition.sourceId&&!t.defeated)?.id}).map(c=>c.id===activeCombatant.id?settleEscapeRollRewards(c,choice.condition,prev,escapeSkill,!!fixed):c)));
+      const barbs=succeeded?undefined:choice.condition.escapeFailureDamage;
+      if(barbs)applyDamageToCombatant(activeCombatant.id,rollFormula(barbs.formula).total,barbs.type,false,'The hold',{attackerId:choice.condition.sourceId});
       spawnFloat(activeCombatant.x,activeCombatant.y,succeeded?(deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE'):deg==='criticalFailure'?'PINNED!':'STILL HELD',succeeded?'heal':'miss');
 
       showResultBanner({

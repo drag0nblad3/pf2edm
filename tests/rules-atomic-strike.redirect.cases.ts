@@ -380,6 +380,13 @@ import {redirectDamageRecipient,rawGuardianRedirectPackets} from '../src/lib/rul
  // Beside a foe who can answer the first step, the ally still goes; brought down, it has spent its reaction and stays.
  const watcher={...enemy,x:ally.x+1,y:ally.y,hasReactiveStrike:true,reactionAvailable:true} as Combatant;
  const away=orderedStrideOptions([marshal,ally,watcher],'ally',g.strike).find(p=>Math.abs(p.x-watcher.x)>1);assert.ok(away,'a foe beside it does not hold it there');
+ {
+  // A second foe farther on answers as well, where the ally passes it.
+  const second={...watcher,id:'second',x:ally.x-1,y:ally.y+1} as Combatant,roster=[marshal,{...ally,currentHp:300,maxHp:300,ac:12},watcher,second];
+  const far=orderedStrideOptions(roster,'ally',g.strike).filter(p=>p.path.length>3);assert.ok(far.length,'the way past both is open');
+  const met=play(roster,stride(far[0].x,far[0].y));assert.ok(met.route.route==='resolver'&&met.route.result.status==='completed',JSON.stringify(met.route).slice(0,600));
+  assert.deepEqual([by('ally',met.snapshot.state).x,by('ally',met.snapshot.state).y,by('second',met.snapshot.state).reactionAvailable,by('enemy',met.snapshot.state).reactionAvailable],[far[0].x,far[0].y,false,false]);
+ }
  for(const [hp,goes] of [[200,true],[1,false]] as const){
   const met=play([marshal,{...ally,currentHp:hp,maxHp:200},watcher],stride(away.x,away.y));
   assert.ok(met.route.route==='resolver'&&met.route.result.status==='completed',JSON.stringify(met.route).slice(0,600));

@@ -10,7 +10,7 @@ import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect } from '../
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 import { combatReactionEligible, spendCombatReaction } from './combatReactionDebit';
 import type { StrikeGeometry } from './atomicStrike';
-import { safeMoveOptions } from './delegatedTacticMovement';
+import { safeMoveOptions, strideAnswered } from './delegatedTacticMovement';
 import { sharedEffectiveMaxHp } from './dyingState';
 import { projectGroundMove } from './groundMovement';
 import { validateSpellPoint } from './spellTargeting';
@@ -21,8 +21,7 @@ import { resolveSpellDC } from './spellChecks';
 import { basicSaveMultiplier, scaleDamage } from '../resolution/damage';
 import { applyCombatDamage } from './combatDamage';
 import { resolveCombatSkillCheck, resolveRolledEffectSave, resolveWillDefenseDC } from '../combat/statistics';
-import { answerAtOnce } from './manipulateReactionDriver';
-import { checkedDie, randomFromRoll, resolveCheck, type DieRoller } from '../resolution/checks';
+import { checkedDie, resolveCheck, type DieRoller } from '../resolution/checks';
 import { ownedSkillDegree } from '../imports/ownedCheckRules';
 import { temporaryMutagenRolledDegree } from './temporaryMutagenSkills';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
@@ -161,11 +160,9 @@ export function tandemMovement(state: readonly Combatant[], summoner: Combatant,
   for (const [id, x, y] of [[eidolon.id, ex, ey], [summoner.id, sx, sy]] as const) {
     const route = safeMoveOptions(next, id, g, true).find((p) => p.x === x && p.y === y);
     if (!route) return `${next.find((c) => c.id === id)!.name} cannot safely Stride there`;
-    const met = answerAtOnce(next, id, 'departure', { id: TANDEM_MOVEMENT + ':' + id, rootId: TANDEM_MOVEMENT }, g, randomFromRoll(roll));
+    const met = strideAnswered(next, id, route, g, roll, TANDEM_MOVEMENT + ':' + id);
     next = met.state;
-    for (const detail of met.told) note({ detail, targetId: id });
-    if (met.stopped) continue;
-    next = projectGroundMove(next, id, route, { encounter: g.encounter, tileMap: g.tileMap, strike: g });
+    met.told.forEach(note);
   }
   return next;
 }

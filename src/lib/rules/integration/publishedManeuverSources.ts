@@ -13,6 +13,8 @@ type ManeuverSource={
 };
 type CompactSource={id:string;level:number;skills:Partial<Record<string,number>>;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
  strikes:readonly (Pick<WeaponAttack,'id'|'name'|'isRanged'|'reload'|'reachFt'|'attackBonus'|'damageDice'|'damageDie'|'damageBonus'|'damageType'|'traits'|'attackEffects'|'damageComponents'>)[]};
+/** An effect that matters only to objects: a Strike with it ignores half of their Hardness. */
+export const HALVES_HARDNESS='boat-breaker';
 /** The compiled entries say what each ability does and costs. This owner proves
  * which Strikes carry it; the Strike keeps its own trait and damage admission. */
 function deriveManeuverSources():ManeuverSource[]{
@@ -31,7 +33,7 @@ function deriveManeuverSources():ManeuverSource[]{
   const venoms=c.abilities.filter(a=>a.action==='passive'&&a.traits.length===1&&a.traits[0]==='poison'&&/\bStage 1\b/.test(a.text)).map(a=>a.slug??a.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-'));
   const rows=strikes.flatMap(w=>{
    const packets=w.damageComponents??[],primary=packets[0],own=w.attackEffects??[];
-   const mixed=own.every(x=>(effects as string[]).includes(x))||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
+   const mixed=own.every(x=>(effects as string[]).includes(x)||x===HALVES_HARDNESS)||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
    if(w.isRanged||w.reload!==0||!Number.isInteger(w.reachFt)||!mixed||!primary||primary.category||
       primary.type!==w.damageType||primary.formula.replace(/\s+/g,'')!==w.damageDice+'d'+w.damageDie+(w.damageBonus?(w.damageBonus>0?'+':'')+w.damageBonus:''))return [];
    return [{parentId:c.id,weaponId:w.id,effect,abilityName:ability.name,free:ability.free,...(ability.distanceFt===undefined?{}:{distanceFt:ability.distanceFt}),
@@ -86,7 +88,7 @@ export const publishedManeuverStrike=(a:Combatant,w:WeaponAttack):boolean=>publi
 
 /** A hit effect that is not one of this Strike's maneuvers needs its own owner. */
 export function publishedMixedManeuver(a:Combatant,w:WeaponAttack):boolean{
- return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x));
+ return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>x===HALVES_HARDNESS||publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x));
 }
 
 /** Monster Core: unlisted skills are untrained; use the corresponding
