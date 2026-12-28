@@ -1,4 +1,4 @@
-import {MAGUS_FEAT_IDS,settleBurningCascade} from './magusFollowups';
+import {MAGUS_FEAT_IDS,settleBurningCascade,CAPTURE_MAGIC} from './magusFollowups';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import {extendBreathCapacity} from '../effects/breath';
 import {RELOADING_CASCADE,reloadingCascadeSource,ownsVolatileSpark} from './magusVolatileSpark';
@@ -121,7 +121,7 @@ export function applyStanceEnterChange(actor:Combatant,change:StateChange):Comba
  const plan=binding.plan(actor,true);
  if(!plan.ok)throw Error(plan.reason);
  const base=plan.removeEffectIds.includes(TENACIOUS)?exitTenacious(actor):actor;
- const entered={...base,stanceState:plan.state};
+ const entered={...base,stanceState:plan.state,conditions:base.conditions.filter(c=>c.applicationId!==CAPTURE_MAGIC)};
  // Never restart a spent breath or erase an existing suffocation lifecycle.
  if(floodStanceRemaining(entered)>0&&entered.aquaticBreath)entered.aquaticBreath=extendBreathCapacity(entered.aquaticBreath,entered.id,MONK_STANCES['Flood Stance'].sourceId,floodStanceRemaining(entered));
  const entry=binding.entry;

@@ -1,3 +1,4 @@
+import {ownsKnowledgeIsPower} from '../lib/rules/integration/monsterHunter';
 import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, EyeOff, Lock, X } from 'lucide-react';
@@ -285,7 +286,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
             </select>
           </label>}
           {!blocked&&tellableAllies.length>0&&<div className="space-y-1 pt-2 border-t border-white/10">
-            <div className="text-xs font-semibold">{stratagem?'Known Weaknesses':'Monster Hunter'} — tell allies if critically successful</div>
+            <div className="text-xs font-semibold">{stratagem?'Known Weaknesses':ownsKnowledgeIsPower(actor)?'Knowledge is Power':'Monster Hunter'} — tell allies if critically successful</div>
             {tellableAllies.map(ally=><label key={ally.id} className="flex items-center gap-2 text-xs min-h-[32px]"><input type="checkbox" checked={toldIds.includes(ally.id)} onChange={e=>setToldIds(prev=>e.target.checked?[...prev,ally.id]:prev.filter(id=>id!==ally.id))}/>{ally.name}</label>)}
           </div>}
           {/* Previous Recalled Facts */}

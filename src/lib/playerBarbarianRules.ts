@@ -1,3 +1,4 @@
+import {ownsPublishedFeat} from './rules/imports/ownedRuleAdmission';
 import {ownedRuleDarkvision,ownedRuleLowLight} from './rules/imports/ownedSenseRules';
 import {hasLiveDarkvision} from './rules/integration/liveCompiledEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
@@ -93,8 +94,12 @@ function ownedAncestryDarkvision(actor:VisionOwner):boolean{
   return !!root&&(row.ancestry!=='tripkee'||root.level===1);
  });
 }
+export const VISUAL_FIDELITY='feats:lkl5QaDb1mlSD7SC';
+export function visualFidelity(actor:VisionOwner):boolean{
+ return actor.className?.toLowerCase()==='inventor'&&actor.level>=6&&ownsPublishedFeat({...actor,id:actor.id??'',side:actor.side??'pc',level:actor.level},VISUAL_FIDELITY);
+}
 export function effectiveRageVision(actor:VisionOwner):Combatant['vision']{
- return ownedAncestryDarkvision(actor)||ownedRuleDarkvision({...actor,id:actor.id??''})||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||hasLiveDarkvision(actor)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':(timedConsumableAllAroundVision(actor.conditions)||ownedRuleLowLight({...actor,id:actor.id??''}))&&actor.vision!=='darkvision'?'low-light':actor.vision;
+ return visualFidelity(actor)||ownedAncestryDarkvision(actor)||ownedRuleDarkvision({...actor,id:actor.id??''})||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||hasLiveDarkvision(actor)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':(timedConsumableAllAroundVision(actor.conditions)||ownedRuleLowLight({...actor,id:actor.id??''}))&&actor.vision!=='darkvision'?'low-light':actor.vision;
 }
 export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
  const rage=actor.conditions.find(c=>c.name==='Raging');

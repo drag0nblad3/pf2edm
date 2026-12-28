@@ -10,7 +10,7 @@ import {anyBonusType,compiledEffectSpellRequest,compiledAllocatedSpellRequest,pr
 import {requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../../compendium/primitiveSpellDisplay';
 import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
 import {threatens} from './autonomousTurn';
-import {weaponStrikeChoices} from './weaponStrikeProgram';
+import {casterWeaponChoices} from './weaponStrikeProgram';
 import {forceBarrageProjectiles} from './spellAllocation';
 import {areaSaveSpellRequest,directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 
@@ -32,7 +32,7 @@ export function chooseOffensiveSpell(s:CombatantSnapshot,a:Combatant,g:StrikeGeo
   for(const rank of ranks){
    for(const cost of availableCastCosts(o.spell,a.level).filter(c=>c<=a.actionsRemaining).sort((x,y)=>y-x)){
     // A hurled-weapon spell's cast choice is the caster's first eligible held weapon.
-    const hurled=requiresPrimitiveCasterWeaponChoice(o.spell)?weaponStrikeChoices(a)[0]?.key:undefined;
+    const hurled=requiresPrimitiveCasterWeaponChoice(o.spell)?casterWeaponChoices(a,o.spell)[0]?.key:undefined;
     // A chosen push direction defaults to the ordinary radial push away from the caster.
     const pushed=requiresPrimitiveDirectionChoice(o.spell)?DEFAULT_FORCED_DIRECTION:undefined;
     const selection={actorId:a.id,optionKey:o.key,rank,actionCost:cost,...(hurled?{programChoice:hurled}:pushed?{programChoice:pushed}:{})};

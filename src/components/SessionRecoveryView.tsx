@@ -22,7 +22,7 @@ import { slotSummary } from '../lib/spellcasting';
 import { canEatFruit, ripeFruitOwner } from '../lib/campaigns/familiarRecoveryActions';
 import { fruitDice } from '../lib/ancestryDailyFruit';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
-import {SlotReplacementPanel} from './SlotReplacementPanel';
+import {SlotReplacementPanel,StandbySpellPanel} from './SlotReplacementPanel';
 import {slotReplacementRule} from '../lib/rules/spellcasting/preparedSlotReplacement';
 import { formatMod } from '../lib/pf2eRules';
 import { buildCharacterInspect } from './InspectOverlay';
@@ -40,7 +40,7 @@ function RecoveryFrame({ onClose, children }: { onClose?: () => void; children: 
 }
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { handleLeshyFruit, party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleStandbyReselection, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -232,6 +232,9 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     <SlotReplacementPanel pc={pc} spellcasters={partyCasters[pc.id]??pc.spellcasters}
                       allowed={shortRestCheck.allowed&&hp>0&&!dailyPrep}
                       onComplete={selection=>handleSlotReplacement(pc.id,selection)} />}
+                  {pc.className==='Magus'&&<StandbySpellPanel pc={pc} spellcasters={partyCasters[pc.id]??pc.spellcasters}
+                    allowed={shortRestCheck.allowed&&(shortRestCheck.remaining===null||shortRestCheck.remaining>=6)&&hp>0&&!dailyPrep&&!!context.onUpdateCharacter&&eligible.some(a=>a.id===pc.id)}
+                    onComplete={(oldName,newName)=>handleStandbyReselection(pc.id,oldName,newName)}/>}
                   {lasting.length > 0 && (
                     <div className="text-[10px] text-[#E5B85C]">
                       {lasting.map((c) => `${c.name}${c.value ? ` ${c.value}` : ''}`).join(', ')}

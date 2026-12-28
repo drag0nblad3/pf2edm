@@ -1,3 +1,6 @@
+import {advancementParameterOptions} from '../src/lib/advancementFeatParameters';
+import {advancementFeatSlots,acquireAdvancementFeat} from '../src/lib/advancementFeatChoices';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {projectWeaponInnovation,innovationWeaponTraits,wieldedInnovation,isInnovationStartingGrant} from '../src/lib/rules/integration/inventorInnovation';
@@ -91,6 +94,25 @@ for(const suit of ['Power Suit','Subterfuge Suit']){
  assert.deepEqual(innovationArmorResistances({...a,feats:[]}),[]);
  assert.equal(ownedArmorInnovation({...sheet,inventory:sheet.inventory?.map(i=>i.id===item.id?{...i,id:'replacement'}:i)}),undefined);
  assert.equal(retuneInnovation(sheet,{unstableInnovationItemId:item.id})?.unstableInnovationItemId,undefined);
+ // The additional armor modification remains an explicit choice in the
+ // level-eight class-feat slot and only applies to the worn innovation.
+ const level8={...sheet,level:8};
+ const manifold=lookupCompendiumFeat('Manifold Modifications')!;
+ const options=advancementParameterOptions(level8,manifold)?.options??[];
+ assert.ok(options.includes('Metallic Reactance'));
+ assert.ok(!options.includes('Harmonic Oscillator'));
+ assert.equal(options.includes('Muscular Exoskeleton'),suit==='Power Suit');
+ assert.equal(options.includes('Subtle Dampeners'),suit==='Subterfuge Suit');
+ const slotIndex=advancementFeatSlots('Inventor',8)!.findIndex(s=>s.kind==='class');
+ const acquired=acquireAdvancementFeat(level8,{slotIndex,sourceId:manifold.sourceId!,extra:'Metallic Reactance'});
+ assert.ok(acquired.ok,acquired.ok?'':acquired.reason);
+ const selected=acquired.record;
+ const extraArmor={...a,level:8,feats:acquired.character.feats};
+ assert.deepEqual(innovationArmorResistances(extraArmor).map(r=>r.type).sort(),['acid','electricity','force','sonic']);
+ assert.equal(innovationArmorResistances(extraArmor,true).find(r=>r.type==='electricity')?.value,9);
+ assert.equal(innovationArmorResistances({...extraArmor,armorCheck:undefined}).length,0);
+ assert.equal(innovationArmorResistances({...extraArmor,feats:[...level8.feats,{...selected,extra:'Harmonic Oscillator'}]}).length,2);
+
 }
 
 function buildModifiedWeapon(primaryWeaponId:string,modification:string,types:string[]){

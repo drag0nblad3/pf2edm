@@ -1,3 +1,6 @@
+import {DELIVERY_DEBIT,DELIVERY_SAVE,applyDeliveredSpellDebit,applyWeaponDeliveredSave} from './weaponDeliveredSave';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {CAPTURE_MAGIC,amplifyCapturedMagic} from './magusFollowups';
 import {COUNTER_ELEMENT_CHANGE,applyCounterElement} from './classFeatsL4Kineticist';
 import {IMPLEMENT_SWAP_CHANGE,RING_BELL_CHANGE,applyImplementSwap,applyRingBell} from './implementAdept';
 import {projectAdjacentSwap} from './delegatedTacticMovement';
@@ -40,7 +43,7 @@ import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedW
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {STRIKE_HIT_PUSH,applyHitPush} from './strikeHitPush';
-import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange} from './criticalSpecializationFollowups';
+import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange,HIT_SAVE_RIDER,applyHitSaveRider} from './criticalSpecializationFollowups';
 import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
 import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
@@ -186,6 +189,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
  if(change.type===AGGRESSIVE_BLOCK){if(!geometry)throw Error('Missing Aggressive Block geometry');return applyAggressiveBlock(state,change,geometry);}
  if(change.type===PRESS_MOVE){if(!geometry)throw Error('Missing press movement geometry');return applyPressMoveChange(state,change,geometry);}
+ if(change.type===HIT_SAVE_RIDER){if(!geometry)throw Error('Missing hit-save geometry');return applyHitSaveRider(state,change,geometry);}
  if(change.type===CRITICAL_PUSH||change.type===CRITICAL_AXE){if(!geometry)throw Error('Missing critical specialization geometry');return applyCriticalFollowupChange(state,change,geometry);}
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
@@ -203,6 +207,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===STRIKE_AMMUNITION){if(!geometry)throw Error('Missing ammunition geometry');return applyStrikeAmmunition(state,change,geometry);}
  if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
+ if(change.type===DELIVERY_DEBIT||change.type===DELIVERY_SAVE){if(!geometry)throw Error('Delivered spell geometry required');return change.type===DELIVERY_DEBIT?applyDeliveredSpellDebit(state,change,geometry):applyWeaponDeliveredSave(state,change,geometry);}
  if(change.type===SPINNING_STAFF_DEBIT)return applySpinningStaffDebit(state,change);
  if(change.type===INNER_UPHEAVAL_DEBIT)return applyInnerUpheavalDebit(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
@@ -259,6 +264,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.lifelink')return payLifelink(state,String(d.targetId),Number(d.amount),change.entityId);
  if(change.type===WORN_REACTION_SPEND)return applyWornReactionSpend(state,change);
+ if(change.type==='strike.capture-magic'){
+   const a=state.find(c=>c.id===change.entityId),origin=state.find(c=>c.id===d.originId);
+   if(!a||!origin||change.source.id!==CAPTURE_MAGIC||!geometry||d.turnOwnerId!==geometry.turnOwnerId)throw Error('Invalid Capture Magic reaction');
+   return state.map(c=>c.id===a.id?amplifyCapturedMagic(c,origin,geometry.turnOwnerId):c);
+ }
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a)throw Error('Reaction unavailable');
@@ -368,7 +378,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(d.clearEnemyHit===true&&c.side==='enemy'?{lastStrikeHit:undefined}:{}),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
-     conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)),String(d.targetId)),
+     conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId),c.weapons.find(w=>w.id===d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:c.weapons.map(w=>{if(w.id!==d.weaponId||d.reload!==true&&!w.bombMix)return w;const {bombMix:_fired,...rest}=w;return d.reload===true?{...rest,loaded:false}:rest;}),
@@ -380,6 +390,13 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!actor||typeof d.turnId!=='string'||typeof d.weaponId!=='string'||typeof d.targetId!=='string'||(outcome!=='success'&&outcome!=='criticalSuccess'&&outcome!=='failure'&&outcome!=='criticalFailure'))throw Error('Invalid weapon attempt');
    const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
    return state.map(c=>c.id===actor.id?{...c,...(c.lastRideFt?{lastRideFt:0}:{}),weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
+ }
+ if(change.type==='strike.hit-temporary-hp'){
+   const actor=state.find(c=>c.id===change.entityId),weapon=actor?.weapons.find(w=>w.id===d.weaponId),target=state.find(c=>c.id===d.targetId),variant=strikeVariant(change.source.id);
+   if(!actor||!weapon||!target||!geometry||!variant?.hitDamageChoice||variant.issue(actor,target,weapon)||typeof d.instanceId!=='string'||
+      Object.keys(d).length!==3||change.id!==d.instanceId+':strike.hit-temporary-hp'||
+      !actor.weaponAttemptsThisTurn?.some(h=>h.id===d.instanceId+':strike.attempt'&&h.turnId===weaponTurnId(actor,geometry.turnOwnerId,geometry.round)&&h.weaponId===weapon.id&&h.targetId===target.id&&['success','criticalSuccess'].includes(h.outcome)))throw Error('Unbound Strike temporary HP grant');
+   return state.map(c=>c.id===actor.id?grantCombatTemporaryHp(c,variant.hitDamageChoice!.temporaryHp(c),variant.source.id,undefined,undefined,c.id):c);
  }
  if(change.type==='strike.damage-roll-reward'){
    const actor=state.find(c=>c.id===change.entityId),w=actor?.weapons.find(w=>w.id===d.weaponId);
@@ -483,7 +500,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type==='strike.next-attack-spent'){
     const attacker=state.find(c=>c.id===d.actorId);
     if(!attacker||d.melee!==undefined&&typeof d.melee!=='boolean')throw Error('Invalid next attack receipt');
-    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker,state,d.melee===true):c);
+    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker,state,d.melee===true,attacker.weapons.find(w=>w.id===d.weaponId)):c);
   }
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;

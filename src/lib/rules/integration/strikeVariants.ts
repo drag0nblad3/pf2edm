@@ -62,6 +62,12 @@ export interface StrikeVariant {
  rollTwice?:true;
  /** Reach for this one Strike, when the feat sets it. */
  reachFt?:number;
+ /** This action uses the owned melee attack at fixed ranged distance, without ammunition or range increments. */
+ fixedRangedFt?:number;
+ /** Convert every direct and persistent damage packet of the Strike. */
+ allDamageType?:string;
+ /** On a successful Strike choose conversion or normal damage plus temporary HP. */
+ hitDamageChoice?:{type:string;temporaryHp:(attacker:Combatant)=>number};
  /** Reach beyond the weapon's own, for this one Strike. */
  extraReachFt?:number;
  /** A subordinate action attempted after the Strike, even on a miss. The shared owner rechecks its legal target without another action debit. */
@@ -88,6 +94,8 @@ export interface StrikeVariant {
  spendsThralls?:{rangeFt:number;type:string;sides:number;heals?:true;most(attacker:Combatant):number};
  /** Once a hit has dealt damage, the target saves against a condition; the DC is the higher of class and spell DC. */
  saveOnDamage?:{save:SaveKey;failure:ConditionInstance;criticalFailure:ConditionInstance};
+ /** A successful Strike independently forces a class-DC save, even when damage is resisted. */
+ hitSave?(attacker:Combatant,target:Combatant):{source:RuleSource;save:SaveKey;traits:readonly string[];conditions?:(degree:DegreeOfSuccess)=>ConditionInstance[];pushFt?:Partial<Record<DegreeOfSuccess,number>>}|undefined;
  /** A miss lets go of a target the attacker holds. */
  releasesOnMiss?:true;
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
@@ -209,6 +217,10 @@ export function variantFlatCheckDC(id:string,state:string,dc:number):number{
 }
 /** Reach beyond the weapon's own for this Strike. */
 export const variantExtraReachFt=(id:string,attacker:Combatant,weapon:WeaponAttack)=>{const v=strikeVariant(id);return Math.max(v?.extraReachFt??0,v?.reachFt?v.reachFt-meleeReachFt(attacker,weapon):0);};
+export const variantFixedRange=(id:string)=>strikeVariant(id)?.fixedRangedFt;
+export function variantRangedWeapon(id:string,w:WeaponAttack):WeaponAttack{
+ return variantFixedRange(id)?{...w,isRanged:true,attackAttribute:w.attackAttribute??'str',rangeIncrementFt:undefined}:w;
+}
 export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.lesserCover===true;
 /** Every version of the Strike a feat's button offers. */
 export const strikeVariantsOf=(feat:{name:string;combatActionKey?:string;publishedFeatSourceId?:string})=>

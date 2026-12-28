@@ -158,3 +158,18 @@ aidState=[aider,helped];
 const staleActions=checkActions();
 assert.equal(staleActions.resolvePreparedAid(helped,'athletics').value,1);
 assert.equal(staleActions.resolvePreparedAid(helped,'athletics').value,0);
+
+
+// A final-check response can pause consequences and the rest of a legacy
+// save batch without asking the character to pay for or reroll the check.
+{
+ let resume:(()=>void)|undefined;
+ const order:string[]=[];
+ const actor={...helped,heroPoints:0,feats:[]};
+ const task={pc:actor,label:'First save',nat:12,dc:10,totalOf:(n:number)=>n,degreeOf:()=>('success' as const),apply:()=>order.push('first')};
+ checkActions().runChecksWithHeroPoints([{...task,beforeApply:(n,proceed)=>{assert.equal(n,12);resume=proceed;order.push('offer');}},
+  {...task,label:'Second save',apply:()=>order.push('second')}],()=>order.push('done'));
+ assert.deepEqual(order,['offer']);
+ assert.ok(resume);resume();resume();
+ assert.deepEqual(order,['offer','first','second','done']);
+}

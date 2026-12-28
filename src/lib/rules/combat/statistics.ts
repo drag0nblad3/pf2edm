@@ -1,3 +1,4 @@
+import {equipmentInterferenceModifiers} from '../integration/combatConditionModifiers';
 import {emblazonedShieldSave} from '../integration/emblazonArmament';
 import {regaliaSkillBonus} from '../integration/implementAdept';
 import {overflowingSaveModifiers} from '../integration/livingNexus';
@@ -106,7 +107,7 @@ import { projectCombatConditions } from '../integration/combatConditionProjectio
 import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
 import {ownedCheckModifiers,liveUntrainedLevel,ownedCheckDegree} from '../imports/ownedCheckRules';
-import { ownedCombatFlatModifiers,resolveContextualFeatCheck,type ContextualFeatAction } from '../imports/runtimeModifiers';
+import { ownedCombatFlatModifiers,ownedNativeModifierValue,resolveContextualFeatCheck,type ContextualFeatAction } from '../imports/runtimeModifiers';
 import {
   Combatant,
   GridTile,
@@ -367,6 +368,7 @@ export function getEffectiveAttackBonus(
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
     ...liveCompiledModifiers(attacker,'attack',undefined,opts?.effectClock),
+    ...equipmentInterferenceModifiers(attacker,weapon.id,'attack'),
     ...runningModifiers(attacker,isUnarmedAttack(weapon)?'unarmed-attack-roll':'weapon-attack-roll'),
     ...borrowedMartialTraining(attacker,weapon),
     ...cooperationModifiers(attacker,target?.id),
@@ -395,7 +397,10 @@ export function getEffectiveAttackBonus(
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(shot/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
-      if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:farThrowPenalty(attacker,weapon,increments)});
+      if(increments&&!huntedSecond){
+        const penalty=farThrowPenalty(attacker,weapon,increments);
+        candidates.push({source:'Range',type:'untyped',value:weapon.group==='bow'?ownedNativeModifierValue(attacker,'bow-range-penalty',penalty):penalty});
+      }
     }
     const volley=normalizeTraits(weapon.traits,'weapon').active.find(t=>t.id==='volley')?.parameter;
     if(volley?.kind==='feet'&&dist<=volley.value&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});

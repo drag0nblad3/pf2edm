@@ -1,3 +1,7 @@
+import {buildCastOptions} from "../src/lib/spellcasting";
+import {resolveSpellEntry} from "../src/lib/pf2eCompendium";
+import {deliveryPlacementChoices} from "../src/lib/rules/integration/weaponDeliveredSave";
+import {projectHandwraps} from "../src/lib/rules/integration/handwrapsRunes";
 import {nextAttackHelp,nextAttackModifiers,spendNextAttackHelp} from '../src/lib/rules/combat/nextAttack';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
@@ -386,4 +390,165 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
  assert.equal(isOffGuardAgainst(ranger,highUndetected,[ranger,highUndetected],true).offGuard,true,'higher-level undetected foe still makes ranger off-guard');
  assert.equal(isOffGuardAgainst({...ranger,feats:[]},hidden,[{...ranger,feats:[]},hidden],true).offGuard,true,'requires Blind-Fight');
  console.log('Blind-Fight');
+}
+
+// Shared fixed-range Strike and source-owned post-hit damage conversion.
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
+import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+{
+ const wave=classifyImportedFeat('Sword-Light Wave','Archetype',6),palm=classifyImportedFeat("Gods' Palm",'Archetype',8);
+ const fist={...blade,id:'fist',name:'Fist',weaponCategory:'unarmed' as const,group:'brawling' as const,traits:['unarmed','agile'],damageType:'bludgeoning' as const,damageDie:4 as const,propertyRunes:[{name:'Flaming',damageFormula:'1d6',damageType:'fire'}]};
+ const actor={...hero,level:8,x:0,y:2,feats:[wave,palm],weapons:[fist],className:'Inventor'};
+ const target={...foe,x:12,ac:25};
+ const encounter={...geometry.encounter,gridWidth:20},g={...geometry,encounter,strike:{...geometry.strike,encounter,outcomeWindows:true}};
+ const request=(key:string,source:string)=>strikeVariantRequest(key,actor.id,source,target.id,fist.id);
+ const w=request('wave',wave.publishedFeatSourceId!);
+ const preview=(x:number)=>previewBasicAction(initialCombatantSnapshot([actor,{...target,x}]),w,g);
+ const near=preview(12),far=preview(13);
+ assert.ok(near.route==='resolver'&&near.result.allowed,JSON.stringify(near));
+ assert.ok(far.route==='resolver'&&!far.result.allowed);
+ const done=dispatchCombatAction(initialCombatantSnapshot([actor,target]),w,0,g,{next:()=>.5});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state[0].actionsRemaining,1);
+ assert.equal(done.snapshot.state[0].weapons[0].isRanged,false);
+ assert.equal(done.snapshot.state[0].attacksThisTurn,1);
+ const damage=done.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='strike.damage');
+ assert.ok(damage,JSON.stringify(done.snapshot.receipts.at(-1)));
+ assert.ok(JSON.stringify(damage.data).includes('spirit'));
+ assert.ok(!JSON.stringify(damage.data).includes('"type":"fire"'));
+ for(const protect of [false,true]){
+  const r=request('palm-'+protect,palm.publishedFeatSourceId!);
+  const pending=dispatchCombatAction(initialCombatantSnapshot([actor,{...target,x:1}]),r,0,g,{next:()=>.4});
+  assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+  const prompt=pendingCombatPrompt(pending.snapshot)!;
+  const selection=prompt.choices.find(c=>c.label.includes(protect?'temporary HP':'spirit'))!;
+  assert.ok(selection);
+  const settled=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,selection.id),prompt.revision,g,{next:()=>.4});
+  assert.equal(settled.snapshot.state[0].actionsRemaining,2);
+  assert.equal(settled.snapshot.state[0].attacksThisTurn,1);
+  assert.equal(settled.snapshot.state[0].tempHp,protect?4:0);
+  assert.equal(advanceCombatTemporaryHp(settled.snapshot.state[0],new Set([actor.id]),'start').tempHp,0);
+ }
+}
+
+// Restricted start-of-turn Quickened actions use the existing unstable ledger.
+import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
+import {withTurnStartTriggers} from '../src/lib/rules/integration/turnStartTriggers';
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+import {CLOCKWORK_CELERITY} from '../src/lib/rules/integration/inventorInnovation';
+{
+ const draft=createRecommendedDraft('Inventor',6);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c)});
+ const actor:Combatant={...hero,level:6,className:'Inventor',feats:[...sheet.feats,classifyImportedFeat('Clockwork Celerity','Class',6),classifyImportedFeat('Diving Armor','Class',4)],armorCheck:nativeArmorCheckProfile(sheet),daily:{}};
+ const state=[withTurnStartTriggers(actor,1,[actor,foe]),foe];
+ const r=l4ClassFeatRequest('celerity-armor',actor.id,CLOCKWORK_CELERITY);
+ const preview=previewBasicAction(initialCombatantSnapshot([actor,foe]),r,geometry);
+ assert.ok(preview.route==='resolver'&&!preview.result.allowed);
+ for(const random of [.9,.1]){
+  const done=dispatchCombatAction(initialCombatantSnapshot(state),r,0,geometry,{next:()=>random});
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  const a=done.snapshot.state[0];
+  assert.equal(a.actionsRemaining,3);assert.equal(a.quickenedAction,true);
+  assert.equal(!!a.daily?.unstableInnovationItemId,random===.1);
+  const pay=planCombatActionDebit(done.snapshot.state,a.id,1,0,'basic:step')!;
+  assert.ok(pay.useQuickened);
+  assert.equal(planCombatActionDebit(done.snapshot.state,a.id,1,0,'basic:strike',a.weapons[0].id)?.useQuickened,false);
+  assert.equal(planCombatActionDebit(done.snapshot.state,a.id,1,0,'basic:swim')?.useQuickened,true);
+  assert.equal(applyCombatActionDebit(done.snapshot.state,pay)[0].quickenedAction,false);
+  const retry=previewBasicAction(done.snapshot,r,geometry);
+  assert.ok(retry.route==='resolver'&&!retry.result.allowed);
+ }
+}
+
+// Source-bound equipment interference is scoped to the selected weapon or
+// worn armor, lasts for its actual degree, and is removable by an Interact.
+import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
+import {equipmentInterferenceModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+{
+ const tamper=classifyImportedFeat('Tamper','Class',1);
+ const actor:Combatant={...hero,className:'Inventor',level:8,x:0,y:2,skills:{crafting:15},feats:[tamper],heldWeaponHands:{},freeHands:2};
+ const first={...blade,id:'tamper-first',name:'Sword',handsRequired:1 as const,attackHands:1 as const};
+ const second={...blade,id:'tamper-second',name:'Dagger',handsRequired:1 as const,attackHands:1 as const};
+ const target:Combatant={...foe,wearingArmor:true,wornArmorCategory:'medium',weapons:[first,second],heldWeaponHands:{[first.id]:1,[second.id]:1}};
+ const playTamper=(mode:string,roll:number)=>{
+  const r=l4ClassFeatRequest('tamper-'+mode+roll,actor.id,tamper.publishedFeatSourceId!,[target.id],{mode});
+  const done=dispatchCombatAction(initialCombatantSnapshot([actor,target]),r,0,geometry,{next:()=>roll});
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  return done.snapshot.state;
+ };
+ const weaponState=playTamper('weapon:'+first.id,.95),impaired=weaponState[1];
+ assert.equal(getEffectiveAttackBonus(impaired,first,actor,0).bonus,getEffectiveAttackBonus(target,first,actor,0).bonus-2);
+ assert.equal(getEffectiveAttackBonus(impaired,second,actor,0).bonus,getEffectiveAttackBonus(target,second,actor,0).bonus);
+ assert.equal(equipmentInterferenceModifiers(impaired,first.id,'damage')[0]?.value,-2);
+ assert.equal(equipmentInterferenceModifiers(impaired,second.id,'damage').length,0);
+ const damage=(a:Combatant,w:WeaponAttack)=>planStrikeDamage(a,actor,w,[actor,a],1,false,false,false,undefined,()=>3).baseDmg;
+ assert.equal(damage(impaired,first),damage(target,first)-2);
+ assert.equal(damage(impaired,second),damage(target,second));
+ const marker=conditionInteractChoices(impaired)[0];assert.ok(marker);
+ const armorState=playTamper('armor',.95);
+ const a=armorState[1];
+ assert.equal(getEffectiveAC(a,actor,armorState,geometry.tileMap).ac,getEffectiveAC(target,actor,[actor,target],geometry.tileMap).ac-2);
+ assert.equal(movementAllowanceFt(a,armorState,'stride'),movementAllowanceFt(target,[actor,target],'stride')-10);
+ const recovery=conditionInteractChoices(a)[0];assert.ok(recovery);
+ const enemyTurn={...geometry,strike:{...geometry.strike,turnOwnerId:a.id}};
+ const recovered=dispatchCombatAction(initialCombatantSnapshot(armorState),conditionInteractRequest('repair-tampered',a.id,recovery.applicationId!),0,enemyTurn,{next:()=>.5});
+ assert.ok(recovered.route.route==='resolver'&&recovered.route.result.status==='completed',JSON.stringify(recovered.route));
+ assert.equal(recovered.snapshot.state[1].conditions.some(k=>k.equipmentInterference||k.name==='Off-Guard'),false);
+ const expired=tickConditionDurations(playTamper('armor',.4),[actor.id],'start').combatants;
+ assert.equal(expired[1].conditions.some(k=>k.equipmentInterference||k.name==='Off-Guard'),false);
+ assert.equal(playTamper('weapon:'+first.id,0)[0].currentHp,actor.currentHp-actor.level);
+}
+
+// A selected handwrap mirror and alternating weapon openings use native Strikes.
+{
+ const fist:WeaponAttack={...blade,id:'wpn-b-fist',name:'Fist',weaponCategory:'unarmed',group:'brawling',traits:['unarmed','agile','finesse'],damageType:'bludgeoning',damageDie:4};
+ const sword:WeaponAttack={...blade,id:'spirit-sword',traits:[],potency:0,striking:0,propertyRunes:[]};
+ const owner:Combatant={...base('Inventor',[],{level:8}),feats:[classifyImportedFeat('Spirit Warrior Dedication','Archetype',2),classifyImportedFeat('Cutting Heaven, Crushing Earth','Archetype',6)],weapons:[sword,fist],heldWeaponHands:{[sword.id]:1},carriedItems:[{id:'wraps',name:'Handwraps of Mighty Blows',hands:1,drawAllowed:false,handwrapsRunes:{potency:1,striking:1,propertyRunes:[]}} as NonNullable<Combatant['carriedItems']>[number]]};
+ const target={...foe,ac:10};
+ const req=l4ClassFeatRequest('choose-spirit-mirror',owner.id,'feats:pe8a7WDz0MIY45uO',[],{mode:sword.id});
+ const chosen=dispatchCombatAction(initialCombatantSnapshot([owner,target]),req,0,geometry,{next:()=>.5});
+ assert.ok(chosen.route.route==='resolver'&&chosen.route.result.status==='completed',JSON.stringify(chosen.route).slice(0,700));
+ assert.equal(chosen.snapshot.state[0].actionsRemaining,owner.actionsRemaining);
+ const read=projectHandwraps(chosen.snapshot.state[0]);assert.equal(read.weapons[0].potency,1);assert.equal(read.weapons[0].damageDice,sword.damageDice+1);assert.equal(chosen.snapshot.state[0].weapons[0].potency,0);
+ const first=dispatchCombatAction(chosen.snapshot,strikeRequest('mirror-hit',owner.id,target.id,sword.id),chosen.snapshot.revision,geometry,{next:()=>.8});
+ assert.ok(first.route.route==='resolver'&&first.route.result.status==='completed',JSON.stringify(first.route).slice(0,700));
+ const [a,t]=first.snapshot.state;
+ assert.ok(nextAttackHelp(t,a,first.snapshot.state,true,fist).length);assert.equal(nextAttackHelp(t,a,first.snapshot.state,true,sword).length,0);
+ assert.ok(getEffectiveAC(t,a,first.snapshot.state,geometry.strike!.tileMap,{ranged:false,strikeWeapon:fist}).isOffGuard);
+ const second=dispatchCombatAction(first.snapshot,strikeRequest('fist-hit',owner.id,target.id,fist.id),first.snapshot.revision,geometry,{next:()=>.9});
+ assert.ok(second.route.route==='resolver'&&second.route.result.status==='completed',JSON.stringify(second.route).slice(0,700));
+ assert.ok(nextAttackHelp(second.snapshot.state[1],second.snapshot.state[0],second.snapshot.state,true,sword).length);
+ assert.equal(nextAttackHelp(second.snapshot.state[1],second.snapshot.state[0],second.snapshot.state,true,fist).length,0);
+ assert.equal(projectHandwraps({...a,heldWeaponHands:{}}).weapons[0].potency,0);
+}
+
+// Weapon-delivered spells share the action and spell ledger, and area geometry.
+{
+ const ignition=resolveSpellEntry('Ignition',0,'arcane',8),fireball=resolveSpellEntry('Fireball',3,'arcane',8);
+ const magus:Combatant={...base('Magus',[],{level:8,x:2,y:2,ac:20,saves:{fortitude:12,reflex:12,will:12},currentHp:500,maxHp:500,heroPoints:0}),feats:[feat('Spell Swipe',8),feat('Expansive Spellstrike',2)],spellcasters:[{name:'Magus',tradition:'arcane',castingSource:'class',castingType:'prepared',ability:'int',attackBonus:18,spellDC:28,slotsMax:{3:2},slotsUsed:{},spells:[ignition,fireball],preparedSlots:{3:[{spellName:fireball.name,expended:false},{spellName:fireball.name,expended:false}]}}],spellstrikeSpent:false,weapons:[{...blade,attackBonus:25,traits:['sweep']} ]};
+ const t1={...foe,id:'first',x:3,y:2,ac:18,currentHp:500,maxHp:500,reactionAvailable:false,heroPoints:0},t2={...t1,id:'second',x:3,y:3},ally={...t1,id:'ally',side:'pc' as const,x:4,y:3};
+ const opts=buildCastOptions(magus),ign=opts.find(o=>o.spell.name==='Ignition')!,fire=opts.find(o=>o.spell.name==='Fireball')!;
+ const swipe:ActionRequest={id:'spell-swipe',actorId:magus.id,actionId:'activity:spell-swipe',targetIds:[t1.id,t2.id],choices:{weaponIds:[blade.id,blade.id],optionKey:ign.key,rank:ign.defaultRank??ign.spell.rank,spellTarget:t2.id}};
+ const s=initialCombatantSnapshot([magus,t1,t2]);
+ assert.ok(previewBasicAction(s,swipe,geometry).route==='resolver');
+ const swiped=dispatchCombatAction(s,swipe,0,geometry,{next:()=>.65});
+ assert.ok(swiped.route.route==='resolver'&&swiped.route.result.status==='completed',JSON.stringify(swiped.route.route==='resolver'&&swiped.route.result.status==='rejected'?swiped.route.result.issues:swiped.route).slice(0,1500));
+ assert.equal(swiped.snapshot.state[0].actionsRemaining,0);assert.equal(swiped.snapshot.state[0].attacksThisTurn,2);assert.equal(swiped.snapshot.state[0].spellstrikeSpent,true);
+ assert.ok(t2.currentHp-swiped.snapshot.state[2].currentHp>t1.currentHp-swiped.snapshot.state[1].currentHp);
+ const checks=swiped.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');assert.equal(checks.length,2);
+ const invalid=dispatchCombatAction(initialCombatantSnapshot([magus,t1,{...t2,x:1,y:2}]),swipe,0,geometry,{next:()=>.65});assert.ok(invalid.route.route!=='resolver'||invalid.route.result.status==='rejected');
+ const initial=initialCombatantSnapshot([magus,t1,t2,ally]);const place=deliveryPlacementChoices(initial.state,magus,fire.spell,t1.id,geometry.strike)[0];assert.ok(place);
+ const req:ActionRequest={id:'expanded-strike',actorId:magus.id,actionId:'activity:expanded-spellstrike',targetIds:[t1.id],choices:{weaponIds:[blade.id],optionKey:fire.key,rank:3,placement:{...place}}};
+ const expanded=dispatchCombatAction(initial,req,0,geometry,{next:()=>.65});
+ assert.ok(expanded.route.route==='resolver'&&expanded.route.result.status==='completed',JSON.stringify(expanded.route.route==='resolver'&&expanded.route.result.status==='rejected'?expanded.route.result.issues:expanded.route).slice(0,1500));
+ assert.equal(expanded.snapshot.state[0].actionsRemaining,1);assert.equal(expanded.snapshot.state[0].attacksThisTurn,2);assert.equal(expanded.snapshot.state[0].spellstrikeSpent,true);assert.equal(expanded.snapshot.state[0].spellcasters![0].preparedSlots![3].filter(s=>s.expended).length,1);
+ const combined=expanded.snapshot.receipts.at(-1)!.changes.filter(c=>c.type==='strike.damage'&&c.entityId===t1.id);assert.equal(combined.length,1);assert.ok((combined[0].data.packets as {type:string}[]).some(p=>p.type==='fire'));assert.ok((combined[0].data.packets as {type:string}[]).some(p=>p.type==='slashing'));
+ assert.ok(expanded.snapshot.state.find(c=>c.id===ally.id)!.currentHp<ally.currentHp,'area catches allies');
+ assert.ok(expanded.snapshot.state.find(c=>c.id===t2.id)!.currentHp<t2.currentHp,'area catches other enemies');
+ const failed=dispatchCombatAction(initialCombatantSnapshot(initial.state.map(c=>c.id===t1.id?{...c,ac:30}:c)),req,0,geometry,{next:()=>0});assert.ok(failed.route.route==='resolver'&&failed.route.result.status==='completed');assert.equal(failed.snapshot.state.find(c=>c.id===ally.id)!.currentHp,ally.currentHp,'critical failure disrupts area');
+ console.log('Spell Swipe and Expansive Spellstrike: native shared debit, two rolls, area recipients and critical miss');
 }

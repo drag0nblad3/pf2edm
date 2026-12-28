@@ -1,9 +1,18 @@
+import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
+import type {SessionNode} from '../src/types/pf2e';
+import {planStandbyReselection,standbyReselection} from '../src/lib/rules/spellcasting/magusSpellcasting';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {eligibleSpellstrike} from '../src/lib/playerRules';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {rideable} from '../src/lib/rules/combat/mountedPair';
+import {RAW_WATCHFORT_BREACH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart02';
 import {applyArchetypeWeaponAcquisition,applyArchetypeArmorAcquisition} from '../src/lib/archetypeAdvancement';
 import {applyArchetypeFamiliarAcquisition} from '../src/lib/archetypeAdvancement';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {advancementFeatSlots,advancementFeatCandidates,acquireAdvancementFeat} from '../src/lib/advancementFeatChoices';
 import {createFamiliar,createAnimalCompanion} from '../src/lib/pf2eCompanions';
-import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
 import type {CharacterBuilderDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -95,6 +104,75 @@ export function runExpandedDedicationCases(build:Build){
  assert.deepEqual(preserved.character.companions,[oldAnimal]);
  assert.equal(acquireAdvancementFeat(oldOwner,{...spiritPick,extra:'Bear'},true).ok,false);
  assert.equal(advancementFeatCandidates({...involutionist,feats:[]},spiritSlot,[spirit],true).length,0);
+
+ // The second requested character path deliberately uses a representative
+ // Small ancestry, with both Magus and Rivethun spellcasting pools.
+ const small=build('Magus',8,{ancestryName:'Halfling',heritageName:'Gutsy Halfling',trainedSkills:['religion','nature'],
+  freeArchetypeFeats:['Rivethun Involutionist Dedication','Basic Rivethun Spellcasting'],dedicationChoices:{'Rivethun Involutionist Dedication':{cantrips:['Divine Lance','Guidance']}}});
+ assert.equal(small.size,'Small');
+ const arcane=small.spellcasters.find(s=>s.tradition==='arcane')!;
+ const divine=small.spellcasters.find(s=>s.tradition==='divine')!;
+ assert.ok(arcane&&divine);
+ assert.equal(arcane.ability,'int');assert.equal(divine.ability,'wis');
+ assert.equal(divine.slotsMax[1],1);assert.equal(divine.slotsMax[2],1);assert.equal(divine.slotsMax[3],1);
+ assert.notEqual(arcane.slotsMax,divine.slotsMax);
+ const smallSlot=advancementFeatSlots(small.className,8,true)!.findIndex(s=>s.kind==='free-archetype');
+ const spiritPick8=acquireAdvancementFeat(small,{slotIndex:smallSlot,sourceId:spirit.sourceId!,extra:'Bear'},true);
+ assert.ok(spiritPick8.ok,JSON.stringify(spiritPick8));
+ assert.equal(spiritPick8.character.companions?.[0].subtype,'Bear');
+ assert.equal(spiritPick8.character.size,'Small');
+ assert.deepEqual(spiritPick8.character.spellcasters,small.spellcasters);
+ const live=initializeCombatants([spiritPick8.character],RAW_WATCHFORT_BREACH_ENCOUNTER,[]);
+ const rider=live.find(c=>c.sourceCharacterId===small.id&&!c.companionKind)!;
+ const bear=live.find(c=>c.masterCombatantId===rider.id&&c.companionKind==='animal_companion')!;
+ assert.equal(rider.size,'Small');assert.equal(bear.size,'Medium');
+ assert.equal(rideable(rider,bear),true);
+ assert.equal(rideable({...rider,size:'Medium'},bear),false);
+ const lance=buildCastOptions(rider).find(o=>o.spell.name==='Divine Lance'&&o.spell.tradition==='divine');
+ assert.ok(lance,'Rivethun cantrip must be available in its own caster pool');
+ assert.equal(eligibleSpellstrike(lance),true);
+ // Standby Spell is a choice from the actual arcane book. A different
+ // rank-four preparation pays the cost; the divine archetype is untouched.
+ const standbyFeat=lookupCompendiumFeat('Standby Spell')!;
+ const attackSpell=resolveSpellEntry('Hydraulic Push',1,'arcane',8);
+ const other=resolveSpellEntry('Haste',3,'arcane',8);
+ const withBook={...small,spellcasters:small.spellcasters.map(sc=>sc===arcane?{...sc,spells:[attackSpell,other],preparedSlots:{4:[{spellName:other.name,expended:false},{spellName:other.name,expended:false}]},slotsMax:{4:2},slotsUsed:{4:0}}:sc)};
+ const classSlot=advancementFeatSlots('Magus',8,true)!.findIndex(s=>s.kind==='class');
+ const standbyPick=acquireAdvancementFeat(withBook,{slotIndex:classSlot,sourceId:standbyFeat.sourceId!,extra:attackSpell.name},true);
+ assert.ok(standbyPick.ok,JSON.stringify(standbyPick));
+ const cast=buildCastOptions(standbyPick.character).find(o=>o.slotSpell===other.name&&o.spell.name===attackSpell.name)!;
+ assert.ok(cast&&eligibleSpellstrike(cast));
+ assert.equal(cast.defaultRank,4);
+ const payment=planCastResources(standbyPick.character,{actorId:standbyPick.character.id,optionKey:cast.key,rank:4});
+ assert.ok(payment.ok,JSON.stringify(payment));
+ assert.equal(payment.resources.spellcasters?.find(s=>s.tradition==='arcane')?.slotsUsed[4],1);
+ assert.deepEqual(payment.resources.spellcasters?.find(s=>s.tradition==='divine'),divine);
+ assert.equal(buildCastOptions(withBook).some(o=>o.slotSpell===other.name),false);
+ const nextSpell=resolveSpellEntry('Briny Bolt',1,'arcane',8);
+ const studies={...standbyPick.character,spellcasters:standbyPick.character.spellcasters.map(sc=>sc.tradition==='arcane'?{...sc,spells:[...sc.spells,nextSpell]}:sc)};
+ assert.ok(standbyReselection(studies)?.choices.includes(nextSpell.name));
+ assert.equal(planStandbyReselection(studies,attackSpell.name,nextSpell.name,false),undefined);
+ assert.equal(planStandbyReselection(studies,other.name,nextSpell.name,true),undefined);
+ const changed=planStandbyReselection(studies,attackSpell.name,nextSpell.name,true)!;
+ assert.ok(changed);
+ const switched={...studies,feats:changed};
+ assert.ok(buildCastOptions(switched).some(o=>o.slotSpell===other.name&&o.spell.name===nextSpell.name));
+ assert.ok(!buildCastOptions(switched).some(o=>o.slotSpell===other.name&&o.spell.name===attackSpell.name));
+ assert.deepEqual(switched.spellcasters,studies.spellcasters);
+ const studyFixture=(maxShortRests:number)=>{
+  let clock=newRestClock(),rests:Record<string,number>={},updated:typeof studies|undefined;
+  const noop=()=>{};
+  const actions=createSessionRecoveryActions({party:[studies],currentNode:{id:'study',type:'exploration',restAvailability:'short_only',maxShortRests} as SessionNode,restClock:clock,shortRestsAtNode:rests,partyHp:{[studies.id]:studies.maxHp},partyFocus:{},partyDaily:{},partyConditions:{},partyShieldHp:{},partyCasters:{},setRestClock:f=>{clock=typeof f==='function'?f(clock):f;},setPartyHp:noop,setPartyFocus:noop,setPartyDaily:noop,setPartyConditions:noop,setPartyShieldHp:noop,setPartyCasters:noop,setShortRestsAtNode:f=>{rests=typeof f==='function'?f(rests):f;},setBattleMedicineImmunity:noop,setRecoveryLog:noop,setConfirmDailyRest:noop,setDailyPrep:noop,onUpdateCharacter:p=>{updated=p;}});
+  return {actions,read:()=>({clock,rests,updated})};
+ };
+ const tooShort=studyFixture(5);tooShort.actions.handleStandbyReselection(studies.id,attackSpell.name,nextSpell.name);
+ assert.equal(tooShort.read().clock.totalMinutes,0);assert.equal(tooShort.read().updated,undefined);
+ const study=studyFixture(6);study.actions.handleStandbyReselection(studies.id,attackSpell.name,nextSpell.name);
+ assert.equal(study.read().clock.totalMinutes,60);assert.equal(study.read().rests.study,6);
+ assert.deepEqual(study.read().updated?.feats,changed);
+
+
+
 
  const attendant=pair('Magaambyan Attendant','Mask Familiar',{dedicationChoices:{'Magaambyan Attendant Dedication':{tradition:'primal'}}});
  assert.equal(attendant.spellcasters[0].ability,'wis');

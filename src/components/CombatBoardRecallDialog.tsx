@@ -4,7 +4,7 @@ import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {clueInOptions} from '../lib/rules/integration/investigatorLead';
 import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
 import {trainingAvailable} from '../lib/rules/combat/recallKnowledge';
-import {canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
+import {canTellMonsterHunter,alreadyGrantedMonsterHunter,ownsKnowledgeIsPower} from '../lib/rules/integration/monsterHunter';
 import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
 import {automaticRecallOptions} from '../lib/enemyIntel';
 import { RecallKnowledgeModal } from './RecallKnowledgeModal';
@@ -31,7 +31,7 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             allowTraining={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&trainingAvailable(activeCombatant)&&context.canSeeTarget(activeCombatant,rkTarget)}
             allowInspection={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id&&inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})}
             automaticOptionIds={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id?automaticRecallOptions(activeCombatant,rkTarget,{encounterId:encounter.id,round}).map(o=>o.id):[]}
-            tellableAllies={activeCombatant.combatAssessmentOffer?.stratagem?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)):activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
+            tellableAllies={activeCombatant.combatAssessmentOffer?.stratagem||ownsKnowledgeIsPower(activeCombatant)?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)):activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
             clueOptions={clueInOptions(combatants,activeCombatant,rkTarget,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds},tileMap)}
             aidersFor={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&context.canSeeTarget(activeCombatant,rkTarget)?skill=>knowYourEnemyAiders(combatants,activeCombatant,skill,(a,b)=>checkCreatureLine(a,b,tileMap).blocked):undefined}
             stratagem={activeCombatant.combatAssessmentOffer?.stratagem}

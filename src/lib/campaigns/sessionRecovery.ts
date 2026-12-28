@@ -1,3 +1,4 @@
+import {planStandbyReselection} from '../rules/spellcasting/magusSpellcasting';
 import {mortalHealingDegree} from '../rules/integration/divineHealing';
 import {canPatchEquipment,settleEquipmentHp} from '../rules/resolution/equipmentDurability';
 import {ownsImprovisedRepair} from '../rules/integration/combatRepair';
@@ -418,8 +419,22 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
+  /** One hour of uninterrupted study consumes six available exploration
+   * windows; changing the persisted feat parameter never edits live slots. */
+  const handleStandbyReselection=(pcId:string,oldName:string,newName:string)=>{
+    if(!onUpdateCharacter||!shortRestCheck.allowed||(shortRestCheck.remaining!==null&&shortRestCheck.remaining<6)||!eligible.some(p=>p.id===pcId))return;
+    const pc=party.find(p=>p.id===pcId);if(!pc)return;
+    const feats=planStandbyReselection({...pc,spellcasters:partyCasters[pc.id]??pc.spellcasters},oldName,newName,true);
+    if(!feats)return;
+    onUpdateCharacter({...pc,feats});
+    const line=`${pc.name} studies their spellbook and designates ${newName} as Standby Spell (60 min).`;
+    setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+6}));
+    advanceClockWithFatigue(60,line);
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
+  };
+
   const {handleRestorativeFamiliar,handleFamiliarFocus,handleLeshyFruit}=createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock});
 
   const {handleDailyRest,handleSaveDailyPrep,handleRestorative,restorative,restorativeIssue}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck,currentNode,shortRestsAtNode,setShortRestsAtNode,campaignNowSeconds,advanceClock:advanceClockWithFatigue});
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleLeshyFruit, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleLeshyFruit, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleRestorative, restorative, restorativeIssue, handleSlotReplacement, handleStandbyReselection, handleAnimistRefocus, handleCommanderDrill };
 }

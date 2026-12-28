@@ -1,3 +1,4 @@
+import {projectTemporaryPropertyRunes} from './nativePrimitiveWeaponRuneUpgrade';
 import {regaliaBearers,regaliaDamageBonus} from './implementAdept';
 import {projectBombMix} from '../combat/loadedShot';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
@@ -9,7 +10,7 @@ import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../comba
 import { effectiveRunicWeapon, withinSpellAura } from '../../playerRules';
 import { withMarshalAura } from './dedicationCombatEffects';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon,projectWornFundamentalMirror} from './handwrapsRunes';
+import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon,projectWornFundamentalMirror,projectMirroredHandwraps} from './handwrapsRunes';
 
 /** Shared read-only selection for the existing fixed-duration moving spell
  * auras. The source marker owns lifetime and radius, while the recipient
@@ -73,6 +74,6 @@ export function projectCombatReadState(storedCombatants:readonly Combatant[],til
       if(effects.length)next=effectiveRunicWeapon(next,Math.max(...effects.map(k=>k.value??1)));
       return next;
     }):c.weapons;
-    return marshal(projectWornFundamentalMirror({...c,weapons:weapons.map(w=>projectOwnedLengthMode(c,withAffixedTraits(c,w))),conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}));
+    return marshal(projectTemporaryPropertyRunes(projectWornFundamentalMirror(projectMirroredHandwraps({...c,weapons:weapons.map(w=>projectOwnedLengthMode(c,withAffixedTraits(c,w))),conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}))));
   });
 }

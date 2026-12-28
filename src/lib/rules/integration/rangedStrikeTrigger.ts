@@ -4,7 +4,7 @@ import type {EventResolution,RuleEvent,Json} from '../core/contracts';
 import {applyChanges,type MutationPort} from '../core/transactions';
 import {CONCENTRATE_WINDOW,concentrateThreats,createManipulateReactionDriver,rangedAttackThreats,manipulateThreats,rootReactionWindowsEnabled,departureThreats,LEAVING_WINDOW} from './manipulateReactionDriver';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
-import {strikeVariant} from './strikeVariants';
+import {strikeVariant,variantRangedWeapon} from './strikeVariants';
 import type {GroundGeometry} from './groundMovement';
 import {MANIPULATE_SEQUENCE} from './manipulateSequenceDefinitions';
 import {cannotAct} from '../combat/conditionState';
@@ -64,7 +64,7 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
   const c=action.context,actor=state.find(a=>a.id===c.actorId);
   if(!geometry||!actor||!enabled)return empty();
   const root=windowOf(state,action);
-  if(!root&&(!rootStrike(c.actionId)||!actor.weapons.some(w=>w.id===c.facts['strike.weaponId']&&w.isRanged&&!shotIgnoresReactions(actor,c.targetIds[0],w))))return empty();
+  if(!root&&(!rootStrike(c.actionId)||!actor.weapons.some(w=>w.id===c.facts['strike.weaponId']&&variantRangedWeapon(c.actionId,w).isRanged&&!shotIgnoresReactions(actor,c.targetIds[0],variantRangedWeapon(c.actionId,w)))))return empty();
   if(!threats[root??'ranged'](state,actor,geometry).some(({reactor,weapon:w})=>!strikePilotIssues(state,reactor.id,actor.id,w.id,g!,'reaction',0).length))return empty();
   if(!c.instance)throw Error('Missing root reaction instance');
   const event:RuleEvent={id:c.instance.id+(root&&root!=='ranged'?':manipulate-trigger':':ranged-trigger'),type:root&&root!=='ranged'?'action.started':'check.before',transactionId:c.instance.rootId,actorId:c.actorId,actionId:c.actionId,targetIds:c.targetIds,instance:c.instance,data:{window:names[root??'ranged']}};

@@ -32,7 +32,7 @@ import {LONG_JUMP} from './runUpJump';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
-import {explodeIssue} from './inventorExplode';
+import {explodeIssue,innovationLine} from './inventorExplode';
 import {unstableBinding} from './inventorUnstable';
 import {TAUNT} from './guardianActions';
 import {CIRCLE_OF_SPIRITS} from './animistCircle';
@@ -195,6 +195,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===LADDER){for(const k of ['way','x','y'] as const){const v=r.choices?.[k];if(typeof v===(k==='way'?'string':'number'))facts['ladder.'+k]=v as string|number;}}
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
+    if(innovationLine(d.id)){const actor=actorFor(state,r.actorId);if(d.traits.action?.some(t=>t.id==='auditory'))facts['trait.canProduceRequiredSound']=!!actor&&!cannotAct(actor);for(const key of ['innovationAimX','innovationAimY'] as const){const value=r.choices?.[key];if(typeof value==='number')facts[key]=value;}}
     if(d.id===EXPLODE)facts['trait.unstableAvailable']=!explodeIssue(state,r.actorId,r.targetIds,geometry?.strike);
     else if(d.traits.action?.some(t=>t.id==='unstable')){const user=state.find(c=>c.id===r.actorId);facts['trait.unstableAvailable']=!!user&&!!unstableBinding(state,user,geometry?.strike?.turnOwnerId);}
     if(d.id===TAUNT){if(r.choices?.tauntMode!==undefined)facts['guardian.tauntMode']=r.choices.tauntMode;const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');}
@@ -275,7 +276,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(paired==='impaling-finisher'){const actor=actorFor(state,r.actorId);if(actor)facts['trait.hasPanache']=hasCondition(actor,'Panache');}
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
-      if(paired==='spinning-staff'){if(typeof r.choices?.optionKey==='string')facts['activity.optionKey']=r.choices.optionKey;if(typeof r.choices?.rank==='number')facts['activity.rank']=r.choices.rank;}
+      if(paired==='spinning-staff'||paired==='spell-swipe'||paired==='expanded-spellstrike'){if(typeof r.choices?.optionKey==='string')facts['activity.optionKey']=r.choices.optionKey;if(typeof r.choices?.rank==='number')facts['activity.rank']=r.choices.rank;if(r.choices?.placement!==undefined)facts['activity.placement']=r.choices.placement;if(typeof r.choices?.spellTarget==='string')facts['activity.spellTarget']=r.choices.spellTarget;}
       if(r.choices?.upheaval!==undefined)facts['activity.upheaval']=r.choices.upheaval;
       if(r.choices?.stunningBlows===true)facts['activity.stunningBlows']=true;
       if(r.choices?.stumblingFeint===true)facts['activity.stumblingFeint']=true;

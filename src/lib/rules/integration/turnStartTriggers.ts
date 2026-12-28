@@ -1,3 +1,5 @@
+import {CLOCKWORK_CELERITY} from './inventorInnovation';
+import {wornArmorInnovationId} from './inventorArmorInnovation';
 import {TOME_ADEPT,ownsTomeAdept} from './implementAdept';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {DESPERATE_PRAYER_TRIGGER} from './desperatePrayer';
@@ -23,6 +25,7 @@ export interface TurnStartTriggerProfile {
 }
 // Lazily read so content modules can import the helpers below.
 const profiles=():readonly TurnStartTriggerProfile[]=>[DESPERATE_PRAYER_TRIGGER,EVEN_THE_ODDS_TRIGGER,
+ {sourceId:CLOCKWORK_CELERITY,actionId:CLOCKWORK_CELERITY,eligible:a=>ownsPublishedFeat(a,CLOCKWORK_CELERITY,['Class'])&&!!wornArmorInnovationId(a)&&!a.daily?.unstableInnovationItemId},
  {sourceId:RELINQUISH_CONTROL,actionId:RELINQUISH_CONTROL,eligible:a=>ownsPracticeFeat(a,'relinquishControl')},
  {sourceId:TOME_ADEPT,actionId:TOME_ADEPT,eligible:(a,state)=>ownsTomeAdept(a)&&state.some(c=>c.side==='enemy'&&!c.defeated)},
  {sourceId:DIABOLIC_CERTITUDE,actionId:DIABOLIC_CERTITUDE,eligible:(a,state)=>ownsPublishedFeat(a,DIABOLIC_CERTITUDE,['Skill','Archetype'])&&state.some(isDevil)}];

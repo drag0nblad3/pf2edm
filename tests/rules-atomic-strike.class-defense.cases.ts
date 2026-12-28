@@ -287,3 +287,96 @@ import './archetype-paired-actions.cases';
 import './rules-atomic-strike.protectors-sacrifice.cases';
 
 import './rules-atomic-strike.entreat-spirit.cases';
+
+// Scoped next-Strike damage, and a shared benefit with a recipient-owned clock.
+{
+ const feat='feats:ho5qkbgW4XxvkXuC';
+ const owner:Combatant={...hero,level:6,feats:[classifyImportedFeat('Spirit Warrior Dedication','Archetype',2),classifyImportedFeat('Spirit of the Blade','Archetype',6)]};
+ const foe={...attackerFixture,ac:10};
+ const g={...turnFixture,strike:{...turnFixture.strike,defensiveWindows:false,outcomeWindows:false}};
+ const request={id:'spirit-blade',actorId:owner.id,actionId:feat,targetIds:[]};
+ const use=dispatchCombatAction(initialCombatantSnapshot([owner,foe]),request,0,g,{next:()=>.5});
+ assert.ok(use.route.route==='resolver'&&use.route.result.status==='completed',JSON.stringify(use.route));
+ assert.equal(use.snapshot.state[0].actionsRemaining,2);
+ assert.ok(use.snapshot.state[0].conditions.some(k=>k.sourceId===feat&&k.weaponInfusion?.formula==='1d6'));
+ assert.ok(!tickConditionDurations([use.snapshot.state[0]],[owner.id],'start').combatants[0].conditions.some(k=>k.sourceId===feat));
+ const attack=dispatchCombatAction(use.snapshot,strikeRequest('spirit-blade-strike',owner.id,foe.id,bladeFixture.id),use.snapshot.revision,g,{next:()=>.9});
+ assert.ok(attack.route.route==='resolver'&&attack.route.result.status==='completed',JSON.stringify(attack.route));
+ assert.ok((attack.snapshot.receipts.at(-1)?.events.find(e=>e.type==='damage.before')?.data.packets as {type:string}[])?.some(p=>p.type==='spirit'));
+ assert.ok(!attack.snapshot.state[0].conditions.some(k=>k.sourceId===feat));
+ const miss=dispatchCombatAction(use.snapshot,strikeRequest('spirit-blade-miss',owner.id,foe.id,bladeFixture.id),use.snapshot.revision,g,{next:()=>0});
+ assert.ok(!miss.snapshot.state[0].conditions.some(k=>k.sourceId===feat));
+}
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Inventor',8));
+ const owner:Combatant={...hero,className:'Inventor',level:8,feats:[...sheet.feats,classifyImportedFeat('Overdrive Ally','Class',8)],skills:{...hero.skills,crafting:sheet.skills.crafting.modifier},playerAttributes:{...sheet.attributes,int:4}};
+ const ally={...hero,id:'share-ally',x:2};
+ const encounter={...turnFixture.encounter,id:'character-path-sharing'};
+ const g={...turnFixture,encounter,strike:{...turnFixture.strike,encounter,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([owner,ally]);
+ const request={id:'share',actorId:owner.id,actionId:'feats:NBvhmNqneeok7ZOr',targetIds:[ally.id]};
+ assert.equal(dispatchCombatAction(start,request,0,g,{next:()=>.9}).snapshot.revision,0);
+ const drive=dispatchCombatAction(start,overdriveRequest('drive-for-share',owner.id),0,g,{next:()=>.999});
+ assert.ok(drive.route.route==='resolver'&&drive.route.result.status==='completed',JSON.stringify(drive.route));
+ const share=dispatchCombatAction(drive.snapshot,request,drive.snapshot.revision,g,{next:()=>.5});
+ assert.ok(share.route.route==='resolver'&&share.route.result.status==='completed',JSON.stringify(share.route));
+ assert.equal(share.snapshot.state[0].actionsRemaining,1);
+ assert.equal(overdriveStrikeDamage(share.snapshot.state[1],share.snapshot.state).base,4);
+ const ownerEnded=share.snapshot.state.map(a=>advanceCombatOwnedEffects(a,{kind:'turn',actorId:owner.id,boundary:'end'}));
+ assert.equal(overdriveStrikeDamage(ownerEnded[1],ownerEnded).base,4);
+ const expired=ownerEnded.map(a=>advanceCombatOwnedEffects(a,{kind:'turn',actorId:ally.id,boundary:'end'}));
+ assert.equal(overdriveStrikeDamage(expired[1],expired).base,0);
+}
+{
+ const feat='feats:HP1DKj4FLwtStzYq';
+ const owner:Combatant={...hero,level:8,feats:[classifyImportedFeat('Spirit Warrior Dedication','Archetype',2),classifyImportedFeat('Sheltering Pulse','Archetype',8)]};
+ const ally={...hero,id:'pulse-ally',x:3};
+ const enemy={...attackerFixture,x:4,y:1};
+ const g={...turnFixture,strike:{...turnFixture.strike,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([owner,ally,enemy]);
+ const request={id:'pulse',actorId:owner.id,actionId:feat,targetIds:[],choices:{mode:'1,0'}};
+ assert.equal(dispatchCombatAction(start,{...request,choices:{mode:'3,0'}},0,g,{next:()=>.5}).snapshot.revision,0);
+ const result=dispatchCombatAction(start,request,0,g,{next:()=>.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ const next=result.snapshot.state,ac=(a:Combatant,state:Combatant[])=>getEffectiveAC(a,null,state,g.tileMap).ac;
+ assert.equal(ac(next[1],next),ac(ally,start.state)+1);
+ assert.equal(ac(next[2],next),ac(enemy,start.state));
+ const moved=next.map(a=>a.id===owner.id?{...a,x:7}:a);
+ assert.equal(ac(moved[1],moved),ac(ally,start.state)+1);
+ const far=moved.map(a=>a.id===ally.id?{...a,x:7,y:7}:a);
+ assert.equal(ac(far[1],far),ac(far[1],start.state));
+ let expired=moved;
+ for(let i=0;i<3;i++)expired=expired.map(a=>advanceCombatOwnedEffects(a,{kind:'turn',actorId:owner.id,boundary:'start'}));
+ assert.equal(ac(expired[1],expired),ac(ally,start.state));
+}
+
+import {classStanceActionId,arcaneCascadeStrikeDamage,spellDamageResistance} from '../src/lib/earlyClassFeatures';
+import {CAPTURE_MAGIC} from '../src/lib/rules/integration/magusFollowups';
+import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
+import {getTargetVisibilityState as fidelityVisibility} from '../src/lib/rules/combat/visibility';
+{
+ const magus:Combatant={...hero,id:'capture-magus',className:'Magus',level:8,feats:[classifyImportedFeat('Capture Magic','Class',8)],stanceState:{active:{id:classStanceActionId('Arcane Cascade'),effectIds:[]}},saves:{fortitude:10,reflex:10,will:10}};
+ const enemy:Combatant={...hero,id:'capture-caster',side:'enemy',x:1};
+ const context={save:'reflex' as const,traits:['arcane','fire'],magical:true,spell:true,harmful:true,originId:enemy.id,turnOwnerId:enemy.id};
+ const request={id:'capture-test',actorId:enemy.id,actionId:'spell-test',targetIds:[magus.id]};
+ const run=(choices:Parameters<typeof createDamageWindows>[1])=>resolveNativeSaveResponses(magus,context,(_actor,natural)=>({natural,rollTotal:25,dc:20,degree:'success' as const}),()=>15,createDamageWindows(request,choices),true,[magus,enemy]);
+ let prompt:NativeDamageWindow|undefined;
+ try{run([]);}catch(e){if(!(e instanceof NativeDamageWindow))throw e;prompt=e;}
+ assert.equal(prompt?.choice.actionId,CAPTURE_MAGIC);
+ const check=run([{windowId:prompt!.event.id,choiceId:prompt!.choice.id}]);
+ const data=saveResponseData(check),paid=applyNativeSaveResponses([magus,enemy],magus.id,context,data,true);
+ assert.equal(paid[0].reactionAvailable,false);
+ assert.equal(arcaneCascadeStrikeDamage(paid[0],hero.weapons[0],false)!.amount,arcaneCascadeStrikeDamage(magus,hero.weapons[0],false)!.amount+2);
+ assert.equal(spellDamageResistance(paid[0]),spellDamageResistance(magus)+2);
+ assert.throws(()=>applyNativeSaveResponses(paid,magus.id,context,data,true));
+ assert.throws(()=>applyNativeSaveResponses([magus,enemy],magus.id,{...context,harmful:false},data,true));
+}
+{
+ const inventor:Combatant={...hero,className:'Inventor',level:6,feats:[classifyImportedFeat('Visual Fidelity','Class',6)],vision:'normal'};
+ const unseen:Combatant={...hero,id:'invisible-foe',x:1,side:'enemy',conditions:[{name:'Invisible',value:1,sourceId:'spell',applicationId:'cast'}]};
+ assert.equal(effectiveRageVision(inventor),'darkvision');
+ assert.equal(effectiveRageVision({...inventor,feats:[]}),'normal');
+ assert.equal(fidelityVisibility(inventor,unseen,defensiveGeometry.encounter,defensiveGeometry.tileMap,[],[]).state,'concealed');
+ assert.notEqual(fidelityVisibility({...inventor,feats:[]},unseen,defensiveGeometry.encounter,defensiveGeometry.tileMap,[],[]).state,'concealed');
+}

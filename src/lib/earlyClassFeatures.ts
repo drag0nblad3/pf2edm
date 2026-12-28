@@ -389,7 +389,7 @@ export function arcaneCascadeStrikeDamage(actor: StanceActor, weapon: WeaponAtta
   if (actor.side !== 'pc' || activeClassStance(actor) !== 'Arcane Cascade' || weapon.isRanged) return undefined;
   let amount = arcaneCascadeAmount(actor.level);
   if (/laughing shadow/i.test(actor.playerSubclass ?? '') && targetOffGuard && hasCompletelyFreeHand(actor, weapon)) amount = laughingShadowAmount(actor.level);
-  return { amount, type: 'force' };
+  return { amount:amount+captureAmplification(actor.conditions), type: 'force' };
 }
 function hasCompletelyFreeHand(actor: StanceActor, weapon: WeaponAttack): boolean {
   if (!actor.heldWeaponHands) return false;
@@ -408,10 +408,11 @@ export function outlastingSpellShield(actor: HasStance, condition: ConditionInst
   const { durationRounds, expiresOnId, expiresAt, ...held } = condition;
   return { ...held, spellShield: { ...shield, sinceTurn } };
 }
+const captureAmplification=(conditions:readonly ConditionInstance[])=>conditions.some(c=>c.applicationId==='feats:nlXyh7828TgZIewv'&&c.name==='Item Effect'&&c.value===2)?2:0;
 /** Resistance to damage from spells: Arcane Cascade's own, and a spell's shield on top of it. */
 export function spellDamageResistance(actor: HasStance & Pick<Combatant, 'level' | 'conditions'>): number {
   const shield = Math.max(0, ...actor.conditions.map(c => c.spellShield && spellShieldHolds(actor, c.spellShield) ? c.spellShield.value : 0));
-  return (activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0) + shield;
+  return (activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level)+captureAmplification(actor.conditions) : 0) + shield;
 }
 
 /** Inexorable Iron: temp HP equal to half level (min 1) on entering Arcane Cascade and

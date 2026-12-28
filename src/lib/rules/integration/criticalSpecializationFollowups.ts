@@ -166,3 +166,45 @@ export function settleCriticalFollowup(state:readonly Combatant[],instance:Actio
  events.push({...base,id:instance.id+':critical-axe:after',type:'damage.after',targetIds:[victim.id],data:{amount:result.damage,hpLost:result.hpDamage,damageType:w.damageType,group:w.group}});
  return {state:result.state,changes,events};
 }
+
+
+// A hit-save is a native degree-bearing Strike rider. The roll and terrain
+// evidence are replayed against the acquired variant and its actual hit.
+import {strikeVariant} from './strikeVariants';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {saveResponsePossible} from './nativeSaveResponses';
+export const HIT_SAVE_RIDER='strike.hit-save-rider';
+function hitSaveContext(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,instanceId:string,g:StrikeGeometry){
+ const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),v=strikeVariant(actionId);
+ const profile=a&&t&&v?.hitSave?.(a,t);
+ if(!a||!t||t.defeated||!profile||!Number.isSafeInteger(a.classDC)||a.classDC!<=0||
+  !a.weaponAttemptsThisTurn?.some(h=>h.id===instanceId+':strike.attempt'&&h.targetId===t.id&&['success','criticalSuccess'].includes(h.outcome))||
+  explicitEffectTraitImmunities(t,profile.traits,'limited').length||saveResponsePossible(t,{save:profile.save,traits:profile.traits,magical:false}))return;
+ return {a,t,profile};
+}
+function hitSaveOutcome(ctx:NonNullable<ReturnType<typeof hitSaveContext>>,natural:number,g:StrikeGeometry){
+ const {a,t,profile}=ctx;
+ return resolveRolledEffectSave(t,profile.save,natural,a.classDC!,profile.traits,ancestryRecallSaveModifiers(t,a),a.traits,{magical:false,effectClock:{nowSeconds:g.nowSeconds}});
+}
+export function applyHitSaveRider(state:readonly Combatant[],change:StateChange,g:StrikeGeometry){
+ const d=change.data,ctx=hitSaveContext(state,String(d.actorId),change.entityId,String(d.actionId),String(d.instanceId),g);
+ if(!ctx||change.id!==String(d.instanceId)+':hit-save-rider'||!equalJson(json(ctx.profile.source),json(change.source))||!Number.isSafeInteger(d.natural)||Number(d.natural)<1||Number(d.natural)>20)throw Error('Invalid hit-save rider');
+ const check=hitSaveOutcome(ctx,Number(d.natural),g);
+ if(check.degree!==d.degree)throw Error('Hit-save degree mismatch');
+ const conditions=(ctx.profile.conditions?.(check.degree)??[]).filter(c=>!explicitConditionImmunity(ctx.t,c));
+ const moved=ctx.profile.pushFt?.[check.degree];
+ const settled=moved?replayStrikePush(state,ctx.a.id,ctx.t.id,{feet:moved},g,d.terrain).state:[...state];
+ return conditions.length?settleCombatConditionGrants(settled,ctx.t.id,conditions,undefined,false,g.nowSeconds):settled;
+}
+export function settleHitSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,g:StrikeGeometry,random:RandomSource){
+ const ctx=hitSaveContext(state,instance.actorId,targetId,instance.actionId,instance.id,g);
+ if(!ctx)return;
+ const natural=dieRollerFromRandom(random)(20),check=hitSaveOutcome(ctx,natural,g),feet=ctx.profile.pushFt?.[check.degree];
+ const push=feet?rollStrikePush(state,ctx.a.id,ctx.t.id,{feet},g,random):undefined;
+ const change:StateChange={id:instance.id+':hit-save-rider',type:HIT_SAVE_RIDER,entityId:targetId,source:ctx.profile.source,data:{actorId:instance.actorId,actionId:instance.actionId,instanceId:instance.id,natural,degree:check.degree,...(push?.terrain?{terrain:push.terrain}:{})}};
+ const event:RuleEvent={id:change.id+':check',type:'check.degree',transactionId:instance.rootId,actorId:targetId,actionId:instance.actionId,targetIds:[targetId],instance,data:{natural,dc:ctx.a.classDC!,total:check.rollTotal,degree:check.degree,saveType:ctx.profile.save,label:ctx.profile.source.name}};
+ return {state:applyHitSaveRider(state,change,g),change,event};
+}
