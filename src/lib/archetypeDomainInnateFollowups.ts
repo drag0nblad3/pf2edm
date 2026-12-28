@@ -41,6 +41,7 @@ const ACTION_NOTES: Readonly<Record<string, { actions: 1 | 2 | 3 | 'reaction' | 
 const DEDICATION_CHOICE_IDS = {
   stonebound: 'feats:jp7nDEmyRUtR5KFG',
   eldritchResearcher: 'feats:lslR2UfP3ze7TFYu',
+  soulWarden: 'feats:yWawboNWFoJMVl0g',
   runescarred: 'feats:luKAFJAvdbAgEwV7',
   ghostHunter: 'feats:mkp6lhBbTASEmKwY',
   oatiaSkysage: 'feats:mrxAX7h5ya9Z7QV9',
@@ -326,6 +327,10 @@ export function reviewedDomainInnateChoiceDedication(feat: CompendiumFeat): bool
 }
 
 function choiceDedicationOptions(pc: CharacterSheet, feat: CompendiumFeat): string[] {
+  if (feat.sourceId === DEDICATION_CHOICE_IDS.soulWarden) {
+    return Math.max(pc.skills.occultism.profRank,pc.skills.religion.profRank)>=2
+      ? ['I worship Pharasma','I worship a psychopomp usher'] : [];
+  }
   const allSkills = (Object.keys(pc.skills) as SkillKey[]).sort();
   const untrained = allSkills.filter((k) => (pc.skills[k]?.profRank ?? 0) === 0);
 
@@ -413,6 +418,12 @@ function applyChoiceDedication(pc: CharacterSheet, feat: CompendiumFeat, record:
   const extra = record.extra ?? '';
   if (!extra) return;
 
+  if (feat.sourceId === DEDICATION_CHOICE_IDS.soulWarden) {
+    if (!choiceDedicationOptions(pc,feat).includes(extra)) return;
+    const entry=resolveSpellEntry('Vitality Lash',0,'divine',pc.level,false,true);
+    if (!entry.isCantrip || entry.publishedSpellSourceId!=='spells:kcelf6IHl3L9VXXg' || isDniCompendiumSpell(lookupCompendiumSpell(entry.name)!)) return;
+    return appendOrUpdateInnatePool(pc,'Soul Warden (Innate)','divine','wis',[entry]);
+  }
   if (feat.sourceId === DEDICATION_CHOICE_IDS.stonebound) {
     const hasLore = pc.lores.some((l) => loreIdentity(l.name) === 'plane of earth');
     let next: CharacterSheet = {
@@ -802,7 +813,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
     if (!src?.sourceId || isDniCompendiumSpell(src)) return;
     const entry = resolveSpellEntry(src.n, src.r, 'divine', pc.level, false, true);
     if (entry.ruleStatus === 'custom') return;
-    return appendOrUpdateInnatePool(pc, 'Cycle Spell (Innate)', 'divine', 'cha', [{ ...entry, innateUsesPerDay: 1 }]);
+    return appendOrUpdateInnatePool(pc, 'Cycle Spell (Innate)', 'divine', 'wis', [{ ...entry, innateUsesPerDay: 1 }]);
   }
 
   if (feat.sourceId === CHOICE_FOLLOWUP_IDS.spellRunes) {

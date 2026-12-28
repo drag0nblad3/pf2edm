@@ -56,6 +56,7 @@ const grants={
  rivethunInvolutionist:{feat:{id:'feats:uiX2xS6vTBRBjxdA',name:'Rivethun Involutionist Dedication',level:2}},
  studentOfPerfection:{feat:{id:'feats:eHjqNXgylSuvA887',name:'Student of Perfection Dedication',level:2}},
  gunslinger:{feat:{id:'feats:USt0jwK8XI5loG4E',name:'Gunslinger Dedication',level:2}},
+ slingersReadiness:{root:{id:'feats:USt0jwK8XI5loG4E',name:'Gunslinger Dedication',level:2},feat:{id:'feats:JxSxCTJOOayIdO4B',name:"Slinger's Readiness",level:6}},
  inventor:{feat:{id:'feats:JIpjpZ8VneQomkZw',name:'Inventor Dedication',level:2}},
  exemplar:{feat:{id:'feats:qvWmW5JWpVBDyGqe',name:'Exemplar Dedication',level:2}},
  pirate:{feat:pirate},

@@ -1,5 +1,7 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import type {ImportedFeat} from '../../../types/pf2e';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {equipWeapon,weaponHeld,weaponHands} from '../../playerEquipmentRules';
@@ -28,8 +30,24 @@ type Holder=Pick<Combatant,'weapons'|'packedEquipmentLinks'|'unpackedItemIds'>;
 const packed=(a:Partial<Holder>,w:WeaponAttack)=>!!a.packedEquipmentLinks?.some(l=>l.weaponId===w.id&&!a.unpackedItemIds?.includes(l.itemId));
 const firearm=(w:WeaponAttack)=>w.isRanged&&['firearm','crossbow'].includes(w.group);
 const oneHanded=(w:WeaponAttack)=>weaponHands(w)===1;
-type DeedOwner=Parameters<typeof ownsClassChoice>[0];
-const ownsDeed=(a:DeedOwner,id:string)=>!!choices[id]&&ownsClassChoice(a,{className:'Gunslinger',level:1,parentId:way,choiceId:choices[id],action:{id,cost:'free'}});
+type DeedOwner=Omit<Parameters<typeof ownsClassChoice>[0],'feats'>&{feats?:readonly ImportedFeat[]};
+const dedicationWays:Readonly<Record<string,string>>={
+ 'Way of the Triggerbrand':SPRING_THE_TRAP,'Way of the Sniper':ONE_SHOT,
+ 'Way of the Vanguard':LIVING_FORTIFICATION,'Way of the Pistolero':TEN_PACES,
+ 'Way of the Drifter':INTO_THE_FRAY,
+};
+/** The pinned readiness GrantItem resolves the initial deed from the
+ * dedication's recorded way. The class route retains its exact child-edge
+ * authority; the archetype route never grants the way's reload or other deeds. */
+export function ownsGunslingerInitialDeed(a:DeedOwner,id:string):boolean{
+ if(!choices[id])return false;
+ if(ownsClassChoice(a,{className:'Gunslinger',level:1,parentId:way,choiceId:choices[id],action:{id,cost:'free'}}))return true;
+ if(a.className==='Gunslinger'||!ownedArchetypeGrant(a,'slingersReadiness'))return false;
+ const root=ownedArchetypeGrant(a,'gunslinger')?.feat;
+ const selected=root?.extra?.split(' · ')[0];
+ return !!selected&&selected.startsWith('Way: ')&&dedicationWays[selected.slice(5)]===id;
+}
+const ownsDeed=ownsGunslingerInitialDeed;
 /** One initiative deed: what may be drawn, and what the prompt says. */
 export interface InitiativeDeedProfile {key:string;id:string;label:string;summary:string;stealth?:boolean;
  weapon(w:WeaponAttack):boolean;/** An optional second draw. */second?(w:WeaponAttack):boolean;/** Also sets a combination weapon's form. */forms?:true}

@@ -173,10 +173,13 @@ export function advancementFeatCandidates(
     if(!eligibilityContext)return [];
     const result=checkFeatEligibility(fixedRank?{...feat,pre:fixedRank.dedication}:parameterPre?{...feat,pre:undefined}:advancementEligibilityFeat(feat),eligibilityContext,{slotLevel:pc.level,...(slot.kind==='free-archetype'?{freeArchetype}:{})});
     if(result.status==='blocked')return [];
+    // The requested Gunslinger archetype is available in ordinary slots.
+    // Restricted campaigns still filter their bonus slots above.
+    const gunslingerAccess=feat.sourceId==='feats:USt0jwK8XI5loG4E'&&feat.ra==='uncommon';
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
       // The class archetype itself gives access to its dedication.
-      feat.ra&&feat.ra!=='common'&&feat.sourceId!==PALATINE_DEDICATION?'access-required':result.status==='check'?'prerequisite-unresolved':
+      feat.ra&&feat.ra!=='common'&&feat.sourceId!==PALATINE_DEDICATION&&!gunslingerAccess?'access-required':result.status==='check'?'prerequisite-unresolved':
       (parameter||!chosenFocus&&!graveGrant&&featNeedsSelection(feat)&&!advancementChoiceSettled(pc,feat))?'choice-required':'eligible';
     return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
