@@ -41,6 +41,7 @@ import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
 import {hasCondition,conditionWithinSourceReach} from './conditionState';
 import {ownedCheckModifiers} from '../imports/ownedCheckRules';
 import {trapFinderModifiers} from './trapFinderModifiers';
+import {stalkedOffGuard} from '../integration/rangerTerrain';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
 import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
@@ -60,7 +61,7 @@ export function getEffectiveAC(
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
-    (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
+    (!!attacker&&!opts?.area&&!opts?.trapAttack&&(publishedTerrainAdvantageOffGuard(attacker,target,tileMap)||stalkedOffGuard(attacker,target)));
   const worn=wornArmorClass(target,{flanked,movementReaction:opts?.movementReaction,originTraits:attacker?.traits,effectTraits:opts?.effectTraits});
   // An item bonus from a spell competes with the armor's, so it needs the parts of this Armor Class.
   const live=liveArmorChanges(target,opts?.effectClock),known=live&&actorVerifiedArmorClassBasis(target);

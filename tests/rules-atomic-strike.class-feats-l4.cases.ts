@@ -244,6 +244,20 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(!run(ranger,.5).pending,'only against hunted prey');
  const prey=accept({...ranger,huntedPreyId:'foe'},'reaction:disrupt-prey',.999);
  assert.equal(prey.state.find(c=>c.id==='foe')!.x,1,'Disrupt Prey critical hit disrupts');
+ // Nature Prowler (level 6): prey is Off-Guard for a turn that begins hidden from it, and only that turn.
+ const {settleTurnBoundary}=await import('../src/lib/rules/integration/turnBoundary');
+ const {getEffectiveAC}=await import('../src/lib/rules/combat/armorClass');
+ const stalker={...ranger,level:6,huntedPreyId:'foe',feats:[feat('Nature Prowler',6)],conditions:[{name:'Hidden'}]} as Combatant;
+ const field={auraGeometry:{encounter:geometry.strike.encounter,lightSources:[],darknessZones:[]}} as unknown as Parameters<typeof settleTurnBoundary>[4];
+ const pass=(state:Combatant[],owner:string)=>settleTurnBoundary(state,owner,1,new Set([owner]),field).state;
+ const seen=(state:Combatant[])=>state.map(c=>c.id==='monk'?{...c,conditions:c.conditions.filter(k=>k.name!=='Hidden')}:c);
+ const offGuard=(state:Combatant[])=>getEffectiveAC(state.find(c=>c.id==='foe')!,state.find(c=>c.id==='monk')!,state,new Map(),{ranged:true}).isOffGuard;
+ const started=(c:Combatant)=>seen(pass([foe,c],'foe'));
+ assert.ok(offGuard(started(stalker)),'still Off-Guard after the ranger is seen');
+ assert.ok(!offGuard(started({...stalker,conditions:[]})),'the turn must begin hidden');
+ assert.ok(!offGuard(started({...stalker,huntedPreyId:undefined})),'only hunted prey');
+ assert.ok(!offGuard(started({...stalker,feats:[]})),'needs the feat');
+ assert.ok(!offGuard(pass(started(stalker),'monk')),'until the turn ends');
  // Snap Shot (level 6): the same reaction with a bow, against a foe within 5 feet.
  const bow={...fist,id:'bow',name:'Shortbow',group:'bow',damageType:'piercing',isRanged:true,reachFt:undefined,rangeIncrementFt:60,traits:['Deadly d10']} as unknown as Combatant['weapons'][number];
  const archer={...ranger,level:6,huntedPreyId:'foe',weapons:[bow],feats:[feat('Disrupt Prey'),feat('Snap Shot',6)]} as Combatant;
