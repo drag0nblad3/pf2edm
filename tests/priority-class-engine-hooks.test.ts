@@ -115,8 +115,7 @@ import {
 } from '../src/lib/rules/integration/implementAdept';
 import { IMPLEMENT_HAND_ID, thaumaturgeLanternLights } from '../src/lib/rules/integration/thaumaturge';
 import {
-  talismanEsotericaDailySpec, canUseOneMoreActivation,
-  spendOneMoreActivation,
+  talismanEsotericaDailySpec,
 } from '../src/lib/rules/integration/thaumaturgeFollowups';
 import {
   HEAL_SOURCE, HARM_SOURCE, planVitalityRiders, applyVitalityRider,
@@ -193,14 +192,9 @@ import {
       mkFeat('Talisman Esoterica', THAUMATURGE_FEAT_IDS.talismanEsoterica, 2),
       mkFeat('Elaborate Talisman Esoterica', THAUMATURGE_FEAT_IDS.elaborateTalismanEsoterica, 8),
       mkFeat('Scroll Thaumaturgy', THAUMATURGE_FEAT_IDS.scrollThaumaturgy, 1),
-      mkFeat('One More Activation', THAUMATURGE_FEAT_IDS.oneMoreActivation, 6),
     ],
   });
   assert.deepEqual(talismanEsotericaDailySpec(thFeats), { count: 4, maxItemLevel: 4 });
-  assert.equal(canUseOneMoreActivation(thFeats, 4), true);
-  assert.equal(canUseOneMoreActivation(thFeats, 5), false);
-  const spent = spendOneMoreActivation(thFeats, 4)!;
-  assert.equal(canUseOneMoreActivation(spent, 4), false);
 }
 
 // 7. Cleric L6-8: Cremate Undead, Void Siphon, Emblazon Energy, Martyr, Zealous Rush, Divine Rebuttal.

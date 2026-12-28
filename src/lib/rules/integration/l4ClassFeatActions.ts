@@ -38,7 +38,7 @@ import {
 import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
 import { encounterHideShelter, resolveCombatHide, applyAlarmingDisappearance } from './combatHide';
 import { combatEffectClock } from './reviewedAuraBoundary';
-import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto } from '../effects/mirrorSelf';
+import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto, MIRROR_ADEPT_ID, mirrorSelvesBeside, planMirrorShatter } from '../effects/mirrorSelf';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
 import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
@@ -1061,6 +1061,21 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(!r.actor.mountedOnId && validateSpellPoint(r.actor, spot, 15, r.g.encounter, r.g.tileMap).ok && canPlaceFootprint({ ...r.actor, ...spot }, r.g.encounter, r.g.tileMap, r.state) && !footprintsOverlap(r.actor, { ...r.actor, ...spot }), 'Choose an unoccupied space you can see within 15 feet');
       r.note({ detail: 'You are in both spaces until the start of your next turn' });
       return patch(r.state, r.actor.id, (c) => reflectInto(c, spot));
+    },
+  },
+  [MIRROR_ADEPT_ID]: {
+    modes: () => [{ key: 'self', label: 'Shatter where you stand' }, { key: 'reflection', label: 'Shatter the reflection' }, { key: 'skip', label: 'Do not use it' }],
+    run(r) {
+      const { actor, mark } = respond(r, 'An enemy beside one of your two selves must have just damaged you');
+      if (r.mode === 'skip') return patch(r.state, actor.id, () => actor);
+      const foe = r.state.find((c) => c.id === mark.targetId), self = r.mode === 'self' ? 'self' as const : 'reflection' as const;
+      need(foe && mirrorSelvesBeside(actor, foe).includes(self), 'That enemy is not beside this self');
+      const plan = planMirrorShatter(patch(r.state, actor.id, () => actor), actor.id, self, Number(mark.option));
+      if (!plan.ok) throw new Unavailable(plan.reason);
+      let next = patch(r.state, actor.id, () => plan.updatedActor);
+      for (const id of plan.targetIds) next = applyCombatDamage(next, { targetId: id, rawDamage: plan.damage, damageType: 'slashing', isCrit: false, extra: { attackerId: actor.id } }, r.g.turnOwnerId, r.roll).state;
+      r.note({ detail: `The mirror self shatters: ${plan.damage} slashing damage to ${plan.targetIds.map((id) => r.state.find((c) => c.id === id)!.name).join(', ')}` });
+      return next;
     },
   },
   [MIRRORS_REFLECTION + ':swap']: {

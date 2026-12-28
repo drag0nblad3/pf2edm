@@ -22,7 +22,6 @@ export const THAUMATURGE_FEAT_IDS = {
   breachedDefenses: 'feats:5EzJVhiHQvr3v72n',
   instructiveStrike: 'feats:6TlBZSPr18Y8WiNk',
   thaumaturgicRitualist: 'feats:yMj9WfPctWQC7be2',
-  oneMoreActivation: 'feats:yfzpmSF9IYsMeKxo',
   sympatheticVulnerabilities: 'feats:d00Ip4YHVmk2tecD',
   cursedEffigy: 'feats:kPjBGlHMvBqFXNq2',
   elaborateTalismanEsoterica: 'feats:VO8HbMQ79NULE4FQ',
@@ -136,24 +135,4 @@ export function thaumaturgicRitualistSpec(actor: Combatant): { primaryCheckCircu
   if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.thaumaturgicRitualist, 'Thaumaturgic Ritualist', 4)) return undefined;
   const extra = Math.max(0, Math.floor((actor.level - 4) / 4));
   return { primaryCheckCircumstanceBonus: 2, ritualCount: 2 + extra, maxRitualRank: Math.floor(actor.level / 2) };
-}
-
-// --- One More Activation (L6, passive, 1/day) ---
-const ONE_MORE_ACTIVATION_USED = THAUMATURGE_FEAT_IDS.oneMoreActivation + ':used';
-export function canUseOneMoreActivation(actor: Combatant, itemLevel: number): boolean {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.oneMoreActivation, 'One More Activation', 6)) return false;
-  if (!Number.isFinite(itemLevel) || itemLevel > Math.floor(actor.level / 2)) return false;
-  return !exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, ONE_MORE_ACTIVATION_USED);
-}
-
-export function spendOneMoreActivation(actor: Combatant, itemLevel: number): Combatant | undefined {
-  if (!canUseOneMoreActivation(actor, itemLevel)) return undefined;
-  return {
-    ...actor,
-    sourceScopedEffects: replaceExclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, ONE_MORE_ACTIVATION_USED, {
-      targetId: actor.id,
-      option: 'used',
-      duration: { kind: 'daily-preparations', actorId: actor.id },
-    }),
-  };
 }
