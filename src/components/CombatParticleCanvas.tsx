@@ -14,7 +14,7 @@ interface CombatParticleCanvasProps {
  * High-FPS painterly fantasy particle, arcane rune, lightning, and martial smear
  * overlay. Runs its rAF loop strictly while active particles exist (0% idle CPU).
  */
-export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
+export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = React.memo(({
   effects,
   tilePx,
   gridWidth,
@@ -22,6 +22,7 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
   richVfx = true,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const simRef = useRef<CombatParticleSimulation>(new CombatParticleSimulation());
   const seenIdsRef = useRef<Set<string>>(new Set());
   const rafRef = useRef<number | null>(null);
@@ -35,14 +36,17 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
 
   const widthPx = Math.max(1, Math.round(gridWidth * tilePx));
   const heightPx = Math.max(1, Math.round(gridHeight * tilePx));
+  const dprRef = useRef<number>(1);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dprRef.current = dpr;
     canvas.width = Math.round(widthPx * dpr);
     canvas.height = Math.round(heightPx * dpr);
     const ctx = canvas.getContext('2d');
+    ctxRef.current = ctx;
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }, [widthPx, heightPx]);
 
@@ -76,13 +80,11 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
       const tick = (now: number) => {
         const dt = (now - lastTimeRef.current) / 1000;
         lastTimeRef.current = now;
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext('2d');
+        const ctx = ctxRef.current ?? canvasRef.current?.getContext('2d') ?? null;
         sim.step(dt);
         if (ctx) {
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
           const born = bornTilePxRef.current;
-          const scale = (dpr * tilePxRef.current) / born;
+          const scale = (dprRef.current * tilePxRef.current) / born;
           ctx.setTransform(scale, 0, 0, scale, 0, 0);
           sim.render(ctx, gridWidth * born, gridHeight * born);
         }
@@ -119,4 +121,4 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
       style={{ width: widthPx, height: heightPx }}
     />
   );
-};
+});

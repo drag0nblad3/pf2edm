@@ -1,4 +1,5 @@
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../types/pf2e';
+import {atRank} from '../skillRank';
 import {skillJunctions} from '../rules/integration/kineticistSkillJunctions';
 import {GATE_THRESHOLDS} from '../rules/integration/kineticistJunctions';
 import {ALL_SKILLS} from '../pf2eRules';
@@ -112,7 +113,7 @@ export function settleKineticistFork(before:CharacterSheet,staged:CharacterSheet
   if(!train||!record||staged.skills[train]?.profRank!==0)return;
   const child={...record,id:gate.id+':skill:'+record.publishedFeatSourceId,slot:'Granted by Gate Junction'};
   const duplicate=staged.feats.some(f=>(f.publishedFeatSourceId===child.publishedFeatSourceId||canonicalFeatName(f.name)===canonicalFeatName(child.name))&&(!child.extra||f.extra?.toLowerCase()===child.extra.toLowerCase()));
-  const skills={...staged.skills,[train]:{...staged.skills[train],profRank:2 as const,modifier:staged.skills[train].modifier+staged.level+2}};
+  const skills={...staged.skills,[train]:atRank(staged.skills[train],2,staged.level)};
   return {character:{...staged,skills},children:[gate,impulse,...(duplicate?[]:[child])]};
  }
  return {character:{...staged,specials:expand?staged.specials:[...staged.specials,'Fork the Path: '+title(pick.element)]},children:[gate,impulse]};

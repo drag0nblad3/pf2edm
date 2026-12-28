@@ -2,7 +2,7 @@ import {memoizeText} from '../../textKeys';
 import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSockets';
 import type { CharacterSheet,Combatant,InventoryItemEntry,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
-import {targetDistanceFact} from './wornRules';
+import {hoodFact,targetDistanceFact} from './wornRules';
 import {staffEquipmentSource} from '../spellcasting/staffEquipment';
 import {wieldedItem,type WieldedItem,activeWornSource,aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornResonance,wornRevision,type WornCatalogItem} from './wornCatalog';
 import {ALL_SKILLS} from '../../pf2eRules';
@@ -10,17 +10,23 @@ import {eidolonBaseStatistics} from '../../eidolonPresets';
 import {armorSpellheart} from '../effects/spellhearts';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
-type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>;
+type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>&Partial<Pick<CharacterSheet,'keptUp'|'level'|'feats'|'attributes'>>;
 export interface WornCheckTarget {traits?:readonly string[];state?:string;distanceFt?:number}
-export interface WornCheckContext {defense?:boolean;action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget;itemTraits?:readonly string[]}
+export interface WornCheckContext {/** The hood of a worn item is up. */hoodUp?:boolean;defense?:boolean;action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget;itemTraits?:readonly string[]}
 const norm=memoizeText(name=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' '));
 export const ownedWornItemSources=(pc:WornOwner)=>{
  const names=new Set(pc.equipment.map(norm));
  return wornCatalog.filter(x=>names.has(norm(x.name)));
 };
+/** One capacity for live worn sources, physical inventory, linked items and
+ * the daily spend ledger. The feat never resets investments already used. */
+export function investmentLimit(pc:Partial<Pick<CharacterSheet,'level'|'feats'|'attributes'>>):number{
+ return (pc.attributes?.cha??0)>=3&&ownsLowLevelSource({level:pc.level??0,feats:pc.feats},'feats:4vu6P3cYoOOeUbLK',11,'General')?12:10;
+}
 export function activeWornItems(pc:WornOwner){
  const active:WornCatalogItem[]=[],issues:string[]=[];
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {active,issues:['Unknown item bonus provenance']};
@@ -37,7 +43,7 @@ export function activeWornItems(pc:WornOwner){
    // General worn slots have no specific body location. Restricted slots may only
    // be occupied once; complex slot exceptions remain unautomated.
    if(item.usage!=='worn'&&slots.has(item.usage)){issues.push('Conflicting worn slot: '+item.name);continue;}
-   if(item.invested&&invested>=10){issues.push('Investment limit: '+item.name);continue;}
+   if(item.invested&&invested>=investmentLimit(pc)){issues.push('Investment limit: '+item.name);continue;}
    usedNames.add(name);slots.add(item.usage);if(item.invested)invested++;
    active.push(item);
  }
@@ -56,10 +62,10 @@ export function reviewedInvestmentUsage(pc:CharacterSheet){
  const source=confirmedEidolonInvestment(pc);
  const issues:string[]=[];
  if((pc.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps)&&!source)issues.push('Invalid linked investment selection');
- if(source&&count>=10)issues.push('Investment limit: linked eidolon source');
+ if(source&&count>=investmentLimit(pc))issues.push('Investment limit: linked eidolon source');
  if(source?.slot&&active.some(i=>i.usage===source.slot))issues.push('Conflicting worn slot: linked handwraps');
  const eidolonActive=!!source&&!issues.length;
- return {count:count+Number(eidolonActive),limit:10,eidolonActive,issues};
+ return {count:count+Number(eidolonActive),limit:investmentLimit(pc),eidolonActive,issues};
 }
 /** Shared count for structured inventory and older reviewed source selections. */
 export function activeInvestmentCount(pc:CharacterSheet, inventory=pc.inventory??[]):number {
@@ -75,7 +81,7 @@ export function investmentBudgetUsed(pc:CharacterSheet, active=activeInvestmentC
 }
 export function recordInvestmentSpend(previous:CharacterSheet,next:CharacterSheet,spend:number,active=activeInvestmentCount(previous)):CharacterSheet {
  const used=investmentBudgetUsed(previous,active)+spend;
- if(spend>0&&used>10)return previous;
+ if(spend>0&&used>investmentLimit(previous))return previous;
  if(used===0&&previous.daily?.investmentsUsed===undefined)return next;
  return {...next,daily:{...next.daily,investmentsUsed:used}};
 }
@@ -91,7 +97,7 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
 export function checkFacts(context:WornCheckContext){
  const slug=context.action?.replace(/^(?:basic|action|skill|activity|feat):/,'').replace(/^(recall-knowledge)-.+$/,'$1');
  const {traits,state,distanceFt}=context.target??{},lower=(t:string)=>t.trim().toLowerCase();
- return {options:[...(slug?['action:'+slug]:[]),...(context.itemTraits??[]).map(t=>'item:trait:'+lower(t)),
+ return {options:[...(slug?['action:'+slug]:[]),...(context.hoodUp?[hoodFact]:[]),...(context.itemTraits??[]).map(t=>'item:trait:'+lower(t)),
   ...(context.visual?['item:trait:visual']:[]),...(context.auditory?['item:trait:auditory']:[]),
   ...(traits??[]).map(t=>'target:trait:'+lower(t)),...(typeof state==='string'?['target:condition:'+state]:[])],
   // An unknown distance is never within a published range.
@@ -103,13 +109,24 @@ export function wornCandidates(items:readonly WornCatalogItem[],selector:Selecto
  return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&!(context.defense&&m.predicate)||context.defense===true&&m.selector===selector+'-dc')
   .filter(m=>wornMatches(m.predicate,options,facts)).map(m=>({source:item.id+'/rule:'+m.index,type:m.type,value:m.value})));
 }
+/** The worn item whose hood changes how its wearer comes across. */
+export const hoodedItem=(items:readonly WornCatalogItem[])=>items.find(i=>i.modifiers.some(m=>JSON.stringify(m.predicate??null).includes('"'+hoodFact+'"')));
+export const HOOD='worn-hood';
+const hoodUp=(pc:WornOwner,active:readonly WornCatalogItem[])=>pc.keptUp?.[HOOD]==='on'&&!!hoodedItem(active);
+/** The hooded item a combatant wears, up or down. */
+export const wornHood=(actor:Pick<Combatant,'wornSkillState'>)=>actor.wornSkillState?.sharedOwner?undefined:hoodedItem((actor.wornSkillState?.sourceIds??[]).flatMap(id=>activeWornSource(id)??[]));
+export const withHood=(actor:Combatant,up:boolean):Combatant=>{
+ if(!actor.wornSkillState||!wornHood(actor))return actor;
+ const {hoodUp:_,...state}=actor.wornSkillState;
+ return {...actor,wornSkillState:{...state,...(up?{hoodUp:true as const}:{})}};
+};
 /** Out of combat, a staff counts while the character sheet shows it in hand. */
 export const wieldedSheetItems=(inventory:readonly InventoryItemEntry[]|undefined):WieldedItem[]=>
  (inventory??[]).flatMap(i=>i.carryState==='held'&&staffEquipmentSource(i.equipmentSourceId)?wieldedItem(i.equipmentSourceId)??[]:[]);
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};
  const {active,issues}=activeWornItems(pc);
- const candidates=wornCandidates([...active,...wieldedSheetItems(pc.inventory)],selector,context);
+ const candidates=wornCandidates([...active,...wieldedSheetItems(pc.inventory)],selector,{hoodUp:hoodUp(pc,active),...context});
  const stacked=stackModifiers([...existing,...candidates]);
  return {total:base+stacked.total,trace:stacked.trace,issues};
 }
@@ -117,16 +134,31 @@ export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:numb
  * as the character's base or apply to already projected characters. */
 export function projectWornItemStatistics(pc:CharacterSheet):CharacterSheet{
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1'||!activeWornItems(pc).active.length)return pc;
- const skills=Object.fromEntries(Object.entries(pc.skills).map(([key,entry])=>[key,{...entry,modifier:resolveWornItemModifier(pc,key as SkillKey,entry.modifier).total}])) as CharacterSheet['skills'];
+ // A fight counts the hood check by check, because it can be pulled down.
+ const bare={...pc,keptUp:undefined};
+ const skills=Object.fromEntries(Object.entries(pc.skills).map(([key,entry])=>[key,{...entry,modifier:resolveWornItemModifier(bare,key as SkillKey,entry.modifier).total}])) as CharacterSheet['skills'];
  return {...pc,skills,perception:resolveWornItemModifier(pc,'perception',pc.perception).total,passiveItemBase:undefined};
 }
-export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean,recordBudget=true):CharacterSheet{
+/** A hero made here records no provenance. When every total is exactly attribute
+ * and proficiency, no item is in it, so worn items can be counted on top. */
+export function withItemBase(pc:CharacterSheet):CharacterSheet{
+ if(pc.passiveItemBase!==undefined||!Number.isSafeInteger(pc.level)||pc.level<1)return pc;
+ const plain=ALL_SKILLS.every(s=>{const e=pc.skills?.[s.key];return !e||e.modifier===pc.attributes[s.ability]+(e.profRank?pc.level+e.profRank:0);});
+ return plain&&[2,4,6,8].includes(pc.perception-pc.attributes.wis-pc.level)?{...pc,passiveItemBase:'pathbuilder-skill-perception-v1'}:pc;
+}
+/** What a hero already wore before such bonuses were counted. */
+export function countWornItems(pc:CharacterSheet):CharacterSheet{
+ if(pc.passiveItemBase!==undefined||!pc.inventory?.some(i=>i.carryState==='worn'&&wornItem(i.equipmentSourceId??'')))return pc;
+ return pc.inventory.reduce((p,i)=>{const item=i.carryState==='worn'&&i.equipmentSourceId?wornItem(i.equipmentSourceId):undefined;return item&&(i.invested||!item.invested)?setWornItemRule(p,item.id,true,false):p;},pc);
+}
+export function setWornItemRule(sheet:CharacterSheet,sourceId:string,active:boolean,recordBudget=true):CharacterSheet{
+ const pc=active?withItemBase(sheet):sheet;
  const item=ownedWornItemSources(pc).find(x=>x.id===sourceId);
  if(!item||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return pc;
  const previous=(pc.wornItemRules??[]).filter(x=>x.sourceId!==sourceId);
  if(!active){const next={...pc,wornItemRules:previous};return recordBudget?recordInvestmentSpend(pc,next,0):next;}
  const retained=previous.filter(x=>{const other=wornItem(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
- if(item.invested&&retained.filter(x=>x.invested).length>=10)return pc;
+ if(item.invested&&retained.filter(x=>x.invested).length>=investmentLimit(pc))return pc;
  const next={...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
  if(reviewedInvestmentUsage(pc).eidolonActive&&!reviewedInvestmentUsage(next).eidolonActive)return pc;
  const newInvestment=item.invested&&!pc.wornItemRules?.some(r=>r.sourceId===sourceId&&r.invested);
@@ -176,7 +208,7 @@ export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefine
  for(const selector of [...Object.keys(pc.skills),'perception'] as Selector[]){
   included[selector]=stackModifiers(wornCandidates(active,selector)).total;
  }
- return {sourceIds:active.map(i=>i.id),included,revision:wornRevision};
+ return {sourceIds:active.map(i=>i.id),included,revision:wornRevision,...(hoodUp(pc,active)?{hoodUp:true as const}:{})};
 }
 
 const sharedSkillSelectors:readonly Selector[]=[...ALL_SKILLS.map(k=>k.key),'perception'];
@@ -287,7 +319,7 @@ export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partia
  }
  const candidates=wornCandidates(items,selector);
  if(stackModifiers(candidates).total!==included)return;
- const scoped=state.sharedOwner||actor.companionKind==='eidolon'?candidates:wornCandidates(items,selector,context);
+ const scoped=state.sharedOwner||actor.companionKind==='eidolon'?candidates:wornCandidates(items,selector,{hoodUp:state.hoodUp===true,...context});
  const {options,facts}=checkFacts(context),suppressSneakCover=context.defense===true&&items.some(i=>!!i.seesThroughCover&&wornMatches(i.seesThroughCover,options,facts));
  return {included:included!,candidates:scoped,suppressSneakCover};
 }

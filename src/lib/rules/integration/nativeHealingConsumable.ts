@@ -1,3 +1,4 @@
+import {leaveTime,timeShieldDose} from './timeShield';
 import {ownsAlchemistConcoctionFeat} from '../imports/reviewedClassFeatOwnership';
 import {NUMBING_SPICE,numbingSpiceGrant,reviewedInfusedFood} from './timedConsumableEffects';
 import {markDrink} from './conditionResponses';
@@ -131,6 +132,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const counteractPlan=conditionCounteractDose(item,state)?planConditionCounteractDose(item,recipient,state,counteractCondition,g.nowSeconds):undefined;
   if(counteractPlan?.issue)throw Error(counteractPlan.issue);
   const counteractDice=counteractPlan?.groups?.map(()=>dice[cursor++])??[];
+  const shield=timeShieldDose(item)?[dice[cursor++],dice[cursor++]]:undefined;
   if(remedy?.kind==='recovery-save'&&(!Number.isSafeInteger(remedyRoll)||remedyRoll!<1||remedyRoll!>20))throw Error('Invalid recovery save die');
   const natural=mutagen&&activeReviewedMutagens(recipient.conditions).length?dice[cursor++]:undefined;
   const recovery=drinkPersistentRecovery(state,item,recipient);
@@ -170,7 +172,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const recovered=persistentRecovery?.success?withDrawback.map(c=>c.id===recipientId?{...c,conditions:removePersistentDamageType(c.conditions,persistentRecovery.type)}:c):withDrawback;
   const spice=numbingSpiceGrant(state,item,g.nowSeconds,id+':spice');
   const grants=[...(ownedGrant?[ownedGrant]:[]),...(spice?[spice]:[])];
-  const effected=grants.length?settleCombatConditionGrants(recovered,recipientId,grants):recovered;
+  const affected=grants.length?settleCombatConditionGrants(recovered,recipientId,grants):recovered,effected=shield?leaveTime(affected,recipientId,shield):affected;
   const withMutagen=grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected;
   const mutagenist=grant&&mutagen?mutagenistTempHp(recipient,g.nowSeconds):0;
   const withField=mutagenist>0?withMutagen.map(c=>{
@@ -237,6 +239,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const roll=dieRollerFromRandom(rng),dice:number[]=[];
    if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
    if(externalRemedy(item)?.kind==='recovery-save')dice.push(roll(20));
+   if(timeShieldDose(item))dice.push(roll(4),roll(4));
    if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,state.find(c=>c.id===recipientId)!,state,counteractCondition,g.nowSeconds);if(!plan.groups)throw Error(plan.issue);for(const _ of plan.groups)dice.push(roll(20));}
    if(compiledMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
    if(drinkPersistentRecovery(state,item,state.find(c=>c.id===recipientId)!))dice.push(roll(20));

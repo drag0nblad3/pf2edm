@@ -138,28 +138,10 @@ import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart,rootStrike} from './rangedStrikeTrigger';
 import {withInnateCastStart,DISRUPTED_INNATE_USE,applyDisruptedInnateUse} from './rootInnateCastStart';
 import { createStrikeWindows } from './strikeWindows';
+import {strikeVariant} from './strikeVariants';
 import {retreatStepChoice} from './swashbucklerFinishers';
 import {
   STRIKE,
-  EXACTING_STRIKE,
-  HUNTERS_AIM,
-  huntersAimAvailable,
-  UNITED_ASSAULT,
-  COMBAT_ASSESSMENT,
-  BRUTISH_SHOVE,
-  DRAGGING_STRIKE,
-  COMBAT_GRAB,
-  ASSISTING_SHOT,
-  VICIOUS_SWING,
-  INTIMIDATING_STRIKE,
-  LEECH_CLIP,
-  SNAGGING_STRIKE,
-  LUNGE_STRIKE,
-  snaggingStrikeAvailable,
-  intimidatingStrikeAvailable,
-  leechClipAvailable,
-  viciousSwingAvailable,
-  exactingStrikeAvailable,
   strikePilotIssues
 } from './atomicStrike';
 import {openingMoveProfile,openingMoveDestination} from './gunslingerOpeningMove';
@@ -392,35 +374,11 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE||a.actionId===LEECH_CLIP)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):1,false,a.actionId);
    if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
-   if(a.actionId===EXACTING_STRIKE){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!exactingStrikeAvailable(actor)||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Exacting Strike requires an acquired feat, prior attack and own turn');
-   }
-   if(a.actionId===VICIOUS_SWING){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!viciousSwingAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Vicious Swing requires an acquired feat, melee weapon and unused Flourish on own turn');
-   }
-   if(a.actionId===INTIMIDATING_STRIKE){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!intimidatingStrikeAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Intimidating Strike requires an acquired feat and melee weapon on own turn');
-   }
-   if(a.actionId===LEECH_CLIP){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!leechClipAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');
-   }
-   if(a.actionId===SNAGGING_STRIKE){
-     const actor=actorFor(state,a.actorId),target=actorFor(state,a.targetIds[0]);
-     if(!actor||!snaggingStrikeAvailable(actor,target)||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Snagging Strike requires an acquired feat, free hand and target within hand reach on own turn');
-   }
-   if(a.actionId===HUNTERS_AIM){
-     const actor=actorFor(state,a.actorId);
-     if(!actor||!huntersAimAvailable(actor,a.targetIds[0],actor.weapons.find(w=>w.id===weaponId))||
-       combatActionRestrictions(actor,{id:HUNTERS_AIM,traits:['concentrate','attack']}).length||hasCondition(actor,'Raging'))
-       issues.push("Hunter's Aim requires the acquired feat, a ranged weapon and current prey; the actor must be able to concentrate and Strike");
-   }
+   const variant=strikeVariant(a.actionId),actor=actorFor(state,a.actorId);
+   if(actor&&variant?.traits.includes('concentrate')&&combatActionRestrictions(actor,{id:variant.id,traits:variant.traits}).length)issues.push(variant.source.name+' needs an actor that can concentrate and Strike');
    return issues.map(message=>({code:'unsupported-strike',ruleId:a.actionId,message,source:invocation.action.definition.source}));
  },
  begin:(state,invocation,random)=>{
@@ -436,6 +394,7 @@ localEffects.register({
      ...(retreatStepChoice(a.facts['strike.retreatStep'])?{retreatStep:retreatStepChoice(a.facts['strike.retreatStep'])}:{}),
      ...(a.facts['strike.pressMove']!==undefined?{pressMove:a.facts['strike.pressMove']}:{}),
      ...(typeof a.facts['strike.sharedAllyId']==='string'?{sharedAllyId:a.facts['strike.sharedAllyId']}:{}),
+     ...(Array.isArray(a.facts['strike.thrallIds'])?{thrallIds:a.facts['strike.thrallIds'] as string[]}:{}),
      ...(typeof a.facts['strike.expendSlot']==='string'?{expendSlot:a.facts['strike.expendSlot']}:{})
    },random);
  },

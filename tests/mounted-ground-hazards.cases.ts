@@ -125,3 +125,14 @@ const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tile
  assert.equal(withdraw.state[1].actionsRemaining,0);
  assert.equal(withdraw.state[0].x,1);
 }
+
+import {commandAnimal} from '../src/lib/rules/integration/mountCommand';
+{
+ const root=classifyImportedFeat('Animal Trainer Dedication','Archetype',2),feat=classifyImportedFeat('Insistent Command','Skill',8);
+ const owner={...mover,level:8,skills:{nature:12},skillRanks:{nature:6 as const},feats:[root,feat]};
+ const animal={...mover,id:'animal',saves:{will:10,fortitude:10,reflex:10}};
+ assert.equal(commandAnimal(owner,animal,8).commandOutcome,'criticalSuccess');
+ assert.equal(commandAnimal(owner,animal,8).actionsRemaining,1);
+ assert.equal(commandAnimal(owner,animal,1).commandOutcome,'failure');
+ assert.equal(commandAnimal({...owner,feats:[feat]},animal,8).commandOutcome,'success');
+}

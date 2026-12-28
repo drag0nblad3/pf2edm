@@ -192,7 +192,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     if(!constructVitalityValid(entry,comp.maxHp))return null;
                     return <div key={comp.id} className="rounded border border-white/10 p-2 text-xs space-y-1">
                       <div>{comp.name}: {entry.hp}/{comp.maxHp} HP {entry.destroyed?'· Destroyed':entry.breakage.sparking?'· Sparking '+entry.breakage.sparking:entry.hp===0?'· Broken':''}</div>
-                      {!entry.destroyed&&!entry.breakage.sparking&&entry.hp<comp.maxHp&&bestCrafter&&<button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairConstruct(bestCrafter,pc,comp.id)} className="w-full py-1.5 rounded bg-[#8A96A8]/20 disabled:opacity-45">Repair construct ({bestCrafter.name}, {repairMinutes(bestCrafter)} min)</button>}
+                      {!entry.destroyed&&!entry.breakage.sparking&&entry.hp<comp.maxHp&&bestCrafter&&<button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairConstruct(bestCrafter,pc,comp.id)} className="w-full py-1.5 rounded bg-[#8A96A8]/20 disabled:opacity-45">Repair construct ({bestCrafter.name}, {repairMinutes(bestCrafter,!!repairKit)} min)</button>}
                       {entry.destroyed&&<div>Requires one day of downtime to reconstruct.</div>}
                     </div>;
                   })}
@@ -251,19 +251,19 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(toolkitCheckModifier(bestCrafter,'crafting',repairKit))}, {repairMinutes(bestCrafter)} min)
+                      Repair shield ({bestCrafter.name} {formatMod(toolkitCheckModifier(bestCrafter,'crafting',repairKit))}, {repairMinutes(bestCrafter,!!repairKit)} min)
                     </button>
                   )}
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
                     <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(quickCrafter,pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
-                      Quick Repair ({quickCrafter.name}, {repairMinutes(quickCrafter)} min)
+                      Quick Repair ({quickCrafter.name}, {repairMinutes(quickCrafter,!!repairKit)} min)
                     </button>
                   )}
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && assuranceCrafter && (
                     <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(assuranceCrafter,pc,true)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
-                      Repair Assurance ({assuranceCrafter.name}, fixed {repairAssurance(assuranceCrafter)}, {repairMinutes(assuranceCrafter)} min)
+                      Repair Assurance ({assuranceCrafter.name}, fixed {repairAssurance(assuranceCrafter)}, {repairMinutes(assuranceCrafter,!!repairKit)} min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (

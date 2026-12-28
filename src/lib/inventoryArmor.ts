@@ -46,6 +46,15 @@ function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):numb
   return composeArmorClass({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:ordinary',armorItemBonus:armor.acBonus,potency:0,dexterityCap:armor.dexCap})?.ac;
 }
 
+/** AC worked out from the worn suit, its runes, proficiency and Dexterity.
+ * Undefined when the sheet does not say enough to work it out. */
+export function calculatedArmorClass(pc:CharacterSheet):number|undefined{
+ const items=worn(ensureCharacterInventory(pc)),runes=itemRunes(items[0]);
+ if(items.length>1||!runes||runes.potency!==(pc.armorPotency??0)||runes.resilient!==(pc.armorResilient??0))return;
+ const base=knownArmorAC(pc,items[0]);
+ return base===undefined?undefined:base+runes.potency;
+}
+
 /** Source-owned defensive profile change without changing the worn item or runes. */
 export function reprojectVerifiedDefensiveProfile(before:CharacterSheet,after:CharacterSheet):CharacterSheet|undefined{
  const oldItems=worn(ensureCharacterInventory(before)),newItems=worn(ensureCharacterInventory(after));

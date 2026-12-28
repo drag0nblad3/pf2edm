@@ -21,6 +21,8 @@ import { abilityEffect, areaWorth, STRIKE_SCORE } from './activityUtility';
 import { creatureDistanceFt, tileKey, withinCreatureReach } from './gridGeometry';
 import { isFlankedBy } from './defensiveGeometry';
 import { meleeReachFt } from './sizeEffects';
+import {getConditionValue} from './conditionState';
+import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 
 export type TacticalTier = 'mindless' | 'instinctive' | 'baseline_sapient' | 'tactical' | 'brilliant';
 
@@ -565,10 +567,15 @@ export function evaluateDestinationTacticalDelta(
 ): { scoreDelta: number; insight?: TacticalInsight } {
   const { enemy, cx, cy, cz, nearestPc, hostiles, allies, allCombatants, tileMap, profile, memory, meleeWeapon, rangedWeapon, round, pathKeys, hazardsDisabled } = params;
   const weights = effectiveTacticalWeights(profile, memory, enemy.id, round);
-  if (weights.tier === 'mindless') return { scoreDelta: 0 };
-
   const virtualEnemy: Combatant = { ...enemy, x: cx, y: cy, zFt: cz };
-  let scoreDelta = 0;
+  // Project source-owned contact effects through the same rules owner as
+  // ordinary movement, not from the creature's name or a duplicate tile rule.
+  // Losing a future action or access to reactions is worth avoiding even for
+  // instinctive creatures; a worthwhile attack can still justify leaving water.
+  const contact=reconcileWaterbound(virtualEnemy,tileMap);
+  let scoreDelta=contact===virtualEnemy?0:25*(getConditionValue(virtualEnemy,'Slowed')-getConditionValue(contact,'Slowed'))
+    +10*(Number(waterboundReactionBlocked(virtualEnemy))-Number(waterboundReactionBlocked(contact)));
+  if (weights.tier === 'mindless') return {scoreDelta};
   let insight: TacticalInsight | undefined;
   const consider = (next: TacticalInsight) => {
     if (!insight || next.priority > insight.priority) insight = next;

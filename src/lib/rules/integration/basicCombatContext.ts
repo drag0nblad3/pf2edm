@@ -1,3 +1,4 @@
+import {thrallsNear} from './thrallLifecycle';
 import {justUnleashed} from './psychicPsyche';
 import {MANEUVER_FLURRY} from './maneuverFlurry';
 import {strikeIntoManeuver} from './strikeIntoManeuver';
@@ -23,7 +24,7 @@ import {MONSTER_SCAMPER} from './publishedScamper';
 import {combatRepairIds} from './combatRepair';
 import {RESUSCITATE} from './nativeResuscitate';
 import {TREAT_POISON} from './nativePoisonTreatment';
-import {FIRST_AID} from './nativeFirstAid';
+import {FIRST_AID,isAidMode} from './nativeFirstAid';
 import {TREAT_CONDITION, PREPARE_CONDITION} from './nativeConditionTreatment';
 import {DOCTORS_VISITATION, DOCTORS_CONDITION_VISIT, DOCTORS_FIRST_AID_VISIT, DOCTORS_POISON_VISIT, doctorsVisitIds} from './medicActions';
 import {BATTLE_MEDICINE} from './nativeBattleMedicine';
@@ -44,7 +45,7 @@ import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {FLING_MAGIC, DRINK_CHALICE} from './thaumaturgeActions';
 import {combatStanceActionIds, combatStancePlan} from './classStanceActions';
 import {L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActionSpecs';
-import {BON_MOT, FASCINATING_PERFORMANCE} from './socialSkillActions';
+import {DISTURBING_KNOWLEDGE,BON_MOT, FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION, DISTRACTING_PERFORMANCE} from './createDiversion';
 import {GOBLIN_SONG, SCAMPER, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, TERRIFYING_CROAK, ASK_THE_BONES} from './ancestryActions';
 import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './ancestryActionsBatch';
@@ -87,8 +88,8 @@ import {ACTIVATE_OBJECT_ITEM, objectItemFacts} from './transformedObjectItems';
 import {WISP_FEED} from './wispAbilities';
 import {WISP_DARK} from './wispVisibility';
 import {pairedActivityIds, pairedActionId} from './pairedActivities';
-import {STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE} from './atomicStrike';
-import {RESTORATIVE_STRIKE,strikeVariantIds} from './strikeVariants';
+import {STRIKE} from './atomicStrike';
+import {RESTORATIVE_STRIKE,strikeVariant,strikeVariantIds} from './strikeVariants';
 import {CHANNEL_SMITE,channelSmiteSlot} from './vitalityRiders';
 import {isBespellAction} from './bespellStrikes';
 import {finisherIds,RETREATING_FINISHER,retreatStepChoice} from './swashbucklerFinishers';
@@ -119,9 +120,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
     if(isBespellAction(d.id)){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
+    if(d.id===BATTLE_MEDICINE&&r.choices?.remedy!==undefined)facts['medicine.remedy']=r.choices.remedy;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
-    if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&(r.choices?.mode==='stabilize'||r.choices?.mode==='stop-bleeding'||r.choices?.mode==='remove-tooth')&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
+    if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&isAidMode(r.choices?.mode)&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
       facts['medicine.firstAidMode']=r.choices.mode;facts['medicine.assured']=r.choices.assured===true;
     }
     if((d.id===TREAT_POISON||d.id===DOCTORS_POISON_VISIT)&&typeof r.choices?.instanceId==='string'&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.poisonInstance']=r.choices.instanceId;facts['medicine.assured']=r.choices.assured===true;}
@@ -215,7 +217,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
     }
     // Skill-defense actions derive required sound/concentration from their registered traits.
-    if(d.id==='feat:one-for-all'||d.id==='feat:enjoy-the-show'||d.id===GOBLIN_SONG||d.id===INVIGORATING_MELODY||d.id===TERRIFYING_CROAK||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
+    if(d.id==='feat:one-for-all'||d.id==='feat:enjoy-the-show'||d.id===GOBLIN_SONG||d.id===INVIGORATING_MELODY||d.id===TERRIFYING_CROAK||d.id===DISTURBING_KNOWLEDGE||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
       d.effects.some(e=>e.type==='check.skill-vs-defense')&&d.traits.action?.some(t=>t.id==='auditory'||t.id==='concentrate')){
       if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);
@@ -363,8 +365,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       const actor=actorFor(state,r.actorId);
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }
-    if(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===LEECH_CLIP||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id)){
-      if(d.id===HUNTERS_AIM||strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='concentrate')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+    if(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id)){
+      if(strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='concentrate')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(finisherIds.includes(d.id)){const actor=actorFor(state,r.actorId);if(actor)facts['trait.hasPanache']=hasCondition(actor,'Panache');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;
@@ -386,8 +388,13 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         if(d.id===CHANNEL_SMITE&&channelSmiteSlot(actorFor(state,r.actorId),r.choices?.expendSlot))facts['strike.expendSlot']=r.choices!.expendSlot;
         else facts['strike.invalidChoice']=true;
       }
+      if(r.choices?.thrallIds!==undefined){
+        const ids=r.choices.thrallIds,spends=strikeVariant(d.id)?.spendsThralls,actor=actorFor(state,r.actorId),target=actorFor(state,r.targetIds[0]),near=spends&&actor&&target?thrallsNear(actor,target,spends.rangeFt).map(t=>t.id):[];
+        if(spends&&actor&&Array.isArray(ids)&&ids.length>0&&ids.length<=spends.most(actor)&&new Set(ids).size===ids.length&&ids.every(id=>near.includes(id as string)))facts['strike.thrallIds']=ids;
+        else facts['strike.invalidChoice']=true;
+      }
       if(r.choices?.pressMove!==undefined){
-        if((d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION)&&pressMoveChoice(r.choices.pressMove))facts['strike.pressMove']=r.choices.pressMove;
+        if(strikeVariant(d.id)?.moves&&pressMoveChoice(r.choices.pressMove))facts['strike.pressMove']=r.choices.pressMove;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.criticalChoice!==undefined){
@@ -400,8 +407,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
       facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&actsOnOwnerTurn(c,geometry?.strike?.turnOwnerId));
       if(strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='rage')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
-      facts['trait.affectedByMAP']=(d.id!==EXACTING_STRIKE&&d.id!==ASSISTING_SHOT&&d.id!==COMBAT_GRAB&&d.id!==BRUTISH_SHOVE&&d.id!==DRAGGING_STRIKE&&d.id!==SLEEK_REPOSITION)||!!(actorFor(state,r.actorId)?.attacksThisTurn);
-      if(d.id===VICIOUS_SWING||d.id===UNITED_ASSAULT||d.id==='feats:nRjyyDulHnP5OewA'||d.traits.action?.some(t=>t.id==='flourish')&&strikeVariantIds.includes(d.id))facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.affectedByMAP']=!d.traits.action?.some(t=>t.id==='press')||!!(actorFor(state,r.actorId)?.attacksThisTurn);
+      if(d.id==='feats:nRjyyDulHnP5OewA'||d.traits.action?.some(t=>t.id==='flourish')&&strikeVariantIds.includes(d.id))facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.inEncounter']=true;
     }
@@ -424,7 +431,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     const actor=actorFor(readState,r.actorId);
     if(d.id===RAISE_SHIELD&&actor)facts['shield.hefty-cost']=raiseShieldActionCost(actor)===2;
     const selectedTarget=r.targetIds.length===1?actorFor(readState,r.targetIds[0]):undefined;
-    const projected=actor?combatContextOptions(actor,selectedTarget,(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===LEECH_CLIP||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id))&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
+    const projected=actor?combatContextOptions(actor,selectedTarget,(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id))&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
     const ragePermission=actor&&hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')&&d.id==='basic:demoralize'&&hasRagingIntimidation(actor);
     const traits=ragePermission?{...d.traits,action:[...(d.traits.action??[]),{id:'rage'}]}:d.traits;
     return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...traits,weapon:projected.weaponTraits}:traits,options:projected?.options??[],facts};

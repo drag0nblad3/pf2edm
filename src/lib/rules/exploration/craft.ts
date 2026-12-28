@@ -1,5 +1,5 @@
 import type {ProficiencyRank} from '../../../types/pf2e';
-import {resolveCheck,type DieRoller} from '../resolution/checks';
+import {resolveCheck,type DieRoller,type DegreeAdjustment} from '../resolution/checks';
 import {earnIncomeDailyGp} from './earnIncome';
 
 /** Standard common-item Craft with optional source-authorized formula setup. All costs are copper;
@@ -9,6 +9,7 @@ export interface CraftTask {
  modifier:number;dc:number;requestedDays:number;setupDays?:1|2;
  /** Daily material reduction earned by participating helpers. */
  helperDailyCopper?:number;
+ degreeAdjustments?:readonly DegreeAdjustment[];
 }
 export function resolveCraftTask(task:CraftTask,roll:DieRoller){
  const {priceCopper,itemLevel,actorLevel,rank,modifier,dc,requestedDays}=task;
@@ -18,7 +19,7 @@ export function resolveCraftTask(task:CraftTask,roll:DieRoller){
  ![2,4,6,8].includes(rank)||itemLevel>=16&&rank<8||itemLevel>=9&&rank<6||
  ![1,2].includes(setup)||!Number.isSafeInteger(requestedDays)||requestedDays<setup||!Number.isSafeInteger(modifier)||!Number.isSafeInteger(dc)||dc<=0||!Number.isSafeInteger(helperRate)||helperRate<0)
   throw Error('Invalid Craft task');
- const check=resolveCheck({baseModifier:modifier,dc},roll);
+ const check=resolveCheck({baseModifier:modifier,dc,degreeAdjustments:task.degreeAdjustments},roll);
  const materialCopper=Math.ceil(priceCopper/2);
  const completed=check.degree==='success'||check.degree==='criticalSuccess';
  if(!completed)return {...check,completed,daysSpent:setup,costCopper:check.degree==='criticalFailure'?Math.floor(materialCopper/10):0,materialCopper};

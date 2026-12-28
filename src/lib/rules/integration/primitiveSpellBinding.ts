@@ -8,6 +8,7 @@ import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {spellReachFt} from '../combat/distortionLens';
 import {wieldedHealSpellBonus} from '../imports/wieldedItems';
 import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
+import {meddlingSpellDamage} from './meddlingFutures';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {checkCreatureLine} from '../combat/visibility';
@@ -28,6 +29,7 @@ import {spellManeuverOf} from '../spellcasting/spellManeuver';
 import {FORBIDDEN_LOCK_CHANGE,immuneToForbiddenThought,nativePrimitiveForbiddenThought} from './forbiddenThoughtLock';
 import {isForbiddenThought} from '../spellcasting/forbiddenThought';
 import {GRANTED_MOVE,GRANTED_MOVE_CHANGE,nativePrimitiveGrantedMove,type GrantedMove} from './nativePrimitiveGrantedMove';
+import {GRANTED_ESCAPE,GRANTED_ESCAPE_CHANGE,HIGHEST_ATTR_CURSE_CHANGE,HIGHEST_ATTR_CURSE_LEAF,RECALL_BURST_CHANGE,RECALL_BURST_LEAF,nativeGrantedEscape,nativeHighestAttributeCurse,nativeRecallBurst} from './nativePrimitiveTacticalLeaves';
 import {nativePrimitiveManeuver,NATIVE_MANEUVER_CHANGE} from './nativePrimitiveManeuver';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
 import {spellConditionIdentities as ids} from './spellConditionIdentities';
@@ -242,7 +244,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   // recipient; repeated/recurring spells need cast-instance evidence first.
   const blessed=source.id===HEAL_SOURCE&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   const healer=state.find(a=>a.id===originId)!;
-  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
+  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank),meddlingSpellDamage(healer,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
@@ -287,6 +289,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const forbidden=nativePrimitiveForbiddenThought(lookup,eligible,()=>castDC,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const grantedMove=nativePrimitiveGrantedMove(lookup,eligible,g,chosen.grantedMove);
+ const grantedEscape=nativeGrantedEscape(lookup,eligible);
+ const attrCurse=nativeHighestAttributeCurse(lookup,eligible);
+ const recallBurst=nativeRecallBurst(lookup,g);
  const spellManeuver=nativePrimitiveManeuver(lookup,eligible);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds,(state,recipient,grant)=>grant.name==='Invisible'?{...grant,affectedIds:state.filter(observer=>observer.id!==recipient.id&&!observer.defeated&&!checkCreatureLine(observer,recipient,g.tileMap).blocked&&getTargetVisibilityState(observer,recipient,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden').map(a=>a.id)}:grant);
@@ -317,6 +322,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('condition.impalement',impalement.contract);
  native.register('effect.forbidden-action',forbidden.contract);
  native.register(GRANTED_MOVE,grantedMove.contract);
+ native.register(GRANTED_ESCAPE,grantedEscape.contract);
+ native.register(HIGHEST_ATTR_CURSE_LEAF,attrCurse.contract);
+ native.register(RECALL_BURST_LEAF,recallBurst.contract);
  native.register('maneuver.outcome',spellManeuver.contract);
  native.register('condition.lodged-projectile',lodgedProjectile.contract);
  native.register('check.save',save);
@@ -442,6 +450,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case COMMUNICATE_CHANGE:return words.mutate(state,change);
    case SEND_ITEM_CHANGE:return sending.mutate(state,change);
    case GRANTED_MOVE_CHANGE:return grantedMove.mutate(state,change);
+   case GRANTED_ESCAPE_CHANGE:return grantedEscape.mutate(state,change);
+   case HIGHEST_ATTR_CURSE_CHANGE:return attrCurse.mutate(state,change);
+   case RECALL_BURST_CHANGE:return recallBurst.mutate(state,change);
    case NATIVE_MANEUVER_CHANGE:return spellManeuver.mutate(state,change);
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);
    case 'primitive.native-forced-movement':return movement.mutate(state,change);

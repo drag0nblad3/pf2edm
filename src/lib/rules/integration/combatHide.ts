@@ -1,3 +1,8 @@
+import {selectedTerrainShelter} from '../combat/terrainStalker';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {waterSenseReaches} from './impreciseWaterSense';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 import type {NumericModifier} from '../resolution/modifiers';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
@@ -31,9 +36,10 @@ export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,
  // Concealment a spell wraps around a creature is obvious, which is not enough to Hide.
  const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected'&&!(c.name==='Concealed'&&c.counteractTarget?.kind==='spell'))};
  const lights=combatLightsForState(g.lightSources,state);
- const specialShelter=ownsSlinkInShadows(actor)&&footprintInCastShadow(actor,state,g.encounter,g.tileMap,lights);
+ const specialShelter=ownsSlinkInShadows(actor)&&footprintInCastShadow(actor,state,g.encounter,g.tileMap,lights)||selectedTerrainShelter(actor,state,g.encounter,g.tileMap);
+ const waterShelter=mode==='hide'&&(effectiveCombatSkillRank(actor,'stealth')??0)>=4&&!!ownedArchetypeGrant(actor,'stealthyAsAnOctopus');
  return observer=>mode==='hide'&&checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
-  specialShelter,
+  specialShelter:specialShelter||waterShelter&&creatureDistanceFt(observer,actor)>=20&&waterSenseReaches(observer,actor,g.tileMap,creatureDistanceFt(observer,actor)),
   cover:getEffectiveAC(seen,observer,[...state],g.tileMap,{ranged:true}).coverBonus,
   concealed:getTargetVisibilityState(observer,seen,g.encounter,g.tileMap,lights,g.darknessZones,false,true,g.nowSeconds).state!=='observed'
  };

@@ -1,3 +1,4 @@
+import {returnEveryone} from './timeShield';
 import {ownCasting} from '../spellcasting/itemActivators';
 import {beforeBattleForm} from './battleFormState';
 import {decidedVictory} from '../combat/encounterOutcome';
@@ -89,7 +90,7 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 export function settleEncounter({ party, combatants:fought, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc:usedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
     // A battle form ends with the fight, so the creature's own gear and statistics settle.
-    let combatants=fought.map(beforeBattleForm),consumablesUsedByPc=usedByPc;
+    let combatants=returnEveryone(fought).map(beforeBattleForm),consumablesUsedByPc=usedByPc;
     // A kill-all victory must not discard a living dynamically created enemy.
     // Objective-driven escapes are a separate lifecycle (not persistent enemy
     // world state); the original objective semantics remain unchanged.

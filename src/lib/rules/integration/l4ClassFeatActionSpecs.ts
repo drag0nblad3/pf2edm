@@ -58,6 +58,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
   { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },
   // Skill feats (skillFeatActions.ts)
+  { id: 'feats:MMaUL7r99DY7nvds', name: 'Comforting Presence', target: 'self', traits: ['concentrate', 'emotion', 'general', 'mental', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:WQtt44keeBP8t25P', name: 'Voice Cold as Death', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'fear', 'mental', 'skill'] },
+  { id: 'feats:n3vpCWPjXAInRTyR', name: 'Snap Out of It! (Pathfinder Agent)', target: 'creature', ally: true, traits: ['archetype', 'skill'], cost: 2 },
   { id: 'feats:RlFZ648UR0Q0YECL', name: 'Chromotherapy', target: 'creature', ally: true, self: true, traits: ['general', 'healing', 'manipulate', 'skill'], cost: 2 },
   { id: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'creature', traits: ['general', 'manipulate', 'skill'] },
   { id: 'feats:ZKNQfZkJAKTrrbnp:drink', feat: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
@@ -95,6 +98,11 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:qmx8QwVepqI9FqiD', name: 'Tandem Movement', target: 'self', traits: ['summoner', 'tandem'], triggered: true },
   { id: 'feats:RonS3ZJs4poFTckH', name: 'Shrink Down', target: 'self', traits: ['concentrate', 'eidolon', 'evolution', 'summoner'], triggered: true, keepUp: { eidolon: true } },
   { id: 'feats:RonS3ZJs4poFTckH:dismiss', feat: 'feats:RonS3ZJs4poFTckH', name: 'Return to normal size', target: 'self', traits: ['concentrate'], triggered: true },
+  { id: 'feats:Bj0GvPgyPiC2kDH1', name: 'Glider Form', target: 'self', traits: ['eidolon', 'evolution', 'move', 'summoner'], triggered: true },
+  { id: 'feats:s97nKj9Uye1KXr7A', name: 'Meld into Eidolon', target: 'self', traits: ['summoner'], cost: 3, triggered: true },
+  { id: 'class-features:RyHp6642poxvehjy:swarm-form', feat: 'class-features:RyHp6642poxvehjy', name: 'Swarm Form', target: 'self', traits: ['concentrate', 'eidolon'], triggered: true },
+  { id: 'actions:4oHjLO6qMfxIchRB', name: 'Haunting Visage', target: 'creature', traits: ['concentrate', 'eidolon', 'manipulate', 'visual'], triggered: true },
+  { id: 'actions:Wukpm200zHDuS85V', name: 'Swarming Assault', target: 'self', traits: ['eidolon'], cost: 2, triggered: true },
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
   { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },

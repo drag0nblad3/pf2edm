@@ -533,7 +533,8 @@ console.log('alchemist-oracle: Chemical Purification shared resource, two persis
 import {applyPoisonRequest,POISON_SPENT,BLOWGUN_POISONER,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft,TENACIOUS_TOXINS} from '../src/lib/rules/integration/injuryPoison';
 import {publishedAfflictionByItem} from '../src/lib/rules/imports/publishedAfflictions';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
-import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,pairedActivityRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemistActions';
 {
  const status=(x:{route:unknown})=>(x.route as {result?:{status?:string}}).result?.status;
@@ -615,6 +616,34 @@ import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemist
  const carrier=bitten.snapshot.state.find(c=>c.id==='foe')!.conditions.find(c=>c.affliction)!.affliction!;
  const lasts=(id:string)=>publishedAfflictionByItem(id)!.review.definition.maximumSeconds!;
  assert.ok(lasts(carrier.sourceItemId)>lasts('equipment:ScclzFrjyB0YJlrb')&&lasts(carrier.sourceItemId)<=2*lasts('equipment:ScclzFrjyB0YJlrb'));
+ // The next Strike carries the poison whatever action it belongs to.
+ const venom={equipmentId:'equipment:ScclzFrjyB0YJlrb'},coatedDagger={...dagger,appliedPoison:venom};
+ const own=(id:string,name:string,category='Class')=>({id,publishedFeatSourceId:id,name,level:1,category,slot:'x'});
+ const striker=(over:Partial<Combatant>)=>({...after,actionsRemaining:3,level:5,weapons:[coatedDagger],feats:[],...over}) as Combatant;
+ const run=(a:Combatant,request:Parameters<typeof dispatchCombatAction>[1],...dice:number[])=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([a,foe({x:2,y:1,weaknesses:[],conditions:[]})]),request,0,g(fum.id),rng(...dice));
+  assert.equal(status(r),'completed','issues' in (r.route as {result:object}).result?JSON.stringify((r.route as unknown as {result:{issues:unknown}}).result.issues):r.route.route);
+  const made=r.snapshot.receipts.flatMap(x=>x.changes);
+  return {left:r.snapshot.state.find(c=>c.id===fum.id)!.weapons.filter(w=>w.appliedPoison).length,exposed:made.filter(c=>c.type===STRIKE_AFFLICTION).length,spent:made.filter(c=>c.type===POISON_SPENT).length,foe:r.snapshot.state.find(c=>c.id==='foe')!.conditions.map(c=>c.name)};
+ };
+ const [fear,knee]=['feats:lkcM4V3VDAtjlR9P','feats:1muxLx8Vacn2SLHc'];
+ const scared=run(striker({feats:[own(fear,'Intimidating Strike')] as Combatant['feats']}),strikeVariantRequest('fear',fum.id,fear,'foe',dagger.id),0.7);
+ assert.deepEqual([scared.left,scared.exposed,scared.spent,scared.foe.includes('Frightened')],[0,1,1,true],'a feat Strike delivers the poison beside its own effect');
+ const unhurt=run(striker({playerAncestry:'Goblin',playerHeritage:'Razortooth Goblin',sourceCharacterId:'hero',feats:[own(knee,'Kneecap','Ancestry')] as Combatant['feats']}),strikeVariantRequest('knee',fum.id,knee,'foe',dagger.id),0.7);
+ assert.deepEqual([unhurt.left,unhurt.exposed,unhurt.spent],[0,0,1],'a hit without damage wastes it');
+ const missed=run({...striker({feats:[own(fear,'Intimidating Strike')] as Combatant['feats']}),weapons:[{...coatedDagger,attackBonus:-1}]} as Combatant,strikeVariantRequest('fear-miss',fum.id,fear,'foe',dagger.id),0.35);
+ assert.equal(missed.exposed,0);
+ // Two poisoned blades deliver two doses; one bow delivers its dose once, even if the second shot goes badly wrong.
+ const pair=striker({className:'Fighter',weapons:[coatedDagger,{...coatedDagger,id:'second'}],heldWeaponHands:{[dagger.id]:1,second:1},freeHands:0,feats:[classifyImportedFeat('Double Slice','Class',1)] as Combatant['feats']});
+ const slices=run(pair,pairedActivityRequest('slices','double-slice',fum.id,'foe',[dagger.id,'second']),0.7);
+ assert.deepEqual([slices.left,slices.exposed,slices.spent],[0,2,2],'both blades');
+ const bow={...coatedDagger,id:'bow',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,reload:0,loaded:true,traits:[],handsRequired:2} as Combatant['weapons'][number];
+ const archer=striker({className:'Ranger',criticalSpecializationFromClass:undefined,hasCritSpecialization:false,huntedPreyId:'foe',weapons:[bow],heldWeaponHands:{bow:2},freeHands:0,feats:[classifyImportedFeat('Hunted Shot','Class',1)] as Combatant['feats']});
+ const volley=(id:string,...dice:number[])=>run(archer,pairedActivityRequest(id,'hunted-shot',fum.id,'foe',['bow','bow']),...dice);
+ const twice=volley('volley',0.7);
+ assert.deepEqual([twice.left,twice.exposed,twice.spent],[0,1,1],'one dose for two hits');
+ const wild=volley('wild',0.7,0.5,0.001,0.5);
+ assert.deepEqual([wild.left,wild.exposed,wild.spent],[0,1,1],'the first arrow already took it');
 }
 console.log('alchemist-oracle: injury poisons ok');
 
@@ -777,3 +806,106 @@ import {isDniCompendiumFeat} from '../src/lib/compendium/contentDni';
  assert.ok(isDniCompendiumFeat(demolition));
  assert.ok(!listCompendiumFeats().some(f=>f.sourceId===demolition.sourceId));
 }
+
+// ---------------------------------------------------------------- Oracle L1-4 completion
+import {planForetellHarm,planTranceOfCelerity} from '../src/lib/rules/integration/oracleActions';
+import {oracleCurseACModifiers,oracleCurseSaveModifiers} from '../src/lib/oracleClass';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {l4StatusSpeedModifiers} from '../src/lib/rules/combat/l4StatusSpeedModifiers';
+import {executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {domainFeatOptions,acquireDomainFeat} from '../src/lib/rules/spellcasting/domainFeats';
+{
+ // 1. Time mystery + Curse of Turbulent Moments + Trance of Celerity
+ const timePc=prepared(oracleSheet(4,'Time'));
+ assert.ok(timePc.feats.some(f=>f.name==='Trance of Celerity'),'Time mystery grants Trance of Celerity');
+ assert.ok(timePc.specials.includes('Curse of Turbulent Moments'),'Time mystery curse');
+ assert.ok(timePc.skills.occultism.profRank>=2,'Time mystery trains Occultism');
+ for(const name of ['Time Sense','Déjà Vu'])assert.ok(timePc.spellcasters[0].spells.some(s=>s.name===name),`Time repertoire has ${name}`);
+ assert.ok(timePc.focusSpells.some(s=>s.name==='Temporal Distortion'),'Time initial revelation spell');
+ const timeActor=ready(pcOf(initializeCombatants([timePc],fight(),[]),timePc));
+ assert.equal(oracleCurseMystery(timeActor),'Time');
+ const trance=planTranceOfCelerity([timeActor,foe()],timeActor.id,timeActor.id);
+ assert.ok(trance.ok,trance.ok?'':trance.reason);
+ const tranced=trance.state.find(c=>c.id===timeActor.id)!;
+ assert.equal(tranced.actionsRemaining,2,'Trance of Celerity costs 1 action');
+ assert.equal(curseboundValue(tranced),1,'Trance of Celerity raises cursebound');
+ assert.equal(l4StatusSpeedModifiers(tranced)[0]?.value,5,'+5 ft at cursebound 1');
+ const cb2=raiseCursebound(tranced);
+ assert.equal(l4StatusSpeedModifiers(cb2)[0]?.value,10,'+10 ft at cursebound 2');
+ const cb4={...tranced,level:17,conditions:[{name:'Cursebound' as const,value:4}]};
+ assert.equal(l4StatusSpeedModifiers(cb4)[0]?.value,20,'+20 ft at cursebound 4');
+ assert.equal(planTranceOfCelerity([cb2],cb2.id,cb2.id).ok,false,'max cursebound blocks Trance of Celerity');
+ // Curse of Turbulent Moments: AC penalty vs reaction/free action & save penalty vs fatigued/slowed
+ assert.equal(oracleCurseACModifiers(tranced,false).length,0);
+ assert.equal(oracleCurseACModifiers(tranced,true)[0]?.value,-1);
+ assert.equal(oracleCurseACModifiers(cb2,true)[0]?.value,-2);
+ const baseAc=getEffectiveAC(tranced,foe(),[tranced,foe()],tiles).ac;
+ const reactAc=getEffectiveAC(tranced,foe(),[tranced,foe()],tiles,{reactionOrFreeAction:true}).ac;
+ assert.equal(reactAc,baseAc-1,'Curse of Turbulent Moments lowers AC against reaction/free-action attacks');
+ assert.equal(oracleCurseSaveModifiers(cb2,'fortitude',{inflicts:['slowed']})[0]?.value,-2);
+ assert.equal(oracleCurseSaveModifiers(cb2,'fortitude',{inflicts:['fatigued']})[0]?.value,-2);
+ assert.equal(oracleCurseSaveModifiers(cb2,'fortitude',{}).length,0);
+
+ // 2. Foretell Harm: free action after non-cantrip damaging spell, turn-start damage, 24h immunity
+ const flamesPc=prepared(oracleSheet(4,'Flames'));
+ const flamesActor=ready(pcOf(initializeCombatants([flamesPc],fight(),[]),flamesPc));
+ const targetFoe=foe({id:'fh-foe',currentHp:40,maxHp:40,weaknesses:[]});
+ assert.equal(planForetellHarm([flamesActor,targetFoe],flamesActor.id,flamesActor.id,targetFoe.id,undefined,100).ok,false,'requires prior spell cast');
+ const afterCantrip={...flamesActor,mostRecentAction:{kind:'spell-cast' as const,spellRank:2,casterIndex:0,cantrip:true,grantedSelfBloodMagic:false,damageTypes:['fire']}};
+ assert.equal(planForetellHarm([afterCantrip,targetFoe],afterCantrip.id,afterCantrip.id,targetFoe.id,undefined,100).ok,false,'cantrip cannot trigger Foretell Harm');
+ const afterBuff={...flamesActor,mostRecentAction:{kind:'spell-cast' as const,spellRank:2,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false}};
+ assert.equal(planForetellHarm([afterBuff,targetFoe],afterBuff.id,afterBuff.id,targetFoe.id,undefined,100).ok,false,'non-damaging spell cannot trigger Foretell Harm');
+ const afterFire={...flamesActor,mostRecentAction:{kind:'spell-cast' as const,spellRank:2,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false,damageTypes:['fire']}};
+ const fh=planForetellHarm([afterFire,targetFoe],afterFire.id,afterFire.id,targetFoe.id,undefined,100);
+ assert.ok(fh.ok&&fh.amount===4&&fh.damageType==='fire',fh.ok?fh.detail:fh.reason);
+ const fhActor=fh.state.find(c=>c.id===afterFire.id)!;
+ assert.equal(fhActor.actionsRemaining,3,'Foretell Harm is a free action');
+ assert.equal(curseboundValue(fhActor),1,'Foretell Harm raises cursebound');
+ assert.equal(planForetellHarm(fh.state,fhActor.id,fhActor.id,foe({id:'other'}).id,undefined,100).ok,false,'once per round');
+ // Next turn start: target takes 4 fire damage and Foretell Harm clears
+ const fhSnap=initialCombatantSnapshot(fh.state);
+ const turnRes=executeEndTurn(fhSnap,{id:'fh-turn',actorId:fhActor.id,actionId:'basic:end-turn',targetIds:[]},{turnOwnerId:fhActor.id,round:1,encounterStartSeconds:100,sizeGeometry:{encounter:fight(),tileMap:tiles}},fhSnap.revision,rng(0.5));
+ assert.equal(turnRes.status,'completed',JSON.stringify(turnRes));
+ const damagedFoe=turnRes.snapshot.state.find(c=>c.id===targetFoe.id)!;
+ assert.equal(damagedFoe.currentHp,36,'Foretell Harm deals 2 × spell rank at start of target turn');
+ assert.ok(!damagedFoe.conditions.some(k=>k.name==='Foretell Harm'),'Foretell Harm clears after dealing damage');
+ // 24-hour immunity blocks reuse before 86400s, allows after
+ const freshCast={...fhActor,turnSourceUses:[],mostRecentAction:afterFire.mostRecentAction};
+ assert.equal(planForetellHarm([freshCast,damagedFoe],freshCast.id,freshCast.id,damagedFoe.id,undefined,1000).ok,false,'24h immunity blocks reuse');
+ assert.equal(planForetellHarm([freshCast,damagedFoe],freshCast.id,freshCast.id,damagedFoe.id,undefined,100+86400).ok,true,'reuse allowed after 24h');
+
+ // 3. Domain Acumen: creation & repeatable level-up acquisition restricted to mystery domains
+ const domainFeatRec=lookupCompendiumFeat('Domain Acumen')!;
+ assert.equal(domainFeatRec.sourceId,'feats:qmFWCHOuubEl7VpX');
+ const flamesBase=oracleSheet(2,'Flames');
+ const flamesDomainOpts=domainFeatOptions(flamesBase,domainFeatRec);
+ assert.ok(flamesDomainOpts.length>=3&&flamesDomainOpts.every(o=>['dust','fire','star','sun'].includes(o.label.split(':')[0].toLowerCase())),'only Flames mystery domains offered');
+ const firstOpt=flamesDomainOpts.find(o=>o.label.startsWith('Fire:'))!;
+ const withCreatedAcumen=buildCharacterSheetFromDraft({...createRecommendedDraft('Oracle',2),subclassName:'Flames',selectedFeats:['Domain Acumen'],dedicationChoices:{'Domain Acumen':{option:firstOpt.label}}});
+ assert.ok(withCreatedAcumen.focusSpells.some(s=>s.publishedSpellSourceId===firstOpt.sourceId),'creation Domain Acumen grants initial domain spell');
+ assert.equal(withCreatedAcumen.focusPointsMax,2,'focus pool grows by 1');
+ // Second pick via advancement: already-owned domain excluded, different mystery domain accepted
+ const remainingOpts=domainFeatOptions(withCreatedAcumen,domainFeatRec);
+ assert.ok(!remainingOpts.some(o=>o.label===firstOpt.label),'already-owned domain excluded');
+ const secondOpt=remainingOpts[0]!;
+ const secondRecord={id:'feat-da-2',name:'Domain Acumen',category:'Class' as const,level:4,slot:'Class Feat (L4)',publishedFeatSourceId:domainFeatRec.sourceId,extra:secondOpt.label,summary:'',ruleStatus:'automated' as const};
+ const afterSecond=acquireDomainFeat({...withCreatedAcumen,level:4,feats:[...withCreatedAcumen.feats,secondRecord]},domainFeatRec,secondRecord);
+ assert.ok(afterSecond&&afterSecond.focusSpells.some(s=>s.publishedSpellSourceId===secondOpt.sourceId),'repeatable Domain Acumen grants second domain spell');
+ assert.equal(afterSecond!.focusPointsMax,3,'focus pool grows up to 3');
+ // Non-mystery domain rejected
+ const badRecord={...secondRecord,id:'feat-da-bad',extra:'Healing: Healer\'s Blessing'};
+ assert.equal(acquireDomainFeat({...withCreatedAcumen,level:4,feats:[...withCreatedAcumen.feats,badRecord]},domainFeatRec,badRecord),undefined,'non-mystery domain rejected');
+
+ // 4. Cantrip Expansion for Oracle adds 2 cantrips
+ const baseFlamesL2=oracleSheet(2,'Flames',[]);
+ const expandedDraft={...createRecommendedDraft('Oracle',2),subclassName:'Flames',selectedFeats:['Cantrip Expansion'],selectedCantrips:['Guidance','Light','Shield','Daze','Stabilize','Vitality Lash','Void Warp']};
+ const expandedFlames=buildCharacterSheetFromDraft(expandedDraft);
+ assert.equal(expandedFlames.spellcasters[0].spells.filter(s=>s.isCantrip).length,baseFlamesL2.spellcasters[0].spells.filter(s=>s.isCantrip).length+2,'Cantrip Expansion adds 2 cantrips for Oracle');
+
+ // 5. Nudge the Scales daily alignment (life vs death -> voidHealing)
+ const lifeAligned={...life,daily:{...life.daily,nudgeScalesAlignment:'life' as const}};
+ const deathAligned={...life,daily:{...life.daily,nudgeScalesAlignment:'death' as const}};
+ assert.equal(pcOf(initializeCombatants([lifeAligned],fight(),[]),lifeAligned).voidHealing,false,'life alignment -> vitality healing');
+ assert.equal(pcOf(initializeCombatants([deathAligned],fight(),[]),deathAligned).voidHealing,true,'death alignment -> void healing');
+}
+

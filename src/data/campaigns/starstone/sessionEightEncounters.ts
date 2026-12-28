@@ -292,9 +292,14 @@ const RAW_S8_CLIFF_SEACAVE_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: 'Coral Dragon’s Hoard: +1 Striking Frost Trident & Reef Rubies',
-      gpValue: 520,
-      description: 'An enchanted maritime trident alongside rough Inner Sea rubies paid by Kest to buy the young wyrm’s vigilance.',
+      name: '+1 Striking Frost Trident',
+      gpValue: 470,
+      description: 'The enchanted centerpiece of the coral dragon’s hoard, paid by Kest to buy the young wyrm’s vigilance.',
+    },
+    {
+      name: 'Reef Rubies',
+      gpValue: 50,
+      description: 'Rough Inner Sea rubies from the coral dragon’s hoard.',
     },
   ],
 };

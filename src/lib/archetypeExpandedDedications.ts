@@ -1,4 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey, SpellcasterProfile } from '../types/pf2e';
+import {atRank} from './skillRank';
 import { findDedication, GRANTED_ABILITY_NOTES, type DedicationOption, type SpellTradition } from '../data/archetypes/dedications';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat, isDniSpell } from './compendium/contentDni';
 import { listCompendiumFeats, listCompendiumSpells, lookupArchivedFeatMechanics, lookupCompendiumFeat, lookupCompendiumSpell, type CompendiumFeat } from './pf2eRulesCompendium';
@@ -119,7 +120,7 @@ function eligibleRogueBonusSkillFeats(pc: CharacterSheet, trainedSkills: Readonl
   const skills = { ...pc.skills };
   for (const k of trainedSkills) {
     if (skills[k] && skills[k].profRank === 0) {
-      skills[k] = { ...skills[k], profRank: 2, modifier: skills[k].modifier + pc.level + 2 };
+      skills[k] = atRank(skills[k],2,pc.level);
     }
   }
   const preview: CharacterSheet = { ...pc, skills };
@@ -393,7 +394,7 @@ export function acquireExpandedChoiceDedication(pc: CharacterSheet, feat: Compen
   for (const key of Object.keys(skills) as SkillKey[]) {
     const prior = skills[key], nextRank = resolved.skillRanks[key];
     if (nextRank > prior.profRank) {
-      skills[key] = { ...prior, profRank: nextRank, modifier: prior.modifier + nextRank - prior.profRank + (prior.profRank === 0 ? pc.level : 0) };
+      skills[key] = atRank(prior,nextRank,pc.level);
     }
   }
 

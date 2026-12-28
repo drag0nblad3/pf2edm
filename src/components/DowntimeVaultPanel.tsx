@@ -3,7 +3,6 @@ import {bargainHunterTask,bargainPurchaseContext} from '../lib/campaigns/bargain
 import {incomeAssuranceTotal} from '../lib/campaigns/earnIncome';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {usesMilestoneAdvancement,campaignLevelReady,milestoneLevel} from '../lib/campaigns/milestoneAdvancement';
-import { readRecordedWallet,walletCopper } from '../lib/characterWallet';
 import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignMerchantTransactions';
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
@@ -24,7 +23,10 @@ import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkil
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import { detectVaultFundamentalRunes, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import { detectVaultFundamentalRunes, RuneTransferResult } from '../lib/runeTransfer';
+import {isLooseRune,type AnyRuneTransferRequest} from '../lib/vaultCarriers';
+import {lookupEquipment} from '../lib/equipmentCompendium';
+import {VaultRuneEtching} from './VaultRuneEtching';
 
 interface DowntimeVaultPanelProps {
   campaign: CampaignState;
@@ -33,11 +35,10 @@ interface DowntimeVaultPanelProps {
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft) => void;
   onSaveLevelDraft:(pcId:string,draft?:LevelAdvancementDraft)=>void;
-  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
-  onPackVaultConsumable: (itemId: string, pcId: string) => void;
-  onTransferRune: (req: RuneTransferRequest) => RuneTransferResult;
+  onTransferRune: (req: AnyRuneTransferRequest) => RuneTransferResult;
   onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
 }
 
@@ -51,7 +52,6 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   onBuyLodgeSupply,
   onSellVaultItem,
   onAssignVaultItem,
-  onPackVaultConsumable,
   onTransferRune,
   onLearnFormula,
 }) => {
@@ -64,7 +64,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const vaultItems = (campaign.vaultItems ?? []).filter((v) => !v.sold);
   const downtimeLog = campaign.downtimeLog ?? [];
   const latestSessionNum = getDowntimeBudget(campaign).sessionNumber;
-  const forge=useRuneForge(vaultItems,activeParty,onTransferRune);
+  const forge=useRuneForge(vaultItems,activeParty,request=>onTransferRune({family:'fundamental',request}));
   const {jumpToVaultRuneTransfer}=forge;
 
   const [dtPcId, setDtPcId] = useState<string>(activeParty[0]?.id ?? '');
@@ -83,13 +83,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
   const [shopNotice, setShopNotice] = useState<string | null>(null);
-  const [funding,setFunding]=useState<'treasury'|'personal'>('treasury');
   const shopPc=activeParty.find(p=>p.id===shopPcId)??activeParty[0];
-  const wallet=readRecordedWallet(shopPc?.sheetDetails?.currency);
-  const shopGold=funding==='treasury'?treasuryGp:wallet?(walletCopper(wallet)??0)/100:0;
   const [bargainDays,setBargainDays]=useState(1);
   const bargainBudget=getDowntimeBudget(campaign,shopPc).remaining;
-  const bargainTask=shopPc&&funding==='treasury'&&!campaign.activeSessionId&&bargainBudget>0?bargainHunterTask(shopPc):undefined;
+  const bargainTask=shopPc&&!campaign.activeSessionId&&bargainBudget>0?bargainHunterTask(shopPc):undefined;
   const huntDays=Math.min(bargainDays,bargainBudget);
 
   const highestPartyLevel = Math.max(...activeParty.map((p) => p.level), 1);
@@ -114,10 +111,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const handleBuyClick = (item: MerchantOffer) => {
     const targetId = activeParty.find(p=>p.id===shopPcId)?.id ?? activeParty[0]?.id;
     if (!targetId) return;
-    const preview=buyCampaignMerchantItem(campaign,item.id,targetId,funding,'preview',new Date().toISOString());
+    const preview=buyCampaignMerchantItem(campaign,item.id,targetId,'preview',new Date().toISOString());
     if(!preview.ok){setShopNotice(preview.reason);return;}
-    onBuyLodgeSupply(item,targetId,funding);
-    setShopNotice('Purchase requested: '+item.name+'. Check the balance and ledger for confirmation.');
+    onBuyLodgeSupply(item,targetId);
+    setShopNotice(preview.summary);
     setTimeout(() => setShopNotice(null), 3500);
   };
 
@@ -150,7 +147,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
         ))}
       </nav>
       <p className="text-xs text-[#B4BAC6] tabular-nums">
-        Treasury <strong className="text-[#E5B85C]">{formatGpAmount(treasuryGp)}</strong> ·{' '}
+        Party gold <strong className="text-[#E5B85C]">{formatGpAmount(treasuryGp)}</strong> ·{' '}
         {latestSessionNum === 0 ? 'no downtime days yet' : `after session ${latestSessionNum}`}
       </p>
 
@@ -440,11 +437,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </div>
 
-          <label className="text-xs">Pay from <select value={funding} onChange={e=>setFunding(e.target.value==='personal'?'personal':'treasury')}><option value="treasury">Party treasury</option><option value="personal">Personal wallet ({wallet?(walletCopper(wallet)??0)/100+' gp equivalent':'not recorded'})</option></select></label>
           <TapNotice noticeKey={shopNotice}>{shopNotice}</TapNotice>
           {bargainTask&&<label className="block text-xs">Bargain Hunter: spend <select value={huntDays} onChange={e=>setBargainDays(Number(e.target.value))}>{Array.from({length:bargainBudget},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select> downtime day(s) seeking a discount (Diplomacy DC {bargainTask.dc}). The treasury pays any remaining price; insufficient funds after the check spend the days but buy nothing.</label>}
           <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
-            gold={shopGold} personal={funding==='personal'} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
+            gold={treasuryGp} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
             onBuy={(item)=>handleBuyClick(item)}
             onBargain={bargainTask&&shopPc?(item)=>{const ok=onRecordDowntimeProject(shopPc.id,'Bargain Hunt',huntDays,item.id);setShopNotice(ok?'Bargain hunt recorded; check the ledger.':'Bargain hunt unavailable.');}:undefined}
             canBargain={bargainTask&&shopPc?(item)=>!!bargainPurchaseContext(campaign,shopPc.id,item.id,huntDays):undefined} />
@@ -459,13 +455,13 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Shared Party Vault ({vaultItems.length})</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              Relics, gear, and salvaged supplies carried forward between sessions. Pack usable items or sell surplus treasure into Treasury (50% PF2e market rate).
+              Treasure, loose runes and items no hero is carrying. Give an item to a hero, or sell it for half its price. Heroes can put items here from their Inventory tab.
             </p>
           </div>
 
           {vaultItems.length === 0 ? (
             <div className="rounded-lg bg-[#11141B] border border-white/10 p-4 text-xs text-[#9CA3AF] leading-relaxed">
-              Recovered loot from completed sessions will be stored here so you can assign, pack, or liquidate treasure between expeditions.
+              Nothing is waiting here. Items the party finds or buys go straight to the hero they are for.
             </div>
           ) : (
             <div className="space-y-2 lg:max-h-[380px] lg:overflow-y-auto lg:pr-1">
@@ -505,18 +501,19 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                     </div>
                     <p className="text-[11px] text-[#B4BAC6]">{item.description}</p>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5">
-                      <select
-                        value={item.assignedToPcId ?? ''}
-                        onChange={(e) => onAssignVaultItem(item.id, e.target.value)}
-                        className="px-2 py-1 min-h-[28px] rounded bg-[#1A1F2B] border border-white/10 text-[11px] text-[#D1D5DB]"
+                      {(item.isConsumable||item.equipmentSourceId&&!isLooseRune(lookupEquipment(item.equipmentSourceId)??{t:[]}))?<select
+                        aria-label={'Give '+item.name+' to'}
+                        value=""
+                        onChange={(e) => {
+                          const result=claimCampaignVaultItem(campaign,item.id,e.target.value);
+                          setShopNotice(result.ok?result.summary:result.reason);
+                          if(result.ok)onAssignVaultItem(item.id, e.target.value);
+                        }}
+                        className="px-2 py-1 min-h-[44px] rounded bg-[#1A1F2B] border border-white/10 text-xs text-[#D1D5DB]"
                       >
-                        <option value="">Unassigned (Party Pack)</option>
-                        {activeParty.map((pc) => (
-                          <option key={pc.id} value={pc.id}>
-                            Held by {pc.name}
-                          </option>
-                        ))}
-                      </select>
+                        <option value="" disabled>Give to…</option>
+                        {activeParty.map((pc) => <option key={pc.id} value={pc.id}>{pc.name}</option>)}
+                      </select>:<span/>}
                       <div className="flex flex-wrap items-center gap-1.5">
                         {detectVaultFundamentalRunes(item).length > 0 && (
                           <button
@@ -528,16 +525,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                             <span>Transfer Rune</span>
                           </button>
                         )}
-                        {(item.isConsumable||item.equipmentSourceId) && (
-                          <button
-                            type="button"
-                            onClick={()=>{const id=item.assignedToPcId||activeParty[0]?.id||'';const result=claimCampaignVaultItem(campaign,item.id,id);if(!result.ok){setShopNotice(result.reason);return;}onPackVaultConsumable(item.id,id);setShopNotice('Claim requested: '+item.name+'.');}}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded bg-[#62C38E]/15 hover:bg-[#62C38E] hover:text-[#11141B] text-[#62C38E] text-[11px] font-semibold cursor-pointer"
-                          >
-                            <Package className="w-3 h-3" />
-                            <span>{item.equipmentSourceId?'Claim to Inventory':'Pack for Combat'}</span>
-                          </button>
-                        )}
+                        <VaultRuneEtching campaign={campaign} item={item} onTransferRune={onTransferRune} onNotice={setShopNotice}/>
                       </div>
                     </div>
                   </div>

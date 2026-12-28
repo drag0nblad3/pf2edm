@@ -96,9 +96,9 @@ export const nodes: Record<string, SessionNode> = {
         noticesSeedId: 'seed-s4-diobel-prism',
         solveNarration: "At the intersection, the survey plate releases the cairn cap, revealing the Horizon Hunters emergency satchel, etched Diobel bearing, and an ancient Azlanti tuning glyph: **Harmonic Echo I — Stone (The Cairnlands Ring)**.",
         lootReward: {
-          name: 'Horizon Hunters Trail-Stow & Moderate Healing Potion',
+          name: 'Moderate Healing Potion',
           gpValue: 24,
-          description: 'Optional secret dead-drop cache from the Bonekeep ridge.',
+          description: 'From the Horizon Hunters’ dead-drop satchel on the Bonekeep ridge (restores 3d8+10 HP).',
         },
       },
       nextNodeId: 'node-s4-watchfort-breach',
@@ -113,7 +113,7 @@ export const nodes: Record<string, SessionNode> = {
       encounter: WATCHFORT_BREACH_ENCOUNTER,
       victoryFlag: 's4_watchfort_breach_cleared',
       victoryNarration:
-        'You shatter the demolitionist’s perimeter before they can detonate the breach charges! Inside their field pack lie supple Boots of Elvenkind, a Scroll of 3rd-Rank Haste, and a Barkskin Potion—and only the glowing survey pedestal remains ahead.',
+        'You shatter the demolitionist’s perimeter before they can detonate the breach charges! Inside their field pack lie supple Arboreal Boots, a Scroll of 3rd-Rank Haste, and an Oak Potion—and only the glowing survey pedestal remains ahead.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s4-pre-climax-camp',
     },

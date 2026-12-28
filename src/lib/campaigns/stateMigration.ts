@@ -6,19 +6,17 @@ import {
   CharacterSheet,
 } from '../../types/pf2e';
 import { campaignDefinition, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
-import {renamedRewards} from '../../data/outfitterCatalog';
+import {deliverVaultItems,poolPartyGold} from './itemDelivery';
+import {armedFromInventory} from '../inventoryTransfer';
+import {calculateRoster} from '../characterStatistics';
+import {countWornItems} from '../rules/imports/wornItemModifiers';
+import {vaultRewards} from './rewardIdentity';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../data/tokenAssets';
 import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
 import { applyClassSpellRules } from '../spellcasting';
 import { applyPf2eLevelUp } from './characterAdvancement';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
-
-/** An unclaimed reward whose authored item now works can be packed for combat. */
-const renameReward = (item: CampaignVaultItem): CampaignVaultItem => {
-  const name = renamedRewards[item.name];
-  return name && !item.sold && !item.claimedByPcId && !item.equipmentSourceId ? { ...item, name, isConsumable: true } : item;
-};
 
 /**
  * Migrates older localStorage CampaignState saves cleanly without losing progress.
@@ -80,16 +78,17 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       : npc;
   });
 
-  return {
+  // Saves from before items and coin were shared at once hand over what was waiting.
+  return calculateRoster(poolPartyGold(deliverVaultItems({
     ...raw,
     campaignDefinitionId: campaignDefinition(raw.campaignDefinitionId).id,
-    roster: migratedRoster,
+    roster: migratedRoster.map(pc=>countWornItems(armedFromInventory(pc))),
     knownNpcs: migratedKnownNpcs,
     treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
-    vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems.map(renameReward) : [],
+    vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems.flatMap(vaultRewards) : [],
     downtimeLog: Array.isArray(raw.downtimeLog) ? raw.downtimeLog : [],
     choiceLog: Array.isArray(raw.choiceLog) ? raw.choiceLog : [],
     characterNotes: Array.isArray(raw.characterNotes) ? raw.characterNotes : [],
     campaignArc: syncedArc,
-  };
+  })));
 }

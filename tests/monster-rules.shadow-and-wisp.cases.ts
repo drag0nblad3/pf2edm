@@ -172,6 +172,21 @@ assert.equal(wispFeedIssue(hungry,feedState.state,feedClock,flightTiles),undefin
 assert.ok(wispFeedIssue(hungry,[hungry,{...afraid,x:4}],feedClock,flightTiles));
 assert.equal(wispFeedIssue({...hungry,x:5},[{...hungry,x:5},{...afraid,x:1,size:'Large'}],feedClock,flightTiles),undefined,'Feed measures from nearest occupied square');
 assert.ok(wispFeedIssue(hungry,[hungry,{...afraid,conditions:[]}],feedClock,flightTiles));
+// Fleeing is not always fear (a command to flee, for example). Both the
+// authoritative condition traits and a mental save origin are live evidence.
+assert.ok(wispFeedIssue(hungry,[hungry,{...afraid,conditions:[{name:'Fleeing'}]}],feedClock,flightTiles));
+const fearFleeing:Combatant={...afraid,conditions:[{name:'Fleeing',effectSave:{dc:20,save:'will',traits:['mental','fear']}}]};
+const taggedFear:Combatant={...afraid,conditions:[{name:'Fleeing',effectTraits:['fear']}]};
+for(const subject of [fearFleeing,taggedFear]){
+ assert.equal(wispFeedIssue(hungry,[hungry,subject],feedClock,flightTiles),undefined);
+ assert.equal(decideEnemyAction(hungry,[hungry,subject],flightEncounter,flightTiles,1).type,'feed');
+ assert.ok(wispFeedIssue(hungry,[hungry,foolObservers(subject,[hungry.id])],feedClock,flightTiles));
+ const fed=dispatchCombatAction(initialCombatantSnapshot([hungry,subject]),wispFeedRequest('fear-effect-feed',hungry.id),0,flightGeometry,{next:()=>0});
+ assert.equal(fed.snapshot.state[0].currentHp,hungry.currentHp+2);
+ assert.equal(fed.snapshot.state[0].actionsRemaining,2);
+ assert.ok(wispFeedIssue(hungry,[hungry,{...subject,conditions:[]}],feedClock,flightTiles));
+}
+
 assert.equal(wispFeedIssue(hungry,[hungry,{...afraid,currentHp:0,conditions:[{name:'Dying',value:1}]}],feedClock,flightTiles),undefined);
 assert.ok(wispFeedIssue({...hungry,conditions:[{name:'Fascinated'}]},feedState.state,feedClock,flightTiles));
 // Keep up Appearances: this wisp thinks the frightened hero is calm, so it cannot feed.

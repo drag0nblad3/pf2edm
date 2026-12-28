@@ -7,7 +7,8 @@ import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {publishedRangedTrip} from '../../weaponEquipmentFacts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
-import {lungeStrikeAvailable} from './strikeFeatEligibility';
+import {LUNGE,strikeProgramReady} from '../imports/strikePrograms';
+import {checkProgram,checkPrograms,ownsCheckProgram,type CheckProgram} from '../imports/checkPrograms';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
@@ -61,11 +62,15 @@ export const ORDINARY_ATHLETICS='check.ordinary-athletics';
 export const lungeManeuvers=['disarm','shove','trip'] as const;
 export type LungeManeuver=typeof lungeManeuvers[number];
 const lungeId=(kind:Maneuver)=>'feat:lunge-'+kind;
-export const ordinaryAthleticsDefinitions:ActionDefinition[]=[...kinds.map(kind=>({kind,lunge:false})),...lungeManeuvers.map(kind=>({kind,lunge:true}))].map(({kind,lunge})=>{
+export const ordinaryAthleticsDefinitions:ActionDefinition[]=[...[...kinds.map(kind=>({kind,lunge:false})),...lungeManeuvers.map(kind=>({kind,lunge:true}))].map(({kind,lunge}):ActionDefinition=>{
  const id=lunge?lungeId(kind):'basic:'+kind;
  return {id,source:lunge?{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge ('+maneuverLabel[kind]+')'}:{id,kind:'basic',name:maneuverLabel[kind]},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:id+':cost',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[{id:id+':effect',type:ORDINARY_ATHLETICS,data:{kind,...(lunge?{lunge:true}:{})}}]};
-});
+}),...checkPrograms.filter(p=>kinds.includes(p.action as Maneuver)).map((p):ActionDefinition=>({id:p.id,source:p.source,automation:'automated',traits:{action:[...new Set(['attack',...p.traits])].map(id=>({id}))},
+ costs:[{id:p.id+':cost',resource:'actions',amount:p.cost}],target:{kind:'creature',min:1,max:1},effects:[{id:p.id+':effect',type:ORDINARY_ATHLETICS,data:{kind:p.action,program:p.id}}]}))];
+export function checkProgramRequest(id:string,actorId:string,targetId:string,programId:string):ActionRequest{
+ return {id,actorId,actionId:programId,targetIds:[targetId]};
+}
 export const ordinaryAthleticsIds=ordinaryAthleticsDefinitions.map(d=>d.id);
 export function ordinaryAthleticsRequest(id:string,actorId:string,targetId:string,kind:Maneuver,assured=false,weaponId?:string,crush?:GrappleDamageChoice):ActionRequest{
  return {id,actorId,actionId:'basic:'+kind,targetIds:[targetId],...((assured||weaponId!==undefined||crush!==undefined)?{choices:{...(assured?{assured:true}:{}),...(weaponId!==undefined?{weaponId}:{}),...(crush!==undefined?{crush}:{})}}:{})};
@@ -109,7 +114,7 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
 };
 type PartOf=boolean|'slam'|'tackle';
 const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'?v:v===true;
-function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false){
+function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash:PartOf=false,program?:CheckProgram){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
  // A spell's own Shove with its winds, or Grapple with its tentacle.
@@ -124,6 +129,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
  if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||creatureDistanceFt(actor,target)>5))return;
+ if(program&&(program.action!==kind||!ownsCheckProgram(actor,program)||weaponId!==undefined||crush!==undefined))return;
  if(charmedBy(actor,target.id))return;
  if(!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
@@ -144,13 +150,13 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const ranged=weaponId!==undefined&&!lunge;
  if(lunge&&(assured||crush!==undefined||kind==='grapple'||!weaponId))return;
  // Reload-0 ranged Trip uses a reviewed published weapon or source-owned innovation.
- const weapon=gust?undefined:tentacle?tentacle:lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&lungeStrikeAvailable(actor,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&(ownedBluntShot(actor,w)||publishedRangedTrip(w)!==undefined)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ const weapon=gust||program?.withoutHand?undefined:tentacle?tentacle:lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&strikeProgramReady(LUNGE,actor,target,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&(ownedBluntShot(actor,w)||publishedRangedTrip(w)!==undefined)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  if((ranged||lunge)&&!weapon)return;
  const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
  if(rerollWindows&&devised===undefined)return;
- const reach=gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:0);
+ const reach=program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:0));
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!renewing&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
+ if(!weapon&&!program?.withoutHand&&!renewing&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
  if(!target.saves)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):kind==='grapple'?resolveAthleticsDefenseDC(target,'fortitude','grapple'):kind==='shove'?maneuverDefenseDC(target,'fortitude','shove'):maneuverDefenseDC(target,'reflex','disarm');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
@@ -194,11 +200,11 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  const data=change.data,kind=data.kind as Maneuver;
  if(!kinds.includes(kind)||typeof data.targetId!=='string'||typeof data.assured!=='boolean'||!Array.isArray(data.recoveryDice))throw Error('Invalid Athletics change');
  const lunge=data.lunge===true;
- const definition=ordinaryAthleticsDefinitions.find(d=>d.id===(lunge?lungeId(kind):'basic:'+kind));
+ const definition=ordinaryAthleticsDefinitions.find(d=>d.id===(typeof data.program==='string'?data.program:lunge?lungeId(kind):'basic:'+kind));
  if(!definition)throw Error('Invalid Athletics action');
  if(!isJson(change.source)||!isJson(definition.source)||!equalJson(change.source,definition.source))throw Error('Invalid Athletics source');
  if(data.weaponId!==undefined&&typeof data.weaponId!=='string')throw Error('Invalid ranged Trip weapon');
- const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true,lunge,partOf(data.partOfDash));
+ const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true,lunge,partOf(data.partOfDash),checkProgram(data.program));
  if(!plan)throw Error('Athletics eligibility changed');
  const {actor,target,reach,freeHand,dc,fixed,modifier,bravado,ranged,harderFall,devised,spell}=plan;
  const natural=data.natural;
@@ -266,13 +272,14 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const crush=c.facts['athletics.crush'];
   const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
   const partOfDash:PartOf=containing?.part??false;
-  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge,partOfDash);
-  return plan&&{...plan,partOfDash,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
+  const program=checkProgram(d.effects[0].data.program);
+  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge,partOfDash,program);
+  return plan&&{...plan,program,partOfDash,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
  }
  return {type:ORDINARY_ATHLETICS,validate(state,i){return read(state,i)?[]:[{code:'ordinary-athletics-unavailable',ruleId:i.effect.id,message:'Ordinary native Athletics check or target unavailable'}];},
  begin(state,i,random){
   const plan=read(state,i);if(!plan)throw Error('Unavailable Athletics action');
-  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,partOfDash,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
+  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,partOfDash,devised,program}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??rollSkillDie(actor,roll);
@@ -287,7 +294,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   if(amount&&kind!=='shove')damage(state,actor.id,target.id,amount,recoveryRoll,g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured,...(plan.spell?{label:maneuverLabel[kind]+(plan.spell===ANEMOS?' (Gift of the Anemos)':' (Devouring Dark Form)')}:{})}};
-  let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(partOfDash?{partOfDash}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
+  let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(program?{program:program.id}:{}),...(partOfDash?{partOfDash}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
   const events=[event];
   if(kind==='shove'&&(degree==='success'||degree==='criticalSuccess')&&(amount>0||mayTouchForced(state))){
    const dice:{sides:number;value:number}[]=[],record={roll:(sides:number)=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;},hits:[] as ShoveContacts,recoveryRoll};

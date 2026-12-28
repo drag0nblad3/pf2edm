@@ -13,6 +13,8 @@ export function compiledEntry(sourceId:string):CompiledEntry{
 }
 /** Spells played as an aura around their caster. */
 export const compiledAuraSources:readonly string[]=rows.filter(e=>(e as CompiledEntry).actions[0]?.effects[0]?.type==='spell.aura').map(e=>e.sourceId);
+/** Strikes played from an authored program. */
+export const strikeProgramEntries:readonly CompiledEntry[]=(rows as readonly CompiledEntry[]).filter(e=>e.actions[0]?.effects[0]?.type==='strike.resolve');
 /** Items played from their own entry. */
 export const itemEntries:readonly CompiledEntry[]=rows.filter(e=>e.sourceKind==='item');
 /** Abilities that belong to one stat block, by creature ID. */

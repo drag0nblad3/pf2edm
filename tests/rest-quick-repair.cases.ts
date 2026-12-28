@@ -61,3 +61,17 @@ test('Crafter Eyepiece scales actual Repair HP only while worn and invested',()=
  assert.equal(repairHpDelta(2,'failure',5,0,wearer),0);
  assert.equal(repairHpDelta(2,'success',5,0,{inventory:[{...item,invested:false}]} as unknown as Parameters<typeof repairHpDelta>[4]),10);
 });
+
+import {repairPractitionerEligible} from '../src/lib/campaigns/recoveryToolkits';
+test('Improvised Crafting allows kitless Repair but pays the additional five minutes',()=>{
+ const root=classifyTimingFeat('Swordmaster Dedication','Archetype',6),feat=classifyTimingFeat('Improvised Crafting','Skill',8);
+ const crafter={level:8,skills:{crafting:{profRank:4,modifier:14}},feats:[root,feat]} as unknown as import('../src/types/pf2e').CharacterSheet;
+ assert.equal(repairPractitionerEligible(crafter),true);
+ assert.equal(repairMinutes(crafter,false),15);
+ assert.equal(takeShortRest(newRestClock(),'kitless repair',repairMinutes(crafter,false)).totalMinutes,15);
+ assert.equal(repairMinutes(crafter,true),10);
+ assert.equal(repairPractitionerEligible({...crafter,feats:[feat]}),false);
+ const quick={...crafter,feats:[...crafter.feats,classifyTimingFeat('Quick Repair','Skill',1)]};
+ assert.equal(repairMinutes(quick,false),6);
+ assert.equal(repairMinutes({...quick,skills:{...quick.skills,crafting:{profRank:6,modifier:16}}},false),5.1);
+});

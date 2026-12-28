@@ -85,7 +85,7 @@ export function applyFixedArchetypeFocusGrant(before:CharacterSheet,after:Charac
  const stat=(sc:SpellcasterProfile)=>({...sc,proficiencyRank:rank,attackBonus:after.attributes[sc.ability]+after.level+rank,spellDC:10+after.attributes[sc.ability]+after.level+rank});
  const pools=after.spellcasters.map(stat);
  if(!existing.length)pools.push(stat({name:g.root.name+' (Focus)',castingSource:'focus',archetypeDedicationSourceId:g.root.id,tradition:g.root.tradition,castingType:'prepared',ability:g.root.ability,proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[],preparationAccess:'known'}));
- const nextMax=g.id===emissary.id||g.id===cultivator.id||g.id==='feats:CzrVOO5h3mAEffu4'?Math.max(1,max):Math.min(3,max+1);
+ const nextMax=Math.min(3,max+1);
  const occ=after.skills.occultism;
  const skills=g.id===cultivator.id&&occ&&occ.profRank<4?{...after.skills,occultism:{...occ,profRank:4 as const,modifier:occ.modifier+4-occ.profRank}}:after.skills;
  return {...after,skills,spellcasters:pools,focusSpells:[...after.focusSpells,spell],focusPointsMax:nextMax,focusPointsCurrent:current+nextMax-max};
