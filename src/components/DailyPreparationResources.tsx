@@ -1,3 +1,5 @@
+import {esotericaScrollChoices,esotericaScrollRanks} from '../lib/rules/spellcasting/scrollCasting';
+import {supportMark} from '../lib/optionSupport';
 import {AncestryPreparationChoices} from './AncestryPreparationChoices';
 import {emblazonArmamentOptions} from '../lib/rules/integration/emblazonArmament';
 import {championArmamentDailyOptions} from '../lib/campaigns/championBlessingAdvancement';
@@ -56,6 +58,14 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
           <option value="">No emblazoned item</option>{emblazon.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
         </select><span className="block mt-1 text-[#9CA3AF]">A new emblazon replaces the previous one.</span>
       </label>}
+      {esotericaScrollRanks(pc).map(rank=>{
+        const pick=daily.scrollEsoterica?.find(s=>s.rank===rank);
+        return <label key={'esoterica:'+rank} className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Scroll Esoterica · temporary rank {rank} scroll{pick?.used?' (used today)':''}
+          <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'&&!!pick} value={pick?.name??''} onChange={e=>updateDaily(d=>({...d,scrollEsoterica:[...(d.scrollEsoterica??[]).filter(s=>s.rank!==rank),...(e.target.value?[{name:e.target.value,rank}]:[])]}))}>
+            <option value="">No scroll</option>{esotericaScrollChoices(rank).map(n=><option key={n} value={n}>{supportMark('spell',n)}{n}</option>)}
+          </select><span className="block mt-1 text-[#9CA3AF]">Common spells of any tradition. Draw it and cast it like any scroll; it is gone at your next daily preparations.</span>
+        </label>;
+      })}
       {boostWeapons.length>0&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Offensive Boost · armor innovation melee weapon
         <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'} value={daily.inventorBoostWeaponId??''} onChange={e=>updateDaily(d=>({...d,inventorBoostWeaponId:boostWeapons.find(w=>w.id===e.target.value)?.id}))}>
           <option value="">Choose daily weapon</option>{boostWeapons.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}

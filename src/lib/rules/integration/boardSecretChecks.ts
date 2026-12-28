@@ -24,7 +24,7 @@ import {resolveCombatPerceptionCheck,resolveSeekPerception,resolveCombatSkillChe
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
-import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter,grantKnownWeaknesses,withStratagemRoll} from './monsterHunter';
+import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter,grantKnownWeaknesses,withStratagemRoll,ADDITIONAL_RECOLLECTION,additionalRecollectionTargets} from './monsterHunter';
 import {hideObservers,resolveCombatHide} from './combatHide';
 import { playSfx } from '../../sfx';
 import { planLoremasterEtude } from './bardReactions';
@@ -32,6 +32,7 @@ import { clearBardComposition } from './bardComposition';
 import { rollSpellDisruption } from './spellDisruption';
 
 interface BoardSecretContext {
+  setBoardChoice?:(choice:{title:string;options:readonly {label:string;targetId?:string}[];onPick:(index:number)=>void})=>void;
   offerGuidance?: OfferGuidance;
   preciseSight?:(actor:Combatant,target:Combatant)=>boolean;
   canSeeTarget?:(actor:Combatant,target:Combatant)=>boolean;
@@ -55,7 +56,7 @@ interface BoardSecretContext {
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,settle)=>settle(),preciseSight,canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
+export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,settle)=>settle(),preciseSight,canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom, setBoardChoice }: BoardSecretContext) {
   /** Known Weaknesses: the Recall Knowledge check is over (or skipped), so Devise a Stratagem rolls its d20. */
   const finishStratagem=(targetId:string,degree?:DegreeOfSuccess,toldIds:readonly string[]=[])=>{
     if(!activeCombatant)return;
@@ -146,6 +147,11 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
       offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
     if(offer?.stratagem)finishStratagem(offer.targetId,res.settledDegree,toldIds);
+
+    // Additional Recollection: the free check is about another creature, and does not itself lead to a third.
+    const others=setBoardChoice&&!offer?.id.startsWith(ADDITIONAL_RECOLLECTION)&&canSeeTarget?additionalRecollectionTargets(combatants,activeCombatant,target.id,res.settledDegree,canSeeTarget):[];
+    if(others.length)setBoardChoice!({title:'Additional Recollection (free): Recall Knowledge about another creature',options:others.map(c=>({label:c.name,targetId:c.id})),
+      onPick:i=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,combatAssessmentOffer:{id:ADDITIONAL_RECOLLECTION+':'+others[i].id,targetId:others[i].id,bonus:0,grantedBy:'Additional Recollection'}}:c))});
 
     const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);
     const recipients=combatants.filter(c=>canTellMonsterHunter(activeCombatant,c)&&(c.id===activeCombatant.id||toldIds.includes(c.id)));

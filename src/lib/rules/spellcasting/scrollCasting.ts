@@ -1,7 +1,9 @@
 import {spendItemUse} from '../resolution/itemUses';
 import {dragonArcanaAccess} from './dragonArcana';
 import {inscriptionOf,scrollOfRank} from '../effects/inscribedItems';
-import type {Combatant,ConsumableItem,InventoryItemEntry,SpellEntry} from '../../../types/pf2e';
+import {ownsScrollThaumaturgy} from './itemActivators';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import type {CharacterSheet,Combatant,ConsumableItem,DailyResources,InventoryItemEntry,SpellEntry} from '../../../types/pf2e';
 import type {CasterLike,CastOption} from './castOptions';
 import {deckCantrips} from './itemSpellActivation';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -29,6 +31,26 @@ export function bindAuthoredScroll(item:ConsumableItem,name:string,rank:number):
  const {healFormula,damageFormula,damageType,autoHit,splashDamage,persistentDamage,partyBuffCondition,appliesConditionToSelf,appliesConditionToTarget,removesConditions,...rest}=item;
  return {...rest,...source,effectNote:'Draw and Cast a Spell using its normal actions and targets.'};
 }
+/** Scroll Esoterica (thaumaturge 6): a temporary scroll of a common 1st-rank spell each day, and
+ * from 8th level one of 2nd rank. An unused scroll is gone at the next daily preparations. */
+const scrollEsoterica={source:'feats:OqObuRB8oVSAEKFR',name:'Scroll Esoterica',className:'thaumaturge',level:6};
+type EsotericaOwner=Pick<CharacterSheet,'className'|'level'|'feats'|'daily'>;
+const esotericaScrollId=(rank:number)=>'esoterica-scroll:'+rank;
+export const esotericaScrollRanks=(pc:EsotericaOwner):readonly number[]=>{
+ const owner={...pc,side:'pc'} as unknown as Combatant;
+ return ownsScrollThaumaturgy(owner)&&ownsReviewedClassFeat(owner,scrollEsoterica,true)?pc.level>=8?[1,2]:[1]:[];
+};
+const esotericaSpell=(name:string,rank:number)=>{const spell=inscribable(name,rank);return spell&&(!spell.ra||spell.ra==='common')?spell:undefined;};
+export const esotericaScrollChoices=(rank:number):string[]=>[...new Set(listCompendiumSpells().flatMap(s=>esotericaSpell(s.n,rank)?.n??[]))].sort((a,b)=>a.localeCompare(b));
+/** Today's picks that are still valid, one for each rank. */
+export const esotericaPicks=(pc:EsotericaOwner)=>esotericaScrollRanks(pc).flatMap(rank=>pc.daily?.scrollEsoterica?.find(p=>p.rank===rank&&!!esotericaSpell(p.name,rank))??[]);
+/** The scrolls still unused, as stock for an encounter. */
+export const esotericaScrolls=(pc:EsotericaOwner):ConsumableItem[]=>esotericaPicks(pc).flatMap(p=>{
+ const source=p.used?undefined:scrollAcquisition(p.name,p.rank);
+ return source?[{...source,id:esotericaScrollId(p.rank),name:`Scroll of ${p.name} (Rank ${p.rank}, esoterica)`,category:'scroll' as const,quantity:1,usedThisSession:0,effectNote:'Gone at your next daily preparations.'}]:[];
+});
+export const settleEsotericaScrolls=(daily:DailyResources|undefined,stock:readonly ConsumableItem[]|undefined):DailyResources|undefined=>
+ daily?.scrollEsoterica?{...daily,scrollEsoterica:daily.scrollEsoterica.map(p=>stock?.some(i=>i.id===esotericaScrollId(p.rank)&&i.usedThisSession>=i.quantity)?{...p,used:true as const}:p)}:daily;
 function heldLink(actor:ScrollHands,item:ConsumableItem){
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
  const link=links.length===1?links[0]:undefined;

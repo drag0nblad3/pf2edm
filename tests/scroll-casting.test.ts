@@ -102,3 +102,42 @@ test('a wand asks once for its spell, casts it once a day and survives a reimpor
  assert.equal(next.daily?.innateUsed?.['wand:'+wand.id],1);
  assert.equal(next.inventory?.find(i=>i.id===wand.id)?.madeFor,'Invisibility');
 });
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {ensureDailyResources,refreshDailyResources} from '../src/lib/dailyResources';
+import {esotericaScrollChoices,esotericaScrollRanks,settleEsotericaScrolls} from '../src/lib/rules/spellcasting/scrollCasting';
+import {combatCarrySettlement} from '../src/lib/combatCarriedItems';
+import {familiarAbilityCountFor} from '../src/lib/restTracking';
+test('Scroll Esoterica makes a temporary scroll that is cast once and returns with the next preparations',()=>{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',8),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const own=(names:string[],level=8)=>({...base,level,consumables:[],feats:[...base.feats.filter(f=>f.category!=='Class'),...names.map(n=>classifyImportedFeat(n,'Class',n==='Scroll Thaumaturgy'?1:6))]});
+ const both=['Scroll Thaumaturgy','Scroll Esoterica'];
+ assert.deepEqual(esotericaScrollRanks(own(both)),[1,2]);
+ assert.deepEqual(esotericaScrollRanks(own(both,7)),[1]);
+ assert.deepEqual(esotericaScrollRanks(own(['Scroll Esoterica'])),[],'needs Scroll Thaumaturgy');
+ assert.ok(esotericaScrollChoices(1).includes('Heal')&&esotericaScrollChoices(1).includes('Force Barrage')&&!esotericaScrollChoices(1).includes('Fireball')&&!esotericaScrollChoices(1).includes('Shield'));
+ const picks=[{name:'Heal',rank:1},{name:'Fireball',rank:2}],sheet={...own(both),daily:{scrollEsoterica:picks}};
+ const daily=ensureDailyResources(sheet);
+ assert.deepEqual(daily.scrollEsoterica,[picks[0]],'a 3rd-rank spell does not fit a 2nd-rank scroll');
+ assert.equal(ensureDailyResources({...own([]),daily:{scrollEsoterica:picks}}).scrollEsoterica,undefined);
+ const enter=(d:typeof daily)=>initializeCombatants([{...sheet,daily:d}],{id:'e',gridWidth:8,gridHeight:8,terrainTiles:[],enemies:[],pcSpawns:[{x:0,y:0}]} as never,[]).find(c=>c.side==='pc')!;
+ const pc=enter(daily),link=pc.carriedItems!.find(i=>i.dailyScroll)!;
+ assert.ok(link.drawAllowed);
+ assert.ok(!JSON.stringify(combatCarrySettlement(pc)??null).includes(link.id),'it is not a possession to settle');
+ assert.equal(scrollCastOptions(pc).find(o=>o.spell.name==='Heal')?.usable,false,'drawn first');
+ const held={...pc,heldItemHands:{...pc.heldItemHands,[link.id]:1 as const}},option=scrollCastOptions(held).find(o=>o.spell.name==='Heal')!;
+ assert.equal(option.usable,true);
+ const paid=planCastResources(held,{actorId:pc.id,optionKey:option.key,rank:1});
+ assert.ok(paid.ok);
+ const settled=settleEsotericaScrolls(daily,paid.resources.consumables)!;
+ assert.deepEqual(settled.scrollEsoterica,[{...picks[0],used:true}]);
+ assert.equal(enter(settled).consumables!.filter(c=>c.category==='scroll').length,0,'not in the next fight today');
+ assert.deepEqual(refreshDailyResources(sheet,settled).scrollEsoterica,[picks[0]],'made again tomorrow');
+});
+test('Incredible Familiar has a base of six abilities',()=>{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',8),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const count=(names:string[],className='Thaumaturge')=>familiarAbilityCountFor({...base,className,feats:names.map(n=>classifyImportedFeat(n,'Class',8))});
+ assert.deepEqual([count([]),count(['Enhanced Familiar']),count(['Enhanced Familiar','Incredible Familiar'])],[2,4,6]);
+ assert.equal(count(['Enhanced Familiar','Incredible Familiar'],'Witch'),count(['Enhanced Familiar'],'Witch')+2);
+});

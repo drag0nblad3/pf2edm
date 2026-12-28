@@ -115,12 +115,12 @@ import {
 } from '../src/lib/rules/integration/implementAdept';
 import { IMPLEMENT_HAND_ID, thaumaturgeLanternLights } from '../src/lib/rules/integration/thaumaturge';
 import {
-  talismanEsotericaDailySpec, scrollEsotericaDailySpec, canUseOneMoreActivation,
-  spendOneMoreActivation, thaumaturgeFamiliarAbilityCount, ownsKnowItAll,
+  talismanEsotericaDailySpec, canUseOneMoreActivation,
+  spendOneMoreActivation,
 } from '../src/lib/rules/integration/thaumaturgeFollowups';
 import {
   HEAL_SOURCE, HARM_SOURCE, planVitalityRiders, applyVitalityRider,
-  zealousRushStrideFt, divineRebuttalSaveBonus, canUseDivineRebuttal,
+  divineRebuttalSaveBonus, canUseDivineRebuttal,
 } from '../src/lib/rules/integration/vitalityRiders';
 import {
   EMBLAZON_ARMAMENT, EMBLAZON_ENERGY, emblazonEnergyKey, emblazonEnergyShieldKey,
@@ -130,7 +130,6 @@ import {
   ownsTracklessJourney, ownsSwiftTracker, ownsTerrainMaster, cantYouSeePointOutDC, eerieEnvironsKeepsHidden, ownsEerieTraces,
 } from '../src/lib/rules/integration/rangerTerrain';
 import { hazardFinderSource, hazardFinderModifiers } from '../src/lib/rules/exploration/hazardDefenseFeats';
-import { canUseAdditionalRecollection } from '../src/lib/rules/integration/monsterHunter';
 import { saveImpulseDefinition } from '../src/lib/rules/integration/kineticistSaveImpulses';
 import {
   KINETICIST_L8_FEAT_SPECS, consumePowerSpec, volcanicEscapeSpec, spikeSkinSpec,
@@ -194,20 +193,14 @@ import {
       mkFeat('Talisman Esoterica', THAUMATURGE_FEAT_IDS.talismanEsoterica, 2),
       mkFeat('Elaborate Talisman Esoterica', THAUMATURGE_FEAT_IDS.elaborateTalismanEsoterica, 8),
       mkFeat('Scroll Thaumaturgy', THAUMATURGE_FEAT_IDS.scrollThaumaturgy, 1),
-      mkFeat('Scroll Esoterica', THAUMATURGE_FEAT_IDS.scrollEsoterica, 6),
       mkFeat('One More Activation', THAUMATURGE_FEAT_IDS.oneMoreActivation, 6),
-      mkFeat('Incredible Familiar', THAUMATURGE_FEAT_IDS.incredibleFamiliar, 8),
-      mkFeat('Know-It-All', THAUMATURGE_FEAT_IDS.knowItAll, 8),
     ],
   });
   assert.deepEqual(talismanEsotericaDailySpec(thFeats), { count: 4, maxItemLevel: 4 });
-  assert.deepEqual(scrollEsotericaDailySpec(thFeats), { ranks: [1, 2] });
   assert.equal(canUseOneMoreActivation(thFeats, 4), true);
   assert.equal(canUseOneMoreActivation(thFeats, 5), false);
   const spent = spendOneMoreActivation(thFeats, 4)!;
   assert.equal(canUseOneMoreActivation(spent, 4), false);
-  assert.equal(thaumaturgeFamiliarAbilityCount(thFeats), 6);
-  assert.equal(ownsKnowItAll(thFeats), true);
 }
 
 // 7. Cleric L6-8: Cremate Undead, Void Siphon, Emblazon Energy, Martyr, Zealous Rush, Divine Rebuttal.
@@ -240,8 +233,6 @@ import {
   assert.deepEqual(emblazonedEnergyDamage(cleric, { id: 'w1' }), { formula: '1d4', type: 'fire' });
   const shieldCleric = { ...cleric, daily: { emblazonedItemId: emblazonEnergyShieldKey('Steel Shield', 'cold') } };
   assert.deepEqual(emblazonedEnergyShieldResistance(shieldCleric), { type: 'cold', value: 5 });
-  assert.equal(zealousRushStrideFt(cleric, 1, 'divine', true), 10);
-  assert.equal(zealousRushStrideFt(cleric, 2, 'divine', true), 25);
   assert.equal(canUseDivineRebuttal(cleric, undead), true);
   assert.equal(divineRebuttalSaveBonus('criticalSuccess'), 3);
 }
@@ -259,7 +250,6 @@ import {
       mkFeat('Eerie Environs', 'feats:po0WNUVwtaEBK8LH', 8),
       mkFeat('Eerie Traces', 'feats:BaKEnNbzbGlenmRv', 8),
       mkFeat('Hazard Finder', hazardFinderSource, 8),
-      mkFeat('Additional Recollection', 'feats:nU0r77AZXMXIlti6', 6),
     ],
   });
   const adjFoe = { ...foe, x: 2, y: 1 };
@@ -271,7 +261,6 @@ import {
   assert.equal(eerieEnvironsKeepsHidden(ranger), true);
   assert.equal(ownsEerieTraces(ranger), true);
   assert.equal(hazardFinderModifiers(ranger)[0]?.value, 1);
-  assert.equal(canUseAdditionalRecollection(ranger, 'e1', 'e2', 'success'), true);
 }
 
 // 9. Kineticist L6-8: Rising Hurricane + Elemental Overlap, and L6-8 impulse helpers.

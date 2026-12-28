@@ -1,3 +1,4 @@
+import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
 import { KEEP_UP_APPEARANCES, foolObservers } from './keptAppearances';
@@ -1030,6 +1031,17 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(sung?.spellName === 'Courageous Anthem', 'Use Courageous Advance right after you cast Courageous Anthem');
       need(target.conditions.some((c) => c.name === 'Courageous' && c.sourceId === r.actor.id), `${target.name} gains no bonus from your anthem`);
       return grantedMove(r, target);
+    },
+  },
+  [ZEALOUS_RUSH]: {
+    freeMode: true,
+    run(r) {
+      owned(r);
+      const feet = zealousRushStrideFt(r.actor, r.actor.mostRecentAction);
+      need(feet, 'Use Zealous Rush right after a divine spell that affects only you or your equipment');
+      const [x, y] = (r.mode ?? '').split(',').map(Number), route = grantedMoveOptions(r.state, r.actor.id, r.g).find((p) => p.x === x && p.y === y);
+      need(route && route.cost <= feet, Number.isFinite(feet) ? `Stride up to ${feet} feet` : 'You cannot safely Stride there');
+      return grantedMove(r, r.actor);
     },
   },
   [MASQUERADE_STANCE]: {

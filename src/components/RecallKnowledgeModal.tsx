@@ -16,7 +16,7 @@ import { DmOnly } from '../lib/dmMode';
 interface RecallKnowledgeModalProps {
   tileMap?:Map<string,import('../types/pf2e').GridTile>;
   actor: Combatant;
-  assessmentBonus?: number;
+  assessmentBonus?: number;grantedBy?: string;
   /** Known Weaknesses: the check is part of Devise a Stratagem. */
   stratagem?: boolean;
   target: Combatant;
@@ -44,7 +44,7 @@ interface RecallKnowledgeModalProps {
 
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   actor,tileMap,
-  assessmentBonus,
+  assessmentBonus,grantedBy='Combat Assessment',
   stratagem,
   target,
   combatants,
@@ -117,7 +117,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>{stratagem?'Known Weaknesses · Part of Devise a Stratagem':assessmentBonus!==undefined?'Combat Assessment · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check ('+price+')'} · Organized Play Rules</span>
+              <span>{stratagem?'Known Weaknesses · Part of Devise a Stratagem':assessmentBonus!==undefined?grantedBy+' · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check ('+price+')'} · Organized Play Rules</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
               Recall Knowledge: {target.name}
