@@ -156,7 +156,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    const shot=settleStrikeAmmunition(settled,strike,hit.ammunition,{vitality,damage:preview.damage>0},geometry,random);
    changes.push(...shot.changes);events.push(...shot.events);settled=shot.state;
   }
-  const rider=hit.saveRider?settleStrikeSaveRider(settled,strike,plan.targetId,hit.saveRider,random,plan.turnOwnerId,preview.damage):
+  const rider=hit.saveRider?settleStrikeSaveRider(settled,strike,plan.targetId,hit.saveRider,random,plan.turnOwnerId,preview.damage,geometry?.encounter.id):
    hit.affliction?settleStrikeAffliction(settled,strike,plan.targetId,hit.affliction,random,preview.damage):undefined;
   if(rider){changes.push(...rider.changes);events.push(...rider.events);settled=rider.state;}
  }

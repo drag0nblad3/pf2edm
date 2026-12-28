@@ -43,9 +43,6 @@ export function planLightningSwap(state:readonly Combatant[],actorId:string,sele
    return {route:'rejected' as const,reason:'Requires acquired Lightning Swap, unused Flourish, own turn and a changed legal loadout'};
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
    return {route:'rejected' as const,reason:'Actor cannot voluntarily Interact'};
- const threats=manipulateThreats(state,actor,geometry);
- if(threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
-   return {route:'legacy' as const,reason:'Unsupported Manipulate reaction'};
  return {route:'resolver' as const,selection,name:'Lightning Swap'};
 }
 export function lightningSwapRequest(id:string,actorId:string,selection:LightningSwapSelection){

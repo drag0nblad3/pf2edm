@@ -296,7 +296,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
  // Shared placement: no action debit or reaction; respect blockers and footprint.
  {
    const caster={id:'caster',x:1,y:2,zFt:0,size:'Medium',side:'pc',conditions:[],actionsRemaining:3} as unknown as Combatant;
-   const target={id:'target',x:2,y:2,zFt:0,size:'Medium',side:'enemy',conditions:[{name:'Taking Cover'}],actionsRemaining:2,diagonalStepsThisTurn:1} as unknown as Combatant;
+   const target={id:'target',name:'Target',x:2,y:2,zFt:0,size:'Medium',side:'enemy',currentHp:40,maxHp:40,tempHp:0,weapons:[],conditions:[{name:'Taking Cover'}],actionsRemaining:2,diagonalStepsThisTurn:1} as unknown as Combatant;
    const grid={gridWidth:8,gridHeight:8};
    const push={direction:'away' as const,feet:10};
    const empty=new Map<string,GridTile>();
@@ -316,8 +316,10 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    const intoHazard=settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,hazard,{stopAtGroundConsequence:true});
    assert.equal(intoHazard.status,'moved');assert.equal(intoHazard.state[1].x,3);assert.equal(intoHazard.distanceFt,5);
    const drop=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'open',elevationFt:-10}]]);
-   const intoDrop=settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,drop,{stopAtGroundConsequence:true});
+   const intoDrop=settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,drop);
    assert.equal(intoDrop.status,'moved');assert.equal(intoDrop.state[1].zFt,-10);
+   // Half the 10 feet it falls, and prone; the fall ends the push.
+   assert.deepEqual([intoDrop.distanceFt,intoDrop.state[1].currentHp,intoDrop.state[1].conditions.some(c=>c.name==='Prone')],[5,35,true]);
    const ledge=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'open',elevationFt:5} as GridTile]]);
    assert.equal(settleRadialForcedMovement([caster,target],caster.id,target.id,push,grid,ledge).status,'manual');
    const held={...target,conditions:[{name:'Grabbed' as const}]};

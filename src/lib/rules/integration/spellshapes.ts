@@ -162,6 +162,8 @@ export function expandingApparition(caster:Combatant,spell:SpellEntry,choice:unk
  const primary=caster.animistApparitions?.[0];
  return choice==='widen'&&primary&&canDedicate(caster,primary)&&!apparitionDedicated(caster,primary)&&paidAuraReview(spell)?primary:undefined;
 }
+/** Whether a spellshape used with this cast is itself a manipulation, so that shaping provokes even when the spell would not. */
+export const shapeProvokes=(request:{choices?:Readonly<Record<string,unknown>>},caster:Combatant|undefined):boolean=>{const kind=spellshapeKind(request.choices?.spellshape);return !!kind&&spellshapeAction(kind,caster).traits.includes('manipulate');};
 /** The spell with its expanded emanation, for showing where it reaches. */
 export const expandedEmanation=(caster:Combatant,spell:SpellEntry):SpellEntry=>expandingApparition(caster,spell,'widen')?{...spell,areaRadiusFt:spell.areaRadiusFt!+EXPANSION_FT}:spell;
 export const expansionSource:RuleSource={id:SPIRITUAL_EXPANSION,kind:'feat',name:'Spiritual Expansion Spell'};
@@ -175,8 +177,7 @@ export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind
  if(kind==='energy-ablation'&&!ablationEnergy(choice,spell))return 'Choose an energy type for Energy Ablation';
  const action=spellshapeAction(kind,caster);
  if(combatActionRestrictions(caster,action).length)return names[kind]+' is restricted by a condition';
- // The shape is its own action: its Manipulate trigger and flat check need their own windows.
- if(action.traits.includes('manipulate')&&manipulateThreats(state,caster,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return names[kind]+' would provoke a reaction that has no window yet';
+ // Its Manipulate trigger is answered in the window of the cast that follows at once; its flat check needs one of its own.
  if(actionDisruption(projectCombatConditions(caster),action))return names[kind]+' would need a flat check that has no window yet';
  if(spellshapeCost(choice)&&!planCombatActionDebit(state,caster.id,1,0,action.id))return 'No action left for '+names[kind];
 }

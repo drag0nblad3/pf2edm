@@ -4,7 +4,6 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {actionDisruption} from '../effects/conditionChecks';
 import {equipWeapon,weaponHeld,weaponHands} from '../../playerEquipmentRules';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
-import {manipulateThreats} from './manipulateReactionDriver';
 import type {GroundGeometry} from './groundMovement';
 import {isCombinationWeapon,switchWeaponForm} from '../traits/combinationWeapons';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -65,7 +64,7 @@ export function settleInitiativeDeed(state:readonly Combatant[],a:Combatant,g:Gr
   if(weaponHeld(actor,w))continue;
   const hands=equipWeapon(actor,w,true);
   if(!hands)return held('No free hand to draw '+w.name+'.');
-  if(manipulateThreats(state,a,g).length)return held('An enemy could answer the draw with a reaction.');
+  // Nobody has acted yet, so nobody has a reaction to answer the draw with.
   actor={...actor,...hands};
  }
  const w=drawn[0],result={name:deed.label,weapon:drawn.map(x=>x.name).join(' and ')};

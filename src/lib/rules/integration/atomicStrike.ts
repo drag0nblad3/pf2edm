@@ -227,7 +227,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
- if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
+ // A reaction still lands its blow when one of its riders has no rules here yet; losing the whole reaction would be worse.
+ if(mode!=='reaction'&&(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard)))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&!springTrapActive(
    a,
    geometry.turnOwnerId,
@@ -751,7 +752,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const planned=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
    const affliction=planned&&attacker.side==='pc'?{...planned,injury:packets.some(p=>(p.type==='piercing'||p.type==='slashing')&&p.amount>0),critical}:planned;
-   const saveRider=planStrikeSaveRider(attacker,weapon,geometry,critical);
+   const saveRider=planStrikeSaveRider(attacker,weapon,geometry,critical,target);
    const ammunition=planStrikeAmmunition(attacker,weaponId,targetId,critical,plan.blastCorner,plan.natural+plan.bonus);
    const damagePlan:PendingStrikeDamage={
      ...(instance.actionId===TIGER_SLASH_PUSH?{tigerPushWeaponId:weaponId}:{}),

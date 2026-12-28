@@ -36,8 +36,8 @@ export function gustingSpellRequest(request:ActionRequest,point:GustingPoint):Ac
 export function gustingShapeIssue(state:readonly Combatant[],actor:Combatant,g:GroundGeometry):string|undefined{
  if(!ownedArchetypeGrant(actor,'gustingSpell')||actor.masterCombatantId||actor.mountedOnId||actor.mountedRiderId||
  actor.defeated||actor.currentHp<=0||g.strike?.turnOwnerId!==actor.id||combatActionRestrictions(actor,shapeAction).length)return 'Owned Winged Warrior Gusting Spell and an acting caster required';
- // Do not silently suppress the distinct spellshape Manipulate trigger or flat check.
- if(manipulateThreats(state,actor,g).length||actionDisruption(projectCombatConditions(actor),shapeAction))return 'Gusting Spell activation reaction or flat check requires a separate window';
+ // Do not silently suppress the distinct spellshape flat check. The cast's own window answers its Manipulate trigger.
+ if(actionDisruption(projectCombatConditions(actor),shapeAction))return 'Gusting Spell activation flat check requires a separate window';
 }
 export function gustingCastDebit(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,g:GroundGeometry){
  const actor=state.find(c=>c.id===selection.actorId);

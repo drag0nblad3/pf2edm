@@ -10,7 +10,7 @@ import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect } from '../
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 import { combatReactionEligible, spendCombatReaction } from './combatReactionDebit';
 import type { StrikeGeometry } from './atomicStrike';
-import { safeMoveOptions } from './delegatedTacticMovement';
+import { safeMoveOptions, strideAnswered } from './delegatedTacticMovement';
 import { sharedEffectiveMaxHp } from './dyingState';
 import { projectGroundMove } from './groundMovement';
 import { validateSpellPoint } from './spellTargeting';
@@ -21,7 +21,7 @@ import { resolveSpellDC } from './spellChecks';
 import { basicSaveMultiplier, scaleDamage } from '../resolution/damage';
 import { applyCombatDamage } from './combatDamage';
 import { resolveCombatSkillCheck, resolveRolledEffectSave, resolveWillDefenseDC } from '../combat/statistics';
-import { checkedDie, resolveCheck } from '../resolution/checks';
+import { checkedDie, resolveCheck, type DieRoller } from '../resolution/checks';
 import { ownedSkillDegree } from '../imports/ownedCheckRules';
 import { temporaryMutagenRolledDegree } from './temporaryMutagenSkills';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
@@ -147,10 +147,10 @@ export function defendSummoner(state: readonly Combatant[], eidolon: Combatant):
 /** Whether the first of the two Strides, the eidolon's, cannot safely end here. */
 export const eidolonMoveIssue = (state: readonly Combatant[], summoner: Combatant, at: { x: number; y: number }, g: StrikeGeometry): boolean => {
   const eidolon = tandemPair(state, summoner);
-  return typeof eidolon === 'string' || !safeMoveOptions(state, eidolon.id, g).some((p) => p.x === at.x && p.y === at.y);
+  return typeof eidolon === 'string' || !safeMoveOptions(state, eidolon.id, g, true).some((p) => p.x === at.x && p.y === at.y);
 };
 /** Each of the pair Strides to a square of its own, the first named moving first. */
-export function tandemMovement(state: readonly Combatant[], summoner: Combatant, mode: string | undefined, g: StrikeGeometry): Combatant[] | string {
+export function tandemMovement(state: readonly Combatant[], summoner: Combatant, mode: string | undefined, g: StrikeGeometry, roll: DieRoller, note: (row: { detail: string; targetId?: string }) => void): Combatant[] | string {
   if (!acquiredClassFeat(summoner, 'summoner', 'tandem movement', 4)) return 'Tandem Movement is not acquired';
   const eidolon = tandemPair(state, summoner), picks = /^(\d+),(\d+);(\d+),(\d+)$/.exec(mode ?? '');
   if (typeof eidolon === 'string') return eidolon;
@@ -158,9 +158,11 @@ export function tandemMovement(state: readonly Combatant[], summoner: Combatant,
   const [ex, ey, sx, sy] = picks.slice(1).map(Number);
   let next: Combatant[] = [...state];
   for (const [id, x, y] of [[eidolon.id, ex, ey], [summoner.id, sx, sy]] as const) {
-    const route = safeMoveOptions(next, id, g).find((p) => p.x === x && p.y === y);
+    const route = safeMoveOptions(next, id, g, true).find((p) => p.x === x && p.y === y);
     if (!route) return `${next.find((c) => c.id === id)!.name} cannot safely Stride there`;
-    next = projectGroundMove(next, id, route, { encounter: g.encounter, tileMap: g.tileMap, strike: g });
+    const met = strideAnswered(next, id, route, g, roll, TANDEM_MOVEMENT + ':' + id);
+    next = met.state;
+    met.told.forEach(note);
   }
   return next;
 }

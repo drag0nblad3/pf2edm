@@ -1,3 +1,4 @@
+import { LEDGE_FT } from '../lib/rules/combat/gridGeometry';
 import { memo, useMemo } from 'react';
 import { useBattleMapSprite } from '../data/battleMapSpriteAtlas';
 import {
@@ -203,9 +204,14 @@ const plates = [[0, 0.32], [0.2, 0.32], [0.2, 0.04], [0.46, 0.1], [0.46, 0.42], 
 const outline = (shape: readonly (readonly [number, number])[], squares: number) =>
   `polygon(${Array.from({ length: squares }, (_, n) => shape.map(([x, y]) => `${((n + x) / squares * 100).toFixed(2)}% ${(y * 100).toFixed(0)}%`)).flat().join(',')},100% 100%,0 100%)`;
 
+/** A ledge along one long side of a wall. */
+const ledgeBox = (east: boolean, near: boolean, width: number, height: number, deep: number) => east
+  ? { left: 0, width, height: deep, top: near ? height : -deep }
+  : { top: 0, height, width: deep, left: near ? width : -deep };
+
 /** A board stood on its edge along the line between squares, or a low block of earth. Plain boxes: no images and no filters. */
-const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sourceId, heightFt, label, tilePx, tiltDeg }: {
-  x: number; y: number; lies: 'east' | 'south' | 'square'; squares: number; sourceId: string; heightFt: number; label: string; tilePx: number; tiltDeg: number;
+const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sourceId, heightFt, label, ledge, tilePx, tiltDeg }: {
+  x: number; y: number; lies: 'east' | 'south' | 'square'; squares: number; sourceId: string; heightFt: number; label: string; ledge?: 'near' | 'far'; tilePx: number; tiltDeg: number;
 }) {
   const scrap = sourceId === SCRAP_BARRICADE, mound = sourceId === JAGGED_BERMS, flat = tiltDeg === 0;
   const depth = mound ? tilePx * 0.88 : wallDepthPx(tilePx), tall = wallPiecePx(heightFt, tilePx), run = mound ? depth : squares * tilePx - Math.max(1, tilePx * 0.03);
@@ -231,6 +237,11 @@ const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sou
         clipPath: outline(scrap ? plates : pickets, squares),
         backgroundImage: back ? undefined : `repeating-linear-gradient(90deg,transparent 0 ${(tilePx / 5 - 1).toFixed(1)}px,rgba(0,0,0,.4) 0 ${(tilePx / 5).toFixed(1)}px),linear-gradient(${wood(60)},${wood(30)})`,
         backgroundColor: back ? wood(20) : undefined }}/>)}
+      {ledge && <span className="absolute pointer-events-none" style={{ ...ledgeBox(east, ledge === 'near', width, height, tilePx * 0.32),
+        backgroundImage: `repeating-linear-gradient(${east ? 90 : 180}deg,transparent 0 ${(tilePx / 3 - 1).toFixed(1)}px,rgba(0,0,0,.45) 0 ${(tilePx / 3).toFixed(1)}px)`, backgroundColor: wood(48), boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.45)',
+        transform: flat ? undefined : `translateZ(${wallPiecePx(LEDGE_FT, tilePx).toFixed(1)}px)` }}/>}
+      {ledge === 'near' && upright && <span className="absolute pointer-events-none" style={{ left: tilePx * 0.36, bottom: -tilePx * 0.32, width: tilePx * 0.28, height: wallPiecePx(LEDGE_FT, tilePx), transformOrigin: 'bottom', transform: 'rotateX(-90deg)',
+        border: `solid ${wood(24)}`, borderWidth: '0 2px', backgroundImage: `repeating-linear-gradient(transparent 0 ${(tilePx * 0.1).toFixed(1)}px,${wood(24)} 0 ${(tilePx * 0.14).toFixed(1)}px)` }}/>}
     </div>
   );
 });

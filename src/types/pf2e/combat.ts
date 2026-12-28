@@ -23,6 +23,8 @@ export type ConditionName =
   | 'Dust Form'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
+  /** Shadow over the eyes: a penalty to Perception for as long as another condition lasts. */
+  | 'Dimmed Sight'
   /** Water in the lungs of a creature that breathes air. */
   | 'Drowning'
   /** Something small feeding on its host: escape-bound. */
@@ -388,6 +390,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** What a failed attempt to Escape this hold does. */
+  escapeFailureDamage?: { formula: string; type: string };
   /** Ends as the creature leaves the lasting area whose id is `applicationId`, or as that area ends. */
   endsOutsideArea?: true;
   /** Cannot be reduced while the escape-bound condition of the same application holds. */
@@ -558,7 +562,7 @@ export interface ConditionInstance {
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
 
 /** One section of something raised on the battlefield, with Hit Points kept by its owner. */
-export interface RaisedSection {ownerId:string;sourceId:string;section:number;name:string;heightFt:number;hp:number;maxHp:number}
+export interface RaisedSection {ownerId:string;sourceId:string;section:number;name:string;heightFt:number;hp:number;maxHp:number;/** Ledges run along this side of it: the square itself, or the one beyond the line. */ledge?:'near'|'far'}
 export interface GridTile {
   x: number;
   y: number;
@@ -581,7 +585,7 @@ export interface GridTile {
   raised?: {north?:RaisedSection;west?:RaisedSection;bare?:true};
   /** Hit Points left in a wall of the map that somebody damaged. */
   wallHp?: number;
-  /** An earthen block somebody raised that fills this square, and the ground under it. Creatures on foot go around; sight passes over with cover. */
+  /** An earthen block somebody raised that fills this square, and the ground under it. Whoever is as high as its top may stand there; from below it takes a Climb. Sight passes over with cover. */
   mound?: RaisedSection&{over?:GridTile};
   /** Runtime terrain overlay; replay restores the previous floor, not arbitrary open ground. */
   clearableDebris?: {terrain:'open'|'difficult';label?:string;spriteId?:import('../../data/battleMapSpriteAtlas').BattleMapSpriteId};
