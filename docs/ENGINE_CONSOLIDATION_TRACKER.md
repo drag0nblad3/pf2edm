@@ -102,10 +102,11 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 ## Active Handoff Block
 
 **4.4 party feats, levels 6–8** · `rules/party-feats-l8` (user, 2026-12-27: "level 8 and under feats for the party"), base `ef474c8`.
-- **Played now:** Cremate Undead, Void Siphon and Martyr (`vitalityRiders.ts`, `spellshapeRiders.ts`), Emblazon Energy on a weapon, Strangle (a published Strike row, and `strangled` in `conditionChecks.ts` for anything that needs speech), Hazard Finder (search, AC and saves). Heroic Recovery and Defensive Recovery ran but had no board button; they have one now.
+- **Played now:** Cremate Undead, Void Siphon and Martyr (`vitalityRiders.ts`, `spellshapeRiders.ts`), Emblazon Energy on a weapon, Strangle (a published Strike row, and `strangled` in `conditionChecks.ts` for anything that needs speech), Hazard Finder (search, AC and saves), Snap Shot (reaction Strikes of `legacyReactiveStrike.ts`; a ready melee attack goes first). Heroic Recovery and Defensive Recovery ran but had no board button; they have one now.
 - **Not played:** Emblazon Energy on a shield; Hazard Finder in searches that are not authored.
 - **[#1392](https://github.com/drag0nblad3/pf2edm/pull/1392) covers the same feats but should not merge as it is.** About 40 of its functions have no caller (Martyr, Snap Shot, Nature Prowler, Divine Rebuttal, Scroll Esoterica, Hazard Finder's bonus), so the option marks would call them played. Divine Rebuttal's numbers (+1/+2, printed +2/+3) and Emblazon Energy's 1d6 with a matching domain spell are wrong there. Its class progression fixes still need their own check.
-- **Next:** To Battle!, Nature Prowler, Snap Shot, Divine Rebuttal, Zealous Rush, Restorative Channel, Masterful Warden, Wooden Palisade, Scroll Esoterica, the talisman esoterica feats, Know Your Enemy.
+- **Masterful Warden waits for its spells:** Ranger's Bramble and Ephemeral Tracking are both manual-only.
+- **Next:** To Battle! (an ally's reaction Stride or Strike), Nature Prowler, Divine Rebuttal, Zealous Rush, Restorative Channel, Ranger's Bramble, Wooden Palisade, Scroll Esoterica, the talisman esoterica feats, Know Your Enemy.
 
 
 **4.4 general-feat-focused consolidation** · [#1413](https://github.com/drag0nblad3/pf2edm/pull/1413) incorporates [#1409](https://github.com/drag0nblad3/pf2edm/pull/1409) by ancestry, base main `a377a973b`.

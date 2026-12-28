@@ -244,6 +244,18 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(!run(ranger,.5).pending,'only against hunted prey');
  const prey=accept({...ranger,huntedPreyId:'foe'},'reaction:disrupt-prey',.999);
  assert.equal(prey.state.find(c=>c.id==='foe')!.x,1,'Disrupt Prey critical hit disrupts');
+ // Snap Shot (level 6): the same reaction with a bow, against a foe within 5 feet.
+ const bow={...fist,id:'bow',name:'Shortbow',group:'bow',damageType:'piercing',isRanged:true,reachFt:undefined,rangeIncrementFt:60,traits:['Deadly d10']} as unknown as Combatant['weapons'][number];
+ const archer={...ranger,level:6,huntedPreyId:'foe',weapons:[bow],feats:[feat('Disrupt Prey'),feat('Snap Shot',6)]} as Combatant;
+ const shot=accept(archer,'reaction:disrupt-prey',.999);
+ assert.equal(shot.state.find(c=>c.id==='foe')!.x,1,'a critical shot disrupts');
+ assert.ok(shot.state.find(c=>c.id==='foe')!.currentHp<foe.currentHp,'and deals the damage of the bow');
+ assert.equal(shot.state.find(c=>c.id==='monk')!.reactionAvailable,false);
+ assert.ok(!run({...archer,feats:[feat('Disrupt Prey')]},.5).pending,'a bow needs Snap Shot');
+ assert.ok(!run({...archer,level:5},.5).pending,'from level 6');
+ assert.ok(!run({...archer,x:0,y:3},.5).pending,'only next to the foe, whatever the range of the bow');
+ const both=run({...archer,weapons:[bow,fist]},.5);
+ assert.equal(both.pending?.choices.filter(c=>c.actionId==='reaction:disrupt-prey').length,1,'a melee attack still comes first');
  console.log('Stand Still and Disrupt Prey: reaction Strike on movement, critical hit disrupts the move');
  // Not So Fast! uses the same native departure and normal reaction resource.
  const guardian={...monk,className:'Guardian',level:4,weapons:[{...fist,attackBonus:20}],feats:[feat('Not So Fast!'),feat('Hampering Stance')],stanceState:{active:{id:'feats:UKXaMhb9qlPYw1HD',effectIds:[]}}} as Combatant;
