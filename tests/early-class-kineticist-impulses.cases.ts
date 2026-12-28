@@ -1,3 +1,6 @@
+import {ladderChoices,ladderRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
+import {perchOf} from '../src/lib/rules/combat/gridGeometry';
+import {applyNonTraversalPlacement,forcedMovementPermission} from '../src/lib/rules/combat/legacyBoardMovement';
 import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 import {footprintFits,footprintStepFits} from '../src/lib/rules/combat/gridGeometry';
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
@@ -70,7 +73,7 @@ function play(state:readonly Combatant[],actor:Combatant,actionId:string,o:{mode
  const sent=dispatchCombatAction(initialCombatantSnapshot([...state]),l4ClassFeatRequest(id,actor.id,actionId,o.target?[o.target]:[],o.mode===undefined?undefined:{mode:o.mode}),0,g,random);
  let run=sent.snapshot;
  while(run.pending){
-  const prompt=pendingCombatPrompt(run)!,want=picks.shift();
+  const prompt=pendingCombatPrompt(run)!,want=!picks.length&&prompt.choices[0]?.label==='No ledges'?'No ledges':picks.shift();
   asked.push(...prompt.choices.map(c=>c.label));
   const pick=prompt.choices.find(c=>want!==undefined&&c.label.startsWith(want));assert.ok(pick,want+' in '+prompt.choices.map(c=>c.label).join());
   run=resumeCombatAction(run,combatPromptDecision(prompt,pick.id),run.revision,g,random).snapshot;
@@ -547,8 +550,8 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  // 2d8 and the rune's d6 at .5: 5+5+4 is 14, 4 past the Hardness.
  assert.deepEqual(close.hp,[20,16,20]);
  assert.equal(shoot(archer({},{propertyRunes:[]})).hp?.[1],20,'10 does not get past the Hardness');
- // So can an enemy, and a thrown weapon. Bombs are for creatures.
- assert.deepEqual([shoot(archer({side:'enemy'})).ok,shoot(archer({x:6},{traits:['thrown 20'],group:'spear'})).ok,shoot(archer({x:6},{group:'bomb'})).ok],[true,true,false]);
+ // So can an enemy, and a thrown weapon and its bombs.
+ assert.deepEqual([shoot(archer({side:'enemy'})).ok,shoot(archer({x:6},{traits:['thrown 20'],group:'spear'})).ok,shoot(archer({x:6,side:'enemy'},{group:'bomb'})).ok],[true,true,true]);
  assert.equal(shoot(archer({},{reload:1,loaded:false} as never)).ok,false);
  assert.equal(shoot(archer({},{reload:1,loaded:true} as never)).archer.weapons[0].loaded,false);
 }
@@ -606,5 +609,78 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.deepEqual([act(column('Cavern Back Wall')),act(column('Vault Stone Wall'),maul({damageDice:1,damageBonus:0})),act(column('Vault Stone Wall'),maul({traits:['nonlethal']})),act(column('Vault Stone Wall'))].map(t=>t==='strike-wall'),[false,false,false,true]);
  const listed=mapWallChoices({...brute,side:'pc'},[hero,brute],geometry(enc,initialCombatantSnapshot([hero,brute])).strike!);
  assert.deepEqual(listed.map(p=>p.x+','+p.y).sort(),['7,2','7,3','7,4'],'in reach of a maul');
+}
+{ // A bomb in hand bursts on a wall: its damage and splash strike the wall, and whoever stands beside the struck place on the thrower's side is splashed.
+ const wood=kineticist('Wood',6,'Wooden Palisade'),fire={id:'fire',name:"Alchemist's Fire",category:'bomb',quantity:2,usedThisSession:0,damageFormula:'4d8',damageType:'fire',splashDamage:3,rangeIncrementFt:20,infused:true,traits:['alchemical','bomb','fire','splash']} as unknown as NonNullable<Combatant['consumables']>[number];
+ const raised=play([wood],wood,WOODEN_PALISADE,{mode:'10,3',picks:['West side, going south','30 feet']}).state;
+ const bomber=other(wood,'bomber',7,5,{side:'pc',level:6,consumables:[fire],weapons:[],actionsRemaining:3,attacksThisTurn:0}),near=other(wood,'near',9,5),far=other(wood,'far',10,5),off=other(wood,'off',8,5);
+ const state=[...raised,bomber,near,far,off],tiles=projectRaisedWalls(new Map(),state),g=at('bomber',tiles);
+ assert.deepEqual([...new Set(strikeWallChoices(bomber,state,g.strike!).map(c=>c.weapon))],["Alchemist's Fire"]);
+ const toss=(face:number,b=bomber)=>dispatchCombatAction(initialCombatantSnapshot(state.map(c=>c.id==='bomber'?b:c)),strikeWallRequest('toss:'+(++n),'bomber',10,5,1,'bomb-fire'),0,g,{next:()=>face}).snapshot;
+ const hit=toss(.5),lost=(s:typeof hit)=>['near','far','off'].map(id=>100-s.state.find(c=>c.id===id)!.currentHp),hp=(s:typeof hit)=>raisedWall(s.state.find(c=>c.id===wood.id)!,WOODEN_PALISADE)?.hp;
+ // Four 8-sided dice showing 5, and 3 splash: 23, 13 past the Hardness.
+ assert.deepEqual([hit.receipts.at(-1)?.status,hp(hit),lost(hit)],['completed',[20,7,20],[3,0,0]]);
+ assert.deepEqual([hit.state.find(c=>c.id==='bomber')!.consumables![0].usedThisSession,hit.state.find(c=>c.id==='bomber')!.attacksThisTurn],[1,1]);
+ assert.deepEqual([hp(toss(0)),lost(toss(0))],[[20,20,20],[3,0,0]],'a miss still splashes');
+ assert.equal(toss(.5,{...bomber,consumables:[{...fire,damageType:'poison'}]}).receipts.at(-1)?.status??'rejected','rejected','poison does nothing to wood');
+ reload(hit,'bomber');
+ // On a wall of the map the splash stays on the thrower's side as well, and a critical hit doubles the damage.
+ const column=Array.from({length:12},(_,y):GridTile=>({x:9,y,terrain:'wall',label:'Interior Timber Partition'})),enc={...field,terrainTiles:column},snap=initialCombatantSnapshot([wood,{...bomber,ac:15},{...near,x:8,y:4},far,{...off,x:7,y:4}]),map=projectBattlefieldTiles(enc,[],snap.state),b=at('bomber',map);
+ const burst=dispatchCombatAction(snap,strikeWallRequest('burst','bomber',9,5,3,'bomb-fire'),0,{...b,encounter:enc,strike:{...b.strike!,encounter:enc}} as GroundGeometry,{next:()=>.95}).snapshot;
+ assert.deepEqual([burst.receipts.at(-1)?.status,projectBattlefieldTiles(enc,burst.receipts,burst.state).get('9,5')?.label,lost(burst)],['completed','Rubble',[3,0,0]]);
+}
+{ // Mounds go wherever they are put, each with its own stakes, and whoever climbs one stands 5 feet up.
+ const kin=kineticist('Earth',8,'Jagged Berms'),raised=play([kin],kin,JAGGED_BERMS,{mode:'6,4',picks:['Place mounds','Add a mound to 9, 8','Add a mound to 8, 5','No more mounds','Stakes: choose','Mound 1 (7, 5): no stakes','Mound 2 (9, 8): north and east','Mound 3 (8, 5): east']});
+ assert.ok(raised.ok,raised.why);
+ const map=projectRaisedWalls(new Map(),raised.state);
+ assert.deepEqual([...map].map(([k,t])=>[k,t.elevationFt]),[['6,4',5],['8,7',5],['7,4',5]]);
+ assert.deepEqual(combatTerrainRoster(raised.state,field).filter(z=>z.sourceId===JAGGED_BERMS).flatMap(z=>z.cells.map(c=>c.x+','+c.y)).sort(),['8,4','8,6','9,7']);
+ const walker=other(kin,'walker',5,4,{side:'pc',speedFt:25,actionsRemaining:3,skills:{athletics:30}}),state=[...raised.state,walker];
+ const reach=(who:Combatant,mode:'stride'|'climb'|'step')=>computeReachableCells(who,field,map,state.map(c=>c.id==='walker'?who:c),mode);
+ assert.deepEqual([reach(walker,'stride').has('6,4'),reach(walker,'step').has('6,4'),reach(walker,'climb').get('6,4')?.cost],[false,false,5]);
+ const go=(s:ReturnType<typeof initialCombatantSnapshot>,mode:'climb'|'stride',x:number,y:number,path:string[])=>dispatchCombatAction(s,moveRequest('mound:'+(++n),'walker',mode,x,y,path),s.revision,at('walker',map),{next:()=>.6}).snapshot;
+ const up=go(initialCombatantSnapshot(state),'climb',6,4,['5,4','6,4']),top=up.state.find(c=>c.id==='walker')!;
+ assert.deepEqual([up.receipts.at(-1)?.status,top.x,top.zFt],['completed',6,5]);
+ assert.equal(checkCreatureLine(top,{...kin,x:9,y:4},map).blocked,false);
+ // From the top one walks on to the next mound and steps down unharmed, but is not pushed up from below.
+ const on=go(up,'stride',7,4,['6,4','7,4']),off=go(on,'stride',7,3,['7,4','7,3']),who=(s:typeof on)=>s.state.find(c=>c.id==='walker')!;
+ assert.deepEqual([[who(on).x,who(on).zFt],[who(off).y,who(off).zFt,who(off).currentHp]],[[7,5],[3,0,100]]);
+ assert.deepEqual([footprintStepFits(walker,{...walker,x:6,zFt:5},field,map),footprintStepFits(top,{...top,x:7},field,map)],[false,true]);
+ const bird={...walker,conditions:[{name:'Flying'}]} as Combatant;assert.ok(reach(bird,'stride').has('8,4'));
+ // A mound that breaks sets down whoever stood on it.
+ const axe={id:'axe',name:'Greataxe',attackBonus:20,damageDice:4,damageDie:12,damageBonus:30,damageType:'slashing',traits:[],isRanged:false,weaponCategory:'martial',group:'axe',propertyRunes:[],reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
+ const digger=other(kin,'digger',5,5,{weapons:[axe],heldWeaponHands:{axe:2},actionsRemaining:3,attacksThisTurn:0}),dug=dispatchCombatAction(initialCombatantSnapshot([...up.state,digger]),strikeWallRequest('under','digger',6,4,2,'axe'),0,at('digger',map),{next:()=>.6}).snapshot;
+ assert.deepEqual([dug.receipts.at(-1)?.status,who(dug).zFt,who(dug).currentHp],['completed',0,100]);
+}
+{ // Ledges run along one side of a palisade, 16 feet up, and ladders lead to them.
+ const wood=kineticist('Wood',6,'Wooden Palisade'),raised=play([wood],wood,WOODEN_PALISADE,{mode:'7,3',picks:['West side, going south','30 feet','Ledges and ladders on the west']});assert.ok(raised.ok,raised.why);
+ const climber=other(wood,'climber',6,4,{side:'pc',speedFt:25,actionsRemaining:3,skills:{athletics:30}}),foe=other(wood,'foe',12,4),state=[...raised.state,climber,foe],map=projectRaisedWalls(new Map(),state);
+ assert.deepEqual([map.get('7,4')?.raised?.west?.ledge,raisedWall(raised.of(wood.id),WOODEN_PALISADE)?.ledges?.[1]],['far',[6,4]]);
+ const ways=(s:readonly Combatant[],id='climber')=>ladderChoices(s.find(c=>c.id===id)!,s,at(id,map).strike!).map(c=>c.way+' '+c.x+','+c.y);
+ assert.deepEqual([ways(state),ways(state.map(c=>c.id==='climber'?{...c,x:7}:c))],[['up 6,4'],[]],'only on the side with ladders');
+ const act=(s:ReturnType<typeof initialCombatantSnapshot>,way:'up'|'down'|'along'|'jump',x=6,y=4,face=.5)=>{const next=dispatchCombatAction(s,ladderRequest('ladder:'+(++n),'climber',{way,x,y}),s.revision,at('climber',map),{next:()=>face}).snapshot;assert.equal(next.receipts.at(-1)?.status,'completed',way);return next;},who=(s:{state:readonly Combatant[]})=>s.state.find(c=>c.id==='climber')!;
+ // Speed 25 climbs 10 feet on a critical success.
+ const first=act(initialCombatantSnapshot(state),'up');assert.deepEqual([perchOf(who(first))?.feet,who(first).zFt,who(first).actionsRemaining],[10,10,2]);
+ const top=act(first,'up');assert.deepEqual([perchOf(who(top))?.feet,who(top).zFt],[16,16]);reload(top,'climber');
+ // Up there one looks over the wall with cover, and the foe below looks back. From the ground nobody does.
+ assert.deepEqual([checkCreatureLine(who(top),foe,map),checkCreatureLine(foe,who(top),map),checkCreatureLine(climber,foe,map).blocked],[{blocked:false,coverBonus:2},{blocked:false,coverBonus:2},true]);
+ assert.equal(computeReachableCells(who(top),field,map,[...top.state]).size,0,'no walking off into the air');
+ assert.equal(forcedMovementPermission(top.state,who(top)).status,'manual');
+ const along=act(top,'along',6,6);assert.deepEqual([who(along).y,who(along).zFt,who(along).currentHp],[6,16,100]);
+ assert.equal(perchOf(applyNonTraversalPlacement(along.state,'climber',{x:2,y:2,zFt:0}).find(c=>c.id==='climber')!),undefined);
+ // Down by the ladder, or straight down: 16 feet is 8 damage, and prone.
+ const down=act({...top,state:top.state.map(c=>c.id==='climber'?{...c,actionsRemaining:3}:c)},'down');assert.deepEqual([who(down).zFt,who(down).currentHp],[6,100]);
+ const jumped=act({...top,state:top.state.map(c=>c.id==='climber'?{...c,actionsRemaining:3}:c)},'jump');
+ const fallen=(c:Combatant)=>[c.zFt,c.currentHp,c.conditions.some(k=>k.name==='Prone'),perchOf(c)];
+ assert.deepEqual(fallen(who(jumped)),[0,92,true,undefined]);
+ // The section under one breaks, or the wall's time is up: the same fall.
+ const axe={id:'axe',name:'Greataxe',attackBonus:20,damageDice:4,damageDie:12,damageBonus:30,damageType:'slashing',traits:[],isRanged:false,weaponCategory:'martial',group:'axe',propertyRunes:[],reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
+ const hewer=other(wood,'hewer',7,4,{weapons:[axe],heldWeaponHands:{axe:2},actionsRemaining:3,attacksThisTurn:0}),hewn=dispatchCombatAction(initialCombatantSnapshot([...top.state,hewer]),strikeWallRequest('hew','hewer',7,4,1,'axe'),0,at('hewer',map),{next:()=>.6}).snapshot;
+ assert.equal(hewn.receipts.at(-1)?.status,'completed');assert.deepEqual(fallen(who(hewn)),[0,92,true,undefined]);
+ let later=[...top.state] as Combatant[];
+ for(const round of [1,2])later=executeEndTurn(initialCombatantSnapshot(later),endTurnRequest('fade:'+(++n),wood.id),{turnOwnerId:wood.id,round,encounterId:field.id,encounterStartSeconds:0,initiativeOrder:[wood.id,'climber'],sizeGeometry:{encounter:field,tileMap:projectRaisedWalls(new Map(),later)}} as never,0,{next:()=>.5}).snapshot.state as Combatant[];
+ assert.equal(raisedWall(later.find(c=>c.id===wood.id)!,WOODEN_PALISADE),undefined);assert.deepEqual(fallen(who({state:later})),[0,92,true,undefined]);
+ const elsewhere=dispatchCombatAction(initialCombatantSnapshot([...top.state,hewer]),strikeWallRequest('hew2','hewer',7,6,1,'axe'),0,at('hewer',map),{next:()=>.6}).snapshot;
+ assert.equal(perchOf(who(elsewhere))?.feet,16);
 }
 console.log('Raised walls block, break, collapse and expire.');

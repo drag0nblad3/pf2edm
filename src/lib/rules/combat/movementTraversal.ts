@@ -58,7 +58,7 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
- const footprint=movingFootprint(actor,flying),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
+ const footprint=movingFootprint(actor,flying,mode==='climb'),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
  return {mode,flying,climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 /** How high a mound or a wall one can fly over fills its square. */
@@ -93,6 +93,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
+ const ontoMound=up>0&&!flying&&tiles.some(t=>t?.mound);
+ if(ontoMound&&mode!=='climb')return;
  const isDiag=dx!==0&&dy!==0;
  const nextDiagCount=diagonalCount+Number(isDiag);
  let cost=isDiag&&nextDiagCount%2===0?10:5;
@@ -106,6 +108,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
      else if(!difficultStep&&!featherStep)cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
    if(nativeClimb)cost=Math.max(cost,Math.ceil(Math.max(up,-down)/5)*5);
+   else if(ontoMound){/* The climb is the whole move. */}
    else if(up>2.5&&up<=5)cost+=10;
    else if(up>0&&up<=2.5)cost+=5;
  }

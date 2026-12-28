@@ -65,8 +65,11 @@ function objectTargetValid(actor:Combatant,target:ObjectStrikeTarget){
  return !!target.id&&!!target.sourceId&&target.id!==actor.id&&target.lineOfEffect===true&&
   Number.isSafeInteger(target.ac)&&target.ac>0&&typeof target.criticalImmune==='boolean'&&target.precisionImmune===true;
 }
+/** The attack roll alone, for a throw whose damage is not a weapon's. */
+export const rollObjectAttack=(actor:Combatant,weapon:WeaponAttack,target:Pick<ObjectStrikeTarget,'id'|'ac'>,roll:DieRoller,map:number,rangePenalty=0)=>
+ rollStrikeCheck(actor,target.id,weapon,getEffectiveAttackBonus(actor,weapon,null,map).bonus-rangePenalty,target.ac,roll);
 export function rollObjectStrike(actor:Combatant,weapon:WeaponAttack,target:ObjectStrikeTarget,roll:DieRoller,map:number,rangePenalty=0){
- const check=rollStrikeCheck(actor,target.id,weapon,getEffectiveAttackBonus(actor,weapon,null,map).bonus-rangePenalty,target.ac,roll);
+ const check=rollObjectAttack(actor,weapon,target,roll,map,rangePenalty);
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const profile=liveWeaponTraitProfile(actor,weapon,target.id);
  const damage=hit?rollWeaponDamage({
@@ -87,7 +90,7 @@ export function resolveObjectStrike(actor:Combatant,weaponId:string,target:Objec
  return {actor:jinxed(applyCombatActionDebit([actor],debit)[0],result,roll),...result};
 }
 /** A misfortune on the attack roll is spent on an object, too, and hurts who fails. */
-export const jinxed=(actor:Combatant,{check,weaponId}:ReturnType<typeof rollObjectStrike>,roll:DieRoller)=>settleJinxedAttack([actor],actor,check.degree,check.mode==='lower','object-strike:'+weaponId,roll).state[0];
+export const jinxed=(actor:Combatant,{check,weaponId}:Pick<ReturnType<typeof rollObjectStrike>,'check'|'weaponId'>,roll:DieRoller)=>settleJinxedAttack([actor],actor,check.degree,check.mode==='lower','object-strike:'+weaponId,roll).state[0];
 
 /** Parent-owned object Strike activity. Independent checks, one action
  * payment and an expressly exempt MAP policy; combined amount is passed

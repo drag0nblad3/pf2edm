@@ -1,9 +1,23 @@
 import {PLAYER_AMMUNITION_CHANGE,ammunitionTracked,applyPlayerAmmunitionChange,playerAmmunitionIssue,playerAmmunitionReceipt} from './playerAmmunition';
+import {alchemistBombSplash,bombStrikeEquipmentSource,bombWeaponProfile,combatResearchField} from './alchemistActions';
+import {bombMechanics,bombSave} from '../effects/compiledBombs';
+import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
+import {gearAbsorbed} from './battleFormState';
+import {spendItemUse} from '../resolution/itemUses';
+import {applyCombatDamage} from './combatDamage';
 import {propertyRuneExtraDamage} from './propertyRuneRiders';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {strikeRangeIncrement} from '../../playerRules';
 import {rangedStrikeLimitFt} from '../combat/weaponRange';
-import {JAGGED_BERMS,SCRAP_BARRICADE,WALL_AC,WALL_HARDNESS,raisedBerms,raisedWall,sectionOf,setBerms,setRaisedWall,wallName,type RaisedWall} from './auraStanceTerrain';
+import {resolveCombatSkillCheck} from '../combat/statistics';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {climbMovementAllowance,skillMovementHasFullSpeed} from '../combat/skillActionContributions';
+import {movementAllowanceFt} from '../combat/reachability';
+import {reviewedClimbSpeed} from '../combat/movementTraversal';
+import {derivedSpeedFraction} from '../combat/derivedSpeeds';
+import {isAirborne} from '../combat/groundContact';
+import {combatEffectClock} from './reviewedAuraBoundary';
+import {JAGGED_BERMS,SCRAP_BARRICADE,WALL_AC,WALL_HARDNESS,dropFromLedges,fallFrom,ledgeOver,offMounds,setPerch,WOODEN_PALISADE,raisedBerms,raisedWall,sectionOf,setBerms,setRaisedWall,wallName,type RaisedWall} from './auraStanceTerrain';
 import {mapWallKind,WALL_MATERIALS} from '../../../data/mapWalls';
 import {publishedCarriedStrikeIssue,publishedReloadBinding} from './publishedReloadStock';
 import {GUARD_CROSSBOW_ID,guardBoltIssue,reviewedGuardCrossbow} from './guardWeapons';
@@ -16,14 +30,14 @@ import {weaponReady} from '../../playerEquipmentRules';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {revealed} from '../combat/stealthDetection';
 import {rollFormula} from '../../pf2eRules';
-import {jinxed,rollObjectStrike} from './objectStrike';
-import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import {jinxed,rollObjectAttack,rollObjectStrike} from './objectStrike';
+import type {Combatant,ConsumableItem,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {TransactionReceipt} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
-import {footprintCells,getPf2eDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
-import {checkLineAndCover} from '../combat/visibility';
+import {canShareFootprint,footprintWidth,getTileElevationFt,LEDGE_FT,perchOf,footprintCells,getPf2eDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {checkCreatureLine,checkLineAndCover} from '../combat/visibility';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {objectStrikeWeapon,rollObjectStrikeSeries} from './objectStrike';
 import {resolveObjectDamage} from '../resolution/objectDurability';
@@ -130,33 +144,48 @@ function countedShot(actor:Combatant,w:Combatant['weapons'][number],g:WallGeomet
 }
 /** An enemy's counted throw is the same object as the weapon in its hand; countedShot asks whether that is still there. */
 const inHand=(actor:Combatant,w:Combatant['weapons'][number])=>actor.side==='enemy'&&isReviewedThrownWeaponId(w.id)||weaponReady(actor,w)&&carriedMeleeReady(actor,w);
+type Weapon=Combatant['weapons'][number];
+const isBomb=(w:Weapon)=>w.group==='bomb'||w.traits.some(t=>/^(bomb|splash)$/i.test(t.trim()));
+const bombId=(item:ConsumableItem)=>'bomb-'+item.id;
+/** A hero's bombs in hand that deal plain damage. One whose damage needs a kind of creature, or whose effect is a save, does nothing to a wall. */
+function heldBombs(actor:Combatant):{item:ConsumableItem;weapon:Weapon}[]{
+ if(actor.side!=='pc'||actor.masterCombatantId||gearAbsorbed(actor)||combatActionRestrictions(actor,{id:'strike',traits:['attack','manipulate']}).length)return [];
+ return (actor.consumables??[]).flatMap(item=>{
+  if(item.category!=='bomb'||!item.damageFormula||item.autoHit||item.quantity<=item.usedThisSession||item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return [];
+  const source=bombStrikeEquipmentSource(actor,item),rule=bombMechanics(source);
+  return rule?.recipient||rule?.persistentOnly||bombSave(source)||spares.has(item.damageType??'acid')?[]:[{item,weapon:{...bombWeaponProfile(actor,item),id:bombId(item)}}];
+ });
+}
+/** Everything this creature could strike or throw at a wall. */
+const wallArms=(actor:Combatant):Weapon[]=>[...actor.weapons,...heldBombs(actor).map(b=>b.weapon)];
 function wallPlan(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,side:unknown,weaponId:unknown,g:WallGeometry){
  const actor=state.find(c=>c.id===actorId);
  if(!actor||actor.defeated||actor.currentHp<=0||actor.mergedFamiliar||typeof x!=='number'||typeof y!=='number'||combatActionRestrictions(actor,{id:'strike',traits:['attack']}).length)return;
- const built=side===3?mapWall(g.tileMap.get(tileKey(x,y))):undefined,raised=struckAt(g.tileMap,x,y,side),owner=raised&&state.find(c=>c.id===raised.ownerId),weapon=actor.weapons.find(w=>w.id===weaponId);
+ const built=side===3?mapWall(g.tileMap.get(tileKey(x,y))):undefined,raised=struckAt(g.tileMap,x,y,side),owner=raised&&state.find(c=>c.id===raised.ownerId),bomb=heldBombs(actor).find(b=>b.weapon.id===weaponId),weapon=actor.weapons.find(w=>w.id===weaponId)??bomb?.weapon;
  const at=built?{...built,sourceId:'map:wall',section:0}:raised&&owner?{...raised,hardness:WALL_HARDNESS}:undefined;
  // Only what a map's wall is made of decides its immunities: an attack that spares lives spares walls.
- if(!at||!weapon||built&&weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal')||weapon.jammed||weapon.reload>0&&weapon.loaded===false||weapon.onlyForAction||!inHand(actor,weapon)||stanceStrikeProblem(actor,weapon))return;
+ if(!at||!weapon||built&&weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal')||weapon.jammed||weapon.reload>0&&weapon.loaded===false||weapon.onlyForAction||!bomb&&!inHand(actor,weapon)||stanceStrikeProblem(actor,weapon))return;
  const increment=weapon.isRanged?strikeRangeIncrement(actor,weapon):undefined;
- if(weapon.isRanged&&(weapon.group==='bomb'||weapon.traits.some(t=>/^(bomb|splash|consumable)/i.test(t.trim()))||!!countedShot(actor,weapon,g).issue||playerAmmunitionIssue(actor,weapon,ammunitionTracked(g.encounter))||
-  reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,g.tileMap).blocked).length))return;
+ if(weapon.isRanged&&(!!countedShot(actor,weapon,g).issue||!bomb&&playerAmmunitionIssue(actor,weapon,ammunitionTracked(g.encounter))||
+  (bomb?['ranged','manipulate'] as const:['ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,g.tileMap).blocked).length)))return;
  // A wall is as far as the nearer square beside it that the attacker can see into; a mound is in its square.
  const reach=weapon.isRanged?rangedStrikeLimitFt(weapon,increment):meleeReachFt(actor,weapon),beside=side===2||side===3?[[x,y]]:side===1?[[x,y],[x-1,y]]:[[x,y],[x,y-1]];
- const distanceFt=Math.min(...footprintCells(actor).flatMap(c=>beside.filter(([bx,by])=>!checkLineAndCover(c.x,c.y,bx,by,g.tileMap).blocked).map(([bx,by])=>Math.max(5,getPf2eDistanceFt(c.x,c.y,bx,by)))));
+ const seen=footprintCells(actor).flatMap(c=>beside.filter(([bx,by])=>!checkLineAndCover(c.x,c.y,bx,by,g.tileMap).blocked).map(([bx,by])=>({at:[bx,by] as const,feet:Math.max(5,getPf2eDistanceFt(c.x,c.y,bx,by))}))).sort((a,b)=>a.feet-b.feet);
+ const distanceFt=seen[0]?.feet??Infinity;
  if(!(distanceFt<=reach))return;
- return {actor,owner,built:!!built,at,weapon,distanceFt,rangePenalty:increment&&distanceFt>increment?2*(Math.ceil(distanceFt/increment)-1):0};
+ return {actor,owner,built:!!built,at,weapon,bomb:bomb?.item,struck:seen[0].at,distanceFt,rangePenalty:increment&&distanceFt>increment?2*(Math.ceil(distanceFt/increment)-1):0};
 }
 export interface WallStrike {readonly x:number;readonly y:number;readonly side:StruckSide;readonly weaponId:string;readonly weapon:string;readonly ranged:boolean;readonly wall:string;readonly hp:number}
 /** Where it is, as the board's own column and row. */
 export const struckPlace=(p:Pick<WallStrike,'x'|'y'|'side'>)=>(p.side>=2?'':p.side===1?'west side of ':'north side of ')+(p.x+1)+', '+(p.y+1);
 /** Each section and weapon this creature could use now, one place for a section. */
 export function strikeWallChoices(actor:Combatant,state:readonly Combatant[],g:WallGeometry):WallStrike[]{
- const found=new Map<string,WallStrike>();
+ const found=new Map<string,WallStrike>(),arms=wallArms(actor);
  for(const t of g.tileMap.values()){
   if(!t.raised&&!t.mound)continue;
   for(const side of [0,1,2] as const){
    const at=struckAt(g.tileMap,t.x,t.y,side);
-   if(at)for(const w of actor.weapons){
+   if(at)for(const w of arms){
     const key=JSON.stringify([at.ownerId,at.sourceId,at.section,w.id]);
     if(!found.has(key)&&wallPlan(state,actor.id,t.x,t.y,side,w.id,g))found.set(key,{x:t.x,y:t.y,side,weaponId:w.id,weapon:w.name,ranged:w.isRanged,wall:at.name,hp:at.hp});
    }
@@ -167,11 +196,11 @@ export function strikeWallChoices(actor:Combatant,state:readonly Combatant[],g:W
 /** The map's own walls near enough to bother with. A longer shot at one is legal, but nobody needs a list of every wall in sight. */
 export const MAP_WALL_LIST_FT=30;
 export function mapWallChoices(actor:Combatant,state:readonly Combatant[],g:WallGeometry):WallStrike[]{
- const found:(WallStrike&{far:number})[]=[],space=footprintCells(actor);
+ const found:(WallStrike&{far:number})[]=[],space=footprintCells(actor),arms=wallArms(actor);
  for(const t of g.tileMap.values()){
   if(t.terrain!=='wall')continue;
   const far=Math.min(...space.map(c=>getPf2eDistanceFt(c.x,c.y,t.x,t.y))),wall=far<=MAP_WALL_LIST_FT?mapWall(t):undefined;
-  if(wall)for(const w of actor.weapons)if(wallPlan(state,actor.id,t.x,t.y,3,w.id,g))found.push({x:t.x,y:t.y,side:3,weaponId:w.id,weapon:w.name,ranged:w.isRanged,wall:wall.name,hp:wall.hp,far});
+  if(wall)for(const w of arms)if(wallPlan(state,actor.id,t.x,t.y,3,w.id,g))found.push({x:t.x,y:t.y,side:3,weaponId:w.id,weapon:w.name,ranged:w.isRanged,wall:wall.name,hp:wall.hp,far});
  }
  return found.sort((a,b)=>a.far-b.far);
 }
@@ -180,20 +209,42 @@ const spares=new Set(['mental','poison','bleed','void','vitality','spirit']);
 const extraDamage=(actor:Combatant,weapon:Combatant['weapons'][number],wall:Combatant,roll:DieRoller)=>actor.side!=='enemy'?
  weapon.propertyRunes.flatMap(r=>propertyRuneExtraDamage(r,weapon,wall)).filter(p=>!spares.has(p.type)).reduce((n,p)=>n+rollFormula(p.formula,roll).total,0):
  (weapon.damageComponents??[]).slice(1).reduce((n,p)=>n+(p.category||spares.has(p.type)?0:rollFormula(p.formula,roll).total),0);
+/** Whom a bomb that bursts on a wall splashes: whoever is beside the struck place, on the side it was thrown from. */
+function splashedBy(state:readonly Combatant[],actor:Combatant,side:StruckSide,x:number,y:number,struck:readonly [number,number],g:WallGeometry):Combatant[]{
+ const clear=(ax:number,ay:number,bx:number,by:number)=>!checkLineAndCover(ax,ay,bx,by,g.tileMap).blocked;
+ const cells:[number,number][]=side===0||side===1?[-1,0,1].map((n):[number,number]=>side===0?[struck[0]+n,struck[1]]:[struck[0],struck[1]+n]).filter(([cx,cy])=>clear(struck[0],struck[1],cx,cy))
+  :[-1,0,1].flatMap(dy=>[-1,0,1].map((dx):[number,number]=>[x+dx,y+dy])).filter(([cx,cy])=>side===2||cx!==x||cy!==y).sort((a,b)=>getPf2eDistanceFt(actor.x,actor.y,...a)-getPf2eDistanceFt(actor.x,actor.y,...b));
+ // The nearest square the thrower sees is where a thick wall was hit; the burst spreads from there.
+ const from=side===0||side===1?undefined:cells.find(([cx,cy])=>g.tileMap.get(tileKey(cx,cy))?.terrain!=='wall'&&(cx!==x||cy!==y)&&footprintCells(actor).some(c=>clear(c.x,c.y,cx,cy)));
+ const wet=new Set((from?cells.filter(([cx,cy])=>clear(...from,cx,cy)):side===0||side===1?cells:[]).map(([cx,cy])=>tileKey(cx,cy)));
+ return state.filter(c=>!c.defeated&&!c.mergedFamiliar&&!c.burrowDepthFt&&occupiedSquareKeys(c).some(k=>wet.has(k)));
+}
 /** The squares on either side of every standing section. */
 const beside=(wall:RaisedWall)=>wall.edges.flatMap(([x,y,side],i)=>wall.hp[sectionOf(wall,i)]>0?[tileKey(x,y),side?tileKey(x-1,y):tileKey(x,y-1)]:[]);
 function settleWallStrike(state:readonly Combatant[],actorId:string,choices:{x:unknown;y:unknown;side:unknown;weaponId:unknown},g:StrikeGeometry,roll:DieRoller){
  const p=wallPlan(state,actorId,choices.x,choices.y,choices.side,choices.weaponId,g);
  if(!p)return;
  const {actor,owner,built,at,weapon}=p,name=built?at.name:wallName(at.sourceId),notes:string[]=[];
- const struck=rollObjectStrike(actor,weapon,{id:'wall:'+(owner?.id??choices.x+','+choices.y)+':'+at.section,sourceId:at.sourceId,ac:WALL_AC,distanceFt:p.distanceFt,lineOfEffect:true,criticalImmune:!built,precisionImmune:true},roll,actor.attacksThisTurn,p.rangePenalty);
- const amount=struck.damage?struck.amount+extraDamage(actor,weapon,{...(owner??actor),traits:[],weaknesses:[],resistances:[],immunities:[]},roll):0,before=at.hp;
+ const target={id:'wall:'+(owner?.id??choices.x+','+choices.y)+':'+at.section,sourceId:at.sourceId,ac:WALL_AC,distanceFt:p.distanceFt,lineOfEffect:true,criticalImmune:!built,precisionImmune:true},before=at.hp;
+ const struck=p.bomb?{weaponId:weapon.id,amount:0,check:rollObjectAttack(actor,weapon,target,roll,actor.attacksThisTurn,p.rangePenalty)}:rollObjectStrike(actor,weapon,target,roll,actor.attacksThisTurn,p.rangePenalty);
+ const degree=struck.check.degree,hits=degree==='success'||degree==='criticalSuccess';
+ // A bomb splashes on anything but a critical miss, and the wall itself is splashed too.
+ const splash=degree==='criticalFailure'?0:p.bomb?alchemistBombSplash(actor,p.bomb):isBomb(weapon)?(weapon.damageComponents??[]).reduce((n,d)=>n+(d.category==='splash'&&!spares.has(d.type)?rollFormula(d.formula,roll).total:0),0):0;
+ const amount=splash+(!hits?0:p.bomb?rollFormula(p.bomb.damageFormula!,roll).total*(built&&degree==='criticalSuccess'?2:1):spares.has(weapon.damageType)&&isBomb(weapon)?0:struck.amount+extraDamage(actor,weapon,{...(owner??actor),traits:[],weaknesses:[],resistances:[],immunities:[]},roll));
  const after=amount?resolveObjectDamage({hp:before,maxHp:at.maxHp,hardness:at.hardness,brokenThreshold:0},amount).object.hp:before;
- const hits=struck.check.degree==='success'||struck.check.degree==='criticalSuccess';
- notes.push(weapon.name+' '+struck.check.total+' vs AC 10: '+(!hits?'misses the '+name+'.':amount+' damage, '+(before-after)+' past its Hardness. '+(built?'It':at.sourceId===JAGGED_BERMS?'The mound':'The section')+' has '+after+' of '+at.maxHp+' Hit Points left.'));
+ notes.push(weapon.name+' '+struck.check.total+' vs AC 10: '+(!hits&&!amount?'misses the '+name+'.':(hits?'':'misses but splashes, ')+amount+' damage, '+(before-after)+' past its Hardness. '+(built?'It':at.sourceId===JAGGED_BERMS?'The mound':'The section')+' has '+after+' of '+at.maxHp+' Hit Points left.'));
  const spent={...revealed(jinxed(actor,struck,roll)),attacksThisTurn:actor.attacksThisTurn+1};
  let next=state.map(c=>c.id===actor.id?spent:c);
- if(weapon.isRanged){
+ if(p.bomb)next=next.map(c=>c.id===actor.id?(({consumables})=>heldConsumableLink(actor,p.bomb!)?releaseHeldConsumable({...c,consumables},p.bomb!):{...c,consumables})(spendItemUse(c,p.bomb!.id)):c);
+ // A bomber may keep the splash to the target.
+ if(splash>0&&!(p.bomb&&combatResearchField(actor)==='Bomber')){
+  const type=p.bomb?.damageType??weapon.damageComponents?.find(d=>d.category==='splash')?.type??(p.bomb?'acid':weapon.damageType);
+  for(const c of splashedBy(state,actor,choices.side as StruckSide,choices.x as number,choices.y as number,p.struck,g)){
+   const hit=applyCombatDamage(next,{targetId:c.id,rawDamage:splash,damageType:type,isCrit:false,extra:{attackerId:actor.id,...(p.bomb||isBomb(weapon)?{alchemicalSplash:true as const}:{}),nowSeconds:g.nowSeconds}},g.turnOwnerId,roll,g.regeneration);
+   next=hit.state;notes.push(c.name+' takes '+hit.damage+' '+type+' splash damage.');
+  }
+ }
+ if(weapon.isRanged&&!p.bomb){
   const shot=playerAmmunitionReceipt(actor,weapon,ammunitionTracked(g.encounter));
   if(shot)next=applyPlayerAmmunitionChange(next,{id:'wall:'+actor.id+':strike.ammunition',type:PLAYER_AMMUNITION_CHANGE,entityId:actor.id,source:{id:'basic:strike',kind:'basic',name:'Strike'},data:shot});
   if(weapon.reload>0&&!countedShot(actor,weapon,g).type)next=next.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,loaded:false}:w)}:c);
@@ -204,6 +255,8 @@ function settleWallStrike(state:readonly Combatant[],actorId:string,choices:{x:u
  }
  const falls=after===0&&at.sourceId===SCRAP_BARRICADE,wall=raisedWall(owner,at.sourceId),berms=at.sourceId===JAGGED_BERMS?raisedBerms(owner):undefined,left=(hp:readonly number[])=>hp.map((n,i)=>i===at.section?after:n);
  next=next.map(c=>c.id!==owner.id?c:berms?setBerms(c,{...berms,hp:left(berms.hp)}):setRaisedWall(c,at.sourceId,falls||!wall?undefined:{...wall,hp:left(wall.hp)}));
+ if(after===0&&berms)next=offMounds(next,[berms.cells[at.section]]);
+ if(after===0&&!berms)next=dropFromLedges(next,g.encounter.id,g.turnOwnerId,roll,(c,feet,damage)=>notes.push(fell(c,feet,damage)),g.nowSeconds);
  if(after===0&&!falls)notes.push(berms?'The mound and its stakes are destroyed, leaving difficult ground.':'That section is destroyed.');
  if(falls&&wall){
   notes.push('The whole barricade collapses.');
@@ -242,4 +295,75 @@ export function projectMapWallStrike(tiles:Map<string,GridTile>,r:TransactionRec
  if(r.request.actionId!==STRIKE_WALL||r.status!=='completed'||more.length||c.source.id!==STRIKE_WALL||c.entityId!==r.request.actorId||x!==r.request.choices?.x||y!==r.request.choices?.y||r.request.choices?.side!==3||
   !tile||!wall||wall.hp!==beforeHp||typeof afterHp!=='number'||!Number.isSafeInteger(afterHp)||afterHp<0||afterHp>wall.hp)throw Error('Invalid wall damage receipt');
  return afterHp===wall.hp?tiles:new Map(tiles).set(key,damagedWall(tile,afterHp));
+}
+
+const fell=(c:Combatant,feet:number,damage:number)=>c.name+' falls '+feet+' feet'+(damage?' and takes '+damage+' damage.':'.');
+/** A palisade's ladders and ledges: up or down a ladder, along the ledges, or straight down. */
+export const LADDER='basic:ladder',LADDER_CHANGE='battlefield.ladder',LADDER_DC=10;
+export type LadderWay='up'|'down'|'along'|'jump';
+const ladderSource={id:LADDER,kind:'basic' as const,name:'Palisade ladder'};
+export const ladderDefinition:ActionDefinition={id:LADDER,source:ladderSource,automation:'automated',traits:{action:[{id:'move'}]},costs:[{id:LADDER+':action',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:LADDER+':move',type:LADDER_CHANGE,data:{}}]};
+export const ladderRequest=(id:string,actorId:string,c:Pick<LadderChoice,'way'|'x'|'y'>):ActionRequest=>({id,actorId,actionId:LADDER,targetIds:[],choices:{way:c.way,x:c.x,y:c.y}});
+export interface LadderChoice {readonly way:LadderWay;readonly x:number;readonly y:number;readonly feet:number;readonly ownerId:string}
+const climbsFreely=(c:Combatant)=>reviewedClimbSpeed(c)!==undefined||derivedSpeedFraction(c,'climb')!==undefined;
+/** What this creature could do on the ledges now. An enemy that could strike it for moving has to be dealt with first. */
+export function ladderChoices(actor:Combatant,state:readonly Combatant[],g:WallGeometry):LadderChoice[]{
+ if(actor.defeated||actor.currentHp<=0||actor.mergedFamiliar||actor.mountedOnId||actor.mountedRiderId||actor.burrowDepthFt||isAirborne(actor)||footprintWidth(actor)!==1||combatActionRestrictions(actor,{id:'climb',traits:['move']}).length||actor.conditions.some(c=>c.name==='Prone'))return [];
+ const perch=perchOf(actor),walls=state.flatMap(o=>{const wall=raisedWall(o,WOODEN_PALISADE);return wall?.ledges?[{o,ledges:wall.ledges}]:[];});
+ const mine=perch?walls.find(w=>w.o.id===perch.ownerId):walls.find(w=>ledgeOver(state,w.o.id,actor.x,actor.y));
+ if(!mine||!perch&&g.tileMap.get(tileKey(actor.x,actor.y))?.mound||reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},g.tileMap).blocked).length)return [];
+ const feet=perch?.feet??0,here={x:actor.x,y:actor.y,ownerId:mine.o.id},out:LadderChoice[]=[];
+ if(feet<LEDGE_FT)out.push({way:'up',...here,feet:LEDGE_FT-feet});
+ if(perch)out.push({way:'down',...here,feet},{way:'jump',...here,feet});
+ if(feet!==LEDGE_FT)return out;
+ // Along the ledges, from square to square, as far as a Stride goes.
+ const speed=movementAllowanceFt(actor,state,'stride'),seen=new Map([[tileKey(actor.x,actor.y),0]]),queue=[{x:actor.x,y:actor.y}];
+ for(let i=0;i<queue.length;i++){
+  const at=queue[i],spent=seen.get(tileKey(at.x,at.y))!;
+  for(const [x,y] of mine.ledges){
+   const key=tileKey(x,y);
+   if(seen.has(key)||Math.max(Math.abs(x-at.x),Math.abs(y-at.y))!==1||!ledgeOver(state,mine.o.id,x,y)||getTileElevationFt(x,y,g.tileMap)!==perch!.groundFt||!canShareFootprint({...actor,x,y},state))continue;
+   seen.set(key,spent+(x!==at.x&&y!==at.y?10:5));
+   if(seen.get(key)!<=speed){queue.push({x,y});out.push({way:'along',x,y,ownerId:mine.o.id,feet:seen.get(key)!});}
+  }
+ }
+ return out;
+}
+function settleLadder(state:readonly Combatant[],actorId:string,way:unknown,x:unknown,y:unknown,g:StrikeGeometry,roll:DieRoller){
+ const actor=state.find(c=>c.id===actorId),choice=actor&&ladderChoices(actor,state,g).find(c=>c.way===way&&c.x===x&&c.y===y);
+ if(!actor||!choice)return;
+ const perch=perchOf(actor)??{ownerId:choice.ownerId,x:actor.x,y:actor.y,feet:0,groundFt:getTileElevationFt(actor.x,actor.y,g.tileMap)};
+ const put=(p:typeof perch|undefined)=>state.map(c=>c.id===actor.id?setPerch(c,p,g.encounter.id):c),notes:string[]=[];
+ const drop=()=>fallFrom(state,actor,g.encounter.id,g.turnOwnerId,roll,(c,feet,damage)=>notes.push(fell(c,feet,damage)),g.nowSeconds);
+ if(choice.way==='along')return {state:put({...perch,x:choice.x,y:choice.y}),notes:[actor.name+' moves '+choice.feet+' feet along the ledge.']};
+ if(choice.way==='jump')return {state:drop(),notes};
+ const speed=movementAllowanceFt(actor,state,'stride');let gain:number;
+ if(climbsFreely(actor))gain=movementAllowanceFt(actor,state,'climb');
+ else if(skillMovementHasFullSpeed(actor,'climb'))gain=speed;
+ else{
+  const natural=roll(20),total=natural+resolveCombatSkillCheck(actor,'athletics',[],'climb','climb',undefined,combatEffectClock(state,g)).total,degree=evaluateDegreeOfSuccess(natural,total,LADDER_DC);
+  notes.push('Athletics '+total+' vs DC '+LADDER_DC+'.');
+  if(degree==='criticalFailure'){if(!perch.feet)return {state:[...state],notes:[...notes,actor.name+' slips off the ladder.']};const next=drop();return {state:next,notes};}
+  gain=degree==='failure'?0:climbMovementAllowance(actor,speed,degree);
+ }
+ const feet=Math.min(LEDGE_FT,Math.max(0,perch.feet+(choice.way==='up'?gain:-gain)));
+ notes.push(!gain?actor.name+' gets nowhere.':feet===LEDGE_FT?actor.name+' reaches the ledge.':feet?actor.name+' is '+feet+' feet up the ladder.':actor.name+' is on the ground.');
+ return {state:put(feet?{...perch,feet}:undefined),notes};
+}
+export function createLadderHandler(g:StrikeGeometry|undefined):EffectHandler<Combatant[]>{
+ const read=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{const {actorId,facts:f}=i.action.context,actor=state.find(c=>c.id===actorId);return g&&g.turnOwnerId===actorId&&actor?ladderChoices(actor,state,g).find(c=>c.way===f['ladder.way']&&c.x===f['ladder.x']&&c.y===f['ladder.y']):undefined;};
+ return {type:LADDER_CHANGE,validate(state,i){return read(state,i)?[]:[{code:'ladder-unavailable',ruleId:LADDER,message:'Requires a palisade ladder or ledge within reach and no foe ready to strike whoever moves'}];},begin(state,i,rng){
+  const c=i.action.context,choice=read(state,i),rolls:number[]=[],die=dieRollerFromRandom(rng);
+  const done=g&&choice?settleLadder(state,c.actorId,choice.way,choice.x,choice.y,g,s=>{const r=die(s);rolls.push(r);return r;}):undefined;
+  if(!done||!choice)throw Error('No ladder here');
+  return {status:'continue',changes:[{id:i.occurrenceId,type:LADDER_CHANGE,entityId:c.actorId,source:ladderSource,data:{way:choice.way,x:choice.x,y:choice.y,rolls}}],
+   events:[{id:i.occurrenceId+':result',type:'check.after',transactionId:c.instance?.rootId??i.occurrenceId,actorId:c.actorId,actionId:LADDER,targetIds:[c.actorId],...(c.instance?{instance:c.instance}:{}),data:{kind:'class-feat',label:ladderSource.name,detail:done.notes.join(' ')}}],trace:[]};
+ }};
+}
+export function applyLadderChange(state:readonly Combatant[],c:StateChange,g:StrikeGeometry|undefined):Combatant[]{
+ const {way,x,y,rolls}=c.data;let i=0;
+ if(!g||g.turnOwnerId!==c.entityId||!Array.isArray(rolls)||c.source.id!==LADDER)throw Error('Invalid ladder receipt');
+ const done=settleLadder(state,c.entityId,way,x,y,g,s=>{const v=rolls[i++];if(typeof v!=='number'||!Number.isSafeInteger(v)||v<1||v>s)throw Error('Invalid ladder die');return v;});
+ if(!done||i!==rolls.length)throw Error('Invalid ladder settlement');
+ return done.state;
 }

@@ -93,8 +93,20 @@ export function wallsCrossed(tiles:Tiles,ax:number,ay:number,bx:number,by:number
     :[wallBetween(tiles,ax,ay,bx,ay),wallBetween(tiles,bx,ay,bx,by),wallBetween(tiles,ax,ay,ax,by),wallBetween(tiles,ax,by,bx,by)];
   return met.filter(w=>w!==undefined);
 }
-/** Whoever hovers does so just above anything raised, and so may be over it, as over a map's low and free-standing walls. Its others reach the ceiling. */
-const squareStops=(tile:GridTile|undefined,flies:()=>boolean)=>tile?.terrain==='wall'?mapWallKind(tile.label).heightFt===undefined||!flies():!!tile?.mound&&!flies();
+/** Whoever hovers does so just above anything raised, and so may be over it, as over a map's low and free-standing walls. Its others reach the ceiling.
+ * A mound is ground 5 feet up: whoever stands that high may be on it. */
+const squareStops=(tile:GridTile|undefined,flies:()=>boolean,standsFt=0)=>tile?.terrain==='wall'?mapWallKind(tile.label).heightFt===undefined||!flies():!!tile?.mound&&standsFt<(tile.elevationFt??0)&&!flies();
+/** The ground in a square, whatever mound lies on it. */
+export const floorFt=(tile:GridTile|undefined)=>(tile?.mound?tile.mound.over:tile)?.elevationFt??0;
+/** Where on a palisade's ladder or ledge a creature is, while it is still there. */
+export interface Perch {readonly ownerId:string;readonly x:number;readonly y:number;readonly feet:number;readonly groundFt:number}
+export const PERCH='palisade:perch',LEDGE_FT=16;
+export function perchOf(c:Footprint):Perch|undefined{
+  const mark=(c as Partial<Combatant>).sourceScopedEffects?.find(e=>e.sourceId===PERCH);
+  if(!mark)return;
+  const p=JSON.parse(mark.option) as Perch;
+  return p.x===c.x&&p.y===c.y?p:undefined;
+}
 /** Whether a raised wall runs through a space of several squares. */
 const split=(tiles:Tiles,x:number,y:number,n:number)=>{
   for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++){
@@ -117,11 +129,11 @@ export interface MovingFootprint {
   stepFits(from:{x:number;y:number},to:{x:number;y:number},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean;
 }
 /** `flying`: this move is a flight, whether or not the creature stays in the air afterward. */
-export function movingFootprint(c:Footprint,flying=false):MovingFootprint {
+export function movingFootprint(c:Footprint,flying=false,climbing=false):MovingFootprint {
   const flies=()=>flying||hovers(c);
   const n=footprintWidth(c),offsets=footprintCells({...c,x:0,y:0});
   const fits=(x:number,y:number,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>)=>
-    Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+n<=grid.gridWidth&&y+n<=grid.gridHeight&&offsets.every(o=>!squareStops(tiles.get(tileKey(x+o.x,y+o.y)),flies))&&(n===1||!split(tiles,x,y,n)||flies());
+    Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+n<=grid.gridWidth&&y+n<=grid.gridHeight&&offsets.every(o=>!squareStops(tiles.get(tileKey(x+o.x,y+o.y)),flies,climbing?Infinity:c.zFt))&&(n===1||!split(tiles,x,y,n)||flies());
   return {
     keysAt:(x,y)=>offsets.map(o=>tileKey(x+o.x,y+o.y)),
     stepFits(from,to,grid,tiles){
@@ -141,7 +153,7 @@ export function footprintsOverlap(a:Footprint,b:Footprint):boolean {
 }
 export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,flying=false):boolean {
   const n=footprintWidth(c);
-  return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>!squareStops(tiles.get(tileKey(p.x,p.y)),()=>flying||hovers(c)))&&(n===1||!split(tiles,c.x,c.y,n)||flying||hovers(c));
+  return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>!squareStops(tiles.get(tileKey(p.x,p.y)),()=>flying||hovers(c),c.zFt))&&(n===1||!split(tiles,c.x,c.y,n)||flying||hovers(c));
 }
 export function canPlaceFootprint(c:OccupancyActor,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:readonly (OccupancyActor&{id:string})[]):boolean {
   return footprintFits(c,grid,tiles)&&canShareFootprint(c,actors);
@@ -246,9 +258,12 @@ export function canStandInFootprint(c:OccupancyActor,actors:readonly (OccupancyA
 }
 /** Prevent diagonal movement through the corner of a solid obstacle. The full
  * intermediate footprints must fit, so the swept space of large tokens is checked. */
-export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,flying=false):boolean{
+export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,flying=false,climbing=false):boolean{
   const dx=to.x-from.x,dy=to.y-from.y;
   if(Math.abs(dx)>1||Math.abs(dy)>1||(!dx&&!dy)||!footprintFits(to,grid,tiles,flying)||!stepClear(tiles,footprintWidth(from),from,to)&&!flying&&!hovers(from))return false;
+  // Nothing is walked or pushed up onto a mound.
+  if(climbing)from={...from,zFt:to.zFt};
+  else if(!flying&&!hovers(from)&&footprintCells(to).some(p=>squareStops(tiles.get(tileKey(p.x,p.y)),()=>false,from.zFt)))return false;
   return !dx||!dy||(footprintFits({...from,x:to.x},grid,tiles,flying)&&footprintFits({...from,y:to.y},grid,tiles,flying));
 }
 

@@ -1,7 +1,10 @@
 import type {Combatant,CombatEncounterData,GridTile,RaisedSection} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
-import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,LEDGE_FT,PERCH,perchOf,type Perch} from '../combat/gridGeometry';
+import {ancestryFallingDamage} from '../../ancestryHeritageRules';
+import {applyCombatDamage} from './combatDamage';
+import type {DieRoller} from '../resolution/checks';
 import {checkCreatureLine} from '../combat/visibility';
 import {safeFromAura} from './safeElements';
 import {exclusiveScopedEffect,removeScopedSource,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
@@ -51,7 +54,7 @@ export const SCRAP_BARRICADE='feats:f01ieQOcJFY7Ta7m',WOODEN_PALISADE='feats:zwx
 export const WALL_AC=10,WALL_HARDNESS=10,WALL_ROUNDS=10;
 /** A side of a square: 0 its north side, 1 its west side. Its other sides are its neighbors'. */
 export type WallEdge=readonly [x:number,y:number,side:0|1];
-export interface RaisedWall {readonly edges:readonly WallEdge[];readonly hp:readonly number[];readonly maxHp:number;readonly raised:number;readonly renewed:number}
+export interface RaisedWall {readonly edges:readonly WallEdge[];readonly hp:readonly number[];readonly maxHp:number;readonly raised:number;readonly renewed:number;/** The square under the ledge along each edge, 4 feet below the top, with ladders up to it. */readonly ledges?:readonly (readonly [x:number,y:number])[]}
 /** Mounds that fill their squares, and the stakes each one points into the squares beside it. */
 export interface Berms {readonly cells:readonly Cell3[];readonly hp:readonly number[];readonly maxHp:number;readonly stakes:readonly (readonly Cell3[])[];readonly formula:string;readonly traits:readonly string[]}
 type Cell3=readonly [x:number,y:number,elevationFt:number];
@@ -67,8 +70,11 @@ function stored<T>(owner:Combatant,sourceId:string,key:'wall'|'berms',valid:(v:T
  if(!mark)return;
  try{const v=(JSON.parse(mark.option) as Record<string,T|undefined>)[key];return v&&valid(v)?v:undefined;}catch{return;}
 }
+/** The squares on both sides of an edge: the one it belongs to, and the one beyond the line. */
+export const edgeSquares=([x,y,side]:WallEdge):readonly [readonly [number,number],readonly [number,number]]=>[[x,y],side?[x-1,y]:[x,y-1]];
 export const raisedWall=(owner:Combatant,sourceId:string):RaisedWall|undefined=>!wallSources.includes(sourceId)?undefined:stored<RaisedWall>(owner,sourceId,'wall',w=>
- Array.isArray(w.edges)&&Array.isArray(w.hp)&&w.hp.length>0&&w.edges.length%w.hp.length===0&&w.edges.every(e=>Array.isArray(e)&&whole(e[0])&&whole(e[1])&&(e[2]===0||e[2]===1))&&w.hp.every(whole)&&whole(w.maxHp)&&whole(w.raised)&&whole(w.renewed));
+ Array.isArray(w.edges)&&Array.isArray(w.hp)&&w.hp.length>0&&w.edges.length%w.hp.length===0&&w.edges.every(e=>Array.isArray(e)&&whole(e[0])&&whole(e[1])&&(e[2]===0||e[2]===1))&&w.hp.every(whole)&&whole(w.maxHp)&&whole(w.raised)&&whole(w.renewed)&&
+ (w.ledges===undefined||Array.isArray(w.ledges)&&w.ledges.length===w.edges.length&&w.ledges.every((l,i)=>Array.isArray(l)&&l.length===2&&edgeSquares(w.edges[i]).some(([x,y])=>x===l[0]&&y===l[1]))));
 export const raisedBerms=(owner:Combatant):Berms|undefined=>stored<Berms>(owner,JAGGED_BERMS,'berms',b=>
  Array.isArray(b.cells)&&Array.isArray(b.hp)&&Array.isArray(b.stakes)&&b.cells.length===b.hp.length&&b.stakes.length===b.hp.length&&b.cells.every(cell3)&&b.stakes.every(s=>Array.isArray(s)&&s.every(cell3))&&b.hp.every(whole)&&whole(b.maxHp)&&typeof b.formula==='string'&&Array.isArray(b.traits));
 /** Which section an edge belongs to. */
@@ -93,6 +99,38 @@ function bermGround(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
  const stakes=new Map(b.stakes.flatMap((cells,i)=>b.hp[i]>0?cells:[]).filter(([x,y])=>!standing.has(tileKey(x,y))).map(c=>[tileKey(c[0],c[1]),c] as const));
  return [...(stakes.size?[{...zone('stakes',stakes.values()),difficult:false,damage:{formula:b.formula,type:'piercing',trigger:'enter-square' as const}}]:[]),...(rubble.length?[{...zone('rubble',rubble),difficult:true}]:[])];
 }
+/** Whoever stood on mounds that are gone is on the ground again: 5 feet, which hurts nobody. */
+export const offMounds=(state:readonly Combatant[],cells:readonly Cell3[]):Combatant[]=>state.map(c=>{
+ const cell=cells.find(([x,y,groundFt])=>c.x===x&&c.y===y&&c.zFt===groundFt+raisedNames[JAGGED_BERMS].heightFt);
+ return cell?{...c,zFt:cell[2]}:c;
+});
+/** Whether a ledge runs over this square, on a section that stands. */
+export const ledgeOver=(state:readonly Combatant[],ownerId:string,x:number,y:number)=>{
+ const owner=state.find(c=>c.id===ownerId),wall=owner&&raisedWall(owner,WOODEN_PALISADE);
+ return !!wall?.ledges?.some((l,i)=>l[0]===x&&l[1]===y&&wall.hp[sectionOf(wall,i)]>0);
+};
+/** Puts a creature on a ladder or ledge, or back on the ground. */
+export function setPerch(c:Combatant,perch:Perch|undefined,encounterId:string):Combatant{
+ const rest=(c.sourceScopedEffects??[]).filter(e=>e.sourceId!==PERCH),groundFt=perchOf(c)?.groundFt;
+ if(!perch)return {...c,sourceScopedEffects:rest,...(groundFt!==undefined?{zFt:groundFt}:{})};
+ return {...c,x:perch.x,y:perch.y,zFt:perch.groundFt+perch.feet,sourceScopedEffects:replaceExclusiveScopedEffect(rest,c.id,PERCH,{targetId:c.id,option:JSON.stringify(perch),duration:{kind:'encounter',encounterId}})};
+}
+/** Whoever's ledge is gone, or who can no longer hold on to a ladder, falls. */
+export function dropFromLedges(state:readonly Combatant[],encounterId:string,turnOwnerId:string|undefined,roll:DieRoller,tell?:(c:Combatant,feet:number,damage:number)=>void,nowSeconds?:number):Combatant[]{
+ let next=[...state];
+ for(const {id} of state){
+  const c=next.find(a=>a.id===id)!,p=perchOf(c);
+  if(!p||ledgeOver(next,p.ownerId,c.x,c.y)&&(p.feet===LEDGE_FT||!c.conditions.some(k=>k.name==='Unconscious'))&&!c.defeated)continue;
+  next=fallFrom(next,c,encounterId,turnOwnerId,roll,tell,nowSeconds);
+ }
+ return next;
+}
+export function fallFrom(state:readonly Combatant[],c:Combatant,encounterId:string,turnOwnerId:string|undefined,roll:DieRoller,tell?:(c:Combatant,feet:number,damage:number)=>void,nowSeconds?:number):Combatant[]{
+ const feet=perchOf(c)?.feet??0,down=state.map(a=>a.id===c.id?setPerch(a,undefined,encounterId):a),raw=c.defeated?0:ancestryFallingDamage(c,feet);
+ const hit=raw>0?applyCombatDamage(down,{targetId:c.id,rawDamage:raw,damageType:'bludgeoning',isCrit:false,extra:{falling:true,nowSeconds}},turnOwnerId,roll):undefined;
+ tell?.(c,feet,hit?.damage??0);
+ return hit?.state??down;
+}
 /** The map with everything raised on it. It is read from the owners, so the ground comes back when it goes. */
 export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Combatant[]):Map<string,GridTile>{
  const owners=state.filter(o=>o.sourceScopedEffects?.some(e=>e.ownerId===o.id&&Object.hasOwn(raisedNames,e.sourceId)));
@@ -109,14 +147,15 @@ export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Com
   b?.cells.forEach(([x,y],i)=>{
    const key=tileKey(x,y),over=next.get(key);
    if(b.hp[i]<=0||over?.terrain==='wall'||over?.mound)return;
-   next.set(key,{x,y,terrain:'cover',floorMaterial:'earth',label:raisedNames[JAGGED_BERMS].name+' ('+b.hp[i]+'/'+b.maxHp+' HP)',...(over?.elevationFt!==undefined?{elevationFt:over.elevationFt}:{}),...(over?.raised?{raised:over.raised}:{}),
+   const name=raisedNames[JAGGED_BERMS];
+   next.set(key,{x,y,terrain:'cover',floorMaterial:'earth',label:name.name+' ('+b.hp[i]+'/'+b.maxHp+' HP)',elevationFt:(over?.elevationFt??0)+name.heightFt,...(over?.raised?{raised:over.raised}:{}),
     mound:{...part(JAGGED_BERMS,i,b.hp[i],b.maxHp),...(over?{over}:{})}});
   });
   for(const sourceId of wallSources){
    const wall=raisedWall(owner,sourceId);
    wall?.edges.forEach(([x,y,side],i)=>{
     const section=sectionOf(wall,i),hp=wall.hp[section],key=tileKey(x,y),tile=next.get(key);
-    if(hp>0)next.set(key,{...(tile??{x,y,terrain:'open' as const}),raised:{...(tile?tile.raised:{bare:true as const}),[side?'west':'north']:part(sourceId,section,hp,wall.maxHp)}});
+    if(hp>0)next.set(key,{...(tile??{x,y,terrain:'open' as const}),raised:{...(tile?tile.raised:{bare:true as const}),[side?'west':'north']:{...part(sourceId,section,hp,wall.maxHp),...(wall.ledges?{ledge:wall.ledges[i][0]===x&&wall.ledges[i][1]===y?'near' as const:'far' as const}:{})}}});
    });
   }
  }
