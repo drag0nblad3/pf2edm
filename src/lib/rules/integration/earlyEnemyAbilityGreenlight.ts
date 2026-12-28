@@ -469,7 +469,8 @@ export function playedAbilityIssues(actor:Combatant,ability:EnemyAbility,encount
   const find=(id:string)=>snapshot.state.find(c=>c.id===id)!;
   for(let n=0;n<(row.strikeFirst?2:1);n++){
    const before=find(a.id),preyBefore=find(prey.id),strike={...g.strike,immediateFollowupHit:immediateNativeFollowupHit(snapshot)},geometry={...g,strike};
-   const decision=decideEnemyAction(before,[...snapshot.state],g.encounter,g.tileMap,1,[],[],geometry,()=>.5),want=row.strikeFirst&&!n?'strike':row.decision;
+   // The opening Strike is the likeliest choice, not the only one: an animal may also growl, feint or grab.
+   const decision=decideEnemyAction(before,[...snapshot.state],g.encounter,g.tileMap,1,[],[],geometry,()=>row.strikeFirst&&!n?0:.5),want=row.strikeFirst&&!n?'strike':row.decision;
    if(decision.type!==want)return [ability.name+': its turn chose '+decision.type+', expected '+want];
    const request=nativeEnemyDecisionRequest('played:'+n,before,decision);
    const run=request&&dispatchCombatAction(snapshot,request,snapshot.revision,geometry,midRandom);
