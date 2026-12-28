@@ -1,3 +1,5 @@
+import {applyRingBell,ringBellChange} from '../src/lib/rules/integration/implementAdept';
+import {resolveSpellAttackRoll,resolveSpellDC} from '../src/lib/rules/integration/spellChecks';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {thaumaturgeLanternLights} from '../src/lib/rules/integration/thaumaturge';
 import {canLeadExpert,followerCircumstance} from '../src/lib/rules/exploration/lowLevelSkillFeats';
@@ -245,6 +247,12 @@ const hidebound=(rank=2)=>resolveSpellEntry('Hidebound',rank,'primal',7);
  const g={...geometry,strike:{...geometry.strike,turnOwnerId:'holder'}},look=dispatchCombatAction(initialCombatantSnapshot([reader,foeOf]),l4ClassFeatRequest('tome','holder',TOME_ADEPT,[foeOf.id]),0,g,{next:()=>.5}).snapshot.state[0];
  assert.deepEqual([look.combatAssessmentOffer?.targetId,look.actionsRemaining,turnStartTriggerOpen(look,TOME_ADEPT,'holder')],[foeOf.id,reader.actionsRemaining,false]);
  assert.deepEqual(monsterHunterCandidates(tomeInsight(look,foeOf.id),'Monster Hunter',foeOf.id).map(m=>[m.type,m.value]),[['circumstance',1]]);
+ // On the older enemy turn the same receipt weakens the spell itself: its DC and its attack.
+ {
+  const bearer=holder('bell',{classDC:60}),[,stunned]=applyRingBell([bearer,{...enemy,saves:{fortitude:0,reflex:0,will:0}} as Combatant],ringBellChange('bell',bearer,enemy.id,'Stupefied',2,enemy.id));
+  const bolt=resolveSpellEntry('Telekinetic Projectile',1,'arcane',7),roll=(c:Combatant)=>resolveSpellAttackRoll(c,victim,bolt,10,10,20,{onOwnTurn:true}).rollTotal;
+  assert.deepEqual([resolveSpellDC(stunned,20).total,roll(enemy)-roll(stunned)],[18,2]);
+ }
  // A worn implement comes to hand in place of the held one for its own reaction, for whoever owns both.
  const ownsBoth=(held:'amulet'|'bell',worn:'amulet'|'bell',ids:string[],over:Partial<Combatant>={})=>holder(held,{thaumaturgeFirstImplement:held,secondImplement:{kind:worn},classDC:40,feats:ids.map(id=>({...feature(id,id),level:5})),...over} as Partial<Combatant>);
  const amuletIds=['class-features:Z8WpDAdAXyefLB7Q','class-features:PoclGJ7BCEyIuqJe','class-features:ALcWRnRjvuPKu4nV'],bellIds=['class-features:Z8WpDAdAXyefLB7Q','class-features:DK1LCE5pd0YCY11c','class-features:M0UnQTqofeg1npcl'];

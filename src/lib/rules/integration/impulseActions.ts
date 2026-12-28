@@ -632,7 +632,7 @@ function jaggedBerms(r:Run):Outcome|string{
  r.note({detail:`Jagged Berms raises earth mounds and ${stakesFormula} piercing wooden stakes at (${at.x}, ${at.y})`});
  return {state};
 }
-const compass=[['East',1,0],['West',-1,0],['South',0,1],['North',0,-1]] as const;
+const compass=[['East',1,0],['West',-1,0],['South',0,1],['North',0,-1],['Southeast',1,1],['Southwest',-1,1],['Northeast',1,-1],['Northwest',-1,-1]] as const;
 /** A wall stands on open, level squares that nobody and nothing takes up. */
 function wallRun(r:Pick<Run,'state'|'actor'|'g'>,at:Square,dx:number,dy:number,sections:number):Square[]{
  const floor=getTileElevationFt(at.x,at.y,r.g.tileMap),cells:Square[]=[];
@@ -648,12 +648,12 @@ function wallImpulse(sourceId:string,label:string):ImpulseAction{
  return {square:true,run(r){
   const at=squareOf(r.mode);if(!at)return 'Choose the square where the wall begins, within 120 feet';
   if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
-  const steps=Math.floor(Math.max(0,r.actor.level-6)/2),runs=compass.map(([name,dx,dy])=>({name,cells:wallRun(r,at,dx,dy,3+steps)})).filter(o=>o.cells.length);
+  const steps=Math.floor(Math.max(0,r.actor.level-6)/2),runs=compass.map(([name,dx,dy])=>{const each=dx&&dy?15:10;return {name,each,cells:wallRun(r,at,dx,dy,Math.floor((30+10*steps)/each))};}).filter(o=>o.cells.length);
   if(!runs.length)return 'A wall needs at least 10 feet of open, level ground from that square';
-  const way=r.ask('direction',runs.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length*5+' feet',value:o.name as string}))),line=runs.find(o=>o.name===way)??runs[0];
-  const most=line.cells.length/2,size=most>1?Number(r.ask('length',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)*10+' feet long',value:String(most-i)})))):1;
+  const way=r.ask('direction',runs.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length/2*o.each+' feet',value:o.name as string}))),line=runs.find(o=>o.name===way)??runs[0];
+  const most=line.cells.length/2,size=most>1?Number(r.ask('length',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)*line.each+' feet long',value:String(most-i)})))):1;
   const cells=line.cells.slice(0,size*2),maxHp=20+10*steps,round=r.g.round??1;
-  r.note({detail:`${label}: ${size*10} feet long, each 10-foot section with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points. Sustain it, or it ends with your next turn.`});
+  r.note({detail:`${label}: ${size*line.each} feet long, each two-square section with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points. Sustain it, or it ends with your next turn.`});
   return {state:patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{cells:cells.map(p=>[p.x,p.y] as const),hp:Array.from({length:size},()=>maxHp),maxHp,raised:round,renewed:round},2))};
  }};
 }
