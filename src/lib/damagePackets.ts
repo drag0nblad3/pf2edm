@@ -70,7 +70,14 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const id='ancestry:hardened-chassis';labels.set(id,chassis.type+' (except adamantine)');
   resistances.push({id,value:chassis.value,require:[chassis.type],except:['material:adamantine']});
  }
- const defenses:DamageDefenses=replaceHomogeneousResistance({immunities,weaknesses,resistances},components,context?.replaceDamageResistance);
+  const flensed=!!target.sourceScopedEffects?.some(e=>e.sourceId==='feats:F6VlPyZZpqV6d2CS'&&e.option==='flensing-slice');
+  const adjustedResistances=flensed?resistances.flatMap(r=>{
+    const isPhys=r.require.some(t=>t==='physical'||t==='bludgeoning'||t==='piercing'||t==='slashing');
+    if(!isPhys)return [r];
+    const next=Math.max(0,r.value-5);
+    return next>0?[{...r,value:next}]:[];
+  }):resistances;
+  const defenses:DamageDefenses=replaceHomogeneousResistance({immunities,weaknesses,resistances:adjustedResistances},components,context?.replaceDamageResistance);
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);
  let result=mitigateSourceDamage({components,tags,resistanceIgnores},defenses,context?.physicalDefenseAlternative);

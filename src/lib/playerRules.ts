@@ -1,6 +1,7 @@
 import {crackShotReady} from './rules/combat/loadedShot';
 import {shurikenCountsAsUnarmed} from './earlyClassFeatures';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {forensicMedicine} from './rules/exploration/medicineFeats';
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
 import {fixedStrikeRange} from './rules/combat/weaponRange';
@@ -175,14 +176,15 @@ type InvestigatorWeaponActor=Partial<Pick<Combatant,'side'|'className'|'level'|'
  * the weapon name or grant the benefit to an opaque imported hand state. */
 export function investigatorWeapon(w:WeaponAttack,actor?:InvestigatorWeaponActor):boolean{
  const traits=w.traits.map(t=>t.trim().toLowerCase());
- return traits.includes('agile')||traits.includes('finesse')||(w.isRanged&&!traits.some(t=>/^thrown(?:$|[-\s])/.test(t)))||
+ return traits.includes('agile')||traits.includes('finesse')||w.group==='bomb'||(w.isRanged&&!traits.some(t=>/^thrown(?:$|[-\s])/.test(t)))||
    (actor?.side==='pc'&&actor.className?.trim().toLowerCase()==='investigator'&&typeof actor.level==='number'&&Number.isSafeInteger(actor.level)&&actor.level>=1&&
     w.group==='club'&&weaponHands(w)===1&&weaponAttackHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&
     !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='takedown expert'&&f.level>=1&&f.level<=actor.level!));
 }
 /** Player Core 2: only an eligible Strike against the chosen creature can substitute the die. */
 export function devisedForStrike(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'|'stratagemMode'>&InvestigatorWeaponActor,targetId:string,weapon:WeaponAttack):number|undefined{
- if(actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!investigatorWeapon(weapon,actor))return undefined;
+ if(actor.stratagemMode==='pending'||actor.stratagemMode==='skill')return undefined;
+ if(!investigatorWeapon(weapon,actor)&&!ownedArchetypeGrant(actor,'investigatorsStratagem'))return undefined;
  return devisedForTarget(actor,targetId);
 }
 export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
