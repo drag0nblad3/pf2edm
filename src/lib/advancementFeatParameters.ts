@@ -322,7 +322,10 @@ const nested:NestedFeats={
  apply:(pc,feat,record)=>applyAdvancementParameter(pc,feat,record),
 };
 /** The prerequisites that a feat's own options do not already prove. */
-const eligibilityFeat=(feat:CompendiumFeat)=>{const left=publishedChoicePrerequisite(feat);return left?{...feat,pre:left}:feat;};
+const eligibilityFeat=(feat:CompendiumFeat)=>{
+ // The mandatory worship choice records the second prerequisite.
+ if(feat.sourceId==='feats:yWawboNWFoJMVl0g')return {...feat,pre:'trained in Occultism or Religion'};
+ const left=publishedChoicePrerequisite(feat);return left?{...feat,pre:left}:feat;};
 export {eligibilityFeat as advancementEligibilityFeat};
 function publishedAvailable(pc:CharacterSheet,feat:CompendiumFeat):boolean{
  if(feat.l>pc.level||feat.c==='ancestry'&&!matchesAncestryFeat(feat.t,pc.ancestry,pc.heritage)&&!adoptedFeatAccess(pc.feats,pc.level,feat.sourceId,feat.t))return false;

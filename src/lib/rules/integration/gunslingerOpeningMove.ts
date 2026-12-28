@@ -1,6 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {ownsClassChoice} from '../imports/classChoiceAuthority';
+import {ownsGunslingerInitialDeed} from './gunslingerInitiativeDeeds';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import type {StrikeGeometry} from './atomicStrike';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -12,7 +12,7 @@ export const INTO_FRAY_MOVE='actions:Uq2qy9aGNQ5JcPI1';
 const profiles=[{id:TEN_PACES_MOVE,choice:'class-features:qRLRrHf0kzaJ7xt0',name:'Ten Paces',mode:'step' as const,stepDistance:10},
  {id:INTO_FRAY_MOVE,choice:'class-features:a3pSIKkDVTvvNSRO',name:'Into the Fray',mode:'stride' as const,stepDistance:undefined}];
 export const openingMoveProfile=(id:string)=>profiles.find(p=>p.id===id);
-const owns=(a:Combatant,id:string)=>{const p=openingMoveProfile(id);return !!p&&a.side==='pc'&&!a.masterCombatantId&&ownsClassChoice(a,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:p.choice,action:{id,cost:'free'}});};
+const owns=(a:Combatant,id:string)=>{const p=openingMoveProfile(id);return !!p&&a.side==='pc'&&!a.masterCombatantId&&ownsGunslingerInitialDeed(a,id);};
 export const openingMoveDefinitions:ActionDefinition[]=profiles.map(p=>({id:p.id,source:{id:p.id,kind:'class',name:p.name},automation:'automated',traits:{action:[{id:'move'}]},costs:[],target:{kind:'self',min:0,max:0},effects:[{id:p.id+':movement',type:'ground.move',data:{}}]}));
 /** Initiative grants the movement independent of the optional weapon draw. */
 export function grantGunslingerOpeningMove(actor:Combatant):Combatant{

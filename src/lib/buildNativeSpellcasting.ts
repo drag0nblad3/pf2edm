@@ -268,7 +268,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     const spell=reviewedWardenSpell(name,lvl);
     if(spell&&!focusSpells.some(s=>s.name===spell.name))focusSpells.push(spell);
   }
-  appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft)});
+  appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft),bardMuses:[draft.subclassName,additionalMuse??'']});
   if (cls.name==='Ranger'&&focusSpells.some(isWardenSpell)) {
     spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
