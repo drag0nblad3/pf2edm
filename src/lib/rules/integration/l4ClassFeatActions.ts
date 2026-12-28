@@ -61,7 +61,7 @@ import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
 import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
 import { validateSpellPoint } from './spellTargeting';
-import { ACT_TOGETHER, DEFEND_SUMMONER, MANIFEST_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, actTogether, actTogetherModes, defendSummoner, eidolonOf, endShrink, manifestEidolon, shrinkDown, shrinkSizes, tandemMovement, unmanifest } from './eidolonActions';
+import { ACT_TOGETHER, DEFEND_SUMMONER, GLIDER_FORM, HAUNTING_VISAGE, MANIFEST_EIDOLON, MELD_INTO_EIDOLON, SHRINK_DISMISS, SHRINK_DOWN, SWARM_FORM, SWARMING_ASSAULT, TANDEM_MOVEMENT, UNMANIFEST_EIDOLON, actTogether, actTogetherModes, defendSummoner, eidolonOf, endShrink, gliderForm, hauntingVisage, isMeldedSummoner, manifestEidolon, meldIntoEidolon, shrinkDown, shrinkSizes, swarmingAssault, tandemMovement, toggleSwarmForm, unmanifest } from './eidolonActions';
 import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
 import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
 import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
@@ -823,7 +823,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(ally && hasCondition(ally, 'Frightened'), 'Your ally is no longer frightened');
       need(!sourceImmunityBlocks(ally!, REASSURING_PRESENCE, actor.id, clock), `${ally!.name} is immune to your Reassuring Presence for 1 hour`);
       r.note({ detail: `${ally!.name}'s frightened value is 1 lower`, targetId: ally!.id });
-      return applySourceImmunity(patch(state, ally!.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) })),
+      return applySourceImmunity(patch(state, ally!.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1,c) })),
         sourceImmunityChange(`${actor.id}:reassured:${ally!.id}`, { id: REASSURING_PRESENCE, kind: 'feat', name: 'Reassuring Presence' }, actor.id, ally!.id, clock));
     },
   },
@@ -964,7 +964,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (canRetry&&mentalEffects(c).length)), 'No ally in your banner’s aura would benefit');
       let next = patch(r.state,r.actor.id,c=>({...c,flourishUsed:true}));
       for (const ally of allies) {
-        next = patch(next, ally.id, (c) => (getConditionValue(c, 'Frightened') > 0 ? { ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) } : c));
+        next = patch(next, ally.id, (c) => (getConditionValue(c, 'Frightened') > 0 ? { ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1,c) } : c));
         const current = next.find((c) => c.id === ally.id)!;
         const effects = canRetry ? mentalEffects(current) : [];
         if (!effects.length) continue;
@@ -1061,8 +1061,12 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [MANIFEST_EIDOLON]: { freeMode: true, run: (r) => settled(manifestEidolon(r.state, r.actor, r.mode, r.g)) },
   [UNMANIFEST_EIDOLON]: {
     run(r) {
-      const eidolon = eidolonOf(r.state, r.actor.id);
+      const eidolon = r.actor.companionKind === 'eidolon' ? r.actor : eidolonOf(r.state, r.actor.id);
       need(eidolon && !eidolon.defeated, 'Your eidolon is not manifested');
+      if (r.actor.companionKind === 'eidolon') {
+        const summoner = r.state.find((c) => c.id === eidolon!.masterCombatantId);
+        need(summoner && isMeldedSummoner(summoner), 'Only your summoner can unmanifest your eidolon unless melded');
+      }
       return unmanifest(r.state, eidolon!.id);
     },
   },
@@ -1070,6 +1074,14 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g)) },
   [SHRINK_DOWN]: { modes: (r) => shrinkSizes(r.actor), run: (r) => settled(shrinkDown(r.state, r.actor, r.mode)) },
   [SHRINK_DISMISS]: { run: (r) => settled(endShrink(r.state, r.actor, r.g)) },
+  [GLIDER_FORM]: { freeMode: true, run: (r) => settled(gliderForm(r.state, r.actor, r.mode, r.g)) },
+  [MELD_INTO_EIDOLON]: { run: (r) => settled(meldIntoEidolon(r.state, r.actor, r.g)) },
+  [SWARM_FORM]: { run: (r) => settled(toggleSwarmForm(r.state, r.actor, r.g)) },
+  [HAUNTING_VISAGE]: { run: (r) => settled(hauntingVisage(r.state, r.actor, r.target?.id, r.roll, r.g)) },
+  [SWARMING_ASSAULT]: {
+    modes: () => [{ key: 'piercing', label: 'Piercing damage' }, { key: 'slashing', label: 'Slashing damage' }],
+    run: (r) => settled(swarmingAssault(r.state, r.actor, r.mode, r.roll, r.g)),
+  },
   [HARDWOOD_ARMOR]: {
     modes: (r) => [...(canCreateShield(r.actor, HARDWOOD_ARMOR) ? [{ key: 'shield', label: 'Armor and a wooden shield' }] : []), { key: 'armor', label: 'Armor only' }],
     run(r) {
@@ -1110,7 +1122,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       once(r, 3600);
       const value = getConditionValue(r.actor, 'Frightened');
       need(value > 0, 'You are not frightened');
-      const calmer = patch(r.state, r.actor.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) }));
+      const calmer = patch(r.state, r.actor.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1,c) }));
       const free = getConditionValue(calmer.find((c) => c.id === r.actor.id)!, 'Frightened') === 0;
       r.note({ detail: free ? 'No longer frightened; +1 to saves against fear for 1 minute' : `Frightened ${value - 1}` });
       return spendOnce(r, free ? timed(r, calmer, r.actor.id, [{ kind: 'modifier', selectors: ['fortitude', 'reflex', 'will'], type: 'circumstance', value: 1, traits: ['fear'] }], 10) : calmer, 3600);
@@ -1147,7 +1159,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(dc, 'The effect behind this condition has no known DC');
       const { degree } = rollSkill(r, target, 'diplomacy', dc!, 'commitment-to-equality');
       const by = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0;
-      const eased = by ? patch(r.state, target.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, kind!.name, by) }))
+      const eased = by ? patch(r.state, target.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, kind!.name, by,c) }))
         : degree === 'criticalFailure' ? patch(r.state, target.id, (c) => settleCombatConditionList(c, c.conditions.map((k) => (k === kind ? { ...k, value: (k.value ?? 1) + 1 } : k)))) : [...r.state];
       return patch(eased, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, 3600)));
     },

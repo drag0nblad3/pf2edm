@@ -272,7 +272,7 @@ export function timedConsumableBombCoverReduction(conditions:readonly ConditionI
 
 /** All-around vision and low-light vision share a source-owned lifetime. */
 export function timedConsumableAllAroundVision(conditions:readonly ConditionInstance[]):boolean{
- return conditions.some(c=>reviewedGrant(c)?.ommatophoric===true);
+ return conditions.some(c=>reviewedGrant(c)?.ommatophoric===true||reviewedGrant(c)?.unflanked===true);
 }
 
 export function timedConsumableWeaponAttackDrawbacks(conditions:readonly ConditionInstance[]):NumericModifier[]{

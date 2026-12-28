@@ -26,7 +26,7 @@ import {GOBLIN_SONG_IMMUNITY,WARPED_REFLECTION_IMMUNITY,SUDDEN_TERROR_IMMUNITY,D
 import { settleSquawk } from './squawk';
 import { consumeSkillGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
-import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick,NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding} from './socialSkillActions';
+import {DISTURBING_KNOWLEDGE,disturbingKnowledgeBinding,BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick,NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding} from './socialSkillActions';
 import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding} from './createDiversion';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import { ownedFixedAncestrySource } from '../../ancestryAcquisition';
@@ -620,6 +620,7 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
 }
 
 const defenseBindings=new Map<string,DefenseBinding>([
+  [DISTURBING_KNOWLEDGE,disturbingKnowledgeBinding],
   [BON_MOT,bonMotBinding],
   [DIRTY_TRICK,dirtyTrickBinding],
   [NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding],
@@ -1847,7 +1848,7 @@ export function applyAncestryActionChange(
     const policy=binding?.definition.effects[0]?.data as unknown as SkillDefensePolicy|undefined;
     const reduction=policy?.conditionReduction;
     if(!reduction||Object.keys(d).length!==2||d.name!==reduction.name||typeof d.amount!=='number'||![reduction.success,reduction.criticalSuccess].includes(d.amount)||!state.some(c=>c.id===change.entityId))throw Error('Unbound skill condition reduction');
-    return state.map(c=>c.id===change.entityId?{...c,conditions:reduceLiveCondition(c.conditions,reduction.name,d.amount as number)}:c);
+    return state.map(c=>c.id===change.entityId?{...c,conditions:reduceLiveCondition(c.conditions,reduction.name,d.amount as number,c)}:c);
   }
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;

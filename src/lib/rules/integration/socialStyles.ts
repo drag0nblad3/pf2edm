@@ -6,11 +6,15 @@ import {weaponReady} from '../../playerEquipmentRules';
 import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {unseenStateFor} from '../combat/conditionState';
+import {getEffectiveSkill} from '../combat/statistics';
+import {checkPrograms,ownsCheckProgram,type CheckProgram} from '../imports/checkPrograms';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 /** Class feats that are an ordinary Feint or Demoralize made another way. The
  * check, fortune options and results stay with nativeSocialChecks.ts. */
 export interface SocialStyle{
- id:string;name:string;className:string;level:number;kind:Extract<SocialKind,'feint'|'demoralize'>;
+ id:string;name:string;/** Whose feat it is; a program says so itself. */className?:string;level?:number;program?:CheckProgram;kind:Extract<SocialKind,'feint'|'demoralize'>;
  /** How far away the foe may be, with the weapon the feat uses. */
  rangeFt(weapon:WeaponAttack|undefined):number;
  weapon?(w:WeaponAttack):boolean;
@@ -31,9 +35,14 @@ export const SOCIAL_STYLES:readonly SocialStyle[]=[
  {id:'feats:XQEoKoFtq8n3wgA3',name:'Warning Shot',className:'gunslinger',level:2,kind:'demoralize',weapon:loadedFirearm,rangeFt:w=>6*(w?.rangeIncrementFt??0),ignoresLanguage:true,fires:true},
  {id:'feats:A2EBy2L4acrehiAA',name:'Pistol Twirl',className:'gunslinger',level:2,kind:'feint',weapon:w=>w.isRanged&&!!w.rangeIncrementFt&&w.loaded!==false&&(w.attackHands??w.handsRequired??1)===1,rangeFt:w=>w?.rangeIncrementFt??0,bothRanges:true},
  {id:'feats:0HoViOwAXOAb6uBy',name:'Misdirecting Composition',className:'bard',level:4,kind:'feint',rangeFt:()=>30,skill:'performance',allyOpening:true,afterComposition:true,everySeconds:3600},
+ ...checkPrograms.flatMap((p):SocialStyle[]=>p.action==='feint'||p.action==='demoralize'?[{id:p.id,name:p.source.name,kind:p.action,program:p,rangeFt:()=>p.rangeFt??30,...(p.skill?{skill:p.skill}:{})}]:[]),
 ];
 export const socialStyle=(id:string)=>SOCIAL_STYLES.find(s=>s.id===id);
-const owns=(a:Combatant,s:SocialStyle)=>acquiredClassFeat(a,s.className,s.name.toLowerCase(),s.level);
+const owns=(a:Combatant,s:SocialStyle)=>s.program?ownsCheckProgram(a,s.program):acquiredClassFeat(a,s.className!,s.name.toLowerCase(),s.level!);
+/** The skill a style rolls: a program's own only when it is the higher one. */
+export const styleSkill=(a:Combatant,s:SocialStyle|undefined):SkillKey|undefined=>s?.program&&s.skill&&getEffectiveSkill(a,s.skill)<=getEffectiveSkill(a,s.kind==='feint'?'deception':'intimidation')?undefined:s?.skill;
+/** Traits the action does not have when made this way. */
+export const styleLoses=(a:Combatant,id:string|undefined):readonly string[]=>{const s=id===undefined?undefined:socialStyle(id);return s?.program?.loses&&styleSkill(a,s)?s.program.loses:[];};
 export const socialStyleWeapons=(a:Combatant,s:SocialStyle)=>s.weapon?a.weapons.filter(w=>s.weapon!(w)&&weaponReady(a,w)):[];
 /** Allies whose melee reach covers the foe. */
 export const openingAllies=(state:readonly Combatant[],actor:Combatant,target:Combatant)=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&
@@ -46,6 +55,10 @@ export function socialStyleIssue(state:readonly Combatant[],actor:Combatant,targ
  const s=choice.style===undefined?undefined:socialStyle(choice.style);
  if(!s||s.kind!==kind||!owns(actor,s))return 'Feat required';
  if(choice.assured||choice.performance||choice.overextend||choice.tapIntoBlood||choice.raisedItemActivation)return 'Choose one way to make the check';
+ const p=s.program,lost=styleLoses(actor,s.id);
+ if(p?.targetTrait&&!target.traits?.some(t=>t.trim().toLowerCase()===p.targetTrait))return `${s.name} works only on a creature with the ${p.targetTrait} trait`;
+ if(p&&(combatActionRestrictions(actor,{id:p.id,traits:p.traits}).length||p.traits.includes('auditory')&&target.conditions.some(c=>c.name==='Deafened')||
+  explicitEffectTraitImmunities(target,p.traits.filter(t=>!lost.includes(t)),'limited',actor).length))return `${s.name} does not work on this creature now`;
  const weapon=socialStyleWeapons(actor,s).find(w=>w.id===choice.weaponId);
  if(!s.weapon!==(choice.weaponId===undefined)||s.weapon&&!weapon)return `${s.name} needs a loaded ${s.fires?'firearm':'one-handed ranged weapon'}`;
  if(creatureDistanceFt(actor,target)>s.rangeFt(weapon))return 'The foe is too far away';

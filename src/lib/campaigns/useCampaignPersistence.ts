@@ -1,4 +1,5 @@
-import {useEffect,useState,type ChangeEvent} from 'react';
+import {useCallback,useEffect,useState,type ChangeEvent,type SetStateAction} from 'react';
+import {calculateCampaigns} from '../characterStatistics';
 import {buildDeviceBackup,parseDeviceBackup,restoreDeviceBackup,type CampaignSlotStore} from '../deviceBackup';
 import {rebaseSavedAssets} from '../assetPaths';
 import {downloadTextFile} from '../handoffPacket';
@@ -6,7 +7,9 @@ import {loadCampaignStore,persistCampaignStore,sanitizeAndMigrateSlot} from './c
 import {campaignStorage,flushCampaignStorage,replaceCampaignStorage,subscribeSaveWarning} from './indexedSaveStorage';
 
 export function useCampaignPersistence(onRestored:()=>void){
- const [store,setStore]=useState<CampaignSlotStore>(()=>loadCampaignStore(campaignStorage));
+ const [store,publish]=useState<CampaignSlotStore>(()=>loadCampaignStore(campaignStorage));
+ // Every change to any campaign passes here, so no feature can leave a hero's totals behind their sheet.
+ const setStore=useCallback((update:SetStateAction<CampaignSlotStore>)=>publish(prev=>calculateCampaigns(typeof update==='function'?update(prev):update,prev)),[]);
  const [storageWarning,setStorageWarning]=useState('');
  const [backupNotice,setBackupNotice]=useState('');
  useEffect(()=>subscribeSaveWarning(setStorageWarning),[]);

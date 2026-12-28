@@ -177,7 +177,8 @@ export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Me
 export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'defeated'|'mountedOnId'|'traits'|'barrelsThroughIds'|'passesThroughEnemies'|'sourceScopedEffects'>>;
 /** Same-faction prone actors are assumed willing; unconscious actors cannot oppose transit.
  * Defeated tokens are removed by the encounter board, not treated as persistent corpses. */
-const isSwarm=(a:OccupancyActor)=>a.traits?.includes('swarm')===true;
+const SWARM_EIDOLON_SOURCE='class-features:RyHp6642poxvehjy';
+const isSwarm=(a:OccupancyActor)=>a.traits?.includes('swarm')===true&&(!a.traits.includes('eidolon')||a.sourceScopedEffects?.some(e=>e.sourceId===SWARM_EIDOLON_SOURCE&&e.option.startsWith('dispersed:'))===true);
 const isUnconscious=(a:OccupancyActor)=>a.conditions?.some(c=>c.name==='Unconscious')===true;
 const isProne=(a:OccupancyActor)=>a.conditions?.some(c=>c.name==='Prone')===true||isUnconscious(a);
 const friendly=(a:OccupancyActor,b:OccupancyActor)=>a.side!==undefined&&b.side!==undefined&&(a.side==='enemy')===(b.side==='enemy');

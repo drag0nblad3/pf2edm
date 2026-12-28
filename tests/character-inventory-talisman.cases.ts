@@ -71,3 +71,15 @@ assert.equal(ordinaryCombatItems(off).some(i=>i.affixedToArmor),false,'unworn ar
 const unpinned=recordCompletedTalismanAffix(saved,roses[0].id,undefined,600);
 assert.ok(unpinned.ok&&!affixedTalismanForArmor(unpinned.sheet));
 console.log('Guardian Rose: armor attachment, exclusivity, removal and save roundtrip.');
+
+import {classifyImportedFeat as affixFeat} from '../src/lib/pf2eCompendium';
+import {talismanAffixSeconds} from '../src/lib/rules/integration/talismanAffix';
+{
+ const fast={...pc,level:7,skills:{...pc.skills,crafting:{profRank:6 as const,modifier:15}},feats:[...pc.feats,affixFeat('Rapid Affixture','Skill',7)]};
+ assert.equal(talismanAffixSeconds(fast,weapon.id),60);
+ assert.equal(recordCompletedTalismanAffix(fast,row.id,weapon.id,59).ok,false);
+ const done=recordCompletedTalismanAffix(fast,row.id,weapon.id,60);
+ assert.ok(done.ok);
+ assert.equal(recordCompletedTalismanAffix(done.sheet,row.id,undefined,60).ok,false);
+ assert.equal(recordCompletedTalismanAffix({...fast,feats:pc.feats},row.id,weapon.id,60).ok,false);
+}

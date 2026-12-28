@@ -304,18 +304,14 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   xp: 30,
                   category: 'discovery',
                 });
-                if (res.lootReward) {
-                  const creditedGoldGp=rewardCashGp(res.lootReward);
-                  if(creditedGoldGp>0)setGoldPurseGp(g=>g+creditedGoldGp);
-                  setLootFound((prev) => [
-                    ...prev,
-                    {
-                      id: `puzzle-loot-${session.id}-${currentNode.optionalPuzzle!.id}`,
-                      ...res.lootReward!,creditedGoldGp,
-                      assignedToPcId: party[0]?.id ?? '',
-                    },
-                  ]);
-                }
+                const rewards=[...(res.lootReward?[res.lootReward]:[]),...(res.additionalLootReward??[])].map((reward,index)=>({
+                  id: `puzzle-loot-${session.id}-${currentNode.optionalPuzzle!.id}${index?'-'+(index+1):''}`,
+                  ...reward,creditedGoldGp:rewardCashGp(reward),
+                  assignedToPcId: party[index%Math.max(1,party.length)]?.id ?? '',
+                }));
+                const coinGp=rewards.reduce((sum,reward)=>sum+reward.creditedGoldGp,0);
+                if(coinGp>0)setGoldPurseGp(g=>g+coinGp);
+                if(rewards.length)setLootFound((prev)=>[...prev,...rewards]);
               }}
             />
           )}

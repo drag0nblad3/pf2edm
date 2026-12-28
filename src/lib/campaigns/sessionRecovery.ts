@@ -293,12 +293,12 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if(!check)return;
     const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0,practitioner);
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
-    const minutes=repairMinutes(practitioner);
+    const minutes=repairMinutes(practitioner,!!toolkit);
     setPartyShieldHp(prev=>({...prev,[patient.id]:next}));
     const patched=settleEquipmentHp({...shield,currentHp:cur,temporaryPatch:(partyShieldPatches?.[patient.id]??shield.temporaryPatch)?true:undefined},next);
     setPartyShieldPatches?.(prev=>({...prev,[patient.id]:!!patched.temporaryPatch}));
     // Faster Repair activities do not grant allies a full ten-minute activity.
-    const parallelNotes=minutes===10?runParallel10MinRecovery(practitioner.id):[];
+    const parallelNotes=minutes>=10?runParallel10MinRecovery(practitioner.id):[];
     playSfx(delta>0?'heal':'miss');
     const line=practitioner.name+' Repairs '+patient.name+"'s "+shield.name+
       ' (Crafting '+(fixed?'Assurance ':'')+check.total+' vs DC '+dc+' → '+degreeLabel(check.degree)+', '+minutes+' min): '+
@@ -333,14 +333,14 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if(!practitioner||!patient||!comp||!repairPractitionerEligible(practitioner,kit))return;
     const entry=partyCompanionHp?.[patient.id]?.[comp.id]??companionVitalityEntry(comp);
     if(!constructVitalityValid(entry,comp.maxHp)||entry.destroyed||entry.breakage.sparking||entry.hp>=comp.maxHp)return;
-    const dc=getLevelDC(patient.level),minutes=repairMinutes(practitioner);
+    const dc=getLevelDC(patient.level),minutes=repairMinutes(practitioner,!!kit);
     const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),recoveryRepairModifier(practitioner,kit));
     if(!check)return;
     const criticalDamage=check.degree==='criticalFailure'?rollFormula('2d6').total:0;
     const result=repairConstructVitality(patient,comp,entry,check.rank,check.degree,criticalDamage,minutes,campaignNowSeconds);
     if(!result)return;
     setPartyCompanionHp(prev=>({...prev,[patient.id]:{...prev[patient.id],[comp.id]:result}}));
-    const parallel=minutes===10?runParallel10MinRecovery(practitioner.id):[];
+    const parallel=minutes>=10?runParallel10MinRecovery(practitioner.id):[];
     const line=practitioner.name+' Repairs '+comp.name+' (Crafting '+check.total+' vs DC '+dc+' → '+degreeLabel(check.degree)+', '+minutes+' min): '+result.hp+'/'+comp.maxHp+' HP.'+(parallel.length?' Meanwhile: '+parallel.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
     const nextClock=takeShortRest(restClock,line,minutes);

@@ -3,6 +3,7 @@ import {publishedFreeHandWeapon,publishedHandFan,publishedModularWeapon,ownedMod
 import {heldProduceLinks} from './rules/integration/freshProduceStock';
 import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
 import {wornUseSource} from './rules/integration/wornUses';
+import {wornReactionSource} from './rules/integration/reactionItems';
 import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
 import {wornHandwrapsSource,type HandwrapsRuneProfile} from './rules/integration/handwrapsRunes';
 import {activeAffixedMarker,isAffixedMarker} from './rules/integration/affixedWeaponActivation';
@@ -27,19 +28,19 @@ import type {ArmorClassBasis} from './rules/resolution/armorClass';
 import {nativeArmorCheckProfile,type ArmorCheckProfile} from './armorCheckRules';
 import type { CharacterSheet, Combatant, InventoryItemEntry, ConsumableItem } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
-import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,ownsPackRat,containerRule,containerCapacityIssue} from './inventoryContainers';
+import {retrievalBelt,ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,ownsPackRat,containerRule,containerCapacityIssue} from './inventoryContainers';
 import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import {projectCombatToolkit,projectCrystals} from './rules/integration/combatToolkits';
-import {carriedForUse,usedInHand} from './rules/effects/usedItems';
+import {carriedForUse,usedInHand,wieldedForUse} from './rules/effects/usedItems';
 import {itemSpellActivations} from './rules/spellcasting/itemSpellActivation';
 import {wandInscription} from './rules/spellcasting/scrollCasting';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import {footprintCells} from './rules/combat/gridGeometry';
 import { availableHands, occupiedItemHands, scrollSharesImplementHand, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string;/** The cantrip on every card of this deck. */madeFor?:string};/** Its activation needs it in hand, so it is drawn and stowed like any held item. */usedInHand?:true;staffSourceId?:string;fanSourceId?:string;/** A wand and the spell in it. */wand?:{equipmentSourceId:string;sourceId:string;name:string;rank:number}}
+export interface CombatCarriedItem {/** The weapon itself, when wielding it is how its spell is cast. */wieldedWeaponId?:string;wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;/** Stored in an invested retrieval belt. */inRetrievalBelt?:true;/** A worn item whose reaction is offered when its trigger happens. */reactionSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string;/** The cantrip on every card of this deck. */madeFor?:string};/** Its activation needs it in hand, so it is drawn and stowed like any held item. */usedInHand?:true;staffSourceId?:string;fanSourceId?:string;/** A wand and the spell in it. */wand?:{equipmentSourceId:string;sourceId:string;name:string;rank:number}}
 /** Worn, inked or strapped on: never in a hand, so never drawn, stowed or dropped. */
-const onTheBody=(i:CombatCarriedItem):boolean=>!!(i.toolkit?.worn||i.wornFreeHandWeaponId||i.wornPassiveSourceId||i.wornLoreSourceId||i.handwrapsRunes||!i.usedInHand&&(i.spellActivation||i.wornUseSourceId));
+const onTheBody=(i:CombatCarriedItem):boolean=>!!(i.toolkit?.worn||i.wornFreeHandWeaponId||i.wornPassiveSourceId||i.reactionSourceId||i.wornLoreSourceId||i.handwrapsRunes||!i.usedInHand&&(i.spellActivation||i.wornUseSourceId));
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -75,6 +76,7 @@ export function removeExpiredQuickHealingLinks(actor:Combatant):Combatant{
 function drinkDoseDrawable(pc:CharacterSheet,i:InventoryItemEntry){
  return i.hands===1&&(!i.containerId||packedDrinkItem(i))&&ownedDrinkStack(pc,i);
 }
+const inBelt=(items:readonly InventoryItemEntry[],id:string|undefined)=>!!id&&retrievalBelt(items.find(c=>c.id===id));
 export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  const inventory=ensureCharacterInventory(pc);
  const packedDrinkAccessible=(i:InventoryItemEntry)=>{
@@ -83,7 +85,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
   return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory.map(x=>x.id===i.id?{...x,carryState:'stowed' as const}:x),parent.id,ownsPackRat(pc));
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
- const physical:CombatCarriedItem[]=inventory.filter(i=>!isAffixed(i)&&!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
+ const physical:CombatCarriedItem[]=inventory.filter(i=>!isAffixed(i)&&!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId,...(inBelt(inventory,i.containerId)?{inRetrievalBelt:true as const}:{})}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
  for(const item of inventory){const w=pc.weapons.find(w=>w.id===item.linkedWeaponId);
   if(w&&publishedFreeHandWeapon(w)&&item.quantity===1&&(item.carryState==='held'||item.carryState==='worn')&&!item.containerId)
    physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,wornFreeHandWeaponId:w.id});
@@ -117,13 +119,14 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  // the encounter, but only while invested when its source requires it.
  for(const item of inventory){
   const review=itemSpellActivations(item.equipmentSourceId).find(use=>use.recipient!=='utility');
-  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||review.mode==='spellheart'||!carriedForUse(item,review.usage)||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
+  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||review.mode==='spellheart'||!carriedForUse(item,review.usage)||review.invested&&!item.invested||!!item.linkedWeaponId!==(wieldedForUse(review.usage)==='weapon')||!!item.linkedShield!==(wieldedForUse(review.usage)==='shield'))continue;
   const existing=physical.find(i=>i.id===item.id);
   if(existing)Object.assign(existing,{spellActivation:{equipmentId:review.equipmentId,...(review.card&&item.madeFor?{madeFor:item.madeFor}:{})}},usedInHand(review.usage)?{usedInHand:true}:{});
-  else if(!usedInHand(review.usage))physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
+  else if(!usedInHand(review.usage))physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId},...(item.linkedWeaponId?{wieldedWeaponId:item.linkedWeaponId}:{})});
  }
  for(const item of inventory){const source=wornPassiveSource(item,inventory);if(source&&inventory.filter(i=>i.id===item.id).length===1){const facts={wornPassiveSourceId:source.id,...(source.madeFor?{wornPassiveMadeFor:source.madeFor}:{}),...(source.resonant?{wornPassiveResonant:true as const}:{})};const existing=physical.find(i=>i.id===item.id);if(existing)Object.assign(existing,facts);else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,...facts});}}
  for(const item of inventory){const use=wornUseSource(item);if(use&&inventory.filter(i=>i.id===item.id).length===1){const existing=physical.find(i=>i.id===item.id);if(existing)Object.assign(existing,{wornUseSourceId:use.sourceId},use.inHand?{usedInHand:true}:{});else if(!use.inHand)physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,wornUseSourceId:use.sourceId});}}
+ for(const item of inventory){const source=wornReactionSource(item),existing=physical.find(i=>i.id===item.id);if(source&&existing)existing.reactionSourceId=source;else if(source)physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,reactionSourceId:source});}
  for(const item of inventory){const handwraps=wornHandwrapsSource(item,inventory);if(handwraps){const existing=physical.find(i=>i.id===item.id);if(existing)existing.handwrapsRunes=handwraps;else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,handwrapsRunes:handwraps});}}
  // Lore equipment uses the same physical checkpoint as other immutable
  // worn benefits. Require the explicit invested inventory row, not synthesis
@@ -165,9 +168,9 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  const unpacked=draw&&item.initialContainerId?[...new Set([...(actor.unpackedItemIds??[]),item.id])].sort():!draw&&item.packedDoseStack?(actor.unpackedItemIds??[]).filter(id=>id!==item.id):actor.unpackedItemIds;
  return {heldItemHands:next,freeHands:actor.heldWeaponHands?availableHands({...actor,heldItemHands:next}):availableHands(actor)+(draw?-item.hands:item.hands),...(unpacked?{unpackedItemIds:unpacked}:{})};
 }
-export interface PackedEquipmentLink {itemId:string;weaponId?:string;shield?:true}
+export interface PackedEquipmentLink {/** Stored in an invested retrieval belt. */inRetrievalBelt?:true;itemId:string;weaponId?:string;shield?:true}
 export function packedEquipmentLinks(pc:CharacterSheet):PackedEquipmentLink[]|undefined{
- const links=ensureCharacterInventory(pc).filter(i=>i.containerId&&i.carryState==='stowed'&&i.quantity===1&&(i.linkedWeaponId||i.linkedShield)).map(i=>({itemId:i.id,...(i.linkedWeaponId?{weaponId:i.linkedWeaponId}:{shield:true as const})}));
+ const links=ensureCharacterInventory(pc).filter(i=>i.containerId&&i.carryState==='stowed'&&i.quantity===1&&(i.linkedWeaponId||i.linkedShield)).map(i=>({itemId:i.id,...(i.linkedWeaponId?{weaponId:i.linkedWeaponId}:{shield:true as const}),...(inBelt(ensureCharacterInventory(pc),i.containerId)?{inRetrievalBelt:true as const}:{})}));
  return links.length?links:undefined;
 }
 export function availableEncounterWeapons(pc:CharacterSheet){const dropped=new Set(pc.inventory?.filter(i=>i.carryState==='dropped').map(i=>i.linkedWeaponId));return pc.weapons.filter(w=>!dropped.has(w.id));}

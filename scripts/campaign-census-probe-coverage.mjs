@@ -42,7 +42,7 @@ export function inventoryCampaignScenes(sessions){
    }
    if(node.optionalPuzzle){
     const p=node.optionalPuzzle;add(s,nodeId,'puzzle',p.id,p.title,{bypassSkill:p.bypassSkill??null,bypassDc:p.bypassDc??null});
-    if(p.lootReward)add(s,nodeId,'puzzle-loot',p.id,p.lootReward.name,{sourceId:p.lootReward.equipmentSourceId??null});
+    for(const reward of [p.lootReward,...arr(p.additionalLootReward)])if(reward)add(s,nodeId,'puzzle-loot',p.id,reward.name,{sourceId:reward.equipmentSourceId??null});
    }
    for(const [turnId,turn] of Object.entries(node.turns??{}))for(const o of arr(turn.options))add(s,nodeId,'dialogue-option',o.id,o.label,{turnId,skill:o.skill??null,dc:o.dc??null});
    for(const [i,loot] of arr(node.encounter?.lootDrops).entries())add(s,nodeId,'combat-loot',String(i),loot.name,{sourceId:loot.equipmentSourceId??null});

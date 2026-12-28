@@ -8,7 +8,7 @@ import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeat
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
 import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
 import { classLiteralFeatGrantRecords } from '../compendium/directClassFeatureGrants';
-import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
+import {withFeatTotals} from '../characterStatistics';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
@@ -173,8 +173,7 @@ function addMandatoryFeatures(pc:CharacterSheet,records:readonly ImportedFeat[])
  }
  if(!additions.length)return pc;
  const next={...pc,feats:[...pc.feats,...additions]};
- const hp=ownedMaximumHpDelta(pc,next,true);
- return {...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+ return withFeatTotals(pc,next);
 }
 
 /** Resolve mandatory class progression parents and supported nested literal

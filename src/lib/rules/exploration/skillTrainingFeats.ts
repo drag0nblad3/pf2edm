@@ -1,4 +1,5 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {atRank} from '../../skillRank';
 import {ownsBardicLore,ownsBamboozlingPerformance} from '../integration/bardFeatures';
 import {deceptiveTacticsPermanentRank} from '../combat/classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -80,7 +81,7 @@ export function projectNamedLoreRankFloor(lores:readonly Lore[],name:string,rank
  if(indices.length>1)return result;
  if(indices.length===0){result.push({name,profRank:rank,modifier:intelligence+level+rank});return result;}
  const i=indices[0],current=result[i];
- if(current.profRank<rank)result[i]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?level:0)};
+ if(current.profRank<rank)result[i]=atRank(current,rank,level);
  return result;
 }
 /** Fixed Additional Lore children named in the pinned feat text. A grant

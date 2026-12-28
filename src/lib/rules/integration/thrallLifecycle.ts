@@ -202,6 +202,8 @@ export function liveThrallCheckpointIssue(state:readonly Combatant[],encounter?:
   try{const id=JSON.parse(t.id);if(!Array.isArray(id)||id.length!==4||id[0]!==encounter.id||id[1]!==owner.id||typeof id[2]!=='string'||!id[2]||!Number.isSafeInteger(id[3])||id[3]<0||id[3]>2)return 'Invalid thrall occurrence identity';}catch{return 'Invalid thrall occurrence identity';}
  }
 }
+/** The owner's thralls near enough to the owner or the target for a Strike to spend. */
+export const thrallsNear=(owner:Combatant,target:Combatant,rangeFt:number):ThrallEntity[]=>thrallProfile(owner)?(owner.thralls??[]).filter(t=>t.ownerId===owner.id&&validThrall(t,t.encounterId)&&(creatureDistanceFt(owner,t)<=rangeFt||creatureDistanceFt(target,t)<=rangeFt)):[];
 export function advanceLiveThralls(state:Combatant[],ownerId:string,encounterId:string|undefined):Combatant[]{
  const snapshot=liveThrallSnapshot(state);
  if(!snapshot.thralls.length)return state;

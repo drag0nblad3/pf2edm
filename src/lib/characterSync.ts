@@ -1,3 +1,4 @@
+import {advanceAcquiredWeapon} from './inventoryWeapon';
 import {rescaledCompanionHp} from './campaigns/companionVitality';
 import { projectReimportWornArmor } from './inventoryArmor';
 import {preservedWornHpBonus,syncSharedEquipmentHp} from './inventoryVitality';
@@ -226,7 +227,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
       const exact=next.weapons.find(n=>n.id===w.id&&baseWeaponName(n)===baseWeaponName(w));
       const matches=next.weapons.filter(n=>baseWeaponName(n)===baseWeaponName(w)&&n.isRanged===w.isRanged);
       const match=exact??(matches.length===1?matches[0]:undefined);
-      return match?preserveOwnedWeapon(w,match):w;
+      return match?preserveOwnedWeapon(w,match):(next.source==='builder'?undefined:advanceAcquiredWeapon(old,w,next.level,next.attributes))??w;
     }),
     shield: old.shield,
     spellcasters, focusSpells: next.focusSpells.map(s => preserveSpell(old.focusSpells,s)),

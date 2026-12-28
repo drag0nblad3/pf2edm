@@ -42,6 +42,8 @@ export interface AfterCast {sourceId:string;name:string;formula:string;type:stri
 /** Every limb at one target: one attack roll, more damage on a hit, and one
  * Strike's damage on a failure. It counts as an attack for each limb. */
 export interface FocusedStrike {sourceId:string;name:string;weapon:string;limbs:number;formula:string;/** Otherwise the Strike's own. */type?:string}
+/** One Strike at a creature it holds: a hit also knocks it prone, and a miss lets it go. */
+export interface HeldStrike {sourceId:string;name:string;weapon:string;bonus:number;holds:readonly string[]}
 /** A reaction Strike at whoever hits the creature; a hit can leave them Grabbed. */
 export interface HitRetaliation {sourceId:string;name:string;weapon:string;grabs?:true}
 /** An ooze that these damage types cut in two while it has the Hit Points for it. */
@@ -107,6 +109,7 @@ export const compiledStrikeSeries=read<StrikeSeries>('strike.series');
 export const compiledStrideStrikes=read<StrideStrike>('strike.stride-strike');
 export const compiledAfterCast=read<AfterCast>('strike.after-cast');
 export const compiledFocusedStrikes=read<FocusedStrike>('strike.focused');
+export const compiledHeldStrikes=read<HeldStrike>('strike.held');
 export const compiledHitRetaliations=read<HitRetaliation>('strike.hit-retaliation');
 export const compiledSplits=read<Split>('creature.split');
 export const compiledLongStrikes=read<LongStrike>('strike.long');

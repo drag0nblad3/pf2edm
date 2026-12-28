@@ -1443,7 +1443,8 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-mural-nature-lake',
-              label: '[Nature / Survival] Sample the mineral crust clinging to the mural’s lower tiles to gauge whether Silt-Red Lake’s sulfur vents are stirring again.',
+              checkAction: 'recall-knowledge-material-taste',
+              label: '[Nature / Survival] Taste a sample of the mineral crust clinging to the mural’s lower tiles to gauge whether Silt-Red Lake’s sulfur vents are stirring again.',
               skill: 'nature',
               dc: 23,
               isSecret: true,

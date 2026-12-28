@@ -1,7 +1,7 @@
 import type {CharacterSheet,InventoryItemEntry} from '../types/pf2e';
 import {characterBulkProjection} from './inventoryEncumbrance';
-import {activeInvestmentCount,investmentBudgetUsed} from './rules/imports/wornItemModifiers';
-import {MAX_HELD_HANDS,MAX_INVESTED_ITEMS,ensureCharacterInventory,isSpecificWornSlot,type InventoryBulkSummary} from './inventorySynthesis';
+import {activeInvestmentCount,investmentBudgetUsed,investmentLimit} from './rules/imports/wornItemModifiers';
+import {MAX_HELD_HANDS,ensureCharacterInventory,isSpecificWornSlot,type InventoryBulkSummary} from './inventorySynthesis';
 
 export interface InventorySummary {
   items: InventoryItemEntry[];
@@ -50,7 +50,7 @@ export function computeInventorySummary(sheet: CharacterSheet): InventorySummary
     maxHands: MAX_HELD_HANDS,
     investedCount,
     investmentsUsed: investmentBudgetUsed(sheet, investedCount),
-    investedLimit: MAX_INVESTED_ITEMS,
+    investedLimit: investmentLimit(sheet),
     bulk: bulkProjection.bulk,
     bulkIssue:bulkProjection.issue,
     occupiedSlots,

@@ -121,9 +121,10 @@ export const nodes: Record<string, SessionNode> = {
         failureHint: "The outer ring bears the Split Brass Astrolabe.",
         setsFlagOnSolve: 's1_star_dial_solved',
         lootReward: {
-          name: 'Aeon Stone (Dull Gray, Etched Azlanti Relic)',
+          name: 'Aeon Stone (Consumed)',
+            equipmentSourceId: 'equipment:CVTbxCY85nLoHYuw',
           gpValue: 18,
-          description: 'An intact First Age resonant trinket prized by the Grand Archive.',
+          description: 'A dull gray aeon stone etched with Azlanti script, prized by the Grand Archive.',
         },
         solveNarration:
           'The three brass rings click into harmonic alignment and the reliquary slides open with a chime, revealing a velvet-lined First Age Aeon Stone.',

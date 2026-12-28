@@ -1,6 +1,6 @@
 import {decodeConsumableUse,consumableUseLabel} from './sessionConsumables';
 import type {CharacterSheet,ConsumableItem,CampaignVaultItem,SessionCompletionExtras} from '../../types/pf2e';
-import {matchLootToConsumable} from '../../data/outfitterCatalog';
+import {lootConsumable,matchLootToConsumable} from '../../data/outfitterCatalog';
 
 type Drop=SessionCompletionExtras['lootFound'][number];
 /** Legacy encounter logs name the consumed supply, not its instance. Use one
@@ -10,8 +10,8 @@ export function sessionInventory(pc:Pick<CharacterSheet,'id'|'consumables'>,purc
  const sources=[
   ...(pc.consumables??[]).map(item=>({item,kind:'carried' as const})),
   ...purchased.map(item=>({item,kind:'purchased' as const})),
-  ...loot.filter(drop=>drop.assignedToPcId===pc.id&&!drop.equipmentSourceId).flatMap(drop=>{
-   const item=matchLootToConsumable(drop.name,drop.id);
+  ...loot.filter(drop=>!drop.delivered&&drop.assignedToPcId===pc.id).flatMap(drop=>{
+   const item=lootConsumable(drop);
    return item?[{item:{...item,quantity:drop.quantity??item.quantity},kind:'loot' as const,dropId:drop.id}]:[];
   }),
  ];
@@ -52,8 +52,8 @@ export function consumableUseLabels(pc:Pick<CharacterSheet,'id'|'consumables'>,p
  * a merchant price or a loot description is not itself a cash payment. */
 export function rewardCashGp(drop:Pick<Drop,'name'|'gpValue'|'equipmentSourceId'>):number{
  if(drop.equipmentSourceId||!Number.isFinite(drop.gpValue)||drop.gpValue<=0)return 0;
- const match=drop.name.match(/(\d+(?:\.\d+)?)\s*gp\b/i);
- return match?Math.round(Math.min(Number(match[1]),drop.gpValue)*100)/100:0;
+ const match=drop.name.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*gp\b/i);
+ return match?Math.round(Math.min(Number(match[1].replace(/,/g,'')),drop.gpValue)*100)/100:0;
 }
 export function vaultRewardValue(drop:Drop):number|null{
  const value=Number.isFinite(drop.gpValue)?Math.max(0,drop.gpValue):0;
