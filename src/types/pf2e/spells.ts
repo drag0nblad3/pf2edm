@@ -329,6 +329,8 @@ export interface DailyResources {
   advancedAlchemyPlan?: { formula: string; count: number }[];
   /** Scroll Esoterica: the spell in each of today's temporary scrolls, and whether it has been cast. */
   scrollEsoterica?: { name: string; rank: number; used?: true }[];
+  /** Talisman Esoterica: today's temporary talismans, the weapon (or 'armor') each is on, and whether it was used. */
+  talismanEsoterica?: { sourceId: string; host: string; used?: true }[];
   /** Improvise Admixture (once per day) was used. */
   improviseAdmixtureUsed?: boolean;
   /** Oracle: use Oracular Warning automatically when rolling initiative. */

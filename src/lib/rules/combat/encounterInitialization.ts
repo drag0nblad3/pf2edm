@@ -1,3 +1,4 @@
+import {temporaryTalismanStock} from '../integration/talismanAffix';
 import {esotericaScrolls} from '../spellcasting/scrollCasting';
 import {borrowedLores} from '../../animistApparitions';
 import {withAncestralMind} from '../spellcasting/psychicCantrips';
@@ -402,7 +403,7 @@ export function initializeEncounterWithExploration(
       daily: pc.daily ? { ...pc.daily } : undefined,
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
-      consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc), ...esotericaScrolls(pc)],
+      consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc), ...esotericaScrolls(pc), ...temporaryTalismanStock(pc).map(t=>t.stock)],
       formulaBook: pc.formulaBook||hasAlchemicalSciences(pc) ? knownAlchemicalFormulas(pc) : undefined,
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,

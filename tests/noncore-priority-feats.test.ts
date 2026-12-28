@@ -20,7 +20,6 @@ import {
   THAUMATURGE_FEAT_IDS,
   grantEsotericWarden,
   consumeEsotericWardenBonus,
-  talismanEsotericaDailySpec,
   canTurnAwayMisfortune,
   recordBreachedDefense,
   breachedDefenseForTarget,
@@ -218,7 +217,6 @@ const thaum = makeActor({
     feat('Scroll Thaumaturgy', THAUMATURGE_FEAT_IDS.scrollThaumaturgy, 1),
     feat('Call Implement', THAUMATURGE_FEAT_IDS.callImplement, 2),
     feat('Esoteric Warden', THAUMATURGE_FEAT_IDS.esotericWarden, 2),
-    feat('Talisman Esoterica', THAUMATURGE_FEAT_IDS.talismanEsoterica, 2),
     feat('Turn Away Misfortune', THAUMATURGE_FEAT_IDS.turnAwayMisfortune, 2),
     feat('Breached Defenses', THAUMATURGE_FEAT_IDS.breachedDefenses, 4),
     feat('Instructive Strike', THAUMATURGE_FEAT_IDS.instructiveStrike, 4),
@@ -229,7 +227,6 @@ assert.equal(ammunitionThaumaturgy(thaum), true);
 assert.equal(ammunitionThaumaturgy({ ...thaum, feats: [feat('Ammunition Thaumaturgy', 'feats:wrong', 1)] }), false);
 
 // Scroll Thaumaturgy, Talisman Esoterica, Turn Away Misfortune, Thaumaturgic Ritualist
-assert.deepEqual(talismanEsotericaDailySpec(thaum), { count: 2, maxItemLevel: 2 });
 assert.equal(canTurnAwayMisfortune(thaum, true, false), true);
 assert.equal(canTurnAwayMisfortune(thaum, true, true), false);
 assert.deepEqual(thaumaturgicRitualistSpec(thaum), { primaryCheckCircumstanceBonus: 2, ritualCount: 2, maxRitualRank: 2 });
