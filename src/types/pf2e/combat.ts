@@ -209,6 +209,9 @@ export type ConditionName =
   | 'Monster Hunter'
   | 'Known Weaknesses'
   | 'Monster Warden'
+  | 'Knowledge is Power: Attack'
+  | 'Knowledge is Power: AC'
+  | 'Knowledge is Power: Save'
   | 'Predictable!'
   | 'Gravity Weapon'
   | 'Magic Hide'
@@ -383,6 +386,8 @@ export interface ConditionInstance {
   effectTraits?: readonly string[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
+  /** Source-owned physical equipment interference; weapon penalties bind to an exact weapon ID. */
+  equipmentInterference?: {kind:'weapon';attack:number;damage:number}|{kind:'armor';speed:number};
   /** This penalty is to every Speed, not only the land Speed. */
   penalizesAllSpeeds?: true;
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
@@ -437,6 +442,8 @@ export interface ConditionInstance {
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
   /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
+  /** Source-owned, temporary property rune and explicitly suppressed existing rune. */
+  propertyRuneGrant?: {rune:string; suppress?:string; unarmed?:true};
   weaponInfusion?: import('../../lib/rules/combat/weaponInfusions').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
@@ -507,7 +514,7 @@ export interface ConditionInstance {
   /** Its next attack roll is rolled twice for the lower result, and hurts it on a failure. */
   attackMisfortune?: import('../../lib/rules/combat/attackMisfortune').AttackMisfortune;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
-  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;/** Restrict the benefit to one attacker. */attackerId?:string;/** Restrict the benefit to melee attack rolls. */meleeOnly?:true;alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
+  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;/** Restrict the benefit to one attacker. */attackerId?:string;/** Restrict the benefit to melee attack rolls. */meleeOnly?:true;/** Restrict to a complementary weapon attack. */weaponGate?:'fist'|'combination-melee';alliesOf?:import('./combatant').Combatant['side'];/** Helps only `sourceId` and whoever is this close to it. */withinFt?:number};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
   maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */

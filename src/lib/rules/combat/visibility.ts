@@ -16,7 +16,7 @@ import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
 import {verticalDistanceFt, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
-import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
+import {effectiveRageVision,elementalRageConceals,visualFidelity} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 import {ignoresSmoke} from '../integration/smokeVision';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
@@ -236,7 +236,7 @@ function sensedVisibilityState(
   // Use existing source-owned invisibility rather than treating every
   // hidden target as invisible.
   const revealing=lightSources.some(l=>l.revealsInvisible&&footprintCells(target).some(p=>getPf2eDistanceFt(l.x,l.y,p.x,p.y)<=l.brightRadiusFt));
-  const seeWisp=(revealing||compiledSeeUnseen(attacker,{nowSeconds}))&&!!invisibleState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
+  const seeWisp=(revealing||visualFidelity(attacker)||compiledSeeUnseen(attacker,{nowSeconds}))&&!!invisibleState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
   const independent=detectionFor(target.conditions,attacker.id);
   const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
@@ -268,7 +268,7 @@ function sensedVisibilityState(
     };
   }
   if(!seeWisp&&clingingPowder(target)===2&&invisibleState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Powder clings to the invisible creature'};
-  if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:revealing?'The lantern shows the invisible creature as a rippling distortion':'See the Unseen reveals invisible creature as concealed'};
+  if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:revealing?'The lantern shows the invisible creature as a rippling distortion':visualFidelity(attacker)?'Visual Fidelity reveals invisible creature as concealed':'See the Unseen reveals invisible creature as concealed'};
   if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&(elementalRageConceals(target)||hasCondition(target,'Banner Twirl'))) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }

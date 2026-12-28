@@ -1,3 +1,7 @@
+import {deliverySpellEligible,deliveryPlacementChoices,ownsExpansiveSpellstrike,type DeliveryPlacement} from './weaponDeliveredSave';
+import {spellAreaShape} from './spellTargeting';
+import {requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {casterWeaponChoices} from './weaponStrikeProgram';
 import {warpSquares} from './warpSpace';
 import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
 import {settleDevastatingSpellstrikeSplash} from './magusFollowups';
@@ -39,7 +43,7 @@ type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
 type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: PlayerActionKind, preserveSpellshape?: boolean) => void;
 type Point = { x: number; y: number };
 type CanPay = (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
-type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string };
+type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string;mode?:'swipe'|'expanded';secondTargetId?:string };
 
 interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
@@ -74,11 +78,12 @@ interface BoardSpellEntryContext {
   setMultiSpellTargetIds: (ids: string[]) => void;
   focusActionAndReturn: (points: Point[], holdMs?: number) => void;
   /** Has the player pick one square on a small map. */
+  setBoardChoice?: (choice:{title:string;options:readonly import('./boardMapChoice').MapChoiceOption[];onPick:(index:number)=>void})=>void;
   pickSquare?: (title: string, group: string, squares: readonly Point[], onPick: (square: Point) => void) => void;
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn, pickSquare }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn, pickSquare,setBoardChoice }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -178,7 +183,24 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       for(const result of results)pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:result.name+' — '+(result.degree?degreeLabel(result.degree):'Immune')+(result.value?' (Frightened '+result.value+')':''),degree:result.degree});
       return;
     }
-    if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell,activeCombatant.level)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
+    if(!spellstrikeTarget?.mode&&(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell,activeCombatant.level)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:requiresPrimitiveCasterWeaponChoice(spell)?!selection||!casterWeaponChoices(activeCombatant,spell).some(c=>c.key===programChoice):programChoice!==undefined))return;
+    if(spellstrikeTarget?.actorId===activeCombatant.id&&spellstrikeTarget.mode){
+      const actor=activeCombatant,mode=spellstrikeTarget.mode,g=strikeGeometry?.(),targetIds=[spellstrikeTarget.targetId,...(spellstrikeTarget.secondTargetId?[spellstrikeTarget.secondTargetId]:[])];
+      if(!g||!selection||!option||!selection.optionKey||!deliverySpellEligible({...option,spell},actor,mode)||!dispatchSpinningStaff||!nextSpinningStaffId||!setBoardChoice)return;
+      const send=(spellTarget?:string,placement?:DeliveryPlacement)=>{
+        if(dispatchSpinningStaff({id:nextSpinningStaffId().replace('spinning-staff',mode==='swipe'?'spell-swipe':'expanded-spellstrike'),actorId:actor.id,actionId:mode==='swipe'?'activity:spell-swipe':'activity:expanded-spellstrike',targetIds,choices:{weaponIds:targetIds.map(()=>spellstrikeTarget.weaponId),optionKey:selection.optionKey,rank:selection.rank,...(spellTarget?{spellTarget}:{}),...(placement?{placement:{...placement}}:{})}}))setSpellstrikeTarget(null);
+      };
+      const area=spellAreaShape(spell);
+      const placements=area&&ownsExpansiveSpellstrike(actor)?targetIds.flatMap(id=>deliveryPlacementChoices(combatants,actor,spell,id,g)):[];
+      if(mode==='expanded'||placements.length){
+        const options=placements.map(p=>({label:combatants.find(t=>t.id===p.anchorId)?.name+' • aim '+(p.aimX+1)+', '+(p.aimY+1)+(p.originX!==undefined?' from '+(p.originX+1)+', '+(p.originY!+1):''),square:{x:p.aimX,y:p.aimY,group:'Expansive Spellstrike'}}));
+        if(mode==='swipe')options.push({label:'Spell Swipe: affect only the struck foes'} as typeof options[number]);
+        if(!options.length)return;
+        setBoardChoice({title:'Choose '+spell.name+' area',options,onPick:i=>i===placements.length&&mode==='swipe'?send():placements[i]&&send(undefined,placements[i])});return;
+      }
+      if(area||spell.targetType==='multiEnemy'){send();return;}
+      setBoardChoice({title:'Choose the foe receiving '+spell.name,options:targetIds.map(id=>({label:combatants.find(t=>t.id===id)?.name??id})),onPick:i=>targetIds[i]&&send(targetIds[i])});return;
+    }
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.mergedFamiliar&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);

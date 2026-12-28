@@ -12,7 +12,7 @@ import type {ActionInstance,RandomSource,Json,StateChange,RuleEvent} from '../co
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {BoneArmorPlan} from './ruggedTravel';
 import type {StrikeSplashFollowup} from './strikeSplashSettlement';
-import {settleCriticalFollowup,type CriticalFollowup} from './criticalSpecializationFollowups';
+import {settleCriticalFollowup,settleHitSaveRider,type CriticalFollowup} from './criticalSpecializationFollowups';
 import {settlePressMove,type PressMovePlan} from './strikePressMovement';
 import {settleStrikeAffliction,type StrikeAfflictionPlan} from './strikeAffliction';
 import {settleStrikeAmmunition,type StrikeAmmunitionPlan} from './strikeAmmunition';
@@ -138,6 +138,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes:StateChange[]=[change,...riderChanges,...(crash?[crash]:[])];
  let settled=crash?applyStrikeChange(ridden,crash):ridden;
+ if(geometry){const rider=settleHitSaveRider(settled,instance,plan.targetId,geometry,random);if(rider){settled=rider.state;changes.push(rider.change);events.push(rider.event);}}
  const attackerBefore=state.find(c=>c.id===plan.attackerId);
  const hitWeaponId=plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const hitWeapon=hitWeaponId?attackerBefore?.weapons.find(w=>w.id===hitWeaponId):undefined;

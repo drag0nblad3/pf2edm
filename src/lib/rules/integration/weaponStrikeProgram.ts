@@ -1,3 +1,5 @@
+import {primitivePropertyRuneChoices} from '../../compendium/primitiveSpellDisplay';
+import {propertyRuneGrantChoices} from './nativePrimitiveWeaponRuneUpgrade';
 import type {AttributeKey,Combatant,WeaponAttack} from '../../../types/pf2e';
 import {weaponReady} from '../../playerEquipmentRules';
 import {weaponAttributeContribution} from '../../inventoryWeapon';
@@ -80,4 +82,10 @@ export function weaponStrikeChoices(a:Combatant){
 /** Every damage type of the caster's own weapons, versatile ones included. */
 export function wieldedDamageTypes(caster:Pick<Combatant,'weapons'>):string[]{
  return [...new Set(caster.weapons.filter(w=>!w.traits.some(t=>t.toLowerCase()==='unarmed')).flatMap(w=>[w.damageType.toLowerCase(),...w.traits.flatMap(t=>({b:'bludgeoning',p:'piercing',s:'slashing'} as Record<string,string>)[/^versatile[ -]([bps])$/i.exec(t)?.[1].toLowerCase()??'']??[])]))];
+}
+
+/** Caster weapon selectors share the same legal choice projection. */
+export function casterWeaponChoices(a:Combatant,spell:import('../../../types/pf2e').SpellEntry){
+ const runes=primitivePropertyRuneChoices(spell,a.level);
+ return runes?propertyRuneGrantChoices(a,runes):weaponStrikeChoices(a);
 }

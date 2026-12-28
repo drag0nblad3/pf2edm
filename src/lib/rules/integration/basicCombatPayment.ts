@@ -28,7 +28,7 @@ import {actionIssues} from './basicCombatActionIssues';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
 import {MEDIC,medicEligible,COMMAND_MINION,FAMILIAR_FOCUS,EXTRA_VIAL,RESTORATIVE_FAMILIAR,restorativeEligible,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
 import {EXPLODE} from './inventorInnovation';
-import {explodeIssue} from './inventorExplode';
+import {explodeIssue,innovationLine,innovationLineIssue} from './inventorExplode';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import {STRIKE} from './atomicStrike';
 import {DEATH_BLAST} from './deathBlast';
@@ -75,6 +75,10 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(action.definition.id===RESTORATIVE_FAMILIAR&&(!actor||actor.actionsRemaining<2||
        action.context.targetIds[0]!==geometry?.strike?.turnOwnerId||!restorativeEligible(state,actor.id,action.context.targetIds[0])))
       errors.push({code:'restorative-unavailable',ruleId:RESTORATIVE_FAMILIAR,message:'Requires two commanded actions in the wounded master’s space and an unused daily heal'});
+    if(innovationLine(id)){
+     const facts=action.context.facts,issue=innovationLineIssue(state,action.context.actorId,id,action.context.targetIds,{x:Number(facts.innovationAimX),y:Number(facts.innovationAimY)},geometry?.strike);
+     if(issue)errors.push({code:'innovation-line-unavailable',ruleId:id,message:issue});
+    }
     if(action.definition.id===EXPLODE){const issue=explodeIssue(state,action.context.actorId,action.context.targetIds,geometry?.strike);if(issue)errors.push({code:'explode-unavailable',ruleId:EXPLODE,message:issue});}
     const regen=geometry?.strike?.regeneration;
     const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);

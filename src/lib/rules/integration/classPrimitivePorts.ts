@@ -1,5 +1,5 @@
 import {EXPLODE,innovationCoreType} from './inventorInnovation';
-import {explodeRecipient,explodeCover,explodeOwner} from './inventorExplode';
+import {explodeRecipient,explodeCover,explodeOwner,innovationLineSource,innovationLineOwner,innovationLineRecipient,innovationLineFormula} from './inventorExplode';
 import {nativePrimitiveSharedRoll} from './nativePrimitiveSharedRoll';
 import {nativePrimitiveDamage} from './nativePrimitiveDamage';
 import type {Combatant} from '../../../types/pf2e';
@@ -40,13 +40,18 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
    const owner=explodeOwner(state,origin,g);if(!owner)return;
    return {ordinaryRollAuthorized:true,dc:owner.classDC!,...(owner.id!==origin.id?{classDcOwnerId:owner.id}:{}),extra:explodeCover(origin,target,g),adjustments:{effectClock:combatEffectClock(state,g)}};
   }
+  const line=innovationLineSource(source.id);
+  if(line&&statistic===line.save&&g&&innovationLineRecipient(state,origin,target,source.id,g)){
+   const owner=innovationLineOwner(state,origin,source.id,g)!;
+   return {ordinaryRollAuthorized:true,dc:owner.classDC!,...(owner.id!==origin.id?{classDcOwnerId:owner.id}:{}),extra:statistic==='reflex'?explodeCover(origin,target,g):[],adjustments:{effectClock:combatEffectClock(state,g)}};
+  }
   if(isPairedSaveRiderSource(source))return pairedSaveRiderAuthority(state,origin,target,source,statistic,g);
   if(source.id===REGURGITATE_MUTAGEN)return statistic==='reflex'&&g&&regurgitateOk(state,origin.id,target.id)?{ordinaryRollAuthorized:true,dc:origin.classDC!,adjustments:{effectClock:combatEffectClock(state,g)}}:undefined;
   return statistic==='will'&&g&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!,adjustments:{effectClock:combatEffectClock(state,g)}}:undefined;
  },g);
- const condition=nativePrimitiveCondition(lookup,(state,origin,target,source)=>isPairedSaveRiderSource(source)?pairedSaveRiderEligible(state,origin,target,source,g):source.id===REGURGITATE_MUTAGEN?regurgitateOk(state,origin,target):source.id===BLOOD_NOURISHMENT?bloodNourishmentEligible(state,origin,target,g):eligible(state,origin,target,source),(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
+ const condition=nativePrimitiveCondition(lookup,(state,origin,target,source)=>innovationLineSource(source.id)?(()=>{const a=state.find(c=>c.id===origin),t=state.find(c=>c.id===target);return !!a&&!!t&&innovationLineRecipient(state,a,t,source.id,g)})():isPairedSaveRiderSource(source)?pairedSaveRiderEligible(state,origin,target,source,g):source.id===REGURGITATE_MUTAGEN?regurgitateOk(state,origin,target):source.id===BLOOD_NOURISHMENT?bloodNourishmentEligible(state,origin,target,g):eligible(state,origin,target,source),(_state,originId)=>g&&(g.turnOwnerId===originId||_state.some(c=>c.id===originId&&c.masterCombatantId===g.turnOwnerId))&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
- const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,originId,source,formula)=>{const a=state.find(c=>c.id===originId);const owner=a&&explodeOwner(state,a,g);if(source.id===REGURGITATE_MUTAGEN&&formula==='1d6'&&a)return regurgitateMutagenFormula(a);return source.id===EXPLODE&&formula==='2d6'&&owner?Math.max(2,owner.level)+'d6':undefined;});
- const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===REGURGITATE_MUTAGEN&&g&&regurgitateOk(state,origin.id,target.id)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}:source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,damageType:innovationCoreType(explodeOwner(state,origin,g)!),independentConstructLinks:true}:undefined);
+ const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,originId,source,formula)=>{const a=state.find(c=>c.id===originId);const owner=a&&explodeOwner(state,a,g);if(source.id===REGURGITATE_MUTAGEN&&formula==='1d6'&&a)return regurgitateMutagenFormula(a);if(a&&innovationLineSource(source.id))return innovationLineFormula(state,a,source.id,formula,g);return source.id===EXPLODE&&formula==='2d6'&&owner?Math.max(2,owner.level)+'d6':undefined;});
+ const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>innovationLineSource(source.id)&&g&&innovationLineRecipient(state,origin,target,source.id,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,independentConstructLinks:true}:source.id===REGURGITATE_MUTAGEN&&g&&regurgitateOk(state,origin.id,target.id)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}:source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,damageType:innovationCoreType(explodeOwner(state,origin,g)!),independentConstructLinks:true}:undefined);
  return {save,condition,sharedRoll,damage};
 }

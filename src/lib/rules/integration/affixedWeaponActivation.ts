@@ -1,3 +1,4 @@
+import {projectTemporaryPropertyRunes} from './nativePrimitiveWeaponRuneUpgrade';
 import {spendItemUse} from '../resolution/itemUses';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectHandwraps,projectWornFundamentalMirror} from './handwrapsRunes';
@@ -132,7 +133,7 @@ export const affixedDamageModifiers=(actor:Pick<Combatant,'conditions'>&Partial<
 export function projectAffixedWeaponRunes(state:readonly Combatant[]):Combatant[]{
  return state.map(raw=>{
   if(!raw.weapons?.length)return raw;
-  const a=projectHandwraps(projectWeaponCoatings(raw));
+  const a=projectTemporaryPropertyRunes(projectHandwraps(projectWeaponCoatings(raw)));
   const effects=a.conditions.filter(c=>c.weaponId&&activeAffixedMarker(a,c));
   if(!effects.length){
    const weapons=a.weapons.map(w=>projectOwnedLengthMode(a,w));

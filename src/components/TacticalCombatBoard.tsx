@@ -705,7 +705,7 @@ function useTacticalBoardController({
   const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number, programChoice?:string) => {
     setBloodMagicSelection('');
     setOvertureSkill(undefined);
-    initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry:()=>boardStrikeGeometry().strike, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff:request=>dispatchBoardTransaction(request,boardStrikeGeometry()), nextSpinningStaffId:()=> 'board:spinning-staff:'+(++pilotSequence.current), tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn,
+    initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry:()=>boardStrikeGeometry().strike, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff:request=>dispatchBoardTransaction(request,boardStrikeGeometry()), nextSpinningStaffId:()=> 'board:spinning-staff:'+(++pilotSequence.current), tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn,setBoardChoice,
       pickSquare:(title,group,squares,onPick)=>setBoardChoice({title,options:squares.map(p=>({label:'Square '+(p.x+1)+', '+(p.y+1),square:{x:p.x,y:p.y,group}})),onPick:i=>onPick(squares[i])}) }, spellOrOption, actionOverride, slotRank,programChoice);
   };
 
@@ -768,7 +768,7 @@ function useTacticalBoardController({
   const areaAim=abilityAimDraft?.ability&&areaGeometry&&activeCombatant?aimAreaAbility(combatants,activeCombatant,abilityAimDraft.ability,abilityAimDraft,areaGeometry):undefined;
   const abilityAimPreview=areaAim?{area:{cells:areaAim.cells??new Set<string>()},targets:areaAim.targetIds.map(id=>({id}))}:abilityAimDraft?.aim&&activeCombatant&&turnOwner?
     abilityAimDraft.kind==='breath'?(dragonBreath?planEidolonDragonBreath:planDragonbloodBreath)(combatants,activeCombatant.id,turnOwner.id,round,abilityAimDraft.aim,encounter,tileMap):undefined:undefined;
-  const abilityAimReady=!!abilityAimDraft&&!!activeCombatant&&!!turnOwner&&(abilityAimDraft.kind==='area'?!!(areaAim?.choice||areaAim?.feat||areaAim?.sustain||areaAim?.blast)&&canPay(activeCombatant,areaAim.actions):abilityAimDraft.kind==='breath'?!!abilityAimPreview:!!abilityAimTarget&&!!abilityAimDraft.mode&&!!planPsiBurst(combatants,activeCombatant.id,abilityAimTarget.id,turnOwner.id,round,abilityAimDraft.mode,encounter,tileMap));
+  const abilityAimReady=!!abilityAimDraft&&!!activeCombatant&&!!turnOwner&&(abilityAimDraft.kind==='area'?!!(areaAim?.request||areaAim?.choice||areaAim?.feat||areaAim?.sustain||areaAim?.blast)&&canPay(activeCombatant,areaAim.actions):abilityAimDraft.kind==='breath'?!!abilityAimPreview:!!abilityAimTarget&&!!abilityAimDraft.mode&&!!planPsiBurst(combatants,activeCombatant.id,abilityAimTarget.id,turnOwner.id,round,abilityAimDraft.mode,encounter,tileMap));
   const abilityDraft:BoardActionDraft|undefined=activeCombatant&&abilityAimDraft?{actorId:activeCombatant.id,kind:'ability',label:areaAim?.label??(abilityAimDraft.kind==='breath'?(dragonBreath?'Dragon Breath':'Breath of the Dragon'):'Psi Burst'),actionCost:areaAim?.actions??(abilityAimDraft.kind==='breath'?2:1),aim:areaAim?.around?undefined:abilityAimDraft.aim,resource:areaAim?.usesUp,issue:areaAim?.issue,ready:abilityAimReady&&!interactionBlocked(),targetIds:abilityAimPreview?.targets.map(t=>t.id).filter(id=>combatants.some(c=>c.id===id&&visiblePlanningTarget(activeCombatant,c)))??(abilityAimTarget?[abilityAimTarget.id]:[])}:undefined;
   /** Plays the aimed blast, first asking for the square of a junction that moves someone after it. */
   const confirmBlast=({choice,targetId,after}:NonNullable<AreaAbilityAim['blast']>)=>{
@@ -784,6 +784,7 @@ function useTacticalBoardController({
     if(!abilityDraft?.ready||!abilityAimDraft)return;
     if(areaAim){
       setAbilityAimDraft(null);
+      if(areaAim.request){dispatchBoardTransaction({...areaAim.request,id:'board:innovation-line:'+(++pilotSequence.current)},boardStrikeGeometry());return;}
       if(areaAim.blast){confirmBlast(areaAim.blast);return;}
       if(areaAim.feat){
         const {actionId,targetId,mode}=areaAim.feat,actorId=activeCombatant!.id;

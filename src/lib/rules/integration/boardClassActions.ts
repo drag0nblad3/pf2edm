@@ -1,3 +1,4 @@
+import {deliverySpellEligible,ownsSpellSwipe,ownsExpansiveSpellstrike} from './weaponDeliveredSave';
 import {TO_BATTLE} from './commanderTacticIds';
 import {KNOW_YOUR_ENEMY_ID,hasStrategistStance} from './marshalFollowups';
 import {thrallsNear} from './thrallLifecycle';
@@ -10,7 +11,7 @@ import {strikeIntoManeuverIssue,strikeIntoManeuverRequest} from './strikeIntoMan
 import {SLAM_DOWN} from './ordinaryAthleticsActions';
 import {promptedReactionNote} from './promptedReactions';
 import {combatImmunityClock} from './combatSourceImmunity';
-import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest,variantExtraReachFt} from './strikeVariants';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest,variantExtraReachFt,variantFixedRange} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
 import {applicablePoisons,applyPoisonIssue,applyPoisonRequest,poisonableWeapons,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft} from './injuryPoison';
@@ -103,7 +104,7 @@ type StrikeOptions = {
       onAttackRoll?:()=>void;
     };
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat;remedy?:string};
-type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
+type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string;mode?:'swipe'|'expanded';secondTargetId?:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
   tryNativeAbility?:(choice:PlayerSaveChoice)=>boolean;
@@ -162,6 +163,16 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(cannotAct(activeCombatant))return;
     // The engine plays these itself, so a button that cannot be used now says why instead of opening a manual ruling.
     const refuse=(action:string,detail:string)=>pushLog({actorName:activeCombatant.name,side:'pc',action,detail});
+    if(key==='spell_swipe'||key==='expansive_spellstrike'){
+      const actor=activeCombatant,mode=key==='spell_swipe'?'swipe':'expanded';
+      const first=selectedTarget&&selectedTarget.side==='enemy'&&!selectedTarget.defeated?selectedTarget:undefined;
+      if(!first||actor.spellstrikeSpent||!canPay(actor,mode==='swipe'?3:2)||!(mode==='swipe'?ownsSpellSwipe(actor):ownsExpansiveSpellstrike(actor))||!buildCastOptions(actor).some(o=>deliverySpellEligible(o,actor,mode))||!setBoardChoice){refuse(feat.name,'Requires a charged Spellstrike, an eligible spell, a target and enough actions.');return;}
+      const weapons=actor.weapons.filter(w=>!w.isRanged&&validateStrike(actor,first,w,combatants,tileMap,mode==='swipe'?3:2,false).allowed);
+      const choices=weapons.flatMap(w=>mode==='expanded'?[{weapon:w,second:undefined as Combatant|undefined}]:combatants.filter(t=>t.id!==first.id&&t.side==='enemy'&&!t.defeated&&creatureDistanceFt(first,t)<=5&&validateStrike(actor,t,w,combatants,tileMap,3,false).allowed).map(second=>({weapon:w,second})));
+      if(!choices.length){refuse(feat.name,mode==='swipe'?'Choose two distinct adjacent foes within the same melee weapon reach.':'Choose a foe within melee reach.');return;}
+      setBoardChoice({title:feat.name,options:choices.map(c=>({label:c.weapon.name+(c.second?' • '+c.second.name:'')})),onPick:i=>{const chosen=choices[i];if(!chosen)return;setSpellstrikeTarget({actorId:actor.id,targetId:first.id,weaponId:chosen.weapon.id,mode,secondTargetId:chosen.second?.id});setSpellQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');}});
+      return;
+    }
     const prompted=promptedReactionNote(feat);
     if(prompted){refuse(feat.name,prompted);return;}
     if(isTimberSentinelFeat(feat)){
@@ -216,7 +227,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     const variants=strikeVariantsOf(feat).filter(v=>v.id!==RESTORATIVE_STRIKE||hasCondition(activeCombatant,'Restorative Strike'));
     if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
       const geometry=boardStrikeGeometry().strike,turnOwnerId=geometry?.turnOwnerId,clock=geometry&&combatImmunityClock(geometry);
-      const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId,false,clock)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w)).allowed):[];
+      const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId,false,clock)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w),undefined,geometry?.nowSeconds,variantFixedRange(variant.id)).allowed):[];
       const go=(w:WeaponAttack,ally?:string,slot?:string,thrallIds?:readonly string[])=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot,thrallIds),boardStrikeGeometry());};
       const strike=(w:WeaponAttack)=>{
         if(variant.id===CHANNEL_SMITE){

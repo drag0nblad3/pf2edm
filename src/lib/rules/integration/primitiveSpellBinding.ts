@@ -276,7 +276,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
- const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion');
+ const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion'),property=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'property');
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
  const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells,castDC);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
@@ -359,6 +359,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('effect.next-attack-fortune',fortune.contract);
  native.register('effect.weapon-rune-upgrade',runes.contract);
  native.register('effect.weapon-infusion',infusion.contract);
+ native.register('effect.weapon-property-rune',property.contract);
  native.register('terrain.zone',terrain.contract);
  native.register('object.guardian-tree',guardianTree.contract);
  native.register('counteract.light',lightCounteract.contract);
@@ -465,6 +466,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-next-attack-fortune':return fortune.mutate(state,change);
    case 'primitive.native-weapon-rune-upgrade':return runes.mutate(state,change);
    case 'primitive.native-weapon-infusion':return infusion.mutate(state,change);
+   case 'primitive.native-property-rune':return property.mutate(state,change);
    case NATIVE_TERRAIN_CHANGE:return terrain.mutate(state,change);
    case SPELL_TREE_CHANGE:return guardianTree.mutate(state,change);
    case LIGHT_COUNTERACT_CHANGE:return lightCounteract.mutate(state,change);

@@ -1,3 +1,4 @@
+import {equipmentInterferenceModifiers} from './combatConditionModifiers';
 import {ownedTearingBleed} from '../../weaponEquipmentFacts';
 import {runningModifiers} from '../imports/liveEffectRules';
 import {isUnarmedAttack} from '../combat/borrowedTraining';
@@ -178,6 +179,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       ...inherited.candidates,
       /** A form keeps the bonuses of the creature's own feats that may adjust it. */...ownedStrikeDamageModifiers(owner,weapon,target.traits),...runningModifiers(owner,isUnarmedAttack(weapon)?'unarmed-damage':'weapon-damage'),
+      ...equipmentInterferenceModifiers(owner,weapon.id,'damage'),
       ...(options?.damageModifiers??[]),
       ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),

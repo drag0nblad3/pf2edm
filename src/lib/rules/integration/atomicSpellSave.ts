@@ -22,7 +22,8 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
-import {planSpellCastDebit} from './spellCastDebit';
+import {planSpellCastDebit,type SpellCastDebitResult} from './spellCastDebit';
+import type {SaveTargetPlan} from './atomicSpellTargetPlan';
 import type {CastExecutionSelection} from './spellCastResources';
 import {validateSpellSaveOutcomes} from './spellSaveOutcomes';
 import {isImmuneToSpell,validateSpellImmunity} from './spellImmunity';
@@ -48,7 +49,7 @@ import {equalJson} from '../core/predicates';
 import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 
-import {costs,actionId,isAreaRequest,targetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
+import {costs,actionId,isAreaRequest,targetPlan as ordinaryTargetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
 import {shapeSpell,spellshapeAction,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,spellshapeCost,type SpellshapeChoice} from './spellshapes';
 import {planGraspingSpirits,planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,SPELLSHAPE_RIDER} from './spellshapeRiders';
@@ -113,7 +114,10 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!classFeatAuraLine(a,{...caster,...p},g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
-function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry){
+export type DeliveredSavePlan=Pick<Extract<SpellCastDebitResult,{ok:true}>,'spell'|'casterIndex'|'castKind'>;
+type DeliveredSave={cast:DeliveredSavePlan;targets:SaveTargetPlan;area:boolean;deferDamageIds?:readonly string[]};
+function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,delivered?:DeliveredSave){
+ const targetPlan=delivered?()=>({ok:true as const,plan:delivered.targets}):ordinaryTargetPlan;
  const phaseKind=regenerationPhaseKind('spell-save-v1',g.regeneration);
  const selection=selectionFor(request);
  const gusting=gustingChoiceFor(request);
@@ -121,14 +125,14 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const shapeActions=gusting?1:shape?spellshapeCost(request.choices?.spellshape):0;
  const shapeDebit=shapeActions&&selection?planCombatActionDebit(snapshot.state,request.actorId,1,0,shape?spellshapeAction(shape,snapshot.state.find(a=>a.id===request.actorId)).id:'ordinary'):undefined;
  const preCast=shapeDebit?applyCombatActionDebit(snapshot.state,shapeDebit):snapshot.state;
- const plan=selection&&(!shapeActions||shapeDebit)?planSpellCastDebit(preCast,selection):undefined;
+ const plan=delivered?{ok:true as const,...delivered.cast,state:[...snapshot.state]}:selection&&(!shapeActions||shapeDebit)?planSpellCastDebit(preCast,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
  // The spell as cast: a spellshape changes range, area or traits. Source
  // admission still checks the unshaped published spell.
  const cast=spell&&shape&&selection?shapeSpell(spell,shape,selection.actionCost):spell;
  const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell,actorFor(snapshot.state,request.actorId)?.level)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
- const area=isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
+ const area=delivered?.area??isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
    const caster=actorFor(state,request.actorId);
    let issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(g.regeneration?.grants.length&&(g.reviewedAuras||bloodMagic)?'Combined regeneration spell effects not migrated':g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined)??
@@ -182,16 +186,16 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            return {kind:'skipped',detail:'immune'};
          }
          const visibility=getTargetVisibilityState(origin,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,preEffect),g.darknessZones);
-         if(!area&&visibility.flatCheckDC){
+         if(!delivered&&!area&&visibility.flatCheckDC){
            const flat=resolveFlatCheck(visibility.flatCheckDC,die);
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,harmful:!!((cast??spell).damageFormula||(cast??spell).damageComponents?.length),turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...auraSaveModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around,g.tileMap)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceDamageBonus(caster,spell,plan,spell.rank),meddlingSpellDamage(caster,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
+         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,harmful:!!((cast??spell).damageFormula||(cast??spell).damageComponents?.length),turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined,delivered?.deferDamageIds?.includes(recipient.id)===true);
          return windows?windows.record(recipient.id,run):run();
        }
      },roll);
@@ -204,14 +208,14 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        bloodDegree=result.degree;
        changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...saveResponseData(result),...windows?.receipt(target.id)}});
        events.push(perTarget(target.id,'save','check.degree',{subjectId:target.id,degree:result.degree}));
-       if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push({...perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}),targetIds:[preview.damageRecipientId]});
+       if((!delivered?.deferDamageIds?.includes(target.id)&&preview.outcome.packets.length)||preview.outcome.persistent.length)events.push({...perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}),targetIds:[preview.damageRecipientId]});
        if('boneArmor' in preview)for(const hit of preview.boneArmor?.hits??[]){
          const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...perTarget(target.id,'bone-armor:'+phase+':'+hit.targetId,phase,data),actorId:target.id,actionId:'creature:bone-armor',targetIds:[hit.targetId]});
          events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost}));
        }
        for(const [i,condition] of preview.outcome.conditions.entries())events.push(perTarget(target.id,'condition:'+i,'condition.apply',{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}));
      }
-     return {changes:[...changes,...bloodChange(bloodDegree)],events,trace};
+     return {changes:[...changes,...bloodChange(bloodDegree)],events,trace,...(delivered?.deferDamageIds?{deferredPackets:Object.fromEntries(batch.entries.flatMap(e=>e.kind==='resolved'&&delivered.deferDamageIds!.includes(e.recipient.id)?[[e.recipient.id,e.settlement.outcome.packets]]:[]))}:{})};
    };
  const ports:ResolverPorts<Combatant[]>={
    context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(cast??spell).map(id=>({id}))}:{},options:[],facts:{}}),
@@ -264,8 +268,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        return state.map(c=>c.id===request.actorId?grantCombatTemporaryHp(c,amount,'Vampiric Spell',true):c);
      }
      if(change.type==='spell.save-outcome'){
-       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
-         settle(paid,cast??spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,Number(change.data.dc),request.id,windows));
+       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,harmful:!!((cast??spell).damageFormula||(cast??spell).damageComponents?.length),turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds}),originId:request.actorId,inflicts:movementSaveContext((cast??spell).saveOutcomes).inflictedConditions},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
+         settle(paid,cast??spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,Number(change.data.dc),request.id,windows,delivered?.deferDamageIds?.includes(change.entityId)===true));
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;
        const bound=deduceSaveModFromHiddenSave(Number(change.data.dc),change.data.rawDegree as DegreeOfSuccess,Number(change.data.saveDelta));
@@ -293,13 +297,13 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    resolvePhased:(state,_action,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
    resumeResolution:(state,_action,value,decision,random,history)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
  };
- return new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);
+ return {resolver:new ActionResolver(registry,ports,COMBAT_RULESET_VERSION),run,mutate:ports.mutate};
 }
 export function previewDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry){
- return createPilot(snapshot,request,g).availability(snapshot,request);
+ return createPilot(snapshot,request,g).resolver.availability(snapshot,request);
 }
 export function executeDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,expectedRevision:number,g:StrikeGeometry,random:RandomSource){
- return createPilot(snapshot,request,g).execute(snapshot,request,expectedRevision,random);
+ return createPilot(snapshot,request,g).resolver.execute(snapshot,request,expectedRevision,random);
 }
 
 /** Validate owned source before execution. */
@@ -312,5 +316,17 @@ export function canRouteDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,reque
 }
 
 export function resumeDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,decision:ReactionDecision,g:StrikeGeometry,random:RandomSource){
- return createPilot(snapshot,request,g).resume(snapshot,decision,snapshot.revision,random);
+ return createPilot(snapshot,request,g).resolver.resume(snapshot,decision,snapshot.revision,random);
+}
+
+/** Subordinate save effects reuse the normal save batch and deterministic receipt
+ * mutation without paying a second Cast a Spell action or creating a second root. */
+export function deliveredSaveEffects(state:Combatant[],request:ActionRequest,g:StrikeGeometry,delivery:DeliveredSave,random:RandomSource){
+ const snapshot={state,revision:0,receipts:[]} as RuleSnapshot<Combatant[]>;
+ return createPilot(snapshot,request,{...g,defensiveWindows:false,outcomeWindows:false},delivery).run(state,random);
+}
+export function applyDeliveredSaveEffect(state:Combatant[],request:ActionRequest,g:StrikeGeometry,delivery:DeliveredSave,change:StateChange){
+ if(change.type!=='spell.save-outcome'||!request.targetIds.includes(change.entityId))throw Error('Invalid subordinate spell-save outcome');
+ const snapshot={state,revision:0,receipts:[]} as RuleSnapshot<Combatant[]>;
+ return createPilot(snapshot,request,{...g,defensiveWindows:false,outcomeWindows:false},delivery).mutate(state,change);
 }

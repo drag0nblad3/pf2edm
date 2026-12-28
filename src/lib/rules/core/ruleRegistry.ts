@@ -64,6 +64,14 @@ const actorValue: RuleElementHandler = {
   type: 'ActiveEffectLike',
   collect(element, context) {
     const {selector,mode,valueFrom,value}=element.data;
+    if(selector==='versatile-vials-max'){
+      const taken=context.facts['item:times-taken'],resolved=ruleNumber(value,context);
+      if(Object.keys(element.data).length!==3||mode!=='upgrade'||value!=='4 + @item.timesTaken'||context.roll?.selector!==selector||
+         context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0||
+         typeof taken!=='number'||!Number.isSafeInteger(taken)||taken<1||taken>3||resolved===undefined)
+        return invalid(element,'Expected a bound acquired daily resource maximum');
+      return {actorValues:[{id:element.id,source:element.source,selector,mode,value:resolved}]};
+    }
     if(selector==='breath-capacity'){
       if(Object.keys(element.data).length!==3||mode!=='override'||context.roll?.selector!==selector||context.roll.kind!=='other'||context.roll.subjectId!==context.actorId||context.targetIds.length!==0||typeof value!=='number'||!Number.isSafeInteger(value)||value<0||value>3000)
         return invalid(element,'Expected a bound breath capacity upgrade');

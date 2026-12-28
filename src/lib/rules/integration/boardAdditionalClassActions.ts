@@ -1,3 +1,4 @@
+import {innovationLineSource,innovationLineOptions} from './inventorExplode';
 import {surroundsUser} from './impulseActions';
 import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,TIGER_SLASH_PUSH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
 import {weaponReady} from '../../playerEquipmentRules';
@@ -166,6 +167,12 @@ export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Co
       const issue=tauntIssue(storedCombatants,activeCombatant.id,target.id,g.turnOwnerId,g,'both');
       if(issue){pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:issue});return true;}
       dispatchBoardTransaction(tauntRequest('board:taunt:'+(++pilotSequence.current),activeCombatant.id,target.id,'both'),geometry);
+      return true;
+    }
+    if(feat.publishedFeatSourceId&&innovationLineSource(feat.publishedFeatSourceId)){
+      const rows=innovationLineOptions(storedCombatants,activeCombatant,feat.publishedFeatSourceId,boardStrikeGeometry().strike);
+      if(!rows.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a functioning equipped innovation'});return true;}
+      chooser(ports.setBoardChoice)(feat.name,rows.map(r=>r.range+' feet'+(r.unstable?' (unstable)':'')),i=>ports.startAreaAim({kind:'innovation-line',actionId:rows[i].id}));
       return true;
     }
     if(feat.publishedFeatSourceId===EXPLODE){

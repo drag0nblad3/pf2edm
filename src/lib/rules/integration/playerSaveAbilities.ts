@@ -1,3 +1,5 @@
+import {innovationLine,innovationLinePlan,innovationLineIssue,innovationLineRequest} from './inventorExplode';
+import type {ActionRequest} from '../core/contracts';
 import {ZEALOUS_RUSH} from './vitalityRiders';
 import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
@@ -78,12 +80,12 @@ const FEAT_BURSTS:Readonly<Record<string,FeatBurst>>={
  [BILE_BURST]:{label:'Earth’s Bile',actions:0,summary:'A 10-foot burst within 30 ft: fire and bludgeoning damage, basic Reflex',rangeFt:30,sizeFt:10},
  'feats:pHBHQaqI77pYtaCU':{label:'Sanguivolent Roots',actions:3,summary:'A 15-foot burst within 120 ft: piercing damage, basic Fortitude, and living allies heal',rangeFt:120,sizeFt:15},
 };
-export type AreaAbility=CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:'worn-activity';useId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility={kind:'innovation-line';actionId:string}|CreatureAbility|{kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'tandem-move'}|{kind:'granted-move';actionId:string;targetId:string}|{kind:'lent-activity'|'item-activity'|'ancestry-breath';sourceId:string}|{kind:'worn-activity';useId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;targetId?:string;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
  /** It surrounds its user, so there is nothing to aim. */
- around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
+ around:boolean;request?:ActionRequest;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
  /** A class feat action that takes the aimed square as its choice. */
  feat?:{actionId:string;mode?:string;targetId?:string};
  /** Creatures that can be picked, for an ability with one target. */
@@ -131,6 +133,14 @@ const SURROUND_SUMMARIES:Readonly<Record<string,string>>={'feats:YUHSK1ivdT1nLJk
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
  const pointed=flight?path!.at(-1):aimed.aim,at=pointed?{x:pointed.x,y:pointed.y}:undefined;
+ if(ability.kind==='innovation-line'){
+  const r=innovationLine(ability.actionId);if(!r)return;
+  const base={label:r.name+(r.unstable?' (unstable)':''),actions:2,summary:r.range+'-foot line; basic '+r.save+' save, '+r.damageType+' damage',around:false,targetIds:[]};
+  if(!at)return {...base,issue:'Tap a square to aim'};
+  const plan=innovationLinePlan(state,actor,r.id,at,g);if(!plan)return {...base,issue:'Choose a legal line'};
+  const targetIds=plan.targets.map(c=>c.id),issue=innovationLineIssue(state,actor.id,r.id,targetIds,at,g);
+  return {...base,cells:plan.cells,targetIds,...(issue?{issue}:{request:innovationLineRequest('board:innovation-line',state,actor,r.id,at,g)})};
+ }
  if(isCreatureAbility(ability))return aimCreature(state,actor,ability,aimed,g);
  if(ability.kind==='moved-area')return aimMovedArea(state,actor,ability,at,g);
  if(ability.kind==='timber-sentinel'){

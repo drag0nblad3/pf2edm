@@ -132560,6 +132560,180 @@
    }
   },
   {
+   "sourceId": "spells:oOaEfsdVpgTXRhrY",
+   "sourceFingerprint": "5684ad5e6b2fc3f939730d09bed96eaa98945835e5e150cd835695ecfe9db850",
+   "name": "Runic Impression",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 4,
+   "cost": 1,
+   "rangeFt": 5,
+   "rangeText": "touch",
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "focus",
+    "magus",
+    "manipulate"
+   ],
+   "traditions": [],
+   "target": "self",
+   "targetText": "you or one weapon you're wielding",
+   "weaponChoice": "property-rune-grant",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "greater-corrosive",
+        "greater-flaming",
+        "greater-frost",
+        "greater-shock",
+        "greater-thundering",
+        "keen",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "greater-corrosive",
+        "greater-flaming",
+        "greater-frost",
+        "greater-shock",
+        "greater-thundering",
+        "keen",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "corrosive",
+        "flaming",
+        "frost",
+        "ghost-touch",
+        "greater-corrosive",
+        "greater-flaming",
+        "greater-frost",
+        "greater-shock",
+        "greater-thundering",
+        "keen",
+        "returning",
+        "shock",
+        "thundering"
+       ],
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ]
+   }
+  },
+  {
    "sourceId": "spells:YWrfKetOqDwVFut7",
    "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
    "name": "Oaken Resilience",

@@ -35,8 +35,15 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 
 /** Whether this creature itself has that one in its grip. What a spell or snare it made holds with is not its hands. */
 export const heldBy=(c:Pick<ConditionInstance,'name'|'sourceId'|'escapeBound'>,id:string|undefined):boolean=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===id&&!c.escapeBound;
+export function validEquipmentInterference(c:ConditionInstance):boolean{
+ const e=c.equipmentInterference;
+ return c.name==='Item Effect'&&typeof c.sourceId==='string'&&!!c.sourceId&&typeof c.applicationId==='string'&&!!c.applicationId&&!!e&&
+ (e.kind==='weapon'?typeof c.weaponId==='string'&&!!c.weaponId&&Number.isSafeInteger(e.attack)&&e.attack<0&&e.attack>=-20&&Number.isSafeInteger(e.damage)&&e.damage<0&&e.damage>=-20&&c.conditionSpeedPenaltyFt===undefined:
+ e.kind==='armor'&&c.weaponId===undefined&&Number.isSafeInteger(e.speed)&&e.speed<0&&e.speed>=-30&&e.speed===c.conditionSpeedPenaltyFt&&c.penalizesAllSpeeds===true);
+}
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
+ if(c.equipmentInterference!==undefined&&!validEquipmentInterference(c))return false;
  if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty'){
   const held=['Immobilized','Grabbed','Restrained','Slowed','Item Effect','Persistent Damage','Attached Larva'].includes(c.name),timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
   if(c.endsOutsideArea!==undefined&&(c.endsOutsideArea!==true||held&&c.name!=='Grabbed'&&c.name!=='Restrained'||c.durationRounds!==undefined))return false;
@@ -56,7 +63,9 @@ export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
 }
 /** Land Speed riders of a source-owned condition (Sickened); `allSpeeds` selects persistent damage riders, which apply to every Speed. */
 export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
- return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?c.speedPenaltyType??'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+ const armor=conditions.filter(c=>validEquipmentInterference(c)&&c.equipmentInterference?.kind==='armor');
+ const armorPenalty=allSpeeds?Math.min(0,...armor.map(c=>c.conditionSpeedPenaltyFt!)):0;
+ return [...conditions.flatMap(c=>!armor.includes(c)&&validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?c.speedPenaltyType??'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]),...(armorPenalty?[{source:'equipment-interference:armor',type:'untyped' as const,value:armorPenalty}]:[])];
 }
 
 /** A floor is an independent valued grant which remains irreducible while its

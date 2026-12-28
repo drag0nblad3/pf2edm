@@ -54,3 +54,27 @@ export function weaponStrikeProgramRow(s,review,{cantrip,focus,traits,cost,range
  }
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,weaponChoice:'origin-held-weapon',weaponStrike:review.weaponStrike,profiles};
 }
+
+/** Compile a bounded temporary property-rune grant from the published linked
+ * strike adjustment and its ranked ChoiceSet. No source-specific runtime route. */
+export function propertyRuneRows(sources,effects,dni,hash,checkProgram){
+ const rows=[];
+ for(const s of sources.values()){
+  if(dni.has(s.id)||s.parentId!==null||s.type!=='spell'||!s.publication?.remaster)continue;
+  const sys=s.system,text=sys.description?.value??'';
+  if(!text.includes('gain the benefits of a weapon rune you choose when you cast this spell')||!text.includes('one of the existing property runes (your choice) is suppressed until the spell ends')||!text.includes('exception of throwing a <em>returning</em> weapon')||sys.duration?.value!=='1 minute'||sys.time?.value!=='1'||sys.range?.value!=='touch'||sys.target?.value!=="you or one weapon you're wielding"||!sys.traits.value.includes('focus'))continue;
+  const linked=[...text.matchAll(/@UUID\[Compendium\.pf2e\.spell-effects\.Item\.([^\]]+)\]/g)].map(m=>m[1]);
+  const effect=[...effects.values()].find(e=>linked.includes(e.sourceId)||linked.includes(e.name));
+  const choices=effect?.system.rules.find(r=>r.key==='ChoiceSet'&&Array.isArray(r.choices)&&r.choices.every(c=>/WeaponPropertyRune/.test(c.label)))?.choices;
+  if(!choices?.length||!effect.system.rules.some(r=>r.key==='AdjustStrike'&&r.property==='property-runes'))continue;
+  const baseRank=sys.level.value,profiles={};
+  for(let rank=baseRank;rank<=10;rank++){
+   const allowedRunes=choices.filter(c=>!c.predicate||c.predicate.length===1&&c.predicate[0].gte?.[0]==='parent:level'&&rank>=c.predicate[0].gte[1]).map(c=>c.value);
+   if(!allowedRunes.length)throw Error('Missing property rune options '+s.id);
+   const steps=[{primitive:'effect.weapon-property-rune',input:{recipient:'recipient',allowedRunes,durationRounds:10,expires:'origin-turn-start'}}];
+   checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;
+  }
+  rows.push({sourceId:s.id,sourceFingerprint:hash(s),name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt:5,rangeText:'touch',cantrip:false,focus:true,traits:sys.traits.value,traditions:sys.traits.traditions,target:'self',targetText:sys.target.value,weaponChoice:'property-rune-grant',profiles});
+ }
+ return rows;
+}

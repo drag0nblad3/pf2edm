@@ -1,3 +1,4 @@
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { activeClassStance, arcaneCascadeAmount } from '../../earlyClassFeatures';
@@ -6,6 +7,7 @@ import { creatureDistanceFt } from '../combat/gridGeometry';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatDamage } from './combatDamage';
 import type { DieRoller } from '../resolution/checks';
+import {cannotAct} from '../combat/conditionState';
 import { twistingTreeGrip } from './magusTwistingTree';
 
 export const MAGUS_FEAT_IDS = {
@@ -27,6 +29,29 @@ const BURNING_CASCADE_IMMUNITY_PREFIX = MAGUS_FEAT_IDS.burningCascade + ':immune
 
 function ownsMagus(actor: Combatant, source: string, name: string, level: number): boolean {
   return ownsReviewedClassFeat(actor, { source, name, className: 'magus', level }, true);
+}
+
+export const SPELL_RETALIATION='feats:F3FJal7SffTQlmFm';
+export const CAPTURE_MAGIC='feats:nlXyh7828TgZIewv';
+/** Amplification branch; entering a new, typed Cascade needs separate spell-source evidence. */
+export function captureMagicOwnerReady(a:Combatant){
+ return ownsMagus(a,CAPTURE_MAGIC,'Capture Magic',8)&&activeClassStance(a)==='Arcane Cascade'&&combatReactionEligible(a,{id:CAPTURE_MAGIC,traits:[],reaction:true});
+}
+export function captureMagicAmplificationReady(a:Combatant,origin?:Combatant){
+ return !!origin&&a.side!==origin.side&&a.id!==origin.id&&captureMagicOwnerReady(a);
+}
+export function amplifyCapturedMagic(a:Combatant,origin:Combatant,turnOwnerId?:string):Combatant{
+ if(!captureMagicAmplificationReady(a,origin))throw Error('Capture Magic amplification unavailable');
+ const paid=spendCombatReaction(a,{id:CAPTURE_MAGIC,traits:[],reaction:true});
+ return {...paid,conditions:[...paid.conditions.filter(c=>c.applicationId!==CAPTURE_MAGIC),{name:'Item Effect',sourceId:a.id,applicationId:CAPTURE_MAGIC,value:2,durationRounds:turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}]};
+}
+export const SPELL_RETALIATION_WINDOW='spell-defense-recharge';
+/** A free action triggered by an enemy spell, independent of reactions. */
+export function spellRetaliationOwnerReady(target:Combatant):boolean{
+ return target.side==='pc'&&target.spellstrikeSpent===true&&!cannotAct(target)&&ownsMagus(target,SPELL_RETALIATION,'Spell Retaliation',6);
+}
+export function spellRetaliationReady(target:Combatant,origin:Combatant|undefined):boolean{
+ return !!origin&&origin.side!==target.side&&origin.id!==target.id&&spellRetaliationOwnerReady(target);
 }
 
 // --- Arcane Fists (L1, passive) ---

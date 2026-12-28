@@ -5234,7 +5234,8 @@
     },
     "testCandidate": "tests/domain-spells.cases.ts",
     "integrationEvidence": [
-      "A spell adds typed dice to one named weapon, for one Strike or for its duration"
+      "A spell adds typed dice to one named weapon, for one Strike or for its duration",
+      "A qualifying melee-or-fist scope can wait for a Strike attempt, then expires or spends the infusion; tested in class-defense cases"
     ]
   },
   {
@@ -5629,6 +5630,162 @@
     "testCandidate": "tests/equipment-compendium.test.ts",
     "integrationEvidence": [
       "encounterInitialization.ts adds a source-owned item penalty to every initiative statistic, using the printed Strength requirement and check penalty"
+    ]
+  },
+  {
+    "id": "modifier.native-slug-adjustment",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/runtimeModifiers.ts",
+      "symbol": "ownedNativeModifierValue"
+    },
+    "testCandidate": "tests/weapon-parry-native.test.ts",
+    "integrationEvidence": [
+      "Native range and parry owners supply existing modifier values to admitted contextual AdjustModifier rules."
+    ]
+  },
+  {
+    "id": "resource.daily-acquired-capacity-upgrade",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/ownedActorValues.ts",
+      "symbol": "ownedArchetypeVialMaximum"
+    },
+    "testCandidate": "tests/archetype-dedications.test.ts",
+    "integrationEvidence": [
+      "Exact acquisition slots and timesTaken formulas expand the daily archetype vial ledger."
+    ]
+  },
+  {
+    "id": "check.final-save.free-response",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeDamageWindows.ts",
+      "symbol": "createDamageWindows"
+    },
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "Independent opted-in free action follows a final save and is replayed without reaction payment."
+    ]
+  },
+  {
+    "id": "check.failed-spell-attack.free-response",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeWindows.ts",
+      "symbol": "createStrikeWindows"
+    },
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "Native completed enemy spell attack miss can open a free response before separate retaliation reactions."
+    ]
+  },
+  {
+    "id": "area.fixed-ally-ac",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/classFeatPassives.ts",
+      "symbol": "fixedAreaACModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-defense.cases.ts",
+    "integrationEvidence": [
+      "Owned stationary square, explicit duration, typed status AC while within line of effect, independent of caster position"
+    ]
+  },
+  {
+    "id": "knowledge.recall-independent-next-check",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/monsterHunter.ts",
+      "symbol": "grantRecallCombatRewards"
+    },
+    "testCandidate": "tests/rules-strike-planning.test.ts",
+    "integrationEvidence": [
+      "Critical creature recall, explicitly told allies, independent attack, AC and save rewards and source-bound expiration"
+    ]
+  },
+  {
+    "id": "strike.hit-save-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/criticalSpecializationFollowups.ts",
+      "symbol": "settleHitSaveRider"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-transactions.cases.ts",
+    "integrationEvidence": [
+      "Owned Strike variants trigger independent class-DC outcome saves on hit; shared condition grants and radial forced-movement receipt replay. Unsupported response windows fail closed."
+    ]
+  },
+  {
+    "id": "area.innovation-line-variant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/inventorExplode.ts",
+      "symbol": "innovationLinePlan"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-transactions.cases.ts",
+    "integrationEvidence": [
+      "Owned innovation line modes authorize exact map geometry and target set; shared damage roll, degree branches, and unstable ledger."
+    ]
+  },
+  {
+    "id": "combat.strike-fixed-ranged-projection",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeVariants.ts",
+      "symbol": "variantRangedWeapon"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "integrationEvidence": [
+      "Source-owned fixed range uses the existing visibility, range, attack and damage paths without converting stored equipment or inventing ammunition."
+    ]
+  },
+  {
+    "id": "combat.strike-post-hit-damage-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeWindows.ts",
+      "symbol": "hitDamageOptions"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "integrationEvidence": [
+      "Actual finalized hit opens a required choice, whole-attack packet conversion or a receipt-bound temporary HP grant; no re-roll or second action payment."
+    ]
+  },
+  {
+    "id": "effect.weapon-property-rune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "projectTemporaryPropertyRunes"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-transactions.cases.ts",
+    "integrationEvidence": [
+      "Compiler reads the linked strike property-rune ChoiceSet with rank gates; native spell binder validates combined rune and wielded weapon or unarmed scope, explicit suppression and a target-bound duration. Projection restores etched runes when the grant ends."
+    ]
+  },
+  {
+    "id": "equipment.interference",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatConditionModifiers.ts",
+      "symbol": "equipmentInterferenceModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "integrationEvidence": [
+      "Source-owned item interference binds exact weapon attack and damage modifiers; armor interference reuses all-speed and dependent condition owners and the same native Interact recovery. Degree-based time limits and backlash resolve in ordinary action transaction."
+    ]
+  },
+  {
+    "id": "spell.weapon-delivered-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/weaponDeliveredSave.ts",
+      "symbol": "planDeliveredSaveEffects"
+    },
+    "testCandidate": "tests/rules-atomic-strike.class-feats-l4-books.cases.ts",
+    "integrationEvidence": [
+      "Spell Swipe and Expansive Spellstrike reuse native direct-save settlement and combine damage on hit targets"
     ]
   }
 ]

@@ -67,6 +67,33 @@ console.log('Ranked enemy innate spell ownership, save degrees and daily stock p
 
 
 
+// Both a successful save and a failed enemy spell attack can recharge a
+// genuine Magus' depleted Spellstrike without spending the reaction.
+import {classStanceState,spellDamageResistance} from '../src/lib/earlyClassFeatures';
+import {SPELL_RETALIATION,CAPTURE_MAGIC} from '../src/lib/rules/integration/magusFollowups';
+const retaliationFeat={...classifyImportedFeat('Spell Retaliation','Class',6),slot:'Class Feat 6'};
+{
+ const magus:Combatant={...target,className:'Magus',size:'Small',level:8,spellstrikeSpent:true,feats:[retaliationFeat],saves:{fortitude:15,reflex:15,will:15},reactionAvailable:false};
+ const before=initialCombatantSnapshot([actor,magus]);
+ const req=reviewedSaveAbilityRequest('fear-magus-recharge',actor.id,id,{kind:'direct',targetId:magus.id});
+ const offered=routePublishedMonsterSave(before,req,g,{next:()=>.8});
+ assert.ok(offered.kind==='native'&&offered.result.status==='pending',JSON.stringify(offered));
+ const prompt=pendingCombatPrompt(offered.result.snapshot)!;
+ assert.equal(prompt.choices[0].actionId,SPELL_RETALIATION);
+ const finish=(accept:boolean)=>routePublishedMonsterSave(offered.result.snapshot,req,g,{next:()=>.8},combatPromptDecision(prompt,accept?prompt.choices[0].id:null));
+ const used=finish(true),declined=finish(false);
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ assert.ok(declined.kind==='native'&&declined.result.status==='completed');
+ assert.equal(used.result.snapshot.state[1].spellstrikeSpent,false);
+ assert.equal(used.result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(used.result.snapshot.state[1].actionsRemaining,magus.actionsRemaining);
+ assert.equal(declined.result.snapshot.state[1].spellstrikeSpent,true);
+ const unowned=routePublishedMonsterSave(initialCombatantSnapshot([actor,{...magus,feats:[]}]),req,g,{next:()=>.8});
+ assert.ok(unowned.kind==='native'&&unowned.result.status==='completed');
+ const failed=routePublishedMonsterSave(initialCombatantSnapshot([actor,{...magus,saves:{fortitude:0,reflex:0,will:0}}]),req,g,{next:()=>.1});
+ assert.ok(failed.kind==='native'&&failed.result.status==='completed');
+ assert.equal(failed.result.snapshot.state[1].spellstrikeSpent,true);
+}
 // Recognize Spell: a visible divine rank-two Fear uses Religion, not
 // the first tradition listed on the spell. The bonus is scoped to this save.
 {
@@ -1078,6 +1105,36 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  const fire=compiledEffectSpellRequest('watch-ignition',{actorId:watch.id,optionKey:ignition.optionKey,rank:ignition.spell.rank,actionCost:2,programChoice:'ranged'},hero.id);
  const castFire=routeNativeDamageRequest(before,fire,geo,{next:()=>.5})?.route;
  assert.ok(castFire?.kind==='native'&&castFire.result.status==='completed',JSON.stringify(castFire?.kind==='native'?{status:castFire.result.status,issues:'issues' in castFire.result?castFire.result.issues:undefined}:castFire));
+ const defender:Combatant={...hero,className:'Magus',size:'Small',level:8,feats:[retaliationFeat],spellstrikeSpent:true,ac:38,heroPoints:0,reactionAvailable:false};
+ const missBefore=initialCombatantSnapshot([watch,defender]);
+ const missGeo={...geo,defensiveWindows:true,outcomeWindows:true};
+ const missed=routeNativeDamageRequest(missBefore,fire,missGeo,{next:()=>.01})?.route;
+ assert.ok(missed?.kind==='native'&&missed.result.status==='pending',JSON.stringify(missed));
+ const missPrompt=pendingCombatPrompt(missed.result.snapshot)!;
+ assert.equal(missPrompt.choices[0].actionId,SPELL_RETALIATION);
+ const accepted=routeNativeDamageRequest(missed.result.snapshot,fire,missGeo,{next:()=>.01},combatPromptDecision(missPrompt,missPrompt.choices[0].id))?.route;
+ assert.ok(accepted?.kind==='native'&&accepted.result.status==='completed',JSON.stringify(accepted));
+ assert.equal(accepted.result.snapshot.state[1].spellstrikeSpent,false);
+ assert.equal(accepted.result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(accepted.result.snapshot.state[1].actionsRemaining,defender.actionsRemaining);
+ const skip=routeNativeDamageRequest(missed.result.snapshot,fire,missGeo,{next:()=>.01},combatPromptDecision(missPrompt,null))?.route;
+ assert.ok(skip?.kind==='native'&&skip.result.status==='completed');
+ assert.equal(skip.result.snapshot.state[1].spellstrikeSpent,true);
+ const captureDefender={...defender,reactionAvailable:true,feats:[retaliationFeat,classifyImportedFeat('Capture Magic','Class',8)],stanceState:classStanceState('Arcane Cascade')};
+ const captureBefore=initialCombatantSnapshot([watch,captureDefender]);
+ const captureMiss=routeNativeDamageRequest(captureBefore,fire,missGeo,{next:()=>.01})?.route;
+ assert.ok(captureMiss?.kind==='native'&&captureMiss.result.status==='pending');
+ const rechargePrompt=pendingCombatPrompt(captureMiss.result.snapshot)!;
+ assert.equal(rechargePrompt.choices[0].actionId,SPELL_RETALIATION);
+ const captureOffer=routeNativeDamageRequest(captureMiss.result.snapshot,fire,missGeo,{next:()=>.01},combatPromptDecision(rechargePrompt,rechargePrompt.choices[0].id))?.route;
+ assert.ok(captureOffer?.kind==='native'&&captureOffer.result.status==='pending',JSON.stringify(captureOffer?.kind==='native'?captureOffer.result.status:captureOffer));
+ const capturePrompt=pendingCombatPrompt(captureOffer.result.snapshot)!;
+ assert.equal(capturePrompt.choices[0].actionId,CAPTURE_MAGIC);
+ const captured=routeNativeDamageRequest(captureOffer.result.snapshot,fire,missGeo,{next:()=>.01},combatPromptDecision(capturePrompt,capturePrompt.choices[0].id))?.route;
+ assert.ok(captured?.kind==='native'&&captured.result.status==='completed',JSON.stringify(captured?.kind==='native'&&'issues' in captured.result?captured.result.issues:captured?.kind));
+ assert.equal(captured.result.snapshot.state[1].spellstrikeSpent,false);
+ assert.equal(captured.result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(spellDamageResistance(captured.result.snapshot.state[1]),spellDamageResistance(captureDefender)+2);
  const fired=castFire.result.snapshot.state;
  assert.equal(fired[0].attacksThisTurn,1);assert.ok(fired[1].currentHp<hero.currentHp);
  assert.ok(previewCompiledEffectSpell(initialCombatantSnapshot([{...fired[0],actionsRemaining:3,attacksThisTurn:0},hero]),fire,geo).allowed);

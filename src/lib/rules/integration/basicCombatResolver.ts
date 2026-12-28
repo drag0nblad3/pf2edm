@@ -377,7 +377,7 @@ localEffects.register({
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
      strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):1,false,a.actionId);
-   if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
+   if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId,a.targetIds[0],a.actionId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    const variant=strikeVariant(a.actionId),actor=actorFor(state,a.actorId);
    if(actor&&variant?.traits.includes('concentrate')&&combatActionRestrictions(actor,{id:variant.id,traits:variant.traits}).length)issues.push(variant.source.name+' needs an actor that can concentrate and Strike');

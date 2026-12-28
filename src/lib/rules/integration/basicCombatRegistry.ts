@@ -31,7 +31,7 @@ import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
 import {medicDefinition,focusDefinition,restorativeDefinition,minionCommandDefinitions} from './minionCommand';
 import {spiritCompanionDefinition} from './spiritCompanion';
-import {explodeDefinition} from './inventorExplode';
+import {explodeDefinition,innovationLineDefinitions} from './inventorExplode';
 import {tauntDefinition} from './guardianTauntAction';
 import {overdriveDefinition} from './inventorOverdriveAction';
 import {circleOfSpiritsDefinition} from './animistCircle';
@@ -283,6 +283,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(overdriveDefinition);
  registry.registerAction(tauntDefinition);
  registry.registerAction(explodeDefinition);
+ for(const def of innovationLineDefinitions)registry.registerAction(def);
  for(const definition of openingMoveDefinitions)registry.registerAction(definition);
  registry.registerAction(tapIntoBloodDefinition);
  for(const definition of thrallActionDefinitions)registry.registerAction(definition);

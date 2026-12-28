@@ -510,3 +510,13 @@ import {certainStratagemDice} from '../src/lib/rules/combat/classFeatPassives';
  assert.equal(certainStratagemDice({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},true,'failure'),0);
 }
 
+
+// Level-eight class-granted conflux spell is acquired only from the owned slot.
+{
+ const draft=createRecommendedDraft('Magus',8);
+ const sheet=buildCharacterSheetFromDraft({...draft,selectedFeats:['Runic Impression']});
+ assert.ok(sheet.focusSpells.some(s=>s.publishedSpellSourceId==='spells:oOaEfsdVpgTXRhrY'&&s.isFocus));
+ const plain=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+ assert.ok(!plain.focusSpells.some(s=>s.publishedSpellSourceId==='spells:oOaEfsdVpgTXRhrY'));
+ assert.equal(sheet.focusPointsMax,Math.min(3,plain.focusPointsMax+1));
+}

@@ -273,4 +273,19 @@ export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Pa
   );
 }
 
+
+// Capacity upgrade follows the actual acquired feat and Crafting prerequisite;
+// it changes preparations, not encounter/exploration replenishment.
+{
+ const base = build('Inventor', 8, {freeArchetypeFeats: ['Alchemist Dedication']});
+ const voluminous={...classifyImportedFeat('Voluminous Vials','Archetype',6),slot:'Free Archetype 6'};
+ const alch={...base,feats:[...base.feats,voluminous],skills:{...base.skills,crafting:{...base.skills.crafting,profRank:4 as const}}};
+ assert.equal(vialMax(alch),5);
+ assert.deepEqual(ensureDailyResources({...alch,daily:undefined}).vials,{current:5,max:5});
+ assert.equal(vialMax({...alch,feats:[...alch.feats,voluminous]}),5);
+ assert.equal(vialMax({...alch,level:5}),4);
+ assert.equal(vialMax({...alch,skills:{...alch.skills,crafting:{...alch.skills.crafting,profRank:2 as const}}}),4);
+ assert.equal(vialMax({...alch,feats:alch.feats.filter(f=>f.name!=='Alchemist Dedication')}),0);
+ assert.equal(vialMax({...alch,level:12,feats:[...alch.feats,{...voluminous,id:'second-vials',level:12,slot:'Free Archetype 12'}]}),6);
+}
 }

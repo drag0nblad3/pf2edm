@@ -65,6 +65,11 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    return offer('save',target.id,actionId,target.id,'check.before',{window:'ancestry-save',kind:'save'});
   },
   chooseSaveAfterRoll:postCheck,
+  /** Independent optional free action after the final save result. */
+  chooseSaveFreeAction(target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionId:string){
+   if(target.side!=='pc'||target.defeated)return false;
+   return offer('save',target.id,actionId,target.id,'check.after',{window:'save-free-action',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
+  },
   /** A reaction, the target's or an ally's, that rerolls or lifts this save. Each creature takes one per transaction. */
   chooseSaveReroll(reactor:Combatant,target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionId:string){
    if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:')&&!actionId.startsWith('reaction:save-answer:')&&actionId!==AMPED_GUIDANCE&&actionId!==PUT_OFF_CHOICE)return false;
@@ -216,7 +221,7 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&(e.data.window==='death-placement'&&e.data.death===true||e.data.window==='rapid-response')||e.type==='check.degree'&&e.data.window==='emotional-push'||e.type==='movement.leave'&&e.data.window==='blade-brake')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
+ const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&(e.data.window==='death-placement'&&e.data.death===true||e.data.window==='rapid-response')||e.type==='check.degree'&&e.data.window==='emotional-push'||e.type==='movement.leave'&&e.data.window==='blade-brake')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&(e.data.window==='hero'||e.data.window==='save-free-action'))||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }

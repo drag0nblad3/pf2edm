@@ -20,7 +20,7 @@ import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
 import {DEFENSIVE_RETREAT,defensiveRetreatOptions} from '../src/lib/rules/integration/commanderTactics';
 import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
 import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
-import {explodeRequest} from '../src/lib/rules/integration/inventorExplode';
+import {explodeRequest,innovationLineRequest,innovationLineOptions,MEGAVOLT,GUARDIAN_LION_ROAR} from '../src/lib/rules/integration/inventorExplode';
 import {EXPLODE} from '../src/lib/rules/integration/inventorInnovation';
 import {retuneInnovation} from '../src/lib/rules/integration/inventorUnstable';
 import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
@@ -260,3 +260,68 @@ for(const armor of [false,true]){
 import './rules-atomic-strike.construct-transactions.cases';
 
 import './rules-atomic-strike.class-defense.cases';
+
+
+{
+ const draft=createRecommendedDraft('Inventor',8);
+ const pc=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c)});
+ const inventor:Combatant={...hero,id:'line-inventor',className:'Inventor',level:8,classDC:26,feats:[...pc.feats,classifyImportedFeat('Megavolt','Class',6),classifyImportedFeat('Guardian Lion Roar','Class',8)],weapons:pc.weapons,armorCheck:nativeArmorCheckProfile(pc),daily:{},currentHp:100,maxHp:100};
+ const foe:Combatant={...hero,id:'line-foe',side:'enemy',x:1,y:0,saves:{reflex:0,fortitude:0,will:0},currentHp:100,maxHp:100};
+ const ally={...foe,id:'line-ally',side:'pc' as const,x:2},outside={...foe,id:'line-outside',x:0,y:2};
+ const encounter={...defensiveGeometry.encounter,id:'line-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:inventor.id,defensiveWindows:false,outcomeWindows:false}};
+ const state=[inventor,foe,ally,outside];
+ assert.deepEqual(innovationLineOptions(state,inventor,MEGAVOLT,g.strike).map(r=>r.range),[20,60]);
+ const upgraded=buildCharacterSheetFromDraft({...draft,taggedClassChoices:[...(draft.taggedClassChoices??[]).filter(c=>c.flag!=='breakthroughModification').map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c),{sourceId:'class-features:78HIjRbGoONMpF31',flag:'breakthroughModification',value:'Dense Plating'}]});
+ const breakthrough={...inventor,feats:[...upgraded.feats,classifyImportedFeat('Megavolt','Class',6)],armorCheck:nativeArmorCheckProfile(upgraded)};
+ assert.deepEqual(innovationLineOptions([breakthrough,foe,ally],breakthrough,MEGAVOLT,g.strike).map(r=>r.range),[20,60,90]);
+
+ for(const id of [MEGAVOLT,MEGAVOLT+':unstable-60',GUARDIAN_LION_ROAR,GUARDIAN_LION_ROAR+':unstable-60']){
+  const start=initialCombatantSnapshot(state),request=innovationLineRequest('innovation-line',state,inventor,id,{x:3,y:0},g.strike)!;
+  assert.ok(request,id);assert.deepEqual(request.targetIds,[foe.id,ally.id]);
+  assert.equal(dispatchCombatAction(start,{...request,targetIds:[foe.id]},0,g,{next:()=>.45}).snapshot.revision,0);
+  const result=dispatchCombatAction(start,request,0,g,{next:()=>.45});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.ok(result.snapshot.state[1].currentHp<foe.currentHp&&result.snapshot.state[2].currentHp<ally.currentHp);
+  assert.equal(result.snapshot.state[3].currentHp,outside.currentHp);
+  if(id.startsWith(GUARDIAN_LION_ROAR))assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'));
+  if(id.includes(':unstable-'))assert.equal(result.snapshot.state[0].daily?.unstableInnovationItemId,pc.armorInnovationItemId);
+ }
+ const successTarget={...foe,saves:{...foe.saves,fortitude:16}};
+ for(const unstable of [false,true]){
+  const id=GUARDIAN_LION_ROAR+(unstable?':unstable-60':''),people=[inventor,successTarget],request=innovationLineRequest('roar-success',people,inventor,id,{x:3,y:0},g.strike)!;
+  const result=dispatchCombatAction(initialCombatantSnapshot(people),request,0,g,{next:()=>.5});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed');
+  assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),unstable);
+ }
+ const criticalBacklash=dispatchCombatAction(initialCombatantSnapshot(state),innovationLineRequest('roar-backlash',state,inventor,GUARDIAN_LION_ROAR+':unstable-60',{x:3,y:0},g.strike)!,0,g,{next:()=>.01});
+ assert.equal(criticalBacklash.snapshot.state[0].currentHp,99,'Harmonic Oscillator resists seven of the eight sonic backlash damage');
+
+}
+
+
+{
+ const draft=createRecommendedDraft('Inventor',8);
+ const pc=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c)});
+ const fist={...hero.weapons[0],name:'Fist',id:'fist',weaponCategory:'unarmed' as const,group:'brawling' as const,traits:['Unarmed','Agile'],damageType:'bludgeoning',attackBonus:28};
+ const inventor:Combatant={...hero,id:'rider-inventor',className:'Inventor',level:8,classDC:26,feats:[...pc.feats,classifyImportedFeat('Megaton Strike','Class',4),classifyImportedFeat('Gigaton Strike','Class',8),classifyImportedFeat('Silk Bracelet','Class',6)],weapons:[fist],armorCheck:nativeArmorCheckProfile(pc),daily:{},currentHp:100,maxHp:100};
+ const foe:Combatant={...hero,id:'rider-foe',side:'enemy',x:1,y:0,saves:{reflex:8,fortitude:8,will:8},currentHp:200,maxHp:200};
+ const encounter={...defensiveGeometry.encounter,id:'hit-save-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:inventor.id,defensiveWindows:false,outcomeWindows:false}};
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot([inventor,foe]),{id:'ordinary-megaton',actorId:inventor.id,actionId:'feats:BEqXsP6UqARzpEFD',targetIds:[foe.id],choices:{weaponId:fist.id}},0,g,{next:()=>.51});
+ assert.equal(ordinary.snapshot.state[1].x,1);
+ assert.ok(!ordinary.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'&&e.actorId===foe.id));
+ for(const [id,expected] of [['feats:BEqXsP6UqARzpEFD:unstable',3],['feats:bI0PWJ4c3AOcFDWN',1]] as const){
+  const request={id:'rider-'+id,actorId:inventor.id,actionId:id,targetIds:[foe.id],choices:{weaponId:fist.id}};
+  const result=dispatchCombatAction(initialCombatantSnapshot([inventor,foe]),request,0,g,{next:()=>.51});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify('result' in result.route&&'issues' in result.route.result?result.route.result.issues:result.route).slice(0,600));
+  const target=result.snapshot.state[1];
+  assert.equal(target.x,expected,id);
+  assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'&&e.actorId===foe.id),id);
+  if(id==='feats:bI0PWJ4c3AOcFDWN'){
+   assert.ok(target.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='poison'&&c.damageFormula==='1d4'));
+   assert.equal(movementAllowanceFt(target,result.snapshot.state,'stride'),15);
+  }
+ }
+}

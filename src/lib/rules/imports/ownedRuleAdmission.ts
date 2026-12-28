@@ -8,7 +8,7 @@ import {effectTraitScope,saveActorEffectOptions} from './effectTraitScope';
 import {isDniFeat} from '../../compendium/contentDni';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
-import {admissibleOwnedValue,linkedSlugs,translateOwnedAdjustModifier} from './ownedValueFacts';
+import {admissibleOwnedValue,linkedSlugs,translateOwnedAdjustModifier,translateNativeModifierAdjustment} from './ownedValueFacts';
 import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitalityTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -68,7 +68,7 @@ const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 // without their dedication. The dedication must be an owned, source-linked feat.
 // Its skill prerequisite (expert = rank 4 here) is checked on the actual
 // owner; an owner without rank facts fails closed.
-const archetypeRootPrerequisites=[{id:'feats:B4nuabUvA1rk7Hej',name:'Multilingual Cipher',root:'feats:u6SDVWbzHnBBPNMo',skill:'society',rank:4}] as const;
+const archetypeRootPrerequisites=[{id:'feats:B4nuabUvA1rk7Hej',name:'Multilingual Cipher',root:'feats:u6SDVWbzHnBBPNMo',skill:'society',rank:4},{id:'feats:soHLtpMM9h3AE7PD',name:'Voluminous Vials',root:'feats:CJMkxlxHiHZQYDCz',skill:'crafting',rank:4}] as const;
 type RankFacts={skillRanks?:Partial<Record<string,number>>;skills?:Partial<Record<string,number|{profRank?:number}>>};
 function ownsArchetypeRoot(owner:FeatOwner,g:typeof archetypeRootPrerequisites[number]){
  const facts=owner as FeatOwner&RankFacts,stat=facts.skills?.[g.skill];
@@ -94,7 +94,7 @@ export function canonicalizeReviewedClassFeatOwner(owner:FeatOwner):FeatOwner{
  return {...owner,feats};
 }
 
-export type ActorValueBinding={selector:'off-guard-protection-level'|'flanking-gang-up';mode:'override'|'add';valueFrom?:'actor-level';value?:number};
+export type ActorValueBinding={selector:'off-guard-protection-level'|'flanking-gang-up'|'versatile-vials-max';mode:'override'|'add'|'upgrade';valueFrom?:'actor-level';value?:number|string};
 /** Foundry actor paths with a connected native consumer. This is a table
  * of consumers, not of items: every owned source whose ActiveEffectLike
  * rules match a row runs by default. Unlisted paths stay off (manual). */
@@ -103,6 +103,8 @@ const ACTOR_VALUE_BINDINGS:readonly {path:string;mode:string;value:unknown;predi
   data:{selector:'off-guard-protection-level',mode:'override',valueFrom:'actor-level'}},
  {path:'system.attributes.flanking.canGangUp',mode:'add',value:true,predicate:false,
   data:{selector:'flanking-gang-up',mode:'add',value:1}},
+ {path:'system.resources.versatileVials.max',mode:'upgrade',value:'4 + @item.timesTaken',predicate:false,
+  data:{selector:'versatile-vials-max',mode:'upgrade',value:'4 + @item.timesTaken'}},
 ];
 /** Translate exact Foundry path into a semantic native selector, never evaluate it. */
 export function translateDefaultActorValue(rule:Record<string,unknown>,options:ReadonlyMap<string,string>){
@@ -203,6 +205,7 @@ function sourceDisposition(source:SourceRecord):{issues:RuleIssue[];deferred:num
    continue;
   }
   if(kind==='AdjustModifier'){
+   if(translateNativeModifierAdjustment(rule))continue;
    const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
    if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
    for(const selector of selectors as string[]){

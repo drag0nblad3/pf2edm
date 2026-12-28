@@ -343,7 +343,7 @@ assert.equal(hasRangerMonsterHunter({...monsterHunter,className:'Fighter'}),fals
 assert.equal(hasRangerMonsterWarden({...monsterHunter,level:1}),false);
 assert.equal(hasRangerMonsterWarden({...monsterHunter,feats:[classFeat('Monster Warden',2)]}),false);
 
-import {grantMonsterHunterRewards,consumeMonsterHunterReward,monsterHunterCandidates} from '../src/lib/rules/integration/monsterHunter';
+import {grantMonsterHunterRewards,grantRecallCombatRewards,consumeMonsterHunterReward,monsterHunterCandidates,nextSaveModifiers,consumeNextSaveModifiers} from '../src/lib/rules/integration/monsterHunter';
 const identifying={...monsterHunter,huntedPreyId:target.id};
 const ally={...actor,id:'told-ally',ac:18},untold={...ally,id:'untold-ally'};
 const roster=[identifying,ally,untold,target,alternate];
@@ -451,4 +451,25 @@ assert.equal(canTellMonsterHunter({...identifying,languages:['Common']},{...ally
  const normal=getEffectiveAC(actor,foe,party,tiles,{ignoreLesserCover:true}).ac;
  assert.equal(getEffectiveAC(actor,foe,party,tiles).ac,normal+1);
  assert.equal(getEffectiveAC(actor,foe,party,tiles,{area:true}).ac,normal);
+}
+
+// Knowledge is Power grants and consumes the attack, AC and save scopes
+// independently, not the Monster Warden's shared defensive use.
+{
+ const magus={...actor,id:'knowledge-magus',className:'Magus',level:6,feats:[{...classFeat('Knowledge is Power',6),publishedFeatSourceId:'feats:ZOr1FUlpJj1q6q3H'}]};
+ const members=[magus,ally,untold,target,alternate];
+ assert.deepEqual(grantRecallCombatRewards(members,magus.id,target.id,'success',[ally.id]),members);
+ const rewarded=grantRecallCombatRewards(members,magus.id,target.id,'criticalSuccess',[ally.id]);
+ const beneficiary=rewarded[1];
+ assert.equal(monsterHunterCandidates(beneficiary,'Monster Hunter',target.id)[0]?.value,1);
+ assert.equal(monsterHunterCandidates(beneficiary,'Monster Warden',target.id)[0]?.value,1);
+ assert.equal(nextSaveModifiers(beneficiary,target.id)[0]?.value,1);
+ assert.equal(nextSaveModifiers(beneficiary,alternate.id).length,0);
+ assert.equal(nextSaveModifiers(rewarded[2],target.id).length,0);
+ const afterAttack={...beneficiary,conditions:consumeMonsterHunterReward(beneficiary.conditions,'Monster Hunter',target.id)};
+ const afterAC={...afterAttack,conditions:consumeMonsterHunterReward(afterAttack.conditions,'Monster Warden',target.id)};
+ assert.equal(monsterHunterCandidates(afterAC,'Monster Hunter',target.id).length,0);
+ assert.equal(monsterHunterCandidates(afterAC,'Monster Warden',target.id).length,0);
+ assert.equal(nextSaveModifiers(afterAC,target.id)[0]?.value,1);
+ assert.equal(nextSaveModifiers({...afterAC,conditions:consumeNextSaveModifiers(afterAC.conditions,target.id)},target.id).length,0);
 }

@@ -2,6 +2,7 @@ import type {Combatant} from '../types/pf2e';
 import {applyRingBell,bellRingers,ringBellChange,ringBellResult} from '../lib/rules/integration/implementAdept';
 import {isMagic} from '../lib/rules/integration/livingNexus';
 import {markMagic,markToppled} from '../lib/rules/integration/conditionResponses';
+import {spellRetaliationReady} from '../lib/rules/integration/magusFollowups';
 import {lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
@@ -445,6 +446,18 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           let pushPreviewState= combatants;
           if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
           const spellTasks:HeroCheckTask[]=[];
+          const missedSpellTargets:Combatant[]=[];
+          const offerRecharge=(pc:Combatant,proceed:()=>void)=>{
+            if(!spellRetaliationReady(pc,caster)){proceed();return;}
+            let decided=false;
+            setPendingReaction({type:'spell_defense_recharge',freeFollowup:true,reactorId:pc.id,triggerActorId:caster.id,
+              triggerActionLabel:pc.name+' can use Spell Retaliation to recharge Spellstrike after defending against '+spell.name+'.',onDecision:accept=>{
+                if(decided)return;decided=true;
+                if(accept){setCombatants(prev=>prev.map(c=>c.id===pc.id&&spellRetaliationReady(c,prev.find(a=>a.id===caster.id))?{...c,spellstrikeSpent:false}:c));
+                  pushLog({actorName:pc.name,side:'pc',action:'Spell Retaliation',detail:'Recharge Spellstrike (free action).'});}
+                proceed();
+              }});
+          };
           const counterSpellResults=new Map<string,CounterPerformanceResult>();
           for(const pc of candidates){
             if(isImmuneToSpell(pc,spell,caster.id,encounter.id)){spawnImmunityOverlay(pc);spawnFloat(pc.x,pc.y,'IMMUNE','miss');notes.push(pc.name+' temporarily immune');continue;}
@@ -464,13 +477,14 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
                 deg=resolveSpellAttackRoll(caster,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,caster,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
                 setCombatants(prev=>prev.map(c=>c.id===pc.id?consumeOverextendingFeint(c,caster.id):c));
                 packets=scaleSpellAttackPackets(spellPackets,deg);
+                if((deg==='failure'||deg==='criticalFailure')&&spellRetaliationReady(pc,caster))missedSpellTargets.push(pc);
               }else{
                 deg=saveOf(nat).degree;
                 spawnSaveOverlay(pc,deg,save);
                 saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:caster.id,casterLevel:caster.level,targetId:pc.id,spellDC:spellDcTotal});
                 packets=saveOutcome.packets;
               }
-              setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',caster.id)}:c.id===caster.id&&spell.isSpellAttack?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',pc.id)}:c));
+              setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',caster.id,spell.isSpellAttack?'ac':'save')}:c.id===caster.id&&spell.isSpellAttack?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',pc.id)}:c));
               const damage=packets.reduce((sum,p)=>sum+p.amount,0);
               const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
               const isSpellCrit = spell.isSpellAttack ? deg === 'criticalSuccess' : deg === 'criticalFailure';
@@ -503,12 +517,14 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const nat=rollD20();
             // Only the PC's save can be rerolled.
             if(spell.isSpellAttack){applyFor(nat);continue;}
-            spellTasks.push({pc,luckContext:{kind:'save',save},label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,fortuneApplied:()=>counterSpellResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
+            spellTasks.push({pc,luckContext:{kind:'save',save},label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,fortuneApplied:()=>counterSpellResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor,beforeApply:(n,proceed)=>{const degree=saveOf(n).degree;if(degree==='success'||degree==='criticalSuccess')offerRecharge(pc,proceed);else proceed();}});
           }
-          runCounterSaveBatch(spellTasks,spell.traits,spell.name,caster.id,counterSpellResults,()=>{
+          const finishSpell=()=>{
             pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
             showResultBanner({actorName:caster.name,actionName:spell.name,headline:spell.name+' cast',detail:notes.join(' · '),tone:'hit'});
-          });
+          };
+          const afterAttacks=(i:number)=>i<missedSpellTargets.length?offerRecharge(missedSpellTargets[i],()=>afterAttacks(i+1)):finishSpell();
+          runCounterSaveBatch(spellTasks,spell.traits,spell.name,caster.id,counterSpellResults,()=>afterAttacks(0));
           };
           const ringers=bellRingers(combatants,activeCombatant.id,monsterSpellPlan.targets.map(t=>t.id));
           const offerBell=(index:number,caster:Combatant)=>{
@@ -593,10 +609,10 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const saveKey=ab.saveType??'reflex';
             const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
-            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...auraSaveModifiers(combatants,pc,saveKey,ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
+            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...auraSaveModifiers(combatants,pc,saveKey,ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id,'save')],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
             aoeTasks.push({pc,luckContext:{kind:'save',save:saveKey},label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),fortuneApplied:()=>counterAoeResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
             const deg=saveOf(n).degree;
-            setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));
+            setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id,'save')}:c));
             spawnSaveOverlay(pc,deg,saveKey);
             if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
             const base = sharedAbilityDamage;
@@ -677,11 +693,11 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if (pc) {
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
             const counterDebuffResults=new Map<string,CounterPerformanceResult>();
-            const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,[{source:'Regalia aura',type:'status',value:regaliaBonus},...auraSaveModifiers(combatants,pc,ab.saveType??'will',ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
+            const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,[{source:'Regalia aura',type:'status',value:regaliaBonus},...auraSaveModifiers(combatants,pc,ab.saveType??'will',ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id,'save')],activeCombatant.traits,{damaging:!!(ab.damageFormula||ab.persistentDamage),magical:ab.traits?.includes('magical'),hostileEffect:true,effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
             const firstNat=rollD20();
             runCounterSaveBatch([{pc,luckContext:{kind:'save',save:ab.saveType??'will'},label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,fortuneApplied:()=>counterDebuffResults.has(pc.id),totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
             const {total:saveMod,degree:deg}=debuffSaveOf(nat);
-            setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));
+            setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id,'save')}:c));
             const failed = deg === 'failure' || deg === 'criticalFailure';
             spawnSaveOverlay(pc, deg, ab.saveType ?? 'will');
             spawnVfx(

@@ -20,7 +20,7 @@ import {attackMisfortune} from '../combat/attackMisfortune';
 import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
- tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0,fixedMeleeRangeFt?:number,nowSeconds?:number):StrikePreflight{
+ tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0,fixedMeleeRangeFt?:number,nowSeconds?:number,fixedRangedFt?:number):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
  if(!planCombatActionDebit(state,attacker.id,actionCost,0,basic?'strike':'ordinary',weapon.id))return reject('no-actions');
  if(attacker.conditions.some(c=>c.name==='Stuck Weapon'&&c.stuckWeaponId===weapon.id))return reject('weapon-stuck','Stuck fast. Pull it free (1◆) first.');
@@ -48,10 +48,11 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(basic&&attacker.chargeStrike&&(target.side!=='enemy'||weapon.isRanged&&distance>(effectiveIncrement??0)))return reject('charge-range','Charge requires an enemy within reach or the first range increment.');
  const range=weapon.isRanged?rangedStrikeLimit(weapon,aquaticRangeIncrement(attacker,target,effectiveIncrement,tileMap)):fixedStrikeRange(weapon);
  if(range&&'issue' in range)return reject('range-profile',range.issue);
- const max=fixedMeleeRangeFt??range?.limitFt??meleeReachFt(attacker,weapon)+meleeReachBonusFt;
- const shot=weapon.isRanged?distance+lensDistanceFt(state,attacker,target):distance;
- if(weapon.isRanged||fixedMeleeRangeFt!==undefined?shot>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+shot+' ft vs '+max+' ft).');
- if(checkCreatureLine(attacker,target,tileMap,max+distance-shot,!weapon.isRanged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
+ const ranged=weapon.isRanged||fixedRangedFt!==undefined;
+ const max=fixedRangedFt??fixedMeleeRangeFt??range?.limitFt??meleeReachFt(attacker,weapon)+meleeReachBonusFt;
+ const shot=ranged?distance+lensDistanceFt(state,attacker,target):distance;
+ if(ranged||fixedMeleeRangeFt!==undefined?shot>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+shot+' ft vs '+max+' ft).');
+ if(checkCreatureLine(attacker,target,tileMap,max+distance-shot,!ranged).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};
 }
 /** Preselected check contributions are scoped to this Strike by its action owner.

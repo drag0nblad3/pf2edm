@@ -1,6 +1,7 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {isOwnedConstructInnovation,isPrototypeConstruct} from './constructCompanion';
 import type {Combatant,GridTile} from '../../../types/pf2e';
-import {replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect,refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
 import {actionDisruption} from '../effects/conditionChecks';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -17,13 +18,30 @@ export {OVERDRIVE,activeOverdrive} from './inventorOverdriveState';
 
 export function overdriveStrikeDamage(a:Combatant,state:readonly Combatant[]=[]){
  const owner=isPrototypeConstruct(a)?state.find(o=>isOwnedConstructInnovation(state,o,a)):a;
- if(!owner)return {base:0,fire:0};
+ const shared=sharedOverdriveDamage(a,state);
+ if(!owner)return {base:shared,fire:0};
  const active=activeOverdrive(owner);
  const int=owner.playerAttributes?.int;
- if(!active||!Number.isSafeInteger(int))return {base:0,fire:0};
- if(active.option==='failure')return {base:0,fire:1};
+ if(!active||!Number.isSafeInteger(int))return {base:shared,fire:0};
+ if(active.option==='failure')return {base:shared,fire:1};
  const training=owner.level>=15?3:owner.level>=7?2:owner.level>=3?1:0;
- return {base:Math.max(0,(active.option==='critical-success'?int!:Math.floor(int!/2))+training),fire:0};
+ return {base:shared+Math.max(0,(active.option==='critical-success'?int!:Math.floor(int!/2))+training),fire:0};
+}
+export const OVERDRIVE_ALLY={source:'feats:NBvhmNqneeok7ZOr',name:'Overdrive Ally',className:'inventor',level:8} as const;
+export function overdriveShareAmount(owner:Combatant):number|undefined{
+ if(!ownsReviewedClassFeat(owner,OVERDRIVE_ALLY))return;
+ const active=activeOverdrive(owner),int=owner.playerAttributes?.int;
+ if(!active||active.option==='failure'||!Number.isSafeInteger(int))return;
+ return Math.max(0,active.option==='critical-success'?int!:Math.floor(int!/2));
+}
+export function shareOverdrive(owner:Combatant,target:Combatant):Combatant|undefined{
+ const value=overdriveShareAmount(owner);
+ if(value===undefined||target.id===owner.id||target.side!==owner.side||target.defeated)return;
+ const prev=(owner.sourceScopedEffects??[]).filter(e=>!(e.sourceId===OVERDRIVE_ALLY.source&&e.ownerId===owner.id&&e.targetId===target.id));
+ return {...owner,sourceScopedEffects:refreshScopedEffect(prev,{sourceId:OVERDRIVE_ALLY.source,ownerId:owner.id,targetId:target.id,option:String(value)},{kind:'turns',actorId:target.id,boundary:'end',remaining:1})};
+}
+function sharedOverdriveDamage(a:Combatant,state:readonly Combatant[]):number{
+ return Math.max(0,...state.flatMap(o=>o.id!==a.id&&o.side===a.side&&ownsReviewedClassFeat(o,OVERDRIVE_ALLY)?(o.sourceScopedEffects??[]).filter(e=>e.sourceId===OVERDRIVE_ALLY.source&&e.ownerId===o.id&&e.targetId===a.id&&isValidScopedEffect(e)&&e.duration.kind==='turns'&&e.duration.actorId===a.id&&e.duration.boundary==='end'&&/^\d+$/.test(e.option)&&Number.isSafeInteger(Number(e.option))).map(e=>Number(e.option)):[]));
 }
 function set(a:Combatant,sourceId:string,option:string,remaining:number){
  return {...a,sourceScopedEffects:replaceExclusiveScopedEffect(a.sourceScopedEffects??[],a.id,sourceId,{targetId:a.id,option,duration:{kind:'turns',actorId:a.id,boundary:'start',remaining}})};

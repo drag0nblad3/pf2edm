@@ -19,6 +19,7 @@ function factName(path: string): string {
     case '@actor.level': case 'actor|level': case 'actor|system.details.level.value': return 'self:level';
     case '@item.level': case 'item|level': case 'item|system.level.value': return 'item:level';
     case '@item.rank': case 'item|rank': return 'item:rank';
+    case '@item.timesTaken': return 'item:times-taken';
   }
   if (path === '@actor.system.perception.rank') return 'self:perception:rank';
   const defense = defenseRank.exec(path);

@@ -1,4 +1,5 @@
 import {temporaryTalismans} from './rules/integration/talismanAffix';
+import {ownedArchetypeVialMaximum} from './rules/imports/ownedActorValues';
 import { OUTLASTS_REST } from './rules/integration/timedActionCooldown';
 import {esotericaPicks} from './rules/spellcasting/scrollCasting';
 import {leshyFruitLimit} from './ancestryDailyFruit';
@@ -190,14 +191,15 @@ const hasFeatNamed = (pc: Pick<CharacterSheet, 'feats'>, name: string) =>
   (pc.feats ?? []).some((f) => normalizeRulesName(f.name) === normalizeRulesName(name));
 
 /** Versatile vials per day: 2 + Intelligence modifier; Alchemist Dedication: 4. */
-export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'feats' | 'subclass' | 'level' | 'skills'>>): number {
+export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'id' | 'feats' | 'subclass' | 'level' | 'skills'>>): number {
   if (isAlchemist(pc)) return Math.max(0, 2 + (pc.attributes?.int ?? 0));
   const investigator = hasAlchemicalSciences(pc);
   const discoveries = investigator && ownsReviewedClassFeat({...pc,side:'pc'}, {source:'feats:0FNLI8APwj9NsBDa',name:'Alchemical Discoveries',className:'investigator',level:4},true);
   // Native proficiency ranks are 0/2/4/6/8, not Foundry's 0–4.
   const rank = pc.skills?.crafting?.profRank;
   const extra = discoveries && (rank===4||rank===6||rank===8) ? rank/2-1 : 0;
-  return (hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0)+(investigator?Math.max(0,pc.attributes?.int??0)+extra:0);
+  const archetype=hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0;
+  return ownedArchetypeVialMaximum(pc,archetype)+(investigator?Math.max(0,pc.attributes?.int??0)+extra:0);
 }
 
 /** 10 minutes of exploration gathers 2 vials, up to the maximum (alchemist class feature only). */

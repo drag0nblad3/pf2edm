@@ -4,7 +4,7 @@ import type {EventResolution,RuleEvent,Json} from '../core/contracts';
 import {applyChanges,type MutationPort} from '../core/transactions';
 import {CONCENTRATE_WINDOW,concentrateThreats,createManipulateReactionDriver,rangedAttackThreats,manipulateThreats,rootReactionWindowsEnabled,rootManipulateReactionIssue} from './manipulateReactionDriver';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
-import {strikeVariant} from './strikeVariants';
+import {strikeVariant,variantRangedWeapon} from './strikeVariants';
 import type {GroundGeometry} from './groundMovement';
 import {shotIgnoresReactions} from './feintAttackEffects';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
@@ -26,8 +26,8 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
  const strikeGeometry=g?{...g,nativeRangedReactionWindow:enabled}:undefined;
  const driver=createManipulateReactionDriver(geometry,mutate);
  const regenerationKey=staticRegenerationAuthorityKey(g?.regeneration);
- const issues=(state:readonly Combatant[],actorId:string,weaponId:string,targetId?:string):string[]=>{
-  const actor=state.find(a=>a.id===actorId),weapon=actor?.weapons.find(w=>w.id===weaponId);
+ const issues=(state:readonly Combatant[],actorId:string,weaponId:string,targetId?:string,actionId=STRIKE):string[]=>{
+  const actor=state.find(a=>a.id===actorId),raw=actor?.weapons.find(w=>w.id===weaponId),weapon=raw&&variantRangedWeapon(actionId,raw);
   if(!enabled||!geometry||!g||!actor||!weapon?.isRanged||shotIgnoresReactions(actor,targetId,weapon))return [];
   return rangedAttackThreats(state,actor,geometry).some(({reactor,weapon:w})=>strikePilotIssues(state,reactor.id,actor.id,w.id,g,'reaction',0).length)?['Ranged attack has unsupported Reactive Strike response']:[];
  };
@@ -53,7 +53,7 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
    const issue=rootManipulateReactionIssue(state,actor,geometry);
    if(issue)throw Error(issue);
   }else{
-   if(!enabled||!rootStrike(c.actionId)||!actor.weapons.some(w=>w.id===c.facts['strike.weaponId']&&w.isRanged&&!shotIgnoresReactions(actor,c.targetIds[0],w))||!rangedAttackThreats(state,actor,geometry).length)return empty();
+   if(!enabled||!rootStrike(c.actionId)||!actor.weapons.some(w=>w.id===c.facts['strike.weaponId']&&variantRangedWeapon(c.actionId,w).isRanged&&!shotIgnoresReactions(actor,c.targetIds[0],variantRangedWeapon(c.actionId,w)))||!rangedAttackThreats(state,actor,geometry).length)return empty();
   }
   if(!c.instance)throw Error('Missing root reaction instance');
   const event:RuleEvent={id:c.instance.id+(root?':manipulate-trigger':':ranged-trigger'),type:root?'action.started':'check.before',transactionId:c.instance.rootId,actorId:c.actorId,actionId:c.actionId,targetIds:c.targetIds,instance:c.instance,data:{window:concentrate?CONCENTRATE_WINDOW:root?'equipment-manipulate':'ranged-attack'}};

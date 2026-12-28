@@ -122,6 +122,8 @@ export interface ImportedFeat {
     | 'flurry_of_blows'
     | 'confident_finisher'
     | 'spellstrike'
+    | 'spell_swipe'
+    | 'expansive_spellstrike'
     | 'elemental_blast'
     | 'exploit_vulnerability'
     | 'devise_stratagem'

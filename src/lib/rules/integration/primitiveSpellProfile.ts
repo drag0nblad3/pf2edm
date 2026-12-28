@@ -91,7 +91,7 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  const chosenFoeId=row.secondaryRecipient==='enemy'?programChoice:undefined;
  if('secondaryRecipient' in row&&row.secondaryRecipient&&!secondaryRecipientId&&!chosenFoeId)return;
  // The weapon a temporary-rune program alters is the caster's explicit choice.
- const chosenWeaponId='weaponChoice' in row&&row.weaponChoice==='recipient-wielded-weapon'?programChoice:undefined;
+ const chosenWeaponId='weaponChoice' in row&&['recipient-wielded-weapon','property-rune-grant'].includes(row.weaponChoice??'')?programChoice:undefined;
  // A hurled-weapon attack lowers the caster's chosen held weapon into the program.
  const strikeWeaponId='weaponChoice' in row&&row.weaponChoice==='origin-held-weapon'?programChoice:undefined;
  if('weaponChoice' in row&&row.weaponChoice&&!chosenWeaponId&&!strikeWeaponId)return;

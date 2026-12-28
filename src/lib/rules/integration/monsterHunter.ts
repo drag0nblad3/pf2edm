@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {spendEsotericWarden} from './priorityClassDefenses';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,DailyResources} from '../../../types/pf2e';
 import {hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
@@ -8,20 +9,24 @@ export type MonsterHunterReward='Monster Hunter'|'Monster Warden';
 /** Known Weaknesses' +1 is the investigator's own only on an attack stratagem. */
 const weaknessKnown=(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,againstId:string)=>
  actor.conditions.some(c=>c.name==='Known Weaknesses'&&c.vsId===againstId&&!(c.sourceId===actor.id&&actor.stratagemMode!=='attack'));
-export function monsterHunterCandidates(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,name:MonsterHunterReward,againstId:string|undefined):NumericModifier[]{
+const KNOWLEDGE_IS_POWER={source:'feats:ZOr1FUlpJj1q6q3H',name:'Knowledge is Power',className:'magus',level:6} as const;
+export const ownsKnowledgeIsPower=(a:Combatant)=>ownsReviewedClassFeat(a,KNOWLEDGE_IS_POWER);
+const knowledgeReward=(name:MonsterHunterReward,defense:'ac'|'save'|'maneuver')=>defense==='maneuver'?undefined:name==='Monster Hunter'?'Knowledge is Power: Attack':defense==='ac'?'Knowledge is Power: AC':'Knowledge is Power: Save';
+export function monsterHunterCandidates(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,name:MonsterHunterReward,againstId:string|undefined,defense:'ac'|'save'|'maneuver'='ac'):NumericModifier[]{
  if(!againstId)return [];
- if(name==='Monster Hunter'&&!actor.conditions.some(c=>c.name===name&&c.vsId===againstId)&&weaknessKnown(actor,againstId))return [{source:'Known Weaknesses',type:'circumstance',value:1}];
- return actor.conditions.some(c=>c.name===name&&c.vsId===againstId)
-   ?[{source:name,type:'circumstance',value:name==='Monster Hunter'?1:2}]:[];
+ const known=actor.conditions.some(c=>c.name===name&&c.vsId===againstId);
+ const other=actor.conditions.some(c=>c.name===knowledgeReward(name,defense)&&c.vsId===againstId&&c.applicationId===KNOWLEDGE_IS_POWER.source&&c.expiresAt==='start'&&c.expiresOnId===c.sourceId&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=10);
+ return [...(known?[{source:name,type:'circumstance' as const,value:name==='Monster Hunter'?1:2}]:name==='Monster Hunter'&&weaknessKnown(actor,againstId)?[{source:'Known Weaknesses',type:'circumstance' as const,value:1}]:[]),
+ ...(other?[{source:KNOWLEDGE_IS_POWER.name,type:'circumstance' as const,value:1}]:[])];
 }
 /** Modifiers to the next saving throw against one creature: Monster Warden and
  * Predictable!. Both are spent by that save (consumeNextSaveModifiers). */
 export function nextSaveModifiers(actor:Pick<Combatant,'conditions'>,againstId:string|undefined):NumericModifier[]{
- return [...monsterHunterCandidates(actor,'Monster Warden',againstId),
+ return [...monsterHunterCandidates(actor,'Monster Warden',againstId,'save'),
   ...actor.conditions.flatMap((c):NumericModifier[]=>againstId&&c.vsId===againstId&&c.nextSaveModifier?[{source:c.name,type:'circumstance',value:c.nextSaveModifier}]:[])];
 }
 export function consumeNextSaveModifiers(conditions:ConditionInstance[],againstId:string):ConditionInstance[]{
- return consumeMonsterHunterReward(conditions,'Monster Warden',againstId).map(c=>c.vsId===againstId&&c.nextSaveModifier?{...c,nextSaveModifier:undefined}:c);
+ return consumeMonsterHunterReward(conditions,'Monster Warden',againstId,'save').map(c=>c.vsId===againstId&&c.nextSaveModifier?{...c,nextSaveModifier:undefined}:c);
 }
 /** A save against this creature has been rolled: every bonus to the next one is used. */
 export function spendNextSave(actor:Combatant,againstId:string):Combatant{
@@ -29,8 +34,8 @@ export function spendNextSave(actor:Combatant,againstId:string):Combatant{
  return {...spent,conditions:consumeNextSaveModifiers(spent.conditions,againstId)};
 }
 /** Roll settlement, not preview or a failed visibility flat check, consumes the reward. */
-export function consumeMonsterHunterReward(conditions:ConditionInstance[],name:MonsterHunterReward,againstId:string):ConditionInstance[]{
- return conditions.filter(c=>!((c.name===name||name==='Monster Hunter'&&c.name==='Known Weaknesses')&&c.vsId===againstId));
+export function consumeMonsterHunterReward(conditions:ConditionInstance[],name:MonsterHunterReward,againstId:string,defense:'ac'|'save'|'maneuver'='ac'):ConditionInstance[]{
+ return conditions.filter(c=>!((c.name===name||name==='Monster Hunter'&&c.name==='Known Weaknesses'||c.name===knowledgeReward(name,defense)&&c.applicationId===KNOWLEDGE_IS_POWER.source)&&c.vsId===againstId));
 }
 /** A stable key identifies an individual, never an entire monster type.
  * Legacy/checkpoint-only creatures retain the encounter-local fallback. */
@@ -61,6 +66,16 @@ export function grantMonsterHunterRewards(state:readonly Combatant[],hunterId:st
    const attack=grant('Monster Hunter',c.conditions);
    return {...c,conditions:warden?grant('Monster Warden',attack):attack,...(c.id===hunterId?{monsterHunterGrantedIds:[...(c.monsterHunterGrantedIds??[]),targetId],...(monsterHunterCreatureKey(target)?{daily:{...c.daily,monsterHunterDailyGrants:[...new Set([...(c.daily?.monsterHunterDailyGrants??[]),monsterHunterCreatureKey(target)!])]}}:{})}:{})};
  });
+}
+
+/** Three independent next-check benefits, shared only with explicitly told
+ * allies, all expiring ten rounds after the qualifying check. */
+export function grantRecallCombatRewards(state:readonly Combatant[],hunterId:string,targetId:string,degree:DegreeOfSuccess|undefined,toldIds:readonly string[]):Combatant[]{
+ const next=grantMonsterHunterRewards(state,hunterId,targetId,degree,toldIds);
+ const owner=next.find(c=>c.id===hunterId),target=next.find(c=>c.id===targetId);
+ if(!owner||!target||owner.defeated||degree!=='criticalSuccess'||!ownsKnowledgeIsPower(owner))return next;
+ const names=['Knowledge is Power: Attack','Knowledge is Power: AC','Knowledge is Power: Save'] as const;
+ return next.map(c=>c.id!==hunterId&&!toldIds.includes(c.id)||!canTellMonsterHunter(owner,c)?c:{...c,conditions:[...c.conditions.filter(k=>!(names.some(n=>n===k.name)&&k.sourceId===hunterId&&k.vsId===targetId)),...names.map(name=>({name,vsId:targetId,sourceId:hunterId,applicationId:KNOWLEDGE_IS_POWER.source,durationRounds:10,expiresOnId:hunterId,expiresAt:'start' as const}))]});
 }
 
 /** Additional Recollection (L6 Ranger, feats:nU0r77AZXMXIlti6, free action):

@@ -241,6 +241,8 @@ function classifyFeatDisplay(
     'dragon stance': { actions: 1, summary: 'Stance (unarmored): dragon tail Strikes (1d10 B, backswing); ignore the first difficult square when Striding.', combatActionKey: 'class_stance' },
     'wolf stance': { actions: 1, summary: 'Stance (unarmored): wolf jaw Strikes (1d8 P, agile, backstabber, finesse; trip while flanking).', combatActionKey: 'class_stance' },
     'cobra stance': { actions: 1, summary: 'Stance (unarmored): only cobra fang Strikes (1d4 P, agile, deadly d10, finesse, venomous); +1 circumstance to Fortitude saves and DC; poison resistance half level.', combatActionKey: 'class_stance' },
+    'spell swipe': { actions: 3, summary: 'Spellstrike two adjacent foes with separate melee Strikes at the same MAP.', combatActionKey: 'spell_swipe' },
+    'expansive spellstrike': { actions: 2, summary: 'Use Spellstrike to deliver a burst, cone or line around the struck creature.', combatActionKey: 'expansive_spellstrike' },
     'spellstrike': { actions: 2, summary: 'Channel a spell attack directly through a melee weapon Strike.', combatActionKey: 'spellstrike' },
     'elemental blast': { actions: 1, summary: 'Kineticist impulse attack (1◆ or 2◆ adding CON modifier to damage).', combatActionKey: 'elemental_blast' },
     'exploit vulnerability': { actions: 1, summary: 'Esoteric Lore vs target DC: trigger target’s highest weakness or personal antithesis.', combatActionKey: 'exploit_vulnerability' },

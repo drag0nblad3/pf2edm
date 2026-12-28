@@ -34,6 +34,12 @@ export interface L4ActionSpec {
  * The board offers every row that is not `triggered` from the feat's own button.
  */
 export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
+  { id: 'feats:HP1DKj4FLwtStzYq', name: 'Sheltering Pulse', target: 'self', traits: ['archetype','manipulate'], cost: 2 },
+  { id: 'feats:ho5qkbgW4XxvkXuC', name: 'Spirit of the Blade', target: 'self', traits: ['archetype','flourish'] },
+  { id: 'feats:NBvhmNqneeok7ZOr', name: 'Overdrive Ally', target: 'creature', ally: true, traits: ['inventor','manipulate'] },
+  { id: 'feats:pe8a7WDz0MIY45uO', name: 'Cutting Heaven, Crushing Earth', target: 'self', traits: [], cost: 0 },
+  { id: 'feats:SheifYobjKqyK3Fv', name: 'Tamper', target: 'creature', traits: ['inventor','manipulate'], cost: 1 },
+  { id: 'feats:dxUbA1dUEcVHnU5s', name: 'Clockwork Celerity', target: 'self', traits: ['inventor','manipulate','unstable'], cost: 0 },
   // Barbarian
   { id: 'class-features:WZUCvxqbigXos1L9', name: 'Rage', target: 'self', traits: ['barbarian', 'concentrate', 'emotion', 'mental'] },
   { id: 'feats:00OnDt8UEMwfoYWH', name: 'Ghost Wrangler', target: 'self', traits: ['barbarian', 'divine', 'rage'] },
