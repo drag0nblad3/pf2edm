@@ -1,3 +1,5 @@
+import {answerAtOnce} from './manipulateReactionDriver';
+import {randomFromRoll} from '../resolution/checks';
 import {dropFromLedges,offMounds,raisedBerms,edgeSquares,WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setBerms,setRaisedWall,wallName,type WallEdge} from './auraStanceTerrain';
 import {VOLCANIC_ESCAPE,takeConditionResponse} from './conditionResponses';
 import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
@@ -151,7 +153,7 @@ function burningJet(r:Run):Outcome|string{
 function windMoves(state:readonly Combatant[],id:string,level:number,g:StrikeGeometry){
  const a=state.find(c=>c.id===id)!,speed=movementAllowanceFt(a,state,'stride'),limit=level>=10?speed:Math.floor(speed/2);
  return [...computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride')].filter(([,cell])=>cell.cost>0&&cell.cost<=limit).sort((p,q)=>q[1].cost-p[1].cost)
-  .flatMap(([key,cell])=>{const {x,y}=cellOf(key);return safeDelegatedMove(state,id,'stride',x,y,g,cell.path)??[];}).slice(0,120);
+  .flatMap(([key,cell])=>{const {x,y}=cellOf(key);return safeDelegatedMove(state,id,'stride',x,y,g,cell.path,true)??[];}).slice(0,120);
 }
 function fourWinds(r:Run):Outcome|string{
  const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||isNear(r.actor,c,30)&&inLine(r.actor,c,r.g)));
@@ -165,8 +167,12 @@ function fourWinds(r:Run):Outcome|string{
   if(!pick)break;
   const to=r.ask('where:'+n,pick.moves.map(m=>({key:m.x+','+m.y,label:`Stride to ${m.x+1}, ${m.y+1}`,value:m.x+','+m.y})));
   const move=pick.moves.find(m=>m.x+','+m.y===to)!;
-  state=projectGroundMove(state,who,move,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
   moved.add(who);
+  const met=answerAtOnce(state,who,'departure',{id:r.spec.id+':'+who,rootId:r.spec.id},r.g,randomFromRoll(r.roll));
+  state=met.state;
+  for(const detail of met.told)r.note({detail,targetId:who});
+  if(met.stopped)continue;
+  state=projectGroundMove(state,who,move,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
   r.note({detail:`${pick.c.name} Strides ${move.cost} feet on the wind`,targetId:who});
  }
  return moved.size?{state}:'Nobody within 30 feet can move without risk';

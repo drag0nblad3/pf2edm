@@ -1,3 +1,4 @@
+import {beginCastRequest} from '../lib/rules/integration/beginCast';
 import {mapWallKind} from '../data/mapWalls';
 import {mapWall} from '../lib/rules/integration/battlefieldObjectStrike';
 import {seePastWall} from '../lib/rules/combat/visibility';
@@ -731,8 +732,23 @@ function useTacticalBoardController({
         recordEnemyObservation({ kind: 'spell_seen', actorId: activeCombatant.id, damageType: spell.damageType, isHealing });
       }
     }
-    executeLegacyBoardSpell({ setBoardChoice,recastSpell:executeSpellCast,reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
+    executeLegacyBoardSpell({ setBoardChoice,recastSpell:executeSpellCast,beginCast:(actorId,cast)=>{const id='board:cast-start:'+(++pilotSequence.current);begunCast.current={id,cast};if(!dispatchBoardTransaction(beginCastRequest(id,actorId),boardStrikeGeometry()))begunCast.current=undefined;},reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
   };
+
+  // A cast that waited for reactions to its start goes on once they are settled, however they went.
+  const begunCast=useRef<{id:string;cast:Parameters<typeof executeSpellCast>}|undefined>(undefined);
+  useEffect(()=>{
+    const waiting=begunCast.current;
+    if(!waiting||resolverPending||combatantSnapshot.receipts.at(-1)?.request.id!==waiting.id)return;
+    begunCast.current=undefined;
+    const caster=combatants.find(c=>c.id===combatantSnapshot.receipts.at(-1)!.request.actorId);
+    if(!caster||caster.defeated||caster.currentHp<=0){
+      castChoiceRef.current=null;setPendingSpellCast(null);
+      if(caster)pushLog({actorName:caster.name,side:caster.side,action:waiting.cast[0].name,detail:caster.name+' goes down before the spell is cast.'});
+      return;
+    }
+    executeSpellCast(...waiting.cast);
+  },[combatantSnapshot,resolverPending]);
 
   /**
    * Class Feats Execution (Sudden Charge, Vicious Swing, Double Slice, Slam Down,
@@ -1052,6 +1068,17 @@ function useTacticalBoardController({
       else finishTurn();
     }});
   };
+  const knownFalls=useRef(new Map(combatants.map(c=>[c.id,c.lastFall?.count??0])));
+  useEffect(()=>{
+    // Falls come out of pushes of every kind, so they are told here and not by each of them.
+    for(const c of combatants){
+      const fall=c.lastFall,seen=knownFalls.current.get(c.id)??0;
+      if(!fall||fall.count<=seen)continue;
+      knownFalls.current.set(c.id,fall.count);
+      spawnFloat(c.x,c.y,fall.damage?'FALLS -'+fall.damage:'FALLS',fall.damage?'hit':'miss');
+      pushLog({actorName:c.name,side:c.side,action:'Falls',detail:'Falls '+fall.feet+' ft'+(fall.damage?', takes '+fall.damage+' damage and lands prone.':' and lands unhurt.')});
+    }
+  },[combatants]);
   useEffect(()=>{if(endAfterCover.current&&!resolverPending){endAfterCover.current=false;finishTurn();}},[combatantSnapshot]);
   const handleDyingRecovery = (spendHeroPoint: boolean) => {if(activeCombatant?.id===turnOwner?.id)finishTurn(spendHeroPoint?'heroic':'check');};
 

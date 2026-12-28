@@ -1114,7 +1114,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     },
   },
   [DEFEND_SUMMONER]: { run: (r) => settled(defendSummoner(r.state, r.actor)) },
-  [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g)) },
+  [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g, r.roll, r.note)) },
   [SHRINK_DOWN]: { modes: (r) => shrinkSizes(r.actor), run: (r) => settled(shrinkDown(r.state, r.actor, r.mode)) },
   [SHRINK_DISMISS]: { run: (r) => settled(endShrink(r.state, r.actor, r.g)) },
   [GLIDER_FORM]: { freeMode: true, run: (r) => settled(gliderForm(r.state, r.actor, r.mode, r.g)) },

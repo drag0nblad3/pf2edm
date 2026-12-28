@@ -37,7 +37,7 @@ function chaliceIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Gr
  const ctx=i.action.context,original=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
  const actor=original&&implementForActivity(original,'chalice');
  if(!actor)return 'Held or swappable chalice required';
- if(actor!==original&&(!geometry||manipulateThreats(state,original!,geometry).length))return 'Free implement swap reaction requires manual settlement';
+ if(!geometry)return 'Encounter geometry required';
  if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn required';
  const round=geometry.strike.round,mode=ctx.facts['chalice.mode'];
  const issue=roundUseIssue(actor,DRINK_CHALICE,{encounterId:geometry.strike.encounter.id,round});
@@ -47,7 +47,6 @@ function chaliceIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Gr
  if(!target||target.side!==actor.side||target.defeated||target.id!==actor.id&&(creatureDistanceFt(actor,target)>5||checkCreatureLine(actor,target,geometry.tileMap).blocked))return 'Choose yourself or an adjacent ally';
  if(hasCondition(target,'Sickened'))return 'The drinker cannot willingly ingest while sickened';
  if(combatActionRestrictions(actor,{id:DRINK_CHALICE,traits:chaliceTraits,willinglyIngests:actor.id===target.id}).length||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Cannot voluntarily Drink from the Chalice';
- if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
 }
 export function applyChaliceChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  if(change.data.mode==='swap')return applyImplementActivitySwap(state,change,'chalice',DRINK_CHALICE);

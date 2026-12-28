@@ -4,6 +4,8 @@ import type {TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,LEDGE_FT,PERCH,perchOf,type Perch} from '../combat/gridGeometry';
 import {ancestryFallingDamage} from '../../ancestryHeritageRules';
 import {applyCombatDamage} from './combatDamage';
+import {markLanding} from './conditionResponses';
+import {isAirborne} from '../combat/groundContact';
 import type {DieRoller} from '../resolution/checks';
 import {checkCreatureLine} from '../combat/visibility';
 import {safeFromAura} from './safeElements';
@@ -62,6 +64,7 @@ const raisedNames:Readonly<Record<string,{name:string;heightFt:number}>>={
  [SCRAP_BARRICADE]:{name:'Scrap Barricade',heightFt:15},[WOODEN_PALISADE]:{name:'Wooden Palisade',heightFt:20},[JAGGED_BERMS]:{name:'Jagged Berm',heightFt:5},
 };
 const wallSources=[SCRAP_BARRICADE,WOODEN_PALISADE];
+export const raisedHeightFt=(sourceId:string)=>raisedNames[sourceId].heightFt;
 export const wallName=(sourceId:string)=>raisedNames[sourceId]?.name??'Wall';
 const whole=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const cell3=(c:unknown):c is Cell3=>Array.isArray(c)&&c.length===3&&whole(c[0])&&whole(c[1])&&Number.isFinite(c[2]);
@@ -120,16 +123,38 @@ export function dropFromLedges(state:readonly Combatant[],encounterId:string,tur
  let next=[...state];
  for(const {id} of state){
   const c=next.find(a=>a.id===id)!,p=perchOf(c);
-  if(!p||ledgeOver(next,p.ownerId,c.x,c.y)&&(p.feet===LEDGE_FT||!c.conditions.some(k=>k.name==='Unconscious'))&&!c.defeated)continue;
+  if(!p||ledgeOver(next,p.ownerId,c.x,c.y)&&(p.feet===LEDGE_FT||!c.conditions.some(k=>k.name==='Unconscious'||k.name==='Prone'))&&!c.defeated)continue;
   next=fallFrom(next,c,encounterId,turnOwnerId,roll,tell,nowSeconds);
  }
  return next;
 }
+/** What a fall does once the creature is down: damage by the height it fell, less whatever its feats take off, and prone if any got through. */
+export function hurtByFall(state:readonly Combatant[],id:string,feet:number,turnOwnerId?:string,roll:DieRoller=()=>1,nowSeconds?:number):Combatant[]{
+ const c=state.find(a=>a.id===id);
+ if(!c||c.defeated||feet<=0)return [...state];
+ const raw=ancestryFallingDamage(c,feet);
+ const hit=raw>0?applyCombatDamage([...state],{targetId:id,rawDamage:raw,damageType:'bludgeoning',isCrit:false,extra:{falling:true,nowSeconds}},turnOwnerId,roll):undefined;
+ return (hit?.state??markLanding(state,id,feet)).map(a=>a.id===id?{...a,lastFall:{feet,damage:hit?.damage??0,count:(c.lastFall?.count??0)+1}}:a);
+}
 export function fallFrom(state:readonly Combatant[],c:Combatant,encounterId:string,turnOwnerId:string|undefined,roll:DieRoller,tell?:(c:Combatant,feet:number,damage:number)=>void,nowSeconds?:number):Combatant[]{
- const feet=perchOf(c)?.feet??0,down=state.map(a=>a.id===c.id?setPerch(a,undefined,encounterId):a),raw=c.defeated?0:ancestryFallingDamage(c,feet);
- const hit=raw>0?applyCombatDamage(down,{targetId:c.id,rawDamage:raw,damageType:'bludgeoning',isCrit:false,extra:{falling:true,nowSeconds}},turnOwnerId,roll):undefined;
- tell?.(c,feet,hit?.damage??0);
- return hit?.state??down;
+ const feet=perchOf(c)?.feet??0,next=hurtByFall(state.map(a=>a.id===c.id?setPerch(a,undefined,encounterId):a),c.id,feet,turnOwnerId,roll,nowSeconds);
+ if(!tell)return next;
+ tell(c,feet,c.defeated?0:next.find(a=>a.id===c.id)!.lastFall?.damage??0);
+ // Told already: the board announces only the falls it finds.
+ return next.map(a=>{if(a.id!==c.id)return a;const {lastFall:_,...rest}=a;return c.lastFall?{...rest,lastFall:c.lastFall}:rest;});
+}
+/** One square of being pushed, pulled or carried. Along a ledge the creature stays on it; off a ledge, a ladder or any edge it falls to the ground there. */
+export function forcedStep(state:readonly Combatant[],id:string,point:{x:number;y:number;zFt:number},place:(state:readonly Combatant[],point:{x:number;y:number;zFt:number})=>Combatant[],tiles?:Map<string,GridTile>,turnOwnerId?:string,roll?:DieRoller,nowSeconds?:number):Combatant[]{
+ const c=state.find(a=>a.id===id);
+ if(!c)return [...state];
+ const perch=perchOf(c),mark=c.sourceScopedEffects?.find(e=>e.sourceId===PERCH);
+ if(perch&&mark&&perch.feet===LEDGE_FT&&point.zFt===c.zFt&&ledgeOver(state,perch.ownerId,point.x,point.y)){
+  const kept={...mark,option:JSON.stringify({...perch,x:point.x,y:point.y})};
+  return place(state,point).map(a=>a.id===id?{...a,sourceScopedEffects:[...(a.sourceScopedEffects??[]),kept]}:a);
+ }
+ const ground=tiles?getTileElevationFt(point.x,point.y,tiles):perch?.groundFt??point.zFt;
+ if(!perch&&(isAirborne(c)||c.zFt-ground<=0||point.zFt!==ground))return place(state,point);
+ return hurtByFall(place(state,{...point,zFt:ground}),id,c.zFt-ground,turnOwnerId,roll,nowSeconds);
 }
 /** The map with everything raised on it. It is read from the owners, so the ground comes back when it goes. */
 export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Combatant[]):Map<string,GridTile>{

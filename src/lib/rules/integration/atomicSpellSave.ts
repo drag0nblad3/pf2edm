@@ -1,3 +1,8 @@
+import type {EventResolution} from '../core/contracts';
+import {cannotAct} from '../combat/conditionState';
+import {shapeProvokes} from './spellshapes';
+import {createCastReactionStart} from './spellCastReaction';
+import {mutate as combatMutate} from './basicCombatState';
 import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {SPELL_ANSWER,answerSpell,applySpellAnswer} from './spellAnswer';
@@ -111,7 +116,6 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  if(!sc||!Number.isSafeInteger(sc.spellDC))return 'Verified caster DC unavailable';
  if(spell.damageFormula&&(!spell.damageType||!parseDamageFormula(spell.damageFormula))||spell.damageComponents?.some(c=>!parseDamageFormula(c.formula)||!c.type||c.category&&c.category!=='normal'&&c.category!=='precision'))return 'Unsupported damage formula or component';
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
- if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!classFeatAuraLine(a,{...caster,...p},g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
 function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry){
  const phaseKind=regenerationPhaseKind('spell-save-v1',g.regeneration);
@@ -213,6 +217,19 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      }
      return {changes:[...changes,...bloodChange(bloodDegree)],events,trace};
    };
+ const beginCast=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
+     if(!spell)throw Error('Spell unavailable');
+     const casting=actorFor(state,request.actorId);
+     if(!casting||casting.defeated||casting.currentHp<=0||cannotAct(casting))return {status:'disrupted',changes:[],events:[],trace:[]};
+     const flight=gusting?.order==='before'?planGustingFlight(state,request,gusting,g,random):undefined;
+     if(gusting?.order==='before'&&!flight)throw Error('Gusting Spell flight is no longer available');
+     const interruption=rollSpellDisruption(actorFor(flight?.state??state,request.actorId)!,spell,dieRollerFromRandom(random));
+     const working=flight?.state??state;
+     const expiry=interruption.success?planHostileSaveActionExpiry(working,request.id,request.actorId,request.targetIds,actualSource):[];
+     const answers=interruption.success&&plan?.ok?answerSpell(expiry.reduce((s,c)=>applyHostileConditionExpiry(s,c),[...working]),{id:request.id,casterId:request.actorId,tradition:actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex]?.tradition??spell.tradition,targetIds:request.targetIds},g,dieRollerFromRandom(random)):{changes:[],events:[]};
+     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry,...answers.changes],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})]),...answers.events],trace:flight?.outcome.trace??[]};
+   };
+ const castStart=spell&&selection?createCastReactionStart({encounter:g.encounter,tileMap:g.tileMap,strike:g},request,gusting||shapeProvokes(request,actorFor(snapshot.state,request.actorId))?{...(cast??spell),traits:[...(cast??spell).traits??[],'manipulate']}:cast??spell,false,(state,change)=>ports.mutate(state,change),beginCast):undefined;
  const ports:ResolverPorts<Combatant[]>={
    context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(cast??spell).map(id=>({id}))}:{},options:[],facts:{}}),
    validate:(state)=>validate(state),
@@ -271,18 +288,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        const bound=deduceSaveModFromHiddenSave(Number(change.data.dc),change.data.rawDegree as DegreeOfSuccess,Number(change.data.saveDelta));
        return target.side!=='enemy'||bound.min===undefined&&bound.max===undefined?result.state:updateCombatantsWithEnemyIntel(result.state,target.id,intel=>({...intel,saves:{...intel.saves,[save]:mergeBound(intel.saves[save],bound)}}));
      }
-     throw Error('Unknown spell state change');
+     return combatMutate([...state],change,g.regeneration,g);
    },
-   onStart:(state,_action,_event,random)=>{
-     if(!spell)throw Error('Spell unavailable');
-     const flight=gusting?.order==='before'?planGustingFlight(state,request,gusting,g,random):undefined;
-     if(gusting?.order==='before'&&!flight)throw Error('Gusting Spell flight is no longer available');
-     const interruption=rollSpellDisruption(actorFor(flight?.state??state,request.actorId)!,spell,dieRollerFromRandom(random));
-     const working=flight?.state??state;
-     const expiry=interruption.success?planHostileSaveActionExpiry(working,request.id,request.actorId,request.targetIds,actualSource):[];
-     const answers=interruption.success&&plan?.ok?answerSpell(expiry.reduce((s,c)=>applyHostileConditionExpiry(s,c),[...working]),{id:request.id,casterId:request.actorId,tradition:actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex]?.tradition??spell.tradition,targetIds:request.targetIds},g,dieRollerFromRandom(random)):{changes:[],events:[]};
-     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry,...answers.changes],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})]),...answers.events],trace:flight?.outcome.trace??[]};
-   },
+   onStart:(state,action,_event,random)=>castStart?castStart.open(state,action,random):beginCast(state,random),
+   resumeStart:(state,action,value,response,random)=>{if(!castStart)throw Error('No casting window');return castStart.resume(state,action,value,response,random);},
    settleLifecycle:(state,_request,output,context)=>{
      const riders=shape&&spell&&context.status==='completed'?planSpellshapeRiders(context.snapshot.state,request,spell,castRank(spell,actorFor(context.snapshot.state,request.actorId)?.level??1),output.events,g):[];
      const grasp=shape==='grasping-spirits'&&spell&&plan?.ok&&context.status==='completed'?planGraspingSpirits(state,request,spell,actorFor(state,request.actorId)?.spellcasters?.[plan.casterIndex],context.random):undefined;

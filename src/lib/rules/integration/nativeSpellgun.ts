@@ -46,7 +46,6 @@ export function spellgunIssue(state:readonly Combatant[],actorId:string,targetId
  if(gearAbsorbed(a)||combatActionRestrictions(a,{id:'strike',traits:gun.traits}).length||!planCombatActionDebit(state,a.id,gun.actions,1))return 'You cannot spend two actions on an attack now';
  if(creatureDistanceFt(a,t)>6*gun.rangeFt||checkCreatureLine(a,t,g.tileMap).blocked)return 'The target is out of range or out of sight';
  if(hasCondition(t,'Undetected'))return 'You do not know where the target is';
- if(reactiveStrikeCandidates(a,a,state,'ranged',(x,p)=>!checkLineAndCover(x.x,x.y,p.x,p.y,g.tileMap).blocked).length)return 'Step away first: an enemy next to you would react to this shot';
  if(!g.defensiveWindows&&damageReactionCandidate(state,t.id,true))return 'Damage reaction not migrated';
 }
 const effective=(target:Combatant,gun:CompiledSpellgun)=>gun.damage.type!=='void'||!hasVoidHealing(target)&&!target.traits?.some(t=>t.trim().toLowerCase()==='construct');
@@ -78,6 +77,6 @@ function after(state:readonly Combatant[],p:PlannedAttackOutcome,r:ActionRequest
 export function routeNativeSpellgun(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,choice:{itemId:string;night?:boolean},g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:FIRE_SPELLGUN,choices:{itemId:choice.itemId,...(choice.night?{night:true}:{})}};
  const owned=snapshot.state.find(c=>c.id===actorId)?.consumables?.find(i=>i.id===choice.itemId),gun=compiledSpellgun(owned?.equipmentSourceId);
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:2,traits:gun?.traits??['attack'],damageWindows:!!g.defensiveWindows,issue:s=>spellgunIssue(s,actorId,targetId,choice.itemId,g),
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:2,ranged:true,traits:gun?.traits??['attack'],damageWindows:!!g.defensiveWindows,issue:s=>spellgunIssue(s,actorId,targetId,choice.itemId,g),
   plan:(s,rng)=>plan(s,r,choice.itemId,!!choice.night,g,rng),afterEffects:(s,p,roll)=>after(s,p,r,gun!,g,roll)},random,decision);
 }

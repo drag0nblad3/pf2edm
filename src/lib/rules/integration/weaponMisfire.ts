@@ -71,11 +71,10 @@ function backups(actor:Combatant|undefined,weaponId:unknown){
   return drawn?[{weapon:w,next:{...empty,...drawn}}]:[];
  });
 }
-export function misfireChoices(state:readonly Combatant[],e:RuleEvent,g:StrikeGeometry):ReactionChoice[]{
+export function misfireChoices(state:readonly Combatant[],e:RuleEvent):ReactionChoice[]{
  if(e.data.window!==MISFIRE_WINDOW)return [];
  const actor=state.find(c=>c.id===e.actorId),options=backups(actor,e.data.weaponId);
- // Drawing is a manipulate action. While someone could interrupt it, this window cannot settle that response.
- if(!actor||!options.length||reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...actor,...p},g.tileMap).blocked,g).length)return [];
+ if(!actor||!options.length)return [];
  return options.map(o=>({id:JSON.stringify([e.id,actor.id,INSTANT_BACKUP,o.weapon.id]),eventId:e.id,reactorId:actor.id,actionId:INSTANT_BACKUP}));
 }
 export function backupChange(choice:ReactionChoice,e:RuleEvent):StateChange{

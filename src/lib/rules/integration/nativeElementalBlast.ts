@@ -29,7 +29,6 @@ import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffect
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {rootManipulateReactionIssue} from './manipulateReactionDriver';
 import {attackDamageReactionIssue,attackJson,routeNativePlannedAttack,type PlannedAttackOutcome} from './nativePlannedAttack';
 import type {StrikeGeometry} from './atomicStrike';
 export const ELEMENTAL_BLAST='kineticist:elemental-blast';
@@ -71,7 +70,6 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
  if(move?.kind==='air'&&move.timing==='before'){state=applyAirJunction(state,a,move,g)!;a=state.find(x=>x.id===r.actorId)!;}
  if(c.criticalJunction!=='skip'&&c.element==='water'&&ownsCriticalBlastJunction(a,c.element)&&splashRecipients(state,t,'criticalSuccess',false,g.tileMap).some(v=>v.id!==t.id&&!v.mergedFamiliar&&!weaponParrySplashImmune(v)&&(v.companionKind==='eidolon'||!!v.masterCombatantId||mayChooseSurvival(v)||!g.defensiveWindows&&attackDamageReactionIssue(state,v,true))))return 'Splash recipient needs supported damage response';
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
- if(!paid&&rootManipulateReactionIssue(state,a,{encounter:g.encounter,tileMap:g.tileMap,strike:g}))return 'Impulse attack reaction not migrated';
 }
 const chargeBlast=(state:readonly Combatant[],id:string,cost:1|2)=>{const debit=planCombatActionDebit(state,id,cost,1);if(!debit)throw Error('Impulse debit unavailable');return applyCombatActionDebit(state,debit);};
 function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,paid=false):PlannedAttackOutcome{
@@ -122,5 +120,5 @@ function settleCriticalBlastMovement(state:readonly Combatant[],r:ActionRequest,
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,reactions:{ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost)},issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(c.element==='water'&&p.check?.degree==='criticalSuccess'?chillOnIce(s,s,r.actorId,r.targetIds[0],g):s,r,c,g,p),r,c,g,p)},random,decision);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:c.cost,traits:['attack','impulse','manipulate'],damageWindows:!!g.defensiveWindows,ranged:c.mode==='ranged',pay:s=>chargeBlast(s,actorId,c.cost),issue:(s,paid)=>issue(s,r,c,g,paid),plan:(s,rng,paid)=>plan(s,r,c,g,rng,paid),afterEffects:(s:readonly Combatant[],p:PlannedAttackOutcome)=>settleCriticalBlastMovement(settleMovementJunction(c.element==='water'&&p.check?.degree==='criticalSuccess'?chillOnIce(s,s,r.actorId,r.targetIds[0],g):s,r,c,g,p),r,c,g,p)},random,decision);
 }

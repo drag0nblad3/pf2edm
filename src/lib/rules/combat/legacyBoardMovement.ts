@@ -3,12 +3,12 @@ import {heldBy} from '../integration/conditionDependencies';
 import {endReflection} from '../effects/mirrorSelf';
 import {dropLapsedCover} from '../integration/priorityClassDefenses';
 import {reconcileWaterbound} from '../integration/monsterWaterbound';
-import {reconcileStanceTerrain} from '../integration/auraStanceTerrain';
+import {forcedStep,ledgeOver,reconcileStanceTerrain} from '../integration/auraStanceTerrain';
 import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import {perchOf,PERCH, tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintWidth, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
+import {perchOf,PERCH,LEDGE_FT, tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintWidth, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions,conditionWithinSourceReach } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import { bladeBrakeEligible,applyBladeBrake } from '../integration/bladeBrake';
@@ -47,7 +47,7 @@ function placeMover(combatants: Combatant[], activeCombatant: Combatant, x: numb
 
 /** Shared reviewed displacement on level ground. Geometry/occupancy uses the
  * existing footprint engine; no movement actions, MAP, reaction windows, or
- * voluntary diagonal counters are spent. Hazard/fall/restraint resolution is
+ * voluntary diagonal counters are spent. Whoever goes over an edge falls there and then; hazard and restraint resolution is
  * explicitly handed to the GM until those existing adapters are unified. */
 export type ForcedMovementPoint={x:number;y:number;zFt:number;cost:number};
 export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string;path?:readonly ForcedMovementPoint[];
@@ -55,7 +55,7 @@ export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'ma
  startState?:Combatant[]};
 export interface ForceCheck {total:number;natural?:number}
 export interface ForcedMovementOptions {
- /** Caller settles the first entered hazard or drop before any further displacement. */
+ /** Caller settles the first entered hazard before any further displacement. */
  stopAtGroundConsequence?:boolean;
  /** A chosen grid direction (one of the eight unit steps) instead of the origin-to-target ray (polearm critical specialization). */
  vector?:readonly [number,number];
@@ -76,7 +76,6 @@ export interface ForcedMovementOptions {
  * Other sources of immobilization require their own movement policy. */
 export function forcedMovementPermission(state:readonly Combatant[],target:Combatant,check?:ForceCheck){
  if(clingingFollowers(target,state).length)return {status:'manual' as const,reason:'Resolve attached creature displacement together'};
- if(perchOf(target))return {status:'manual' as const,reason:'Holds on to a ladder or ledge'};
  const rider=target.mountedRiderId&&state.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
  if(target.mountedOnId||target.mountedRiderId&&(!rider||rider.conditions.some(k=>['Grabbed','Restrained','Immobilized'].includes(k.name)))||target.companionKind==='eidolon'||target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing'))
   return {status:'manual' as const,reason:'Resolve mounted/linked or non-ground movement'};
@@ -103,13 +102,16 @@ export function applyNonTraversalPlacement(state:readonly Combatant[],targetId:s
   throw Error('Invalid non-traversal placement');
  return reconcileReachBoundConditions(applyLegacyMovementPlacement([...state],target,point.x,point.y,point.zFt));
 }
-/** Forced displacement uses the same placement as teleportation. */
-export const applyForcedMovementPlacement=applyNonTraversalPlacement;
+/** Forced displacement to a chosen square. Whoever is moved off a ledge or an edge falls. */
+export const applyForcedMovementPlacement=(state:readonly Combatant[],targetId:string,point:Pick<ForcedMovementPoint,'x'|'y'|'zFt'>,tiles?:Map<string,GridTile>):Combatant[]=>
+ forcedStep(state,targetId,point,(s,p)=>applyNonTraversalPlacement(s,targetId,p),tiles);
+/** The ground a creature is held up from: under its ledge or ladder, or where it stands. */
+const supportFt=(target:Combatant)=>perchOf(target)?.groundFt??target.zFt;
 /** Controlled vertical displacement, not falling or a paid movement action.
  * The supported column has one ground height, no attachments or restraints,
  * no wall, hazard, or water contact and no other occupied footprint. */
 export function forcedDescentPoint(state:readonly Combatant[],target:Combatant,feet:number,encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementPoint|undefined{
- if(!Number.isFinite(feet)||feet<=0||!Number.isFinite(target.zFt)||target.defeated||target.mergedFamiliar||target.masterCombatantId||target.mountedOnId||target.mountedRiderId||clingingFollowers(target,state).length||
+ if(!Number.isFinite(feet)||feet<=0||!Number.isFinite(target.zFt)||target.defeated||perchOf(target)||target.mergedFamiliar||target.masterCombatantId||target.mountedOnId||target.mountedRiderId||clingingFollowers(target,state).length||
  target.conditions.some(c=>['Climbing','Grabbed','Restrained','Immobilized','Petrified'].includes(c.name))||
  state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||c.conditions.some(k=>heldBy(k,target.id))))return;
  const ground=getTileElevationFt(target.x,target.y,tiles);
@@ -130,10 +132,10 @@ export function levelForcedStepOptions(state:readonly Combatant[],target:Combata
  const options:ForcedMovementPoint[]=[];
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   if(!dx&&!dy)continue;
-  const x=target.x+dx,y=target.y+dy,zFt=getTileElevationFt(x,y,tiles),next={...target,x,y,zFt};
-  if(zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,x,y,zFt)!==5||
+  const x=target.x+dx,y=target.y+dy,zFt=target.zFt,level=supportFt(target),next={...target,x,y};
+  if(getTileElevationFt(x,y,tiles)!==level||getPf2eDistanceFt3D(target.x,target.y,target.zFt,x,y,zFt)!==5||
      !footprintStepFits(target,next,encounter,tiles)||state.some(c=>c.id!==target.id&&c.id!==target.mountedRiderId&&!c.defeated&&footprintsOverlap(c,next))||
-     occupiedSquareKeys(next).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==target.zFt||!!tile&&tile.terrain!=='open'&&!(allowWater&&tile.terrain==='water');}))continue;
+     occupiedSquareKeys(next).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==level||!!tile&&tile.terrain!=='open'&&!(allowWater&&tile.terrain==='water');}))continue;
   options.push({x,y,zFt,cost:5});
  }
  return options;
@@ -146,7 +148,8 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  for(const point of path){
    const current=working.find(c=>c.id===targetId);
    if(!current||current.defeated||!footprintStepFits(current,{...current,...point},encounter,tiles)||!canPlaceFootprint({...current,...point},encounter,tiles,working))break;
-   working=applyNonTraversalPlacement(working,targetId,point).map(c=>reconcileWaterbound(c,tiles));
+   working=applyForcedMovementPlacement(working,targetId,point,tiles).map(c=>reconcileWaterbound(c,tiles));
+   if(working.find(c=>c.id===targetId)!.lastFall!==current.lastFall)break;
  }
  return working;
 }
@@ -226,7 +229,8 @@ export function settleRadialForcedMovement(
  let current=target,cost=0,diagonals=0;
  const path:ForcedMovementPoint[]=[];
  const ground=getTileElevationFt(target.x,target.y,tiles);
- if(Math.abs(target.zFt-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
+ const perch=perchOf(target);
+ if(Math.abs(supportFt(target)-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
   return unchanged('manual','Resolve elevation or unsupported footprint');
  // Blade Brake: the fighter anchors before the movement is measured.
  const brake=options.bladeBrake&&!options.riderDismounted&&bladeBrakeEligible(state,origin,target,tiles)?applyBladeBrake(state,target.id,movement.feet):undefined;
@@ -250,8 +254,10 @@ export function settleRadialForcedMovement(
   const hazard=!options.hazardsDisabled&&entered.some(k=>tiles.get(k)?.terrain==='hazard');
   const nextGround=getTileElevationFt(x,y,tiles);
   const changesElevation=occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==ground);
-  if(hazard||changesElevation){
-   if(!options.stopAtGroundConsequence||nextGround>ground||occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==nextGround))
+  const off=!!perch&&!(perch.feet===LEDGE_FT&&ledgeOver(state,perch.ownerId,x,y));
+  if(perch&&!off&&!changesElevation){current=next;cost+=stepCost;if(diagonal)diagonals++;path.push({x,y,zFt:current.zFt,cost});continue;}
+  if(hazard||changesElevation||off){
+   if(hazard&&!options.stopAtGroundConsequence||nextGround>ground||occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==nextGround))
     return unchanged('manual','Resolve forced movement through hazard or elevation change');
    current={...next,zFt:nextGround};cost+=stepCost;
    path.push({x,y,zFt:nextGround,cost});

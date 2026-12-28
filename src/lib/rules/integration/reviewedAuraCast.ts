@@ -1,3 +1,5 @@
+import {manipulateThreats} from './manipulateReactionDriver';
+import {BEGIN_CAST,CAST_WAITS} from './beginCast';
 import type {SpellEntry,Combatant} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleSource,StateChange,RuleEvent} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
@@ -190,7 +192,9 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   })():planSpellCastDebit(shaped,selection);
   if(!plan.ok)return reject(plan.reason);
   if(!equal(plan.spell,review.spell))return reject('Selected spell differs from independently reviewed source');
-  if(spellActionTraits(plan.spell).includes('manipulate')&&reactiveStrikeCandidates(actor,actor,value.snapshot.state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,tiles).blocked).length)return reject('Casting reaction requires manual resolution');
+  // Whoever can answer the casting does so first, in a transaction of its own.
+  const last=value.snapshot.receipts.at(-1),begun=last?.request.actionId===BEGIN_CAST&&last.request.actorId===actor.id?last.status:undefined;
+  if(!begun&&spellActionTraits(plan.spell).includes('manipulate')&&manipulateThreats(value.snapshot.state,actor,{...g,tileMap:tiles}).length)return reject(CAST_WAITS);
   let proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
   if(counteractGroupId){
    const policy=opposingPolicyForReview(review);
@@ -200,7 +204,7 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
    const profile='casterIndex' in plan?actor.spellcasters?.[plan.casterIndex]:undefined;
    if(!owned&&!profile)return reject('Missing counteract casting statistic');
    const modifier=(owned?.counteractModifier??profile!.attackBonus)+stackModifiers(conditionModifiers(projectCombatConditions(actor),{kind:'check',attribute:profile?.ability??'cha'})).total;
-   const interruption=rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
+   const interruption=begun==='disrupted'?{success:false,natural:null,dc:null,sources:[]}:rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
    const events:RuleEvent[]=interruption.dc===null?[]:[{id:id+':casting-flat',type:'check.after',transactionId:id,actorId:actor.id,actionId:request.actionId,targetIds:[],data:{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:[...interruption.sources]}}];
    if(!interruption.success){
     const output=commitResolution(value.snapshot,plan.state,request,{changes:[...debitFor(proof)],events,trace:[]},'disrupted');
@@ -222,7 +226,7 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   const incoming:ReviewedAuraAuthority={...value.authority,groups,applications:[...value.authority.applications,{application,bindings:review.bindings}]};
   // Validate the exact full source/child/geometry graph before consuming dice.
   let settled=settleReviewedAuraBoundary(plan.state,g.encounter,tiles,incoming);
-  const interruption=rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
+  const interruption=begun==='disrupted'?{success:false,natural:null,dc:null,sources:[]}:rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
   const events:RuleEvent[]=interruption.dc===null?[]:[{id:id+':casting-flat',type:'check.after',transactionId:id,actorId:actor.id,actionId,targetIds:[],data:{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:[...interruption.sources]}}];
   if(interruption.success&&application.saveGate){
    const saveResults=rollAuraSaves(value.snapshot.state,g.encounter,tiles,groups,application,reviewedAuraCheckClock(value.snapshot.state,g.encounter,tiles,value.authority),random);

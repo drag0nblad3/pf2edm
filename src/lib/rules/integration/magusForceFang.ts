@@ -38,7 +38,6 @@ function issue(state:readonly Combatant[],r:ActionRequest,selection:CastSelectio
  const cast=boundCast(a,selection);
  if(!cast||cannotAct(a)||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||spellCastingIssue(a,cast.spell,g.tileMap)||!planCombatActionDebit(state,a.id,1,0))return 'Force Fang unavailable';
  if(!forceFangReach(a,t,g))return 'Target outside weapon or unarmed reach';
- if(reactiveStrikeCandidates(a,a,state,'manipulate',(reactor,p)=>!checkCreatureLine(reactor,{...a,...p},g.tileMap).blocked).length)return 'Force Fang requires native casting reaction support';
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Force Fang damage reaction not migrated';
 }
 function plan(state:readonly Combatant[],r:ActionRequest,selection:CastSelection,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
@@ -58,5 +57,6 @@ function plan(state:readonly Combatant[],r:ActionRequest,selection:CastSelection
 }
 export function routeForceFang(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,selection:CastSelection,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:FORCE_FANG,choices:{optionKey:selection.optionKey,rank:selection.rank}};
- return routeNativePlannedAttack(snapshot,r,g,{source,cost:1,traits,damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,selection,g),plan:(s,rng)=>plan(s,r,selection,g,rng)},random,decision);
+ return routeNativePlannedAttack(snapshot,r,g,{source,cost:1,traits,damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,selection,g),plan:(s,rng)=>plan(s,r,selection,g,rng),
+  lost:s=>{const a=s.find(c=>c.id===actorId),cast=a&&boundCast(a,selection);return cast?s.map(c=>c.id===actorId?{...c,...cast.resources}:c):[...s];}},random,decision);
 }

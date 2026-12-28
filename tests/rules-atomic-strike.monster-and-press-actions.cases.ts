@@ -288,8 +288,9 @@ import {hero as brakeHero,enemy as brakeEnemy,encounter as brakeEncounter,tileMa
  assert.deepEqual([short.status,short.distanceFt,after(short).x,after(short).reactionAvailable],['blocked',0,3,false]);
  const long=push(20);
  assert.deepEqual([long.status,long.distanceFt,after(long).x,after(long).reactionAvailable],['moved',5,4,false]);
- // Not chosen, no feat, no reaction, no melee weapon, an ally's push, or a Reactive Strike threat: full movement.
- for(const r of [push(10,fighter,pusher,false),push(10,{...fighter,feats:[]}),push(10,{...fighter,reactionAvailable:false}),push(10,{...fighter,weapons:fighter.weapons.map(w=>({...w,isRanged:true}))}),push(10,fighter,{...brakeHero,id:'brake-ally',x:2,y:3}),push(10,fighter,{...pusher,hasReactiveStrike:true} as Combatant)])
+ // Not chosen, no feat, no reaction, no melee weapon, or an ally's push: full movement. A foe who could answer the brake is no reason to go without it.
+ for(const r of [push(10,fighter,pusher,false),push(10,{...fighter,feats:[]}),push(10,{...fighter,reactionAvailable:false}),push(10,{...fighter,weapons:fighter.weapons.map(w=>({...w,isRanged:true}))}),push(10,fighter,{...brakeHero,id:'brake-ally',x:2,y:3})])
   assert.deepEqual([r.status,r.distanceFt],['moved',10]);
+ assert.equal(push(10,fighter,{...pusher,hasReactiveStrike:true} as Combatant).status,'blocked');
 }
 console.log('Blade Brake: chosen forced-movement anchor (20+ ft to 5 ft, less to none), reaction debit, requirements passed.');
