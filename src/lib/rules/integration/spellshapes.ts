@@ -22,11 +22,11 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost','grasping-spirits'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost','grasping-spirits'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -123,6 +123,8 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='heroic-recovery')return spell.publishedSpellSourceId===HEAL_SOURCE&&cost<3?spell:undefined;
  // Defensive Recovery: a Heal or Harm that restores HP to a single creature.
  if(kind==='defensive-recovery')return [HEAL_SOURCE,HARM_SOURCE].includes(spell.publishedSpellSourceId??'')&&cost<3?spell:undefined;
+ // Martyr: a Heal or Harm that restores HP to a single ally (checked with the cast).
+ if(kind==='martyr')return [HEAL_SOURCE,HARM_SOURCE].includes(spell.publishedSpellSourceId??'')&&cost<3?spell:undefined;
  // Restorative Strike: a 1-action Heal or Harm on yourself, cast without manipulate.
  if(kind==='restorative-strike')return [HEAL_SOURCE,HARM_SOURCE].includes(spell.publishedSpellSourceId??'')&&cost===1?{...spell,traits:withoutManipulate(spell.traits??[])}:undefined;
  // Tender Ministrations: any spell but a cantrip; that it targets one frightened creature is checked with the cast.

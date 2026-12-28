@@ -12,6 +12,8 @@ export function actionDisruption(effects:readonly ConditionEffect[],action:Condi
   const checks:{dc:number;source:string}[]=[];
   if(names.has('grabbed')&&traits.has('manipulate'))checks.push({dc:5,source:'grabbed'});
   if(names.has('deafened')&&traits.has('auditory'))checks.push({dc:5,source:'deafened'});
+  // Barely able to speak: spoken actions, and casting, which in this ruleset is spoken unless the spell is subtle.
+  if(names.has('strangled')&&(traits.has('auditory')||traits.has('linguistic')||action.castsSpell&&traits.has('concentrate')&&!traits.has('subtle')))checks.push({dc:10,source:'strangled'});
   const stupefied=conditionValue(effects,'stupefied');
   if(action.castsSpell&&stupefied)checks.push({dc:5+stupefied,source:'stupefied'});
   return combine(checks);
