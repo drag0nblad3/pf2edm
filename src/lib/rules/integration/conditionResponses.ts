@@ -1,3 +1,4 @@
+import {MIRROR_ADEPT_ID,mirrorSelvesBeside,mirrorShatterDamage,mirrorSpace,ownsMirrorAdept} from '../effects/mirrorSelf';
 import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -44,7 +45,7 @@ interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt';
  conditions?:readonly ConditionName[];
  /** A reaction to becoming afflicted, rather than increasing an existing value. */
  newOnly?:true;
@@ -67,7 +68,7 @@ interface ConditionResponse {
  /** What an earlier use left, which a new trigger ends. */
  leaves?:string;
  /** The ways to use it, when there is more than yes or no. */
- uses?(actor:Combatant,state:readonly Combatant[]):readonly {label:string;mode:string}[];
+ uses?(actor:Combatant,state:readonly Combatant[],mark:Mark):readonly {label:string;mode:string}[];
  /** The ways to use it are squares of the map, which the action itself lists. */
  squares?:true;
 }
@@ -154,6 +155,9 @@ const RESPONSES:readonly ConditionResponse[]=[
   offer:(a,s,clock)=>spitTargets(a,s).length>0&&(!clock||!roundUseIssue(a,SPIT_TAKE,clock)),
   text:a=>a.name+' just drank. Spit the last of it at an adjacent creature? Performance against its Fortitude DC.',
   uses:(a,s)=>spitTargets(a,s).map(c=>({label:'Spit it at '+c.name,mode:c.id}))},
+ {id:MIRROR_ADEPT_ID,name:'Shatter your mirror self',on:'hurt',traits:[],free:true,owns:ownsMirrorAdept,requires:a=>!!mirrorSpace(a),
+  text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Shatter a mirror self beside it? '+mirrorShatterDamage(a.level,Number(m.option))+' slashing damage to every other creature within 5 feet of it, and the other one is really you.',
+  uses:(a,s,m)=>{const foe=s.find(c=>c.id===m.targetId);return foe?mirrorSelvesBeside(a,foe).map(mode=>({label:mode==='self'?'Shatter where you stand':'Shatter the reflection',mode})):[];}},
  {id:ABSORB_MAGIC,feat:LIVING_NEXUS,name:'Absorb Magic',on:'magic',traits:['concentrate','magical'],owns:a=>ownsLivingNexus(a),
   requires:a=>!hasCondition(a,'Overflowing'),
   text:(a,m,s)=>named(s,m.targetId)+' used magic within 30 feet. '+a.name+' can absorb some of it: +'+(a.level>=15?2:1)+' to saves against magic for a minute, and one Overflowing Blade.'},
@@ -249,6 +253,13 @@ function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse[
  },c));
  return next.some((c,i)=>c!==state[i])?next:state;
 }
+/** Marks a mirror thaumaturge whom an enemy beside one of their two selves just damaged. */
+export function markHurt(state:Combatant[],targetId:string,attackerId:string|undefined,damage:number):Combatant[]{
+ const t=state.find(c=>c.id===targetId),foe=damage>0?state.find(c=>c.id===attackerId):undefined;
+ if(!t||!foe||foe.side===t.side||!mirrorSelvesBeside(t,foe).length)return state;
+ const next=markOne(t,'hurt',{targetId:foe.id,option:String(damage)});
+ return next===t?state:state.map(c=>c===t?next:c);
+}
 /** Answers waiting for the player. */
 export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;squares?:true;uses:readonly {label:string;mode:string}[]}[]{
  return state.flatMap(actor=>!actor.sourceScopedEffects?.length?[]:RESPONSES.flatMap(r=>{
@@ -256,7 +267,7 @@ export function openConditionResponses(state:readonly Combatant[],clock?:Ability
   if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state,clock)===false)return [];
   const other=r.immunity&&state.find(c=>c.id===mark.targetId);
   if(r.immunity&&(!other||sourceImmunityBlocks(other,r.id,actor.id,clock&&combatImmunityClock({encounter:{id:clock.encounterId},...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}))))return [];
-  return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),...(r.squares?{squares:true as const}:{}),uses:r.uses?.(actor,state)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
+  return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),...(r.squares?{squares:true as const}:{}),uses:r.uses?.(actor,state,mark)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];
  }));
 }
 /** Clears the mark and, when accepted, pays; undefined when the trigger has passed. */

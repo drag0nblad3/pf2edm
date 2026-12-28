@@ -103,6 +103,8 @@ test('a wand asks once for its spell, casts it once a day and survives a reimpor
  assert.equal(next.inventory?.find(i=>i.id===wand.id)?.madeFor,'Invisibility');
 });
 
+import {setInventoryItemInvested} from '../src/lib/inventoryState';
+import {itemActivationCastOptions} from '../src/lib/rules/spellcasting/itemSpellActivation';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {ensureDailyResources,refreshDailyResources} from '../src/lib/dailyResources';
@@ -140,4 +142,21 @@ test('Incredible Familiar has a base of six abilities',()=>{
  const count=(names:string[],className='Thaumaturge')=>familiarAbilityCountFor({...base,className,feats:names.map(n=>classifyImportedFeat(n,'Class',8))});
  assert.deepEqual([count([]),count(['Enhanced Familiar']),count(['Enhanced Familiar','Incredible Familiar'])],[2,4,6]);
  assert.equal(count(['Enhanced Familiar','Incredible Familiar'],'Witch'),count(['Enhanced Familiar'],'Witch')+2);
+});
+test('One More Activation allows a daily item spell again, once and not in the same round',()=>{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',6),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const worn=addInventoryItem(base,{name:'Unifying Emblem (Shriikirri-Quah)',equipmentSourceId:'equipment:JhSCwXhC3tLhI347',carryState:'worn'});
+ assert.ok(worn.ok);
+ const invested=setInventoryItemInvested(worn.sheet,ensureCharacterInventory(worn.sheet).find(i=>i.equipmentSourceId==='equipment:JhSCwXhC3tLhI347')!.id,true);
+ assert.ok(invested.ok);
+ const enter=(names:string[],level=6)=>initializeCombatants([{...invested.sheet,level,feats:[...base.feats.filter(f=>f.category!=='Class'),...names.map(n=>classifyImportedFeat(n,'Class',6))]}],{id:'e',gridWidth:8,gridHeight:8,terrainTiles:[],enemies:[],pcSpawns:[{x:0,y:0}]} as never,[]).find(c=>c.side==='pc')!;
+ const option=(c:CasterLike)=>itemActivationCastOptions(c).find(o=>o.spell.name==='Liberating Command')!;
+ const cast=(c:ReturnType<typeof enter>)=>{const o=option(c),p=planCastResources(c,{actorId:c.id,optionKey:o.key,rank:o.defaultRank!});return p.ok?{...c,...p.resources}:undefined;};
+ const once=cast(enter(['One More Activation']))!;
+ assert.equal(option(once).usable,false,'not again this round');
+ const later={...once,turnSourceUses:[]};
+ assert.equal(option(later).usable,true);
+ const twice=cast(later)!;
+ assert.equal(option({...twice,turnSourceUses:[]} as typeof later).usable,false,'once a day');
+ assert.equal(cast({...cast(enter([]))!,turnSourceUses:[]}),undefined,'needs the feat');
 });

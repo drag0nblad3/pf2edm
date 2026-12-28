@@ -89,6 +89,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
   // The Mirror implement's initiate benefit; its buttons sit with the other implements.
   { id: 'actions:Mh4Vdg6gu8g8RAjh', name: "Mirror's Reflection", target: 'self', traits: ['illusion', 'magical', 'manipulate', 'thaumaturge'] },
+  { id: 'class-features:AEibGHmDzLiqGR0F', name: 'Shatter your mirror self', target: 'self', traits: [], cost: 0, triggered: true },
   { id: 'actions:Mh4Vdg6gu8g8RAjh:swap', feat: 'actions:Mh4Vdg6gu8g8RAjh', name: 'Act from the other image', target: 'self', traits: [], cost: 0, triggered: true },
   // Summoner and eidolon; their buttons sit with the eidolon.
   { id: 'actions:2KV87ponbWXgGIhZ', name: 'Act Together', target: 'self', traits: ['summoner', 'tandem'], cost: 0, triggered: true },

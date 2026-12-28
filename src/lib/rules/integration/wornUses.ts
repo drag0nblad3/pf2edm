@@ -1,3 +1,4 @@
+import {oneMoreActivationReady,spendOneMoreActivation} from '../resolution/itemUses';
 import {inscriptionOf} from '../effects/inscribedItems';
 import {classOrSpellDC} from '../combat/statistics';
 import {isSurge,surgeMarker,wieldedUsage} from '../effects/weaponDamage';
@@ -95,17 +96,21 @@ const prepared=(actor:Combatant,u:CompiledUse)=>u.requires===undefined||(u.requi
 const useKey=(id:string,u:CompiledUse)=>'worn-item:'+JSON.stringify([id,u.sharedLimit??u.id]);
 const untilPreparations=Number.MAX_SAFE_INTEGER;
 export const WORN_USE_SPEND='resource.worn-item-use';
+const itemReady=(actor:Combatant,u:CompiledUse,key:string,now:number|undefined)=>u.every==='day'?actor.daily?.actionReadyAt?.[key]===undefined:absoluteActionReady(actor.daily,key,now,u.every!,true);
+const oneMoreUse=(actor:Combatant,u:CompiledUse,key:string)=>actor.side==='pc'&&!actor.masterCombatantId&&u.invested&&(u.every==='day'||typeof u.every==='number'&&u.every<=86400)&&oneMoreActivationReady(actor,lookupEquipment(u.sourceId)?.l,key);
 function ready(actor:Combatant,u:CompiledUse,now:number|undefined){
  const item=prepared(actor,u)?link(actor,u.sourceId):undefined;
  if(!item||u.every===undefined)return item;
  const key=useKey(item.id,u);
- return (u.every==='day'?actor.daily?.actionReadyAt?.[key]===undefined:absoluteActionReady(actor.daily,key,now,u.every,true))?item:undefined;
+ return itemReady(actor,u,key,now)||oneMoreUse(actor,u,key)?item:undefined;
 }
 function spent(before:Combatant,u:CompiledUse,itemId:string,now:number|undefined):Combatant{
  // The shot leaves the gun empty.
  const actor=u.requires==='item:loaded'?{...before,weapons:before.weapons.map(w=>w.id===itemId&&w.reload>0?{...w,loaded:false}:w)}:before;
  // Without a clock a timed use waits for daily preparations rather than renew early.
- return u.every===undefined?actor:{...actor,daily:{...actor.daily,actionReadyAt:{...actor.daily?.actionReadyAt,[useKey(itemId,u)]:u.every==='day'||now===undefined?untilPreparations:now+u.every}}};
+ if(u.every===undefined)return actor;
+ const key=useKey(itemId,u),daily=itemReady(actor,u,key,now)?actor.daily:spendOneMoreActivation(actor.daily);
+ return {...actor,turnSourceUses:[...actor.turnSourceUses??[],key],daily:{...daily,actionReadyAt:{...daily?.actionReadyAt,[key]:u.every==='day'||now===undefined?untilPreparations:now+u.every}}};
 }
 /** Every creature the activation benefits now. Nobody is chosen: it reaches the
  * user, or all the allies the text names who can perceive it. */
@@ -212,7 +217,7 @@ export function applyWornTimedGrant(state:readonly Combatant[],change:StateChang
  return timed.waterBreathing?next.map(c=>c.id===change.entityId?reconcileAquaticBreath(c,g.tileMap):c):next;
 }
 export function wornUseOptions(actor:Combatant,now?:number){
- return uses.flatMap(u=>{const item=link(actor,u.sourceId);return item?[{id:u.id,name:itemName(u)??u.name,activationName:u.name,selfOnly:ofTheUser(u)&&!onAlly(u),itemId:item.id,cost:u.cost as 1|2|3,ready:!!ready(actor,u,now),sourceId:u.sourceId}]:[];});
+ return uses.flatMap(u=>{const item=link(actor,u.sourceId);return item?[{id:u.id,name:itemName(u)??u.name,activationName:u.name,oneMore:u.every!==undefined&&!!ready(actor,u,now)&&!itemReady(actor,u,useKey(item.id,u),now),selfOnly:ofTheUser(u)&&!onAlly(u),itemId:item.id,cost:u.cost as 1|2|3,ready:!!ready(actor,u,now),sourceId:u.sourceId}]:[];});
 }
 export function wornUseRequest(id:string,actorId:string,targetId:string,activationId:string):ActionRequest{
  return {id,actorId,actionId:activationId,targetIds:[targetId]};
