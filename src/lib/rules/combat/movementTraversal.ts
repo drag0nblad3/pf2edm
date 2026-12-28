@@ -54,7 +54,7 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
- const footprint=movingFootprint(actor),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
+ const footprint=movingFootprint(actor,flying),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
  return {mode,flying,blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};

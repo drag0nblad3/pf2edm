@@ -22,7 +22,7 @@ import {movementTurnAllowed,type GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
-import {diagonalSteps} from '../combat/gridGeometry';
+import {diagonalSteps,footprintFits} from '../combat/gridGeometry';
 import {scamperUnderfoot} from '../../ancestryMovement';
 import {skateForPath,reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
 import {getTileElevationFt,tileKey,occupiedSquareKeys,canShareFootprint,footprintStepFits,hasCondition} from '../../combatEngine';
@@ -69,14 +69,14 @@ return createMovementWindowHandler<Combatant[]>({
     const followers=new Set(clingingFollowers(actor,state).map(a=>a.id));
     if(!clingingStepFits(actor,actor,next,state,geometry.encounter,geometry.tileMap))return false;
     const projected={...actor,...next};
-    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
+    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap,mode==='fly')||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
     const raw=invocation.action.context.facts['movement.path'];
     const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
     if(actor.mountedRiderId){const rider=state.find(c=>c.id===actor.mountedRiderId);if(!rider||rider.defeated||rider.mountedOnId!==actor.id||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt)return false;}
     const thralls=thrallOccupants(state);
     if(thralls.some(t=>t.side!==actor.side&&occupiedSquareKeys(t).some(key=>occupiedSquareKeys(projected).includes(key))))return false;
     const blockers=blockingMovementEnemies(actor,next,state).filter(c=>!followers.has(c.id));
-    return (!final||canShareFootprint(projected,[...state,...thralls].filter(c=>!followers.has(c.id))))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
+    return (!final||footprintFits(projected,geometry.encounter,geometry.tileMap))&&(!final||canShareFootprint(projected,[...state,...thralls].filter(c=>!followers.has(c.id))))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
   },
   move:(state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,

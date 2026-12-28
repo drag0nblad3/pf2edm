@@ -1142,7 +1142,7 @@ function useTacticalBoardController({
     const light = computeSquareLightLevel(x, y, encounter, tileMap, lightSources, darknessZones);
     const rulesList: string[] = [];
     if (terrain === 'wall') {
-      rulesList.push('Impassable obstacle — blocks movement and Line of Sight.');
+      rulesList.push(tile?.raisedWall?`A raised wall, ${tile.raisedWall.heightFt} ft high — blocks movement and Line of Sight for anyone on the ground. Fliers pass over it.`:'Impassable obstacle — blocks movement and Line of Sight.');
       if (tile?.blocksLight !== false) rulesList.push('Blocks light sources and casts shadow.');
     } else if (terrain === 'water') {
       rulesList.push('Aquatic difficult terrain (10 ft per square; Swim or Wade).');

@@ -5,6 +5,7 @@ import {projectRaisedWalls,raisedWall} from '../src/lib/rules/integration/auraSt
 import {strikeWallChoices,strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {getBurstCells} from '../src/lib/rules/combat/areaGeometry';
 import {checkCreatureLine} from '../src/lib/rules/combat/visibility';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {VOLCANIC_ESCAPE,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
@@ -496,6 +497,28 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.equal(checkCreatureLine({...wood,x:6,y:4},{...foe,x:6,y:3},map).blocked,false);
  assert.equal(footprintStepFits({...foe,x:7,y:5},{...foe,x:6,y:4},field,map),false);
  assert.deepEqual(raisedWall(slant.of(wood.id),WOODEN_PALISADE)?.hp,[30,30]);
+}
+{ // Fliers hover just above a raised wall: they cross it, stop over it, and see and are seen across it by the line's height.
+ const wood=kineticist('Wood',6,'Wooden Palisade'),raised=play([wood],wood,WOODEN_PALISADE,{mode:'7,3',picks:['South','30 feet']});assert.ok(raised.ok,raised.why);
+ const map=projectRaisedWalls(new Map(),raised.state),tile=map.get('7,5')!;
+ assert.deepEqual([tile.raisedWall?.heightFt,tile.raisedWall?.angleDeg],[20,90]);
+ const bird=other(wood,'bird',9,5,{conditions:[{name:'Flying'}],speedFt:25}),walker=other(wood,'walker',9,5,{speedFt:25});
+ const cells=(who:Combatant,mode:'stride'|'fly'='stride',tiles:Tiles=map)=>computeReachableCells(who,field,tiles,[wood,who],mode,mode==='fly'?25:undefined);
+ assert.deepEqual([cells(bird).has('7,5'),cells(bird).get('6,5')?.cost],[true,15]);
+ // A single flight carries a walker across, but it cannot come down on the wall.
+ assert.deepEqual([cells(walker,'fly').has('7,5'),cells(walker,'fly').get('6,5')?.cost,cells(walker).has('7,5')],[false,15,false]);
+ const authored:Tiles=new Map([...map].map(([k,t])=>[k,{x:t.x,y:t.y,terrain:'wall'}]));
+ assert.deepEqual([cells(bird,'stride',authored).has('7,5'),cells(walker,'fly',authored).get('6,5')?.cost===15],[false,false],'a wall of the map reaches the ceiling');
+ // The whole move plays on the board.
+ const flown=dispatchCombatAction(initialCombatantSnapshot([...raised.state,{...walker,alternateSpeeds:{fly:25}}]),moveRequest('over','walker','fly',6,5),0,at('walker',map),{next:()=>.5}).snapshot;
+ assert.deepEqual([flown.receipts.at(-1)?.status,spot(flown.state.find(c=>c.id==='walker')!)],['completed','6,5']);
+ // Over the wall it is in plain sight from both sides. From behind, the wall hides whoever is low and far from its edge.
+ const sees=(a:Combatant,b:Combatant)=>!checkCreatureLine(a,b,map).blocked,put=(c:Combatant,x:number)=>({...c,x});
+ assert.deepEqual([sees(put(walker,2),put(bird,7)),sees(put(bird,7),put(walker,12))],[true,true]);
+ assert.deepEqual([sees(put(bird,8),put(walker,4)),sees(put(bird,8),put(walker,5)),sees(put(bird,12),put(walker,6))],[true,false,false]);
+ assert.equal(sees(put(bird,12),put(bird,2)),true);
+ assert.ok(getBurstCells(6,5,10,field,map).has('7,5'),'an area reaches whoever is over the wall');
+ assert.ok(!getBurstCells(6,5,10,field,map).has('8,5'),'and nothing on the far side');
 }
 { // A bow can chip at a wall, spending its arrow and taking range penalties; runes add their dice, and runes that need a creature do not.
  const wood=kineticist('Wood',6,'Wooden Palisade'),bow={id:'bow',name:'Longbow',attackBonus:9,damageDice:2,damageDie:8,damageBonus:0,damageType:'piercing',traits:[],isRanged:true,rangeIncrementFt:20,weaponCategory:'martial',group:'bow',propertyRunes:[{name:'Flaming'}],reachFt:5,reload:0,equipmentSourceId:'equipment:longbow'} as unknown as Combatant['weapons'][number];

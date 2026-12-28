@@ -35,6 +35,8 @@ export interface BattleMapSpritePlacement {
   scale?: number;
   opacity?: number;
   rotationDeg?: number;
+  /** A raised wall: how tall its wooden piece stands. */
+  wallHeightFt?: number;
   offsetXRatio?: number;
   offsetYRatio?: number;
   label?: string;
@@ -396,15 +398,16 @@ export function collectBattleMapSpritePlacements(
     const barrierSprite = resolveBarrierPropSpriteId(tile, hasBackgroundMap);
     if (barrierSprite) {
       placements.push({
-        key: `prop:${coordKey}`,
+        key: `${tile.raisedWall ? 'raised-wall' : 'prop'}:${coordKey}`,
         spriteId: barrierSprite,
         layer: inferLayer(barrierSprite),
         renderBand: inferBand(barrierSprite),
         x: tile.x,
         y: tile.y,
-        scale: tile.objectKind === 'crate' ? 0.88 : 0.96,
+        scale: tile.objectKind === 'crate' ? 0.88 : tile.raisedWall ? (tile.raisedWall.angleDeg % 90 ? 1.45 : 1.16) : 0.96, // a wall's pieces meet, corner to corner too
+        ...(tile.raisedWall ? { wallHeightFt: tile.raisedWall.heightFt } : {}),
         opacity: 0.96 * rulesOpacityScale,
-        rotationDeg: /^(wall_|prop_door_|prop_portcullis)/.test(barrierSprite) ? wallRotation(tile, tiles, barrierSprite, hasBackgroundMap) : undefined,
+        rotationDeg: tile.raisedWall ? tile.raisedWall.angleDeg : /^(wall_|prop_door_|prop_portcullis)/.test(barrierSprite) ? wallRotation(tile, tiles, barrierSprite, hasBackgroundMap) : undefined,
         label: tile.label ?? (tile.objectKind === 'crate' ? 'Liftable crate' : undefined),
       });
       continue;

@@ -49,8 +49,8 @@ function placedImpulseZones(owner:Combatant,encounterId:string):TemporaryTerrain
 export const SCRAP_BARRICADE='feats:f01ieQOcJFY7Ta7m',WOODEN_PALISADE='feats:zwxRIi0qqmyWlaTd';
 export const WALL_AC=10,WALL_HARDNESS=10,WALL_ROUNDS=10;
 export interface RaisedWall {readonly cells:readonly (readonly [number,number])[];readonly hp:readonly number[];readonly maxHp:number;readonly raised:number;readonly renewed:number}
-const wallNames:Readonly<Record<string,{name:string;spriteId:NonNullable<GridTile['spriteId']>;floorMaterial:'wood'|'metal'}>>={
- [SCRAP_BARRICADE]:{name:'Scrap Barricade',spriteId:'prop_steel_baffle',floorMaterial:'metal'},[WOODEN_PALISADE]:{name:'Wooden Palisade',spriteId:'prop_timber_barricade',floorMaterial:'wood'},
+const wallNames:Readonly<Record<string,{name:string;spriteId:NonNullable<GridTile['spriteId']>;floorMaterial:'wood'|'metal';heightFt:number}>>={
+ [SCRAP_BARRICADE]:{name:'Scrap Barricade',spriteId:'prop_steel_baffle',floorMaterial:'metal',heightFt:15},[WOODEN_PALISADE]:{name:'Wooden Palisade',spriteId:'prop_timber_barricade',floorMaterial:'wood',heightFt:20},
 };
 export const wallName=(sourceId:string)=>wallNames[sourceId]?.name??'Wall';
 const whole=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
@@ -80,9 +80,9 @@ export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Com
  for(const {owner,sourceId,wall} of walls)wall.cells.forEach(([x,y],i)=>{
   const section=Math.floor(i/2),hp=wall.hp[section],key=tileKey(x,y),over=next.get(key);
   if(hp<=0||over?.terrain==='wall')return;
-  const {name,spriteId,floorMaterial}=wallNames[sourceId];
+  const [first,second]=wall.cells,{name,spriteId,floorMaterial,heightFt}=wallNames[sourceId];
   next.set(key,{x,y,terrain:'wall',blocksLight:true,floorMaterial,spriteId,label:name+' ('+hp+'/'+wall.maxHp+' HP)',...(over?.elevationFt!==undefined?{elevationFt:over.elevationFt}:{}),
-   durableObject:{sourceId,ac:WALL_AC,hp,maxHp:wall.maxHp,hardness:WALL_HARDNESS,brokenThreshold:0},raisedWall:{ownerId:owner.id,sourceId,section,...(over?{over}:{})}});
+   durableObject:{sourceId,ac:WALL_AC,hp,maxHp:wall.maxHp,hardness:WALL_HARDNESS,brokenThreshold:0},raisedWall:{ownerId:owner.id,sourceId,section,heightFt,angleDeg:Math.round(Math.atan2(second[1]-first[1],second[0]-first[0])*180/Math.PI),...(over?{over}:{})}});
  });
  return next;
 }
