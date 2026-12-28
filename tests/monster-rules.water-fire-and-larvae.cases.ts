@@ -13,6 +13,7 @@ import {planExpelWater,waterInLungs} from '../src/lib/rules/integration/waterInL
 import {reconcileAquaticBreath} from '../src/lib/rules/integration/aquaticBreath';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {loadEncounterCheckpoint,saveEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {publishedMonsterSaveCandidates,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
 
@@ -95,3 +96,23 @@ let braked=0;
  assert.equal(braked,2);
 }
 console.log('Drown and Expel Water, Burning Hoofprints, Larval Spit, and Blade Brake against a push on a hit.');
+{ // Counter Element: a kineticist of one element takes hold of a breath of that element before anyone saves.
+ const b=board('pathfinder-monster-core:4n0nhynklrs2iHUJ'),key='monster-save:pathfinder-monster-core:4n0nhynklrs2iHUJ/scree-breath',friend=b.foe('friend',12,10);
+ const kin=(over:Partial<Combatant>={})=>({...b.foe('kin',11,10,{level:8,className:'Kineticist',classDC:26,kineticAuraActive:true,freeHands:1,reactionAvailable:true,playerSubclass:'Single Gate (Earth)',feats:[{...classifyImportedFeat('Counter Element','Class',8),level:6}]}),...over}) as Combatant;
+ const breathe=(k:Combatant,dice:number[],accept=true)=>{
+  const start=initialCombatantSnapshot([b.me,k,friend]),request=[...publishedMonsterSaveCandidates(start,b.me.id,'breath',b.strike())].find(r=>r.actionId===key&&r.choices?.aimX===12)!;
+  assert.ok(request,'a breath over both');
+  let asked=0;const queue=[...dice],rng={next:()=>((queue.length>1?queue.shift()!:queue[0])-.5)/20};
+  let r=routePublishedMonsterSave(start,request,b.strike(),rng);
+  for(;r.kind==='native'&&r.result.status==='pending'&&asked<5;asked++){const ui=pendingCombatPrompt(r.result.snapshot)!;assert.match(ui.choices[0].label,/^Counter Element/);r=routePublishedMonsterSave(r.result.snapshot,request,b.strike(),rng,combatPromptDecision(ui,accept?ui.choices[0].id:null));}
+  assert.ok(r.kind==='native'&&r.result.status==='completed',JSON.stringify(r.kind==='native'?{...r.result,snapshot:undefined}:r).slice(0,900));
+  const by=(id:string)=>r.kind==='native'?r.result.snapshot.state.find(c=>c.id===id)!:undefined!;
+  return {asked,hurt:[by('kin').currentHp<900,by('friend').currentHp<900],ready:by('kin').reactionAvailable};
+ };
+ // The dice: its recharge, a flat check nobody asks for here, then the counteract check at +16 against DC 17.
+ assert.deepEqual(breathe(kin(),[1,10,5,1]),{asked:1,hurt:[false,true],ready:false},'a success spares only the kineticist');
+ assert.deepEqual(breathe(kin(),[1,10,15,1]),{asked:1,hurt:[false,false],ready:false},'a critical success spares everyone');
+ assert.deepEqual(breathe(kin({classDC:12}),[1,10,2,1]),{asked:1,hurt:[true,true],ready:false},'a critical failure counters nothing');
+ assert.deepEqual(breathe(kin(),[1],false),{asked:1,hurt:[true,true],ready:true});
+ for(const over of [{playerSubclass:'Single Gate (Fire)'},{playerSubclass:'Dual Gate (Earth, Fire)'},{kineticAuraActive:false},{reactionAvailable:false},{feats:[]}] as Partial<Combatant>[])assert.equal(breathe(kin(over),[1]).asked,0,JSON.stringify(over));
+}

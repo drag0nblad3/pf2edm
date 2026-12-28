@@ -1,3 +1,5 @@
+import {VOLCANIC_ESCAPE,takeConditionResponse} from './conditionResponses';
+import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionOption} from '../core/actionDecision';
 import type {StrikeGeometry} from './atomicStrike';
@@ -83,7 +85,7 @@ export function finishImpulse(r:Run,{state,affected=[]}:Outcome):Combatant[]{
  const actor=state.find(c=>c.id===r.actor.id);
  if(!r.started||!actor||actor.defeated)return state;
  const clock=clockOf(r.g),traits=r.spec.traits;
- let next=actor;
+ let next=releaseConsumedPower(actor,traits);
  if((r.spec.cost??1)>1&&actor.kineticAuraActive){
   const plain=fireJunction(r)??(['wood','earth'] as const).find(e=>traits.includes(e)&&availableBlastJunction(actor,e,'',2,clock)===e);
   const metals=traits.includes('metal')&&!plain?metalJunctionTypes.filter(m=>availableBlastJunction(actor,'metal','',2,clock,m)==='metal'):[];
@@ -177,7 +179,7 @@ export function dashLine(actor:Combatant,at:Square,state:readonly Combatant[],g:
 }
 const caughtIn=(state:readonly Combatant[],actor:Combatant,cells:ReadonlySet<string>,zFt:number)=>state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&(c.zFt??0)<zFt+5&&(c.zFt??0)>zFt-5&&occupiedSquareKeys(c).some(k=>cells.has(k)));
 const impulseBlast=(r:Run,state:Combatant[],caught:readonly Combatant[],b:{save:'reflex'|'fortitude';packets:readonly {type:string;amount:number}[];traits?:readonly string[];area?:Square|true})=>
- settleActivityBlast(r,state,caught,{kind:'impulse',sourceId:r.spec.feat??r.spec.id,traits:b.traits??r.spec.traits,save:b.save,dc:r.actor.classDC!,packets:b.packets,area:b.area??true,saveModifiers:t=>extractedImpulseDefense(r.actor,t)});
+ settleActivityBlast(r,state,caught,{kind:'impulse',sourceId:r.spec.feat??r.spec.id,traits:b.traits??r.spec.traits,save:b.save,dc:r.actor.classDC!,packets:b.packets.map((p,i)=>i?p:{...p,amount:p.amount+consumedPower(r.actor,b.traits??r.spec.traits)}),area:b.area??true,saveModifiers:t=>extractedImpulseDefense(r.actor,t)});
 function lightningDash(r:Run):Outcome|string{
  const issue=groundedIssue(r.actor,r.g),at=squareOf(r.mode);
  if(issue)return issue;
@@ -207,6 +209,33 @@ function lavaLeap(r:Run):Outcome|string{
 }
 export const lavaShellAC=(actor:Combatant):NumericModifier[]=>actor.sourceScopedEffects?.length&&exclusiveScopedEffect(actor.sourceScopedEffects,actor.id,LAVA_LEAP)?.option==='shell'?[{source:'Lava Leap',type:'circumstance',value:2}]:[];
 
+/** Where a leap out of the lava can end. */
+function escapeSquares(r:Pick<Run,'state'|'actor'|'g'>):Square[]{
+ const {actor,g}=r,feet=Math.floor(movementAllowanceFt(actor,r.state,'stride')/2),reach=Math.floor(feet/5),found:Square[]=[];
+ if(groundedIssue(actor,g)||hasCondition(actor,'Prone'))return found;
+ for(let x=actor.x-reach;x<=actor.x+reach;x++)for(let y=actor.y-reach;y<=actor.y+reach;y++){
+  if(x===actor.x&&y===actor.y||x<0||y<0||getPf2eDistanceFt(actor.x,actor.y,x,y)>feet)continue;
+  const spot={x,y,zFt:getTileElevationFt(x,y,g.tileMap)};
+  if(spot.zFt===actor.zFt&&g.tileMap.get(tileKey(x,y))?.terrain!=='water'&&canPlaceFootprint({...actor,...spot},g.encounter,g.tileMap,r.state)&&validateSpellPoint(actor,spot,feet,g.encounter,g.tileMap).ok&&clearWay({...r,spec:undefined as never,started:false,roll:()=>1,ask:()=>'',note:()=>{}},actor,[{x,y}]))found.push({x,y});
+ }
+ return found;
+}
+/** A reaction to an enemy in the aura who just did damage: the lava bursts under them, then the leap. */
+function volcanicEscape(r:Run):Outcome|string{
+ const taken=takeConditionResponse(r.actor,VOLCANIC_ESCAPE,r.mode!=='skip',clockOf(r.g));
+ if(!taken)return 'Volcanic Escape answers damage from an enemy in your kinetic aura';
+ const state=patch(r.state,r.actor.id,()=>taken.actor);
+ if(r.mode==='skip')return {state};
+ const issue=impulseIssue(r.actor,r.spec,r.g),foe=r.state.find(c=>c.id===taken.mark.targetId),at=squareOf(r.mode);
+ if(issue)return issue;
+ if(!foe||foe.defeated)return 'That enemy is gone';
+ if(r.mode!=='stay'&&(!at||!escapeSquares(r).some(p=>p.x===at.x&&p.y===at.y)))return 'You cannot leap there';
+ const hit=impulseBlast({...r,actor:taken.actor},state,[foe],{save:'reflex',packets:[{type:'fire',amount:dice(r,grown(r,1,6,4),6)}],area:{x:foe.x,y:foe.y}});
+ const moved=at?applyNonTraversalPlacement(hit.state,r.actor.id,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)}):hit.state;
+ if(at)r.note({detail:`Leaps ${getPf2eDistanceFt(r.actor.x,r.actor.y,at.x,at.y)} feet without triggering reactions`});
+ return {state:finishImpulse(r,{state:moved,affected:affectedBy(hit.degrees)})};
+}
+
 // ---- attacks, waves and healing
 const pinionTargets=(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry)=>state.filter(t=>t.side!==actor.side&&!t.defeated&&!t.mergedFamiliar&&creatureDistanceFt(actor,t)<=60&&inLine(actor,t,g)&&getTargetVisibilityState(actor,t,g.encounter,g.tileMap,[...g.lightSources],[...g.darknessZones]).state!=='hidden');
 /** Up to three attacks at one penalty; the penalty for later attacks counts them all. */
@@ -219,6 +248,7 @@ function magneticPinions(r:Run):Outcome|string{
   if(!target)break;
   chosen.push(target);
  }
+ let power=consumedPower(r.actor,r.spec.traits);
  const count=grown(r,1,1,2),attacks=r.actor.attacksThisTurn??0;
  let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+chosen.length}));
  for(const {id} of chosen){
@@ -228,9 +258,9 @@ function magneticPinions(r:Run):Outcome|string{
   const natural=r.roll(20),total=natural+impulseAttackModifier(a)!+computeMAP(attacks,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+(metalClad(t)?1:0);
   const ac=getEffectiveAC(t,a,state,r.g.tileMap,{ranged:true,extraModifiers:extractedImpulseDefense(a,t)}).ac,degree=evaluateDegreeOfSuccess(natural,total,ac),critical=degree==='criticalSuccess';
   if(!critical&&degree!=='success'){r.note({detail:`${t.name}: attack ${total} vs AC ${ac}`,degree,targetId:id});continue;}
-  const packets=(['bludgeoning','piercing'] as const).map(type=>({type,amount:dice(r,count,4)*(critical?2:1)})),amount=packets[0].amount+packets[1].amount;
+  const packets=(['bludgeoning','piercing'] as const).map(type=>({type,amount:(dice(r,count,4)+(type==='bludgeoning'?power:0))*(critical?2:1)})),amount=packets[0].amount+packets[1].amount;
   const hit=applyCombatDamage(state,{targetId:id,rawDamage:amount,damageType:'bludgeoning',isCrit:critical,extra:{attackerId:a.id,criticalAttack:critical,packets,magical:true,damageSource:{magical:true,directEffectTraits:['attack','impulse','metal']}}},r.g.turnOwnerId,r.roll,r.g.regeneration);
-  state=hit.state;
+  state=hit.state;power=0;
   r.note({detail:`${t.name}: attack ${total} vs AC ${ac}, ${hit.damage} damage`,degree,targetId:id});
  }
  return {state};
@@ -479,7 +509,7 @@ function moltenWire(r:Run):Outcome|string{
  let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
  if(atk.degree==='failure'||atk.degree==='criticalFailure'){r.note({detail:`Molten Wire misses ${t.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:t.id});return {state};}
  const steps=Math.max(0,Math.floor((r.actor.level-6)/4));
- const raw=dice(r,2+steps,6)*(atk.degree==='criticalSuccess'?2:1);
+ const raw=(dice(r,2+steps,6)+consumedPower(r.actor,r.spec.traits))*(atk.degree==='criticalSuccess'?2:1);
  state=dealImpulseDamage(state,r,t.id,raw,'slashing',atk.degree==='criticalSuccess');
  state=settleCombatConditionGrants(state,t.id,[
   {name:'Clumsy',value:1,sourceId:MOLTEN_WIRE},
@@ -496,7 +526,7 @@ function lightningRod(r:Run):Outcome|string{
  if(atk.degree==='failure'||atk.degree==='criticalFailure'){r.note({detail:`Lightning Rod misses ${t.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:t.id});return {state};}
  const blastDice=1+Math.floor((r.actor.level-1)/4),elecDice=1+Math.max(0,Math.floor((r.actor.level-6)/6));
  const mult=atk.degree==='criticalSuccess'?2:1;
- const metalDmg=dice(r,blastDice,8)*mult,elecDmg=dice(r,elecDice,12)*mult;
+ const metalDmg=(dice(r,blastDice,8)+consumedPower(r.actor,r.spec.traits))*mult,elecDmg=dice(r,elecDice,12)*mult;
  state=dealImpulseDamage(state,r,t.id,metalDmg,'piercing',mult===2);
  state=dealImpulseDamage(state,r,t.id,elecDmg,'electricity',mult===2);
  const pen=metalClad(t)?-2:-1;
@@ -514,7 +544,7 @@ function elementalArtillery(r:Run):Outcome|string{
   const atk=impulseAttack(r,target,computeMAP(r.actor.attacksThisTurn??0,[]));
   state=patch(state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
   if(atk.degree==='success'||atk.degree==='criticalSuccess'){
-   const dmg=dice(r,grown(r,3,6,3),12)*(atk.degree==='criticalSuccess'?2:1);
+   const dmg=(dice(r,grown(r,3,6,3),12)+consumedPower(r.actor,r.spec.traits))*(atk.degree==='criticalSuccess'?2:1);
    state=dealImpulseDamage(state,r,target.id,dmg,'piercing',atk.degree==='criticalSuccess');
    affected.push(target.id);
    r.note({detail:`Elemental Artillery fires at ${target.name} for ${dmg} piercing`,degree:atk.degree,targetId:target.id});
@@ -646,6 +676,7 @@ export const impulseActions=():Readonly<Record<string,ImpulseAction>>=>table??={
  [TREE_OF_DUALITY]:{run:treeOfDuality,square:true},[WOODEN_PALISADE]:wallImpulse(WOODEN_PALISADE,'Wooden Palisade'),
  [CONDUCTIVE_SPHERE]:{run:conductiveSphere,square:true},[IMPENETRABLE_FOG]:{run:impenetrableFog,square:true},
  [KINDLE_INNER_FLAMES]:{run:enterImpulseStance(KINDLE_INNER_FLAMES,'Kindle Inner Flames stance active: +1 Reflex/Acrobatics, free Step, +2 fire after Move')},
+ [VOLCANIC_ESCAPE]:{run:volcanicEscape,follows:true,modes:r=>[{key:'stay',label:'Burn them and stay here'},...escapeSquares(r).map(({x,y})=>({key:x+','+y,label:'Leap to '+x+','+y})),{key:'skip',label:'Do not use it'}]},
  [SPIKE_SKIN]:{run:spikeSkin},[SWIM_THROUGH_EARTH]:{run:swimThroughEarth},
 };
 /** Ownership, what every impulse needs, the impulse itself and what its gate adds. */

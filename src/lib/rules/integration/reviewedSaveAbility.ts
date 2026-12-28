@@ -1,3 +1,4 @@
+import {COUNTER_ELEMENT,consumedPower,counterElement,counterElementChange,countersElement,releaseConsumedPower} from './classFeatsL4Kineticist';
 import {RING_BELL,bellRingers,ringBellChange,ringBellResult} from './implementAdept';
 import {DIVINE_REBUTTAL,divineRebuttalOptions,divineRebuttalSaveBonus} from './vitalityRiders';
 import {settleImpulseAftermath} from './impulseAftermath';
@@ -365,6 +366,19 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         if(value)beforeSaves.push({side:live.find(a=>a.id===reactorId)!.side,except:reactorId,modifier:{source:DIVINE_REBUTTAL,type:'circumstance',value}});
       }
     }
+    // Counter Element: a kineticist of one element takes hold of it. A critical success spares everyone.
+    const countered=new Set<string>();
+    if(windows&&actor.side==='enemy'&&!requestedWeaponDelivery(r))for(const {id} of targets){
+      const k=live.find(a=>a.id===id)!;
+      if(!countersElement(k,d.traits)||!windows.offerReaction(id,COUNTER_ELEMENT,actor.id,'damage.before',{window:'counter-element',spell:d.source.name}))continue;
+      const roll=dieRollerFromRandom(random),change=counterElementChange(r.id+':counter-element:'+id,id),flat=roll(20),natural=roll(20);
+      const result=counterElement(k,isEnemySaveSpell(d)&&d.nativeAbility.spell?{kind:'spell',rank:d.nativeAbility.spell.rank,dc:d.dc}:{kind:'nonspell',level:actor.level,dc:d.dc},flat,natural);
+      live=combatMutate(live as Combatant[],change,g.regeneration,g);changes.push(change);
+      events.push({...event('counter-element:'+id,'check.degree',{kind:'counteract',natural,total:result.total,dc:d.dc,degree:result.degree,counteracted:result.counteracted},id),actorId:id,actionId:COUNTER_ELEMENT});
+      if(!result.counteracted)continue;
+      if(result.degree==='criticalSuccess'){windows.finish();return {changes,events,trace:[]};}
+      countered.add(id);
+    }
     const branch=d.randomOutcomes?dieRollerFromRandom(random)(d.randomOutcomes.length)-1:undefined;
     const effective=branch===undefined?d:{...d,outcomes:d.randomOutcomes![branch]};
     if(branch!==undefined)events.push(event('random-outcome','check.after',{kind:'random-outcome',branch:branch+1,sides:d.randomOutcomes!.length}));
@@ -373,6 +387,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const ofKind=(id:string)=>!!d.kindDamage&&!!live.find(c=>c.id===id)?.traits?.some(t=>t.toLowerCase()===d.kindDamage!.trait),packetsFor=(id:string,shared:DamagePacket[])=>ofKind(id)&&kindPackets?structuredClone(kindPackets):shared;
     const batch=composeSaveBatch(live,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll,around):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
+        if(countered.has(target.id))return {kind:'skipped',detail:'countered'};
         if(d.immunity&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:d.immunity.scope},target.id,origin.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return {kind:'skipped',detail:'immune'};
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,isEnemySaveSpell(d)?d.nativeAbility.spell!:{id:d.id,traits:d.traits},origin).length)return {kind:'skipped',detail:'immune'};
         if(d.target.kind!=='area'&&!requestedWeaponDelivery(r)){
@@ -395,7 +410,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       rollDamage:roll=>{
         if(d.kindDamage&&targets.some(t=>ofKind(t.id)))kindPackets=d.kindDamage.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
         const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
-        const bonus=stackModifiers([...(actor.side==='enemy'?liveCompiledModifiers(actor,'damage',d.traits,effectClock):[]),...elementalResonanceModifiers(actor,state,d.traits,g.tileMap)]).total;
+        const bonus=stackModifiers([...(actor.side==='enemy'?liveCompiledModifiers(actor,'damage',d.traits,effectClock):[]),...elementalResonanceModifiers(actor,state,d.traits,g.tileMap),...(consumedPower(actor,d.traits)?[{source:'Consume Power',type:'status' as const,value:consumedPower(actor,d.traits)}]:[])]).total;
         if(packets.length&&bonus)packets[0].amount=Math.max(0,packets[0].amount+bonus);
         return packets;
       },
@@ -467,11 +482,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.impulse-finish'){
       if(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null})))throw Error('Unbound impulse completion');
       const a=state.find(c=>c.id===r.actorId);if(!a)throw Error('Missing impulse owner');
-      let next=a;
+      let next=releaseConsumedPower(a,d.traits);
       if(d.impulseJunction&&a.kineticAuraActive&&!a.defeated){
        const clock=clockFor(g);
        if(availableBlastJunction(a,d.impulseJunction,d.damage[0]?.type??'',2,clock,d.metalJunctionType)!==d.impulseJunction)throw Error('Impulse junction no longer available');
-       next=settleBlastJunction(a,d.impulseJunction,clock,d.metalJunctionType);
+       next=settleBlastJunction(next,d.impulseJunction,clock,d.metalJunctionType);
       }
       if(d.traits.includes('air')&&d.actions>1)next=offerMovementJunction(next,'air',next.id,clockFor(g));
       if(d.traits.includes('overflow'))next=reconcileExtractElement({...next,kineticAuraActive:false});

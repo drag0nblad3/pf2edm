@@ -1,3 +1,4 @@
+import {emblazonedShieldSave} from '../integration/emblazonArmament';
 import {regaliaSkillBonus} from '../integration/implementAdept';
 import {overflowingSaveModifiers} from '../integration/livingNexus';
 import {acumenForCheck} from '../integration/theoreticalAcumen';
@@ -529,6 +530,7 @@ export function resolveRolledEffectSave(
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
    {source:'Spell Parry',type:'circumstance',value:contributions.magical===true||!!contributions.spellOrigin?spellParryBonus(c):0},
+   {source:'Emblazon Energy',type:'circumstance',value:emblazonedShieldSave(c,normalized)},
    {source:'Esoteric Warden',type:'status',value:esotericWardenBonus(c,contributions.originId,'save')},
    {source:'Spell Protection Array',type:'status',value:spellProtectionArraySaveBonus(c,contributions.allCombatants,contributions.magical===true||!!contributions.spellOrigin)},
    {source:'Undying Conviction',type:'status',value:undyingConvictionSaveBonus(c,contributions.allCombatants,save,normalized)},

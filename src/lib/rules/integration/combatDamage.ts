@@ -1,3 +1,4 @@
+import {shieldBlocks} from './emblazonArmament';
 import {markBloodshed} from './implementAdept';
 import {shatterCreatedArmor} from '../effects/createdArmor';
 import {closeVessels} from './emptyVessel';
@@ -163,7 +164,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const tree=!transferred&&!unmitigatedTransfer?timberInterception(prev,target,input):undefined;
   if(tree)prev=settleTimberInterception(prev,tree);
   // Trusted Strike Shield Block: IWR once, then eligible Hardness.
-  const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
+  const physical=result.mitigatedPackets.filter(p=>shieldBlocks(target,p.type)).reduce((n,p)=>n+p.amount,0);
   const magicHardness=extra?.magicShieldHardness;
   if(magicHardness!==undefined&&(!Number.isSafeInteger(magicHardness)||magicHardness<=0||extra?.blockHardness!==undefined||!(extra?.spell||extra?.magical||extra?.damageSource?.magical)))throw Error('Invalid magical Shield Block settlement');
   const blockable=magicHardness!==undefined?result.total:physical;
@@ -188,7 +189,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     if(target.isSummoned||target.companionKind||dynamicGrants.length&&sharedPartnerId)throw Error('Companion regeneration requires reviewed lifecycle authority');
     if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
     const packets=result.mitigatedPackets;
-    const eligible=(p:DamagePacket)=>magicHardness!==undefined||physicalDamage(p.type);
+    const eligible=(p:DamagePacket)=>magicHardness!==undefined||shieldBlocks(target,p.type);
     const eligiblePackets=packets.filter(p=>eligible(p)&&p.amount>0);
     if(blocked&&blocked.prevented>0&&blocked.prevented<blockable&&eligiblePackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
     const actual=blocked?packets.map(p=>eligible(p)?{...p,amount:blocked.prevented===blockable?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;

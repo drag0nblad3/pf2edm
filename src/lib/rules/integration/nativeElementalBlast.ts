@@ -1,3 +1,4 @@
+import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
 import {chillOnIce} from './impulseAftermath';
 import {attackMisfortune} from '../combat/attackMisfortune';
 import {settleJinxedAttack} from './jinxedAttack';
@@ -78,7 +79,7 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  if(move?.kind==='air'&&move.timing==='before')state=applyAirJunction(state,state.find(a=>a.id===r.actorId)!,move,g)!;
  const a=projectSpellAuras(state,g.tileMap).find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
  const clock={encounterId:g.encounter.id,round:g.round},junction=availableBlastJunction(a,c.element,c.damageType,c.cost,clock,c.metalType,move?.kind==='air'&&move.timing==='before'?'air':undefined);
- let working=(paid?[...state]:chargeBlast(state,a.id,c.cost)).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(x),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,c.metalType):x);
+ let working=(paid?[...state]:chargeBlast(state,a.id,c.cost)).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(releaseConsumedPower(x,[c.element,'impulse'])),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,c.metalType):x);
  const label='Elemental Blast ('+c.element+', '+c.mode+')',roll=dieRollerFromRandom(random);
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,t.id,visibility)&&roll(20)<visibility.flatCheckDC)return {state:working,label,damage:[],skipped:'Failed targeting flat check'};
@@ -91,7 +92,7 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  working=recordInfusedBlast(working,a,c.infusion,r.id,t.id,degree,weaponTurnId(a,g.turnOwnerId,g.round));
  const critical=degree==='criticalSuccess',hit=degree==='success'||critical;
  const dice=elementalBlastDice(a,blastDamageDice);
- const amount=hit?Math.max(1,rollFormula(dice+'d'+blastJunctionDie(profile.die,junction),roll).total+(c.mode==='melee'?(a.playerAttributes?.str??0):shape.strength)+shape.forceful*dice+Math.max(statusBonus(a,'damage'),c.cost===2?(a.conMod??0):0))*(critical?2:1):0;
+ const amount=hit?Math.max(1,rollFormula(dice+'d'+blastJunctionDie(profile.die,junction),roll).total+(c.mode==='melee'?(a.playerAttributes?.str??0):shape.strength)+shape.forceful*dice+Math.max(statusBonus(a,'damage'),c.cost===2?(a.conMod??0):0,consumedPower(a,[c.element,'impulse'])))*(critical?2:1):0;
  const condition=c.criticalJunction==='skip'?undefined:earthCriticalBlastCondition(a,c.element,degree,t,g.tileMap)??woodCriticalBlastCondition(a,c.element,degree,t,g.tileMap,r.id);
  const splash=c.criticalJunction==='skip'?0:waterCriticalBlastSplash(a,c.element,degree,dice);
  const splashDamage=splash?splashRecipients(state,t,degree,false,g.tileMap).filter(v=>v.id!==t.id&&!v.mergedFamiliar&&!weaponParrySplashImmune(v)).map(v=>({targetId:v.id,type:c.infusion?.damageType??c.damageType,amount:splash,isCrit:false,magical:true,splash:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:[c.element,'impulse']}})):[];

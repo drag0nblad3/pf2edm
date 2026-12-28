@@ -25,6 +25,7 @@ const labels:Record<string,string>={
  'reaction:disrupt-prey':'Disrupt Prey (Strike; a critical hit disrupts the action)',
  'reaction:implements-interruption':"Implement's Interruption (Strike; a critical hit disrupts the action)",
  'reaction:ring-bell':'Ring Bell',
+ 'reaction:counter-element':'Counter Element',
  'reaction:divine-rebuttal':'Divine Rebuttal (Strike; a hit gives your allies +2 to this save, a critical hit +3)',
  'reaction:champions-reaction':"Champion's Reaction",
  'reaction:nimble-dodge':'Nimble Dodge',

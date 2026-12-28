@@ -1,3 +1,4 @@
+import { resolveDemoralizeCheck } from '../src/lib/rules/integration/combatDemoralize';
 import { classifyImportedFeat as acquired } from '../src/lib/pf2eCompendium';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import assert from 'node:assert/strict';
@@ -311,6 +312,23 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const view = { encounter, tileMap, lightSources: [], darknessZones: [] };
   const saves = (source: Combatant, traits: string[]) => auraSaveModifiers([striker, source], striker, 'will', traits, view).length;
   assert.deepEqual([saves(marshal, ['fear', 'mental']), saves(marshal, ['mental']), saves(inspiring, ['mental']), saves(inspiring, ['fire'])], [1, 0, 1, 0]);
+}
+// Turn Away Misfortune: the reaction takes the misfortune off the next roll, but not off a run of them.
+{
+  const omen = (value: number) => ({ name: 'Ill Omen' as const, value, durationRounds: 1 });
+  const cursed = actor({ className: 'Thaumaturge', reactionAvailable: true, conditions: [omen(1)], feats: [acquired('Turn Away Misfortune', 'Class', 2)] });
+  const { me } = run([cursed], 'Turn Away Misfortune');
+  assert.deepEqual([me.conditions.length, me.reactionAvailable, me.actionsRemaining], [0, false, cursed.actionsRemaining]);
+  for (const over of [{ conditions: [] }, { conditions: [omen(2)] }, { reactionAvailable: false }]) denied([{ ...cursed, ...over } as Combatant], 'Turn Away Misfortune');
+}
+// Eerie Environs: a hidden ranger frightens without a shared language.
+{
+  const ranger = actor({ className: 'Ranger', level: 8, skills: { intimidation: 10 }, playerLanguages: ['Common'], feats: [acquired('Eerie Environs', 'Class', 8)] } as Partial<Combatant>);
+  const prey = { ...actor({ id: 'prey', side: 'enemy' }), saves: { fortitude: 0, reflex: 0, will: 0 }, languages: ['Aklo'] } as Combatant;
+  const total = (over: Partial<Combatant>) => { const me = { ...ranger, ...over }; return resolveDemoralizeCheck([me, prey], me, prey, () => 10).total; };
+  const hidden = { conditions: [{ name: 'Hidden' as const, vsId: 'prey' }] };
+  assert.equal(total(hidden) - total({}), 4);
+  assert.equal(total({ ...hidden, feats: [] }), total({}));
 }
 // Mirror implement: two spaces at once
 {
