@@ -1,3 +1,4 @@
+import {footprintStepFits} from '../src/lib/rules/combat/gridGeometry';
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
 import {projectRaisedWalls,raisedWall} from '../src/lib/rules/integration/auraStanceTerrain';
@@ -39,7 +40,7 @@ import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
 import {WINTER_SLEET} from '../src/lib/rules/integration/auraStanceTerrain';
 import {l4ActionIssue,l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {aimAreaAbility,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
-import {BOOMERANG_RETURN,advanceCombatTerrain,combatTerrainRoster,terrainName} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {BOOMERANG_RETURN,advanceCombatTerrain,combatTerrainRoster,temporaryTerrainMovementKeys,terrainName} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 
 const field:CombatEncounterData={id:'impulses',title:'Impulses',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:3,y:5}],enemies:[]};
 type Tiles=Map<string,GridTile>;
@@ -449,7 +450,7 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  const boxed=near.map(c=>c.id==='brute'?{...c,speedFt:0}:c),tiles=projectRaisedWalls(new Map(),boxed),self=boxed.find(c=>c.id==='brute')!;
  const plan=decideEnemyAction(self,boxed,field,tiles,1,[],[],at('brute',tiles),()=>.5);
  assert.deepEqual([plan.type,plan.weapon?.id],['strike-wall','axe']);
- assert.equal(strikeWallChoices(self,boxed,{tileMap:tiles}).length,2,'one button for each section in reach, not for each square');
+ assert.equal(strikeWallChoices(self,boxed,{tileMap:tiles,encounter:field}).length,2,'one button for each section in reach, not for each square');
  // With the whole passage closed it walks up to the wall first, and never through it.
  {
   const hall={...field,gridHeight:6},shut=play([{...wood,y:3},{...brute,x:12,y:3}],{...wood,y:3},WOODEN_PALISADE,{mode:'7,0',picks:['South','30 feet']});assert.ok(shut.ok,shut.why);
@@ -484,5 +485,40 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  // 2d8 showing 8 each, on a failed Reflex save or worse.
  assert.ok([84,68].includes(by('brute').currentHp),String(by('brute').currentHp));assert.equal(by('far').currentHp,100);
  reload(sent,'brute');
+}
+{ // A diagonal wall leaves no gap at its corners, for walkers or for sight.
+ const wood=kineticist('Wood',8,'Wooden Palisade'),foe=other(wood,'foe',9,5);
+ const slant=play([wood,foe],wood,WOODEN_PALISADE,{mode:'8,3',picks:['Southwest, up to 30','30 feet']});assert.ok(slant.ok,slant.why);
+ const map=projectRaisedWalls(new Map(),slant.state);
+ assert.deepEqual([...map.keys()],['8,3','7,4','6,5','5,6']);
+ // Both cross the seam between two squares of the wall.
+ assert.equal(checkCreatureLine({...wood,x:6,y:4},{...foe,x:7,y:5},map).blocked,true);
+ assert.equal(checkCreatureLine({...wood,x:6,y:4},{...foe,x:6,y:3},map).blocked,false);
+ assert.equal(footprintStepFits({...foe,x:7,y:5},{...foe,x:6,y:4},field,map),false);
+ assert.deepEqual(raisedWall(slant.of(wood.id),WOODEN_PALISADE)?.hp,[30,30]);
+}
+{ // A bow can chip at a wall, spending its arrow and taking range penalties; runes add their dice, and runes that need a creature do not.
+ const wood=kineticist('Wood',6,'Wooden Palisade'),bow={id:'bow',name:'Longbow',attackBonus:9,damageDice:2,damageDie:8,damageBonus:0,damageType:'piercing',traits:[],isRanged:true,rangeIncrementFt:20,weaponCategory:'martial',group:'bow',propertyRunes:[{name:'Flaming'}],reachFt:5,reload:0,equipmentSourceId:'equipment:longbow'} as unknown as Combatant['weapons'][number];
+ const archer=(over:Partial<Combatant>={},w:Partial<typeof bow>={})=>({...other(wood,'archer',1,5,{side:'pc',weapons:[{...bow,...w}],heldWeaponHands:{bow:2},actionsRemaining:3,attacksThisTurn:0}),...over}) as Combatant;
+ const wall=play([wood],wood,WOODEN_PALISADE,{mode:'9,3',picks:['South','30 feet']}).state;
+ const shoot=(who:Combatant,face=.5)=>{const state=[...wall,who],tiles=projectRaisedWalls(new Map(),state),sent=dispatchCombatAction(initialCombatantSnapshot(state),strikeWallRequest('shot:'+(++n),'archer',9,5,'bow'),0,at('archer',tiles),{next:()=>face}).snapshot;
+  return {ok:sent.receipts.at(-1)?.status==='completed',said:JSON.stringify(sent.receipts.at(-1)?.events??[]),hp:raisedWall(sent.state.find(c=>c.id===wood.id)!,WOODEN_PALISADE)?.hp,archer:sent.state.find(c=>c.id==='archer')!};};
+ const far=shoot(archer()),close=shoot(archer({x:6}));
+ assert.ok(far.ok&&close.ok);
+ const total=(said:string)=>Number(/Longbow (\d+) vs/.exec(said)?.[1]);
+ assert.equal(total(close.said)-total(far.said),2,'40 feet is the second increment');
+ // 2d8 and the rune's d6 at .5: 5+5+4 is 14, 4 past the Hardness.
+ assert.deepEqual(close.hp,[20,16,20]);
+ assert.equal(shoot(archer({},{propertyRunes:[]})).hp?.[1],20,'10 does not get past the Hardness');
+ assert.equal(shoot(archer({side:'enemy'})).ok,false);
+ assert.equal(shoot(archer({},{reload:1,loaded:false} as never)).ok,false);
+ assert.equal(shoot(archer({},{reload:1,loaded:true} as never)).archer.weapons[0].loaded,false);
+}
+{ // Ground an impulse makes difficult slows whoever walks there, fog included, but not in the air.
+ const water=kineticist('Water',8,'Impenetrable Fog'),fog=play([water],water,IMPENETRABLE_FOG,{mode:'8,5'});assert.ok(fog.ok,fog.why);
+ assert.ok(temporaryTerrainMovementKeys(fog.state,field,new Map())?.has('8,5'));
+ assert.equal(temporaryTerrainMovementKeys(fog.state,field,new Map(),true)?.size??0,0);
+ const walker=other(water,'walker',11,5,{speedFt:25}),costs=(state:readonly Combatant[])=>computeReachableCells(walker,field,new Map(),[...state],'stride').get('9,5')?.cost;
+ assert.deepEqual([costs([water,walker]),costs([...fog.state,walker])],[10,15]);
 }
 console.log('Raised walls block, break, collapse and expire.');

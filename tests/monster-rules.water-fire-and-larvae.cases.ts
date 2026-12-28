@@ -1,3 +1,5 @@
+import {wispGoDarkRequest} from '../src/lib/rules/integration/wispAbilities';
+import {ownsWispGoDark} from '../src/lib/rules/integration/wispVisibility';
 import assert from 'node:assert/strict';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
@@ -133,6 +135,19 @@ console.log('Drown and Expel Water, Burning Hoofprints, Larval Spit, and Blade B
  assert.ok(critical.foe.currentHp<b.me.currentHp&&!critical.thaum.reactionAvailable);
  assert.deepEqual(use(thaum({exploitedVulnerability:undefined}),.5).seen,[]);
  assert.deepEqual(use(thaum({x:14}),.5).seen,[]);
+ // The same for an ordinary action with that trait: a will-o'-wisp going dark.
+ {
+  const w=board('pathfinder-monster-core:KgJq51AeYrENo3Db'),near=thaum({exploitedVulnerability:{targetId:w.me.id,mode:'personal',type:'personal antithesis',amount:5} as never});
+  assert.ok(ownsWispGoDark(w.me));
+  const dark=(t:Combatant,face:number)=>{
+   const g=w.geometry(),rng={next:()=>face},sent=dispatchCombatAction(initialCombatantSnapshot([w.me,t]),wispGoDarkRequest('dark',w.me.id),0,g,rng);let run=sent.snapshot;const seen:string[]=[];
+   for(let i=0;i<6&&run.pending;i++){const ui=pendingCombatPrompt(run)!,mine=ui.choices.find(c=>c.actionId==='reaction:implements-interruption');seen.push(...ui.choices.map(c=>c.actionId));run=resumeCombatAction(run,combatPromptDecision(ui,mine?.id??null),run.revision,g,rng).snapshot;}
+   return {seen,status:run.receipts.at(-1)?.status,dark:run.state.find(c=>c.id===w.me.id)!.conditions.some(c=>c.name==='Wisp Go Dark'),ready:run.state.find(c=>c.id==='thaum')!.reactionAvailable};
+  };
+  assert.deepEqual(dark(near,.99),{seen:['reaction:implements-interruption'],status:'disrupted',dark:false,ready:false});
+  assert.deepEqual(dark(near,.02),{seen:['reaction:implements-interruption'],status:'completed',dark:true,ready:false},'a miss lets it finish');
+  assert.deepEqual(dark({...near,exploitedVulnerability:undefined},.5),{seen:[],status:'completed',dark:true,ready:true});
+ }
  // With the bell in hand and the sword worn, a free Interact swaps them just before the Strike.
  const both=thaum({thaumaturgeImplement:'bell',thaumaturgeFirstImplement:'bell',secondImplement:{kind:'weapon'} as never,heldWeaponHands:{'thaumaturge:implement':1},feats:['class-features:Z8WpDAdAXyefLB7Q','class-features:YiDkrwaxiF7Gao7y','class-features:MZajaYrn6c1A1XcO'].map(second) as never});
  const drawn=use(both,.99);

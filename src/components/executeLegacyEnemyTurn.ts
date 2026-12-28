@@ -1,3 +1,5 @@
+import type {Combatant} from '../types/pf2e';
+import {applyRingBell,bellRingers,ringBellChange,ringBellResult} from '../lib/rules/integration/implementAdept';
 import {isMagic} from '../lib/rules/integration/livingNexus';
 import {markMagic,markToppled} from '../lib/rules/integration/conditionResponses';
 import {lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
@@ -93,9 +95,9 @@ import { refreshEnemyCommandState } from '../lib/rules/combat/enemyBattleMemory'
 import { selectEnemyCombatBark, selectLeaderDownBark } from '../lib/rules/combat/enemyCombatBarks';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"reviewedAuras"|"setReviewedAuras"|"setCombatantSnapshot"|"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn"|"enemyBattleMemoryRef"|"setEnemyBattleMemory"|"emitEnemyBark">&{tryNativeMonsterAbility:()=>boolean};
+type Ports = Pick<TacticalBoardViewContext,"reviewedAuras"|"setReviewedAuras"|"setCombatantSnapshot"|"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"setPendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn"|"enemyBattleMemoryRef"|"setEnemyBattleMemory"|"emitEnemyBark">&{tryNativeMonsterAbility:()=>boolean};
 export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
-  const { combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark } = ports;
+  const { combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, setPendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark } = ports;
     if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
     if (!activeCombatant || activeCombatant.side !== 'enemy' || activeCombatant.defeated) return;
 
@@ -425,6 +427,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if(!disruption.success){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});return;}
           setCombatants(prev=>prev.map(observer=>recordSuperstitionWitness(observer,activeCombatant.id,round,
              !checkCreatureLine(observer,activeCombatant,tileMap).blocked&&getTargetVisibilityState(observer,activeCombatant,encounter,tileMap,lightSources,darknessZones).state==='observed')));
+          // Ring Bell: each bell in turn, before the spell is rolled. Stupefied lowers its attack and its DC.
+          const finishCast=(caster:Combatant)=>{
            const candidates=monsterSpellPlan.targets;
           const area=monsterSpellPlan.area;
           const enemySpellHasDamage = Boolean(spell.damageFormula || spell.damageComponents?.length || spell.damageType);
@@ -440,7 +444,6 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           const notes:string[]=[];
           let pushPreviewState= combatants;
           if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
-          const caster=activeCombatant;
           const spellTasks:HeroCheckTask[]=[];
           const counterSpellResults=new Map<string,CounterPerformanceResult>();
           for(const pc of candidates){
@@ -506,6 +509,22 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
             showResultBanner({actorName:caster.name,actionName:spell.name,headline:spell.name+' cast',detail:notes.join(' · '),tone:'hit'});
           });
+          };
+          const ringers=bellRingers(combatants,activeCombatant.id,monsterSpellPlan.targets.map(t=>t.id));
+          const offerBell=(index:number,caster:Combatant)=>{
+            const ringer=ringers[index];
+            if(!ringer){finishCast(caster);return;}
+            let decided=false;
+            setPendingReaction({type:'ring_bell',reactorId:ringer.id,triggerActorId:caster.id,triggerActionLabel:ringer.name+' can use Ring Bell against '+spell.name+': stupefied 1 on a failed Fortitude save (2 on a critical failure), which also weakens this spell.',onDecision:accept=>{
+              if(decided)return;decided=true;
+              if(!accept){offerBell(index+1,caster);return;}
+              const natural=rollD20(),change=ringBellChange('legacy:ring-bell:'+(++pilotSequence.current),ringer,caster.id,'Stupefied',natural,caster.id),{degree}=ringBellResult(ringer,caster,'Stupefied',natural);
+              setCombatants(prev=>applyRingBell(prev,change));
+              pushLog({actorName:ringer.name,side:'pc',action:'Ring Bell ↺',detail:caster.name+' '+degreeLabel(degree)+' (Fortitude).'});
+              offerBell(index+1,applyRingBell([ringer,caster],change)[1]);
+            }});
+          };
+          offerBell(0,activeCombatant);
           return;
         }
         if(mendTarget){
