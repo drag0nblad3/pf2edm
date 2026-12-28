@@ -1,7 +1,8 @@
-import type {Combatant,GridTile,RangerTerrain,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,GridTile,RangerTerrain} from '../../../types/pf2e';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {rangerPreyActive} from '../../playerRules';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {unseenStateFor} from '../combat/conditionState';
+import {hasScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 
 export const RANGER_FAVORED_TERRAINS=['aquatic','arctic','desert','forest','mountain','plains','sky','swamp','underground'] as const satisfies readonly RangerTerrain[];
 export function validRangerTerrain(value:unknown):value is RangerTerrain{
@@ -30,14 +31,16 @@ export function ownsSwiftTracker(actor:Partial<Combatant>):boolean{
 export function ownsTerrainMaster(actor:Partial<Combatant>):boolean{
  return ownsRanger(actor,'terrain master',8);
 }
-/** Nature Prowler (L6 Ranger, feats:p0ghAUQYzymGVpot): hunted prey is Off-Guard until end of turn if you began your turn Hidden or Unnoticed by it. */
-export function natureProwlerOffGuard(attacker:Combatant,target:Combatant,beganTurnHiddenFromTarget:boolean):boolean{
- return beganTurnHiddenFromTarget&&ownsRanger(attacker,'nature prowler',6)&&rangerPreyActive(attacker,target.id);
+/** Nature Prowler (ranger 6): the hunted prey is Off-Guard to the ranger for the turn that begins with the ranger
+ * hidden from it. Undetected counts too: it is harder to be than hidden. */
+const NATURE_PROWLER='feats:p0ghAUQYzymGVpot';
+export function stalkPrey(ranger:Combatant,state:readonly Combatant[]):Combatant{
+ const prey=state.find(c=>c.id===ranger.huntedPreyId);
+ if(!prey||prey.defeated||!ownsRanger(ranger,'nature prowler',6)||!rangerPreyActive(ranger,prey.id)||!unseenStateFor(ranger,prey))return ranger;
+ return {...ranger,sourceScopedEffects:replaceExclusiveScopedEffect(ranger.sourceScopedEffects??[],ranger.id,NATURE_PROWLER,{targetId:prey.id,option:'stalked',duration:{kind:'turns',actorId:ranger.id,boundary:'end',remaining:1}})};
 }
-/** Snap Shot (L6 Ranger, feats:0UdHPOv3DX8TY9yb): use a melee-Strike reaction to make a ranged weapon Strike against an adjacent foe. */
-export function canUseSnapShot(actor:Combatant,target:Combatant,weapon:WeaponAttack):boolean{
- return ownsRanger(actor,'snap shot',6)&&!!weapon.isRanged&&!actor.defeated&&!target.defeated&&target.side!==actor.side&&creatureDistanceFt(actor,target)<=5;
-}
+export const stalkedOffGuard=(attacker:Combatant,target:Combatant)=>
+ !!attacker.sourceScopedEffects?.length&&hasScopedEffect(attacker.sourceScopedEffects,{ownerId:attacker.id,sourceId:NATURE_PROWLER,targetId:target.id,option:'stalked'});
 /** Can't You See? (L8 Ranger, feats:9sl2t3jb5ZdQA3K4): Point Out against you requires a DC 14 flat check. */
 export function cantYouSeePointOutDC(target:Partial<Combatant>):0|14{
  return ownsRanger(target,"can't you see?",8)?14:0;

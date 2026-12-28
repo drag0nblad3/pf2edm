@@ -1,3 +1,5 @@
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants} from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -100,4 +102,25 @@ import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium'
  assert.equal(run(martyr,'Harm',foe as Combatant,.3,{spellshape:'martyr'}),undefined,'not on a spell that harms');
  assert.equal(run(eighth(),'Heal',ally as Combatant,.3,{spellshape:'martyr'}),undefined,'needs the feat');
  console.log('Level 8 cleric: Cremate Undead, Void Siphon and Martyr settle with their Heal or Harm.');
+
+ // Restorative Channel: a Heal of the healing font given up for a restoring spell at its rank, on a built cleric.
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Cleric',8),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const built=(names:string[])=>({...initializeCombatants([{...sheet,feats:[...sheet.feats.filter(f=>f.category!=='Class'),...names.map(n=>classifyImportedFeat(n,'Class',8))]}],{...g.encounter,terrainTiles:[],enemies:[],pcSpawns:[{x:0,y:0}]} as never,[]).find(c=>c.side==='pc')!,x:0,y:0,heroPoints:0,actionsRemaining:3}) as Combatant;
+ const channeler=built(['Restorative Channel']),channel=(c:Combatant)=>buildCastOptions(c).filter(o=>o.slotSpell);
+ const fontHeals=(c:Combatant)=>buildCastOptions(c).find(o=>o.preparedPool==='divine-font'&&o.spell.name==='Heal')!.remaining;
+ assert.deepEqual(channel(channeler).map(o=>o.spell.name),['Cleanse Affliction','Clear Mind','Sound Body','Sure Footing']);
+ assert.ok(channel(channeler).every(o=>o.spell.rank===4&&o.remaining===fontHeals(channeler)),'at the rank of the font');
+ assert.deepEqual(channel(built([])),[],'needs the feat');
+ const sound=channel(channeler).find(o=>o.spell.name==='Sound Body')!,sick={...ally,x:1,conditions:[{name:'Sickened',value:1,sourceId:'hex',counteractTarget:{kind:'spell',rank:4,dc:20}}]} as unknown as Combatant;
+ const clean=compiledEffectSpellRequest('channel',{actorId:channeler.id,optionKey:sound.key,rank:4,actionCost:2,programChoice:'sickened'},sick.id),at={...g,turnOwnerId:channeler.id};
+ const before=initialCombatantSnapshot([channeler,sick]),seen=previewCompiledEffectSpell(before,clean,at);
+ assert.ok(seen.allowed,JSON.stringify(seen).slice(0,500));
+ const cured=executeCompiledEffectSpell(before,clean,0,at,{next:()=>.95});
+ assert.equal(cured.status,'completed',JSON.stringify(cured).slice(0,400));
+ assert.ok(!cured.snapshot.state.find(c=>c.id===sick.id)!.conditions.some(c=>c.name==='Sickened'),'Sound Body ends the condition');
+ const after=cured.snapshot.state.find(c=>c.id===channeler.id)!;
+ assert.equal(fontHeals(after),fontHeals(channeler)-1,'one Heal of the font pays');
+ const spent=(c:Combatant)=>Object.values(c.spellcasters![0].preparedSlots??{}).flat().filter(x=>x.expended&&!x.font).length;
+ assert.equal(spent(after),spent(channeler),'never an ordinary slot');
+ console.log('Restorative Channel spends one font Heal for the chosen spell.');
 }
