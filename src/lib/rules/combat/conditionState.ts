@@ -28,7 +28,7 @@ import { combinedConditionValue,reduceCondition,type ConditionEffect } from '../
 import { recoverActions } from '../resolution/resources';
 import { advanceDuration,advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,hasConditionSustainClock } from '../effects/durations';
 import { restoreExpiredSize, meleeReachFt, type SizeGeometry } from './sizeEffects';
-import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
+import { creatureDistanceFt, withinCreatureReach,isNear} from './gridGeometry';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
   return name==='Encumbered'&&!!activeDeadweight(c.conditions)||name==='Immobilized'&&turretActive(c)||c.conditions.some(cond => cond.name===name || name==='Dazzled'&&cond.name==='Champion Revealing Light'&&(cond.value??1)>0);
@@ -101,7 +101,7 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
  if(condition.name==='Animal Shield')return animalShieldReach(owner,condition,state);
  if(condition.name==='Devoted Guardian'){
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
-   return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&equipmentUsable(shield)&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
+   return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&equipmentUsable(shield)&&hasCondition(source,'Shield Raised')&&isNear(source,owner,5);
  }
  if(condition.endsBeyondFt!==undefined){
    const origin=state.find(c=>c.id===condition.sourceId);

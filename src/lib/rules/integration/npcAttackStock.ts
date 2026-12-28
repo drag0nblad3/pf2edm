@@ -68,13 +68,13 @@ export function authoredNpcStockHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,
   const expected=new Map<string,{count:number;last:number;quantity:number}>();
   for(const tx of txs){
    const r=tx.request,a=state.find(v=>v.id===r.actorId),w=a?.weapons.find(v=>v.id===r.choices?.weaponId);
-   const b=a&&w&&enc&&r.actionId==='basic:strike'?finiteBinding(a,w,enc):undefined;
+   const atWall=r.actionId==='basic:strike-wall',b=a&&w&&enc&&(r.actionId==='basic:strike'||atWall)?finiteBinding(a,w,enc):undefined;
    const marks=tx.changes.filter(v=>v.type===AUTHORED_NPC_STOCK);
-   const attempts=tx.changes.filter(v=>v.type==='strike.consume'&&v.entityId===r.actorId&&v.data.weaponId===w?.id);
+   const attempts=tx.changes.filter(v=>v.type===(atWall?'battlefield.strike-wall':'strike.consume')&&v.entityId===r.actorId&&v.data.weaponId===w?.id);
    if(!b){if(marks.length)return 'Foreign authored NPC stock debit';continue;}
    if(!marks.length&&!attempts.length){if(tx.changes.some(v=>v.type==='strike.check'&&v.entityId===r.actorId))return 'Missing authored NPC stock attempt';continue;}
    const m=marks[0],d=m?.data;
-   if(!a||!w||!enc||marks.length!==1||attempts.length!==1||!d||m.entityId!==a.id||m.source.id!=='basic:strike'||m.id!==r.id+':'+AUTHORED_NPC_STOCK||Object.keys(d).length!==3||d.weaponId!==w.id||d.encounterId!==enc.id||typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||d.round>round||attempts[0].data.targetId!==r.targetIds[0]||tx.changes.indexOf(m)>=tx.changes.indexOf(attempts[0]))return 'Invalid authored NPC stock history';
+   if(!a||!w||!enc||marks.length!==1||attempts.length!==1||!d||m.entityId!==a.id||m.source.id!=='basic:strike'||m.id!==r.id+':'+AUTHORED_NPC_STOCK||Object.keys(d).length!==3||d.weaponId!==w.id||d.encounterId!==enc.id||typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||d.round>round||attempts[0].data.targetId!==r.targetIds[0]||!atWall&&tx.changes.indexOf(m)>=tx.changes.indexOf(attempts[0]))return 'Invalid authored NPC stock history';
    const k=JSON.stringify([a.id,b.key]),v=expected.get(k)??{count:0,last:0,quantity:b.quantity};
    if(d.round<v.last||++v.count>b.quantity)return 'Authored NPC stock history exhausted or reversed';
    v.last=d.round;expected.set(k,v);

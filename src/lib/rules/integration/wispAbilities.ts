@@ -13,7 +13,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
 import {normalizeTraits} from '../traits/traitRegistry';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import type {StrikeGeometry} from './atomicStrike';
 import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark} from './wispVisibility';
@@ -78,7 +78,7 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
   return !traits.conflicts.length&&traits.active.some(t=>t.id==='fear');
  });
  if(!state.some(c=>c.side!==actor.side&&!c.defeated&&(hasCondition(c,'Dying')||!believesUnafraid(actor.id,c)&&underFear(c))&&
-  creatureDistanceFt(actor,c)<=15&&
+  isNear(actor,c,15)&&
   !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed fear-affected or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);
 }

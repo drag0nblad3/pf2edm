@@ -6,7 +6,7 @@ import type {RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {isLiving,vitalityEffectMode,type Castigation} from '../../spellEffects';
 import {applyCombatHealing} from './combatHealing';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {vitalSpellDice} from '../../spellEffects';
 import {buildCastOptions} from '../spellcasting/castOptions';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
@@ -30,7 +30,7 @@ export function communalHealingIssue(state:readonly Combatant[],casterId:string,
  if(recipientId===undefined)return;
  const caster=state.find(a=>a.id===casterId),recipient=typeof recipientId==='string'?state.find(a=>a.id===recipientId):undefined;
  if(!caster||!owns(caster,'communal healing')||spellSourceId!==HEAL_SOURCE||!single||targetIds.length!==1)return 'Communal Healing unavailable';
- if(!recipient||recipient.id===targetIds[0]||recipient.defeated||!isLiving(recipient)||recipient.side!==caster.side||creatureDistanceFt(caster,recipient)>Math.max(5,rangeFt))return 'Communal Healing needs another willing living creature within range';
+ if(!recipient||recipient.id===targetIds[0]||recipient.defeated||!isLiving(recipient)||recipient.side!==caster.side||!isNear(caster,recipient,Math.max(5,rangeFt)))return 'Communal Healing needs another willing living creature within range';
 }
 /** Changes to append when the cast completed; history holds its settled events. */
 export function planVitalityRiders(initial:readonly Combatant[],casterId:string,spellSourceId:string|undefined,rank:number,events:readonly RuleEvent[],communalRecipientId:unknown,id:string,source:RuleSource):StateChange[]{
@@ -128,7 +128,7 @@ export function divineRebuttalSaveBonus(strikeDegree:DegreeOfSuccess|undefined):
 export function divineRebuttalOptions(state:readonly Combatant[],foeId:string,savers:readonly string[],mayStrike:(cleric:Combatant,weaponId:string)=>boolean):{reactorId:string;weaponId:string}[]{
  const foe=state.find(c=>c.id===foeId);
  return !foe||foe.defeated?[]:state.flatMap(c=>{
-  if(c.side===foe.side||c.defeated||!owns(c,'divine rebuttal',6)||!combatReactionEligible(c,{id:DIVINE_REBUTTAL,traits:['cleric','divine']})||creatureDistanceFt(c,foe)>5||
+  if(c.side===foe.side||c.defeated||!owns(c,'divine rebuttal',6)||!combatReactionEligible(c,{id:DIVINE_REBUTTAL,traits:['cleric','divine']})||!isNear(c,foe,5)||
    !savers.some(id=>id!==c.id&&state.some(t=>t.id===id&&t.side===c.side&&!t.defeated)))return [];
   const weapon=c.weapons.find(w=>weaponReady(c,w)&&isFavoredWeapon({...c,spellcasting:c.spellcasters?.find(s=>s.fontAcquisition)},w)===true&&mayStrike(c,w.id));
   return weapon?[{reactorId:c.id,weaponId:weapon.id}]:[];

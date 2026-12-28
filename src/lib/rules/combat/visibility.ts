@@ -1,5 +1,6 @@
 import {ownsPracticeFeat} from '../../animistPractices';
 import {isAirborne} from './groundContact';
+import {mapWallKind} from '../../../data/mapWalls';
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
@@ -14,8 +15,8 @@ import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
-import type { Combatant, CombatEncounterData, GridTile, RaisedSection, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import {verticalDistanceFt, wallBetween, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
+import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
+import {verticalDistanceFt, wallBetween, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, spacesWithinReach, setWallsApart, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
@@ -26,10 +27,21 @@ export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): bo
   return tileMap.get(tileKey(x, y))?.terrain === 'wall';
 }
 
+/** Whether the wall in this square lets sight and shots through or over, with cover: bars, or no higher than a person. */
+export function seePastWall(tile: GridTile): boolean {
+  const kind = mapWallKind(tile.label);
+  return kind.bars === true || (kind.heightFt ?? Infinity) <= 5;
+}
+/** Whether a wall leaves room above it for whoever flies. */
+export const openAbove = (x: number, y: number, tileMap: Map<string, GridTile>) => {
+  const tile = tileMap.get(tileKey(x, y));
+  return tile?.terrain === 'wall' && mapWallKind(tile.label).heightFt !== undefined;
+};
+
 export function isLightBlocker(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
   const tile = tileMap.get(tileKey(x, y));
   if (!tile) return false;
-  return tile.blocksLight === true || tile.terrain === 'wall';
+  return tile.terrain === 'wall' ? !seePastWall(tile) : tile.blocksLight === true;
 }
 
 /**
@@ -42,8 +54,8 @@ export function checkLineAndCover(
   by: number,
   tileMap: Map<string, GridTile>,
   checkLightBlockerOnly = false,
-  /** Whether the line passes above this raised wall, `along` (0 to 1) the way. */
-  clears?: (wall: RaisedSection, along: number) => boolean
+  /** Whether the line passes above this wall, `along` (0 to 1) the way. */
+  clears?: (wall: { heightFt: number }, along: number) => boolean
 ): { blocked: boolean; coverBonus: number } {
   let x0 = ax;
   let y0 = ay;
@@ -61,10 +73,21 @@ export function checkLineAndCover(
     return !!wall && !clears?.(wall, (Math.max(Math.abs(x0 - ax), Math.abs(y0 - ay)) + 0.5) / length);
   };
 
+  const over = (tile: GridTile, halfway = 0) => {
+    const heightFt = mapWallKind(tile.label).heightFt;
+    return heightFt !== undefined && !!clears?.({ heightFt }, (Math.max(Math.abs(x0 - ax), Math.abs(y0 - ay)) + halfway) / length);
+  };
+  const solid = (x: number, y: number) => {
+    const tile = tileMap.get(tileKey(x, y));
+    return tile?.terrain === 'wall' && !seePastWall(tile) && (checkLightBlockerOnly || !over(tile, 0.5));
+  };
+
   while (!(x0 === bx && y0 === by)) {
     const e2 = 2 * err;
     const nx = e2 > -dy ? x0 + sx : x0, ny = e2 < dx ? y0 + sy : y0;
     // Through a corner, one open way past the end of a wall is enough.
+    // Two walls of the map that touch at that corner leave none.
+    if (nx !== x0 && ny !== y0 && solid(nx, y0) && solid(x0, ny)) return { blocked: true, coverBonus: 0 };
     if (nx === x0 || ny === y0 ? shut(x0, y0, nx, ny)
       : (shut(x0, y0, nx, y0) || shut(nx, y0, nx, ny)) && (shut(x0, y0, x0, ny) || shut(x0, ny, nx, ny))) return { blocked: true, coverBonus: 0 };
     if (e2 > -dy) {
@@ -79,14 +102,15 @@ export function checkLineAndCover(
 
     const tile = tileMap.get(tileKey(x0, y0));
     if (checkLightBlockerOnly) {
-      if (tile?.blocksLight || tile?.terrain === 'wall') {
+      if (tile && (tile.terrain === 'wall' ? !seePastWall(tile) : tile.blocksLight)) {
         return { blocked: true, coverBonus: 0 };
       }
     } else {
-      if (tile?.terrain === 'wall') {
+      const wall = tile?.terrain === 'wall';
+      if (wall && !seePastWall(tile) && !over(tile)) {
         return { blocked: true, coverBonus: 0 };
       }
-      if (tile?.terrain === 'cover') {
+      if (tile?.terrain === 'cover' || wall && seePastWall(tile)) {
         coverBonus = Math.max(coverBonus, 2);
       }
     }
@@ -330,25 +354,41 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
   if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
   const height=verticalDistanceFt(a,b);
+  // Whoever is in the square of a wall one can fly over is above it.
+  const closed=(c:Footprint,s:{x:number;y:number})=>isWall(s.x,s.y,tileMap)&&!('conditions' in c&&openAbove(s.x,s.y,tileMap));
   const from=topFt(a),to=topFt(b),floor=Math.min(a.zFt??0,b.zFt??0);
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
-    if((melee?!withinCreatureReach({...p,zFt:0},{...q,zFt:height},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,0,q.x,q.y,height)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
+    if((melee?!spacesWithinReach({...p,zFt:0},{...q,zFt:height},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,0,q.x,q.y,height)>maxRangeFt)||closed(a,p)||closed(b,q))continue;
     const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap,false,(wall,along)=>from+(to-from)*along>=floor+wall.heightFt);
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }
   return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
 }
 
+/** Whether walls alone keep two spaces apart. Burrowed, contained and merged creatures have rules of their own. */
+function wallsBetween(a:Footprint,b:Footprint,tiles:Map<string,GridTile>):boolean{
+ if(a.burrowDepthFt||b.burrowDepthFt||interiorLine(a,b)!==undefined||!footprintCells(a).length||!footprintCells(b).length)return false;
+ return checkCreatureLine(a,b,tiles).blocked;
+}
+const boardCheck=(tiles:Map<string,GridTile>|undefined)=>tiles&&[...tiles.values()].some(t=>t.terrain==='wall'||t.raised)?(a:Footprint,b:Footprint)=>wallsBetween(a,b,tiles):undefined;
+/** The board in play, for the many effects that only know two creatures: whatever runs inside sees its walls. */
+export function onBoard<T>(tiles:Map<string,GridTile>|undefined,run:()=>T):T{
+ const before=setWallsApart(boardCheck(tiles));
+ try{return run();}finally{setWallsApart(before);}
+}
+/** The board on the screen, for what the controls ask between actions. */
+export const showBoard=(tiles:Map<string,GridTile>|undefined)=>{setWallsApart(boardCheck(tiles));};
+
 /** Ordinary onboard speech can travel around corners through connected air.
  * The grid models walls, not sound attenuation or wall materials: no invented
  * hearing range, transmission through solid walls, or off-board shortcuts.
- * A raised wall is open to the sky, so sound passes over it.
+ * Sound passes over walls that leave room above them.
  * Keep underground and containment boundaries separate from open-air sound. */
 export function hasOpenAirSoundPath(a:Footprint,b:Footprint,tiles:Map<string,GridTile>,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>):boolean{
  if(a.burrowDepthFt||b.burrowDepthFt)return false;
  const internal=interiorLine(a,b);
  if(internal!==undefined)return internal;
- const passable=(x:number,y:number)=>x>=0&&y>=0&&x<board.gridWidth&&y<board.gridHeight&&!isWall(x,y,tiles);
+ const passable=(x:number,y:number)=>x>=0&&y>=0&&x<board.gridWidth&&y<board.gridHeight&&(!isWall(x,y,tiles)||openAbove(x,y,tiles));
  const starts=footprintCells(a).filter(p=>passable(p.x,p.y));
  const targets=new Set(footprintCells(b).filter(p=>passable(p.x,p.y)).map(p=>tileKey(p.x,p.y)));
  if(!starts.length||!targets.size)return false;

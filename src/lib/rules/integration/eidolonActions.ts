@@ -1,7 +1,7 @@
 import { SIZES, shrinkSizes } from './eidolonSizes';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, unseenStateFor } from '../combat/conditionState';
-import { canPlaceFootprint, creatureDistanceFt, footprintFits, footprintsOverlap } from '../combat/gridGeometry';
+import { canPlaceFootprint, creatureDistanceFt, footprintFits, footprintsOverlap,isNear} from '../combat/gridGeometry';
 import { EIDOLON_TETHER_FT, MELD_INTO_EIDOLON, REACTIVE_DISMISSAL, SWARM_EIDOLON, isDispersedSwarm, isDismissing, isMeldedSummoner, markDismissing, withinTether } from '../combat/eidolonTether';
 import { getPf2eDistanceFt3D, getTileElevationFt } from '../../combatEngine';
 import { applyNonTraversalPlacement } from '../combat/legacyBoardMovement';
@@ -262,7 +262,7 @@ export function meldIntoEidolon(state: readonly Combatant[], summoner: Combatant
       tandemBonusAction: true,
     };
   } else {
-    if (creatureDistanceFt(summoner, eidolon) > 5) return 'Your eidolon must be in an adjacent space to meld into it';
+    if (!isNear(summoner, eidolon,5)) return 'Your eidolon must be in an adjacent space to meld into it';
     dest = eidolon;
   }
   const melded = state.map((c) => {

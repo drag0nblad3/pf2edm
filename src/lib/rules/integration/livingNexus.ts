@@ -1,7 +1,7 @@
 import type {Combatant,DailyResources} from '../../../types/pf2e';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
 import {INSPIRED_MEMORY,LIVING_NEXUS} from './skillFeatIds';
@@ -16,7 +16,7 @@ export const isMagic=(traits:readonly string[]|undefined)=>!!traits?.some(t=>MAG
 export const ownsLivingNexus=(actor:Combatant)=>ownsPublishedFeat(actor,LIVING_NEXUS);
 const ownsInspiredMemory=(actor:Combatant)=>ownsPublishedFeat(actor,INSPIRED_MEMORY,['Skill','Archetype']);
 /** Whether this creature could breathe in magic used by that one. */
-export const nearMagic=(actor:Combatant,origin:Combatant)=>actor.id!==origin.id&&!hasCondition(actor,'Overflowing')&&creatureDistanceFt(actor,origin)<=30;
+export const nearMagic=(actor:Combatant,origin:Combatant)=>actor.id!==origin.id&&!hasCondition(actor,'Overflowing')&&isNear(actor,origin,30);
 const absorbedKey=(spellId:string)=>OUTLASTS_REST+'absorbed:'+spellId;
 export function absorbMagic(actor:Combatant,originId:string,spellId:string|undefined,nowSeconds:number|undefined):Combatant{
  const memory=ownsInspiredMemory(actor);

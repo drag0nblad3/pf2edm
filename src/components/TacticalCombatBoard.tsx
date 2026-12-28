@@ -1,3 +1,6 @@
+import {mapWallKind} from '../data/mapWalls';
+import {mapWall} from '../lib/rules/integration/battlefieldObjectStrike';
+import {seePastWall} from '../lib/rules/combat/visibility';
 import {IMPLEMENTS_INTERRUPTION,takesUp} from '../lib/rules/integration/implementAdept';
 import {attemptedAction,lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
@@ -1142,8 +1145,11 @@ function useTacticalBoardController({
     const light = computeSquareLightLevel(x, y, encounter, tileMap, lightSources, darknessZones);
     const rulesList: string[] = [];
     if (terrain === 'wall') {
-      rulesList.push('Impassable obstacle — blocks movement and Line of Sight.');
-      if (tile?.blocksLight !== false) rulesList.push('Blocks light sources and casts shadow.');
+      const kind = mapWallKind(tile?.label), standing = mapWall(tile), past = !!tile && seePastWall(tile);
+      rulesList.push(past ? 'Blocks movement. Sight and shots pass, with cover.' : 'Impassable obstacle — blocks movement and Line of Sight.');
+      if (!past) rulesList.push('Blocks light sources and casts shadow.');
+      if (kind.heightFt) rulesList.push(`${kind.heightFt} ft high; fliers pass over it.`);
+      rulesList.push(standing ? `${standing.hp}/${standing.maxHp} HP, Hardness ${standing.hardness}.` : 'Too massive to break in a fight.');
     } else if (terrain === 'water') {
       rulesList.push('Aquatic difficult terrain (10 ft per square; Swim or Wade).');
     } else if (tile?.mound) {

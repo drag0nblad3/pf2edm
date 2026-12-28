@@ -9,7 +9,7 @@ import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/check
 import {cannotAct} from '../combat/conditionState';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {checkCreatureLine} from '../combat/visibility';
-import {creatureDistanceFt,normalizeCreatureSize} from '../combat/gridGeometry';
+import {creatureDistanceFt,normalizeCreatureSize,isNear} from '../combat/gridGeometry';
 import {computeReachableCells,movementAllowanceFt} from '../combat/reachability';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
 import {planGroundMovement,type GroundGeometry,type GroundPlan} from './groundMovement';
@@ -60,7 +60,7 @@ function issue(state:readonly Combatant[],actorId:string,choice:EngulfChoice,g:G
   if(i===0){const move=planGroundMovement(state,a.id,'stride',p.x,p.y,g);if(move.route!=='resolver')return move.reason;if(move.path.length<2)return 'It must leave its square';}
   at={...at,x:p.x,y:p.y};
  }
- return creatureDistanceFt(at,t)<=5?undefined:'It does not reach that creature';
+ return isNear(at,t,5)?undefined:'It does not reach that creature';
 }
 type Caught={targetId:string;natural:number;total:number;dc:number;degree:DegreeOfSuccess;damage:number;type:string};
 function take(state:readonly Combatant[],actorId:string,targetId:string,g:GroundGeometry,roll:DieRoller):{state:Combatant[];caught:Caught}|undefined{

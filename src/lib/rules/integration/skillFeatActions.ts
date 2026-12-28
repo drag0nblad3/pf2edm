@@ -3,7 +3,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {evaluateCheckDegree} from '../resolution/checks';
-import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSave,resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../combat/statistics';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
@@ -183,7 +183,7 @@ const comicalRecovery:SkillFeatAction={
   r.note({detail:'Performance '+total+' vs DC '+dc+(won(degree)?': still standing':': prone'),degree});
   if(!won(degree))return state;
   const up=patch(state,actor.id,c=>({...c,conditions:c.conditions.filter(k=>k.name!=='Prone')}));
-  const watching=degree==='criticalSuccess'?up.filter(c=>c.id!==actor.id&&!c.defeated&&creatureDistanceFt(actor,c)<=5):[];
+  const watching=degree==='criticalSuccess'?up.filter(c=>c.id!==actor.id&&!c.defeated&&isNear(actor,c,5)):[];
   if(!watching.length)return up;
   const picked=r.ask('laughs',[...watching.map(c=>({key:c.id,label:c.name+' cannot use reactions for 1 round',value:c.id})),{key:'nobody',label:'Nobody laughs',value:'nobody'}]);
   const laughing=watching.find(c=>c.id===picked);

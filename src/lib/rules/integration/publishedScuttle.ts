@@ -7,7 +7,7 @@ import {planGroundMovement,projectGroundMove} from './groundMovement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
-import {creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintsOverlap,isNear} from '../combat/gridGeometry';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 
@@ -65,7 +65,7 @@ function teamworkOptions(state:readonly Combatant[],moverId:string,enemyId:strin
  const mover=state.find(a=>a.id===moverId),enemy=state.find(a=>a.id===enemyId),ally=state.find(a=>a.id===allyId);
  if(!mover||!enemy||!ally||!ownsTeamwork(mover)||!ordinary(enemy)||!ordinary(ally)||ally.id===mover.id||ally.side!==mover.side||enemy.side===mover.side||
   creatureDistanceFt(ally,enemy)!==5||!combatReactionEligible(ally,action))return [];
- return reactionStepPlans(state,ally,g).filter(p=>creatureDistanceFt({...ally,x:p.x,y:p.y,zFt:p.zFt},enemy)===5);
+ return reactionStepPlans(state,ally,g).filter(p=>(creatureDistanceFt({...ally,x:p.x,y:p.y,zFt:p.zFt},enemy)===5&&isNear({...ally,x:p.x,y:p.y,zFt:p.zFt},enemy,5)));
 }
 /** Freeze one eligible ally in the existing completion event. No Step
  * is granted on a failed or incomplete crossing. */

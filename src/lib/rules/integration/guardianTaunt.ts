@@ -1,6 +1,6 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {conditionTransition} from './conditionTransitionDefinitions';
@@ -18,7 +18,7 @@ export function ownsGuardianTaunt(actor:Combatant){
  return actor.side==='pc'&&(actor.className==='Guardian'&&actor.level>=1&&actor.feats?.some(f=>f.publishedFeatSourceId==='class-features:e6PhXRpuyZkVoCQb'&&f.category==='Feature'&&f.level===1)===true||!!ownedArchetypeGrant(actor,'guardian'));
 }
 export function guardianTauntReady(actor:Combatant|undefined,target:Combatant|undefined,tileMap?:Map<string,GridTile>){
- return !!actor&&!!target&&ownsGuardianTaunt(actor)&&target.side==='enemy'&&!target.defeated&&creatureDistanceFt(actor,target)<=30&&
+ return !!actor&&!!target&&ownsGuardianTaunt(actor)&&target.side==='enemy'&&!target.defeated&&isNear(actor,target,30)&&
  !combatActionRestrictions(actor,{id:GUARDIAN_TAUNT,traits:['concentrate']}).length&&
  !actor.conditions.some(c=>c.name==='Confused'||c.name==='Fleeing')&&
  !(target.conditions.some(c=>c.name==='Blinded')&&target.conditions.some(c=>c.name==='Deafened'))&&

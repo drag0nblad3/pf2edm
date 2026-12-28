@@ -3,7 +3,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import type {SocialChoice,SocialKind} from './nativeSocialChecks';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {weaponReady} from '../../playerEquipmentRules';
-import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {unseenStateFor} from '../combat/conditionState';
 import {getEffectiveSkill} from '../combat/statistics';
@@ -61,7 +61,7 @@ export function socialStyleIssue(state:readonly Combatant[],actor:Combatant,targ
   explicitEffectTraitImmunities(target,p.traits.filter(t=>!lost.includes(t)),'limited',actor).length))return `${s.name} does not work on this creature now`;
  const weapon=socialStyleWeapons(actor,s).find(w=>w.id===choice.weaponId);
  if(!s.weapon!==(choice.weaponId===undefined)||s.weapon&&!weapon)return `${s.name} needs a loaded ${s.fires?'firearm':'one-handed ranged weapon'}`;
- if(creatureDistanceFt(actor,target)>s.rangeFt(weapon))return 'The foe is too far away';
+ if(!isNear(actor,target,s.rangeFt(weapon)))return 'The foe is too far away';
  if(choice.allyId!==undefined&&(!s.allyOpening||!openingAllies(state,actor,target).some(c=>c.id===choice.allyId)))return 'Choose an ally whose reach covers the foe';
  if(s.everySeconds&&(actor.daily?.actionReadyAt?.[s.id]??-Infinity)>(g.nowSeconds??0))return `${s.name} can be used once per hour`;
  return unseenStateFor(target,actor)==='undetected'?'You cannot tell where the foe is':undefined;

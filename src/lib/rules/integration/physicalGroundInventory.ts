@@ -80,7 +80,7 @@ function reconcile(state:readonly Combatant[],history:readonly Txn[],encounter:C
  const latest=(v:Inventory)=>[...v.credits.values()].reverse().find(c=>c.spent===undefined);
  for(const t of history){
   const r=t.request,p=authorized.get(r.actorId),v=inv.get(r.actorId),marks=t.changes.filter(marker),pickups=t.changes.filter(pickupMarker);
-  const thrown=!!p&&r.actionId==='basic:strike'&&r.choices?.weaponId===p.thrown.id;
+  const atWall=r.actionId==='basic:strike-wall',thrown=!!p&&(r.actionId==='basic:strike'||atWall)&&r.choices?.weaponId===p.thrown.id;
   const complete='status' in t&&t.status==='completed';
   const landingChoice=r.choices?.groundLanding;
   if(landingChoice!==undefined&&(!thrown||!physicalGroundCell(landingChoice,encounter,tiles)))fail('Invalid retained physical landing choice');
@@ -109,7 +109,7 @@ function reconcile(state:readonly Combatant[],history:readonly Txn[],encounter:C
   const c=marks[0],d=c.data;
   if(c.id!==r.id+':strike.physical-throw'||c.source.id!=='basic:strike'||c.entityId!==r.actorId||Object.keys(d).length!==3||d.weaponId!==p!.thrown.id||d.encounterId!==encounter.id||
    !integer(d.round)||d.round<1||d.round>round||d.round<v!.lastRound||dropIds.has(c.id)||p!.initialHands!==undefined&&!v!.held||
-   t.changes.filter(x=>x.type==='strike.consume'&&x.entityId===r.actorId&&x.data.weaponId===p!.thrown.id&&x.data.reload===false&&x.data.targetId===r.targetIds[0]).length!==1)fail('Invalid or unpaired physical throw expenditure');
+   t.changes.filter(x=>atWall?x.type==='battlefield.strike-wall'&&x.entityId===r.actorId&&x.data.weaponId===p!.thrown.id:x.type==='strike.consume'&&x.entityId===r.actorId&&x.data.weaponId===p!.thrown.id&&x.data.reload===false&&x.data.targetId===r.targetIds[0]).length!==1)fail('Invalid or unpaired physical throw expenditure');
   const credit=latest(v!);let copy:ExpendedPhysicalCopy;
   if(credit){credit.spent=d.round as number;copy={...credit.copy,dropId:c.id,landing:null};}
   else{if(v!.used>=p!.quantity)fail('Physical throw exceeds source stock');v!.used++;v!.lastBaseRound=d.round as number;copy={id:c.id,dropId:c.id,ownerId:r.actorId,sourceItemId:baseKey(p!),weaponId:p!.thrown.id,ordinal:v!.used,landing:null};}

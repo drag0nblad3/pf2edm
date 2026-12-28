@@ -1,4 +1,4 @@
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {aquaticRangeIncrement} from '../combat/waterMovement';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {strikeRangeIncrement} from '../../playerRules';
@@ -30,7 +30,7 @@ export function volatileSparkLoadedFirearm(actor:Combatant,w:WeaponAttack):boole
 function withinFirstSpellstrikeIncrement(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
  const increment=strikeRangeIncrement(actor,w);
  const range=tiles?aquaticRangeIncrement(actor,target,increment,tiles):increment;
- return typeof range==='number'&&Number.isFinite(range)&&range>0&&creatureDistanceFt(actor,target)<=range;
+ return typeof range==='number'&&Number.isFinite(range)&&range>0&&isNear(actor,target,range);
 }
 export function volatileSparkSpellstrike(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
  return volatileSparkLoadedFirearm(actor,w)&&withinFirstSpellstrikeIncrement(actor,target,w,tiles);

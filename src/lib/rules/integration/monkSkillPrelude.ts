@@ -9,7 +9,7 @@ import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatur
 import {recordBasicFeint} from './feintAttackEffects';
 import {demoralizeHasIntimidatingGlare} from '../../playerRules';
 import {skillActionContributions} from '../combat/skillActionContributions';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 
 export const STUMBLING_FEINT='feats:kYA6LkDw4AzKI156';
 export const GORILLA_POUND='feats:nRjyyDulHnP5OewA';
@@ -31,7 +31,7 @@ function immune(a:Combatant,t:Combatant,kind:Kind):boolean{
  kind==='feint'&&explicitEffectTraitImmunities(t,['mental'],'limited').length>0;
 }
 export function monkPreludeCheck(a:Combatant,t:Combatant,kind:Kind,natural:number){
- const context={action:'demoralize' as const,skill:'intimidation' as const,physicalMenace:creatureDistanceFt(a,t)<=5,targetLevel:t.level};
+ const context={action:'demoralize' as const,skill:'intimidation' as const,physicalMenace:isNear(a,t,5),targetLevel:t.level};
  const intimidation=skillActionContributions(a,context);
  const language=kind==='demoralize'&&!intimidation.ignoreLanguagePenalty&&!demoralizeHasIntimidatingGlare(a)&&!!t.languages?.length&&!t.languages.some(l=>(a.languages??['Common']).some(k=>k.toLowerCase()===l.toLowerCase()));
  const bonus=resolveTargetedCombatSkillCheck(a,kind==='feint'?'deception':'intimidation',t,kind,kind==='feint'?[]:[...intimidation.modifiers,...(language?[{source:'Demoralize language',type:'circumstance' as const,value:-4}]:[])]).total;

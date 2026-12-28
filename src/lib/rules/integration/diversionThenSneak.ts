@@ -11,7 +11,7 @@ import {runSequentialActivity,type SequentialContinuation} from './sequentialAct
 import {activityChildInvocation,movementChildFacts} from './activityChild';
 import {planGroundMovement,type GroundGeometry,type GroundPlan} from './groundMovement';
 import {computeReachableCells} from '../combat/reachability';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {detectionFor} from '../combat/stealthDetection';
 
 const root='pathfinder-npc-core:GPRL88DEmTVn0jkY';
@@ -39,7 +39,7 @@ function plan(state:readonly Combatant[],actorId:string,s:DiversionSneakSelectio
 }
 export function chooseDiversionThenSneak(a:Combatant,state:readonly Combatant[],g:GroundGeometry):DiversionSneakSelection|undefined{
  if(!g.strike||!ownsDiversionThenSneak(a)||a.actionsRemaining<1||roundUseIssue(a,source.id,{encounterId:g.encounter.id,round:g.strike.round}))return;
- const observers=state.filter(c=>spokenDiversionEligible(a,c,g.tileMap)&&creatureDistanceFt(a,c)<=30);
+ const observers=state.filter(c=>spokenDiversionEligible(a,c,g.tileMap)&&isNear(a,c,30));
  if(!observers.length)return;
  const observerIds=observers.map(c=>c.id);
  const cells=[...computeReachableCells(a,g.encounter,g.tileMap,[...state],'sneak')].sort(([k],[l])=>{

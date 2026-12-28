@@ -37,7 +37,7 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
+import { canPlaceFootprint, creatureDistanceFt, creatureSizeRank, footprintsOverlap, getPf2eDistanceFt3D, getTileElevationFt, withinCreatureReach,isNear} from '../combat/gridGeometry';
 import { encounterHideShelter, resolveCombatHide, applyAlarmingDisappearance } from './combatHide';
 import { combatEffectClock } from './reviewedAuraBoundary';
 import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto, MIRROR_ADEPT_ID, mirrorSelvesBeside, planMirrorShatter } from '../effects/mirrorSelf';
@@ -283,7 +283,7 @@ const skillSurge = (id: SkillSurgeId): Behaviour => ({
 const bounceAction = () => ({ id: BOUNCE_BOOST, traits: ['tripkee'], reaction: true as const });
 /** Whether `ally` could answer the jump `jumper` is about to make. */
 export const canBounceBoost = (ally: Combatant, jumper: Combatant) =>
-  ally.id !== jumper.id && ally.side === jumper.side && !ally.defeated && ally.currentHp > 0 && creatureDistanceFt(ally, jumper) <= 5 && !bounceBoost(jumper) &&
+  ally.id !== jumper.id && ally.side === jumper.side && !ally.defeated && ally.currentHp > 0 && isNear(ally, jumper,5) && !bounceBoost(jumper) &&
   ownsPublishedFeat(ally, BOUNCE_BOOST, ['Ancestry']) && combatReactionEligible(ally, bounceAction());
 /** Stance entry through the shared stance slot, so only one stance is ever active. */
 function enterFeatStance(r: Run, again = false): Combatant[] {
@@ -330,7 +330,7 @@ const ARRAY_ROUNDS = 10;
 const snarlingIds = (r: Pick<Run, 'state' | 'actor'>): string[] => {
   const packs = [r.actor, ...r.state.filter((c) => !c.defeated && c.masterCombatantId === r.actor.id && c.traits?.some((t) => t.trim().toLowerCase() === 'animal'))];
   return r.state
-    .filter((c) => c.side !== r.actor.side && !c.defeated && packs.some((p) => creatureDistanceFt(p, c) <= 5) && !marked(r.actor, CORE_REST_FEAT_SPECS.bestialSnarling.id, c.id, 'immune'))
+    .filter((c) => c.side !== r.actor.side && !c.defeated && packs.some((p) => isNear(p, c,5)) && !marked(r.actor, CORE_REST_FEAT_SPECS.bestialSnarling.id, c.id, 'immune'))
     .map((c) => c.id);
 };
 const marshalAlly = (r: Run, res: { ok: true; ally: Combatant; detail: string } | { ok: false; reason: string }): Combatant[] => {
@@ -360,7 +360,7 @@ function assessFoe(r: Run, key: 'combatReading' | 'battleAssessment'): Combatant
 /** You and the allies next to you, until the start of your next turn. */
 function protectAdjacent(r: Run, condition: Omit<ConditionInstance, 'sourceId'>): Combatant[] {
   return r.state
-    .filter((c) => c.id === r.actor.id || (c.side === r.actor.side && !c.defeated && creatureDistanceFt(r.actor, c) <= 5))
+    .filter((c) => c.id === r.actor.id || (c.side === r.actor.side && !c.defeated && isNear(r.actor, c,5)))
     .reduce<Combatant[]>((state, c) => settleCombatConditionGrants(patch(state, c.id, (x) => ({ ...x, conditions: x.conditions.filter((k) => k.name !== condition.name || k.sourceId !== r.actor.id) })), c.id,
       [{ ...condition, sourceId: r.actor.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start' }]), [...r.state]);
 }
@@ -579,7 +579,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     run(r) {
       const target = targetOf(r), { actor } = r;
       need(ownsCoreFinishFeat(actor, 'leadingDance'), 'Leading Dance is not acquired');
-      need(target.side !== actor.side && creatureDistanceFt(actor, target) <= 5, 'Choose an adjacent enemy');
+      need(target.side !== actor.side && isNear(actor, target,5), 'Choose an adjacent enemy');
       const { degree } = rollSkill(r, target, 'performance', 10 + getEffectiveSave(target, 'will'), 'leading-dance');
       const state = patch(r.state, actor.id, (c) => settleCombatConditionList(c, panacheAfterBravado(c.conditions, degree, c.id)));
       if (degree === 'criticalFailure') return settleCombatConditionGrants(state, actor.id, [{ name: 'Prone' }]);
@@ -663,7 +663,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(ownsCoreRestFeat(r.actor, 'fermentingLiquors'), 'Fermenting Liquors is not acquired');
       need(r.actor.daily?.actionReadyAt?.[id] === undefined, 'Today’s liquor is already served');
       need(availableHands(r.actor) > 0, 'You need a free hand');
-      need(creatureDistanceFt(r.actor, target) <= 5, 'Choose an adjacent creature');
+      need(isNear(r.actor, target,5), 'Choose an adjacent creature');
       const healed = applyCombatHealing([...r.state], target.id, 2 * r.actor.level, { nowSeconds: r.g.nowSeconds });
       r.note({ detail: `${target.name} recovers ${healed.restored} Hit Points`, targetId: target.id });
       return patch(healed.state, r.actor.id, (c) => ({ ...c, daily: { ...c.daily, actionReadyAt: { ...c.daily?.actionReadyAt, [id]: Number.MAX_SAFE_INTEGER } } }));
@@ -1155,7 +1155,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
   'feats:SVdYJW5JsOMhAYd0': {
     run(r) {
       once(r, 3600);
-      const near = r.state.filter((c) => c.id === r.actor.id || (c.side === r.actor.side && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(r.actor, c) <= 30 && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length));
+      const near = r.state.filter((c) => c.id === r.actor.id || (c.side === r.actor.side && !c.defeated && !c.mergedFamiliar && isNear(r.actor, c,30) && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length));
       r.note({ detail: `+10 feet to all Speeds for 1 minute: ${near.map((c) => c.name).join(', ')}` });
       return spendOnce(r, near.reduce<Combatant[]>((state, c) => timed(r, state, c.id, [{ kind: 'modifier', selectors: ['all-speeds'], type: 'status', value: 10 }], 10), [...r.state]), 3600);
     },
@@ -1274,7 +1274,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const target = targetOf(r);
       owned(r, 'Skill', 'General');
       need(!hasCondition(r.actor, 'Prone'), 'You are already prone');
-      need(target.side !== r.actor.side && creatureDistanceFt(r.actor, target) <= 30, 'Choose a foe within 30 feet');
+      need(target.side !== r.actor.side && isNear(r.actor, target,30), 'Choose a foe within 30 feet');
       need(getTargetVisibilityState(target, r.actor, r.g.encounter, r.g.tileMap, [...r.g.lightSources], [...r.g.darknessZones]).state !== 'hidden', `${target.name} cannot see you`);
       need(!explicitEffectTraitImmunities(target, r.spec.traits, 'limited', r.actor).length, `${target.name} is immune`);
       const fallen = settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Prone' }]);
@@ -1859,12 +1859,12 @@ function rallied(actor: Combatant, target: Combatant): ConditionInstance[] {
   const names = ['Frightened', 'Stupefied', ...(rank >= 6 ? ['Clumsy', 'Enfeebled'] : []), ...(rank >= 8 ? ['Stunned'] : [])];
   return target.conditions.filter((k) => names.includes(k.name) && (k.value ?? 0) > 0 && !k.affliction && !k.afflictionGrant && !(k.name === 'Stunned' && k.durationRounds !== undefined));
 }
-const seared = (r: { state: readonly Combatant[]; actor: Combatant }) => r.state.filter((c) => !c.defeated && !c.mergedFamiliar && isLiving(c) && c.side === r.actor.side && (c.id === r.actor.id || creatureDistanceFt(r.actor, c) <= 5));
+const seared = (r: { state: readonly Combatant[]; actor: Combatant }) => r.state.filter((c) => !c.defeated && !c.mergedFamiliar && isLiving(c) && c.side === r.actor.side && (c.id === r.actor.id || isNear(r.actor, c,5)));
 
 function rootToLife(r: Run, blessing: boolean): Combatant[] {
   const target = targetOf(r);
   need(acquiredClassFeat(r.actor, 'thaumaturge', 'root to life', 1), 'Root to Life is not acquired');
-  need(target.id !== r.actor.id && creatureDistanceFt(r.actor, target) <= 5, 'Choose an adjacent creature');
+  need(target.id !== r.actor.id && isNear(r.actor, target,5), 'Choose an adjacent creature');
   const stable = settleOrdinaryStabilization(target);
   need(stable, 'The target must be dying');
   let conditions = stable!.conditions;

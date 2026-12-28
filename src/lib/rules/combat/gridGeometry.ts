@@ -1,4 +1,5 @@
 import {isAirborne} from './groundContact';
+import {mapWallKind} from '../../../data/mapWalls';
 import {bodiesOf} from '../effects/mirrorSelf';
 import {containedById,type ContainmentCarrier} from '../effects/internalContainment';
 import type { GridTile,RaisedSection, Combatant, CombatEncounterData } from '../../../types/pf2e';
@@ -92,8 +93,8 @@ export function wallsCrossed(tiles:Tiles,ax:number,ay:number,bx:number,by:number
     :[wallBetween(tiles,ax,ay,bx,ay),wallBetween(tiles,bx,ay,bx,by),wallBetween(tiles,ax,ay,ax,by),wallBetween(tiles,ax,by,bx,by)];
   return met.filter(w=>w!==undefined);
 }
-/** Whoever hovers does so just above anything raised, and so may be over it. A map's own walls reach the ceiling. */
-const squareStops=(tile:GridTile|undefined,flies:()=>boolean)=>tile?.terrain==='wall'||!!tile?.mound&&!flies();
+/** Whoever hovers does so just above anything raised, and so may be over it, as over a map's low and free-standing walls. Its others reach the ceiling. */
+const squareStops=(tile:GridTile|undefined,flies:()=>boolean)=>tile?.terrain==='wall'?mapWallKind(tile.label).heightFt===undefined||!flies():!!tile?.mound&&!flies();
 /** Whether a raised wall runs through a space of several squares. */
 const split=(tiles:Tiles,x:number,y:number,n:number)=>{
   for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++){
@@ -166,6 +167,18 @@ export function creatureDistanceFt(a:Footprint,b:Footprint):number {
  * a same-height check beside it. (Not ranged distance or movement: 10 feet
  * also reaches the second square of a diagonal.) */
 export function withinCreatureReach(a:Footprint,b:Footprint,reachFt:number):boolean {
+  return spacesWithinReach(a,b,reachFt)&&!wallsApart?.(a,b);
+}
+/** What stands between two creatures on the board in play. `onBoard` in visibility.ts sets it; without a board nothing does. */
+let wallsApart:((a:Footprint,b:Footprint)=>boolean)|undefined;
+export function setWallsApart(check:typeof wallsApart):typeof wallsApart{const before=wallsApart;wallsApart=check;return before;}
+/** Close enough for an effect: beside it, in an aura, within some feet. Nothing reaches through a wall. Effects that
+ * ignore walls (senses, tethers, plain measuring) ask creatureDistanceFt instead. */
+export function isNear(a:Footprint,b:Footprint,feet:number):boolean{
+  return creatureDistanceFt(a,b)<=feet&&!wallsApart?.(a,b);
+}
+/** Reach by distance alone, for the line checks themselves. */
+export function spacesWithinReach(a:Footprint,b:Footprint,reachFt:number):boolean {
   if(a.mountedOnId&&(a.mountedWidth===2||a.mountedWidth===3)&&reachFt>=5)reachFt=Math.max(5,reachFt-5);
   if(creatureDistanceFt(a,b)<=reachFt)return true;
   if(reachFt!==10)return false;

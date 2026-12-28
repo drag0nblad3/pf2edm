@@ -579,6 +579,8 @@ export interface GridTile {
   durableObject?: {sourceId:string;ac:number;hp:number;maxHp:number;hardness:number;brokenThreshold:number};
   /** Thin walls somebody raised along this square's north and west sides. They take up no square. `bare`: the tile exists only for them. */
   raised?: {north?:RaisedSection;west?:RaisedSection;bare?:true};
+  /** Hit Points left in a wall of the map that somebody damaged. */
+  wallHp?: number;
   /** An earthen block somebody raised that fills this square, and the ground under it. Creatures on foot go around; sight passes over with cover. */
   mound?: RaisedSection&{over?:GridTile};
   /** Runtime terrain overlay; replay restores the previous floor, not arbitrary open ground. */

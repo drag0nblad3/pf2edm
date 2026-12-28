@@ -4,7 +4,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {runningSpellRank} from '../imports/liveEffectRules';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyCombatDamage} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
@@ -49,7 +49,7 @@ function settle(state:readonly Combatant[],change:StateChange,g:Geometry):{state
  let next=state.map(c=>c.id===target.id?withMirrors(c,count-1):c);
  const left=count===1?'none left':count-1+' left',events=[event((d.struck?'The attack strikes a mirror instead, and it shatters':'The miss shatters a mirror')+` (${left}).`)];
  if(natural===undefined||!dice)return {state:next,events};
- if(creatureDistanceFt(attacker,target)>5||dice.length!==rank)throw Error('Unbound shard receipt');
+ if(!isNear(attacker,target,5)||dice.length!==rank)throw Error('Unbound shard receipt');
  const save=resolveRolledEffectSave(attacker,'will',natural,dc,['illusion','mental'],[],target.traits,{damaging:true,magical:true,originId:target.id,allCombatants:state});
  const amount=scaleDamage(dice.reduce((n,x)=>n+x,0),basicSaveMultiplier(save.degree,attacker,'will'));
  const line=`${attacker.name}: Will ${save.rollTotal} vs DC ${dc}, `;
@@ -60,7 +60,7 @@ function settle(state:readonly Combatant[],change:StateChange,g:Geometry):{state
  return {state:next,events};
 }
 export const applyVesselDefense=(state:readonly Combatant[],change:StateChange,g:Geometry):Combatant[]=>settle(state,change,g).state;
-const windsReach=(attacker:Combatant,target:Combatant)=>attacker.side!==target.side&&!attacker.defeated&&runningSpellRank(target,ANEMOS)!==undefined&&creatureDistanceFt(attacker,target)<=10;
+const windsReach=(attacker:Combatant,target:Combatant)=>attacker.side!==target.side&&!attacker.defeated&&runningSpellRank(target,ANEMOS)!==undefined&&isNear(attacker,target,10);
 
 /** Settled as soon as an attack roll against the caster has its result. */
 export function settleVesselDefense(state:readonly Combatant[],instance:Pick<ActionInstance,'id'|'rootId'>,attackerId:string,targetId:string,degree:DegreeOfSuccess,g:Geometry,random:RandomSource|DieRoller,strike:boolean):VesselDefense{
@@ -74,7 +74,7 @@ export function settleVesselDefense(state:readonly Combatant[],instance:Pick<Act
  if(mirrors&&degree!=='criticalFailure'){
   const chance=finds[mirrors-1],struck=degree!=='failure'&&roll(chance.sides)>chance.upTo;
   if(degree!=='failure'&&!struck)return untouched(state);
-  const near=creatureDistanceFt(attacker,target)<=5;
+  const near=isNear(attacker,target,5);
   return run(MIRRORS,{mirrors,struck,...(near?{natural:roll(20),dice:Array.from({length:runningSpellRank(target,MIRRORS)!},()=>roll(4))}:{})},struck);
  }
  return strike&&degree==='criticalFailure'&&windsReach(attacker,target)?run(ANEMOS,{natural:roll(20)},false):untouched(state);

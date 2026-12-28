@@ -5,7 +5,7 @@ import {strikeRangeIncrement,weaponReady,canOfferReaction} from '../../playerRul
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {planAttackAid} from './preparedAid';
 
@@ -20,7 +20,7 @@ const reaction={id:FAKE_OUT,traits:['gunslinger','visual']};
 function brandished(aider:Combatant,target:Combatant,w:WeaponAttack){
  const range=strikeRangeIncrement(aider,w);
  return w.isRanged&&['firearm','crossbow'].includes(w.group)&&!w.jammed&&(w.reload===0||w.loaded!==false)&&weaponReady(aider,w)&&
-  range!==undefined&&creatureDistanceFt(aider,target)<=range;
+  range!==undefined&&isNear(aider,target,range);
 }
 export function attackAidChoices(state:readonly Combatant[],e:RuleEvent):ReactionChoice[]{
  if(e.data.window!==ATTACK_AID_WINDOW)return [];
