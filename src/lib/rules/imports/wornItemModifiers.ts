@@ -10,10 +10,11 @@ import {eidolonBaseStatistics} from '../../eidolonPresets';
 import {armorSpellheart} from '../effects/spellhearts';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
-type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>&Partial<Pick<CharacterSheet,'keptUp'>>;
+type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>&Partial<Pick<CharacterSheet,'keptUp'|'level'|'feats'|'attributes'>>;
 export interface WornCheckTarget {traits?:readonly string[];state?:string;distanceFt?:number}
 export interface WornCheckContext {/** The hood of a worn item is up. */hoodUp?:boolean;defense?:boolean;action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget;itemTraits?:readonly string[]}
 const norm=memoizeText(name=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' '));
@@ -21,6 +22,11 @@ export const ownedWornItemSources=(pc:WornOwner)=>{
  const names=new Set(pc.equipment.map(norm));
  return wornCatalog.filter(x=>names.has(norm(x.name)));
 };
+/** One capacity for live worn sources, physical inventory, linked items and
+ * the daily spend ledger. The feat never resets investments already used. */
+export function investmentLimit(pc:Partial<Pick<CharacterSheet,'level'|'feats'|'attributes'>>):number{
+ return (pc.attributes?.cha??0)>=3&&ownsLowLevelSource({level:pc.level??0,feats:pc.feats},'feats:4vu6P3cYoOOeUbLK',11,'General')?12:10;
+}
 export function activeWornItems(pc:WornOwner){
  const active:WornCatalogItem[]=[],issues:string[]=[];
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {active,issues:['Unknown item bonus provenance']};
@@ -37,7 +43,7 @@ export function activeWornItems(pc:WornOwner){
    // General worn slots have no specific body location. Restricted slots may only
    // be occupied once; complex slot exceptions remain unautomated.
    if(item.usage!=='worn'&&slots.has(item.usage)){issues.push('Conflicting worn slot: '+item.name);continue;}
-   if(item.invested&&invested>=10){issues.push('Investment limit: '+item.name);continue;}
+   if(item.invested&&invested>=investmentLimit(pc)){issues.push('Investment limit: '+item.name);continue;}
    usedNames.add(name);slots.add(item.usage);if(item.invested)invested++;
    active.push(item);
  }
@@ -56,10 +62,10 @@ export function reviewedInvestmentUsage(pc:CharacterSheet){
  const source=confirmedEidolonInvestment(pc);
  const issues:string[]=[];
  if((pc.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps)&&!source)issues.push('Invalid linked investment selection');
- if(source&&count>=10)issues.push('Investment limit: linked eidolon source');
+ if(source&&count>=investmentLimit(pc))issues.push('Investment limit: linked eidolon source');
  if(source?.slot&&active.some(i=>i.usage===source.slot))issues.push('Conflicting worn slot: linked handwraps');
  const eidolonActive=!!source&&!issues.length;
- return {count:count+Number(eidolonActive),limit:10,eidolonActive,issues};
+ return {count:count+Number(eidolonActive),limit:investmentLimit(pc),eidolonActive,issues};
 }
 /** Shared count for structured inventory and older reviewed source selections. */
 export function activeInvestmentCount(pc:CharacterSheet, inventory=pc.inventory??[]):number {
@@ -75,7 +81,7 @@ export function investmentBudgetUsed(pc:CharacterSheet, active=activeInvestmentC
 }
 export function recordInvestmentSpend(previous:CharacterSheet,next:CharacterSheet,spend:number,active=activeInvestmentCount(previous)):CharacterSheet {
  const used=investmentBudgetUsed(previous,active)+spend;
- if(spend>0&&used>10)return previous;
+ if(spend>0&&used>investmentLimit(previous))return previous;
  if(used===0&&previous.daily?.investmentsUsed===undefined)return next;
  return {...next,daily:{...next.daily,investmentsUsed:used}};
 }
@@ -152,7 +158,7 @@ export function setWornItemRule(sheet:CharacterSheet,sourceId:string,active:bool
  const previous=(pc.wornItemRules??[]).filter(x=>x.sourceId!==sourceId);
  if(!active){const next={...pc,wornItemRules:previous};return recordBudget?recordInvestmentSpend(pc,next,0):next;}
  const retained=previous.filter(x=>{const other=wornItem(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
- if(item.invested&&retained.filter(x=>x.invested).length>=10)return pc;
+ if(item.invested&&retained.filter(x=>x.invested).length>=investmentLimit(pc))return pc;
  const next={...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
  if(reviewedInvestmentUsage(pc).eidolonActive&&!reviewedInvestmentUsage(next).eidolonActive)return pc;
  const newInvestment=item.invested&&!pc.wornItemRules?.some(r=>r.sourceId===sourceId&&r.invested);

@@ -5,7 +5,8 @@ import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPa
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat,matchesAncestrySelection} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
-import {contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed,loreMatchesSubject} from './lowLevelSkillFeats';
+import {hazardPerceptionRank} from './hazardChecks';
+import {ownsLowLevelSource,contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed,loreMatchesSubject} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {bardAuthoredPerformance} from '../integration/bardFeatures';
@@ -59,6 +60,7 @@ const gleanSource='feats:WeQGWvlWdeLeOlCN',odditySource='feats:hDGosy2ZTwnyctEP'
 const contractLore={name:'legal',source:'feats:BujTSrQI7o0dZolY',bonusRankSkill:'diplomacy'} as const;
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
+ 'recall-knowledge-material-taste':{skills:['nature'],minimumRank:0,label:'Recall Knowledge (taste)'},
  'recall-knowledge-creature':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (creature)',allowAlternateLore:true},
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
@@ -204,7 +206,8 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const laborer=unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,skill);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...oiledLockModifiers(actor,h.id,h.checkAction,skill),...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ const taste:NumericModifier[]=h.checkAction==='recall-knowledge-material-taste'&&h.isSecret===true&&(hazardPerceptionRank(actor)??0)>=6&&ownsLowLevelSource(actor,'feats:fOIUmDGa9gkeCHA0',7,'General')?[{source:'feats:fOIUmDGa9gkeCHA0',type:'circumstance',value:2}]:[];
+ return [...taste,...oiledLockModifiers(actor,h.id,h.checkAction,skill),...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.

@@ -33,6 +33,9 @@ import {settlePersistentAfflictionExposure} from '../src/lib/rules/integration/a
 import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
 import {incomeSkillData} from '../src/lib/campaigns/earnIncome';
 import {getDowntimeBudget,settleDowntimeActivity} from '../src/lib/campaignDowntime';
+import {firstAidChoices,firstAidRequest} from '../src/lib/rules/integration/nativeFirstAid';
+import {getConditionValue} from '../src/lib/rules/combat/conditionState';
+import {initiativeActionsFor,settleOpeningInitiativeActions} from '../src/lib/rules/integration/initiativeFreeActions';
 import {plannerGear,producePlannedGear} from '../src/lib/campaigns/prescientPlanner';
 
 type Category='Skill'|'General'|'Archetype';
@@ -341,6 +344,71 @@ const run=(state:Combatant[],actionId:string,targets:string[],patch:{mode?:strin
  assert.equal(producePlannedGear(made.sheet,made.daily,45,kit.id,'s2',2000).ok,true,'after the next shop');
  assert.equal(producePlannedGear(planner,undefined,0,kit.id,'s1',1000).ok,false,'nothing to pay with');
  assert.equal(producePlannedGear(base,undefined,50,kit.id,'s1',1000).ok,false);
+}
+// Mid-level recovery, treatment, and procurement all use the same owners as their base actions.
+{
+ const numb=feat('Numb to Death','General'),dying={...pc,feats:[numb],currentHp:0,conditions:[{name:'Dying',value:2},{name:'Wounded',value:1}]} as Combatant;
+ const first=applyCombatHealing([dying],dying.id,3);
+ assert.equal(first.restored,11);
+ assert.equal(getConditionValue(first.state[0],'Wounded'),1);
+ assert.equal(getConditionValue(first.state[0],'Dying'),0);
+ assert.deepEqual(first.state[0].daily?.classFeatureDailyUses,[numb.publishedFeatSourceId]);
+ const again=applyCombatHealing([{...dying,daily:first.state[0].daily}],dying.id,3);
+ assert.equal(again.restored,3);
+ assert.equal(getConditionValue(again.state[0],'Wounded'),2);
+ assert.equal(applyCombatHealing([dying],dying.id,0).state[0].daily,undefined);
+ assert.equal(applyCombatHealing([{...dying,feats:[]}],dying.id,3).restored,3);
+ assert.equal(applyCombatHealing([{...dying,currentHp:20,conditions:[]}],dying.id,3).restored,3);
+}
+{
+ const medic={...pc,skills:{medicine:15},skillRanks:{medicine:6},heldItemHands:{},carriedItems:[{id:'kit',name:"Healer's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'healing',sourceId:'equipment:s1vB3HdXjMigYAnY',bonus:0,worn:true,nativeBaseVerified:true}}],feats:feats('Advanced First Aid')} as Combatant;
+ const patient={...pc,id:'patient',x:1,conditions:[{name:'Frightened',value:3,spellDC:25},{name:'Sickened',value:3,spellDC:25}]} as Combatant;
+ assert.equal(firstAidChoices(patient,medic).length,2);
+ assert.equal(firstAidChoices(patient,{...medic,feats:[]}).length,0);
+ assert.equal(firstAidChoices(patient,{...medic,skillRanks:{medicine:4}}).length,0);
+ assert.equal(firstAidChoices({...patient,conditions:[{name:'Frightened',value:2}]},medic).length,0);
+ for(const [mode,name] of [['assuage-fear','Frightened'],['ameliorate-sickness','Sickened']] as const){
+  const other=name==='Frightened'?'Sickened':'Frightened';
+  const request=firstAidRequest('advanced:'+mode,medic.id,patient.id,mode);
+  const outcome=(die:number)=>dispatchCombatAction(initialCombatantSnapshot([medic,patient]),request,0,geo('pc'),{next:()=>die}).snapshot;
+  const success=outcome(.55);
+  assert.equal(success.receipts[0]?.status,'completed');
+  assert.equal(success.state[0].actionsRemaining,1);
+  assert.equal(getConditionValue(success.state[1],name),1);
+  assert.equal(getConditionValue(success.state[1],other),3);
+  assert.equal(getConditionValue(outcome(.99).state[1],name),0);
+  assert.equal(getConditionValue(outcome(0).state[1],name),3);
+ }
+}
+{
+ const base=createStarterRoster()[0],planner={...base,level:7,currentHp:20,feats:[...base.feats,feat('Prescient Planner','General'),feat('Prescient Consumable','General')]} as CharacterSheet;
+ const potion=plannerGear(planner).find(o=>o.name==='Healing Potion (Minor)')!;
+ assert.ok(potion);
+ assert.equal(plannerGear({...planner,level:6}).some(o=>o.id===potion.id),false);
+ assert.ok(plannerGear(planner).every(o=>o.rarity==='common'&&o.level<=3));
+ const made=producePlannedGear(planner,undefined,100,potion.id,'s1',1000);
+ assert.ok(made.ok);
+ assert.ok(made.sheet.inventory?.some(i=>i.equipmentSourceId===potion.equipment.id&&i.quantity===1));
+ assert.ok(made.sheet.consumables.some(c=>c.equipmentSourceId===potion.equipment.id&&c.quantity===1));
+ assert.equal(made.purseGp,100-potion.priceGp);
+ assert.equal(producePlannedGear(made.sheet,made.daily,100,potion.id,'s1',2000).ok,false);
+ assert.equal(producePlannedGear(planner,undefined,0,potion.id,'s1',1000).ok,false);
+}
+{
+ const source=feat('Battle Cry'),sheet={...createStarterRoster()[0],id:'pat',level:7,feats:[source],skills:{intimidation:{profRank:6,modifier:20}}} as CharacterSheet;
+ const speaker={...pc,id:'comb-pc-pat',feats:[source],skillRanks:{intimidation:6},skills:{intimidation:20},languages:['Common']} as Combatant;
+ const enemy={...foe,id:'comb-en-e-0',x:2,languages:['Common']};
+ assert.ok(initiativeActionsFor([sheet]).some(p=>p.profile.key==='battle-cry'));
+ assert.ok(!initiativeActionsFor([{...sheet,feats:[]}]).some(p=>p.profile.key==='battle-cry'));
+ const entries=['battle-cry:pat@0'],logs:{actorName:string;summary:string;detail:string}[]=[];
+ const start=(s=sheet,a=speaker,t=enemy,e=entries,skip:string[]=[])=>settleOpeningInitiativeActions([a,t],[s],e,encounter,tileMap,[],()=>20,()=>.99,logs,skip);
+ const result=start();
+ assert.equal(result[0].actionsRemaining,speaker.actionsRemaining);
+ assert.ok(result[0].demoralizedTargetIds?.includes(enemy.id));
+ assert.equal(getConditionValue(result[1],'Frightened'),2);
+ assert.equal(getConditionValue(start(sheet,speaker,{...enemy,x:9})[1],'Frightened'),0);
+ assert.equal(getConditionValue(start(sheet,speaker,enemy,[],[])[1],'Frightened'),0);
+ assert.equal(getConditionValue(start(sheet,speaker,enemy,entries,['pat'])[1],'Frightened'),0);
 }
 console.log('general-skill-feats: ok');
 

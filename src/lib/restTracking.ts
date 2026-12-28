@@ -1,3 +1,4 @@
+import {investmentLimit} from './rules/imports/wornItemModifiers';
 import {specializedFamiliarGrant} from './characterCompanionStats';
 import {effectiveExplorationSkillRank} from './rules/integration/temporaryMutagenSkills';
 /**
@@ -361,7 +362,7 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
     });
   }
 
-  const reminders: string[] = ['Invest up to 10 worn magic items.'];
+  const reminders: string[] = [`Invest up to ${investmentLimit(pc)} worn magic items.`];
   if ((pc.focusPointsMax ?? 0) > 0) reminders.push('Focus Points refill to full.');
   if (preparedCasters.length || spontaneousCasters.length) reminders.push('All spell slots come back.');
   const familiarIndex = (pc.companions ?? []).findIndex((c) => c.kind === 'familiar');

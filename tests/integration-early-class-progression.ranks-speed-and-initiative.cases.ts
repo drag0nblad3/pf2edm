@@ -262,6 +262,14 @@ import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationS
  assert.equal(encounterScoutFacts([{...guide,ancestry:'Human',heritage:'Versatile Human'}],[]).partyScoutBonus(guide.id),1);
  assert.equal(encounterScoutFacts([{...guide,explorationActivity:'Avoid Notice'}],[]).partyScoutBonus(guide.id),0);
  assert.equal(encounterScoutFacts([{...guide,feats:[{...guideFeat,slot:undefined}]}],[]).partyScoutBonus(guide.id),1);
+ const scoutGeneral=scoutFeat('Incredible Scout','General',11);
+ const expert={...scoutSheet,level:11,explorationActivity:'Scout' as const,feats:[scoutGeneral]};
+ assert.equal(scoutGeneral.publishedFeatSourceId,'feats:aFoVHsuInMOkTZoQ');
+ const enhanced=encounterScoutFacts([expert,ally],[]);
+ assert.equal(enhanced.partyScoutBonus(expert.id),1);
+ assert.equal(enhanced.partyScoutBonus(ally.id),2);
+ assert.equal(encounterScoutFacts([{...expert,level:10},ally],[]).partyScoutBonus(ally.id),1);
+ assert.equal(encounterScoutFacts([{...expert,explorationActivity:'Avoid Notice'},ally],[]).partyScoutBonus(ally.id),0);
 }
 
 import {applyAurochsOpeningInitiative} from '../src/lib/rules/combat/encounterExplorationSetup';

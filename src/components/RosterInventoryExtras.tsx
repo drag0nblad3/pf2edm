@@ -262,7 +262,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
         <div className="rounded-xl bg-[#11141B] border border-white/10 p-3 space-y-2 text-xs">
           <div className="flex items-center gap-1.5 font-semibold text-[#E5B85C]">
             <Shield className="w-3.5 h-3.5" />
-            <span>Summoner Eidolon Linked Investment ({reviewedUsage.count}/10 reviewed)</span>
+            <span>Summoner Eidolon Linked Investment ({reviewedUsage.count}/{reviewedUsage.limit} reviewed)</span>
           </div>
           {reviewedUsage.issues.map((issue) => (
             <div key={issue} className="text-amber-300">{issue}</div>

@@ -58,7 +58,7 @@ const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validEle
  ? h.skill===undefined&&(h.isSecret===true||h.checkAction==='seek')&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
-  (h.checkAction!=='recall-knowledge-creature'||h.isSecret===true&&!!h.targetTraits?.length)&&(h.checkAction!=='decipher-writing-numerical'||h.isSecret===true)&&(!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets','recall-knowledge-oddity','recall-knowledge-local-rumor','recall-knowledge-forensic'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell));
+  (h.checkAction!=='recall-knowledge-creature'||h.isSecret===true&&!!h.targetTraits?.length)&&(h.checkAction!=='decipher-writing-numerical'||h.isSecret===true)&&(!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets','recall-knowledge-oddity','recall-knowledge-local-rumor','recall-knowledge-forensic','recall-knowledge-material-taste'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell));
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
  const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
  return kind?ownedToolkit(party,kind):undefined;

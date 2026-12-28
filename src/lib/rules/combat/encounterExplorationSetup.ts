@@ -5,6 +5,7 @@ import type {CharacterSheet,Combatant,CombatEncounterData,GridTile,MapLightSourc
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsScoutDedication} from '../imports/archetypeGrants';
+import {hazardPerceptionRank} from '../exploration/hazardChecks';
 import {hasImprovedScout} from '../imports/runtimeModifiers';
 import {explicitlyDowned} from './encounterPartyFacts';
 import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
@@ -18,14 +19,15 @@ export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:Explo
   const mobileParty=party.filter(p=>!explicitlyDowned(p));
   const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
   const guides=mobileParty.filter(p=>p.explorationActivity==='Scout'&&matchesAncestryFeat(['yaksha'],p.ancestry,p.heritage)&&ownedFixedAncestrySource(p.feats,p.level,{feat:'Unwavering Guide',sourceId:'feats:lroRguweCwS6hosD'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
-  const scoutPc = dedicationScouts[0]??guides[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
+  const incredibleScouts=mobileParty.filter(p=>p.explorationActivity==='Scout'&&(hazardPerceptionRank(p)??0)>=6&&ownsLowLevelSource(p,'feats:aFoVHsuInMOkTZoQ',11,'General'));
+  const scoutPc = dedicationScouts[0]??guides[0]??incredibleScouts[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
-  const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
+  const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&(hasImprovedScout(p)||incredibleScouts.includes(p))).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':guides.length?'Exploration · Unwavering Guide (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
-      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':guides.length?'Unwavering Guide grants the entire party a +2 circumstance bonus to initiative.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':guides.length?'Exploration · Unwavering Guide (+2 Party Initiative)':incredibleScouts.length?'Exploration · Incredible Scout':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':guides.length?'Unwavering Guide grants the entire party a +2 circumstance bonus to initiative.':incredibleScouts.length?'Incredible Scout grants +2 circumstance initiative to the scout’s allies.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
     });
   }
 

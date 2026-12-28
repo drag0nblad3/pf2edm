@@ -12,6 +12,13 @@ import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
 import {hasCondition} from '../../combatEngine';
 import {notedHealing} from './divineHealing';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+
+/** Recovery-only, acquisition-owned daily healing contributions. The shared
+ * vitality transition pays only if the recipient actually regains HP. */
+const recoveryHealingRules=[{source:'feats:gfMP2aMs3YGONVeB',level:7,bonus:'level',preserveWounded:true}] as const;
+const recoveryHealing=(target:Combatant)=>hasCondition(target,'Dying')?recoveryHealingRules.filter(r=>
+ ownsLowLevelSource(target,r.source,r.level,'General')&&!target.daily?.classFeatureDailyUses?.includes(r.source)):[];
 
 export interface CombatHealingOptions {magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void';nowSeconds?:number;/** A divine spell gives it. */divine?:boolean}
 export interface CombatHealingTransition {
@@ -39,14 +46,18 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const sharedPartnerId=peer?.id;
  const cap=sharedEffectiveMaxHp(target,peer);
  const poolHp=sharedCurrentHp(target,peer);
+ const contributions=recoveryHealing(target);
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
    const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
-   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery,restored=>wornHealingAmplification(target,restored));
+   const preserve=opts.preserveWoundedOnRecovery||c.id===targetId&&contributions.some(r=>r.preserveWounded);
+   const healed=healHp(before,amount,preserve,restored=>restored>0?
+     wornHealingAmplification(target,restored)+Math.max(0,...contributions.map(r=>r.bonus==='level'?target.level:0)):0);
    const hp=healed.hp;
-   const conditions=healingVitalityConditions(c.conditions,before,healed,opts.preserveWoundedOnRecovery,opts.regeneration);
+   const conditions=healingVitalityConditions(c.conditions,before,healed,preserve,opts.regeneration);
    const observed=reconcileFullHealthTemporaryHp({...c,conditions:hp>poolHp&&conditions.some(k=>k.endsWhenHealed)?conditions.filter(k=>!k.endsWhenHealed):conditions});
-   return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp}));
+   const spent=c.id===targetId&&hp>poolHp&&contributions.length?{daily:{...c.daily,classFeatureDailyUses:[...c.daily?.classFeatureDailyUses??[],...contributions.map(r=>r.source)]}}:{};
+   return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp,...spent}));
  });
  const healed=next.find(c=>c.id===targetId)!;
  return {state:opts.divine&&healed.currentHp>target.currentHp?notedHealing(next,targetId,opts.nowSeconds):next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};

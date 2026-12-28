@@ -460,3 +460,13 @@ import {resolveCombatPerceptionDC as ordinaryWildernessDC,resolveStealthPercepti
  assert.equal(hotspotMinutes({...writing,timeMinutes:4},writingMaster,'society'),2);
  assert.equal(hotspotMinutes({...writing,timeMinutes:4},{...writingMaster,feats:writingMaster.feats.slice(1)},'society'),4);
 }
+
+{
+ const tasteFeat=classifyImportedFeat('Supertaster','General',7);
+ const taster={...base,level:7,skills:{...base.skills,nature:{profRank:2 as const,modifier:10}},feats:[tasteFeat]};
+ const taste:DialogueOption={id:'taste',label:'Taste a mineral sample',skill:'nature',checkAction:'recall-knowledge-material-taste',isSecret:true,dc:22,outcomes:{success:'Identified',failure:'Unknown'}};
+ assert.equal(tasteFeat.publishedFeatSourceId,'feats:fOIUmDGa9gkeCHA0');
+ assert.equal(resolveDialogueCheck(taste,[taster],'auto')?.modifier,resolveDialogueCheck(taste,[{...taster,feats:[]}],'auto')!.modifier+2);
+ assert.equal(resolveDialogueCheck({...taste,checkAction:undefined},[taster],'auto')?.modifier,resolveDialogueCheck({...taste,checkAction:undefined},[{...taster,feats:[]}],'auto')?.modifier);
+ assert.equal(resolveDialogueCheck(taste,[{...taster,level:6}],'auto')?.modifier,resolveDialogueCheck(taste,[{...taster,level:6,feats:[]}],'auto')?.modifier);
+}
