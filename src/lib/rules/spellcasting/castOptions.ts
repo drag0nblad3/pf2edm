@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {repeatReady} from './repeatedCast';
 import type {PsychicPsycheState} from '../integration/psychicPsyche';
 import {arcaneSensePool,arcaneSenseSpell} from './arcaneSense';
@@ -61,6 +62,8 @@ export interface CastOption {
   bondedRecall?: true;
   /** Cast from a feat's own extra slot (daily use), never from slotsMax. */
   extraSlotSource?: string;
+  /** The spell prepared in the slot, when the slot is given up to cast another (Restorative Channel). */
+  slotSpell?: string;
   isSignature?: boolean;
   psiAmp?: boolean;
   /** The feat whose amp replaces the cantrip's own. */
@@ -127,6 +130,9 @@ export function innateResourceKey(casterIndex:number,spellId:string):string {
  return `i${casterIndex}-${spellId}`;
 }
 
+/** Restorative Channel (cleric 8): a Heal from the healing font can be given up for one of these at its rank. */
+const RESTORATIVE_CHANNEL={source:'feats:0PcVi7eav6PMLOPl',name:'Restorative Channel',className:'cleric',level:8} as const;
+const CHANNELED_SPELLS=['Cleanse Affliction','Clear Mind','Sound Body','Sure Footing'] as const;
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
@@ -235,6 +241,13 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           preparedPool: g.pool,
           usable: g.free > 0,
         });
+        if(g.pool==='divine-font'&&normalizeRulesName(g.name)==='heal'&&sc.tradition==='divine'&&ownsReviewedClassFeat({...pc,side:'pc'},RESTORATIVE_CHANNEL,true))
+          for(const name of CHANNELED_SPELLS){
+            const spell=resolveSpellEntry(name,g.rank,'divine',pc.level);
+            if((lookupCompendiumSpell(name)?.r??11)>g.rank)continue;
+            out.push({key:`p${ci}-heal-${g.rank}-font-channel-${normalizeRulesName(name)}`,kind:'prepared',casterIndex:ci,spell,slotSpell:g.name,ranks:[{rank:g.rank,free:g.free}],
+              defaultRank:g.rank,remaining:g.free,prepared:g.total,preparedPool:g.pool,usable:g.free>0});
+          }
         // Only actual saved preparations establish prior use; legacy aggregate
         // counts reconstructed by ensurePreparedSlots cannot mint a recall.
         const spent = Object.entries(rawSc.preparedSlots ?? {}).some(([r,list])=>list.some(slot => slot.expended === true && preparedSlotRank(slot,Number(r))===g.rank &&
@@ -329,7 +342,7 @@ export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOptio
     if (option.kind === 'prepared' && sc.preparedSlots) {
       const lists = Object.entries(sc.preparedSlots).map(([r, l]) => [Number(r), l.map((s) => ({ ...s }))] as const);
       const target = lists.flatMap(([r, l]) => l.filter((s) => preparedSlotRank(s, r) === rank)).find(
-        (s) => !s.expended && Boolean(s.font) === (option.preparedPool === 'divine-font') && Boolean(s.curriculum) === (option.preparedPool === 'curriculum') && (!s.curriculum || isCurriculumChoice(sc,rank,s.spellName)) && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
+        (s) => !s.expended && Boolean(s.font) === (option.preparedPool === 'divine-font') && Boolean(s.curriculum) === (option.preparedPool === 'curriculum') && (!s.curriculum || isCurriculumChoice(sc,rank,s.spellName)) && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.slotSpell??option.spell.name)
       );
       if (!target) return raw;
       target.expended = true;

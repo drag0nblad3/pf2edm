@@ -1,3 +1,4 @@
+import {stalkPrey} from './rangerTerrain';
 import {reconcileForgedWeapons} from './flashforge';
 import {releasePutOff} from '../combat/suppressedRelease';
 import {forgetCasts} from './recentCasts';
@@ -255,6 +256,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined});
         c=reconcilePsychicUnconscious(c);
+        if(c.id===nextActor.id)c=stalkPrey(c,recoveredState);
         if(c.id===nextActor.id)c=startPsychicTurn(c.lastRideFt?{...c,lastRideFt:0}:c);
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
