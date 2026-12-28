@@ -65,8 +65,8 @@ function objectTargetValid(actor:Combatant,target:ObjectStrikeTarget){
  return !!target.id&&!!target.sourceId&&target.id!==actor.id&&target.lineOfEffect===true&&
   Number.isSafeInteger(target.ac)&&target.ac>0&&typeof target.criticalImmune==='boolean'&&target.precisionImmune===true;
 }
-export function rollObjectStrike(actor:Combatant,weapon:WeaponAttack,target:ObjectStrikeTarget,roll:DieRoller,map:number){
- const check=rollStrikeCheck(actor,target.id,weapon,getEffectiveAttackBonus(actor,weapon,null,map).bonus,target.ac,roll);
+export function rollObjectStrike(actor:Combatant,weapon:WeaponAttack,target:ObjectStrikeTarget,roll:DieRoller,map:number,rangePenalty=0){
+ const check=rollStrikeCheck(actor,target.id,weapon,getEffectiveAttackBonus(actor,weapon,null,map).bonus-rangePenalty,target.ac,roll);
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const profile=liveWeaponTraitProfile(actor,weapon,target.id);
  const damage=hit?rollWeaponDamage({

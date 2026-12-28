@@ -48,7 +48,7 @@ export interface PendingReaction {
   onDecision?:(accept:boolean)=>void;
   /** A subordinate free choice, not another reaction payment. */
   freeFollowup?:boolean;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance' | 'phase_familiar';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'counter_performance' | 'phase_familiar' | 'ring_bell';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;

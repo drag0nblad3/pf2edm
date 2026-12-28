@@ -721,7 +721,7 @@ export function decideEnemyAction(
   // Shut in or shut out by a raised wall: break the section nearest to a foe.
   if (canAttack && nativeActivityAvailable) {
     const gap=(c:{x:number;y:number})=>getPf2eDistanceFt(c.x,c.y,nearestPc.x,nearestPc.y);
-    const breach=strikeWallChoices(enemy,allCombatants,{tileMap}).sort((a,b)=>gap(a)-gap(b)||a.hp-b.hp)[0],weapon=breach&&meleeWeapons.find(w=>w.id===breach.weaponId);
+    const breach=strikeWallChoices(enemy,allCombatants,{tileMap,encounter}).sort((a,b)=>gap(a)-gap(b)||a.hp-b.hp)[0],weapon=breach&&meleeWeapons.find(w=>w.id===breach.weaponId);
     if(breach&&weapon)return {type:'strike-wall',destX:breach.x,destY:breach.y,weapon};
   }
   return { type: 'end' };

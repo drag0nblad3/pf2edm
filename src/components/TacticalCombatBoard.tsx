@@ -1,3 +1,4 @@
+import {IMPLEMENTS_INTERRUPTION,takesUp} from '../lib/rules/integration/implementAdept';
 import {attemptedAction,lockBefore} from '../lib/rules/spellcasting/forbiddenThought';
 import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
@@ -477,17 +478,18 @@ function useTacticalBoardController({
     onlyReactorIds?: readonly string[]
   ) => {
     const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkCreatureLine(r,p,tileMap).blocked,{turnOwnerId:turnOwner?.id,round});
-    for(const {reactor:r,weapon:melee} of reactors){
+    for(const {reactor:r,weapon:melee,actionId} of reactors){
+      const implement=actionId===IMPLEMENTS_INTERRUPTION,name=implement?"Implement's Interruption":'Reactive Strike';
       if(onlyReactorIds&&!onlyReactorIds.includes(r.id))continue;
-      setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
+      setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...(implement?takesUp(c,'weapon'):c), reactionAvailable: false } : c)));
       recordEnemyObservation({ kind: 'reaction_triggered', actorId: r.id, reactionType: 'reactive_strike', reachFt: meleeReachFt(r, melee) });
-      pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
-      executeStrike({ ...r, reactionAvailable: false }, strikeTarget, melee, {
+      pushLog({ actorName: r.name, side: r.side, action: name+' ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
+      executeStrike({ ...(implement?takesUp(r,'weapon'):r), reactionAvailable: false }, strikeTarget, melee, {
         actionCost: 0,
         mapIncrement: 0,
         mapOverride: 0,
         skipHeroPrompt: true,
-        labelOverride: `Reactive Strike (${melee.name})`,
+        labelOverride: `${name} (${melee.name})`,
         movementReactionFrom: phase==='departure'||phase==='stationary'?from:undefined,
       });
     }
@@ -1084,7 +1086,7 @@ function useTacticalBoardController({
   /**
    * Automated Enemy AI Turn Step
    */
-  useEffect(() => awaitedResponse||blastOwner||calling?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
+  useEffect(() => awaitedResponse||blastOwner||calling?undefined:executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, setPendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending,blastOwner?.id]);
 
   /** The turn of a friend who fights beside the party. */
   useEffect(()=>awaitedResponse||blastOwner?undefined:executeAllyTurn({encounter,combatantSnapshot,setCombatantSnapshot,pilotSequence,pilotBusyRef,pilotOwnerRef,resolverPending,pendingReaction,pendingHeroReroll,battleOutcome,checkpointBlocked,activeCombatant,enemyStepDelayRef,boardStrikeGeometry,dispatchBoardTransaction,handleEndTurn}),[activeCombatant,combatants,battleOutcome,pendingReaction,pendingHeroReroll,resolverPending,blastOwner?.id]);

@@ -54,6 +54,8 @@ export function checkLineAndCover(
 
   while (!(x0 === bx && y0 === by)) {
     const e2 = 2 * err;
+    // A wall raised corner to corner leaves no gap to see or shoot through.
+    if (e2 > -dy && e2 < dx && tileMap.get(tileKey(x0 + sx, y0))?.raisedWall && tileMap.get(tileKey(x0, y0 + sy))?.raisedWall) return { blocked: true, coverBonus: 0 };
     if (e2 > -dy) {
       err -= dy;
       x0 += sx;
