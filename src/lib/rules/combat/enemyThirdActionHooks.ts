@@ -12,6 +12,7 @@
  */
 import type { Combatant, SkillKey } from '../../../types/pf2e';
 import { availableHands } from '../../playerEquipmentRules';
+import { levelBasedDC } from '../resolution/levelBasedDC';
 import { resolveCombatSkillCheck } from './statistics';
 import { hasCondition } from './conditionState';
 import { isOffGuardAgainst } from './defensiveGeometry';
@@ -57,6 +58,21 @@ function explicitSkillMod(actor: Combatant, skill: SkillKey): number | undefined
   const raw = actor.skills?.[skill];
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
   return resolveCombatSkillCheck(actor, skill, [], 'rolled-skill').total;
+}
+
+/**
+ * How far a creature's Athletics exceeds even odds (an 11 on the die) against the
+ * standard DC of its own level; negative means it is not good enough to try. A fixed
+ * "level + N" shut out nearly every low-level creature, since skills outgrow level.
+ */
+function athleticsMargin(actor: Combatant): number | undefined {
+  const mod = explicitSkillMod(actor, 'athletics');
+  if (mod === undefined) return undefined;
+  return mod + 11 - levelBasedDC(Math.max(0, Math.min(25, actor.level)));
+}
+
+function competentAthlete(actor: Combatant): boolean {
+  return (athleticsMargin(actor) ?? -1) >= 0;
 }
 
 function bestMeleeReachFt(actor: Combatant): number {
@@ -209,8 +225,10 @@ const takeCoverHook: EnemyThirdActionHook = {
     const meleeThreat = ctx.livePcs.some((pc) => creatureDistanceFt(ctx.actor, pc) <= 15);
     if (!rangedThreat && !meleeThreat) return [];
 
+    // Cover is worth most to a shooter ending its turn there; a melee fighter has better uses for the action.
+    const holdsPosition = Boolean(ctx.rangedWeapon) && ctx.actionsLeft === 1;
     const immediateScore =
-      (14.5 + (rangedThreat ? 4.5 : 0) + (ctx.attacksMade >= 2 ? 2.5 : 0)) *
+      ((holdsPosition ? 14.5 : 9.5) + (rangedThreat ? 4.5 : 0) + (ctx.attacksMade >= 2 ? 2.5 : 0)) *
       Math.max(0.8, ctx.weights.reactionCaution);
     const insight: TacticalInsight = { kind: 'use_cover_or_hazard', priority: 8 };
     return [
@@ -397,14 +415,12 @@ const tripHook: EnemyThirdActionHook = {
   description: 'Universal native Athletics Trip to knock a hostile prone before allied/own Strikes.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 0) return false;
-    const mod = explicitSkillMod(ctx.actor, 'athletics');
     const hasTripWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'trip'));
-    const threshold = hasTripWeapon ? Math.max(6, ctx.actor.level + 5) : Math.max(8, ctx.actor.level + 7);
-    if (mod === undefined || mod < threshold) return false;
+    if (!competentAthlete(ctx.actor)) return false;
     return hasTripWeapon || availableHands(ctx.actor) >= 1;
   },
   propose: (ctx) => {
-    const mod = explicitSkillMod(ctx.actor, 'athletics')!;
+    const margin = athleticsMargin(ctx.actor)!;
     const strike = ctx.nativeGeometry?.strike;
     const reach = bestMeleeReachFt(ctx.actor);
     const hasTripWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'trip'));
@@ -421,13 +437,13 @@ const tripHook: EnemyThirdActionHook = {
       const alliesAdjacent = ctx.allies.filter(
         (ally) => creatureDistanceFt(ally, pc) <= Math.max(5, meleeReachFt(ally)),
       ).length;
-      // Only open with Trip when allies can pile on, we wield a trip weapon, or Athletics is truly specialist-grade.
+      // Alone, a Trip spends the turn's best attack for the actor's own benefit only: ask for a trip weapon or better odds.
       if (ctx.actionsLeft < 2 && alliesAdjacent === 0) continue;
-      if (alliesAdjacent === 0 && !hasTripWeapon && mod < ctx.actor.level + 8) continue;
+      if (alliesAdjacent === 0 && !hasTripWeapon && margin < 3) continue;
 
-      const competenceBonus = Math.min(5, Math.max(0, (mod - (ctx.actor.level + 5)) * 1.1));
+      const competenceBonus = Math.min(5, margin * 1.1);
       const immediateScore =
-        (11.0 + competenceBonus + Math.min(7, alliesAdjacent * 3.5)) *
+        (11.0 + competenceBonus + Math.min(12, alliesAdjacent * 7)) *
         Math.max(0.8, ctx.weights.allyCoordination);
       candidates.push({
         hookId: 'builtin:trip',
@@ -461,8 +477,7 @@ const shoveHook: EnemyThirdActionHook = {
   description: 'Universal native Athletics Shove to push a hostile into a known team hazard or away from fragile allies.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 1) return false;
-    const mod = explicitSkillMod(ctx.actor, 'athletics');
-    if (mod === undefined || mod < Math.max(5, ctx.actor.level + 4)) return false;
+    if (!competentAthlete(ctx.actor)) return false;
     const hasShoveWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'shove'));
     return hasShoveWeapon || availableHands(ctx.actor) >= 1;
   },
@@ -547,14 +562,12 @@ const grappleHook: EnemyThirdActionHook = {
   description: 'Universal native Athletics Grapple to lock down a mobile skirmisher, healer, or caster.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 0) return false;
-    const mod = explicitSkillMod(ctx.actor, 'athletics');
     const hasGrappleWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'grapple'));
-    const threshold = hasGrappleWeapon ? Math.max(6, ctx.actor.level + 5) : Math.max(8, ctx.actor.level + 7);
-    if (mod === undefined || mod < threshold) return false;
+    if (!competentAthlete(ctx.actor)) return false;
     return hasGrappleWeapon || availableHands(ctx.actor) >= 1;
   },
   propose: (ctx) => {
-    const mod = explicitSkillMod(ctx.actor, 'athletics')!;
+    const margin = athleticsMargin(ctx.actor)!;
     const strike = ctx.nativeGeometry?.strike;
     const reach = bestMeleeReachFt(ctx.actor);
     const candidates: EnemyThirdActionCandidate[] = [];
@@ -573,7 +586,7 @@ const grappleHook: EnemyThirdActionHook = {
           !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
       if (!legal) continue;
 
-      const competenceBonus = Math.min(4.5, Math.max(0, (mod - (ctx.actor.level + 5)) * 1.0));
+      const competenceBonus = Math.min(4.5, margin);
       const immediateScore =
         (16.5 + competenceBonus + (facts.witnessedHealer ? 4.0 : facts.assumedCaster ? 2.5 : 1.0)) *
         Math.max(0.8, ctx.weights.allyCoordination);
@@ -609,13 +622,12 @@ const disarmHook: EnemyThirdActionHook = {
   description: 'Universal native Athletics Disarm against a witnessed high-threat weapon user.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 0) return false;
-    const mod = explicitSkillMod(ctx.actor, 'athletics');
-    if (mod === undefined || mod < Math.max(7, ctx.actor.level + 6)) return false;
+    if (!competentAthlete(ctx.actor)) return false;
     const hasDisarmWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'disarm'));
     return hasDisarmWeapon || availableHands(ctx.actor) >= 1;
   },
   propose: (ctx) => {
-    const mod = explicitSkillMod(ctx.actor, 'athletics')!;
+    const margin = athleticsMargin(ctx.actor)!;
     const strike = ctx.nativeGeometry?.strike;
     const reach = bestMeleeReachFt(ctx.actor);
     const candidates: EnemyThirdActionCandidate[] = [];
@@ -632,7 +644,7 @@ const disarmHook: EnemyThirdActionHook = {
           !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
       if (!legal) continue;
 
-      const competenceBonus = Math.min(5, Math.max(0, (mod - (ctx.actor.level + 6)) * 1.0));
+      const competenceBonus = Math.min(5, margin);
       const immediateScore =
         (13.0 + competenceBonus + (facts.witnessedReactiveStrike ? 5.0 : 0) + (hasDisarmWeapon ? 2.5 : 0)) *
         Math.max(0.85, ctx.weights.allyCoordination);

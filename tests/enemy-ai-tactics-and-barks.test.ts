@@ -1480,6 +1480,33 @@ const openEncounter = {
     assert.equal(brawlerAfter.attacksThisTurn, 1, 'Trip advances MAP');
   }
 
+  // 14g-2. Even odds against the standard DC of its own level is enough to Trip for an adjacent ally.
+  for (const [level, athletics, trips] of [[0, 4, true], [2, 8, true], [2, 5, true], [2, 4, false], [5, 9, true], [5, 8, false]] as const) {
+    const pc = makeRichActor('pc-trip-ordinary', 5, 5, 'pc', { saves: { fortitude: 6, reflex: 5, will: 6 } });
+    const ally = makeRichActor('e-pack-ally', 5, 6, 'enemy', { name: 'Pack Ally', level: 2, intelligenceMod: 0 });
+    const hunter = makeRichActor('e-pack-hunter', 6, 5, 'enemy', {
+      name: 'Pack Hunter',
+      level,
+      intelligenceMod: 1,
+      skills: { ...baseSkills, athletics },
+      weapons: [makeWeapon({ id: 'club', attackBonus: 10 })],
+    });
+    const geom = makeGeometry(hunter.id);
+    const decision = decideEnemyAction(
+      hunter,
+      [pc, ally, hunter],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, ally, hunter]),
+    );
+    assert.equal(decision.thirdAction?.kind === 'trip', trips, `Athletics +${athletics} at level ${level}: ${JSON.stringify(decision)}`);
+  }
+
   // 14h. Shove into known team hazard (planner exploits trap + universal basic:shove pushes PC into hazard + replay)
   {
     const trapMap = new Map<string, GridTile>([
