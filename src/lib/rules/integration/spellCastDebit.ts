@@ -40,7 +40,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
   if(!debit)return {ok:false,reason:'Action resources unavailable'};
   return {ok:true,spell,state:casts(applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?empowerAfterHolyCast(bespellAfterCast({...c,abilityResources:prepared.abilityResources,mostRecentAction:{kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:-1,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...dealt(spell)}}),spell):c),spell),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
  }
- const plan=planCastExecution(actor,selection);
+ const plan=planCastExecution({...actor,castScene:state},selection);
  if(!plan.ok)return plan;
  const {spell}=plan;
  const composition=isBardComposition(spell);
