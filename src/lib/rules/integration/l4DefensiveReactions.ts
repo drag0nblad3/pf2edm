@@ -1,7 +1,7 @@
 import type { Combatant } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
 import { combatReactionEligible, spendCombatReaction } from './combatReactionDebit';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 
 export interface DefensiveReactionSpec {
   id: string;
@@ -90,7 +90,7 @@ export function useInspiringResilience(
   const hasTriggerTrait = effectTraits.some((t) => ['emotion', 'fear', 'mental'].includes(t.trim().toLowerCase()));
   if (!hasTriggerTrait) return undefined;
   const allyIds = state
-    .filter((c) => c.id !== ownerId && !c.defeated && c.side === owner.side && targetIds.includes(c.id) && creatureDistanceFt(owner, c) <= 30)
+    .filter((c) => c.id !== ownerId && !c.defeated && c.side === owner.side && targetIds.includes(c.id) && isNear(owner, c,30))
     .map((c) => c.id);
   if (!allyIds.length) return undefined;
   const paid = spend(owner, 'inspiringResilience');

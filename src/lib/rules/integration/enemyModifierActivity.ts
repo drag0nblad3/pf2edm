@@ -12,7 +12,7 @@ import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import {compiledGuards,compiledRallies} from '../imports/compiledCreatureStrikes';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
@@ -75,7 +75,7 @@ function recipient(a:Combatant,t:Combatant,b:Binding,g:StrikeGeometry){
  if(b.members!==undefined){
   const guild=ownedEnemyPlacement(a,g.encounter)?.guild,traits=b.traits??[];
   return a.side===t.side&&!t.defeated&&t.currentHp>0&&!t.compiledEffects?.groups.some(group=>group.sourceId===b.definition.source.id)&&(a.id===t.id||
-   (b.members==='guild'?!!guild&&ownedEnemyPlacement(t,g.encounter)?.guild===guild:!!t.traits?.some(x=>x.toLowerCase()===b.members))&&creatureDistanceFt(a,t)<=b.rangeFt&&
+   (b.members==='guild'?!!guild&&ownedEnemyPlacement(t,g.encounter)?.guild===guild:!!t.traits?.some(x=>x.toLowerCase()===b.members))&&isNear(a,t,b.rangeFt)&&
    !(traits.includes('auditory')&&sensoryConsequences(projectCombatConditions(t),{visionOnlyPrecise:false,incomingTraits:traits}).auditoryImmune)&&!explicitEffectTraitImmunities(t,traits).length);
  }
  return a.id!==t.id&&a.side===t.side&&!t.defeated&&t.currentHp>0&&t.level<=a.level&&!t.masterCombatantId&&!t.mountedOnId&&!t.mountedRiderId&&

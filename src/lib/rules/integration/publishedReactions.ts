@@ -12,7 +12,7 @@ import {evaluateCheckDegree} from '../resolution/checks';
 import {hasScopedEffect,refreshScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {THEORETICAL_ACUMEN,acumenAgainst,spendAcumen} from './theoreticalAcumen';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {classOrSpellDC,resolveCombatSkillCheck,resolveEffectiveSave,resolveRolledEffectSave} from '../combat/statistics';
 import type {AbilityClock} from './abilityResources';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -115,7 +115,7 @@ const actedAgainst=(actor:Combatant,targetId:string)=>hasScopedEffect(actor.sour
 export const GAPING_FLESH='Gaping Flesh';
 const rows:readonly PublishedReaction[]=[
  {id:'equipment:jYQy2jFxbQL5y36L',item:true,name:'Bite Back',window:'damage',traits:['concentrate','magical'],
-  when:(d,f)=>meleeStrike(f)&&dealt(f)>0&&creatureDistanceFt(d,f.attacker)<=5,
+  when:(d,f)=>meleeStrike(f)&&dealt(f)>0&&isNear(d,f.attacker,5),
   roll:{label:'the attacker makes a DC 30 Reflex save or takes 2d6 piercing damage',of:(_d,a,natural)=>saveAgainst(a,'reflex',natural,30,['magical']),
    hurts:degree=>degree==='failure'?{count:2,die:6,type:'piercing'}:degree==='criticalFailure'?{count:4,die:6,type:'piercing',bleed:'3'}:undefined}},
  {id:'equipment:99B5wzvBZ8jZ4Ie7',item:true,name:'Shed Cinders',window:'damage',traits:['manipulate'],per:'hour',anyDamage:true,types:['fire'],
@@ -189,7 +189,7 @@ const rows:readonly PublishedReaction[]=[
   roll:{label:'Will save or the attacker is stupefied for 1 round',of:(d,a,natural)=>saveAgainst(a,'will',natural,classOrSpellDC(d),['mental']),
    gives:(d,degree,applicationId)=>failedCheck(degree)?[{name:'Stupefied',value:degree==='failure'?1:2,sourceId:d.id,applicationId,durationRounds:1,expiresOnId:d.id,expiresAt:'start'}]:[]}},
  {id:'feats:L2rDls7xxJjR9cXs',name:'Fey Flicker',window:'damage',traits:['fadrim','primal','visual'],per:'ten-minutes',anyDamage:true,
-  when:(d,f)=>f.aware&&dealt(f)>0&&creatureDistanceFt(d,f.attacker)<=30&&!hasCondition(f.attacker,'Dazzled')&&!hasCondition(f.attacker,'Blinded')&&!explicitEffectTraitImmunities(f.attacker,['visual'],'limited',d).length,
+  when:(d,f)=>f.aware&&dealt(f)>0&&isNear(d,f.attacker,30)&&!hasCondition(f.attacker,'Dazzled')&&!hasCondition(f.attacker,'Blinded')&&!explicitEffectTraitImmunities(f.attacker,['visual'],'limited',d).length,
   marks:{label:'dazzles the creature until the end of its next turn, or until it acclimates',of:(d,applicationId,ownTurn)=>({name:'Dazzled',sourceId:d.id,applicationId,interactRecovery:'self',durationRounds:ownTurn?2:1,expiresOnId:'attacker',expiresAt:'end',note:'Fey Flicker'})}},
  {id:'feats:bKc8MMFEOpOJJihb',name:'Heat Wave',window:'damage',traits:['naari'],per:'ten-minutes',anyDamage:true,
   when:(d,f)=>dealt(f,['fire'])>0&&!hasCondition(d,'Concealed'),

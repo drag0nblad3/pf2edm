@@ -6,7 +6,7 @@ import {ammunitionBaneTypes,ammunitionFitsBase,compiledAmmunition,isSpecialAmmun
 import {weaponHeld} from '../../playerEquipmentRules';
 import {cannotAct} from '../combat/conditionState';
 import {mayChooseSurvival} from '../effects/survivalReaction';
-import {creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
+import {footprintWidth,isNear} from '../combat/gridGeometry';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {weaponAmmunitionDemand} from './playerAmmunition';
 
@@ -87,5 +87,5 @@ export function readyAmmunitionIssue(state:readonly Combatant[],actor:Combatant,
  if(area.shape==='burst'&&actor.side==='pc'&&!outcomeWindows)return 'The blast needs its corner chosen';
  // A burst starts at a corner of the target, so it can reach its whole radius.
  const reach=area.feet+(area.shape==='burst'?5*footprintWidth(target):0);
- if(area.damage&&state.some(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&mayChooseSurvival(c)&&creatureDistanceFt(c,target)<=reach))return 'The blast could reach an ally whose reaction to it is not supported yet';
+ if(area.damage&&state.some(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&mayChooseSurvival(c)&&isNear(c,target,reach)))return 'The blast could reach an ally whose reaction to it is not supported yet';
 }

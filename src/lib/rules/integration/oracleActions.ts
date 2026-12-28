@@ -14,7 +14,7 @@
  */
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { cannotAct } from '../combat/conditionState';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import { creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
@@ -57,7 +57,7 @@ export function planWhispersOfWeakness(state: Combatant[], actorId: string, turn
   const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
   const problem = readyProblem(a, turnOwnerId, 'Whispers of Weakness', ['cursebound', 'divine', 'oracle']);
   if (problem) return { ok: false, reason: problem };
-  if (!t || t.defeated || t.id === a!.id || creatureDistanceFt(a!, t) > 60) return { ok: false, reason: 'Choose a creature within 60 feet' };
+  if (!t || t.defeated || t.id === a!.id || !isNear(a!, t,60)) return { ok: false, reason: 'Choose a creature within 60 feet' };
   if (t.conditions.some(k => k.name === 'Whispers of Weakness Immunity' && k.sourceId === actorId)) return { ok: false, reason: `${t.name} is temporarily immune` };
   const debit = planCombatActionDebit(state, actorId, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };
@@ -142,7 +142,7 @@ export function applyOracularWarning(state: Combatant[], oracleId: string): Orac
   const cb = curseboundValue(a);
   const bonus = cb >= 3 ? 4 : cb >= 2 ? 3 : 2;
   const temp = Math.floor(a.level / 2);
-  const allies = state.filter(c => c.id !== a.id && c.side === a.side && !c.defeated && creatureDistanceFt(a, c) <= 20);
+  const allies = state.filter(c => c.id !== a.id && c.side === a.side && !c.defeated && isNear(a, c,20));
   const ids = new Set(allies.map(c => c.id));
   const next = state.map(c => ids.has(c.id) ? { ...c, initiative: c.initiative + bonus, tempHp: Math.max(c.tempHp, temp) } : c);
   return { ok: true, state: raise(next, a.id), bonus, allies: allies.map(c => c.name), detail: `${a.name} warns ${allies.length ? allies.map(c => c.name).join(', ') : 'no one in range'}: +${bonus} status to initiative and ${temp} temporary HP.` };

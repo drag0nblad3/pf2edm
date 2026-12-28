@@ -3,7 +3,7 @@ import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { activeClassStance, arcaneCascadeAmount } from '../../earlyClassFeatures';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatDamage } from './combatDamage';
 import type { DieRoller } from '../resolution/checks';
@@ -143,7 +143,7 @@ export function settleBurningCascade(
   let next = [...state];
   const hitTargetIds: string[] = [];
   for (const foe of state) {
-    if (foe.defeated || foe.side === magus.side || creatureDistanceFt(magus, foe) > 5) continue;
+    if (foe.defeated || foe.side === magus.side || !isNear(magus, foe,5)) continue;
     const immuneKey = BURNING_CASCADE_IMMUNITY_PREFIX + foe.id;
     const currentMagus = next.find((c) => c.id === magusId)!;
     if (exclusiveScopedEffect(currentMagus.sourceScopedEffects ?? [], magusId, immuneKey)) continue;
@@ -188,7 +188,7 @@ export function settleDevastatingSpellstrikeSplash(
   if (splash <= 0) return [...state];
   let next = [...state];
   for (const foe of state) {
-    if (foe.id === primaryTargetId || foe.defeated || foe.side === magus.side || creatureDistanceFt(primary, foe) > 5) continue;
+    if (foe.id === primaryTargetId || foe.defeated || foe.side === magus.side || !isNear(primary, foe,5)) continue;
     next = applyCombatDamage(next, { targetId: foe.id, rawDamage: splash, damageType, isCrit: false }, magusId, roll).state;
   }
   return next;

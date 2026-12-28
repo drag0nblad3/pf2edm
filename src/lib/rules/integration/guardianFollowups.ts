@@ -2,7 +2,7 @@ import {proudNailStrikeExtraDice} from './l4WeaponProjections';
 import type { Combatant } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import { hasCondition, getConditionValue, reduceLiveCondition } from '../combat/conditionState';
 import { settleCombatConditionGrants } from './combatConditionGrants';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
@@ -83,7 +83,7 @@ export function chooseCoveringStanceAlly(state: readonly Combatant[], guardianId
   const guardian = state.find((c) => c.id === guardianId);
   const ally = state.find((c) => c.id === allyId);
   if (!guardian || !ally || ally.id === guardian.id || ally.side !== guardian.side || !isCoveringStanceActive(guardian)) return undefined;
-  if (ally.defeated || creatureDistanceFt(guardian, ally) > 5) return undefined;
+  if (ally.defeated || !isNear(guardian, ally,5)) return undefined;
   return state.map((c) =>
     c.id === guardianId
       ? {
@@ -103,7 +103,7 @@ export function coveringStanceAcBonus(state: readonly Combatant[], ally: Combata
   for (const guardian of state) {
     if (guardian.defeated || guardian.side !== ally.side || !isCoveringStanceActive(guardian)) continue;
     const mark = exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, COVERED_ALLY_SOURCE);
-    if (mark?.targetId === ally.id && creatureDistanceFt(guardian, ally) <= 5) return 1;
+    if (mark?.targetId === ally.id && isNear(guardian, ally,5)) return 1;
   }
   return 0;
 }
@@ -119,7 +119,7 @@ export function isHamperedDifficultTerrain(state: readonly Combatant[], mover: C
       !g.defeated &&
       g.side !== mover.side &&
       isHamperingStanceActive(g) &&
-      creatureDistanceFt(g, { ...mover, x, y, zFt }) <= 5,
+      isNear(g, { ...mover, x, y, zFt },5),
   );
 }
 

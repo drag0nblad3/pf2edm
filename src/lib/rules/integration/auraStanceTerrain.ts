@@ -1,4 +1,4 @@
-import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,RaisedSection} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey} from '../combat/gridGeometry';
@@ -29,12 +29,13 @@ function growthOf(c:Combatant,ground:AuraGround):Growth|undefined{
 /** 2 piercing damage at 4th level and 1 more every 4 levels, doubled if any thorns grow on water or soil. */
 export const ravelDamage=(level:number,wet:boolean)=>(2+Math.floor((level-4)/4))*(wet?2:1);
 
-const PLACED_IMPULSE_ZONES=new Set(['feats:9L6c9sxweM4IdOse','feats:KdKkLGcUYOpI0deP']);
+export const JAGGED_BERMS='feats:9L6c9sxweM4IdOse';
+const PLACED_IMPULSE_ZONES=new Set([JAGGED_BERMS,'feats:KdKkLGcUYOpI0deP']);
 interface PlacedZone{readonly cells:readonly (readonly [number,number,number])[];readonly difficult:boolean;readonly concealment?:true;readonly damage?:{readonly formula:string;readonly type:string;readonly trigger:'enter-square'};readonly barriers?:{readonly clearedBy:'interact';readonly fliers:boolean};readonly traits:readonly string[]}
 function placedImpulseZones(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
- const out:TemporaryTerrainGrant[]=[];
+ const out:TemporaryTerrainGrant[]=bermGround(owner,encounterId);
  for(const e of owner.sourceScopedEffects??[]){
-  if(e.ownerId!==owner.id||!PLACED_IMPULSE_ZONES.has(e.sourceId))continue;
+  if(e.ownerId!==owner.id||e.sourceId===JAGGED_BERMS||!PLACED_IMPULSE_ZONES.has(e.sourceId))continue;
   try{
    const z=JSON.parse(e.option) as PlacedZone;
    if(!Array.isArray(z.cells)||!z.cells.length)continue;
@@ -45,45 +46,80 @@ function placedImpulseZones(owner:Combatant,encounterId:string):TemporaryTerrain
  }
  return out;
 }
-/** Walls an impulse raises: solid sections, each two squares long, with Hit Points of their own. */
+/** Walls an impulse raises: sections with Hit Points of their own, along the lines between squares. They are an inch thick at most, so they take up no square. */
 export const SCRAP_BARRICADE='feats:f01ieQOcJFY7Ta7m',WOODEN_PALISADE='feats:zwxRIi0qqmyWlaTd';
 export const WALL_AC=10,WALL_HARDNESS=10,WALL_ROUNDS=10;
-export interface RaisedWall {readonly cells:readonly (readonly [number,number])[];readonly hp:readonly number[];readonly maxHp:number;readonly raised:number;readonly renewed:number}
-const wallNames:Readonly<Record<string,{name:string;spriteId:NonNullable<GridTile['spriteId']>;floorMaterial:'wood'|'metal'}>>={
- [SCRAP_BARRICADE]:{name:'Scrap Barricade',spriteId:'prop_steel_baffle',floorMaterial:'metal'},[WOODEN_PALISADE]:{name:'Wooden Palisade',spriteId:'prop_timber_barricade',floorMaterial:'wood'},
+/** A side of a square: 0 its north side, 1 its west side. Its other sides are its neighbors'. */
+export type WallEdge=readonly [x:number,y:number,side:0|1];
+export interface RaisedWall {readonly edges:readonly WallEdge[];readonly hp:readonly number[];readonly maxHp:number;readonly raised:number;readonly renewed:number}
+/** Mounds that fill their squares, and the stakes each one points into the squares beside it. */
+export interface Berms {readonly cells:readonly Cell3[];readonly hp:readonly number[];readonly maxHp:number;readonly stakes:readonly (readonly Cell3[])[];readonly formula:string;readonly traits:readonly string[]}
+type Cell3=readonly [x:number,y:number,elevationFt:number];
+const raisedNames:Readonly<Record<string,{name:string;heightFt:number}>>={
+ [SCRAP_BARRICADE]:{name:'Scrap Barricade',heightFt:15},[WOODEN_PALISADE]:{name:'Wooden Palisade',heightFt:20},[JAGGED_BERMS]:{name:'Jagged Berm',heightFt:5},
 };
-export const wallName=(sourceId:string)=>wallNames[sourceId]?.name??'Wall';
+const wallSources=[SCRAP_BARRICADE,WOODEN_PALISADE];
+export const wallName=(sourceId:string)=>raisedNames[sourceId]?.name??'Wall';
 const whole=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
-export function raisedWall(owner:Combatant,sourceId:string):RaisedWall|undefined{
- const mark=Object.hasOwn(wallNames,sourceId)?own(owner,sourceId):undefined;
+const cell3=(c:unknown):c is Cell3=>Array.isArray(c)&&c.length===3&&whole(c[0])&&whole(c[1])&&Number.isFinite(c[2]);
+function stored<T>(owner:Combatant,sourceId:string,key:'wall'|'berms',valid:(v:T)=>boolean):T|undefined{
+ const mark=own(owner,sourceId);
  if(!mark)return;
- try{
-  const w=(JSON.parse(mark.option) as {wall?:RaisedWall}).wall;
-  return w&&Array.isArray(w.cells)&&Array.isArray(w.hp)&&w.cells.length===w.hp.length*2&&w.cells.every(c=>Array.isArray(c)&&whole(c[0])&&whole(c[1]))&&w.hp.every(whole)&&whole(w.maxHp)&&whole(w.raised)&&whole(w.renewed)?w:undefined;
- }catch{return;}
+ try{const v=(JSON.parse(mark.option) as Record<string,T|undefined>)[key];return v&&valid(v)?v:undefined;}catch{return;}
+}
+export const raisedWall=(owner:Combatant,sourceId:string):RaisedWall|undefined=>!wallSources.includes(sourceId)?undefined:stored<RaisedWall>(owner,sourceId,'wall',w=>
+ Array.isArray(w.edges)&&Array.isArray(w.hp)&&w.hp.length>0&&w.edges.length%w.hp.length===0&&w.edges.every(e=>Array.isArray(e)&&whole(e[0])&&whole(e[1])&&(e[2]===0||e[2]===1))&&w.hp.every(whole)&&whole(w.maxHp)&&whole(w.raised)&&whole(w.renewed));
+export const raisedBerms=(owner:Combatant):Berms|undefined=>stored<Berms>(owner,JAGGED_BERMS,'berms',b=>
+ Array.isArray(b.cells)&&Array.isArray(b.hp)&&Array.isArray(b.stakes)&&b.cells.length===b.hp.length&&b.stakes.length===b.hp.length&&b.cells.every(cell3)&&b.stakes.every(s=>Array.isArray(s)&&s.every(cell3))&&b.hp.every(whole)&&whole(b.maxHp)&&typeof b.formula==='string'&&Array.isArray(b.traits));
+/** Which section an edge belongs to. */
+export const sectionOf=(wall:RaisedWall,index:number)=>Math.floor(index*wall.hp.length/wall.edges.length);
+function keep(owner:Combatant,sourceId:string,option:string,remaining?:number):Combatant{
+ const mark=own(owner,sourceId),duration=remaining!==undefined?{kind:'turns' as const,actorId:owner.id,boundary:'end' as const,remaining}:mark?.duration;
+ if(!duration)throw Error('What is raised needs a duration');
+ return {...owner,sourceScopedEffects:replaceExclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,sourceId,{targetId:owner.id,option,duration})};
 }
 /** Keeps, mends or, without one, removes the wall. The effect's own duration ends it when nobody Sustains it. */
-export function setRaisedWall(owner:Combatant,sourceId:string,wall:RaisedWall|undefined,remaining?:number):Combatant{
- const mark=own(owner,sourceId);
- if(!wall||!wall.hp.some(n=>n>0))return {...owner,sourceScopedEffects:removeScopedSource(owner.sourceScopedEffects??[],owner.id,sourceId)};
- const duration=remaining!==undefined?{kind:'turns' as const,actorId:owner.id,boundary:'end' as const,remaining}:mark?.duration;
- if(!duration)throw Error('A raised wall needs a duration');
- return {...owner,sourceScopedEffects:replaceExclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,sourceId,{targetId:owner.id,option:JSON.stringify({wall}),duration})};
+export const setRaisedWall=(owner:Combatant,sourceId:string,wall:RaisedWall|undefined,remaining?:number):Combatant=>
+ !wall||!wall.hp.some(n=>n>0)?{...owner,sourceScopedEffects:removeScopedSource(owner.sourceScopedEffects??[],owner.id,sourceId)}:keep(owner,sourceId,JSON.stringify({wall}),remaining);
+/** A destroyed mound leaves difficult ground, so the mounds stay on record until the impulse ends. */
+export const setBerms=(owner:Combatant,berms:Berms,remaining?:number):Combatant=>keep(owner,JAGGED_BERMS,JSON.stringify({berms}),remaining);
+/** The ground around the mounds: stakes beside those that stand, rubble where one was. */
+function bermGround(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
+ const b=raisedBerms(owner);
+ if(!b)return [];
+ const zone=(part:string,cells:Iterable<Cell3>)=>({id:'placed:'+owner.id+':'+JAGGED_BERMS+':'+part,sourceId:JAGGED_BERMS,originId:owner.id,encounterId,cells:[...cells].map(([x,y,elevationFt])=>({x,y,elevationFt})),
+  sourceTraits:b.traits,duration:{kind:'turns' as const,actorId:owner.id,boundary:'end' as const,remaining:1}});
+ const standing=new Set(b.cells.filter((_,i)=>b.hp[i]>0).map(([x,y])=>tileKey(x,y))),rubble=b.cells.filter((_,i)=>b.hp[i]<=0);
+ const stakes=new Map(b.stakes.flatMap((cells,i)=>b.hp[i]>0?cells:[]).filter(([x,y])=>!standing.has(tileKey(x,y))).map(c=>[tileKey(c[0],c[1]),c] as const));
+ return [...(stakes.size?[{...zone('stakes',stakes.values()),difficult:false,damage:{formula:b.formula,type:'piercing',trigger:'enter-square' as const}}]:[]),...(rubble.length?[{...zone('rubble',rubble),difficult:true}]:[])];
 }
-/** The map with every standing wall on it. Walls are read from their owners, so the ground comes back when one goes. */
+/** The map with everything raised on it. It is read from the owners, so the ground comes back when it goes. */
 export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Combatant[]):Map<string,GridTile>{
- const walls=state.flatMap(owner=>!owner.sourceScopedEffects?.length?[]:Object.keys(wallNames).flatMap(sourceId=>{const wall=raisedWall(owner,sourceId);return wall?[{owner,sourceId,wall}]:[];}));
- const old=[...tiles].filter(([,t])=>t.raisedWall);
- if(!walls.length&&!old.length)return tiles;
+ const owners=state.filter(o=>o.sourceScopedEffects?.some(e=>e.ownerId===o.id&&Object.hasOwn(raisedNames,e.sourceId)));
+ const old=[...tiles].filter(([,t])=>t.raised||t.mound);
+ if(!owners.length&&!old.length)return tiles;
  const next=new Map(tiles);
- for(const [key,t] of old)if(t.raisedWall!.over)next.set(key,t.raisedWall!.over);else next.delete(key);
- for(const {owner,sourceId,wall} of walls)wall.cells.forEach(([x,y],i)=>{
-  const section=Math.floor(i/2),hp=wall.hp[section],key=tileKey(x,y),over=next.get(key);
-  if(hp<=0||over?.terrain==='wall')return;
-  const {name,spriteId,floorMaterial}=wallNames[sourceId];
-  next.set(key,{x,y,terrain:'wall',blocksLight:true,floorMaterial,spriteId,label:name+' ('+hp+'/'+wall.maxHp+' HP)',...(over?.elevationFt!==undefined?{elevationFt:over.elevationFt}:{}),
-   durableObject:{sourceId,ac:WALL_AC,hp,maxHp:wall.maxHp,hardness:WALL_HARDNESS,brokenThreshold:0},raisedWall:{ownerId:owner.id,sourceId,section,...(over?{over}:{})}});
- });
+ for(const [key,t] of old){
+  const ground=t.mound?t.mound.over:t;
+  if(!ground||ground.raised?.bare)next.delete(key);else{const bare={...ground};delete bare.raised;next.set(key,bare);}
+ }
+ for(const owner of owners){
+  const part=(sourceId:string,section:number,hp:number,maxHp:number):RaisedSection=>({ownerId:owner.id,sourceId,section,hp,maxHp,...raisedNames[sourceId]});
+  const b=raisedBerms(owner);
+  b?.cells.forEach(([x,y],i)=>{
+   const key=tileKey(x,y),over=next.get(key);
+   if(b.hp[i]<=0||over?.terrain==='wall'||over?.mound)return;
+   next.set(key,{x,y,terrain:'cover',floorMaterial:'earth',label:raisedNames[JAGGED_BERMS].name+' ('+b.hp[i]+'/'+b.maxHp+' HP)',...(over?.elevationFt!==undefined?{elevationFt:over.elevationFt}:{}),...(over?.raised?{raised:over.raised}:{}),
+    mound:{...part(JAGGED_BERMS,i,b.hp[i],b.maxHp),...(over?{over}:{})}});
+  });
+  for(const sourceId of wallSources){
+   const wall=raisedWall(owner,sourceId);
+   wall?.edges.forEach(([x,y,side],i)=>{
+    const section=sectionOf(wall,i),hp=wall.hp[section],key=tileKey(x,y),tile=next.get(key);
+    if(hp>0)next.set(key,{...(tile??{x,y,terrain:'open' as const}),raised:{...(tile?tile.raised:{bare:true as const}),[side?'west':'north']:part(sourceId,section,hp,wall.maxHp)}});
+   });
+  }
+ }
  return next;
 }
 /** The thorns, ice, or placed impulse terrain owned by this creature right now, as the same kind of ground a spell leaves. */

@@ -5,7 +5,7 @@ import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {enterStance,leaveStance} from '../effects/stances';
 import {availableHands,weaponHeld,weaponHands,strikeRangeIncrement} from '../../playerRules';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {EVERSTAND_STANCE} from './equipmentModeDefinitions';
 import {clearAgileShieldMode,reconcileAgileShieldMode} from './equipmentModeState';
 
@@ -66,5 +66,5 @@ export function pointBlankActive(actor:Combatant,weapon:WeaponAttack):boolean{
 }
 export function pointBlankDamage(actor:Combatant,target:Combatant,weapon:WeaponAttack):number{
  const range=strikeRangeIncrement(actor,weapon);
- return pointBlankActive(actor,weapon)&&!weapon.traits.some(t=>/^volley(?:[ -]|$)/i.test(t.trim()))&&!!range&&creatureDistanceFt(actor,target)<=range?2:0;
+ return pointBlankActive(actor,weapon)&&!weapon.traits.some(t=>/^volley(?:[ -]|$)/i.test(t.trim()))&&!!range&&isNear(actor,target,range)?2:0;
 }

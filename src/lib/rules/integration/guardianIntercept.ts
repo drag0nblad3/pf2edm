@@ -1,7 +1,7 @@
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {computeReachableCells} from '../combat/reachability';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {planGroundMovement,projectGroundMove,type GroundPlan} from './groundMovement';
@@ -37,7 +37,7 @@ export function interceptPlacement(state:readonly Combatant[],reactor:Combatant,
   const moves=[...cells.keys()].flatMap(key=>{
    const [x,y]=key.split(',').map(Number);
    const p=planGroundMovement(state,reactor.id,mode,x,y,geometry);
-   return p.route==='resolver'&&p.path.length>1&&creatureDistanceFt({...reactor,x:p.x,y:p.y,zFt:p.zFt},ally)<=5?[p]:[];
+   return p.route==='resolver'&&p.path.length>1&&isNear({...reactor,x:p.x,y:p.y,zFt:p.zFt},ally,5)?[p]:[];
   }).sort((a,b)=>a.cost-b.cost||a.y-b.y||a.x-b.x);
   if(moves[0])return {kind:'move',plan:moves[0]};
  }

@@ -1,7 +1,7 @@
 import type { Combatant, DegreeOfSuccess } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
 import { exclusiveScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import { hasCondition } from '../combat/conditionState';
 import { settleCombatConditionGrants } from './combatConditionGrants';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
@@ -109,7 +109,7 @@ export function prayerTouchedWeaponBonus(actor: Combatant, castNonCantripDivineL
 
 export function undyingConvictionStatusBonus(state: readonly Combatant[], undeadAlly: Combatant): number {
   return state.some(
-    (c) => !c.defeated && c.side === undeadAlly.side && ownsCoreFinishFeat(c, 'undyingConviction') && creatureDistanceFt(c, undeadAlly) <= 30,
+    (c) => !c.defeated && c.side === undeadAlly.side && ownsCoreFinishFeat(c, 'undyingConviction') && isNear(c, undeadAlly,30),
   )
     ? 2
     : 0;
@@ -123,7 +123,7 @@ export function inspiringResilienceBonus(state: readonly Combatant[], ally: Comb
       c.side === ally.side &&
       c.reactionAvailable &&
       ownsCoreFinishFeat(c, 'inspiringResilience') &&
-      creatureDistanceFt(c, ally) <= 30,
+      isNear(c, ally,30),
   )
     ? fromUndead
       ? 2
@@ -169,7 +169,7 @@ export function portentsOfTheHaruspexEligible(
   if (!witch || !fallen || witch.id === fallen.id || witch.defeated || !witch.reactionAvailable) return false;
   if (!ownsCoreFinishFeat(witch, 'portentsOfTheHaruspex')) return false;
   if (fallen.currentHp > 0) return false;
-  return creatureDistanceFt(witch, fallen) <= 30;
+  return isNear(witch, fallen,30);
 }
 
 export function planPortentsOfTheHaruspex(

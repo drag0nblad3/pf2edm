@@ -19,8 +19,10 @@ import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
 import {ignoresMonsterTerrain,waterAuraDifficultKeys} from '../integration/monsterTerrain';
 import {hamperingStanceDifficultKeys} from './hamperingStanceTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
-import {movingFootprint,getTileElevationFt,tileKey,type MovingFootprint} from './gridGeometry';
+import {movingFootprint,wallsCrossed,getTileElevationFt,tileKey,type MovingFootprint} from './gridGeometry';
 import {hasCondition} from './conditionState';
+import {isAirborne} from './groundContact';
+import {mapWallKind} from '../../../data/mapWalls';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {conditionTerrain} from '../effects/movement';
 import {ignoresRangerTerrain} from '../integration/rangerTerrain';
@@ -37,6 +39,8 @@ export function reviewedClimbSpeed(actor:Combatant):number|undefined{
 export interface MovementTraversalProfile {
  mode:ReachableMovementMode;
  flying:boolean;
+ /** Flies this once and lands, so it has to climb over what is raised; whoever hovers is already above it. */
+ climbs:boolean;
  blind:boolean;
  rugged:boolean;
  waterSprintSurface?:boolean;
@@ -54,9 +58,11 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
  const lens=lensPassage(state,actor),slowed=[...(hampering??[]),...(!flying&&lens?lens.slow:[])];
  const temporaryDifficult=slowed.length?new Set([...(baseDifficult??[]),...slowed]):baseDifficult;
- const footprint=movingFootprint(actor),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
- return {mode,flying,blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
+ const footprint=movingFootprint(actor,flying),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
+ return {mode,flying,climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
+/** How high a mound or a wall one can fly over fills its square. */
+const raisedFt=(t:GridTile|undefined)=>t?.mound?.heightFt??(t?.terrain==='wall'?mapWallKind(t.label).heightFt??0:0);
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
  * Occupancy/line/effect legality is handled by the caller. The diagonal and
@@ -105,6 +111,13 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  }
  // Only what floats in the air slows a flier.
  else if(!unimpeded&&entered.some(k=>profile.temporaryDifficult?.has(k)))cost+=5;
+ // Up is difficult ground and down goes twice as fast: a 20-foot wall takes 50 feet more, a 5-foot mound 10.
+ if(profile.climbs){
+  const corner=(k:string)=>{const [x,y]=k.split(',').map(Number);return {x,y};};
+  const height=Math.max(0,...previous.map(corner).flatMap(p=>wallsCrossed(tileMap,p.x,p.y,p.x+dx,p.y+dy)).map(w=>w.heightFt),
+   ...previous.some(k=>raisedFt(tileMap.get(k)))?[]:tiles.map(raisedFt));
+  cost+=Math.floor(height*2.5/5)*5;
+ }
  // A route that claims the skating bonus may not cross ground that costs more.
  if(actor.conditions.some(c=>c.name==='Item Coating'&&(c.value??0)>0&&coatingSpeedModifiers([c]).length>0)&&(cost>(isDiag&&nextDiagCount%2===0?10:5)||tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='greater_difficult')))return;
  const at=tileKey(to.x,to.y),free=!!profile.free?.has(at)&&!lensUsed,left=!!profile.free?.has(tileKey(from.x,from.y))&&!profile.free.has(at);

@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
-import {creatureDistanceFt,creatureSizeRank,occupiedSquareKeys} from '../combat/gridGeometry';
+import {creatureSizeRank,occupiedSquareKeys,isNear} from '../combat/gridGeometry';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {shoveSizeAllowance} from './strikeFeatEligibility';
@@ -23,7 +23,7 @@ export function ownsAggressiveBlock(a:Combatant):boolean{
  return a.side==='pc'&&!!a.feats?.some(f=>f.name.trim().toLowerCase()==='aggressive block'&&f.level<=a.level);
 }
 function plan(state:readonly Combatant[],blocker:Combatant,foe:Combatant,g:StrikeGeometry):{mode:'shove';x:number;y:number}|{mode:'off-guard'}|undefined{
- if(!ownsAggressiveBlock(blocker)||foe.defeated||foe.side===blocker.side||creatureDistanceFt(blocker,foe)>5||creatureSizeRank(foe.size)>creatureSizeRank(blocker.size)+shoveSizeAllowance(blocker))return;
+ if(!ownsAggressiveBlock(blocker)||foe.defeated||foe.side===blocker.side||!isNear(blocker,foe,5)||creatureSizeRank(foe.size)>creatureSizeRank(blocker.size)+shoveSizeAllowance(blocker))return;
  const r=settleRadialForcedMovement(state,blocker.id,foe.id,{direction:'away',feet:5},g.encounter,g.tileMap,{stopAtGroundConsequence:true});
  const moved=r.state.find(c=>c.id===foe.id);
  const rough=moved&&occupiedSquareKeys(moved).some(k=>{const t=g.tileMap.get(k);return t?.terrain==='difficult'||t?.terrain==='greater_difficult'||t?.terrain==='hazard';});

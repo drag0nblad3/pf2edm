@@ -2,8 +2,10 @@ import { useCallback, useMemo, useRef } from 'react';
 import {useReceiptMovement} from './useReceiptMovement';
 import {
   isFlankedBy,
+  occupiedSquareKeys,
   occupiesSquare,
 } from '../lib/combatEngine';
+import { wallPiecePx } from '../lib/tabletopView';
 import { CombatantStandeeToken, FallenMarker } from './CombatBoardTokens';
 import { deriveTokenImpactCue, type TokenImpactCue } from '../lib/vfx/combatParticleEngine';
 import type { Combatant, MapLightSource } from '../types/pf2e';
@@ -45,6 +47,14 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
     ctx.handleTileClick(c.x, c.y);
   }, []);
 
+  /** Height in pixels of the mound a creature is over and of the wall just in front of it, or 0. */
+  const raisedAt = (c: Combatant) => {
+    const px = (feet: number) => (feet ? wallPiecePx(feet, tilePx) : 0), below = occupiedSquareKeys({ ...c, y: c.y + 1 });
+    return {
+      groundPx: px(Math.max(0, ...occupiedSquareKeys(c).map(k => context.visibleTileMap.get(k)?.mound?.heightFt ?? 0))),
+      frontPx: px(Math.max(0, ...below.map(k => context.visibleTileMap.get(k)?.raised?.north?.heightFt ?? 0))),
+    };
+  };
   const activeActorInDisplay = useMemo(
     () => (activeCombatant ? displayedCombatants.find(a => a.id === activeCombatant.id) ?? activeCombatant : undefined),
     [activeCombatant, displayedCombatants],
@@ -99,6 +109,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       isTarget={isTarget}
                       flanked={flanked}
                       tiltDeg={context.camera.tiltDeg}
+                      {...raisedAt(c)}
                       moveTransitionMs={movingUnits[c.id]}
                       routeMotion={motions[c.id]}
                       isSpellTargetable={isSpellTargetable}

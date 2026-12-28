@@ -5,7 +5,7 @@ import {IMPALING_FINISHER,finisherIssue,finisherPrecisionDice,finisherSpentChang
 import {activityChildInvocation} from './activityChild';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange,createOrdinaryAthleticsHandler,ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import {PAIRED_RIDER_OUTCOMES,pairedSaveRiderEffects,pairedSaveRiderOutcome,pairedSaveRiderPossible,dealtDamageTo} from './pairedSaveRiders';
-import {creatureDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {creatureDistanceFt,occupiedSquareKeys,tileKey,isNear} from '../combat/gridGeometry';
 import {openActionDecision,resolveActionDecision,type ActionDecision} from '../core/actionDecision';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable} from './stunningBlows';
@@ -118,7 +118,7 @@ function reboundingIssues(state:readonly Combatant[],s:{actorId:string;targetIds
  if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||!hasActionGrant(a,pairedActionId('rebounding-toss'))||a.finisherUsed||a.flourishUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Rebounding Toss requires the feat and an unused flourish on your turn'];
  if(!w||!w.isRanged||!w.traits.some(t=>/^thrown\b/i.test(t.trim()))||!weaponReady(a,w)||s.weapons.length!==s.targetIds.length||s.weapons.some(x=>x!==w.id))return ['Rebounding Toss requires one held thrown weapon for each Strike'];
  if(!targets.length||targets.length>2||targets.some(t=>!t||t.side==='pc'||t.defeated||t.mergedFamiliar)||new Set(s.targetIds).size!==s.targetIds.length)return ['Rebounding Toss requires one or two different enemies'];
- if(targets[1]&&creatureDistanceFt(targets[0]!,targets[1])>10)return ['The rebound target must be within 10 feet of the first target'];
+ if(targets[1]&&!isNear(targets[0]!,targets[1],10))return ['The rebound target must be within 10 feet of the first target'];
  return s.targetIds.flatMap(t=>strikePilotIssues(state,a.id,t,w.id,g,'subordinate',0,false,STRIKE,true));
 }
 /** Two Strikes against two different enemies with one weapon: Double Shot
@@ -129,7 +129,7 @@ function reboundingIssues(state:readonly Combatant[],s:{actorId:string;targetIds
 const twoTargetLabel=title;
 /** Impaling Finisher reaches the foe directly behind the first, in a straight line from your space. */
 export function directlyBehind(a:Combatant,first:Combatant,second:Combatant):boolean{
- if(creatureDistanceFt(a,first)>5||creatureDistanceFt(first,second)>5)return false;
+ if(!isNear(a,first,5)||!isNear(first,second,5))return false;
  const near=new Set(occupiedSquareKeys(first)),far=new Set(occupiedSquareKeys(second));
  return occupiedSquareKeys(a).some(key=>{
   const [x,y]=key.split(',').map(Number);
@@ -156,7 +156,7 @@ function twoTargetIssues(state:readonly Combatant[],id:PairedActivityId,s:{actor
  // attack roll compared to two adjacent enemies in reach; counts as two attacks.
  if(id==='swipe'||id==='spell-swipe'){
   if(w.isRanged)return ['Swipe requires a melee Strike'];
-  if(creatureDistanceFt(targets[0]!,targets[1]!)>5)return ['The two Swipe targets must be adjacent to each other'];
+  if(!isNear(targets[0]!,targets[1]!,5))return ['The two Swipe targets must be adjacent to each other'];
  }
  if(id==='impaling-finisher'){
   if(w.isRanged||!['bludgeoning','piercing'].includes(w.damageType.toLowerCase()))return ['Impaling Finisher requires a bludgeoning or piercing melee Strike'];
@@ -298,7 +298,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    // Rebounding Toss: after a hit the player picks the second enemy.
    const reboundDecision=(event:RuleEvent):ActionDecision=>{
      const actor=find(working,saved.actorId),first=find(working,saved.targetIds![0]),weapon=actor?.weapons.find(w=>w.id===saved.weapons[0]);
-     const options=actor&&first&&weapon?working.filter(c=>c.side!=='pc'&&!c.defeated&&!c.mergedFamiliar&&c.id!==first.id&&creatureDistanceFt(c,first)<=10&&
+     const options=actor&&first&&weapon?working.filter(c=>c.side!=='pc'&&!c.defeated&&!c.mergedFamiliar&&c.id!==first.id&&isNear(c,first,10)&&
        !strikePilotIssues(working,actor.id,c.id,weapon.id,geometry,'subordinate',0,false,STRIKE,true).length).map(c=>({key:c.id,label:'Rebound to '+c.name,value:c.id,targetId:c.id})):[];
      return {event,actorId:saved.actorId,purpose:'choice:rebound-target',options};
    };

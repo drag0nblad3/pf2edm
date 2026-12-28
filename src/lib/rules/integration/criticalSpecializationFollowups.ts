@@ -5,7 +5,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {getCritSpecDescription} from '../../pf2eCompendium';
 import {SHOCK_ARCS} from './propertyRuneRiders';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
-import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {getEffectiveAC} from '../combat/armorClass';
 import {applyCombatDamage} from './combatDamage';
@@ -49,7 +49,7 @@ export function criticalChoice(v:unknown):CriticalSpecializationChoice|undefined
 }
 /** Creatures an axe critical can reach: adjacent to the target and within the attacker's reach. */
 export function axeSplashCandidates(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack){
- return state.filter(c=>!c.defeated&&c.id!==a.id&&c.id!==t.id&&!c.mountedOnId&&creatureDistanceFt(c,t)===5&&withinCreatureReach(a,c,meleeReachFt(a,w)));
+ return state.filter(c=>!c.defeated&&c.id!==a.id&&c.id!==t.id&&!c.mountedOnId&&(creatureDistanceFt(c,t)===5&&isNear(c,t,5))&&withinCreatureReach(a,c,meleeReachFt(a,w)));
 }
 function axeAC(state:readonly Combatant[],a:Combatant,v:Combatant,g:StrikeGeometry){
  return getEffectiveAC(v,a,[...state],g.tileMap,{ranged:false}).ac;

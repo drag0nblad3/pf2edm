@@ -38,7 +38,7 @@ import {oathOfTheSlayerDamage} from '../combat/championOaths';
 import {implementsEmpowerment} from './thaumaturge';
 import {constantStrikeDice} from '../imports/creatureConstants';
 import {sizeMeleeDamageBonus} from '../combat/sizeEffects';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {liveWeaponTraitProfile,gravityWeaponDamage} from './weaponHistory';
 import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
@@ -297,7 +297,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(tearing)persistentOnHit.push({formula:String(tearing*immediateMultiplier),type:'bleed',category:'persistent'});
     if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
       c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
-      !c.defeated && creatureDistanceFt(c,target)<=5)){
+      !c.defeated && isNear(c,target,5))){
       persistentOnHit.push({formula:'1d6',type:'bleed',category:'persistent'});
     }
     for(const d of constantDice){

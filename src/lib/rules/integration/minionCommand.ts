@@ -192,7 +192,7 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
 }
 
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
-import {canPlaceFootprint,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {canPlaceFootprint,withinCreatureReach,creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {availableHands} from '../../playerRules';
 import type {StrikeGeometry} from './atomicStrike';

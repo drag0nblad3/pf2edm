@@ -49,7 +49,7 @@ import {equalJson} from '../core/predicates';
 
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleReviewedSaveAbilityOutcome as settle,resolveAbilitySave} from './reviewedSaveAbilitySettlement';
-import {creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
+import {footprintsOverlap,isNear} from '../combat/gridGeometry';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {composeSaveBatch,replaySaveBatchRecipient,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
@@ -132,7 +132,7 @@ function boomerangGround(state:readonly Combatant[],d:SaveAbility,r:ActionReques
 }
 /** Others of its kind it can draw the line to. */
 export const kinWithin=(state:readonly Combatant[],actor:Combatant,d:SaveAbility,g:SaveAbilityGeometry)=>d.target.kind!=='area'?[]:
- state.filter(t=>t.id!==actor.id&&t.side===actor.side&&!t.defeated&&t.currentHp>0&&ownedEnemyPlacement(t,g.encounter)?.compendiumId===d.source.origin&&creatureDistanceFt(actor,t)<=d.target.rangeFt);
+ state.filter(t=>t.id!==actor.id&&t.side===actor.side&&!t.defeated&&t.currentHp>0&&ownedEnemyPlacement(t,g.encounter)?.compendiumId===d.source.origin&&isNear(actor,t,d.target.rangeFt));
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
  if(isEnemySaveSpell(d)){

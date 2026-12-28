@@ -1,6 +1,6 @@
 import type {Combatant,ConditionInstance,GridTile} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -62,7 +62,7 @@ export function expireRestoreMind(state:Combatant[]):Combatant[]{
 /** Aid remains a reaction, not an automatic bonus on every allied attack. */
 export function recallsTeachings(a:Combatant,t:Combatant):boolean{
  return a.id!==t.id&&a.side===t.side&&ownedPsycheAction(a)==='Recall the Teachings'&&!!a.psychicPsyche?.activeTurns&&
- hasCondition(a,'Recall the Teachings')&&creatureDistanceFt(a,t)<=30&&
+ hasCondition(a,'Recall the Teachings')&&isNear(a,t,30)&&
  !hasCondition(a,'Deafened')&&!hasCondition(t,'Deafened')&&
  !!a.languages?.some(l=>t.languages?.some(other=>norm(other)===norm(l)));
 }

@@ -1,3 +1,4 @@
+import { wallBetween } from '../lib/rules/combat/gridGeometry';
 import {markToppled} from '../lib/rules/integration/conditionResponses';
 import type {NumericModifier} from '../lib/rules/resolution/modifiers';
 import {giftPaying,openGift} from '../lib/rules/integration/sustainedGifts';
@@ -131,7 +132,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       const besideCover = dirs.some(([dx, dy]) => {
         const t = tileMap.get(tileKey(activeCombatant.x + dx, activeCombatant.y + dy));
-        return t?.terrain === 'cover' || t?.terrain === 'wall';
+        return t?.terrain === 'cover' || t?.terrain === 'wall' || !!wallBetween(tileMap, activeCombatant.x, activeCombatant.y, activeCombatant.x + dx, activeCombatant.y + dy);
       });
       setCombatants((prev) =>
         prev.map((c) =>

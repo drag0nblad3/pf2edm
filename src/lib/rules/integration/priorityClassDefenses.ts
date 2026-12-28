@@ -1,7 +1,7 @@
 import type { Combatant } from '../../../types/pf2e';
 import { ownsReviewedClassFeat } from '../imports/reviewedClassFeatOwnership';
 import { exclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 
 /** Leaf-only read helpers for AC, save, and resistance-bypass projections so
  * armorClass.ts, statistics.ts, and combatDamageMitigation.ts never import
@@ -16,7 +16,7 @@ export function coveringStanceAcBonusLeaf(state: readonly Combatant[], ally: Com
     if (guardian.defeated || guardian.side !== ally.side) continue;
     if (guardian.stanceState?.active?.id !== COVERING_STANCE_SOURCE) continue;
     const mark = exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, COVERED_ALLY_SOURCE);
-    if (mark?.targetId === ally.id && creatureDistanceFt(guardian, ally) <= 5) return 1;
+    if (mark?.targetId === ally.id && isNear(guardian, ally,5)) return 1;
   }
   return 0;
 }
@@ -24,7 +24,7 @@ export function coveringStanceAcBonusLeaf(state: readonly Combatant[], ally: Com
 /** "That ally loses this benefit if they move to a space that is no longer adjacent to you." */
 export function dropLapsedCover(state: Combatant[], movedId: string): Combatant[] {
   const ally = state.find((c) => c.id === movedId);
-  return !ally ? state : state.map((c) => (c.sourceScopedEffects?.some((e) => e.ownerId === c.id && e.sourceId === COVERED_ALLY_SOURCE && e.targetId === movedId) && creatureDistanceFt(c, ally) > 5
+  return !ally ? state : state.map((c) => (c.sourceScopedEffects?.some((e) => e.ownerId === c.id && e.sourceId === COVERED_ALLY_SOURCE && e.targetId === movedId) && !isNear(c, ally,5)
     ? { ...c, sourceScopedEffects: removeScopedSource(c.sourceScopedEffects, c.id, COVERED_ALLY_SOURCE) }
     : c));
 }
@@ -59,7 +59,7 @@ export function defendSummonerAcBonusLeaf(state: readonly Combatant[], summoner:
     const mark = exclusiveScopedEffect(eidolon.sourceScopedEffects ?? [], eidolon.id, DEFEND_SUMMONER_SOURCE);
     if (mark?.targetId !== summoner.id) continue;
     const reachFt = Math.max(5, ...(eidolon.weapons ?? []).filter((w) => !w.isRanged).map((w) => w.reachFt ?? 5));
-    if (creatureDistanceFt(eidolon, summoner) <= reachFt) return 2;
+    if (isNear(eidolon, summoner,reachFt)) return 2;
   }
   return 0;
 }

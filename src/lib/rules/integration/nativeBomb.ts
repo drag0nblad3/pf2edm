@@ -13,11 +13,11 @@ import {SMOKE_BOMB_ADDITIVE,CHEMICAL_PURIFICATION_ADDITIVE,validChemicalPurifica
 import {planCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {footprintCorners,creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
+import {footprintCorners,creatureDistanceFt,footprintWidth,isNear} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {bindTemporaryTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {splashRecipients} from '../combat/splashTargets';
-import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
+import {checkCreatureLine,checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import {burnItSpellBonus} from '../../spellEffects';
@@ -49,7 +49,7 @@ const slam=(c:BombChoice)=>c.kind==='quick'?c.longshanks:undefined;
 const bombCost=(c:BombChoice):1|2=>slam(c)&&!slam(c)!.combine?2:1;
 export function longshanksStepOptions(state:readonly Combatant[],a:Combatant,t:Combatant,g:StrikeGeometry){
  if(!eligibleLongshanksTarget(a,t)||!ownsQuickBomber(a))return [];
- return pincerStepOptions(state,a.id,g).filter(p=>creatureDistanceFt({...a,x:p.x,y:p.y,zFt:p.zFt},t)===5);
+ return pincerStepOptions(state,a.id,g).filter(p=>(creatureDistanceFt({...a,x:p.x,y:p.y,zFt:p.zFt},t)===5&&isNear({...a,x:p.x,y:p.y,zFt:p.zFt},t,5)));
 }
 const sourceFor=(c:BombChoice)=>slam(c)?{id:LONGSHANKS_SLAM,kind:'feat' as const,name:'Longshanks Slam'}:c.kind==='held'?{id:THROW_BOMB,kind:'basic' as const,name:'Throw Bomb'}:{id:QUICK_BOMBER,kind:'feat' as const,name:'Quick Bomber'};
 const createdId=(r:ActionRequest)=>'alchemy:'+r.id;
@@ -81,7 +81,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(item.additive!==undefined&&![SMOKE_BOMB_ADDITIVE,CHEMICAL_PURIFICATION_ADDITIVE].includes(item.additive)||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
  if(c.kind==='draw'&&!quickBombDraw(actor,item))return 'Quick Bomber requires an accessible carried bomb and a free hand';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
- if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
+ if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkCreatureLine(actor,target,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,target.id,visibility))return 'Bomb targeting flat check not migrated';
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).some(({reactor})=>!long||reactor.id!==target.id)))return 'Bomb manipulate reaction not migrated';
@@ -121,6 +121,6 @@ export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,act
   const a=s.find(x=>x.id===actorId),t=s.find(x=>x.id===targetId),step=slam(c)!.step!;
   if(!a||!t||a.defeated||cannotAct(a))return [...s];
   const projected=projectPincerStep(s,actorId,step.x,step.y,g),landing=projected?.find(x=>x.id===actorId);
-  return projected&&landing&&creatureDistanceFt(landing,t)===5?projected:[...s];
+  return projected&&landing&&(creatureDistanceFt(landing,t)===5&&isNear(landing,t,5))?projected:[...s];
  }}:{})},random,decision);
 }

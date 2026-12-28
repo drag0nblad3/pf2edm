@@ -191,7 +191,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
     snareFacts(d.id,r.choices,facts);
     if(d.id===OBJECT_STRIKE_ACTIVITY){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['object.'+k]=v;}}
-    if(d.id===STRIKE_WALL){for(const k of ['x','y','weaponId'] as const){const v=r.choices?.[k];if(typeof v===(k==='weaponId'?'string':'number'))facts['wall.'+k]=v as string|number;}}
+    if(d.id===STRIKE_WALL){for(const k of ['x','y','side','weaponId'] as const){const v=r.choices?.[k];if(typeof v===(k==='weaponId'?'string':'number'))facts['wall.'+k]=v as string|number;}}
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
     if(innovationLine(d.id)){const actor=actorFor(state,r.actorId);if(d.traits.action?.some(t=>t.id==='auditory'))facts['trait.canProduceRequiredSound']=!!actor&&!cannotAct(actor);for(const key of ['innovationAimX','innovationAimY'] as const){const value=r.choices?.[key];if(typeof value==='number')facts[key]=value;}}
@@ -377,7 +377,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='concentrate')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(finisherIds.includes(d.id)){const actor=actorFor(state,r.actorId);if(actor)facts['trait.hasPanache']=hasCondition(actor,'Panache');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
-      if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;
+      if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE&&d.id!==STRIKE_WALL||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;
       if(r.choices?.damageType!==undefined){
         const actor=actorFor(state,r.actorId),weapon=actor?.weapons.find(w=>w.id===r.choices?.weaponId);
         const type=d.id===STRIKE&&actor?.side==='pc'&&weapon?versatileStrikeDamageType(weapon,r.choices.damageType):undefined;

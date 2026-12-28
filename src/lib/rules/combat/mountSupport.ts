@@ -2,7 +2,7 @@ import {hasCondition} from './conditionState';
 import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {damageTypeImmunity} from '../../damagePackets';
 import type {Combatant} from '../../../types/pf2e';
-import {creatureDistanceFt} from './gridGeometry';
+import {isNear} from './gridGeometry';
 
 export function legchairCover(party:readonly Combatant[],ownerId:string){
   return party.some(c=>c.masterCombatantId===ownerId && c.supportBenefitActive &&
@@ -14,7 +14,7 @@ export function recordCompanionSupport(party:Combatant[],ownerId:string,target:C
   let result=party;
   for(const c of party){
     if(c.masterCombatantId!==ownerId || !c.supportBenefitActive || c.defeated ||
-      creatureDistanceFt(c,target)>5)continue;
+      !isNear(c,target,5))continue;
     const key=c.supportEffectKey;
     if(key==='terror_bird_screech' && !c.screechTargetIds?.includes(target.id)){
       result=result.map(a=>a.id===c.id?{...a,screechTargetIds:[...(a.screechTargetIds??[]),target.id]}:a);
@@ -34,10 +34,10 @@ export function recordCompanionSupport(party:Combatant[],ownerId:string,target:C
 
 export function companionFear(party:readonly Combatant[],ownerId:string,target:Combatant){
   return party.some(c=>c.masterCombatantId===ownerId && c.supportBenefitActive &&
-    c.supportEffectKey==='companion_fear' && !c.defeated && creatureDistanceFt(c,target)<=5);
+    c.supportEffectKey==='companion_fear' && !c.defeated && isNear(c,target,5));
 }
 
 export function draftAssist(party:readonly Combatant[],ownerId:string,target:Combatant){
   return party.find(c=>c.masterCombatantId===ownerId && c.supportBenefitActive &&
-    c.supportEffectKey==='draft_assist' && !c.defeated && creatureDistanceFt(c,target)<=5);
+    c.supportEffectKey==='draft_assist' && !c.defeated && isNear(c,target,5));
 }

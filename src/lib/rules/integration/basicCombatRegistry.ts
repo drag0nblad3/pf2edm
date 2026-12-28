@@ -129,7 +129,7 @@ import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
 import type { ActionDefinition, ActionRequest } from '../core/contracts';
 import { RuleRegistry } from '../core/ruleRegistry';
 import {conditionTransition} from './conditionTransitionDefinitions';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 
 export const DEVOTED_GUARDIAN='feat:devoted-guardian';
@@ -137,14 +137,14 @@ export const devotedSource={id:DEVOTED_GUARDIAN,kind:'feat',name:'Devoted Guardi
 export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|undefined){
  return !!actor&&!!target&&actor.id!==target.id&&actor.side==='pc'&&!target.defeated&&
   (target.side!=='enemy')&&!cannotAct(actor)&&!!actor.shield&&actor.shieldHeld===true&&!isShieldBroken(actor.shield)&&hasCondition(actor,'Shield Raised')&&
-  creatureDistanceFt(actor,target)<=5&&actor.level>=2&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='devoted guardian'&&f.level<=actor.level);
+  isNear(actor,target,5)&&actor.level>=2&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='devoted guardian'&&f.level<=actor.level);
 }
 export const ANOINT_ALLY='feat:anoint-ally';
 export const anointSource={id:ANOINT_ALLY,kind:'feat',name:'Anoint Ally'} as const;
 /** Anoint Ally (PC2): blood rune on an adjacent ally for 1 minute. */
 export function anointAllyReady(actor:Combatant|undefined,target:Combatant|undefined){
  return !!actor&&!!target&&actor.id!==target.id&&!target.defeated&&target.side===actor.side&&!cannotAct(actor)&&
-  creatureDistanceFt(actor,target)<=5&&acquiredClassFeat(actor,'sorcerer','anoint ally',2);
+  isNear(actor,target,5)&&acquiredClassFeat(actor,'sorcerer','anoint ally',2);
 }
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';

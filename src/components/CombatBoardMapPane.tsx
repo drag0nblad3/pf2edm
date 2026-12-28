@@ -16,7 +16,7 @@ import { CombatBoardMapBar, type MapPanel } from './CombatBoardMapBar';
 import { CombatBoardMapNotes } from './CombatBoardMapNotes';
 import { CombatBoardGridTiles } from './CombatBoardGridTiles';
 import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
-import { BattleMapSpriteBand, useBattleMapSpritePlacements } from './BattleMapSpriteLayer';
+import { BattleMapSpriteBand,RaisedPieceBand, useBattleMapSpritePlacements } from './BattleMapSpriteLayer';
 import { CombatEffectsOverlay } from './CombatEffectsOverlay';
 import { CombatFeedbackLayer, ActingCreatureHud } from './CombatFeedbackLayer';
 import { useThreatRange } from './useThreatRange';
@@ -192,6 +192,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
               <CombatBoardGridTiles context={context}/>
 
               <BattleMapSpriteBand placements={spriteBands.underlay} tilePx={tilePx} tiltDeg={context.camera.tiltDeg}/>
+              <RaisedPieceBand tiles={context.visibleTileMap} tilePx={tilePx} tiltDeg={context.camera.tiltDeg}/>
               {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas} richVfx={richVfx}/>}
               <CombatBoardPlanningLayer context={context} showSight={showSight} threat={threat}/>
               {timberTrees(visualActors).map(({tree,ordinary})=><button type="button" key={tree.id} disabled={ordinary||!context.activeCombatant||context.activeCombatant.id!==context.turnOwner?.id||context.checkpointBlocked||!!context.resolverPending||!!context.pendingReaction||!!context.pendingHeroReroll||!!context.pendingSpellCast||!!context.mapChoice} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();const actor=context.activeCombatant,g=context.boardStrikeGeometry().strike;if(!actor||!g)return;const choices=timberStrikeChoices(context.combatants,actor,g).filter(c=>c.treeId===tree.id);if(!choices.length)return;context.setBoardChoice({title:'Strike this tree (1◆)',options:choices.map(c=>({label:actor.weapons.find(w=>w.id===c.weaponId)?.name??'Strike'})),onPick:i=>{context.tryNativeAbility(choices[i]);}});}} title={ordinary?'Ordinary tree':(tree.strike?.name??'Protector tree')+': AC '+(tree.strike?.dc??10)+', '+tree.hp+'/'+tree.maxHp+' HP'} className="absolute rounded border border-green-700 bg-green-950/80 text-green-100 flex flex-col items-center justify-center z-20" style={{left:tree.x*tilePx+2,top:tree.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(8,tilePx/5)}}><span>Tree</span>{!ordinary&&<span>{tree.hp}/{tree.maxHp}</span>}</button>)}
@@ -199,6 +200,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
               {visualActors.flatMap(owner=>(owner.thralls??[]).map((t,i)=><div key={t.id} aria-label={owner.name+' thrall '+(i+1)} className="absolute pointer-events-none rounded-full border-2 border-violet-400 bg-violet-900/80 text-violet-100 flex items-center justify-center font-bold z-20" style={{left:t.x*tilePx+2,top:t.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(10,tilePx/4)}}>T{i+1}</div>))}
               <CombatBoardTokensLayer context={shown} visualLights={visualLights} richVfx={richVfx}/>
               <div className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${overTokenLiftPx(tilePx)}px)`}}><BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx} tiltDeg={context.camera.tiltDeg}/></div>
+              {spriteBands.aloft.length>0&&<div className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${overTokenLiftPx(tilePx,true)}px)`}}><BattleMapSpriteBand placements={spriteBands.aloft} tilePx={tilePx} tiltDeg={context.camera.tiltDeg}/></div>}
             </div>
             </div>
             </div>

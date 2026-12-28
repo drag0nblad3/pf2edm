@@ -4,7 +4,7 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {GroundGeometry,GroundPlan} from './groundMovement';
 import {planGroundMovement,projectGroundMove} from './groundMovement';
 import {computeReachableCells} from '../combat/reachability';
-import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {detectionFor} from '../combat/stealthDetection';
 import {checkCreatureLine} from '../combat/visibility';
@@ -40,7 +40,7 @@ type Candidate={choice:ReactionChoice;move:Move;row:Row;targetId:string};
 function candidate(state:readonly Combatant[],actor:Combatant,target:Combatant,event:RuleEvent,g:GroundGeometry):Candidate|undefined{
  const row=ownedApproachStrikeReaction(actor);
  if(!row||!g.strike||g.strike.turnOwnerId===actor.id||actor.defeated||actor.currentHp<=0||target.defeated||target.currentHp<=0||target.mergedFamiliar||(actor.side==='enemy')===(target.side==='enemy')||actor.mountedOnId||actor.mountedRiderId||!combatReactionEligible(actor,{id:row.id,traits:[]})||
-  detectionFor(actor.conditions,target.id)!=='undetected'||creatureDistanceFt(actor,target)>row.range||reviewedSwimSpeed(actor)===undefined)return;
+  detectionFor(actor.conditions,target.id)!=='undetected'||!isNear(actor,target,row.range)||reviewedSwimSpeed(actor)===undefined)return;
  const delegated=childGeometry(g,actor.id);
  const reachable=computeReachableCells(actor,g.encounter,g.tileMap,[...state],row.mode);
  for(const [key,cell] of [...reachable].sort(([ak,a],[bk,b])=>a.cost-b.cost||ak.localeCompare(bk))){

@@ -11,6 +11,8 @@ import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants,decideEnemyAction} from '../src/lib/combatEngine.ts';
 import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPickupGeometry,enemyPhysicalLanding} from '../src/lib/rules/integration/enemyPhysicalPickup.ts';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
+import {strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike.ts';
+import {wallThrowLanding} from '../src/lib/rules/integration/enemyPhysicalPickup.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest,moveRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 
 export function verifyPhysicalModes(roots,strikeCounts,sheet){
@@ -149,6 +151,17 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   assert.equal(afterMelee.actionsRemaining,1+initialHands);assert.equal(afterMelee.abilityResources,undefined);
   assert.equal(physicalModeReady(afterMelee,binding,thrown),true);
   assert.equal(allowed({...thrownRequest,id:'bad-landing:'+parentId,choices:{...thrownRequest.choices,groundLanding:{x:-1,y:1,zFt:0}}}),false);
+  { // Thrown at a wall of the map, it leaves the hand, is counted, and lies at the wall's foot to be picked up.
+   const wall={x:actor.x,y:actor.y+2,terrain:'wall',label:'Interior Timber Partition'},walled={...encounter,terrainTiles:[...(encounter.terrainTiles??[]),wall]},tiles=new Map([...tileMap,[wall.x+','+wall.y,wall]]);
+   const g={...geometry,encounter:walled,tileMap:tiles,strike:{...geometry.strike,encounter:walled,tileMap:tiles}},owner=snapshot.state.find(a=>a.id===actor.id);
+   const foot=wallThrowLanding(owner,owner.weapons.find(w=>w.id===thrownId),{x:wall.x,y:wall.y},g),throwAt=strikeWallRequest('wall:'+parentId,actor.id,wall.x,wall.y,3,thrownId);
+   const thrownAt=dispatchCombatAction(snapshot,foot?{...throwAt,choices:{...throwAt.choices,groundLanding:{...foot}}}:throwAt,snapshot.revision,g,{next:()=>0.5});
+   assert.equal(thrownAt.route.result?.status,'completed',parentId+JSON.stringify(thrownAt.route));
+   assert.deepEqual(thrownAt.snapshot.state.find(a=>a.id===actor.id).heldWeaponHands,otherHeld);
+   assert.equal(publishedReloadHistoryIssue(thrownAt.snapshot,walled,1),undefined);
+   const lying=projectExpendedPhysicalCopies(thrownAt.snapshot,walled,1);assert.equal(lying.length,1);
+   assert.deepEqual(lying[0].landing,foot??null);if(standalone)assert.deepEqual([foot?.x,foot?.y],[wall.x,wall.y-1]);
+  }
   take(thrownRequest,{next:()=>0.01});
   const afterThrow=snapshot.state.find(a=>a.id===actor.id);
   assert.equal(afterThrow.actionsRemaining,initialHands);assert.equal(afterThrow.attacksThisTurn,2);

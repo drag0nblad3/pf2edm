@@ -1,6 +1,6 @@
 import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {ownsPublishedTerrainTravel} from './publishedTerrainTravel';
-import {creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
+import {footprintWidth,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {getAreaCoverBonus} from '../combat/statistics';
 import {canonicalDamageType} from '../../damagePackets';
@@ -23,7 +23,7 @@ export function boneArmorTemplate(actor:Combatant):number|undefined{
 }
 type ArmorRecipient={id:string;x:number;y:number;zFt:number;cover:number;footprint:number};
 export type BoneArmorPlan={originId:string;x:number;y:number;zFt:number;delta:number;targets:ArmorRecipient[]};
-function armorAdjacent(a:Combatant,c:Combatant){return c.id!==a.id&&!c.defeated&&!c.mergedFamiliar&&c.currentHp>0&&creatureDistanceFt(a,c)<=5;}
+function armorAdjacent(a:Combatant,c:Combatant){return c.id!==a.id&&!c.defeated&&!c.mergedFamiliar&&c.currentHp>0&&isNear(a,c,5);}
 function unsupportedRecipient(c:Combatant,state:readonly Combatant[]){return !!(c.mountedOnId||c.mountedRiderId||c.companionKind==='eidolon'||state.some(p=>p.masterCombatantId===c.id&&p.companionKind==='eidolon'));}
 export function planBoneArmor(a:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):BoneArmorPlan|undefined{
  const delta=boneArmorTemplate(a);

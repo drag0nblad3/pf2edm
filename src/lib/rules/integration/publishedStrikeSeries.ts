@@ -1,6 +1,6 @@
 import {standsBetween} from '../combat/defensiveGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {FOCUSED_STRIKE,HELD_STRIKE,LONG_STRIKE,heldStrikeRule,longStrikeRule} from './strikeVariants';
@@ -104,7 +104,7 @@ export function chooseLongStrike(actor:Combatant,state:readonly Combatant[],g:St
  const rule=longStrikeRule(actor),weapons=rule?actor.weapons.filter(w=>w.name===rule.weapon&&!w.isRanged):[];
  if(!rule||weapons.length!==1||actor.actionsRemaining<1||actor.attacksThisTurn>=2)return;
  const legal=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected'&&!strikePilotIssues(state,actor.id,t.id,weapons[0].id,g,'ordinary',1,false,LONG_STRIKE).length);
- const near=state.some(t=>t.side==='pc'&&!t.defeated&&creatureDistanceFt(actor,t)<=meleeReachFt(actor,weapons[0]));
+ const near=state.some(t=>t.side==='pc'&&!t.defeated&&isNear(actor,t,meleeReachFt(actor,weapons[0])));
  const target=legal.find(t=>longStrikeDamage(actor,t,state).length)??(near?undefined:legal[0]);
  return target&&{targetId:target.id,weaponId:weapons[0].id};
 }
@@ -131,7 +131,7 @@ export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:s
  if(!actor||!b||g.turnOwnerId!==actor.id||!steps)return ['Exact published Strike series, weapon and target selections required'];
  if(b.oncePerTurn&&actor.turnSourceUses?.includes(b.sourceId))return [b.name+' was already used this turn'];
  if(b.grounded&&(actor.zFt??0)>0)return [b.name+' is used only on the ground'];
- if(b.sharedShot){const [a,c]=targets.map(id=>state.find(t=>t.id===id));if(!a||!c||targets.length!==2||creatureDistanceFt(a,c)>5)return ['Shared shot requires two adjacent targets'];}
+ if(b.sharedShot){const [a,c]=targets.map(id=>state.find(t=>t.id===id));if(!a||!c||targets.length!==2||!isNear(a,c,5))return ['Shared shot requires two adjacent targets'];}
  return steps.flatMap((t,i)=>strikePilotIssues(state,actor.id,t,weapons[i],g,'subordinate',0,false,STRIKE,true));
 }
 export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):StrikeSeriesSelection|undefined{

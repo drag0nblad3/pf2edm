@@ -9,7 +9,7 @@ import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt,creatureSizeRank} from '../combat/gridGeometry';
+import {creatureDistanceFt,creatureSizeRank,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 
@@ -27,7 +27,7 @@ function withinMountRange(a:Combatant,m:Combatant,state:readonly Combatant[],g:S
  if(distance>10||!ridingFeat(a,'Mounting Leap'))return false;
  for(const key of jumpCells(a,'leap',g.encounter,g.tileMap,state).keys()){
   const [x,y]=key.split(',').map(Number);
-  if(creatureDistanceFt({...a,x,y},m)<=5&&g.tileMap.get(key)?.terrain!=='hazard')return true;
+  if(isNear({...a,x,y},m,5)&&g.tileMap.get(key)?.terrain!=='hazard')return true;
  }
  return false;
 }
@@ -64,7 +64,7 @@ export function mountHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
   const c=i.action.context;
   const r=pair.find(a=>a.id===c.actorId)!,m=pair.find(a=>a.id===c.targetIds[0])!;
   const reaction=buck(pair,i,random);
-  const die=!c.facts.down&&creatureDistanceFt(s.find(a=>a.id===r.id)!,m)<=5&&quickMount(r,m)&&m.purchasedMount&&!trainedRider(r,m)?dieRollerFromRandom(random)(20):0;
+  const die=!c.facts.down&&isNear(s.find(a=>a.id===r.id)!,m,5)&&quickMount(r,m)&&m.purchasedMount&&!trainedRider(r,m)?dieRollerFromRandom(random)(20):0;
   return {status:'continue',events:reaction.events,trace:[],changes:[{id:i.occurrenceId,type:MOUNT_EFFECT,entityId:c.actorId,source,data:{target:m.id,down:c.facts.down,instance:c.instance!.id,die}},...reaction.changes]};
  }};
 }
@@ -73,6 +73,6 @@ export function applyMount(state:readonly Combatant[],change:StateChange,g?:Stri
  const next=typeof target==='string'&&typeof instance==='string'&&change.source.id===MOUNT&&change.id===JSON.stringify([instance,MOUNT+':apply'])&&mountPlan(state,change.entityId,target,down,g);
  if(!next)throw Error('Invalid mounted transition');
  const r=next.find(c=>c.id===change.entityId)!,m=next.find(c=>c.id===target)!;
- if(!down&&creatureDistanceFt(state.find(a=>a.id===r.id)!,m)<=5&&quickMount(r,m))return next.map(c=>c!==m?c:m.purchasedMount?commandAnimal(r,m,change.data.die):{...m,commandedThisTurn:true,actionsRemaining:2});
+ if(!down&&isNear(state.find(a=>a.id===r.id)!,m,5)&&quickMount(r,m))return next.map(c=>c!==m?c:m.purchasedMount?commandAnimal(r,m,change.data.die):{...m,commandedThisTurn:true,actionsRemaining:2});
  return next;
 }

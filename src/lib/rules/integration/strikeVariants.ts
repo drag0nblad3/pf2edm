@@ -11,7 +11,7 @@ import type {StrikeMove} from './strikeFeatEligibility';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {strikeRangeIncrement} from '../../playerRules';
 import {farThrowPenalty} from '../combat/levelSixClassFeats';
@@ -206,7 +206,7 @@ export const eidolonStrikes=(actor:Combatant)=>STRIKE_VARIANTS.filter(v=>(v.id==
 /** Willing creatures a Restorative Strike hit on this foe can also heal. */
 export const restorativeAllies=(state:readonly Combatant[],attacker:Combatant,target:Combatant)=>{
  const energy=attacker.conditions.find(c=>c.name==='Restorative Strike')?.damageType;
- return state.filter(a=>a.id!==attacker.id&&a.side===attacker.side&&!a.defeated&&creatureDistanceFt(a,target)<=5&&creatureCanBeHealedBy(energy,a));
+ return state.filter(a=>a.id!==attacker.id&&a.side===attacker.side&&!a.defeated&&isNear(a,target,5)&&creatureCanBeHealedBy(energy,a));
 };
 export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);
 export const strikeVariant=(id:string)=>STRIKE_VARIANTS.find(v=>v.id===id);

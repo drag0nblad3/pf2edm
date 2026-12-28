@@ -5,7 +5,8 @@ import {smokeBallRadius} from '../integration/terrainConsumableSources';
 import {weaponHeld,weaponHands} from '../../playerEquipmentRules';
 import {creatureForm,planCreatureForm} from '../integration/creatureForms';
 import {chooseDiversionThenSneak,type DiversionSneakSelection} from '../integration/diversionThenSneak';
-import {chooseBattlefieldObjectStrike,strikeWallChoices} from '../integration/battlefieldObjectStrike';
+import {chooseBreach} from './wallBreach';
+import {chooseBattlefieldObjectStrike,type StruckSide} from '../integration/battlefieldObjectStrike';
 import {chooseBurrow} from '../integration/burrowMovement';
 import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
 import {containedById,interiorLine} from '../effects/internalContainment';
@@ -39,7 +40,7 @@ import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
 import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget,ordinaryEnemyHostileTarget} from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
-import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
+import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding,wallThrowLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
@@ -115,6 +116,8 @@ export interface EnemyDecision {
   moveMode?:'stride'|'step'|'crawl'|'swim'|'sneak';
   targetId?: string;
   destX?: number;
+  /** A raised wall's side of that square, or the mound in it. */
+  wallSide?: StruckSide;
   destY?: number;
   weapon?: WeaponAttack;
   groundItemId?:string;
@@ -718,11 +721,13 @@ export function decideEnemyAction(
     }
   }
 
-  // Shut in or shut out by a raised wall: break the section nearest to a foe.
+  // Shut in or shut out: break through.
   if (canAttack && nativeActivityAvailable) {
-    const gap=(c:{x:number;y:number})=>getPf2eDistanceFt(c.x,c.y,nearestPc.x,nearestPc.y);
-    const breach=strikeWallChoices(enemy,allCombatants,{tileMap,encounter}).sort((a,b)=>gap(a)-gap(b)||a.hp-b.hp)[0],weapon=breach&&meleeWeapons.find(w=>w.id===breach.weaponId);
-    if(breach&&weapon)return {type:'strike-wall',destX:breach.x,destY:breach.y,weapon};
+    const breach=chooseBreach(enemy,livePcs,allCombatants,{tileMap,encounter,round,turnOwnerId:nativeGeometry?.strike?.turnOwnerId}),weapon=breach&&enemy.weapons.find(w=>w.id===breach.weaponId);
+    if(breach&&weapon){
+      const landing=weapon.isRanged?wallThrowLanding(enemy,weapon,breach,nativeGeometry):undefined;
+      return {type:'strike-wall',destX:breach.x,destY:breach.y,wallSide:breach.side,weapon,...(landing?{groundLanding:landing}:{})};
+    }
   }
   return { type: 'end' };
 }

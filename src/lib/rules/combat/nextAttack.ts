@@ -1,13 +1,13 @@
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {combinationMeleeWeapon,combinationFist} from '../integration/handwrapsRunes';
-import {creatureDistanceFt} from './gridGeometry';
+import { creatureDistanceFt, isNear } from './gridGeometry';
 
 type Attacker=Pick<Combatant,'id'|'side'>;
 /** The off-guard of a marshal's aura helps the marshal and whoever stands in it. */
 function inAura(c:ConditionInstance,attacker:Attacker,state:readonly Combatant[]|undefined):boolean{
  const owner=state?.find(a=>a.id===c.sourceId),self=state?.find(a=>a.id===attacker.id);
- return !!owner&&!owner.defeated&&!!self&&(owner.id===self.id||creatureDistanceFt(owner,self)<=c.nextAttack!.withinFt!);
+ return !!owner&&!owner.defeated&&!!self&&(owner.id===self.id||isNear(owner,self,c.nextAttack!.withinFt!));
 }
 
 /** A condition on a creature that helps the next attack against it: Assisting
