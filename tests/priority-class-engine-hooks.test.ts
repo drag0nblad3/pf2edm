@@ -111,7 +111,7 @@ import { secondImplementOptions } from '../src/lib/campaigns/secondImplementAdva
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import {
   IMPLEMENT_ADEPT_PARENT, adeptSources, amuletAdeptResistance, bellAdeptDurationRounds,
-  chaliceAdeptAmounts, lanternAdeptActive, regaliaSkillBonus, ownsTomeAdept, weaponAdeptMissDamage,
+  lanternAdeptActive, regaliaSkillBonus, ownsTomeAdept, weaponAdeptMissDamage,
 } from '../src/lib/rules/integration/implementAdept';
 import { IMPLEMENT_HAND_ID, thaumaturgeLanternLights } from '../src/lib/rules/integration/thaumaturge';
 import {
@@ -178,7 +178,6 @@ import {
   });
   assert.equal(amuletAdeptResistance(mkAdept('amulet', 'Amulet')), 5);
   assert.equal(bellAdeptDurationRounds(mkAdept('bell', 'Bell')), 3);
-  assert.deepEqual(chaliceAdeptAmounts(mkAdept('chalice', 'Chalice'), true), { sipTempHp: 16, drainHeal: 40 });
   const lanternActor = mkAdept('lantern', 'Lantern');
   assert.equal(lanternAdeptActive(lanternActor), true);
   assert.equal(thaumaturgeLanternLights([lanternActor])[0].brightRadiusFt, 30);

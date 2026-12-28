@@ -1,3 +1,4 @@
+import {regaliaBearers,regaliaDamageBonus} from './implementAdept';
 import {projectBombMix} from '../combat/loadedShot';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectWeaponCoatings} from '../effects/compiledCoatings';
@@ -34,7 +35,9 @@ export function withAuras(state:readonly Combatant[],c:Combatant,tileMap:Map<str
  const inAura=spellAuraReach(tileMap,c),pc=c.side==='pc',name=pc?'Blessed' as const:'Baned' as const;
  const source=!hasCondition(c,name)&&projectedSpellAura(state,c,pc?'Bless Aura':'Bane Aura',inAura);
  const lit=source?{...c,conditions:[...c.conditions,{name,...(pc?{}:{value:1}),sourceId:source.id}]}:c;
- return pc?withMarshalAura(lit,state,inAura):lit;
+ if(!pc)return lit;
+ const inspired=Math.max(0,...regaliaBearers(state,c,inAura).map(regaliaDamageBonus));
+ return withMarshalAura(inspired&&!hasCondition(c,'Regalia Aura')?{...lit,conditions:[...lit.conditions,{name:'Regalia Aura' as const,value:inspired}]}:lit,state,inAura);
 }
 /** Read-only view of who stands in which aura, for checks that never read a weapon. */
 export const projectSpellAuras=(state:readonly Combatant[],tileMap:Map<string,GridTile>):Combatant[]=>state.map(c=>withAuras(state,c,tileMap));

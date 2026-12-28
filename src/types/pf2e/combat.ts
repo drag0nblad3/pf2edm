@@ -166,6 +166,7 @@ export type ConditionName =
   | 'Inspiring Marshal Aura'
   | 'Dread Marshal Aura'
   | 'Strategist Marshal Aura'
+  | 'Regalia Aura'
   | 'Strategist Stance'
   | 'Marshal Stance Lockout'
   | 'Steel Yourself!'

@@ -137,6 +137,7 @@ export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-f
  if(tag==='attack'&&names.has('inspiring-marshal-aura'))result.push({source:'inspiring-marshal-stance',type:'status',value:1});
  if(tag==='damage'&&names.has('stoke-the-heart'))result.push({source:'stoke-the-heart',type:'status',value:conditionValue(projectCombatConditions(actor),'stoke-the-heart')});
  if(tag==='damage'&&names.has('dread-marshal-aura'))result.push({source:'dread-marshal-stance',type:'status',value:Math.max(1,conditionValue(projectCombatConditions(actor),'dread-marshal-aura'))});
+ if(tag==='damage'&&names.has('regalia-aura'))result.push({source:'regalia',type:'status',value:conditionValue(projectCombatConditions(actor),'regalia-aura')});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
  if(tag==='damage')result.push(...meddlingStrikeDamage(actor as Pick<Combatant,'conditions'|'level'>));
  if(tag==='save-fear'&&names.has('marshal-aura'))result.push({source:'marshal-aura',type:'status',value:1});

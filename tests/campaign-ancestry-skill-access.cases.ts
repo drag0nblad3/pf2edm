@@ -1,10 +1,11 @@
 import {authoredSkillModifiers,authoredSkillChoices,authoredDegreeAdjustments} from '../src/lib/rules/exploration/authoredSkillActions';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {flexibleStudies,ancestralLongevity,agelessSpirit,ancientMemories,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
+import {flexibleStudies,ancestralLongevity,agelessSpirit,ancientMemories,ancestryPreparedSkillOptions,ancestryPreparedSkillSources,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
 import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 import {followExpertStealth} from '../src/lib/rules/combat/encounterExplorationSetup';
@@ -582,4 +583,23 @@ const assuredUndead=resolveExplorationAssurance(undead,[assuredSkeleton],'auto')
 assert.equal(resolveExplorationAssurance(undead,[{...assuredSkeleton,feats:[assuranceFeat]}],'auto'),undefined);
 assert.equal(resolveExplorationAttempt(undead,assuredUndead,()=>{throw Error('Assurance must not roll')},assuredUndead.fixedTotal)?.succeeded,false);
 
+}
+
+{
+ // Tome implement: two skills lent each day, at ranks that grow with level and the adept benefit.
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',8),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const feature=(id:string,name:string)=>({id,publishedFeatSourceId:id,name,category:'Feature' as const,level:7,actions:'passive' as const,summary:name,ruleStatus:'resolved' as const,...(name==='Implement Adept'?{extra:'Tome'}:{})});
+ const adept=[feature('class-features:Obm4ItMIIr0whYeO','Implement Adept'),feature('class-features:gR8ODlO6au0laXo4','Adept Benefit (Tome)')];
+ const reader=(level:number,feats:typeof adept=[])=>({...base,level,specials:['Tome Implement'],secondImplement:undefined,feats:[...base.feats.filter(f=>!f.name.startsWith('Adept Benefit')&&f.name!=='Implement Adept'),...feats]});
+ const ranks=(pc:ReturnType<typeof reader>)=>ancestryPreparedSkillSources(pc).filter(r=>r.feat==='Tome implement').map(r=>r.rank??2);
+ assert.deepEqual([ranks(reader(1)),ranks(reader(3)),ranks(reader(5)),ranks(reader(8)),ranks(reader(8,adept)),ranks(reader(9,adept)),ranks({...reader(8),specials:['Mirror Implement']})],[[2,2],[4,2],[4,4],[4,4],[6,4],[6,6],[]]);
+ const pc=reader(8,adept),[first,second]=ancestryPreparedSkillSources(pc).filter(r=>r.feat==='Tome implement').map(r=>r.sourceId),plain=(rank:number)=>Object.entries(pc.skills).filter(([,v])=>v.profRank===rank).map(([k])=>k as keyof typeof pc.skills);
+ const [unread,other]=plain(0);
+ assert.deepEqual(validAncestryPreparationChoices(pc,{[first]:unread,[second]:unread}),{[first]:unread},'two different skills');
+ const day={...pc,daily:{ancestryPreparationChoices:{[first]:unread,[second]:other}}};
+ const lent=projectExplorationTemporarySkill(day,unread)!,less=projectExplorationTemporarySkill(day,other)!;
+ assert.deepEqual([lent.rank,lent.base-pc.skills[unread].modifier,less.rank,less.base-pc.skills[other].modifier],[6,14,4,12]);
+ const known=plain(2)[0];
+ if(known)assert.equal(projectExplorationTemporarySkill({...pc,daily:{ancestryPreparationChoices:{[first]:known}}},known)!.base-pc.skills[known].modifier,4,'trained becomes master');
+ console.log('Tome implement: daily skills by level, for a thaumaturge who has the tome.');
 }

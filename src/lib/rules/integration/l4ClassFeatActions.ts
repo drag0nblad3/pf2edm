@@ -1,3 +1,4 @@
+import { TOME_ADEPT, ownsTomeAdept } from './implementAdept';
 import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
@@ -456,6 +457,18 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         ...mark(c, MAGUS_FEAT_IDS.magusAnalysis, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }),
         spellstrikeSpent: false,
         combatAssessmentOffer: { id: `magus-analysis:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: hit ? 1 : 0 },
+      }));
+    },
+  },
+  [TOME_ADEPT]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsTomeAdept(r.actor) && turnStartTriggerOpen(r.actor, TOME_ADEPT, r.g.turnOwnerId), 'The tome gives this check only as your turn begins, while you hold it');
+      requireSight(r, target, Infinity);
+      r.note({ detail: `Recall Knowledge about ${target.name}`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => ({
+        ...consumeTurnStartTrigger(c, TOME_ADEPT),
+        combatAssessmentOffer: { id: `${TOME_ADEPT}:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: 0, grantedBy: 'Tome implement' },
       }));
     },
   },
