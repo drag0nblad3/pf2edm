@@ -113,6 +113,7 @@ export type ConditionName =
   | 'Immobilized'
   | 'Boosted'
   | 'Staggering Fire'
+  | 'Strangled'
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'
