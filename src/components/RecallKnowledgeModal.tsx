@@ -29,6 +29,8 @@ interface RecallKnowledgeModalProps {
   tellableAllies?: readonly Combatant[];
   etudeOptions?:readonly {id:string;name:string}[];
   clueOptions?:readonly {id:string;name:string;bonus:number}[];
+  /** Know Your Enemy: allies who can Aid with this skill. */
+  aidersFor?:(optionId:string)=>readonly {id:string;name:string}[];
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
@@ -36,7 +38,7 @@ interface RecallKnowledgeModalProps {
     skillOption: RecallSkillOption,
     toldIds?: readonly string[],
     etudeCasterId?:string,
-    automatic?:boolean,training?:boolean,inspection?:boolean,clueHelperId?:string
+    automatic?:boolean,training?:boolean,inspection?:boolean,clueHelperId?:string,aiderId?:string
   ) => void;
 }
 
@@ -51,7 +53,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   tellableAllies=[],
   onCancel,
   onConfirm,
-  etudeOptions=[],clueOptions=[],
+  etudeOptions=[],clueOptions=[],aidersFor,
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
@@ -74,10 +76,14 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   const [requestedBonus, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
   const [etudeCasterId,setEtudeCasterId]=useState('');
   const [clueHelperId,setClueHelperId]=useState('');
+  const [aiderChoice,setAiderChoice]=useState('');
   const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions[0]?.id ?? '');
 
   const selectedSkill =
     skillOptions.find((s) => s.id === selectedSkillId) ?? skillOptions[0];
+
+  const aiders=selectedSkill&&selectedSkill.fixedTotal===undefined?aidersFor?.(selectedSkill.id)??[]:[];
+  const aiderId=aiders.some(c=>c.id===aiderChoice)?aiderChoice:undefined;
 
   const eligibleQuestions = RECALL_QUESTIONS.filter(q=>!selectedSkill?.allowedQuestions||selectedSkill.allowedQuestions.includes(q.key));
   const primaryQuestion = eligibleQuestions.some(q=>q.key===requestedPrimary)?requestedPrimary:(eligibleQuestions.find(q=>!intel.rkAskedQuestions.includes(q.key))??eligibleQuestions[0])?.key??'lowest_save';
@@ -269,7 +275,11 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
             </>
           )}
 
-          {!blocked&&selectedSkill?.fixedTotal===undefined&&clueOptions.length>0&&<label className="block text-xs text-[#D1D5DB]">Clue In (ally reaction)
+          {!blocked&&aiders.length>0&&<label className="block text-xs text-[#D1D5DB]">Know Your Enemy (ally’s reaction to Aid)
+            <select className="block w-full bg-[#11141B] border border-white/15 rounded px-3 py-2 mt-1" value={aiderId??''} onChange={e=>{setAiderChoice(e.target.value);setClueHelperId('');}}>
+              <option value="">No Aid</option>{aiders.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+            </select></label>}
+          {!blocked&&!aiderId&&selectedSkill?.fixedTotal===undefined&&clueOptions.length>0&&<label className="block text-xs text-[#D1D5DB]">Clue In (ally reaction)
             <select className="block w-full bg-[#11141B] border border-white/15 rounded px-3 py-2 mt-1" value={clueHelperId} onChange={e=>setClueHelperId(e.target.value)}>
               <option value="">No assistance</option>{clueOptions.map(c=><option key={c.id} value={c.id}>{c.name} · +{c.bonus} circumstance</option>)}
             </select>
@@ -313,7 +323,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           {!blocked && selectedSkill && ordinaryAvailable && (
             <button
               type="button"
-              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds,etudeCasterId||undefined,false,false,false,selectedSkill.fixedTotal===undefined?clueHelperId||undefined:undefined)}
+              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds,etudeCasterId||undefined,false,false,false,selectedSkill.fixedTotal===undefined&&!aiderId?clueHelperId||undefined:undefined,aiderId)}
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />

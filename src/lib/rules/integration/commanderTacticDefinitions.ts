@@ -1,5 +1,5 @@
 import type {ActionDefinition} from '../core/contracts';
-import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,PASSAGE_OF_LINES,PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
+import {TO_BATTLE,TO_BATTLE_STRIDE,TO_BATTLE_STRIKE,GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,PASSAGE_OF_LINES,PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticIds';
 import {trainingTacticName} from './commanderTacticAuthority';
 import {STRIKE} from './atomicStrike';
 
@@ -21,6 +21,7 @@ export const definitions=[
  {id:GATHER_TO_ME,source:source(GATHER_TO_ME,'Gather to Me!'),automation:'automated',traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:GATHER_TO_ME+':cost',resource:'actions',amount:1}],target:{min:1,max:20,kind:'creature'},effects:[{id:GATHER_TO_ME+':delegate',type:tacticEffect,data:{child:GATHER_STRIDE}}]},
  {id:PINCER_ATTACK,source:source(PINCER_ATTACK,'Pincer Attack'),automation:'automated',traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:PINCER_ATTACK+':cost',resource:'actions',amount:1}],target:{min:1,max:20,kind:'creature'},effects:[{id:PINCER_ATTACK+':delegate',type:tacticEffect,data:{child:PINCER_STEP}}]},
  {id:DEFENSIVE_RETREAT,source:source(DEFENSIVE_RETREAT,'Defensive Retreat'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:DEFENSIVE_RETREAT+':cost',resource:'actions',amount:2}],target:{min:1,max:20,kind:'creature'},effects:[{id:DEFENSIVE_RETREAT+':delegate',type:tacticEffect,data:{child:PINCER_STEP}}]},
+ ...([[TO_BATTLE_STRIDE,1,GATHER_STRIDE],[TO_BATTLE_STRIKE,2,STRIKE]] as const).map(([id,amount,child])=>({id,source:{id:TO_BATTLE,name:'To Battle!',kind:'feat' as const},automation:'automated' as const,traits:{action:['archetype','auditory','flourish'].map(id=>({id}))},costs:[{id:id+':cost',resource:'actions' as const,amount}],target:{min:1,max:1,kind:'creature' as const},effects:[{id:id+':delegate',type:tacticEffect,data:{child}}]})),
 ] satisfies ActionDefinition[];
 export const commanderTacticDefinitions:readonly ActionDefinition[]=definitions;
-export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,PINCER_ATTACK,DEFENSIVE_RETREAT,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,COORDINATING_MANEUVERS,PASSAGE_OF_LINES];
+export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,PINCER_ATTACK,DEFENSIVE_RETREAT,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,COORDINATING_MANEUVERS,PASSAGE_OF_LINES,TO_BATTLE_STRIDE,TO_BATTLE_STRIKE];

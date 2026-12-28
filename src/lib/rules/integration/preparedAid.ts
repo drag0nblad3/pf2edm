@@ -49,6 +49,13 @@ export function planAttackAid(state:readonly Combatant[],aider:Combatant,helped:
  const value=aidValue(aider,degree,aider.attackProfRank??2);
  return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
 }
+/** Aid by a skill check, for a reaction that needs no preparation. */
+export function planSkillAid(state:readonly Combatant[],aider:Combatant,helped:Combatant,skill:SkillKey,roll:()=>number){
+ const mod=resolveCombatSkillCheck(aider,skill,[...accompanist(state,aider,skill),...aidHelp(aider,helped)],'aid').total;
+ const natural=roll(),degree=elementalWispAidDegree(aider,classFeatAidDegree(aider,inheritedActionCheckDegree(aider,'aid',skill,evaluateDegreeOfSuccess(natural,natural+mod,15)).degree));
+ const value=aidValue(aider,degree,aider.skillRanks?.[skill]??0);
+ return {degree,value,natural,detail:'Aids '+helped.name+': '+(natural+mod)+' vs DC 15 → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).'};
+}
 /** The caller supplies the check RNG and decides whether this action is
  * allowed to auto-use prepared Aid. This is the existing reserved-Aid policy. */
 export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll:()=>number,skill?:SkillKey,spent?:ReadonlySet<string>){

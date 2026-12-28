@@ -22,6 +22,7 @@ import {useState} from 'react';
 import {activationMutagenSkillOptions,storedMutagenChoice,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
 import {FinalSurgeControls} from './FinalSurgeControls';
 import {AnimistCircleActions} from './AnimistCircleActions';
+import {MarshalOrderActions} from './MarshalOrderActions';
 import {CommanderTacticActions} from './CommanderTacticActions';
 import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
 import {wornHood} from '../lib/rules/imports/wornItemModifiers';
@@ -77,6 +78,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                         {actionTab === 'tactics' && (
                           <div className="space-y-2">
                             <CommanderTacticActions context={context}/>
+                            <MarshalOrderActions context={context}/>
                             <AnimistCircleActions context={context}/>
                             <FinalSurgeControls context={context}/>
                             {classFeatCrushingGrabDamage(activeCombatant,'success','lethal')>0&&<div className="rounded border p-2 space-y-1 text-xs"><p className="font-semibold">Crushing Grab (1◆)</p><p>Grapple with {classFeatCrushingGrabDamage(activeCombatant,'success','lethal')} bludgeoning damage on success. Use ordinary Grapple to omit damage.</p><div className="grid grid-cols-2 gap-1">{(['lethal','nonlethal'] as const).map(mode=><button key={mode} type="button" className="rounded border p-2 disabled:opacity-40" disabled={!selectedTarget||selectedTarget.side!=='enemy'||selectedTarget.defeated||!canPay(activeCombatant,1)} onClick={()=>handleTacticalSkill('grapple',undefined,false,false,undefined,mode)}>{mode==='lethal'?'Crush':'Nonlethal crush'}</button>)}</div></div>}

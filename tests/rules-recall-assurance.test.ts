@@ -101,6 +101,30 @@ import {trainingAvailable,spendTraining} from '../src/lib/rules/combat/recallKno
  attempt(true);
  assert.equal(spent,1);
 }
+import {knowYourEnemyAiders} from '../src/lib/rules/integration/marshalFollowups';
+import {classifyImportedFeat as archetypeFeat} from '../src/lib/pf2eCompendium';
+{
+ // Know Your Enemy (marshal 8): in Strategist Stance an ally trained in the skill Aids the check as a reaction, unprepared.
+ const marshal={...actor,id:'marshal',side:'pc',level:8,x:0,y:0,currentHp:20,defeated:false,conditions:[],rangerEdge:undefined,actionsRemaining:3,
+  feats:[archetypeFeat('Marshal Dedication','Archetype',2),archetypeFeat('Know Your Enemy','Archetype',8)],stanceState:{active:{id:'feat:strategist-stance',effectIds:['feat:strategist-stance']}}} as Combatant;
+ const helper={...marshal,id:'helper',x:2,feats:[],stanceState:undefined,reactionAvailable:true,skills:{...marshal.skills,arcana:30},skillRanks:{...marshal.skillRanks,arcana:2}} as Combatant;
+ const foe={...target,side:'enemy',defeated:false,conditions:[],x:3,y:0} as Combatant,clear=()=>false;
+ const aiders=(m:Combatant,h:Combatant,id='skill:arcana')=>knowYourEnemyAiders([m,h,foe],m,id,clear).map(c=>c.id);
+ assert.deepEqual(aiders(marshal,helper),['helper']);
+ for(const [m,h,id] of [[{...marshal,stanceState:undefined},helper],[{...marshal,level:7},helper],[marshal,{...helper,reactionAvailable:false}],[marshal,{...helper,skillRanks:{...helper.skillRanks,arcana:0}}],[marshal,{...helper,x:12}],[marshal,helper,'lore:dragon']] as [Combatant,Combatant,string?][])
+  assert.deepEqual(aiders(m,h,id),[]);
+ const option=getRecallSkillOptions(marshal,foe).find(o=>o.id==='skill:arcana')!;
+ const run=(aiderId?:string,visible=true)=>{
+  let state:Combatant[]=[marshal,helper,foe],spent=0;const logs:string[]=[];
+  createBoardSecretChecks({activeCombatant:marshal,activeActionsRemaining:3,turnOwnerId:marshal.id,canSeeTarget:()=>visible,recallModalTargetId:foe.id,combatants:state,tileMap:new Map(),setRecallModalTargetId:()=>{},
+   spendActions:(_,cost)=>{spent+=cost;},setCombatants:update=>{state=update(state);},showResultBanner:()=>{},pushLog:e=>{logs.push(e.action);},pendingHeroReroll:null,selectedTarget:foe})
+   .handleConfirmRecallKnowledge('lowest_save',null,option,[],undefined,false,false,false,undefined,aiderId);
+  return {reaction:state.find(c=>c.id==='helper')!.reactionAvailable,spent,aided:logs.some(l=>l.startsWith('Know Your Enemy'))};
+ };
+ assert.deepEqual(run('helper'),{reaction:false,spent:1,aided:true});
+ assert.deepEqual(run(),{reaction:true,spent:1,aided:false},'an ordinary check asks nobody');
+ assert.deepEqual(run('helper',false),{reaction:true,spent:0,aided:false},'the enemy must be observed');
+}
 import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
 {
  const agent:Combatant={...actor,level:4,rangerEdge:undefined,huntedPreyId:undefined,

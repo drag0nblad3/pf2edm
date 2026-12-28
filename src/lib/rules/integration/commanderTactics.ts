@@ -1,4 +1,7 @@
-import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,projectGatherStride,projectPincerStep,projectDefensiveRetreat,PASSAGE_OF_LINES,projectAdjacentSwap} from './delegatedTacticMovement';
+import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,projectGatherStride,projectPincerStep,projectDefensiveRetreat,PASSAGE_OF_LINES,projectAdjacentSwap,grantedMoveOptions,projectGrantedMove} from './delegatedTacticMovement';
+import {TO_BATTLE,TO_BATTLE_STRIDE,TO_BATTLE_STRIKE} from './commanderTacticIds';
+import {marshalAuraRadiusFt,ownsMarshalFollowup} from './marshalFollowups';
+export {TO_BATTLE,TO_BATTLE_STRIDE,TO_BATTLE_STRIKE} from './commanderTacticIds';
 import {PINCER_ATTACK,ownsCommanderTacticGrant,settlePincerAttack,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,trainingTactic,trainingTacticName,settleCommanderTraining,isCommanderSquadmate,commanderCompanionReactionReady,commanderCompanionReactionKey} from './commanderTacticAuthority';
 export {GATHER_TO_ME,gatherStrideOptions,pincerStepOptions,DEFENSIVE_RETREAT,defensiveRetreatOptions,PASSAGE_OF_LINES,projectAdjacentSwap} from './delegatedTacticMovement';
 export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
@@ -30,8 +33,11 @@ import {grantRestrictedReaction,spendRestrictedReaction,type RestrictedReactionP
 import {COORDINATING_MANEUVERS,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,reload,raise,definitions,tacticEffect,source} from './commanderTacticDefinitions';
 export {COORDINATING_MANEUVERS,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,commanderTacticDefinitions,commanderTacticIds} from './commanderTacticDefinitions';
 const freeMovementTactic=(id:string)=>id===DEFENSIVE_RETREAT||id===COORDINATING_MANEUVERS;
-const movementTactic=(id:string)=>id===COORDINATING_MANEUVERS||id===GATHER_TO_ME||id===PINCER_ATTACK||id===DEFENSIVE_RETREAT;
-const movementChild=(id:string)=>id===GATHER_TO_ME?GATHER_STRIDE:PINCER_STEP;
+const movementTactic=(id:string)=>id===COORDINATING_MANEUVERS||id===GATHER_TO_ME||id===PINCER_ATTACK||id===DEFENSIVE_RETREAT||id===TO_BATTLE_STRIDE;
+/** A marshal's order: an ally in the aura acts, with no banner, squad or preparation. */
+const marshalOrder=(id:string)=>id===TO_BATTLE_STRIDE||id===TO_BATTLE_STRIKE;
+const strikeTactic=(id:string)=>id===STRIKE_HARD||id===TO_BATTLE_STRIKE;
+const movementChild=(id:string)=>id===GATHER_TO_ME||id===TO_BATTLE_STRIDE?GATHER_STRIDE:PINCER_STEP;
 const childTraits=(id:string)=>id===STRIKE?['attack']:id===reload?['manipulate']:id===GATHER_STRIDE||id===PINCER_STEP?['move']:[];
 type Choice={recipientId:string;swapWithId?:string;weaponId?:string;drilled?:boolean;x?:number;y?:number};
 const drilledSource='class-features:A5nOG2HuM8ZhMJ5p';
@@ -61,12 +67,29 @@ export function commanderSignalRecipients(state:readonly Combatant[],a:Combatant
   (banner.id===b.id||getTargetVisibilityState(b,banner,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden'));
 }
 function paidReactionSource(a:Combatant,b:Combatant,p:Choice,g:StrikeGeometry){return p.drilled?drilledSource:commanderCompanionReactionReady(a,b,g.turnOwnerId)?COMMANDERS_COMPANION_SOURCE:undefined;}
-function childId(s:Selection,p:Choice){return s.actionId===STRIKE_HARD?STRIKE:s.actionId===RELOAD_TACTIC?reload:movementTactic(s.actionId)?movementChild(s.actionId):p.weaponId?WEAPON_PARRY:raise;}
+function childId(s:Selection,p:Choice){return strikeTactic(s.actionId)?STRIKE:s.actionId===RELOAD_TACTIC?reload:movementTactic(s.actionId)?movementChild(s.actionId):p.weaponId?WEAPON_PARRY:raise;}
 function readyDefense(a:Combatant,p:Choice){
  if(p.weaponId)return !!wieldedParryWeapon(a,p.weaponId)&&!weaponParryIssue(a);
  return !!a.shield&&a.shieldHeld===true&&!isShieldBroken(a.shield)&&!a.conditions.some(c=>c.name==='Shield Raised');
 }
+export function marshalOrderRecipients(state:readonly Combatant[],a:Combatant,g:StrikeGeometry){
+ return !ownsMarshalFollowup(a,TO_BATTLE,'To Battle!')||a.level<8?[]:state.filter(b=>b.id!==a.id&&(b.side==='enemy')===(a.side==='enemy')&&!b.defeated&&!b.conditions.some(c=>['Deafened','Unconscious','Confused','Fleeing','Controlled'].includes(c.name))&&
+  creatureDistanceFt(a,b)<=marshalAuraRadiusFt(a)&&!checkCreatureLine(a,b,g.tileMap,marshalAuraRadiusFt(a)).blocked);
+}
+function marshalOrderIssue(state:readonly Combatant[],s:Selection,g:StrikeGeometry|undefined):string|undefined{
+ const a=state.find(b=>b.id===s.commanderId),p=s.recipients[0];
+ if(!g||!a||a.defeated||g.turnOwnerId!==a.id||g.reviewedAuras)return 'To Battle! is used on the marshal’s own turn';
+ if(combatActionRestrictions(a,{id:s.actionId,traits:['archetype','auditory','flourish']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||actionDisruption(projectCombatConditions(a),{id:s.actionId,traits:['auditory']}))return 'The marshal cannot call out';
+ if(s.recipients.length!==1||p.drilled||p.swapWithId!==undefined)return 'Choose one ally';
+ const b=marshalOrderRecipients(state,a,g).find(c=>c.id===p.recipientId),child=childId(s,p);
+ if(!b||!combatReactionEligible(b,{id:child,traits:childTraits(child)}))return 'Choose an ally in the marshal’s aura who has a reaction';
+ if(s.actionId===TO_BATTLE_STRIKE)return !s.targetId||!p.weaponId||p.x!==undefined||strikePilotIssues(state,b.id,s.targetId,p.weaponId,g,'reaction',0,false).length?'Select a legal allied Strike':undefined;
+ return s.targetId!==undefined||p.weaponId||!grantedMoveOptions(state,b.id,g).some(r=>r.x===p.x&&r.y===p.y)?'Choose where the ally Strides':undefined;
+}
+/** Where an ally could Stride for To Battle!. */
+export const orderedStrideOptions=grantedMoveOptions;
 export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:StrikeGeometry|undefined){
+ if(marshalOrder(s.actionId))return marshalOrderIssue(state,s,g);
  const a=state.find(b=>b.id===s.commanderId);
  if(!g||!a||g.turnOwnerId!==a.id||!owns(a,s.actionId)||!commanderTacticBannerReady(a,s.actionId,state)||!s.bannerConfirmed||g.reviewedAuras)return 'Requires the prepared tactic and confirmed legal banner or planted auditory signal on the Commander’s turn';
  const traits=definitions.find(d=>d.id===s.actionId)!.traits.action.map(t=>t.id);
@@ -102,14 +125,14 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  }
 }
 export function commanderTacticRequest(id:string,s:Selection):ActionRequest{
- return {id,actorId:s.commanderId,actionId:s.actionId,targetIds:s.actionId===STRIKE_HARD?[s.targetId!]:s.recipients.map(p=>p.recipientId),choices:{bannerConfirmed:s.bannerConfirmed,recipients:s.recipients.map(p=>({recipientId:p.recipientId,...(p.swapWithId===undefined?{}:{swapWithId:p.swapWithId}),...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{}),...(p.x===undefined?{}:{x:p.x}),...(p.y===undefined?{}:{y:p.y})}))}};
+ return {id,actorId:s.commanderId,actionId:s.actionId,targetIds:strikeTactic(s.actionId)?[s.targetId!]:s.recipients.map(p=>p.recipientId),choices:{bannerConfirmed:s.bannerConfirmed,recipients:s.recipients.map(p=>({recipientId:p.recipientId,...(p.swapWithId===undefined?{}:{swapWithId:p.swapWithId}),...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{}),...(p.x===undefined?{}:{x:p.x}),...(p.y===undefined?{}:{y:p.y})}))}};
 }
 function select(i:EffectInvocation):Selection{
  const c=i.action.context,raw=c.facts['commander.recipients'];
  if(!Array.isArray(raw)||raw.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||p.swapWithId!==undefined&&typeof p.swapWithId!=='string'||p.weaponId!==undefined&&typeof p.weaponId!=='string'||p.drilled!==undefined&&typeof p.drilled!=='boolean'||p.x!==undefined&&typeof p.x!=='number'||p.y!==undefined&&typeof p.y!=='number'))throw Error('Invalid delegated recipients');
  const recipients=raw.map(p=>p as Choice);
- if(c.actionId!==STRIKE_HARD&&(c.targetIds.length!==recipients.length||c.targetIds.some((id,j)=>id!==recipients[j].recipientId)))throw Error('Mismatched recipient selection');
- return {commanderId:c.actorId,actionId:c.actionId,bannerConfirmed:c.facts['commander.bannerConfirmed']===true,recipients,targetId:c.actionId===STRIKE_HARD?c.targetIds[0]:undefined};
+ if(!strikeTactic(c.actionId)&&(c.targetIds.length!==recipients.length||c.targetIds.some((id,j)=>id!==recipients[j].recipientId)))throw Error('Mismatched recipient selection');
+ return {commanderId:c.actorId,actionId:c.actionId,bannerConfirmed:c.facts['commander.bannerConfirmed']===true,recipients,targetId:strikeTactic(c.actionId)?c.targetIds[0]:undefined};
 }
 function delegatedInstance(state:readonly Combatant[],s:Selection,p:Choice,parent:ActionInstance,lookup:Lookup,g:StrikeGeometry):ActionInstance{
  const id=childId(s,p),def=lookup(id),actorId=p.recipientId;
@@ -151,13 +174,13 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
  return {type:tacticEffect,validate,begin(state,i,random){
   if(validate(state,i).length||!g||!windows||!i.action.context.instance)throw Error('Unavailable tactic');
   const s=select(i),parent=i.action.context.instance;
-  if(s.actionId===STRIKE_HARD){
+  if(strikeTactic(s.actionId)){
    const p=s.recipients[0],instance=delegatedInstance(state,s,p,parent,lookup,g);
    const sourceId=paidReactionSource(state.find(a=>a.id===s.commanderId)!,state.find(a=>a.id===p.recipientId)!,p,g);
    const debit=sourceId?[drilledChange(instance,s,sourceId)]:[];
    const working=debit.length?applyDrilledReaction(state,debit[0],g):[...state];
    const result=windows.begin(working,i.action,{instance,targetId:s.targetId!,weaponId:p.weaponId!},random,!!sourceId);
-   return {...result,changes:[...debit,...(result.changes??[])]};
+   return {...result,changes:[...(marshalOrder(s.actionId)?[{id:parent.id+':flourish',type:TACTIC_FLOURISH,entityId:s.commanderId,source:i.action.definition.source,data:{}}]:[]),...debit,...(result.changes??[])]};
   }
   if(s.actionId===PASSAGE_OF_LINES)return {status:'continue',changes:[{id:parent.id+':swap',type:'tactic.swap',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>({recipientId:p.recipientId,swapWithId:p.swapWithId!}))}}],events:[],trace:[]};
   if(trainingTactic(s.actionId))return {status:'continue',changes:[{id:parent.id+':training',type:'tactic.training',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>p.recipientId)}}],events:[],trace:[]};
@@ -171,7 +194,7 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
   });
   return {status:'continue',changes,events:[],trace:[]};
  },resume(state,i,continuation,decision,random){
-  if(i.action.definition.id!==STRIKE_HARD||!windows)throw Error('Tactic has no Strike continuation');
+  if(!strikeTactic(i.action.definition.id)||!windows)throw Error('Tactic has no Strike continuation');
   return windows.resume(state,i.action,continuation,decision,random);
  }};
 }
@@ -199,13 +222,25 @@ export function applyDelegatedTacticDefense(state:readonly Combatant[],change:St
  });
 }
 
+/** To Battle! has two versions of one feat, so its movement receipt is known by the feat itself. */
+const orderId=(change:StateChange)=>change.source.id===TO_BATTLE?TO_BATTLE_STRIDE:change.source.id;
+export const TACTIC_FLOURISH='tactic.flourish';
+export function applyTacticFlourish(state:readonly Combatant[],change:StateChange):Combatant[]{
+ if(change.type!==TACTIC_FLOURISH||change.source.id!==TO_BATTLE)throw Error('Invalid tactic flourish');
+ return state.map(c=>c.id===change.entityId?{...c,flourishUsed:true}:c);
+}
 /** Revalidate the complete consenting group against live state, then settle
  * each native placement in order. No recipient spends their normal actions. */
 export function applyGatherTactic(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){
  const d=change.data;
- if(!g||change.type!=='tactic.gather'||!movementTactic(change.source.id)||typeof d.parentId!=='string'||change.id!==d.parentId+':gather'||!Array.isArray(d.recipients)||d.recipients.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||p.drilled!==undefined&&p.drilled!==true))throw Error('Invalid delegated movement receipt');
- const selection:Selection={commanderId:change.entityId,actionId:change.source.id,bannerConfirmed:true,recipients:d.recipients as Choice[]};
+ if(!g||change.type!=='tactic.gather'||!movementTactic(orderId(change))||typeof d.parentId!=='string'||change.id!==d.parentId+':gather'||!Array.isArray(d.recipients)||d.recipients.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)||p.drilled!==undefined&&p.drilled!==true))throw Error('Invalid delegated movement receipt');
+ const selection:Selection={commanderId:change.entityId,actionId:orderId(change),bannerConfirmed:true,recipients:d.recipients as Choice[]};
  if(commanderTacticIssue(state,selection,g))throw Error('Unavailable movement tactic');
+ if(selection.actionId===TO_BATTLE_STRIDE){
+  const [p]=selection.recipients,moved=projectGrantedMove(state,p.recipientId,p.x!,p.y!,g);
+  if(!moved)throw Error('Ordered Stride no longer legal');
+  return moved.map(c=>c.id===change.entityId?{...c,flourishUsed:true}:c);
+ }
  let working=[...state];
  for(const p of selection.recipients){
   const child=movementChild(selection.actionId),id=JSON.stringify([d.parentId,p.recipientId,child]),instance:ActionInstance={id,rootId:d.parentId,parentId:d.parentId,actorId:p.recipientId,actionId:child,mode:freeMovementTactic(selection.actionId)?'subordinate':'reaction'};
