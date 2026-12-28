@@ -101,7 +101,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 ## Active Handoff Block
 
-**4.4 • Level 8 options.** Advancement resolves chained archetype prerequisites. The selected way supplies the initial deed through readiness. Soul Warden records worship and grants Vitality Lash. Fortissimo acquisition, Loud Singer limits and Kobold Momentum recharge use existing owners. No registry or executor retired. Remaining work includes spiral illumination and casting gates, Fortissimo resolution and optional breath rerolls. Campaign census delta unverified.
+**4.4 • Level 8 options.** Advancement resolves chained archetype prerequisites. The selected way supplies the initial deed through readiness. Soul Warden records worship and grants Vitality Lash. Fortissimo acquisition, Loud Singer limits and Kobold Momentum recharge use existing owners. Incredible Mount advances a mature Cavalier mount to Nimble or Savage and retains injuries. Species maneuvers remain separate. No registry or executor retired. Remaining work includes spiral illumination and casting gates, Fortissimo resolution and optional breath rerolls. Campaign census delta unverified.
 
 **Combined PR handoff:** #1391, #1392, #1393, #1394 and #1420 are reconciled on the current main. Historical checkpoint tests and census figures below apply only to their original heads; combined-head CI and census remain pending. Prefer the live #1420 spellshape, damage and final-degree settlement on overlaps; older helper-only clauses (including shield Emblazon Energy, Divine Rebuttal, Zealous Rush and the other unbound class helpers) do not count as delivered. No new content registry or test suite.
 

@@ -14,7 +14,7 @@ import {classifyImportedFeat} from './pf2eCompendium';
 import {isDniFeat} from './compendium/contentDni';
 import {pirateTrainingId,pirateTrainingChildOptions,projectPirateTrainingChoice} from './pirateTraining';
 import {chosenAncestryResistanceSource,ancestryResistanceOptions} from './ancestryCombatPassives';
-import {isMarshalChoice,marshalSkillOptions,isAnimalDedicationChoice,animalDedicationOptions,applyAnimalDedicationAcquisition,isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
+import {mountAdvancementOptions,advanceOwnedMount,isMarshalChoice,marshalSkillOptions,isAnimalDedicationChoice,animalDedicationOptions,applyAnimalDedicationAcquisition,isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
 import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/archetypeChosenFocus';
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import {reviewedMartialDedication,martialDedicationOptions,acquireMartialDedication} from './archetypeMartialDedications';
@@ -159,7 +159,7 @@ function gladiatorExtraLore(pc:CharacterSheet,extra:string){
  const id=additionalLoreChoice('Additional Lore',extra);
  return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
 }
-type ParameterKind='published-choice'|'class-feat-option'|'warden-spell'|'domain-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+type ParameterKind='mount-advancement'|'published-choice'|'class-feat-option'|'warden-spell'|'domain-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -295,6 +295,7 @@ export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|unde
  if(loreLanguage)return loreLanguage;
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
  if(isMarshalChoice(feat))return 'marshal-skill';
+ if(feat.sourceId==='feats:AYBfwGImT28lUdue')return 'mount-advancement';
  if(isAnimalDedicationChoice(feat))return 'animal-dedication';
  if(isSpiritCompanionChoice(feat))return 'spirit-companion';
  if(isHybridFocusChoice(feat))return 'hybrid-focus';
@@ -442,6 +443,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='pirate-lore')return {options:pirateLoreSelection(pc,feat,'Sailing Lore')?['Sailing Lore']:[],allowNewLore:pirateLoreAvailable(pc,feat)};
  if(kind==='ancestry-resistance')return {options:ancestryResistanceOptions(pc,feat),allowNewLore:false};
  if(kind==='marshal-skill')return {options:marshalSkillOptions(pc,feat),allowNewLore:false};
+ if(kind==='mount-advancement')return {options:mountAdvancementOptions(pc),allowNewLore:false};
  if(kind==='animal-dedication')return {options:animalDedicationOptions(pc,feat),allowNewLore:false};
  if(kind==='spirit-companion')return {options:spiritCompanionOptions(pc,feat),allowNewLore:false};
  if(kind==='hybrid-focus')return {options:hybridFocusOptions(pc,feat),allowNewLore:false};
@@ -507,6 +509,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  if(kind==='pirate-training')return pirateTrainingOptions(pc,feat).includes(extra)?{ok:true,extra,identity:pirateTrainingId}:{ok:false,reason:'Choose Combat Climber or Underwater Marauder'};
  if(kind==='ancestry-resistance')return ancestryResistanceOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available ancestry resistance'};
  if(kind==='marshal-skill')return marshalSkillOptions(pc,feat).some(s=>s===extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose Diplomacy or Intimidation'};
+ if(kind==='mount-advancement')return mountAdvancementOptions(pc).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:"Choose Nimble or Savage for your mature mount"};
  if(kind==='animal-dedication')return animalDedicationOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available animal companion'};
  if(kind==='spirit-companion')return spiritCompanionOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available animal companion'};
  if(kind==='hybrid-focus')return hybridFocusOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a supported hybrid study'};
@@ -586,6 +589,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  if(kind==='undead-lore'||kind==='linguist-languages')return acquireLoreLanguageDedication(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='marshal-skill')return pc; // Applied with other fixed social dedication grants.
+ if(kind==='mount-advancement')return advanceOwnedMount(pc,record);
  if(kind==='animal-dedication')return applyAnimalDedicationAcquisition(pc,feat,record);
  if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);
  if(kind==='hybrid-focus')return pc; // The shared focus acquisition transaction settles the grant.

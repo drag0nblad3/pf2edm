@@ -222,7 +222,7 @@ export function runArchetypeLevelFourExistingCases(build: BuildFn): void {
   assert.ok(dhAnimal?.specialAbilities?.includes('Scent (imprecise) 30 ft (fiends only)'));
 
   // 11. Soul Warden Dedication -> Psychopomp Familiar (upgrades existing familiar)
-  const swBase = grantGated(wizL2, 'Soul Warden Dedication', 'Free Archetype 2');
+  const swBase = grantGated(wizL2, 'Soul Warden Dedication', 'Free Archetype 2', 'I worship Pharasma');
   const psychoFam = lookupCompendiumFeat('Psychopomp Familiar')!;
   assert.deepEqual(advancementParameterOptions(toLevel4(swBase), psychoFam)?.options, []);
   const swWithFam: CharacterSheet = {
