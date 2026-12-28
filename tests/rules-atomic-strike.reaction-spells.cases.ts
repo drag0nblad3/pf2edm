@@ -1,3 +1,7 @@
+import {IMPLEMENT_ADEPT_PARENT,IMPLEMENTS_INTERRUPTION,adeptSources} from '../src/lib/rules/integration/implementAdept';
+import {IMPLEMENT_HAND_ID} from '../src/lib/rules/integration/thaumaturge';
+import {reactionStrikeDisrupts,reactiveStrikeCandidates} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {STRIKE,resolvePilotStrike} from '../src/lib/rules/integration/atomicStrike';
 import assert from 'node:assert/strict';
 import type {Combatant,SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -19,7 +23,7 @@ const caster=(id:string,over:Partial<Combatant>):Combatant=>person({id,name:id,s
 const focused=(id:string,name:string)=>caster(id,{x:victim.x,y:victim.y,focusPointsCurrent:1,focusPointsMax:1,spellcasters:slots([],{}),focusSpells:[resolveSpellEntry(name,4,'focus',7,true)]});
 type Dice={next:()=>number};
 const strike=(state:Combatant[],by:Partial<Combatant['weapons'][number]>={},dice:Dice={next:()=>.5})=>{
- const foe:Combatant={...enemy,x:1,y:0,sourceEnemyId:'fixture',abilities:[],weapons:[{...sword,attackBonus:19,...by}]};
+ const foe:Combatant={...enemy,x:1,y:0,sourceEnemyId:'fixture',abilities:[],saves:{fortitude:10,reflex:10,will:10},weapons:[{...sword,attackBonus:19,...by}]};
  let snapshot=dispatchCombatAction(initialCombatantSnapshot([foe,...state]),strikeRequest('hit',foe.id,state[0].id,sword.id),0,geometry,dice).snapshot;
  const asked:{who:string;labels:string[]}[]=[];
  return {
@@ -29,7 +33,8 @@ const strike=(state:Combatant[],by:Partial<Combatant['weapons'][number]>={},dice
     assert.ok(asked.length<12,'prompts never end');
     const labels=ui.choices.map(c=>c.label),label=pick(ui.reactorName,labels);
     asked.push({who:ui.reactorName,labels});
-    snapshot=resumeCombatAction(JSON.parse(JSON.stringify(snapshot)),combatPromptDecision(ui,ui.choices.find(c=>c.label===label)?.id??null),snapshot.revision,geometry,dice).snapshot;
+    const answered=resumeCombatAction(JSON.parse(JSON.stringify(snapshot)),combatPromptDecision(ui,ui.choices.find(c=>c.label===label)?.id??null),snapshot.revision,geometry,dice);
+    snapshot=answered.snapshot;
    }
    const state=snapshot.state as Combatant[],receipt=snapshot.receipts.at(-1)!;
    assert.equal(receipt.status,'completed');checkState(state);
@@ -160,4 +165,54 @@ const hidebound=(rank=2)=>resolveSpellEntry('Hidebound',rank,'primal',7);
  const runner=focused('runner','Rapid Retreat'),taken=hit([{...runner,x:7,y:1,ac:5,currentHp:200,maxHp:200}],()=>undefined),away=hit([{...runner,x:7,y:1,ac:5,currentHp:200,maxHp:200}],(_,labels)=>moves(labels)[0]);
  assert.equal(lost(taken.get('runner'))-lost(away.get('runner')),7);
  assert.notDeepEqual([away.get('runner').x,away.get('runner').y],[7,1]);assert.equal(away.get('runner').focusPointsCurrent,0);
+}
+
+{
+ // Amulet's Abeyance: the exploited enemy's damage to the thaumaturge or an ally within 15 feet meets resistance 2 + level.
+ const feature=(id:string,name:string,extra?:string)=>({id,publishedFeatSourceId:id,name,category:'Feature' as const,level:7,actions:'passive' as const,summary:name,ruleStatus:'resolved' as const,...(extra?{extra}:{})});
+ const adept=(kind:'amulet'|'bell'|'weapon',label:string)=>[feature(IMPLEMENT_ADEPT_PARENT,'Implement Adept',label),feature(adeptSources[kind],'Adept Benefit ('+label+')')];
+ const holder=(kind:'amulet'|'bell',over:Partial<Combatant>={})=>caster('holder',{className:'Thaumaturge',level:6,classDC:24,thaumaturgeImplement:kind,heldWeaponHands:{[IMPLEMENT_HAND_ID]:1},exploitedVulnerability:{targetId:enemy.id,mode:'personal',type:'personal antithesis',amount:5},x:2,y:1,...over} as Partial<Combatant>);
+ const say=(who:RegExp)=>(_:string,labels:string[])=>labels.find(l=>who.test(l)),amulet=/^Amulet's Abeyance/,bell=/^Ring Bell/;
+ const mixed={damageComponents:[{type:'slashing' as const,formula:'1d8'},{type:'fire' as const,formula:'4d8'}]};
+ const bare=strike([victim,holder('amulet')],mixed).play(()=>undefined),kept=strike([victim,holder('amulet')],mixed).play(say(amulet));
+ assert.match(kept.asked.flatMap(a=>a.labels).find(l=>amulet.test(l))!,/gains resistance 8 to all damage/);
+ assert.equal(lost(bare.get(victim.id))-lost(kept.get(victim.id)),8);
+ assert.deepEqual([kept.get('holder').reactionAvailable,bare.get('holder').reactionAvailable],[false,true]);
+ const asks=(state:Combatant[],re:RegExp)=>strike(state,mixed).play(()=>undefined).asked.flatMap(a=>a.labels).some(l=>re.test(l));
+ for(const over of [{exploitedVulnerability:undefined},{exploitedVulnerability:{targetId:'other',mode:'personal',type:'x',amount:5}},{heldWeaponHands:{}},{reactionAvailable:false},{x:7},{thaumaturgeImplement:'mirror'}] as Partial<Combatant>[])
+  assert.equal(asks([victim,holder('amulet',over)],amulet),false,JSON.stringify(over));
+ // An adept keeps resistance 5 to one type of it until their next turn.
+ const wise=holder('amulet',{level:7,feats:adept('amulet','Amulet')}),named=strike([victim,wise],mixed).play(say(/then 5 to fire/));
+ const burn=(state:readonly Combatant[],type:string)=>20-(resolveCombatDamageMitigation(state,state.find(c=>c.id===victim.id)!,{targetId:victim.id,rawDamage:20,damageType:type}).total);
+ assert.deepEqual([burn(named.state,'fire'),burn(named.state,'cold'),burn(kept.state,'fire')],[5,0,0]);
+ // Ring Bell: the enemy saves before its Strike is rolled, so what it suffers counts at once.
+ const hit=(state:Combatant[],pick:(who:string,labels:string[])=>string|undefined,next=.5)=>strike(state,{attackBonus:19},{next:()=>next}).play(pick);
+ const rung=hit([victim,holder('bell',{classDC:40})],say(/^Ring Bell — clumsy/)),struck=rung.get(enemy.id);
+ assert.deepEqual(struck.conditions.filter(c=>c.name==='Clumsy').map(c=>[c.value,c.durationRounds,c.expiresOnId,c.expiresAt]),[[2,1,'holder','end']]);
+ assert.equal(rung.get('holder').reactionAvailable,false);
+ const total=(run:ReturnType<typeof hit>)=>lost(run.get(victim.id));
+ const weakened=hit([victim,holder('bell',{classDC:40})],say(/^Ring Bell — enfeebled/));
+ assert.ok(total(weakened)<total(hit([victim,holder('bell',{classDC:40})],()=>undefined)),'enfeebled weakens the Strike that set it off');
+ assert.equal(hit([victim,holder('bell',{classDC:1})],say(bell)).get(enemy.id).conditions.length,0,'a success does nothing');
+ const long=hit([victim,holder('bell',{level:7,classDC:40,feats:adept('bell','Bell')})],say(/clumsy/)).get(enemy.id);
+ assert.equal(long.conditions.find(c=>c.name==='Clumsy')?.durationRounds,3);
+ for(const over of [{exploitedVulnerability:undefined},{x:8},{reactionAvailable:false}] as Partial<Combatant>[])assert.equal(asks([victim,holder('bell',over)],bell),false,JSON.stringify(over));
+ // The thaumaturge's own bell is no dodge, and a target without a reaction does not dodge either.
+ const self=(pick:(who:string,labels:string[])=>string|undefined,ac:number)=>lost(strike([{...holder('bell',{classDC:1,x:0,y:0}),ac}],{attackBonus:9}).play(pick).get('holder'));
+ assert.ok(self(say(bell),20)>0&&self(()=>undefined,20)>0,'the bell adds nothing to AC');
+ assert.ok(lost(strike([{...victim,ac:20,reactionAvailable:false},holder('bell',{classDC:1})],{attackBonus:9}).play(say(bell)).get(victim.id))>0);
+ // Implement's Interruption: the weapon implement answers what the exploited enemy does in its reach.
+ const blade={...sword,id:'implement',name:'Shortsword',attackBonus:10,isRanged:false,traits:['agile','finesse','versatile S'],group:'sword' as const},lash=(over:Partial<Combatant>={},weapon:Partial<typeof blade>={})=>({...holder('bell',over),weapons:[{...blade,...weapon}],thaumaturgeImplement:'weapon',thaumaturgeImplementWeaponId:'implement',heldWeaponHands:{implement:1}}) as Combatant;
+ const foe={...enemy,x:1,y:0} as Combatant,seen=(c:Combatant,phase:'manipulate'|'departure'|'ranged'='manipulate')=>reactiveStrikeCandidates(foe,foe,[foe,c],phase,()=>true).map(r=>r.actionId);
+ assert.deepEqual([seen(lash()),seen(lash(),'departure'),seen(lash(),'ranged')],[[IMPLEMENTS_INTERRUPTION],[IMPLEMENTS_INTERRUPTION],[]]);
+ assert.deepEqual([seen(lash({x:4})),seen(lash({x:3},{isRanged:true})),seen(lash({x:5},{isRanged:true})),seen(lash({exploitedVulnerability:undefined}))],[[],[IMPLEMENTS_INTERRUPTION],[],[]]);
+ assert.ok(reactionStrikeDisrupts(IMPLEMENTS_INTERRUPTION,'move')&&reactionStrikeDisrupts(IMPLEMENTS_INTERRUPTION,'manipulate'));
+ const graze=(feats:Combatant['feats'],id:string)=>{
+  const c=lash({level:7,feats}),target={...foe,ac:22,currentHp:100,maxHp:100,weaknesses:[],resistances:[],immunities:[]} as Combatant;
+  const done=resolvePilotStrike([c,target],{id:JSON.stringify(['e',c.id,'implement',target.id,id]),rootId:'r',actorId:c.id,actionId:STRIKE,mode:'reaction'},target.id,'implement',{...geometry.strike,turnOwnerId:target.id,defensiveWindows:false,outcomeWindows:false},{next:()=>.4});
+  return 100-done.state.find(a=>a.id===target.id)!.currentHp;
+ };
+ assert.ok(graze(adept('weapon','Weapon'),IMPLEMENTS_INTERRUPTION)>0,'an adept grazes on a failure');
+ assert.deepEqual([graze([],IMPLEMENTS_INTERRUPTION),graze(adept('weapon','Weapon'),'reaction:reactive-strike')],[0,0]);
+ console.log("Implements: Amulet's Abeyance, Ring Bell and Implement's Interruption, with their adept benefits.");
 }

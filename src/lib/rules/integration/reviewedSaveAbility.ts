@@ -1,3 +1,5 @@
+import {RING_BELL,bellRingers,ringBellChange,ringBellResult} from './implementAdept';
+import {DIVINE_REBUTTAL,divineRebuttalOptions,divineRebuttalSaveBonus} from './vitalityRiders';
 import {settleImpulseAftermath} from './impulseAftermath';
 import {spendWornSaveUse} from './wornUses';
 import {isMagic} from './livingNexus';
@@ -13,7 +15,8 @@ import {spendItemUse} from '../resolution/itemUses';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
 import {bindWeaponDeliveredSave,requestedWeaponDelivery} from './weaponDeliveredSave';
 import {createPaidWeaponEffect} from './paidWeaponEffect';
-import {strikePilotIssues,STRIKE} from './atomicStrike';
+import {strikePilotIssues,resolvePilotStrike,STRIKE} from './atomicStrike';
+import type {NumericModifier} from '../resolution/modifiers';
 import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {castingTraditionSkills,spellRecognitionDC,eligibleSpellRecognizer} from './spellRecognition';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
@@ -341,6 +344,27 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         break;
       }
     }
+    // What the party does before anyone saves: Ring Bell against a spell, then Divine Rebuttal.
+    const beforeSaves:{side:Combatant['side'];except?:string;modifier:NumericModifier}[]=[];
+    if(windows&&actor.side==='enemy'&&!requestedWeaponDelivery(r)){
+      const savers=targets.map(t=>t.id);
+      if(isEnemySaveSpell(d))for(const ringer of bellRingers(live,actor.id,savers)){
+        if(!windows.offerReaction(ringer.id,RING_BELL,actor.id,'damage.before',{window:'ring-bell',spell:d.nativeAbility.spell!.name}))continue;
+        const natural=dieRollerFromRandom(random)(20),change=ringBellChange(r.id+':ring-bell:'+ringer.id,ringer,actor.id,'Stupefied',natural,g.turnOwnerId),{degree,value}=ringBellResult(ringer,live.find(a=>a.id===actor.id)!,'Stupefied',natural);
+        live=combatMutate(live as Combatant[],change,g.regeneration,g);changes.push(change);
+        events.push({...event('ring-bell:'+ringer.id,'check.degree',{subjectId:actor.id,saveType:'fortitude',natural,dc:ringer.classDC!,degree},actor.id),actorId:actor.id,actionId:RING_BELL});
+        // Stupefied lowers the DC of the spell that set the bell off.
+        if(value)beforeSaves.push({side:ringer.side,modifier:{source:RING_BELL,type:'untyped',value}});
+      }
+      const headless={...g,defensiveWindows:false,outcomeWindows:false};
+      if(d.magical||isEnemySaveSpell(d))for(const {reactorId,weaponId} of divineRebuttalOptions(live,actor.id,savers,(c,w)=>!strikePilotIssues(live,c.id,actor.id,w,headless,'reaction',0).length)){
+        if(!windows.offerReaction(reactorId,DIVINE_REBUTTAL,actor.id,'damage.before',{window:'divine-rebuttal'}))continue;
+        const struck=resolvePilotStrike(live,{id:r.id+':divine-rebuttal:'+reactorId,rootId:r.id,parentId:r.id,actorId:reactorId,actionId:STRIKE,mode:'reaction'},actor.id,weaponId,headless,random);
+        live=struck.state;changes.push(...struck.changes);events.push(...struck.events);
+        const value=divineRebuttalSaveBonus(struck.changes.find(c=>c.type==='strike.check'&&c.entityId===reactorId)?.data.degree as DegreeOfSuccess|undefined);
+        if(value)beforeSaves.push({side:live.find(a=>a.id===reactorId)!.side,except:reactorId,modifier:{source:DIVINE_REBUTTAL,type:'circumstance',value}});
+      }
+    }
     const branch=d.randomOutcomes?dieRollerFromRandom(random)(d.randomOutcomes.length)-1:undefined;
     const effective=branch===undefined?d:{...d,outcomes:d.randomOutcomes![branch]};
     if(branch!==undefined)events.push(event('random-outcome','check.after',{kind:'random-outcome',branch:branch+1,sides:d.randomOutcomes!.length}));
@@ -362,7 +386,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         if(explicitEffectTraitImmunities(target,d.traits,d.target.kind==='area'?'area':'limited',origin).length)return {kind:'skipped',detail:'immune'};
         // An auditory effect works only on a creature that can hear it.
         if(d.traits.includes('auditory')&&hasCondition(target,'Deafened'))return {kind:'skipped',detail:'cannot-hear'};
-        return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g,r.id),(subject,natural,extra)=>{
+        return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g,r.id),(subject,natural,chosen)=>{
+          const extra=[...chosen,...beforeSaves.filter(b=>b.side===subject.side&&b.except!==subject.id).map(b=>b.modifier)];
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           return resolveAbilitySave(state,d,origin,subject,natural,recipient.coverBonus,extra,g,effectClock);
         },roll,windows,fortuneEnabled,around,g.tileMap)};

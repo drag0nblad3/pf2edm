@@ -119,7 +119,7 @@ import {
 } from '../src/lib/rules/integration/thaumaturgeFollowups';
 import {
   HEAL_SOURCE, HARM_SOURCE, planVitalityRiders, applyVitalityRider,
-  divineRebuttalSaveBonus, canUseDivineRebuttal,
+  divineRebuttalSaveBonus,
 } from '../src/lib/rules/integration/vitalityRiders';
 import {
   EMBLAZON_ARMAMENT, EMBLAZON_ENERGY, emblazonEnergyKey, emblazonEnergyShieldKey,
@@ -227,7 +227,6 @@ import {
   assert.deepEqual(emblazonedEnergyDamage(cleric, { id: 'w1' }), { formula: '1d4', type: 'fire' });
   const shieldCleric = { ...cleric, daily: { emblazonedItemId: emblazonEnergyShieldKey('Steel Shield', 'cold') } };
   assert.deepEqual(emblazonedEnergyShieldResistance(shieldCleric), { type: 'cold', value: 5 });
-  assert.equal(canUseDivineRebuttal(cleric, undead), true);
   assert.equal(divineRebuttalSaveBonus('criticalSuccess'), 3);
 }
 

@@ -1,3 +1,4 @@
+import {RING_BELL,bellRingers,ringBellChange,ringBellResult,type BellCondition} from './implementAdept';
 import {projectAdjacentSwap} from './delegatedTacticMovement';
 import {ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,resilientChassisEligible,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
@@ -89,6 +90,11 @@ function targetSwapChoices(state:readonly Combatant[],trigger:RuleEvent,g:Strike
  });
 }
 export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
+ const own=ownDefensiveCandidates(state,trigger,geometry);
+ if(!geometry.defensiveWindows||trigger.actionId!==STRIKE||trigger.data.window!=='targeting'||own.some(c=>c.actionId==='reaction:defend-mount'))return own;
+ return [...own,...bellRingers(state,trigger.actorId,trigger.targetIds).flatMap(c=>(['Enfeebled','Clumsy'] as const).map(name=>({id:JSON.stringify([trigger.id,c.id,'ring-bell',name]),eventId:trigger.id,reactorId:c.id,actionId:RING_BELL})))];
+}
+function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
  if(!geometry.defensiveWindows)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
@@ -249,6 +255,12 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===DEFENSIVE_SWAP){
   const allyId=JSON.parse(choice.id)[3] as string;
   return {status:'finished',changes:[{...change(choice.id+':swap',TARGET_SWAP_CHANGE,t.id,{allyId,eventId:trigger.id,originalId:trigger.targetIds[0]}),source:{id:DEFENSIVE_SWAP,kind:'feat',name:'Defensive Swap'}}],events:[],trace:[]};
+ }
+ if(choice.actionId===RING_BELL){
+  if(!random)throw Error('Missing Ring Bell RNG');
+  const condition=JSON.parse(choice.id)[3] as BellCondition,natural=dieRollerFromRandom(random)(20),foe=target(state,trigger.actorId)!,{degree}=ringBellResult(t,foe,condition,natural);
+  return {status:'finished',changes:[ringBellChange(choice.id+':ring',t,foe.id,condition,natural,geometry.turnOwnerId)],trace:[],
+   events:[{id:choice.id+':save',type:'check.degree',transactionId:trigger.transactionId,actorId:foe.id,actionId:RING_BELL,targetIds:[foe.id],...(trigger.instance?{instance:trigger.instance}:{}),data:{subjectId:foe.id,saveType:'will',natural,dc:t.classDC!,degree}}]};
  }
  if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id,geometry.nowSeconds)],events:[],trace:[]};
  if(choice.actionId===retaliationAction(trigger))return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};

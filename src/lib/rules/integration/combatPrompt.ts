@@ -23,6 +23,9 @@ const labels:Record<string,string>={
  'feats:46mkvetP7cdi7LO0':'Not So Fast! (Strike; slows or disrupts the move)',
  'reaction:stand-still':'Stand Still (Strike; a critical hit disrupts the move)',
  'reaction:disrupt-prey':'Disrupt Prey (Strike; a critical hit disrupts the action)',
+ 'reaction:implements-interruption':"Implement's Interruption (Strike; a critical hit disrupts the action)",
+ 'reaction:ring-bell':'Ring Bell',
+ 'reaction:divine-rebuttal':'Divine Rebuttal (Strike; a hit gives your allies +2 to this save, a critical hit +3)',
  'reaction:champions-reaction':"Champion's Reaction",
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
@@ -138,6 +141,10 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
    const target=Array.isArray(parts)&&parts.length===4&&state.find(c=>c.id===parts[3]);
    if(target)return base+' — '+target.name;
   }catch{}
+ }
+ if(choice.actionId==='reaction:ring-bell'){
+  try{const name=(JSON.parse(choice.id) as unknown[])[3];if(typeof name==='string')return base+' — '+name.toLowerCase()+' 1 on a failed Will save (2 on a critical failure)';}catch{}
+  return base+' — stupefied 1 on a failed Fortitude save, which also weakens this spell';
  }
  if(choice.actionId==='reaction:champions-reaction'){
   const c=state.find(a=>a.id===choice.reactorId),cause=c?.championCause;
