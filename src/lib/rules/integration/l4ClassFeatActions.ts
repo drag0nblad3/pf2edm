@@ -1,3 +1,4 @@
+import { attackMisfortune, spendAttackMisfortune } from '../combat/attackMisfortune';
 import { TOME_ADEPT, ownsTomeAdept } from './implementAdept';
 import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
@@ -1733,6 +1734,17 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         r.actor.id,
         (c) => mark(c, r.spec.id, target.id, 'boon', turns(target.id, 'end', 1)),
       );
+    },
+  },
+  'feats:17jjQPpnBkHRkzPE': {
+    run(r) {
+      owned(r);
+      const action = { id: r.spec.id, traits: [...r.spec.traits] }, held = attackMisfortune(r.actor);
+      need(held, 'No misfortune hangs over your next roll');
+      need(spendAttackMisfortune(r.actor) !== r.actor, `${held!.name} spoils more than one roll`);
+      need(combatReactionEligible(r.actor, action), 'You need your reaction');
+      r.note({ detail: `${held!.name} no longer affects your next roll` });
+      return patch(r.state, r.actor.id, (c) => spendAttackMisfortune(spendCombatReaction(c, action)));
     },
   },
   // Cursed Effigy (L8 Thaumaturge, 1 action): after a physical Strike hits your Exploit Vulnerability target, it takes -2 status to saves.

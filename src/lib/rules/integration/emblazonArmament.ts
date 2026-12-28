@@ -1,3 +1,4 @@
+import {canonicalDamageType,physicalDamage} from '../../damagePackets';
 import type {SpellEntry,CharacterSheet,Combatant,WeaponAttack} from '../../../types/pf2e';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {DOMAIN_ADVANCED_SPELLS,DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
@@ -19,13 +20,15 @@ export const emblazonEnergyKey=(w:Pick<WeaponAttack,'id'>,energy:typeof EMBLAZON
 const domainSpellIds=new Set([DOMAIN_INITIAL_SPELLS,DOMAIN_ADVANCED_SPELLS].flatMap(table=>Object.values(table).map(s=>s.sourceId)));
 const energyDie=(a:Owner&{focusSpells?:readonly SpellEntry[]},energy:string)=>
  a.focusSpells?.some(s=>domainSpellIds.has(s.publishedSpellSourceId??'')&&s.traits?.some(t=>t.trim().toLowerCase()===energy))?'1d6':'1d4';
+const emblazonEnergyShieldKey=(name:string,energy:typeof EMBLAZON_ENERGIES[number])=>'shield-energy:'+energy+':'+name;
 const ownsEnergy=(a:Owner)=>owns(a)&&acquiredClassFeat({...a,side:a.side??'pc'} as Combatant,'cleric','emblazon energy',8);
 export function emblazonArmamentOptions(pc:Pick<CharacterSheet,'className'|'level'|'feats'|'weapons'|'shield'>&Partial<Pick<CharacterSheet,'focusSpells'>>):{value:string;label:string}[]{
  if(!owns(pc))return [];
  const weapons=pc.weapons.filter(w=>w.weaponCategory!=='unarmed'&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())));
  return [...weapons.map(w=>({value:emblazonWeaponKey(w),label:w.name+' (+1 status damage)'})),
   ...(ownsEnergy(pc)?weapons.flatMap(w=>EMBLAZON_ENERGIES.map(e=>({value:emblazonEnergyKey(w,e),label:w.name+' (+'+energyDie(pc,e)+' '+e+' damage)'}))):[]),
-  ...(pc.shield?[{value:emblazonShieldKey(pc.shield.name),label:pc.shield.name+' (+1 status Hardness)'}]:[])];
+  ...(pc.shield?[{value:emblazonShieldKey(pc.shield.name),label:pc.shield.name+' (+1 status Hardness)'},
+   ...(ownsEnergy(pc)?EMBLAZON_ENERGIES.map(e=>({value:emblazonEnergyShieldKey(pc.shield!.name,e),label:pc.shield!.name+' (its bonus to saves against '+e+', and Shield Block against it)'})):[])]:[])];
 }
 export function emblazonedWeaponDamage(actor:Combatant,weapon:Pick<WeaponAttack,'id'>):number{
  return actor.side==='pc'&&owns(actor)&&actor.daily?.emblazonedItemId===emblazonWeaponKey(weapon)?1:0;
@@ -38,12 +41,21 @@ export function emblazonedEnergyDamage(actor:Combatant,weapon:Pick<WeaponAttack,
  return energy?{formula:energyDie(actor,energy),type:energy}:undefined;
 }
 
-/** Candidate calculation only: shield damage mitigation is not yet wired, so
- * daily preparations must not offer a shield-energy choice. */
-export const emblazonEnergyShieldKey=(name:string,energy:typeof EMBLAZON_ENERGIES[number])=>'shield-energy:'+energy+':'+name;
-export function emblazonedEnergyShieldResistance(actor:Pick<Combatant,'shield'>&Partial<Combatant>):{type:typeof EMBLAZON_ENERGIES[number];value:5|10}|undefined{
- if(actor.side!=='pc'||!actor.shield||!actor.className||actor.level===undefined||!ownsEnergy(actor as Owner))return;
- for(const energy of EMBLAZON_ENERGIES){
-  if(actor.daily?.emblazonedItemId===emblazonEnergyShieldKey(actor.shield.name,energy))return {type:energy,value:actor.level>=12?10:5};
- }
+type ShieldBearer=Pick<Combatant,'shield'>&Partial<Combatant>;
+/** The energy emblazoned on the shield this cleric carries. */
+export function emblazonedShieldEnergy(actor:ShieldBearer):typeof EMBLAZON_ENERGIES[number]|undefined{
+ if(actor.side!=='pc'||!actor.shield||!actor.className||actor.level===undefined||!actor.daily?.emblazonedItemId?.startsWith('shield-energy:')||!ownsEnergy(actor as Owner))return;
+ return EMBLAZON_ENERGIES.find(e=>actor.daily!.emblazonedItemId===emblazonEnergyShieldKey(actor.shield!.name,e));
+}
+/** What a Shield Block with this shield can stop. */
+export const shieldBlocks=(actor:ShieldBearer|undefined,type:string):boolean=>physicalDamage(type)||!!actor&&emblazonedShieldEnergy(actor)===canonicalDamageType(type);
+/** The shield's own resistance to its energy, for a cleric with a domain spell of that energy. */
+export const emblazonedShieldResistance=(actor:ShieldBearer&{focusSpells?:readonly SpellEntry[]}):number=>{
+ const energy=emblazonedShieldEnergy(actor);
+ return energy&&energyDie(actor as Owner&{focusSpells?:readonly SpellEntry[]},energy)==='1d6'?Math.floor(actor.level!/2):0;
+};
+/** The raised shield's bonus, against an effect of its energy. */
+export function emblazonedShieldSave(actor:Combatant,traits:readonly string[]|undefined):number{
+ const energy=actor.conditions.some(c=>c.name==='Shield Raised')?emblazonedShieldEnergy(actor):undefined;
+ return energy&&traits?.includes(energy)?actor.shield!.acBonus:0;
 }

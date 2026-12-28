@@ -1,3 +1,4 @@
+import {emblazonedShieldResistance,shieldBlocks} from './emblazonArmament';
 import {RING_BELL,bellRingers,ringBellChange,ringBellResult,type BellCondition} from './implementAdept';
 import {projectAdjacentSwap} from './delegatedTacticMovement';
 import {ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
@@ -69,7 +70,7 @@ import {STRIKE,strikeSource,hasReactiveShield,type StrikeGeometry,type PendingSt
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
 const shieldReady=(t:Combatant)=>hasCondition(t,'Shield Raised')&&!!t.shield&&t.shieldHeld!==false&&!isShieldBroken(t.shield);
-const physicalAmount=(trigger:RuleEvent)=>Array.isArray(trigger.data.packets)?(trigger.data.packets as unknown as PendingStrikeDamage['packets']).reduce((n,p)=>n+(physicalDamage(p.type)?p.amount:0),0):0;
+const physicalAmount=(trigger:RuleEvent,holder?:Combatant)=>Array.isArray(trigger.data.packets)?(trigger.data.packets as unknown as PendingStrikeDamage['packets']).reduce((n,p)=>n+(shieldBlocks(holder,p.type)?p.amount:0),0):0;
 const physicalHit=(trigger:RuleEvent)=>physicalAmount(trigger)>0;
 /** Scope defensive responses to one exact targeting or damage event. */
 // A literal: classFeatsL4NonCoreMartial.ts reaches this file through its own imports, so its table may not be ready here.
@@ -243,7 +244,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
      choices.push({id:JSON.stringify([trigger.id,t.id,actionId]),eventId:trigger.id,reactorId:t.id,actionId});
  }
  if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
-   add('shield-block',{shieldRaised:shieldReady(t),physicalAttack:physicalHit(trigger)});
+   add('shield-block',{shieldRaised:shieldReady(t),physicalAttack:physicalAmount(trigger,t)>0});
  }
  return choices;
 }
@@ -350,13 +351,14 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId==='reaction:reactive-shield')changes.push(change(choice.id+':raise','strike.raiseShield',t.id,{}));
  if(choice.actionId==='reaction:shield-block'){
    const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
-   const physical=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
+   const physical=physicalAmount(trigger,t),resisted=Math.min(emblazonedShieldResistance(t),packets.reduce((n,p)=>n+(physicalDamage(p.type)?0:shieldBlocks(t,p.type)?p.amount:0),0));
    const shield=t.shield!;
    const hardness=shieldBlockHardness(t,{damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon});
    const origin=target(state,trigger.actorId);
    const weapon=origin?.weapons.find(w=>w.id===trigger.data.weaponId);
    const shieldDamageOverride=origin?razingShieldDamage(origin,weapon,physical,hardness):undefined;
-   const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
+   const shieldTakes=shieldDamageOverride??(resisted?Math.max(0,physical-hardness-resisted):undefined);
+   const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride:shieldTakes,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
    changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
    const aggressive=aggressiveBlockChange(state,choice.id+':aggressive-block',t.id,trigger.actorId,geometry);
    if(aggressive)changes.push(aggressive);

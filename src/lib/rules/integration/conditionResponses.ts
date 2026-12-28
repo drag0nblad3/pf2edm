@@ -1,3 +1,6 @@
+import {ownsKineticistL8Feat,reactionImpulseReady} from './classFeatsL4Kineticist';
+import {kineticAuraRadiusFt} from './kineticistAuraJunctions';
+import {OVERFLOW_USE} from './kineticistJunctions';
 import {MIRROR_ADEPT_ID,mirrorSelvesBeside,mirrorShatterDamage,mirrorSpace,ownsMirrorAdept} from '../effects/mirrorSelf';
 import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -40,6 +43,7 @@ export const CARETAKERS_RESTORATION='feats:5lqVFVTA98M6E80o';
 export const VOMIT_STOMACH='feats:MFcsGkzPYaWxwW4d';
 export const THOUSAND_YEAR_GRUDGE='feats:TXWxuF8O44zNTUz8';
 export const HASTY_CELEBRATION='feats:Rb3ndqSyDUa6KvOL';
+export const VOLCANIC_ESCAPE='feats:7zFdE4RHd9QJTWig';
 type Mark=Pick<SourceScopedEffect,'targetId'|'option'>;
 interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
@@ -54,6 +58,8 @@ interface ConditionResponse {
  requires?(actor:Combatant,mark?:Mark):boolean;
  /** Whether what was given counts, beyond being new or worse. */
  counts?(condition:Combatant['conditions'][number]):boolean;
+ /** Whether this enemy, who just did damage, sets it off. */
+ hurtBy?(actor:Combatant,foe:Combatant):boolean;
  /** How near the ally must be. */
  within?:number;
  /** Whether this fallen ally counts, beyond being at 0 Hit Points. */
@@ -155,9 +161,13 @@ const RESPONSES:readonly ConditionResponse[]=[
   offer:(a,s,clock)=>spitTargets(a,s).length>0&&(!clock||!roundUseIssue(a,SPIT_TAKE,clock)),
   text:a=>a.name+' just drank. Spit the last of it at an adjacent creature? Performance against its Fortitude DC.',
   uses:(a,s)=>spitTargets(a,s).map(c=>({label:'Spit it at '+c.name,mode:c.id}))},
- {id:MIRROR_ADEPT_ID,name:'Shatter your mirror self',on:'hurt',traits:[],free:true,owns:ownsMirrorAdept,requires:a=>!!mirrorSpace(a),
+ {id:MIRROR_ADEPT_ID,name:'Shatter your mirror self',on:'hurt',traits:[],free:true,owns:ownsMirrorAdept,hurtBy:(a,foe)=>mirrorSelvesBeside(a,foe).length>0,requires:a=>!!mirrorSpace(a),
   text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Shatter a mirror self beside it? '+mirrorShatterDamage(a.level,Number(m.option))+' slashing damage to every other creature within 5 feet of it, and the other one is really you.',
   uses:(a,s,m)=>{const foe=s.find(c=>c.id===m.targetId);return foe?mirrorSelvesBeside(a,foe).map(mode=>({label:mode==='self'?'Shatter where you stand':'Shatter the reflection',mode})):[];}},
+ {id:VOLCANIC_ESCAPE,name:'Volcanic Escape',on:'hurt',traits:['fire','impulse','kineticist','overflow','primal'],squares:true,owns:a=>ownsKineticistL8Feat(a,'volcanicEscape'),
+  requires:a=>reactionImpulseReady(a,'volcanicEscape'),hurtBy:(a,foe)=>creatureDistanceFt(a,foe)<=kineticAuraRadiusFt(a),
+  offer:(a,_s,clock)=>!clock||!roundUseIssue(a,OVERFLOW_USE,clock),
+  text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Lava bursts under it for '+(1+Math.floor((a.level-6)/4))+'d6 fire damage (basic Reflex), and '+a.name+' can Leap up to half their Speed. Your kinetic aura ends.'},
  {id:ABSORB_MAGIC,feat:LIVING_NEXUS,name:'Absorb Magic',on:'magic',traits:['concentrate','magical'],owns:a=>ownsLivingNexus(a),
   requires:a=>!hasCondition(a,'Overflowing'),
   text:(a,m,s)=>named(s,m.targetId)+' used magic within 30 feet. '+a.name+' can absorb some of it: +'+(a.level>=15?2:1)+' to saves against magic for a minute, and one Overflowing Blade.'},
@@ -253,11 +263,12 @@ function answerers<S extends readonly Combatant[]>(state:S,on:ConditionResponse[
  },c));
  return next.some((c,i)=>c!==state[i])?next:state;
 }
-/** Marks a mirror thaumaturge whom an enemy beside one of their two selves just damaged. */
+/** Marks whoever can answer the enemy who just damaged them. */
 export function markHurt(state:Combatant[],targetId:string,attackerId:string|undefined,damage:number):Combatant[]{
  const t=state.find(c=>c.id===targetId),foe=damage>0?state.find(c=>c.id===attackerId):undefined;
- if(!t||!foe||foe.side===t.side||!mirrorSelvesBeside(t,foe).length)return state;
- const next=markOne(t,'hurt',{targetId:foe.id,option:String(damage)});
+ if(!t||!foe||foe.side===t.side||!mayAnswer(t))return state;
+ const mark={targetId:foe.id,option:String(damage)};
+ const next=RESPONSES.reduce((c,r)=>r.on==='hurt'&&r.owns(c)&&able(c,r,mark)&&r.hurtBy!(t,foe)?marked(c,r,mark):c,t);
  return next===t?state:state.map(c=>c===t?next:c);
 }
 /** Answers waiting for the player. */

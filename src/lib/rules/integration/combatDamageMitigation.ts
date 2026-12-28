@@ -27,11 +27,10 @@ import type {Combatant} from '../../../types/pf2e';
 import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
-import { strikeExploit } from './thaumaturge';
+import { breachedBy, strikeExploit } from './thaumaturge';
 import {spellDamageResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import {constructArmorHardness} from './publishedDamagePassives';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../../damagePackets';
-import { breachedDefenseForTargetLeaf as breachedDefenseForTarget } from './priorityClassDefenses';
 import { marshalUndeadStrikeResistance } from './marshalFollowups';
 /** A validated transfer carries an already-resolved amount, not a new hit.
  * Keep the packet result shape without admitting the receiver's defenses. */
@@ -94,11 +93,10 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // A reaction's resistance to all damage of this event. Phase Familiar's familiar is also immune to precision.
   const phase=extra?.phaseFamiliarResistance??0;
-  const breached=source&&(extra?.strike===true||extra?.physicalAttack===true)?breachedDefenseForTarget(source,target.id):undefined;
   const bypass=extra?.damageSource?.resistanceBypass;
   // Resistance to physical damage is resistance to piercing damage too.
   const bypasses=(type:string)=>!!bypass&&(canonicalDamageType(type)===bypass.type||['bludgeoning','piercing','slashing'].includes(bypass.type)&&canonicalDamageType(type)==='physical');
-  const filteredRes=(breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]))
+  const filteredRes=(reacted.resistances??[])
     .flatMap(r=>!bypasses(r.type)?[r]:r.value>bypass!.value?[{...r,value:r.value-bypass!.value}]:[]);
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:phase>0?[...filteredRes,{type:'all',value:phase}]:filteredRes};
   const interception=timberInterception(prev,target,input);
@@ -107,7 +105,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Persistent damage from a rune that ignores resistance keeps ignoring it.
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
-  const settled = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  const settled = resolveDamagePackets({...defenseTarget,monsterSaveRoot:breachedBy(source,target,extra?.strike===true||extra?.physicalAttack===true).monsterSaveRoot},incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
   // What was learned is the weakness to those spells, not to the damage type this one dealt.
   const bySpell=(type:string,value:number)=>struck.find(w=>canonicalDamageType(type)===canonicalDamageType(firstType)&&w.value===value&&!allWeak.some(o=>canonicalDamageType(o.type)===canonicalDamageType(type)&&o.value>=value));
   const ordinary=struck.length?{...settled,weaknesses:settled.weaknesses.map(w=>({...w,type:bySpell(w.type,w.value)?.type??w.type}))}:settled;

@@ -1,5 +1,8 @@
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
+import {VOLCANIC_ESCAPE,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
+import {consumedPower} from '../src/lib/rules/integration/classFeatsL4Kineticist';
+import {castReactionSpell,reactionSpellChoices} from '../src/lib/rules/integration/reactionSpells';
 import {projectPacketDefenses} from '../src/lib/packetDefenseProjection';
 import {weaponReady} from '../src/lib/playerEquipmentRules';
 import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
@@ -380,3 +383,31 @@ import {
  const steam=play([water],water,STEAM_KNIGHT);assert.ok(steam.ok,steam.why);assert.equal(steam.of(water.id).stanceState?.active?.id,STEAM_KNIGHT);
 }
 console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
+{ // Volcanic Escape: an enemy in the aura who hurts the kineticist is burned, and the kineticist leaps clear.
+ const kin={...kineticist('Fire',10,'Volcanic Escape'),reactionAvailable:true},foe=other(kin,'foe',4,5,{maxHp:200,currentHp:200});
+ const hurt=(who:Combatant,by:Combatant,damage=5)=>applyCombatDamage([who,by],{targetId:who.id,rawDamage:damage,damageType:'slashing',extra:{attackerId:by.id,strike:true}} as never,by.id,()=>1).state as Combatant[];
+ const offered=(state:readonly Combatant[])=>openConditionResponses(state,{encounterId:field.id,round:1}).map(r=>r.actionId);
+ const hit=hurt(kin,foe),me=hit[0];
+ assert.deepEqual(offered(hit),[VOLCANIC_ESCAPE]);
+ const leapt=play(hit,me,VOLCANIC_ESCAPE,{mode:'1,5',face:.99});assert.ok(leapt.ok,leapt.why);
+ // 2d6 at 10th level, both sixes, on a failed save. The aura and the reaction are spent.
+ assert.equal(leapt.of('foe').currentHp,200-12);
+ assert.deepEqual([leapt.of(kin.id).x,leapt.of(kin.id).kineticAuraActive,leapt.of(kin.id).reactionAvailable,leapt.of(kin.id).actionsRemaining],[1,false,false,3]);
+ assert.notEqual(roundUseIssue(leapt.of(kin.id),OVERFLOW_USE,{encounterId:field.id,round:1}),undefined);
+ assert.equal(play(hit,me,VOLCANIC_ESCAPE,{mode:'9,5'}).ok,false,'no farther than half its Speed');
+ const kept=play(hit,me,VOLCANIC_ESCAPE,{mode:'skip'});assert.ok(kept.ok,kept.why);
+ assert.deepEqual([kept.of('foe').currentHp,kept.of(kin.id).kineticAuraActive,kept.of(kin.id).reactionAvailable,offered(kept.state)],[200,true,true,[]]);
+ for(const [who,by] of [[{...kin,kineticAuraActive:false},foe],[{...kin,reactionAvailable:false},foe],[{...kin,feats:[]},foe],[kin,{...foe,x:9}],[kin,{...foe,side:'pc' as const}]] as [Combatant,Combatant][])assert.deepEqual(offered(hurt(who,by)),[]);
+}
+{ // Consume Power: resistance to one energy, then that much of it goes into the next metal impulse.
+ const kin={...kineticist('Metal',8,'Consume Power','Magnetic Pinions','Metal Carapace'),reactionAvailable:true},foe=other(kin,'foe',5,5,{ac:1});
+ const choices=(who:Combatant,type:string)=>reactionSpellChoices([who,foe],{targetId:who.id,packets:[{type,amount:9}]},{turnOwnerId:'foe',encounterId:field.id}).flatMap(c=>c.actionIds);
+ assert.deepEqual(['fire','sonic','cold','slashing'].map(t=>choices(kin,t).length),[1,1,0,0]);
+ for(const over of [{kineticAuraActive:false},{reactionAvailable:false},{feats:[]}])assert.deepEqual(choices({...kin,...over} as Combatant,'fire'),[]);
+ const done=castReactionSpell([kin,foe],kin.id,{targetId:kin.id,eventId:'e',actionId:choices(kin,'fire')[0],natural:10},{turnOwnerId:'foe',encounterId:field.id}),full=done.state[0];
+ assert.deepEqual([done.resistance,full.reactionAvailable],[{type:'fire',value:8},false]);
+ const harm=(who:Combatant)=>{const r=play([who,foe],who,MAGNETIC_PINIONS,{picks:['foe','No junction']});assert.ok(r.ok,r.why);return {lost:100-r.of('foe').currentHp,left:consumedPower(r.of(kin.id),['impulse','metal'])};};
+ const plain=harm(kin),fed=harm(full);
+ assert.ok([4,8].includes(fed.lost-plain.lost),'half the level, doubled on a critical hit: '+(fed.lost-plain.lost));
+ assert.deepEqual([consumedPower(full,['impulse','metal']),consumedPower(full,['impulse','fire']),fed.left],[4,0,0]);
+}

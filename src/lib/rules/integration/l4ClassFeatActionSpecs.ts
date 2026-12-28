@@ -70,6 +70,10 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:S4emcZI9KsvCjSvF', name: 'Comical Recovery', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },
   { id: 'feats:bJ4tF95Byy7wCS65', name: 'Rolling Landing', target: 'self', traits: ['general', 'skill'], cost: 0, triggered: true },
   { id: 'actions:hB8AWOWSyHCupV8T', feat: 'feats:lYiRilGM8JUPo6ws', name: 'Absorb Magic', target: 'self', traits: ['concentrate', 'magical'], cost: 0, triggered: true },
+  // A kineticist's reaction to an enemy in their aura (conditionResponses.ts)
+  { id: 'feats:7zFdE4RHd9QJTWig', name: 'Volcanic Escape', target: 'self', cost: 0, triggered: true, traits: ['fire', 'impulse', 'kineticist', 'overflow', 'primal'] },
+  // Pressed before a roll that misfortune would spoil; it takes the reaction.
+  { id: 'feats:17jjQPpnBkHRkzPE', name: 'Turn Away Misfortune', target: 'self', traits: ['esoterica', 'fortune', 'manipulate', 'occult', 'thaumaturge'], cost: 0 },
   // An ally's reaction to a jump; its button sits with the jumps.
   { id: 'feats:rR4uViPbbKRzf9TE', name: 'Bounce Boost', target: 'creature', ally: true, traits: ['tripkee'], cost: 0, triggered: true },
   // Investigator

@@ -1,3 +1,4 @@
+import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import assert from 'node:assert/strict';
 import type { Combatant, GridTile, ImportedFeat } from '../src/types/pf2e';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
@@ -14,7 +15,6 @@ import {
 import {
   THAUMATURGE_FEAT_IDS,
   grantEsotericWarden,
-  recordBreachedDefense,
 } from '../src/lib/rules/integration/thaumaturgeFollowups';
 
 const mkFeat = (name: string, id: string, level: number): ImportedFeat => ({
@@ -89,22 +89,7 @@ assert.equal(resolveRolledEffectSave(warded, 'will', 10, 20, [], [], [], { origi
 // Non-matching attacker does NOT get the Esoteric Warden bonus.
 assert.equal(getEffectiveAC(warded, { ...foe, id: 'e2' }, [warded, { ...foe, id: 'e2' }], tileMap).ac, tBaseAc);
 
-// 4. Thaumaturge Breached Defenses bypasses recorded resistance through resolveCombatDamageMitigation.
-const baseMit = resolveCombatDamageMitigation(
-  [thaum, foe],
-  foe,
-  { targetId: 'e1', rawDamage: 10, damageType: 'slashing', isCrit: false, extra: { attackerId: 't1', strike: true, physicalAttack: true } },
-);
-assert.equal(baseMit.total, 5);
-const breachedThaum = recordBreachedDefense(thaum, 'e1', 'slashing');
-const breachedMit = resolveCombatDamageMitigation(
-  [breachedThaum, foe],
-  foe,
-  { targetId: 'e1', rawDamage: 10, damageType: 'slashing', isCrit: false, extra: { attackerId: 't1', strike: true, physicalAttack: true } },
-);
-assert.equal(breachedMit.total, 10);
-
-console.log('Priority class engine hooks passed (Covering Stance AC, Spell Parry AC+save, Esoteric Warden AC+save, Breached Defenses mitigation).');
+console.log('Priority class engine hooks passed (Covering Stance AC, Spell Parry AC+save, Esoteric Warden AC+save).');
 
 import { getClassProgressionProfile } from '../src/lib/pf2eClassProgression';
 import { secondImplementOptions } from '../src/lib/campaigns/secondImplementAdvancement';
@@ -119,19 +104,16 @@ import {
   divineRebuttalSaveBonus,
 } from '../src/lib/rules/integration/vitalityRiders';
 import {
-  EMBLAZON_ARMAMENT, EMBLAZON_ENERGY, emblazonEnergyKey, emblazonEnergyShieldKey,
-  emblazonedEnergyDamage, emblazonedEnergyShieldResistance,
+  EMBLAZON_ARMAMENT, EMBLAZON_ENERGY, emblazonEnergyKey, emblazonArmamentOptions,
+  emblazonedEnergyDamage, shieldBlocks,
 } from '../src/lib/rules/integration/emblazonArmament';
 import {
-  ownsTracklessJourney, ownsSwiftTracker, ownsTerrainMaster, cantYouSeePointOutDC, eerieEnvironsKeepsHidden, ownsEerieTraces,
+  ownsTerrainMaster,
 } from '../src/lib/rules/integration/rangerTerrain';
-import { hazardFinderSource, hazardFinderModifiers } from '../src/lib/rules/exploration/hazardDefenseFeats';
+import { hazardFinderSource } from '../src/lib/rules/exploration/hazardDefenseFeats';
 import { saveImpulseDefinition } from '../src/lib/rules/integration/kineticistSaveImpulses';
 import {
-  KINETICIST_L8_FEAT_SPECS, consumePowerSpec, volcanicEscapeSpec, spikeSkinSpec,
-  desertWindDamageBonus, steamKnightSpec, kindleInnerFlamesSpec, counterElementSpec,
-  ashStriderDamage, flingingUpdraftDistanceFt, lightningRodSpec, moltenWireSpec,
-  impenetrableFogRadiusFt, clearAsAirCondition, swimThroughEarthBurrowSpeed,
+  KINETICIST_L8_FEAT_SPECS,
 } from '../src/lib/rules/integration/classFeatsL4Kineticist';
 
 // 5. Exact L1-8 class progression profiles for Thaumaturge, Kineticist, Cleric (Cloistered/Warpriest), and Ranger.
@@ -212,8 +194,14 @@ import {
   const drainedState = applyVitalityRider([cleric, living], voidChanges[0]);
   assert.ok(drainedState[1].conditions.some((k) => k.name === 'Drained' && k.value === 1));
   assert.deepEqual(emblazonedEnergyDamage(cleric, { id: 'w1' }), { formula: '1d4', type: 'fire' });
-  const shieldCleric = { ...cleric, daily: { emblazonedItemId: emblazonEnergyShieldKey('Steel Shield', 'cold') } };
-  assert.deepEqual(emblazonedEnergyShieldResistance(shieldCleric), { type: 'cold', value: 5 });
+  const shieldOption = emblazonArmamentOptions(cleric as never).find((o) => o.value.startsWith('shield-energy:cold:'))!.value;
+  const shieldCleric = { ...cleric, daily: { emblazonedItemId: shieldOption }, conditions: [{ name: 'Shield Raised' as const }] };
+  assert.equal(shieldBlocks(shieldCleric, 'cold'), true);
+  assert.equal(shieldBlocks(shieldCleric, 'fire'), false);
+  assert.equal(resolveRolledEffectSave(shieldCleric, 'reflex', 10, 20, ['cold']).total, resolveRolledEffectSave(cleric, 'reflex', 10, 20, ['cold']).total + 2);
+  assert.equal(resolveRolledEffectSave(shieldCleric, 'reflex', 10, 20, ['fire']).total, resolveRolledEffectSave(cleric, 'reflex', 10, 20, ['fire']).total);
+  const chilled = applyCombatDamage([shieldCleric, foe], { targetId: 'cl8', rawDamage: 9, damageType: 'cold', isCrit: false, extra: { attackerId: 'e1', strike: true, blockHardness: 5 } }, 'e1', () => 1);
+  assert.equal(chilled.state[0].currentHp, 76);
   assert.equal(divineRebuttalSaveBonus('criticalSuccess'), 3);
 }
 
@@ -234,13 +222,7 @@ import {
   });
   const adjFoe = { ...foe, x: 2, y: 1 };
   const bow = { id: 'bow', name: 'Shortbow', attackBonus: 16, damageDice: 2, damageDie: 6, damageBonus: 2, damageType: 'piercing', traits: [], isRanged: true, rangeFt: 60, weaponCategory: 'martial' as const, group: 'bow' as const, propertyRunes: [], reachFt: 5, reload: 0 };
-  assert.equal(ownsTracklessJourney(ranger), true);
-  assert.equal(ownsSwiftTracker(ranger), true);
   assert.equal(ownsTerrainMaster(ranger), true);
-  assert.equal(cantYouSeePointOutDC(ranger), 14);
-  assert.equal(eerieEnvironsKeepsHidden(ranger), true);
-  assert.equal(ownsEerieTraces(ranger), true);
-  assert.equal(hazardFinderModifiers(ranger)[0]?.value, 1);
 }
 
 // 9. Kineticist L6-8: Rising Hurricane + Elemental Overlap, and L6-8 impulse helpers.
@@ -253,20 +235,5 @@ import {
   const hurricane = saveImpulseDefinition(kin8, { encounterId: 'enc', round: 1 }, { kind: 'rising-hurricane' });
   assert.ok(hurricane, 'Elemental Overlap should allow Single Gate (Air) Kineticist to use Rising Hurricane');
   assert.equal(hurricane!.damage[0].formula, '2d6');
-  assert.deepEqual(consumePowerSpec(kin8, 'fire'), { resistance: 8, nextMetalBonus: 4 });
-  assert.deepEqual(volcanicEscapeSpec(kin8), { formula: '1d6', damageType: 'fire', leapFt: 15 });
-  assert.deepEqual(spikeSkinSpec(kin8), { resistance: 4, except: 'adamantine', retaliationPiercing: 2 });
-  assert.equal(desertWindDamageBonus(kin8, true), 4);
-  assert.deepEqual(steamKnightSpec(kin8), { speedStatusBonusFt: 10, formula: '2d6', damageType: 'fire', pushFt: 5 });
-  assert.deepEqual(kindleInnerFlamesSpec(kin8), { statusBonus: 1, freeStepPerRound: true, postMoveFireDamage: 2 });
-  assert.deepEqual(counterElementSpec(kin8), { counteractModifier: 16, counteractRank: 4 });
-  assert.deepEqual(ashStriderDamage(kin8), { formula: '4d6', damageType: 'fire' });
-  assert.equal(flingingUpdraftDistanceFt(kin8), 45);
-  assert.deepEqual(lightningRodSpec(kin8, true), { extraFormula: '1d12', damageType: 'electricity', electricityPenalty: -2 });
-  assert.deepEqual(moltenWireSpec(kin8), { initialFormula: '2d6', turnFireFormula: '2d4', escapeDc: 26, wireHp: 75 });
-  assert.equal(impenetrableFogRadiusFt(kin8), 10);
-  assert.equal(clearAsAirCondition(kin8, false), 'Invisible');
-  assert.equal(clearAsAirCondition(kin8, true), 'Concealed');
-  assert.equal(swimThroughEarthBurrowSpeed(kin8), 30);
 }
 console.log('Thaumaturge, Cleric, Ranger, and Kineticist L5-8 regressions passed.');

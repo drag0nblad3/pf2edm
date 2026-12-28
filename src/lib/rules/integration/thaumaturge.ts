@@ -41,25 +41,34 @@ export function implementsEmpowerment(actor:Combatant,weapon:WeaponAttack):numbe
  if(!unarmed&&weaponAttackHands(weapon)>1)return 0;
  return Math.max(0,weapon.damageDice)*2;
 }
-export type VulnerabilitySelection={mode:'personal'|'mortal';type:string;amount:number};
+/** `breach` is Breached Defenses: no extra damage, but Strikes get past that resistance. */
+export type VulnerabilitySelection={mode:'personal'|'mortal'|'breach';type:string;amount:number};
+export type ExploitWeakness=VulnerabilitySelection&{mode:'personal'|'mortal'};
+/** The target as this thaumaturge's Strikes meet it: a breached resistance is not there. */
+export function breachedBy(actor:Combatant|undefined,target:Combatant,isStrike:boolean):Combatant{
+ const chosen=actor?.exploitedVulnerability;
+ return isStrike&&actor&&isThaumaturge(actor)&&chosen?.mode==='breach'&&chosen.targetId===target.id&&target.monsterSaveRoot
+  ?{...target,monsterSaveRoot:{...target.monsterSaveRoot,resistanceSuppressed:true}}:target;
+}
 export const personalAntithesisAmount=(level:number)=>2+Math.floor(level/2);
-export function exploitChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[]):VulnerabilitySelection[]{
+export function exploitChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[],breach?:VulnerabilitySelection):VulnerabilitySelection[]{
  if(degree==='criticalFailure')return [];
  const personal:VulnerabilitySelection={mode:'personal',type:'personal antithesis',amount:personalAntithesisAmount(level)};
  if(degree==='failure')return [personal];
  const highest=Math.max(0,...weaknesses.map(w=>w.value));
  const tied=weaknesses.filter(w=>w.value===highest&&highest>0);
- return [personal,...(degree==='success'?tied.slice(0,1):tied).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
+ return [personal,...(degree==='success'?tied.slice(0,1):tied).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value})),...(breach?[breach]:[])];
 }
 /** Stat-block identity, not creature name or a shared trait. */
 export function exploitCreatureKey(actor:Combatant):string|undefined {
  return actor.monsterSaveRoot?.parentId??actor.sourceEnemyId;
 }
-export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrike:boolean):VulnerabilitySelection|undefined {
+export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrike:boolean):ExploitWeakness|undefined {
  if(!actor||!isStrike||!isThaumaturge(actor))return;
  const selected=actor.exploitedVulnerability;
- if(!selected||selected.amount<=0)return;
- if(selected.targetId===target.id)return selected;
+ if(!selected||selected.amount<=0||selected.mode==='breach')return;
+ const {mode}=selected;
+ if(selected.targetId===target.id)return {...selected,mode};
  const sympathetic=acquiredThaumaturgeFeat(actor,'Sympathetic Vulnerabilities',6);
  if(selected.mode==='mortal'){
   const sameKind=!!selected.creatureKey&&selected.creatureKey===exploitCreatureKey(target);
@@ -70,7 +79,7 @@ export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrik
  }
  // Sympathetic Vulnerabilities: personal antithesis applies to all non-humanoid creatures of the exact same kind.
  if(sympathetic&&selected.creatureKey&&selected.creatureKey===exploitCreatureKey(target)&&!target.traits?.some(t=>t.trim().toLowerCase()==='humanoid')){
-  return selected;
+  return {...selected,mode};
  }
  return undefined;
 }

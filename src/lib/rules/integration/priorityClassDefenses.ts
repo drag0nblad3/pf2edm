@@ -10,7 +10,6 @@ const COVERING_STANCE_SOURCE = 'feats:sMKUJQ29CYYoB7b0';
 const COVERED_ALLY_SOURCE = COVERING_STANCE_SOURCE + ':ally';
 const SPELL_PARRY_SOURCE = 'feats:X9AkydrMdFwg7qIn';
 const ESOTERIC_WARDEN_SOURCE = 'feats:P6cTyDMTXcC8HBDr';
-const BREACHED_DEFENSE_SOURCE = 'feats:5EzJVhiHQvr3v72n';
 
 export function coveringStanceAcBonusLeaf(state: readonly Combatant[], ally: Combatant): number {
   for (const guardian of state) {
@@ -48,12 +47,6 @@ export function spendEsotericWarden(actor: Combatant, againstId: string, kind: '
   return esotericWardenBonusLeaf(actor, againstId, kind)
     ? { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, ESOTERIC_WARDEN_SOURCE + ':' + kind) }
     : actor;
-}
-
-export function breachedDefenseForTargetLeaf(actor: Combatant, targetId: string): string | undefined {
-  if (!ownsReviewedClassFeat(actor, { source: BREACHED_DEFENSE_SOURCE, name: 'Breached Defenses', className: 'thaumaturge', level: 4 }, true)) return undefined;
-  const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, BREACHED_DEFENSE_SOURCE);
-  return mark?.targetId === targetId ? mark.option : undefined;
 }
 
 const DEFEND_SUMMONER_SOURCE = 'feats:xlparPCGhkgjdhx2';

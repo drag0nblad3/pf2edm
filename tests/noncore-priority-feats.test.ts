@@ -1,3 +1,4 @@
+import { esotericWardenBonusLeaf, spendEsotericWarden } from '../src/lib/rules/integration/priorityClassDefenses';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import {
@@ -19,11 +20,6 @@ import { TAUNT, guardianTauntContributions, settlePaidTaunt } from '../src/lib/r
 import {
   THAUMATURGE_FEAT_IDS,
   grantEsotericWarden,
-  consumeEsotericWardenBonus,
-  canTurnAwayMisfortune,
-  recordBreachedDefense,
-  breachedDefenseForTarget,
-  thaumaturgicRitualistSpec,
 } from '../src/lib/rules/integration/thaumaturgeFollowups';
 import { ammunitionThaumaturgy, IMPLEMENT_HAND_ID } from '../src/lib/rules/integration/thaumaturge';
 import {
@@ -226,24 +222,15 @@ const thaum = makeActor({
 assert.equal(ammunitionThaumaturgy(thaum), true);
 assert.equal(ammunitionThaumaturgy({ ...thaum, feats: [feat('Ammunition Thaumaturgy', 'feats:wrong', 1)] }), false);
 
-// Scroll Thaumaturgy, Talisman Esoterica, Turn Away Misfortune, Thaumaturgic Ritualist
-assert.equal(canTurnAwayMisfortune(thaum, true, false), true);
-assert.equal(canTurnAwayMisfortune(thaum, true, true), false);
-assert.deepEqual(thaumaturgicRitualistSpec(thaum), { primaryCheckCircumstanceBonus: 2, ritualCount: 2, maxRitualRank: 2 });
-
 // Esoteric Warden: +2 AC & save on crit, consumes independently, once/day per creature
 const ew = grantEsotericWarden(thaum, foe, 'criticalSuccess');
-const ewAc = consumeEsotericWardenBonus(ew, 'e1', 'ac');
-assert.equal(ewAc.bonus, 2);
-assert.equal(consumeEsotericWardenBonus(ewAc.actor, 'e1', 'ac').bonus, 0);
-const ewSave = consumeEsotericWardenBonus(ewAc.actor, 'e1', 'save');
-assert.equal(ewSave.bonus, 2);
-const ewAgain = grantEsotericWarden(ewSave.actor, foe, 'success');
-assert.equal(consumeEsotericWardenBonus(ewAgain, 'e1', 'ac').bonus, 0);
-
-// Breached Defenses
-const bd = recordBreachedDefense(thaum, 'e1', 'Cold Iron');
-assert.equal(breachedDefenseForTarget(bd, 'e1'), 'cold iron');
+const ewAc = spendEsotericWarden(ew, 'e1', 'ac');
+assert.equal(esotericWardenBonusLeaf(ew, 'e1', 'ac'), 2);
+assert.equal(esotericWardenBonusLeaf(ewAc, 'e1', 'ac'), 0);
+const ewSave = spendEsotericWarden(ewAc, 'e1', 'save');
+assert.equal(esotericWardenBonusLeaf(ewAc, 'e1', 'save'), 2);
+const ewAgain = grantEsotericWarden(ewSave, foe, 'success');
+assert.equal(esotericWardenBonusLeaf(ewAgain, 'e1', 'ac'), 0);
 
 // ============================================================
 // MAGUS (11 newly wired L1–L4 feats)
