@@ -112,7 +112,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     // A temporary-rune program's cast choice is the weapon picked on the board.
     const weaponPick=!!castChoiceRef.current&&requiresPrimitiveWeaponChoice(spell);
     const castChoice=weaponPick&&selection?.weaponId?{...castChoiceRef.current!,programChoice:selection.weaponId}:castChoiceRef.current;
-    const castPlan=castChoice&&!(weaponPick&&!selection?.weaponId)?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
+    const castPlan=castChoice&&!(weaponPick&&!selection?.weaponId)?planCastExecution({...activeCombatant,castScene:combatants},{...castChoice,actionCost:cost}):null;
     if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
     if(castPlan?.ok&&castPlan.option.psiAmp&&spellshapeActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'An amp cannot be combined with spellshape.'});return;}
     if(castPlan?.ok){
@@ -231,7 +231,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(composition&&activeCombatant.compositionUsedThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one composition can be cast per turn.'});return;}
     const lingerNative=selection?.lingering===true&&!!compiledAllyArea(spell);
     const lingeringOption=selection?.lingering?buildCastOptions(activeCombatant).find(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable):undefined;
-    const lingeringPlan=lingeringOption?planCastResources(activeCombatant,{actorId:activeCombatant.id,optionKey:lingeringOption.key,rank:lingeringOption.spell.rank}):undefined;
+    const lingeringPlan=lingeringOption?planCastResources({...activeCombatant,castScene:combatants},{actorId:activeCombatant.id,optionKey:lingeringOption.key,rank:lingeringOption.spell.rank}):undefined;
     if(selection?.lingering&&(!castPlan?.ok||castPlan.option.kind!=='cantrip'||!supportsLingeringComposition(spell)||!lingeringPlan?.ok||spellshapeActive))return;
     const castKind=castPlan?.ok?castPlan.option.kind:undefined;
     const potency=sorcerousPotency(activeCombatant,castKind,spell.rank);

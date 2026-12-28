@@ -196,10 +196,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
   if(request.choices?.bonusType!==undefined&&!mixed.includes(String(request.choices.bonusType)))return 'Invalid damage type for the bonus';
-  {const option=owner&&planCastResources(owner,selection),issue=mentalBalmIssue(state,request.actorId,!!option&&option.ok&&option.option.balm===true,request.choices?.mentalBalm,g);if(issue)return issue;}
+  {const option=owner&&planCastResources({...owner,castScene:state},selection),issue=mentalBalmIssue(state,request.actorId,!!option&&option.ok&&option.option.balm===true,request.choices?.mentalBalm,g);if(issue)return issue;}
   if(request.choices?.grantedMove!==undefined&&(!grantsMove(profile?.steps)||!grantedMoveChoice(request.choices.grantedMove)))return 'Invalid square for the target to move to';
   if(!!spell.warpSpace!==!!selection.warpFrom||warp&&(shapeRequested||gustingRequested||deliveryId!==undefined||!state.some(c=>c.id===request.actorId&&warpSquareOk(c,warp,g))))return 'Choose a square within 30 feet you can see';
-  const resources=owner&&planCastResources(owner,selection),ampCast=!!resources&&resources.ok&&resources.option.psiAmp===true;
+  const resources=owner&&planCastResources({...owner,castScene:state},selection),ampCast=!!resources&&resources.ok&&resources.option.psiAmp===true;
   if(request.choices?.tether!==undefined&&(request.choices.tether!==true||!ampCast||!benefitsCaster(profile?.steps)||!tetheredCreature(state,request.actorId)))return 'No tethered creature can take this benefit';
   if((typeof request.choices?.sendItem==='string')!==sendsItem(profile?.steps)||request.choices?.sendItem!==undefined&&!state.some(c=>c.id===request.targetIds[0]&&canReceiveItem(c)))return 'Choose a held object and an awake ally to receive it';
   if((request.choices?.illusion!==undefined)!==placesIllusion(profile?.steps)||request.choices?.illusion!==undefined&&!illusionChoice(request.choices.illusion))return 'Choose a square for the illusion';

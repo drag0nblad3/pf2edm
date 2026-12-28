@@ -648,7 +648,7 @@ function useTacticalBoardController({
   const spellAimReady=!!pendingSpellCast&&!!activeCombatant&&(
     multiAreaLayout?!!multiAreaPreview?.ok&&(multiAreaAims.length+1<multiAreaLayout.keys.length||multiAreaPreview.targetIds.length>0):spellTargetingInfo.mode==='fixed'||(spellTargetingInfo.mode==='tile'?!!boardAim&&spellTargetingInfo.previewCells.size>0:!!spellAimTarget)
   )&&(!areaExclusionLimit||!!areaIncludedIds?.length)&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell));
-  const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?previewCastExecution(activeCombatant,{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
+  const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?previewCastExecution({...activeCombatant,castScene:combatants},{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
   const castResourcesReady=!!activeCombatant&&!!pendingSpellCast&&!interactionBlocked()&&canPay(activeCombatant,pendingSpellCast.actionCost)&&(!castPreview||castPreview.ok);
   const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:areaExclusionLimit?areaIncludedIds??[]:multiAreaPreview?.ok?multiAreaPreview.targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castResourceLabel(castPreview),issue:aimIssue??(multiAreaPreview&&!multiAreaPreview.ok?multiAreaPreview.reason:castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
   const finishMultiArea=()=>{if(!pendingSpellCast||!castResourcesReady||!multiAreaProgress?.canFinish)return;executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,null,null,{areaAims:multiAreaAims});};
@@ -1157,8 +1157,8 @@ function useTacticalBoardController({
   };
 
   const {castOptions, activeFeats, impulses, visibleImpulses, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts}=useMemo(
-    ()=>buildTacticalActionList(activeCombatant,activeActionsRemaining,featQuery,spellQuery,pinnedActions,setPinnedActions),
-    [activeCombatant,activeActionsRemaining,featQuery,spellQuery,pinnedActions,setPinnedActions],
+    ()=>buildTacticalActionList(activeCombatant,activeActionsRemaining,featQuery,spellQuery,pinnedActions,setPinnedActions,combatants),
+    [activeCombatant,activeActionsRemaining,featQuery,spellQuery,pinnedActions,setPinnedActions,combatants],
   );
 
   const cycleMapLayerMode = () => {

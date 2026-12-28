@@ -1,3 +1,4 @@
+import {spiralLight,CYCLE_SPELL} from '../effects/compiledLights';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {repeatReady} from './repeatedCast';
 import type {PsychicPsycheState} from '../integration/psychicPsyche';
@@ -81,6 +82,7 @@ export interface CastOption {
 }
 
 export interface CasterLike extends ScrollHands {
+  castScene?:readonly import('../../../types/pf2e').Combatant[];
   id?: string;
   sourceCharacterId?: string;
   className?: string;
@@ -203,6 +205,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     if (sc.castingType === 'innate') {
       for (const entry of rankedSpells(sc)) {
         const sp=refreshPublishedRanked(entry,pc.level);
+        if(sc.name==='Cycle Spell (Innate)'&&(!spiralLight(pc.id,pc.castScene??[])||!pc.feats?.some(f=>f.publishedFeatSourceId===CYCLE_SPELL&&f.extra===entry.name)))continue;
         const key=innateResourceKey(ci,sp.id);
         const remaining=sp.innateUsesPerDay===undefined?Infinity:!preparedToday(sc,entry,pc.daily)?0:Math.max(0,sp.innateUsesPerDay-innateUses(sc,ci,entry.id,pc.daily));
         out.push({ key, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining, usable:remaining>0 });
