@@ -100,6 +100,8 @@ const definitions: TraitDefinition[] = [
   m('spellshape',action,2,[['spellshape-sequence','E']]),
   m('metamagic',action,2,[['metamagic-sequence','E']]),
   m('impulse',action,2,[['impulse-permission','D']]),
+  // Composite identifies multi-element feats at acquisition; the owned impulse still uses its normal permission and elemental traits.
+  classification('composite',action),
   m('overflow',action,2,[['overflow-gate','D']]),
   m('subtle',action,2,[['subtle-casting','E']]),
   m('brandish',action,2,[['brandish-requirement','A']]),

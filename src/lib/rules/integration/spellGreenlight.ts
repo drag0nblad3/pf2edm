@@ -47,6 +47,22 @@ function settleRequiredChoices(result:ReturnType<typeof executeCompiledEffectSpe
  return result;
 }
 
+/** A burst can include its caster (e.g. a critical failure against Noise Blast).
+ * Check the actual spell payment separately from the root activity's Stunned
+ * settlement, which can legitimately consume additional remaining actions. */
+function primitiveCastDebitMatches(result:ReturnType<typeof executeCompiledEffectSpell>,caster:Combatant,cost:number):boolean{
+ if(result.status!=='completed')return false;
+ const after=result.snapshot.state.find(c=>c.id===caster.id);
+ const debits=result.receipt.changes.filter(c=>c.type==='spell.debit'&&c.entityId===caster.id);
+ const stuns=result.receipt.changes.filter(c=>c.type==='combat.midturn-stun'&&c.entityId===caster.id);
+ if(!after||debits.length!==1||debits[0].data.cost!==cost||stuns.length>1)return false;
+ const remaining=caster.actionsRemaining-cost;
+ if(!stuns.length)return after.actionsRemaining===remaining;
+ // The separate settlement must actually remove a legal number of actions;
+ // with one action left, this also checks the exact post-stun balance.
+ return Number.isInteger(after.actionsRemaining)&&after.actionsRemaining>=0&&after.actionsRemaining<remaining;
+}
+
 /** The native route family a spell with no route would need. Drives the
  * blocker ranking (one route contract unlocks every spell of its family). */
 export function missingRoute(spell:SpellEntry):string{
@@ -187,7 +203,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         const runes=runeUpgradeIssue(primitiveProfile!.steps,result.snapshot.state,ally.id);
         if(sends&&result.status==='completed'&&!result.snapshot.state.some(c=>c.id===ally.id&&Object.keys(c.heldItemHands??{}).length===1))modeIssues.add('probe:sent-object-not-received');
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
-        else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        else if(!primitiveCastDebitMatches(result,caster,cost))modeIssues.add('probe:incorrect-action-debit');
         else if(illuminates){
          // The bearer carries the emitter at its live position.
          const bearerActor=bearer?caster:ally;

@@ -1435,7 +1435,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
       const lore = (r.mode ?? 'General Lore').trim() || 'General Lore';
       r.note({ detail: `Temporarily trained in ${lore} for 10 minutes (or until critical failure)` });
-      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Eclectic Obsession', detail: lore, durationRounds: 100, expiresAt: 'start', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
+      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Eclectic Obsession', note: lore, durationRounds: 100, expiresAt: 'start', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
     },
   },
   // Intuitive Illusions (L5 Gnome, free action 1/day at start of turn, prereq Illusion Sense): sustain an active illusion spell for free.
