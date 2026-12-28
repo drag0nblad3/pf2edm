@@ -1,3 +1,4 @@
+import { turnPoint, type MapTurn } from './tabletopView';
 import type {
   CombatEncounterData,
   CombatObjective,
@@ -533,6 +534,20 @@ export function collectBattleMapSpritePlacements(
   }
 
   return placements;
+}
+
+/** A raised piece as it lies on the turned map, so whichever walls run across the view are the ones lying 'east'. */
+export function turnRaisedPiece<T extends RaisedPiece>(piece: T, gridWidth: number, gridHeight: number, turn: MapTurn): T {
+  if (!turn) return piece;
+  const { lies, squares } = piece, wide = lies === 'south' ? 0 : squares, deep = lies === 'east' ? 0 : squares;
+  const a = turnPoint(piece.x, piece.y, gridWidth, gridHeight, turn), b = turnPoint(piece.x + wide, piece.y + deep, gridWidth, gridHeight, turn);
+  // South and east are the near sides, so some turns swap which side a ledge is on.
+  const swap = turn === 2 || (turn === 1 ? lies === 'east' : lies === 'south');
+  return {
+    ...piece, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+    lies: lies === 'square' || turn === 2 ? lies : lies === 'east' ? 'south' : 'east',
+    ...(piece.ledge && swap ? { ledge: piece.ledge === 'near' ? 'far' : 'near' } : {}),
+  };
 }
 
 /** One wooden piece for something raised: a stretch of wall along the lines between squares, or a mound in its square. */

@@ -36,7 +36,7 @@ export function ActingCreatureHud({context}:{context:TacticalBoardViewContext}){
  * and upright on the tilted map and are kept inside its edges.
  */
 export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardViewContext;feedback:CombatFeedback}){
-  const {viewportRef,getCameraView,watchCamera,camera,floatingTexts,storedCombatants,combatants}=context;
+  const {viewportRef,getCameraView,toMapPlane,watchCamera,camera,floatingTexts,storedCombatants,combatants}=context;
   const layerRef=useRef<HTMLDivElement|null>(null);
   const [size,setSize]=useState({w:0,h:0});
   useLayoutEffect(()=>{
@@ -48,10 +48,10 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
   },[viewportRef]);
   const [,refresh]=useState(0);
   const latest=feedback.latest;
-  const {pan,tilePx}=getCameraView();
+  const {tilePx}=getCameraView();
   useEffect(()=>{if(!latest)return;const t=setTimeout(()=>refresh(n=>n+1),CALLOUT_MS+20);return ()=>clearTimeout(t);},[latest]);
 
-  const project=(x:number,y:number)=>planeToScreen(pan.x+(x+.5)*tilePx,pan.y+(y+.5)*tilePx,size.w,size.h,camera);
+  const project=(x:number,y:number)=>{const at=toMapPlane(x+.5,y+.5);return planeToScreen(at.x,at.y,size.w,size.h,camera);};
   const at=(c:Combatant)=>{const p=footprintCenter(c);return project(p.x,p.y);};
   const headroom=(c?:Combatant)=>tilePx*(c?footprintWidth(c):1)*.5+8;
   const event=latest&&Date.now()-latest.at<CALLOUT_MS?feedback.events.find(e=>e.id===latest.id&&!e.refused):undefined;

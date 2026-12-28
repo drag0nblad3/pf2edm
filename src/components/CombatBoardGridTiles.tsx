@@ -129,14 +129,14 @@ const GridTile = memo(function GridTile({ square, className, style, light, waypo
       {light === 'dark' && <div className="absolute inset-0 bg-[#04060C]/70 pointer-events-none" />}
       {waypoint !== 0 && (
         <span className="absolute inset-0 z-[7] flex items-center justify-center pointer-events-none">
-          <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md">{waypoint}</span>
+          <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md [transform:rotate(var(--face,0deg))]">{waypoint}</span>
         </span>
       )}
       {snare && <span aria-label={snare} title={snare} className="absolute inset-1 z-[4] rounded-full border-2 border-dashed border-[#F5C563] bg-[#D4A24C]/20 pointer-events-none" />}
       {objective && <span className="absolute inset-0.5 z-[3] rounded-md border border-[#F5C563]/75 bg-[#D4A24C]/12 shadow-[inset_0_0_8px_rgba(245,197,99,0.28)] pointer-events-none" />}
-      {elevation && <span className={`absolute top-0.5 left-0.5 text-[8px] font-mono leading-none pointer-events-none select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${elevation.className}`}>{elevation.text}</span>}
-      {corner === 'cover' && <span className="absolute bottom-0.5 right-0.5 text-[7px] font-mono leading-none text-[#E5B85C]/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] pointer-events-none">+2</span>}
-      {corner === 'hazard' && <span className="absolute bottom-0.5 right-0.5 px-0.5 rounded bg-[#991B1B]/90 text-[7px] font-mono leading-tight text-white pointer-events-none">!</span>}
+      {elevation && <span className={`absolute top-0.5 left-0.5 text-[8px] font-mono leading-none [transform:rotate(var(--face,0deg))] pointer-events-none select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${elevation.className}`}>{elevation.text}</span>}
+      {corner === 'cover' && <span className="absolute bottom-0.5 right-0.5 text-[7px] font-mono leading-none text-[#E5B85C]/75 [transform:rotate(var(--face,0deg))] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] pointer-events-none">+2</span>}
+      {corner === 'hazard' && <span className="absolute bottom-0.5 right-0.5 px-0.5 rounded bg-[#991B1B]/90 [transform:rotate(var(--face,0deg))] text-[7px] font-mono leading-tight text-white pointer-events-none">!</span>}
     </div>
   );
 }, (a, b) => a.className === b.className && a.style === b.style && a.light === b.light && a.waypoint === b.waypoint && a.snare === b.snare

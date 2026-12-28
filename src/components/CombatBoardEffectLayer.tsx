@@ -102,6 +102,7 @@ export function CombatBoardEffectLayer({
             </g>
             {detailed && context.mapLayerMode === 'rules_high' && tilePx >= 26 && (
               <text
+                style={{transform:'rotate(var(--face,0deg))',transformBox:'fill-box',transformOrigin:'center'}}
                 x={(area.origin.x + 0.5) * tilePx}
                 y={Math.max(11, area.origin.y * tilePx - 4)}
                 textAnchor="middle"
