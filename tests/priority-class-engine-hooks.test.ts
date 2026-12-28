@@ -127,8 +127,7 @@ import {
   emblazonedEnergyDamage, emblazonedEnergyShieldResistance,
 } from '../src/lib/rules/integration/emblazonArmament';
 import {
-  ownsTracklessJourney, ownsSwiftTracker, ownsTerrainMaster, natureProwlerOffGuard,
-  canUseSnapShot, cantYouSeePointOutDC, eerieEnvironsKeepsHidden, ownsEerieTraces,
+  ownsTracklessJourney, ownsSwiftTracker, ownsTerrainMaster, cantYouSeePointOutDC, eerieEnvironsKeepsHidden, ownsEerieTraces,
 } from '../src/lib/rules/integration/rangerTerrain';
 import { hazardFinderSource, hazardFinderModifiers } from '../src/lib/rules/exploration/hazardDefenseFeats';
 import { canUseAdditionalRecollection } from '../src/lib/rules/integration/monsterHunter';
@@ -268,8 +267,6 @@ import {
   assert.equal(ownsTracklessJourney(ranger), true);
   assert.equal(ownsSwiftTracker(ranger), true);
   assert.equal(ownsTerrainMaster(ranger), true);
-  assert.equal(natureProwlerOffGuard(ranger, adjFoe, true), true);
-  assert.equal(canUseSnapShot(ranger, adjFoe, bow), true);
   assert.equal(cantYouSeePointOutDC(ranger), 14);
   assert.equal(eerieEnvironsKeepsHidden(ranger), true);
   assert.equal(ownsEerieTraces(ranger), true);

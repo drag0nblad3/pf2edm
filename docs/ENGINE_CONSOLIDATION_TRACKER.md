@@ -108,7 +108,8 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 - **Not played:** Emblazon Energy on a shield; Hazard Finder in searches that are not authored.
 - **[#1392](https://github.com/drag0nblad3/pf2edm/pull/1392) covers the same feats but should not merge as it is.** About 40 of its functions have no caller (Martyr, Snap Shot, Nature Prowler, Divine Rebuttal, Scroll Esoterica, Hazard Finder's bonus), so the option marks would call them played. Divine Rebuttal's numbers (+1/+2, printed +2/+3) and Emblazon Energy's 1d6 with a matching domain spell are wrong there. Its class progression fixes still need their own check.
 - **Masterful Warden waits for its spells:** Ranger's Bramble and Ephemeral Tracking are both manual-only.
-- **Next:** To Battle! (an ally's reaction Stride or Strike), Nature Prowler, Divine Rebuttal, Zealous Rush, Restorative Channel, Ranger's Bramble, Wooden Palisade, Scroll Esoterica, the talisman esoterica feats, Know Your Enemy.
+- **Second batch** (`rules/party-feats-l8-2`, on top of [#1421](https://github.com/drag0nblad3/pf2edm/pull/1421)): Restorative Channel (`slotSpell` on a cast option: the slot's spell is given up for another; its Cleanse Affliction is still ruled by hand) and Nature Prowler (`stalkPrey` at the turn boundary, read by Armor Class; undetected counts as hidden; full-speed Sneak not played). Their unused helpers from #1392, and Snap Shot's, are gone.
+- **Next:** To Battle! (an ally's reaction Stride or Strike), Divine Rebuttal, Zealous Rush, Ranger's Bramble, Wooden Palisade, Scroll Esoterica, the talisman esoterica feats, Know Your Enemy.
 
 
 **4.4 general-feat-focused consolidation** · [#1413](https://github.com/drag0nblad3/pf2edm/pull/1413) incorporates [#1409](https://github.com/drag0nblad3/pf2edm/pull/1409) by ancestry, base main `a377a973b`.

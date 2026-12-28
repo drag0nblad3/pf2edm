@@ -100,16 +100,6 @@ export function channelSmiteDamage(a:Combatant,t:Combatant,key:string|undefined)
 /** Whether healing of this energy restores the creature. */
 export const creatureCanBeHealedBy=(energy:string|undefined,a:Combatant)=>(energy==='vitality'||energy==='void')&&vitalityEffectMode(energy,a,true)==='heal';
 
-/** Restorative Channel (L8 Cleric, feats:0PcVi7eav6PMLOPl): sacrifice a Healing Font Heal slot
- * to cast Cleanse Affliction, Clear Mind, Sound Body, or Sure Footing at that slot's rank. */
-export const RESTORATIVE_CHANNEL_SPELLS=['Cleanse Affliction','Clear Mind','Sound Body','Sure Footing'] as const;
-export function restorativeChannelOptions(actor:Combatant):{slotKey:string;rank:number;spells:readonly string[]}[]{
- if(!owns(actor,'restorative channel',8))return [];
- return buildCastOptions(actor)
-  .filter(o=>o.preparedPool==='divine-font'&&o.usable&&o.spell.publishedSpellSourceId===HEAL_SOURCE)
-  .flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({slotKey:r.rank+'|'+o.key,rank:r.rank,spells:RESTORATIVE_CHANNEL_SPELLS})));
-}
-
 /** Zealous Rush (L8 Cleric, feats:WRiJn6eLO76Gnuc3, reaction): after casting a 1+ action divine spell
  * affecting only you or your equipment, Stride up to 10 ft (or full Speed if 2+ actions). */
 export function zealousRushStrideFt(actor:Combatant,spellActionCost:number,tradition:string,selfOrEquipmentOnly:boolean):number{
