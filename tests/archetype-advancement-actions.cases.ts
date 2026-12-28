@@ -154,6 +154,22 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.equal(companion.id,young.id);
    assert.equal(companion.isMature,true);
    assert.equal(companion.weapons[0].damageDice,2);
+   if(dedication==='Cavalier Dedication'){
+    const ready={...mature.character,level:8};
+    const slotIndex=advancementFeatSlots(ready.className,8,true)!.findIndex(s=>s.kind==='free-archetype');
+    const sourceId='feats:AYBfwGImT28lUdue';
+    assert.ok(!acquireAdvancementFeat(ready,{slotIndex,sourceId},true).ok);
+    for(const extra of ['Nimble','Savage']){
+     const result=acquireAdvancementFeat(ready,{slotIndex,sourceId,extra},true);
+     assert.ok(result.ok,result.ok?'':result.reason);
+     const upgraded=result.character.companions![0];
+     assert.equal(upgraded.id,young.id);
+     assert.equal(upgraded.animalAdvancement,extra);
+     assert.equal(upgraded.currentHp,upgraded.maxHp-3);
+     assert.equal(upgraded.weapons[0].damageBonus,companion.weapons[0].damageBonus+(extra==='Savage'?5:3));
+     assert.ok(upgraded.weapons[0].traits.includes('magical'));
+    }
+   }
    assert.equal(companion.currentHp,companion.maxHp-3);
    assert.equal(acquireAdvancementFeat({...staged,feats:owner.feats},{slotIndex:index,sourceId:follow.sourceId!},true).ok,false);
    assert.equal(acquireAdvancementFeat(owner,{slotIndex:freeIndex,sourceId:root.sourceId!,extra:'Unknown'},true).ok,false);

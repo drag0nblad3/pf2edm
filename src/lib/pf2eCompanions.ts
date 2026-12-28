@@ -52,7 +52,7 @@ export function acquireNativeEidolon(className:string,subtype:string,level:numbe
 export function createAnimalCompanion(
   subtype: string,
   masterLevel: number,
-  options?: { name?: string; isMature?: boolean; isMount?: boolean }
+  options?: { name?: string; isMature?: boolean; isMount?: boolean; animalAdvancement?: CompanionProfile["animalAdvancement"] }
 ): CompanionProfile {
   const preset =
     ANIMAL_COMPANION_PRESETS.find((p) => p.subtype.toLowerCase() === subtype.toLowerCase()) ??
@@ -61,14 +61,16 @@ export function createAnimalCompanion(
   // Maturity comes only from a Mature ... Companion feat, never from level alone.
   const isMature = options?.isMature ?? false;
   const matureBump = isMature ? 1 : 0;
-  const prof = lvl + (lvl >= 8 ? 4 : 2); // Trained -> Expert at Nimble/Savage
-  const dex = preset.dexMod + matureBump;
-  const str = preset.strMod + matureBump;
-  const con = preset.conMod + matureBump;
-  const wis = preset.wisMod + matureBump;
+  const advancement=isMature&&lvl>=8?options?.animalAdvancement:undefined;
+  const nimble=advancement==='Nimble', savage=advancement==='Savage';
+  const prof=lvl+2, defense=prof+(isMature?2:0);
+  const dex = preset.dexMod + matureBump + (advancement ? nimble?2:1 : 0);
+  const str = preset.strMod + matureBump + (advancement ? savage?2:1 : 0);
+  const con = preset.conMod + matureBump + (advancement ? 1 : 0);
+  const wis = preset.wisMod + matureBump + (advancement ? 1 : 0);
 
   const maxHp = preset.baseHp + (6 + con) * lvl;
-  const ac = 10 + dex + prof + (isMature ? 1 : 0);
+  const ac = 10 + dex + prof;
   const dmgDice = isMature ? 2 : 1;
 
   const makeWeapon = (
@@ -84,7 +86,7 @@ export function createAnimalCompanion(
       attackBonus: atkMod + prof,
       damageDice: dmgDice,
       damageDie: w.die,
-      damageBonus: str + (isMature ? 2 : 0),
+      damageBonus: str + (savage?3:nimble?2:0),
       damageType: w.damageType,
       ...(w===preset.primaryWeapon && preset.primaryBonus ? {damageComponents:[
         {formula:dmgDice+'d'+w.die,type:w.damageType},preset.primaryBonus,
@@ -94,7 +96,7 @@ export function createAnimalCompanion(
       reachFt: 5,
       reload: 0,
       loaded: true,
-      traits: w.traits,
+      traits: advancement?[...w.traits,"magical"]:w.traits,
     };
   };
 
@@ -104,7 +106,8 @@ export function createAnimalCompanion(
   }
 
   const companionName = options?.name?.trim() || preset.defaultName;
-  const companionSize = isMature ? (preset.size === 'Small' ? 'Medium' : preset.size === 'Medium' ? 'Large' : preset.size) : preset.size;
+  const matureSize = isMature ? (preset.size === 'Small' ? 'Medium' : preset.size === 'Medium' ? 'Large' : preset.size) : preset.size;
+  const companionSize=savage&&matureSize==="Medium"?"Large":matureSize;
   const isMount = options?.isMount ?? preset.isMount;
 
   return {
@@ -115,6 +118,7 @@ export function createAnimalCompanion(
     // Mature Animal Companion: grows one size (Small → Medium, Medium → Large).
     size: companionSize,
     isMature,
+    animalAdvancement:advancement,
     isMount,
     supportBenefit: preset.supportBenefit,
     supportEffectKey: preset.supportEffectKey,
@@ -122,22 +126,23 @@ export function createAnimalCompanion(
     ac,
     speedFt: preset.speedFt,
     mountSpeeds: preset.mountSpeeds,
-    perception: wis + prof,
+    perception: wis + defense,
     vision: preset.vision,
     saves: {
-      fortitude: con + prof,
-      reflex: dex + prof,
-      will: wis + prof,
+      fortitude: con + defense,
+      reflex: dex + defense,
+      will: wis + defense,
     },
     skills: {
-      acrobatics: dex + prof,
-      athletics: str + prof,
+      acrobatics: dex + prof + (nimble?2:0),
+      athletics: str + prof + (savage?2:0),
       stealth: dex + prof,
       survival: wis + prof,
       ...(preset.intimidation?{intimidation:prof+(preset.chaMod??0)+matureBump}:{}),
     },
     weapons,
     specialAbilities: [
+      ...(advancement?[advancement+" Companion"]:[]),
       ...(preset.note?[preset.note]:[]),
       ...(preset.scentFt?['Scent (imprecise) '+preset.scentFt+' ft']:[]),
       isMature ? 'Mature Companion (1 free Stride/Strike if not Commanded)' : 'Young Companion (2 actions when Commanded)',
@@ -288,6 +293,7 @@ export function rescaleCompanionToLevel(
       : createAnimalCompanion(comp.subtype, newMasterLevel, {
           name: comp.name,
           isMature: mature,
+          animalAdvancement:comp.animalAdvancement,
           isMount: comp.isMount,
         });
   if(comp.companionGrantSourceId)rebuilt.companionGrantSourceId=comp.companionGrantSourceId;
@@ -319,7 +325,7 @@ export function rescaleCompanionToLevel(
 export function recoverOwnedCompanion(comp:CompanionProfile,level:number,days=1):CompanionProfile{
  if(comp.kind==='eidolon'||validConstructChoice(comp.constructPrototype))return comp;
  const preset=ANIMAL_COMPANION_PRESETS.find(p=>p.subtype.toLowerCase()===comp.subtype.toLowerCase());
- const con=comp.kind==='animal_companion'&&preset?preset.conMod+(comp.isMature?1:0):undefined;
+ const con=comp.kind==='animal_companion'&&preset?preset.conMod+(comp.isMature?1:0)+(comp.animalAdvancement?1:0):undefined;
  return {...comp,currentHp:recoverCompanionHp(comp,level,con,days)};
 }
 
