@@ -13,6 +13,11 @@ import type {AttributeKey,CharacterSheet,ImportedFeat,SkillKey} from '../../../t
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {ownedUntrainedProficiency} from '../imports/ownedGrantRuntime';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+export function ownsEclecticSkill(owner:{side?:string;className?:string;level?:number;masterCombatantId?:string;feats?:readonly ImportedFeat[]}){
+ return (!owner.side||owner.side==='pc')&&ownsReviewedClassFeat({...owner,side:'pc'},
+  {source:'feats:TOyqtUUnOkOLl1Pm',name:'Eclectic Skill',className:'bard',level:8},true);
+}
 type Owner={id?:string;level:number;feats?:readonly ImportedFeat[]};
 /** Native Investigator feature or the source-owned archetype grant. Both
  * use check-only proficiency; unknown or already modified bases fail closed. */
@@ -30,7 +35,7 @@ export function untrainedCheckBonus(owner:Owner,skill:SkillKey,rank:number|undef
 function untrainedAttributeBonus(owner:Owner,rank:number|undefined,base:number,attribute:number|undefined):number{
  if(rank!==0||!Number.isSafeInteger(owner.level)||owner.level<1||owner.level>20)return 0;
  if(attribute===undefined||base!==attribute)return 0;
- if(ownedArchetypeGrant({...owner,side:'pc'},'agent'))return owner.level;
+ if(ownsEclecticSkill(owner)||ownedArchetypeGrant({...owner,side:'pc'},'agent'))return owner.level;
  const projected=owner.id?ownedUntrainedProficiency({...owner,id:owner.id}).value:0;
  // Preserve the old reviewed ID-less acquisition only. An explicit stale
  // or foreign source link cannot fall back to the display name.
