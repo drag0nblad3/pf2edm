@@ -141,6 +141,49 @@
     }
    ]
   },
+  "feats:7dRLt7NO4AxziQ8T": {
+   "name": "Draining Strike",
+   "text": "Frequency once per turn You draw the life out of your target using both your weapon and your thralls as a conduit. Make a Strike. This counts as two attacks when calculating your multiple attack penalty. On a success, you can destroy a thrall that is within 10 feet of you or your target to have your Strike deal an additional 1d6 spirit damage. You regain Hit Points equal to the spirit damage dealt. At 10th and 18th level, you can destroy up to one additional thrall as part of this action to deal an additional 1d6 damage for each additional thrall destroyed.",
+   "restates": [
+    "DamageDice"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "attacks": 2,
+      "oncePerTurn": true
+     }
+    },
+    {
+     "type": "thralls.spend",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "spirit",
+      "sides": 6,
+      "brackets": [
+       {
+        "start": 1,
+        "value": 1
+       },
+       {
+        "start": 10,
+        "value": 2
+       },
+       {
+        "start": 18,
+        "value": 3
+       }
+      ],
+      "rangeFt": 10,
+      "heals": true
+     }
+    }
+   ]
+  },
   "feats:8tS5NzytLmgbq5hF": {
    "name": "Exacting Strike",
    "text": "You make a controlled follow-up attack, fully accounting for your momentum. Make a Strike. The Strike gains the following failure effect. Failure This attack doesn't count toward your multiple attack penalty.",

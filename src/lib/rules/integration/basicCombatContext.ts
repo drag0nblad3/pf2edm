@@ -1,3 +1,4 @@
+import {thrallsNear} from './thrallLifecycle';
 import {justUnleashed} from './psychicPsyche';
 import {MANEUVER_FLURRY} from './maneuverFlurry';
 import {strikeIntoManeuver} from './strikeIntoManeuver';
@@ -384,6 +385,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
       if(d.id===CHANNEL_SMITE||r.choices?.expendSlot!==undefined){
         if(d.id===CHANNEL_SMITE&&channelSmiteSlot(actorFor(state,r.actorId),r.choices?.expendSlot))facts['strike.expendSlot']=r.choices!.expendSlot;
+        else facts['strike.invalidChoice']=true;
+      }
+      if(r.choices?.thrallIds!==undefined){
+        const ids=r.choices.thrallIds,spends=strikeVariant(d.id)?.spendsThralls,actor=actorFor(state,r.actorId),target=actorFor(state,r.targetIds[0]),near=spends&&actor&&target?thrallsNear(actor,target,spends.rangeFt).map(t=>t.id):[];
+        if(spends&&actor&&Array.isArray(ids)&&ids.length>0&&ids.length<=spends.most(actor)&&new Set(ids).size===ids.length&&ids.every(id=>near.includes(id as string)))facts['strike.thrallIds']=ids;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.pressMove!==undefined){
