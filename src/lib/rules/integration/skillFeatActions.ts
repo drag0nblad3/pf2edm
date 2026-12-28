@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess,ConsumableItem} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionInstance} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -10,7 +10,7 @@ import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffect
 import type {EffectDuration} from '../effects/durations';
 import {persistentDamageType,persistentRecoveryDC,quenchingAutomaticAssistedRecovery,removePersistentDamageType,strongestPersistentConditions} from './persistentDamage';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
-import {settleCombatConditionGrants} from './combatConditionGrants';
+import {settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
@@ -18,14 +18,19 @@ import {clericDeityBenefits} from './clericDomains';
 import {computeReachableCells} from '../combat/reachability';
 import {jumpLandSpeed} from '../combat/jumping';
 import {absorbMagic} from './livingNexus';
-import {ABSORB_MAGIC,ASSISTED_RECOVERY,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
+import {ABSORB_MAGIC,ASSISTED_RECOVERY,COMFORTING_PRESENCE,VOICE_COLD_AS_DEATH,SNAP_OUT_OF_IT_AGENT,CHROMOTHERAPY,COMICAL_RECOVERY,ROLLING_LANDING,SANCTIFY_WATER,SPIT_TAKE,SPIT_TAKE_DRINK,TRICK_MAGIC_ITEM} from './skillFeatIds';
 import {trickedItem} from '../spellcasting/itemActivators';
 import {scrollCastOptions,wandCastOptions,wandUseKey} from '../spellcasting/scrollCasting';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {getLevelDC} from '../../pf2eRules';
-import {spitTargets,takeConditionResponse} from './conditionResponses';
+import {adjacentConditionAllies,spitTargets,takeConditionResponse} from './conditionResponses';
 import {projectGroundMove} from './groundMovement';
 import {safeDelegatedMove} from './delegatedTacticMovement';
+import {getConditionValue,hasCondition,reduceLiveCondition,removeCondition} from '../combat/conditionState';
+import {ordinaryDemoralizeTarget,settleDemoralize,type DemoralizePolicy} from './combatDemoralize';
+import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
+import {validCounteractTarget} from '../effects/counteract';
+import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
 
 /** What an action of the shared table (l4ClassFeatActions.ts) hands over to run. */
 interface Run {
@@ -225,6 +230,91 @@ const absorb:SkillFeatAction={
   return patch(r.state,actor.id,()=>absorbMagic(actor,mark.targetId,mark.option==='magic'?undefined:mark.option,r.g.nowSeconds));
  },
 };
+/** Source-owned archetype skill activities retain their dedication and proficiency gates. */
+const ownsArchetypeSkill=(actor:Combatant,id:string,level:number,dedication:string,dedicationLevel:number,skill:'medicine'|'intimidation')=>
+ (ownsLowLevelSource(actor,id,level,'Skill')||ownsLowLevelSource(actor,id,level,'Archetype'))&&
+ ownsLowLevelSource(actor,dedication,dedicationLevel,'Archetype')&&(effectiveCombatSkillRank(actor,skill)??0)>=6;
+
+/** Transfer the actual condition value removed, not the number of source records.
+ * The recipient condition owner handles independent grants and recovery locks. */
+function conditionTransfer(id:string,names:readonly ConditionName[]):SkillFeatAction{return {
+ modes:useOrSkip,
+ run(r){
+  const taken=respond(r,id);
+  if(!taken)return 'The condition reaction is no longer available';
+  if(r.mode==='skip')return patch(r.state,r.actor.id,()=>taken.actor);
+  const allies=adjacentConditionAllies(taken.actor,r.state,names).filter(c=>!explicitEffectTraitImmunities(c,['emotion','mental'],'limited',taken.actor).length);
+  if(!allies.some(c=>c.id===taken.mark.targetId))return 'The triggering ally is no longer adjacent and affected';
+  const counts=new Map<ConditionName,number>();
+  let next=patch(r.state,taken.actor.id,()=>taken.actor);
+  for(const ally of allies){
+   const eased=settleCombatConditionList(ally,names.reduce((conditions,name)=>reduceLiveCondition(conditions,name,1,ally),ally.conditions));
+   for(const name of names)counts.set(name,(counts.get(name)??0)+Math.max(0,getConditionValue(ally,name)-getConditionValue(eased,name)));
+   next=patch(next,ally.id,()=>eased);
+  }
+  const grants=names.flatMap(name=>{
+   const amount=counts.get(name)??0;
+   return amount?[{name,value:getConditionValue(taken.actor,name)+amount,sourceId:id}]:[];
+  });
+  if(!grants.length)return 'No eligible adjacent condition can be reduced';
+  r.note({detail:'Transferred '+grants.map(c=>c.name+' '+counts.get(c.name)).join(', ')+' from adjacent allies'});
+  return settleCombatConditionGrants(next,taken.actor.id,grants);
+ },
+};}
+const audibleThreat:DemoralizePolicy={audible:true,ignoreLanguage:true};
+function vocalThreat(id:string,dedication:string):SkillFeatAction{return {run(r){
+ const a=r.actor,t=r.target;
+ if(!ownsArchetypeSkill(a,id,7,dedication,6,'intimidation'))return 'Requires the published feat, dedication and master Intimidation';
+ if(hasCondition(a,'Fatigued')||hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:a.id,sourceId:id,option:'cooldown'}))return 'You must not be fatigued, and must wait until the end of your next turn';
+ if(!t||!ordinaryDemoralizeTarget(a,t,r.g.tileMap,30,[],audibleThreat))return 'Choose an eligible enemy in range that can hear you';
+ const result=settleDemoralize(r.state,a.id,t.id,rollSkillDie(a,r.roll),id+':'+(r.g.round??1)+':'+t.id,0,audibleThreat);
+ let next=result.state;
+ if(result.check.degree==='criticalSuccess')next=settleCombatConditionGrants(next,t.id,[{name:'Stunned',value:t.traits?.some(x=>x.toLowerCase()==='undead')?2:1,sourceId:a.id}]);
+ const duration:EffectDuration={kind:'turns',actorId:a.id,boundary:'end',remaining:2};
+ next=patch(next,a.id,c=>({...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:a.id,targetId:a.id,sourceId:id,option:'cooldown'},duration)}));
+ r.note({detail:'Intimidation '+result.check.total+' vs Will DC '+result.check.dc,degree:result.check.degree,targetId:t.id});
+ return settleCombatConditionGrants(next,a.id,[{name:'Fatigued',sourceId:id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}]);
+}};}
+
+/** A condition remedy must know the actual causing effect's DC. If equally
+ * strong grants disagree or the duration cannot be extended, fail closed. */
+const originatingDC=(c:ConditionInstance)=>validEffectSaveOrigin(c.effectSave)?c.effectSave.dc:validCounteractTarget(c.counteractTarget)?c.counteractTarget.dc:undefined;
+function remedyChoices(target:Combatant|undefined,names:readonly ConditionName[]){
+ if(!target)return [];
+ return names.flatMap(name=>{
+  const value=getConditionValue(target,name);
+  if(!value)return [];
+  const grants=target.conditions.filter(c=>c.name===name);
+  // Do not override affliction stages, sustained grants or duration-only Stunned.
+  if(grants.some(c=>c.affliction||c.afflictionGrant||c.sustainClock||name==='Stunned'&&c.value===undefined||
+   name==='Fascinated'&&(c.durationRounds===undefined||c.expiresAtSeconds!==undefined)))return [];
+  const dcs=new Set(grants.map(originatingDC));
+  const dc=originatingDC(grants[0]);
+  return dc!==undefined&&dcs.size===1?[{name,dc}]:[];
+ });
+}
+function conditionRemedy(id:string,dedication:string,names:readonly ConditionName[]):SkillFeatAction{return {
+ nothing:'Choose an adjacent ally with a supported condition and a recorded source DC',
+ modes:r=>remedyChoices(r.target,names).map(c=>({key:c.name,label:c.name+' (DC '+c.dc+')'})),
+ run(r){
+  if(!ownsArchetypeSkill(r.actor,id,8,dedication,2,'medicine'))return 'Requires the published feat, dedication and master Medicine';
+  const t=r.target;
+  if(!t||t.id===r.actor.id||t.side!==r.actor.side||t.defeated||!withinCreatureReach(r.actor,t,5)||checkCreatureLine(r.actor,t,r.g.tileMap,5,true).blocked)return 'Choose an adjacent ally';
+  const remedy=remedyChoices(t,names).find(c=>c.name===r.mode);
+  if(!remedy)return 'The actual effect DC is unavailable or the condition is not eligible';
+  const {name,dc}=remedy,natural=rollSkillDie(r.actor,r.roll),total=natural+resolveCombatSkillCheck(r.actor,'medicine',[],'rolled-skill','snap-out-of-it').total;
+  const degree=evaluateCheckDegree(natural,total,dc);
+  let conditions=t.conditions;
+  if(won(degree))conditions=name==='Fascinated'?removeCondition(conditions,name):reduceLiveCondition(conditions,name,degree==='criticalSuccess'?2:1,t);
+  if(degree==='criticalFailure')conditions=conditions.map(c=>c.name!==name?c:name==='Fascinated'?{...c,durationRounds:c.durationRounds!+1}:{...c,value:(c.value??1)+1});
+  r.note({detail:'Medicine '+total+' vs DC '+dc+' ('+name+')',degree,targetId:t.id});
+  return patch(patch(r.state,r.actor.id,spendCheckMisfortune),t.id,c=>settleCombatConditionList(c,conditions));
+ },
+};}
+
 export const SKILL_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
+ [COMFORTING_PRESENCE]:conditionTransfer(COMFORTING_PRESENCE,['Frightened','Stupefied']),
+ [VOICE_COLD_AS_DEATH]:vocalThreat(VOICE_COLD_AS_DEATH,'feats:H86VNC6cNWhBI8Ed'),
+ [SNAP_OUT_OF_IT_AGENT]:conditionRemedy(SNAP_OUT_OF_IT_AGENT,'feats:QnB5ArlO4wlRXQ2E',['Fascinated','Frightened','Stunned','Stupefied']),
  [CHROMOTHERAPY]:chromotherapy,[SPIT_TAKE]:spitTake,[SPIT_TAKE_DRINK]:spitDrink,[SANCTIFY_WATER]:sanctifyWater,[TRICK_MAGIC_ITEM]:trickMagicItem,[COMICAL_RECOVERY]:comicalRecovery,[ROLLING_LANDING]:rollingLanding,[ABSORB_MAGIC]:absorb,
 };

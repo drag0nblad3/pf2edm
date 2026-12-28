@@ -269,6 +269,8 @@ export interface HubScene extends NodeRestRules {
  * target consciousness or visibility from a descriptive label or trait alone. */
 export interface AuthoredSocialContext {
   targetRole?:'politician'|'official';
+  /** Author establishes that the subject is a military professional. */
+  militaryProfessional?:true;
   /** Positive part of the authored Request DC attributable to outrageousness. */
   outrageousRequestDcIncrease?:number;
   settlingDisputeWithPerson?:true;

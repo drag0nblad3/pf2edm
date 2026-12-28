@@ -5,14 +5,14 @@ import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPa
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat,matchesAncestrySelection} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
-import {contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed} from './lowLevelSkillFeats';
+import {contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed,loreMatchesSubject} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {bardAuthoredPerformance} from '../integration/bardFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant,archetypeSocialCheckModifiers} from '../imports/archetypeGrants';
-import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
+import {effectiveExplorationSkillRank,explorationTemporaryLores} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
 import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
 import {canAttemptSkillAction,trainedActionAccessModifiers} from './skillActionAccess';
@@ -174,6 +174,9 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
  // generic Decipher Writing check. Do not bypass its separate access gate.
  const ordinary=h.checkAction&&!actionRequirements[h.checkAction]?.requiresSource;
  const owner={...actor,side:'pc' as const};
+ if(ordinary&&action==='make-impression'&&h.socialContext?.militaryProfessional===true&&
+   explorationTemporaryLores(actor).some(l=>loreIdentity(l.name)==='games'&&loreMatchesSubject(actor,l,'warfare')))
+  return {name:'games',modifiers:[] as NumericModifier[]};
  if(h.skill&&ordinary&&action==='decipher-writing'&&ownedArchetypeGrant(owner,'orthographicMastery')&&
    actor.lores.filter(l=>loreIdentity(l.name)==='loremaster'&&l.profRank>=2).length===1)
   return {name:'loremaster',modifiers:cipherModifiers(actor,action)};

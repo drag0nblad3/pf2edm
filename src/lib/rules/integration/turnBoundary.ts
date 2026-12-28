@@ -122,7 +122,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         if (endingUnitIds.has(c.id)) {
           updated=forgetTrickedItems(expireQuickAlchemy(updated,'end',round));
           updated=expireRestrictedFocus(updated);
-          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,castBeforeThisAction:undefined,lastActionStrike:undefined,strikeBeforeThisAction:undefined,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
+          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,castBeforeThisAction:undefined,lastActionStrike:undefined,strikeBeforeThisAction:undefined,damageSourceIdsSinceTurnEnd:[],...(updated.witnessedHarmBy?{witnessedHarmBy:undefined}:{}),witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const antagonized=antagonizeEndOfTurn(updated,prev);
           if(antagonized.conditions.length!==updated.conditions.length||antagonized.floor)updated={...updated,conditions:antagonized.conditions};
           const fr = getConditionValue(updated, 'Frightened');

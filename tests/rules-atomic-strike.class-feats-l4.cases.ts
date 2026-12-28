@@ -574,6 +574,14 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  const twice=play([hunting,foe],twin,.6),once=play([hunting,foe],strikeRequest('one',tor.id,foe.id,swords[0].id),.6);
  assert.ok(200-twice.prey.currentHp>200-once.prey.currentHp);assert.deepEqual([twice.tor.actionsRemaining,twice.tor.attacksThisTurn],[2,2]);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([tor,foe]),twin,0,geo(tor.id),{next:()=>.6}).snapshot.receipts.length,0);
+ // Every pair the builder offers plays in the engine at level 5, when critical hits on prey bring specializations.
+ {const {WEAPON_CATALOG}=await import('../src/data/characterBuilder/equipment'),{heldMeleePair}=await import('../src/lib/rules/integration/pairedHandOwnership'),{pairedActivityIssues}=await import('../src/lib/rules/integration/pairedActivities');let pairs=0;
+ for(const w of WEAPON_CATALOG){
+  const made=buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',5),name:'Pair',primaryWeaponId:w.id,secondaryWeaponId:w.id,selectedFeats:['Twin Takedown']}),me=initializeCombatants([made],field,[]).find(c=>c.side==='pc')!,pair=heldMeleePair(me);
+  if(pair.length<2)continue;
+  pairs++;assert.deepEqual(pairedActivityIssues([{...me,x:2,y:2,actionsRemaining:3,huntedPreyId:foe.id,conditions:[]},foe],'twin-takedown',me.id,foe.id,pair.slice(0,2).map(x=>x.id),geo(me.id).strike),[],w.name);
+ }
+ assert.ok(pairs>=50);}
  // Combat Grab: a press with one hand free holds the target.
  const oneHand={...tor,attacksThisTurn:1,heldWeaponHands:{[swords[0].id]:1}} as Combatant;
  assert.ok(play([oneHand,foe],strikeVariantRequest('grab',tor.id,'feats:dF1HR6TqyMz03o6F',foe.id,swords[0].id),.9).prey.conditions.some(c=>c.name==='Grabbed'));

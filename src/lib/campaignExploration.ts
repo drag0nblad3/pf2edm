@@ -12,7 +12,7 @@ import {buildTrueAnswer} from './rules/combat/recallAnswers';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {withOwnedDegrees} from './rules/imports/ownedCheckRules';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
-import {tacticalAcumenLore,passiveConcealResult} from './rules/exploration/lowLevelSkillFeats';
+import {tacticalAcumenLore,passiveConcealResult,loreMatchesSubject} from './rules/exploration/lowLevelSkillFeats';
 import {ownedArchetypeGrant,archetypeCheckModifiers,archetypeRecallDegreeAdjustments} from './rules/imports/archetypeGrants';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownsBardicLore} from './rules/integration/bardFeatures';
@@ -189,22 +189,20 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
-      const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
-      if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank??0)&&Number.isSafeInteger(lores[0].modifier)){
-        const lore=lores[0];
+      const lores=explorationTemporaryLores(actor).filter(l=>loreMatchesSubject(actor,l,substitution.name));
+      for(const lore of lores.filter(l=>[2,4,6,8].includes(l.profRank??0)&&Number.isSafeInteger(l.modifier)&&lores.filter(x=>normalizeLore(x.name)===normalizeLore(l.name)).length===1)){
         const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...substitution.modifiers,...investigation]);
         checks.push({actor,label:lore.name,modifier,dc:hotspot.dc,actionLore:{name:lore.name,rank:lore.profRank??0}});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
-      if (typeof lore.profRank==='number' && lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
+      if (typeof lore.profRank==='number' && lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => loreMatchesSubject(actor,lore,name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
     }
     // The printed feat makes expert Warfare Lore applicable even when the author did not list it.
     if(hotspot.checkAction==='recall-knowledge-creature'&&validDc(hotspot.dc)&&hotspot.dc>2){
       const lores=explorationTemporaryLores(actor).filter(l=>tacticalAcumenLore(actor,l,hotspot.targetTraits));
-      if(lores.length===1){
-        const lore=lores[0];
-        if(typeof lore.profRank==='number'&&Number.isSafeInteger(lore.modifier)&&!hotspot.alternateLore?.names.some(n=>normalizeLore(n)===normalizeLore(lore.name))){
+      for(const lore of lores.filter(l=>lores.filter(o=>normalizeLore(o.name)===normalizeLore(l.name)).length===1)){
+        if(typeof lore.profRank==='number'&&Number.isSafeInteger(lore.modifier)&&!hotspot.alternateLore?.names.some(n=>loreMatchesSubject(actor,lore,n))){
           const modifier=selectedExplorationLoreModifier(actor,lore,'recall-knowledge',[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]);
           checks.push({actor,label:lore.name,modifier,dc:hotspot.dc-2,actionLore:{name:lore.name,rank:lore.profRank}});
         }
@@ -235,21 +233,21 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
    }
    const substitution=authoredLoreSubstitution(hotspot,actor);
    if(substitution&&validDc(hotspot.dc)){
-     const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
-     if(lores.length===1){
-       const lore=lores[0],fixedTotal=loreAssuranceResult({...actor,lores},lore.name);
+     const lores=explorationTemporaryLores(actor).filter(l=>loreMatchesSubject(actor,l,substitution.name));
+     for(const lore of lores.filter(l=>lores.filter(x=>normalizeLore(x.name)===normalizeLore(l.name)).length===1)){
+       const fixedTotal=loreAssuranceResult({...actor,lores},lore.name);
        if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc:hotspot.dc,fixedTotal});
      }
    }
    if(hotspot.checkAction==='recall-knowledge-creature'&&validDc(hotspot.dc)&&hotspot.dc>2){
      const lores=explorationTemporaryLores(actor).filter(l=>tacticalAcumenLore(actor,l,hotspot.targetTraits));
-     if(lores.length===1&&!hotspot.alternateLore?.names.some(n=>normalizeLore(n)===normalizeLore(lores[0].name))){
-       const lore=lores[0],fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
+     for(const lore of lores.filter(l=>lores.filter(o=>normalizeLore(o.name)===normalizeLore(l.name)).length===1&&!hotspot.alternateLore?.names.some(n=>loreMatchesSubject(actor,l,n)))){
+       const fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
        if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc:hotspot.dc-2,fixedTotal});
      }
    }
    if(hotspot.alternateLore&&validDc(hotspot.alternateLore.dc))for(const lore of explorationTemporaryLores(actor)){
-     if(!hotspot.alternateLore.names.some(n=>normalizeLore(n)===normalizeLore(lore.name)))continue;
+     if(!hotspot.alternateLore.names.some(n=>loreMatchesSubject(actor,lore,n)))continue;
      const fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
      if(fixedTotal!==undefined)checks.push({actor,label:/ lore$/i.test(lore.name)?lore.name:lore.name+' Lore',modifier:0,dc:hotspot.alternateLore.dc,fixedTotal});
    }

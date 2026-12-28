@@ -277,6 +277,21 @@ assert.equal(getRecallSkillOptions(tactician,troop).find(o=>o.id==='lore:Warfare
 assert.equal(getRecallSkillOptions({...tactician,feats:[]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
 assert.equal(getRecallSkillOptions(tactician,{...troop,traits:['humanoid']}).some(o=>o.id==='lore:Warfare Lore'),false);
 assert.equal(getRecallSkillOptions({...tactician,lores:[{...tactician.lores[0],profRank:2}]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
+const boardGames=skillSource('As On the Board, So On the Battlefield','feats:UhIQ1lgwwtoeHFmf',7);
+const gameLore={name:'Games Lore',modifier:19,profRank:6 as const};
+const gamer={...tactician,level:7,lores:[gameLore],feats:[...tactician.feats!,boardGames]};
+assert.equal(getRecallSkillOptions(gamer,troop).find(o=>o.id==='lore:Games Lore')?.dcAdjustment,-2);
+assert.equal(getRecallSkillOptions({...gamer,feats:tactician.feats},troop).some(o=>o.id==='lore:Games Lore'),false);
+assert.equal(getRecallSkillOptions({...gamer,lores:[{...gameLore,profRank:4}]},troop).some(o=>o.id==='lore:Games Lore'),false);
+const strategy:ExplorationHotspot={id:'strategy',label:'Strategy',description:'Read a military plan',skill:'society',dc:30,alternateLore:{names:['Warfare'],dc:16},outcomes:{success:'Understood',failure:'Unclear'}};
+const gameSheet={...base,level:7,lores:[gameLore],feats:[boardGames]};
+assert.equal(resolveExplorationCheck(strategy,[gameSheet],'auto')?.label,'Games Lore');
+assert.equal(resolveExplorationCheck(strategy,[{...gameSheet,feats:[]}],'auto')?.label,'society');
+const impression:DialogueOption={...request,checkAction:'make-impression',socialContext:{militaryProfessional:true}};
+assert.equal(resolveDialogueCheck(impression,[gameSheet],'auto')?.label,'Games Lore');
+assert.notEqual(resolveDialogueCheck({...impression,socialContext:undefined},[gameSheet],'auto')?.label,'Games Lore');
+
+
 
  // Explicit authored context is carried through the real dialogue/exploration check routes.
  const faithful={...base,level:2,skills:{...base.skills,religion:{profRank:4 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:5},intimidation:{profRank:2 as const,modifier:5}},feats:[skillSource('Exhort the Faithful',lowLevelSkillSources.exhortFaithful,2)]};
