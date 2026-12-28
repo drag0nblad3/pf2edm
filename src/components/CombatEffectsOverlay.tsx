@@ -1,5 +1,6 @@
 import { CombatVfxLayer } from './CombatVfxLayer';
 import { CombatParticleCanvas } from './CombatParticleCanvas';
+import { FACE_VIEWER } from '../lib/tabletopView';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 /**
@@ -44,10 +45,13 @@ export function CombatEffectsOverlay({context,richVfx}: {context:TacticalBoardVi
                 key={bark.id}
                 style={{
                   left: (bx + 0.5) * tilePx,
-                  top: Math.max(8, by * tilePx - 14),
+                  top: (by + 0.5) * tilePx,
+                  // Above the speaker as the viewer sees it, whichever way the map is turned.
+                  transform: `${FACE_VIEWER} translate(-50%, -100%) translateY(${-0.5 * tilePx - 14}px)`,
+                  transformOrigin: '0 0',
                 }}
                 aria-live="polite"
-                className="absolute z-[46] pointer-events-none -translate-x-1/2 -translate-y-full"
+                className="absolute z-[46] pointer-events-none"
               >
                 <div className="relative max-w-[220px] min-w-[130px] rounded-lg bg-[#0F172A]/98 border border-white/15 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.65)] animate-enemy-bark">
                   <div className="text-[10px] font-medium tracking-wide text-[#94A3B8] leading-tight">
