@@ -32,7 +32,7 @@ export type EffectActivation=DurationBindingContext&{id:string;readonly offTurn?
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
 export interface AuraChildOwnership {groupId:string;sourceId:string;referenceId:string}
-export interface CompiledEffectGroup extends EffectGroup {auraParent?:AuraChildOwnership}
+export interface CompiledEffectGroup extends EffectGroup {harmonized?:true;auraParent?:AuraChildOwnership}
 export interface CompiledEffectClockContext extends DurationClockContext {auraGroups?:readonly EffectGroup[]}
 export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[];recurringHealing?:AppliedRecurringHealing[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});

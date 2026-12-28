@@ -1,5 +1,5 @@
 import {wornPassiveValue} from './wornResistanceEquipment';
-import {compiledLight} from '../effects/compiledLights';
+import {compiledLight,spiralLight} from '../effects/compiledLights';
 import type {Combatant,ConditionInstance,MapLightSource} from '../../../types/pf2e';
 import {brightsoulRank} from '../../ancestryCombatPassives';
 
@@ -74,7 +74,7 @@ export function carriedIlluminationLights(state:readonly Combatant[]):MapLightSo
   const radius=wornPassiveValue(actor,'dimLightRadius');
   return radius>0?[{id:'owned-light:worn:'+actor.id,label:'Worn magical light',x:actor.x,y:actor.y,brightRadiusFt:0,dimRadiusFt:radius,attachedToCombatantId:actor.id,magical:true as const}]:[];
  });
- return [...brightsoulLights(state),...wornLights,...state.flatMap(actor=>actor.conditions.flatMap(c=>{
+ return [...state.flatMap(a=>spiralLight(a.id,state)??[]),...brightsoulLights(state),...wornLights,...state.flatMap(actor=>actor.conditions.flatMap(c=>{
   const g=illuminationGrant(c);
   if(!g||!c.applicationId||g.heldHands&&(actor.defeated||actor.currentHp<=0||actor.conditions.some(k=>k.name==='Unconscious')))return [];
   return [{id:'owned-light:'+c.applicationId,label:illuminationLabel(g),x:actor.x,y:actor.y,brightRadiusFt:g.brightRadiusFt,dimRadiusFt:g.dimRadiusFt,attachedToCombatantId:actor.id,...(g.magical?{magical:true as const}:{})}];

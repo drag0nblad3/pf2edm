@@ -19,6 +19,10 @@ interface BuilderCompanionInput {
 export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,patron,maxHp,dedications}:BuilderCompanionInput){
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
+  const mountGrant=dedications.companions.find(c=>c.kind==='mount');
+  const mountSource=mountGrant&&feats.find(f=>f.name===mountGrant.dedication&&f.category==='Archetype')?.publishedFeatSourceId;
+  const mountPreset=ANIMAL_COMPANION_PRESETS.find(p=>p.isMount&&p.subtype===draft.companionSubtype&&(p.minLevel??1)<=lvl);
+
   // Companions become mature only through a Mature ... Companion feat (druid 4, ranger 6,
   // Mature Beastmaster Companion 4, ...), not automatically at a level.
   const matureCompanion = hasMatureCompanionFeat(feats, lvl);
@@ -58,7 +62,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
     } else if (companionKind === 'familiar') {
       const familiar=createFamiliar(lvl, ac, draft.companionName || 'Pip');
       companions.push(order?.companion==='familiar'||exploration?.order.companion==='familiar'?{...familiar,subtype:'Leshy'}:familiar);
-    } else {
+    } else if(!mountGrant) {
       companions.push(
         createAnimalCompanion(draft.companionSubtype, lvl, {
           name: draft.companionName,
@@ -79,11 +83,13 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
       if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
     } else if (!companions.some((x) => x.kind === 'animal_companion')) {
       // Dedication companions start young; a Mature ... Companion archetype feat grows them.
-      companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
+      const subtype=c.kind==='mount'?(draft.companionKind==='animal_companion'&&mountPreset?mountPreset.subtype:'Horse'):
+        draft.companionKind==='animal_companion'?draft.companionSubtype:'Wolf';
+      companions.push({...createAnimalCompanion(subtype, lvl, {
         name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
         isMature: matureCompanion,
         isMount: c.kind === 'mount',
-      }));
+      }),...(c.kind==='mount'?{companionGrantSourceId:mountSource}:{})});
     }
   }
 

@@ -1,3 +1,4 @@
+import {ownedFixedAncestrySource as fixedSongSource} from '../../ancestryAcquisition';
 import {markToppled} from './conditionResponses';
 import {spendCheckMisfortune} from '../combat/attackMisfortune';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -168,7 +169,7 @@ export const goblinSongDefinition: ActionDefinition = {
   automation: 'automated',
   traits: { action: [{ id: 'auditory' }, { id: 'concentrate' }] },
   costs: [{ id: GOBLIN_SONG + ':action', resource: 'actions', amount: 1 }],
-  target: { min: 1, max: 8, kind: 'creature' },
+  target: { min: 1, max: 9, kind: 'creature' },
   effects: [defenseEffect(GOBLIN_SONG,songPolicy)],
 };
 
@@ -571,6 +572,11 @@ export const ancestryActionIds = [
 const find = (state: readonly Combatant[], id: string) => state.find((c) => c.id === id);
 const isEnemyOf = (actor: Combatant, other: Combatant) => !other.defeated && (actor.side === 'enemy') !== (other.side === 'enemy');
 
+export function songLimits(actor:Combatant){
+ const loud=actor.side==='pc'&&!actor.masterCombatantId&&actor.level>=5&&
+   (fixedSongSource(actor.feats??[],actor.level,{feat:'Loud Singer',sourceId:'feats:7AuOURsTkkjrRekp'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+ return {limit:goblinSongMaxTargets(actor)+(loud?1:0),range:loud?60:30};
+}
 /** Player Core Goblin Song: 1 target (U/T), 2 (Expert), 4 (Master), 8 (Legendary). */
 export function goblinSongMaxTargets(actor: Pick<Combatant, 'skillRanks'>): number {
   const rank = actor.skillRanks?.performance ?? 0;
@@ -593,13 +599,13 @@ function goblinSongIssues(state: readonly Combatant[], actorId: string, targetId
     return 'Actor cannot use Goblin Song right now';
   }
   const unique = [...new Set(targetIds)];
-  const limit = goblinSongMaxTargets(actor);
+  const {limit,range} = songLimits(actor);
   if (!unique.length || unique.length !== targetIds.length || unique.length > limit)
     return `Goblin Song targets 1 to ${limit} distinct creature${limit === 1 ? '' : 's'}`;
   for (const tid of unique) {
     const target = find(state, tid);
     if (!target || target.id === actor.id || target.defeated) return 'Invalid Goblin Song target';
-    if (!isNear(actor, target,30)) return 'Goblin Song target must be within 30 feet';
+    if (!isNear(actor,target,range)) return 'Goblin Song target must be within '+range+' feet';
     if (checkCreatureLine(actor, target, geometry.tileMap).blocked) return 'Goblin Song requires clear line of effect';
     if (sourceImmunityBlocks(target,GOBLIN_SONG_IMMUNITY,actor.id,combatImmunityClock(geometry))) return `${target.name} is temporarily immune to your Goblin Song`;
   }

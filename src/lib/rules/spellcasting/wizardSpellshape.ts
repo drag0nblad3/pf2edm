@@ -11,7 +11,7 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export type SpellshapeFeatName='Grasping Spirits Spell'|'Spiritual Expansion Spell'|'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Cast Down'|'Heroic Recovery'|'Defensive Recovery'|'Martyr'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike'|'Tender Ministrations'|'Lingering Composition'|'Extend Boost'|'Split Shot'|'Elaborate Flourish';
+export type SpellshapeFeatName='Grasping Spirits Spell'|'Spiritual Expansion Spell'|'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Cast Down'|'Heroic Recovery'|'Defensive Recovery'|'Martyr'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike'|'Tender Ministrations'|'Harmonize'|'Fortissimo Composition'|'Lingering Composition'|'Extend Boost'|'Split Shot'|'Elaborate Flourish';
 export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:SpellshapeFeatName){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||!source.t.includes('spellshape')&&name!=='Restorative Strike')return false;
