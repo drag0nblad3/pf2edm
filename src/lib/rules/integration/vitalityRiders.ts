@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,SpellEntry} from '../../../types/pf2e';
 import type {RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {isLiving,vitalityEffectMode,type Castigation} from '../../spellEffects';
@@ -100,11 +100,19 @@ export function channelSmiteDamage(a:Combatant,t:Combatant,key:string|undefined)
 /** Whether healing of this energy restores the creature. */
 export const creatureCanBeHealedBy=(energy:string|undefined,a:Combatant)=>(energy==='vitality'||energy==='void')&&vitalityEffectMode(energy,a,true)==='heal';
 
-/** Zealous Rush (L8 Cleric, feats:WRiJn6eLO76Gnuc3, reaction): after casting a 1+ action divine spell
- * affecting only you or your equipment, Stride up to 10 ft (or full Speed if 2+ actions). */
-export function zealousRushStrideFt(actor:Combatant,spellActionCost:number,tradition:string,selfOrEquipmentOnly:boolean):number{
- if(!owns(actor,'zealous rush',8)||!actor.reactionAvailable||tradition!=='divine'||!selfOrEquipmentOnly||spellActionCost<1)return 0;
- return spellActionCost>=2?Math.max(0,actor.speedFt):Math.min(10,Math.max(0,actor.speedFt));
+/** Zealous Rush (L8 Cleric, reaction): right after casting a divine spell of one or more actions that
+ * affects only you or your equipment, Stride up to 10 ft, or up to your full Speed if it took two or more. */
+export const ZEALOUS_RUSH='feats:WRiJn6eLO76Gnuc3';
+/** Records on the cast itself that it was divine and reached nobody but its caster. */
+export function recordSelfCast<T extends Combatant>(caster:T,spell:Pick<SpellEntry,'tradition'|'targetType'|'areaRadiusFt'>|undefined,targetIds:readonly string[],actions:1|2|3):T{
+ const recent=caster.mostRecentAction;
+ if(!spell||recent?.kind!=='spell-cast'||spell.tradition!=='divine'||spell.areaRadiusFt||!(spell.targetType==='self'||spell.targetType==='singleAlly'&&targetIds.length>0)||targetIds.some(id=>id!==caster.id))return caster;
+ return {...caster,mostRecentAction:{...recent,divineSelfActions:actions}};
+}
+/** How far the reaction may take this cleric, given the action it follows. */
+export function zealousRushStrideFt(actor:Combatant,cast:Combatant['mostRecentAction']):number{
+ const actions=owns(actor,'zealous rush',8)?cast?.divineSelfActions:undefined;
+ return !actions?0:actions>=2?Infinity:10;
 }
 
 /** Divine Rebuttal (L6 Cleric, feats:iLFK11lcw5hViTBS, reaction): Strike an adjacent foe whose magical

@@ -22,13 +22,9 @@ export const THAUMATURGE_FEAT_IDS = {
   breachedDefenses: 'feats:5EzJVhiHQvr3v72n',
   instructiveStrike: 'feats:6TlBZSPr18Y8WiNk',
   thaumaturgicRitualist: 'feats:yMj9WfPctWQC7be2',
-  oneMoreActivation: 'feats:yfzpmSF9IYsMeKxo',
-  scrollEsoterica: 'feats:OqObuRB8oVSAEKFR',
   sympatheticVulnerabilities: 'feats:d00Ip4YHVmk2tecD',
   cursedEffigy: 'feats:kPjBGlHMvBqFXNq2',
   elaborateTalismanEsoterica: 'feats:VO8HbMQ79NULE4FQ',
-  incredibleFamiliar: 'feats:Joy1e6pdqx6fN9mH',
-  knowItAll: 'feats:1qJCMbs3zcPMWDux',
 } as const;
 
 const ESOTERIC_WARDEN_AC = THAUMATURGE_FEAT_IDS.esotericWarden + ':ac';
@@ -46,12 +42,6 @@ const DEVOUT_TRAITS = new Set(['celestial', 'fiend', 'monitor', 'angel', 'archon
 export function isDevotedToDeity(target: Combatant): boolean {
   if (target.className?.trim().toLowerCase() === 'cleric' || target.className?.trim().toLowerCase() === 'champion') return true;
   return (target.traits ?? []).some((t) => DEVOUT_TRAITS.has(t.trim().toLowerCase()));
-}
-
-// --- Scroll Thaumaturgy (L1, passive) ---
-export function thaumaturgeScrollAuthority(actor: Combatant): { anyTradition: true; dc: number; usesImplementHand: true } | undefined {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.scrollThaumaturgy, 'Scroll Thaumaturgy', 1) || !Number.isFinite(actor.classDC)) return undefined;
-  return { anyTradition: true, dc: actor.classDC!, usesImplementHand: true };
 }
 
 // --- Esoteric Warden (L2, passive) ---
@@ -145,42 +135,4 @@ export function thaumaturgicRitualistSpec(actor: Combatant): { primaryCheckCircu
   if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.thaumaturgicRitualist, 'Thaumaturgic Ritualist', 4)) return undefined;
   const extra = Math.max(0, Math.floor((actor.level - 4) / 4));
   return { primaryCheckCircumstanceBonus: 2, ritualCount: 2 + extra, maxRitualRank: Math.floor(actor.level / 2) };
-}
-
-// --- Scroll Esoterica (L6, passive; upgrades at L8) ---
-export function scrollEsotericaDailySpec(actor: Combatant): { ranks: readonly number[] } | undefined {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.scrollThaumaturgy, 'Scroll Thaumaturgy', 1)) return undefined;
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.scrollEsoterica, 'Scroll Esoterica', 6)) return undefined;
-  return { ranks: actor.level >= 8 ? [1, 2] : [1] };
-}
-
-// --- One More Activation (L6, passive, 1/day) ---
-const ONE_MORE_ACTIVATION_USED = THAUMATURGE_FEAT_IDS.oneMoreActivation + ':used';
-export function canUseOneMoreActivation(actor: Combatant, itemLevel: number): boolean {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.oneMoreActivation, 'One More Activation', 6)) return false;
-  if (!Number.isFinite(itemLevel) || itemLevel > Math.floor(actor.level / 2)) return false;
-  return !exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, ONE_MORE_ACTIVATION_USED);
-}
-
-export function spendOneMoreActivation(actor: Combatant, itemLevel: number): Combatant | undefined {
-  if (!canUseOneMoreActivation(actor, itemLevel)) return undefined;
-  return {
-    ...actor,
-    sourceScopedEffects: replaceExclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, ONE_MORE_ACTIVATION_USED, {
-      targetId: actor.id,
-      option: 'used',
-      duration: { kind: 'daily-preparations', actorId: actor.id },
-    }),
-  };
-}
-
-// --- Incredible Familiar (L8, passive) ---
-export function thaumaturgeFamiliarAbilityCount(actor: Combatant): number {
-  if (ownsThaum(actor, THAUMATURGE_FEAT_IDS.incredibleFamiliar, 'Incredible Familiar', 8)) return 6;
-  return 2;
-}
-
-// --- Know-It-All (L8, passive) ---
-export function ownsKnowItAll(actor: Combatant): boolean {
-  return ownsThaum(actor, THAUMATURGE_FEAT_IDS.knowItAll, 'Know-It-All', 8);
 }

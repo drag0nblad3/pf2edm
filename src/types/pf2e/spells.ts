@@ -327,6 +327,8 @@ export interface DailyResources {
   advancedAlchemy?: { formula: string; count: number }[];
   /** Advanced Alchemy: the batch chosen at daily preparations (made again each day). */
   advancedAlchemyPlan?: { formula: string; count: number }[];
+  /** Scroll Esoterica: the spell in each of today's temporary scrolls, and whether it has been cast. */
+  scrollEsoterica?: { name: string; rank: number; used?: true }[];
   /** Improvise Admixture (once per day) was used. */
   improviseAdmixtureUsed?: boolean;
   /** Oracle: use Oracular Warning automatically when rolling initiative. */

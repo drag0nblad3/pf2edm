@@ -204,6 +204,12 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['commander.bannerConfirmed']=r.choices?.bannerConfirmed===true;
       const actor=actorFor(state,r.actorId);
       facts['trait.tacticAvailable']=!!actor&&geometry?.strike?.turnOwnerId===actor.id&&commanderPrepared(actor,d.id)&&commanderTacticBannerReady(actor,d.id)&&r.choices?.bannerConfirmed===true;
+      if(d.traits.action?.some(t=>t.id==='flourish'))facts['trait.flourishAvailable']=!!actor&&!actor.flourishUsed;
+      // The order is heard by the ally it is given to, not by the enemy the ally Strikes.
+      if(d.traits.action?.some(t=>t.id==='auditory')){
+        facts['trait.canProduceRequiredSound']=!!actor&&!cannotAct(actor);
+        facts['trait.targetCanHearEffect']=Array.isArray(r.choices?.recipients)&&r.choices.recipients.every(p=>{const id=p&&typeof p==='object'&&!Array.isArray(p)?p.recipientId:undefined,ally=state.find(c=>c.id===id);return !!ally&&!hasCondition(ally,'Deafened');});
+      }
       if(Array.isArray(r.choices?.recipients))facts['commander.recipients']=r.choices.recipients;
     }
     if(d.id===BOSUN_COMMAND){

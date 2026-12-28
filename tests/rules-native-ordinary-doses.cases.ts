@@ -1,3 +1,4 @@
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {timedConsumableWaterBreathing,timedConsumableFlySpeed,timedConsumableStoneFist} from '../src/lib/rules/integration/timedConsumableEffects';
 import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
 import {strikeLethality} from '../src/lib/rules/combat/strikeLethality';
@@ -297,6 +298,19 @@ console.log('Healer’s Touch: both physical invested tiers, ordinary native hea
  const second=dispatchCombatAction(retry,{...request,id:'bracelet-retry'},retry.revision,g,random);
  assert.ok(second.route.route!=='resolver'||second.route.result.status!=='completed');
  assert.equal(wornUseOptions({...spent,daily:refreshDailyResources(equipped.sheet,spent.daily)}).find(o=>o.sourceId===source.id)?.ready,true);
+ // One More Activation (thaumaturge 6): one use beyond the limit each day, but not twice in a round.
+ {
+  const half=2*source.l,deep=(level:number,feats=['One More Activation'])=>({...spent,actionsRemaining:3,className:'Thaumaturge',level,turnSourceUses:[],feats:feats.map(n=>classifyImportedFeat(n,'Class',6))}) as unknown as Combatant;
+  const offer=(c:Combatant)=>{const o=wornUseOptions(c,1000).find(x=>x.sourceId===source.id)!;return [o.ready,o.oneMore];};
+  const level=Math.max(6,half);
+  assert.deepEqual(offer(deep(level)),[true,true]);
+  assert.deepEqual([offer(deep(level,[])),offer({...deep(level),turnSourceUses:spent.turnSourceUses})],[[false,false],[false,false]]);
+  if(half>6)assert.deepEqual(offer(deep(half-1)),[false,false],'half your level or lower');
+  const start=initialCombatantSnapshot([deep(level)]),more=dispatchCombatAction(start,{...request,id:'bracelet-more'},start.revision,g,random);
+  assert.ok(more.route.route==='resolver'&&more.route.result.status==='completed',JSON.stringify(more.route).slice(0,300));
+  const after={...more.snapshot.state[0],turnSourceUses:[]};
+  assert.deepEqual(offer(after),[false,false],'once a day');
+ }
  const invalid=initialCombatantSnapshot([bearer,enemy]);
  const wrong=dispatchCombatAction(invalid,wornUseRequest('bracelet-wrong',bearer.id,enemy.id,option.id),invalid.revision,g,random);
  assert.ok(wrong.route.route!=='resolver'||wrong.route.result.status!=='completed');

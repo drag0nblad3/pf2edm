@@ -66,9 +66,10 @@ export function grantMonsterHunterRewards(state:readonly Combatant[],hunterId:st
 /** Additional Recollection (L6 Ranger, feats:nU0r77AZXMXIlti6, free action):
  * when you succeed or critically succeed at Recall Knowledge on your hunted prey,
  * immediately attempt Recall Knowledge about a different creature. */
-export function canUseAdditionalRecollection(actor:Combatant,preyId:string,otherTargetId:string,degree:DegreeOfSuccess|undefined):boolean{
- return actor.side==='pc'&&!actor.defeated&&preyId!==otherTargetId&&(degree==='success'||degree==='criticalSuccess')&&
-  acquiredClassFeat(actor,'ranger','additional recollection',6)&&rangerPreyActive(actor,preyId);
+export const ADDITIONAL_RECOLLECTION='feats:nU0r77AZXMXIlti6';
+export function additionalRecollectionTargets(state:readonly Combatant[],actor:Combatant,preyId:string,degree:DegreeOfSuccess|undefined,sees:(a:Combatant,b:Combatant)=>boolean):Combatant[]{
+ if(actor.side!=='pc'||actor.defeated||degree!=='success'&&degree!=='criticalSuccess'||!acquiredClassFeat(actor,'ranger','additional recollection',6)||!rangerPreyActive(actor,preyId))return [];
+ return state.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==preyId&&sees(actor,c));
 }
 
 /** Known Weaknesses (investigator L1, feats:iWvpq3uDZcXvBJj8): Devise a

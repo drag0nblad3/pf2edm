@@ -388,8 +388,8 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
 export function familiarAbilityCountFor(pc: CharacterSheet): number {
   const grant=specializedFamiliarGrant(pc);
   if (grant && grant.subtype!=='Alchemical') return grant.selectable;
-  let n = 2;
-  if (hasAny(pc, ['enhanced familiar'])) n += 2;
+  // Incredible Familiar: a base of six instead of Enhanced Familiar's four.
+  let n = pc.level >= 8 && hasAny(pc, ['incredible familiar']) ? 6 : hasAny(pc, ['enhanced familiar']) ? 4 : 2;
   if (pc.className.toLowerCase() === 'witch' || pc.className==='Wizard'&&pc.wizardThesis==='Improved Familiar Attunement') n += 1 + [6, 12, 18].filter((l) => pc.level >= l).length;
   return n;
 }

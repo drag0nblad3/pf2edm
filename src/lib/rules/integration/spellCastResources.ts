@@ -1,3 +1,5 @@
+import {oneMoreForSpell} from '../spellcasting/itemSpellActivation';
+import {spendOneMoreActivation} from '../resolution/itemUses';
 import type {WarpPoint} from './warpSpace';
 import { relinquishedCastIssue, dedicatedCastIssue } from '../../animistPractices';
 import {itemSpellIsDaily,itemSpellDrawsCard} from '../spellcasting/itemSpellActivation';
@@ -31,8 +33,8 @@ export function isArchetypeSpellstrikeOnly(actor: { className?: string; level: n
 }
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string;/** Warp Space's square. */warpFrom?:WarpPoint}
-type Actor=CasterLike&{id:string};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
+type Actor=CasterLike&{id:string;turnSourceUses?:string[]};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean;turnSourceUses?:string[]};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'|'relinquished-control'|'dedicated-apparition'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -96,8 +98,11 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
  }else if(option.kind==='item'&&itemSpellIsDaily(spell.itemActivation)){
    const used=actor.daily?.innateUsed?.[option.key]??0;
-   if(used!==0)return {ok:false,reason:'resource-mismatch'};
-   resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:1}};
+   const more=used===1&&oneMoreForSpell(actor,spell.itemActivation,option.key);
+   if(used!==0&&!more)return {ok:false,reason:'resource-mismatch'};
+   const daily=more?spendOneMoreActivation(actor.daily):actor.daily;
+   resources.daily={...daily,innateUsed:{...daily?.innateUsed,[option.key]:1}};
+   resources.turnSourceUses=[...actor.turnSourceUses??[],option.key];
  }else if(option.kind==='item'&&itemSpellDrawsCard(spell.itemActivation)){
    const itemId=option.activationItemId,drawn=itemId===undefined?undefined:actor.daily?.drawnCards?.[itemId]??[];
    if(!drawn||option.remaining<1)return {ok:false,reason:'resource-mismatch'};
