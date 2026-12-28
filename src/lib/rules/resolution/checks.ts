@@ -27,6 +27,9 @@ export function dieRollerFromRandom(source: { next(): number }): DieRoller {
     return Math.floor(sample * sides) + 1;
   };
 }
+/** Randomness for a rules owner that draws its own dice, out of a roller whose dice are recorded. */
+const FINE_DIE=1_000_000;
+export const randomFromRoll=(roll:DieRoller)=>({next:()=>(roll(FINE_DIE)-1)/FINE_DIE});
 /** Already selected by the native roll owner. Fixed outcomes and two-step
  * changes are distinct from one-step changes, and only one operation is legal. */
 export type DegreeAdjustment = { source: string; from?: DegreeOfSuccess } &

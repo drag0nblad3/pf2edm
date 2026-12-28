@@ -1,7 +1,7 @@
 import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {rescueChoices,containmentRequest,CUT_FREE} from '../lib/rules/integration/internalContainmentActions';
 import {containmentGrant} from '../lib/rules/effects/internalContainment';
-import {mapWallChoices,ladderChoices,ladderRequest,type LadderChoice,strikeWallChoices,strikeWallRequest,struckPlace} from '../lib/rules/integration/battlefieldObjectStrike';
+import {mapWallChoices,climbsFreely,ladderChoices,ladderRequest,type LadderChoice,strikeWallChoices,strikeWallRequest,struckPlace} from '../lib/rules/integration/battlefieldObjectStrike';
 import {clearDebrisChoices,clearDebrisRequest} from '../lib/rules/integration/clearDebris';
 import {clueInBonus} from '../lib/rules/integration/investigatorLead';
 import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
@@ -265,9 +265,9 @@ function LadderControls({context}:{context:TacticalBoardViewContext}) {
   const strike=activeCombatant&&turnOwner?.id===activeCombatant.id?boardStrikeGeometry().strike:undefined,all=strike&&activeCombatant?ladderChoices(activeCombatant,storedCombatants,strike):[];
   if(!activeCombatant||!all.length)return null;
   const go=(c:LadderChoice)=>dispatchBoardTransaction(ladderRequest('board:ladder:'+(++pilotSequence.current),activeCombatant.id,c),boardStrikeGeometry()),off=!canPay(activeCombatant,1),along=all.filter(c=>c.way==='along');
-  const words={up:'Climb the ladder',down:'Climb down the ladder',jump:'Drop to the ground'} as const;
+  const words={up:'Climb the ladder',down:'Climb down the ladder',jump:'Drop to the ground',over:'Go over the wall'} as const;
   return <div className="w-full flex flex-col gap-1.5">
-    {all.map(c=>c.way==='along'?null:<button key={c.way} type="button" disabled={off} onClick={()=>go(c)} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{words[c.way]} ({c.feet} ft{c.way==='jump'?' fall':''}) · 1◆</button>)}
+    {all.map(c=>c.way==='along'?null:<button key={c.way+c.x+','+c.y} type="button" disabled={off} onClick={()=>go(c)} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{words[c.way]} ({c.feet} ft{c.way==='jump'||c.way==='over'&&!climbsFreely(activeCombatant)?' fall':''}) · 1◆</button>)}
     {along.length>0&&<select aria-label="Move along the ledge" value="" disabled={off} onChange={e=>{const c=along[Number(e.target.value)];if(c)go(c);}} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 bg-transparent text-xs disabled:opacity-40">
       <option value="" className="text-black">Move along the ledge · 1◆</option>
       {along.map((c,i)=><option key={c.x+','+c.y} value={i} className="text-black">To {c.x+1}, {c.y+1} ({c.feet} ft)</option>)}

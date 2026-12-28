@@ -2,7 +2,7 @@ import {FOCUSED_STRIKE,HELD_STRIKE,LONG_STRIKE,strikeVariantRequest} from './str
 import {terrainConsumableRequest} from './terrainConsumables';
 import {creatureFormRequest} from './creatureForms';
 import {diversionThenSneakRequest} from './diversionThenSneak';
-import {objectStrikeActivityRequest,strikeWallRequest} from './battlefieldObjectStrike';
+import {ladderRequest,objectStrikeActivityRequest,strikeWallRequest} from './battlefieldObjectStrike';
 import {trailStrideRequest} from './trailStride';
 import {authoredChargeRequest} from './suddenCharge';
 import {engulfRequest} from './engulf';
@@ -140,6 +140,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'hide':return hideRequest(id,actor.id);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'strike-wall':{if(d.destX===undefined||d.destY===undefined||d.wallSide===undefined||!d.weapon)return;const request=strikeWallRequest(id,actor.id,d.destX,d.destY,d.wallSide,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
+  case 'ladder':return d.ladder&&ladderRequest(id,actor.id,d.ladder);
   case 'object-strike-series':return d.destX!==undefined&&d.destY!==undefined?objectStrikeActivityRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
   case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;

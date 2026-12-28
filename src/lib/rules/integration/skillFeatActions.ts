@@ -2,7 +2,8 @@ import type {Combatant,DegreeOfSuccess,ConsumableItem,ConditionName,ConditionIns
 import type {StrikeGeometry} from './atomicStrike';
 import {publishedBombItem} from '../../alchemistClass';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {evaluateCheckDegree} from '../resolution/checks';
+import {evaluateCheckDegree,randomFromRoll} from '../resolution/checks';
+import {answerAtOnce} from './manipulateReactionDriver';
 import {withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,computeSquareLightLevel} from '../combat/visibility';
 import {getEffectiveSave,resolveCombatSkillCheck,resolveTargetedCombatSkillCheck} from '../combat/statistics';
@@ -198,7 +199,7 @@ const comicalRecovery:SkillFeatAction={
 function landingRoutes(r:Before){
  const a=r.actor,rank=effectiveCombatSkillRank(a,'acrobatics')??0,steps=new Set<string>();
  const routes=(mode:'step'|'stride',most:number)=>[...computeReachableCells(a,r.g.encounter,r.g.tileMap,[...r.state],mode)].flatMap(([key,cell])=>{
-  const [x,y]=key.split(',').map(Number),route=cell.cost<=most&&!steps.has(key)?safeDelegatedMove(r.state,a.id,mode,x,y,r.g,cell.path):undefined;
+  const [x,y]=key.split(',').map(Number),route=cell.cost<=most&&!steps.has(key)?safeDelegatedMove(r.state,a.id,mode,x,y,r.g,cell.path,true):undefined;
   if(route&&mode==='step')steps.add(key);
   return route?[{key,mode,route}]:[];
  });
@@ -215,7 +216,10 @@ const rollingLanding:SkillFeatAction={
   const found=landingRoutes(r).find(p=>p.key===r.mode);
   if(!found)return 'You cannot roll there';
   r.note({detail:(found.mode==='step'?'Step':'Stride')+' to '+r.mode});
-  return projectGroundMove(state,r.actor.id,found.route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
+  const met=found.mode==='stride'?answerAtOnce(state,r.actor.id,'departure',{id:ROLLING_LANDING,rootId:ROLLING_LANDING},r.g,randomFromRoll(r.roll)):undefined;
+  for(const detail of met?.told??[])r.note({detail,targetId:r.actor.id});
+  if(met?.stopped)return met.state;
+  return projectGroundMove(met?.state??state,r.actor.id,found.route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
  },
 };
 // ---- Absorb Magic (Living Nexus)

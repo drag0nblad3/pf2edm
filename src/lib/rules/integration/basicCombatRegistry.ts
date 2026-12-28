@@ -1,3 +1,4 @@
+import {beginCastDefinition} from './beginCast';
 import {terrainConsumableDefinition} from './terrainConsumables';
 import {diversionThenSneakDefinition} from './diversionThenSneak';
 import {objectStrikeActivityDefinition,ladderDefinition,strikeWallDefinition} from './battlefieldObjectStrike';
@@ -204,6 +205,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(clearDebrisDefinition);
  registry.registerAction(strikeWallDefinition);
  registry.registerAction(ladderDefinition);
+ registry.registerAction(beginCastDefinition);
  for(const action of combatRepairDefinitions)registry.registerAction(action);
  registry.registerAction(guardianTauntDefinition);
  registry.registerAction(battleMedicineDefinition);

@@ -97,7 +97,7 @@ for(let n=0;n<3;n++){
  assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
  assert.equal(drawn.snapshot.state[0].actionsRemaining,2);
  assert.equal(reviewedDockhandBottle(drawn.snapshot.state[0])?.loaded,true);
- assert.ok(bottleDrawIssue(drawn.snapshot.state[0],drawn.snapshot.state,{encounterId:bottleEncounter.id,round},g.tileMap));
+ assert.ok(bottleDrawIssue(drawn.snapshot.state[0],{encounterId:bottleEncounter.id,round}));
  const thrownReq=strikeRequest('throw-bottle-'+n,bottleActor.id,bottleTarget.id,bottle.id);
  const thrown=dispatchCombatAction(drawn.snapshot,thrownReq,drawn.snapshot.revision,g,{next:()=>n===0?0:0.5});
  assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
@@ -110,7 +110,7 @@ for(let n=0;n<3;n++){
 }
 export const emptyBottles=bottleSnapshot.state[0];
 assert.ok(bottleStockIssue(emptyBottles,{encounterId:bottleEncounter.id,round:4}),'three carried empty bottles exhausted across rounds and restore');
-assert.ok(bottleDrawIssue(emptyBottles,bottleSnapshot.state,{encounterId:bottleEncounter.id,round:4},bottleGeometry.tileMap));
+assert.ok(bottleDrawIssue(emptyBottles,{encounterId:bottleEncounter.id,round:4}));
 console.log('Dockhand carried Bottle draw, native throws, miss, finite stock and restore passed.');
 
 const afterEmpty=initialCombatantSnapshot(bottleSnapshot.state.map(c=>c.id===bottleActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));

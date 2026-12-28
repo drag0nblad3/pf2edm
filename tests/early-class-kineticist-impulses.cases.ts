@@ -1,11 +1,12 @@
+import {readFileSync} from 'node:fs';
 import {ladderChoices,ladderRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
-import {perchOf} from '../src/lib/rules/combat/gridGeometry';
-import {applyNonTraversalPlacement,forcedMovementPermission} from '../src/lib/rules/combat/legacyBoardMovement';
+import {creatureDistanceFt,perchOf} from '../src/lib/rules/combat/gridGeometry';
+import {applyForcedMovementPlacement,applyNonTraversalPlacement,settleRadialForcedMovement} from '../src/lib/rules/combat/legacyBoardMovement';
 import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 import {footprintFits,footprintStepFits} from '../src/lib/rules/combat/gridGeometry';
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
-import {projectRaisedWalls,raisedWall} from '../src/lib/rules/integration/auraStanceTerrain';
+import {projectRaisedWalls,raisedWall,setPerch} from '../src/lib/rules/integration/auraStanceTerrain';
 import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
 import {mapWall,mapWallChoices,strikeWallChoices,strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
@@ -658,16 +659,66 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.deepEqual([map.get('7,4')?.raised?.west?.ledge,raisedWall(raised.of(wood.id),WOODEN_PALISADE)?.ledges?.[1]],['far',[6,4]]);
  const ways=(s:readonly Combatant[],id='climber')=>ladderChoices(s.find(c=>c.id===id)!,s,at(id,map).strike!).map(c=>c.way+' '+c.x+','+c.y);
  assert.deepEqual([ways(state),ways(state.map(c=>c.id==='climber'?{...c,x:7}:c))],[['up 6,4'],[]],'only on the side with ladders');
- const act=(s:ReturnType<typeof initialCombatantSnapshot>,way:'up'|'down'|'along'|'jump',x=6,y=4,face=.5)=>{const next=dispatchCombatAction(s,ladderRequest('ladder:'+(++n),'climber',{way,x,y}),s.revision,at('climber',map),{next:()=>face}).snapshot;assert.equal(next.receipts.at(-1)?.status,'completed',way);return next;},who=(s:{state:readonly Combatant[]})=>s.state.find(c=>c.id==='climber')!;
+ const act=(s:ReturnType<typeof initialCombatantSnapshot>,way:'up'|'down'|'along'|'jump'|'over',x=6,y=4,face=.5)=>{const next=dispatchCombatAction(s,ladderRequest('ladder:'+(++n),'climber',{way,x,y}),s.revision,at('climber',map),{next:()=>face}).snapshot;assert.equal(next.receipts.at(-1)?.status,'completed',way);return next;},who=(s:{state:readonly Combatant[]})=>s.state.find(c=>c.id==='climber')!;
  // Speed 25 climbs 10 feet on a critical success.
  const first=act(initialCombatantSnapshot(state),'up');assert.deepEqual([perchOf(who(first))?.feet,who(first).zFt,who(first).actionsRemaining],[10,10,2]);
  const top=act(first,'up');assert.deepEqual([perchOf(who(top))?.feet,who(top).zFt],[16,16]);reload(top,'climber');
  // Up there one looks over the wall with cover, and the foe below looks back. From the ground nobody does.
  assert.deepEqual([checkCreatureLine(who(top),foe,map),checkCreatureLine(foe,who(top),map),checkCreatureLine(climber,foe,map).blocked],[{blocked:false,coverBonus:2},{blocked:false,coverBonus:2},true]);
  assert.equal(computeReachableCells(who(top),field,map,[...top.state]).size,0,'no walking off into the air');
- assert.equal(forcedMovementPermission(top.state,who(top)).status,'manual');
+ // A push along the ledge leaves one on it. A push off it, whoever pushes, is a fall: 16 feet, half of it damage, and prone.
+ const ledgeGrid={gridWidth:20,gridHeight:20},pushed=(ox:number,oy:number,feet:number,extra:Partial<Combatant>={},from=top.state)=>{const s=[...from.map(c=>c.id==='climber'?{...c,...extra}:c),other(wood,'wind',ox,oy)],r=settleRadialForcedMovement(s,'wind','climber',{direction:'away',feet},ledgeGrid,map);return {r,c:r.state.find(c=>c.id==='climber')!};};
+ const down16=(c:Combatant)=>[c.x,c.y,c.zFt,c.currentHp,c.conditions.some(k=>k.name==='Prone'),perchOf(c),c.lastFall];
+ const kept=pushed(6,3,10);assert.deepEqual([kept.r.status,kept.c.y,kept.c.zFt,perchOf(kept.c)?.y,kept.c.currentHp],['moved',6,16,6,100]);
+ const off=pushed(7,4,10);assert.deepEqual([off.r.distanceFt,...down16(off.c)],[5,5,4,0,92,true,undefined,{feet:16,damage:8,count:1}],'the fall ends the push');
+ assert.deepEqual(down16(pushed(7,4,5,{hasCatFall:true}).c),[5,4,0,97,true,undefined,{feet:16,damage:3,count:1}],'Cat Fall takes 10 feet off');
+ assert.equal(pushed(7,4,5,{hasCatFall:true,skillRanks:{acrobatics:4}} as never).c.currentHp,100);
+ assert.deepEqual(down16(pushed(7,4,5,{},first.state).c),[5,4,0,95,true,undefined,{feet:10,damage:5,count:1}],'and off a ladder, from as high as one was');
+ assert.equal(pushed(5,4,10).r.status,'blocked','the wall holds');
+ assert.deepEqual(down16(applyForcedMovementPlacement(top.state,'climber',{x:5,y:5,zFt:16}).find(c=>c.id==='climber')!),[5,5,0,92,true,undefined,{feet:16,damage:8,count:1}]);
+ // Any edge is the same: 20 feet down is 10 damage, whatever does the pushing.
+ const cliff=new Map([['3,2',{x:3,y:2,terrain:'open' as const,elevationFt:-20}]]),edge=settleRadialForcedMovement([other(wood,'wind',1,2),other(wood,'falls',2,2)],'wind','falls',{direction:'away',feet:10},ledgeGrid,cliff);
+ assert.deepEqual(down16(edge.state[1]),[3,2,-20,90,true,undefined,{feet:20,damage:10,count:1}]);
  const along=act(top,'along',6,6);assert.deepEqual([who(along).y,who(along).zFt,who(along).currentHp],[6,16,100]);
  assert.equal(perchOf(applyNonTraversalPlacement(along.state,'climber',{x:2,y:2,zFt:0}).find(c=>c.id==='climber')!),undefined);
+ // Over the top and down the far side: 20 feet for most, and a climb for whoever has the Speed for it.
+ const fresh=(s:typeof top,extra:Partial<Combatant>={})=>({...s,state:s.state.map(c=>c.id==='climber'?{...c,actionsRemaining:3,...extra}:c)});
+ assert.deepEqual(ways(top.state).filter(w=>w.startsWith('over')),['over 7,4']);
+ const over=act(fresh(top),'over',7,4);assert.deepEqual(down16({...who(over)}),[7,4,0,90,true,undefined,undefined]);reload(over,'climber');
+ const spider=act(fresh(top,{alternateSpeeds:{climb:25}} as never),'over',7,4);assert.deepEqual([who(spider).x,who(spider).zFt,who(spider).currentHp],[7,0,100]);
+ // Enemies take a ladder to whoever is on a ledge, and over a wall there is no way around. One with a climb Speed takes it wherever it is quicker.
+ const claw={id:'claw',name:'Claw',attackBonus:20,damageDice:1,damageDie:6,damageBonus:4,damageType:'slashing',traits:[],propertyRunes:[],weaponCategory:'unarmed',group:'brawling',isRanged:false,reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
+ const raider=(x:number,y:number,extra:Partial<Combatant>={})=>other(wood,'climber',x,y,{speedFt:25,actionsRemaining:3,attacksThisTurn:0,skills:{athletics:30},weapons:[claw],...extra});
+ const plays=(start:Combatant[],limit=8,ground=new Map() as typeof map)=>{let snap=initialCombatantSnapshot(start);const did:string[]=[];for(let i=0;i<limit;i++){
+  snap={...snap,state:snap.state.map(c=>c.id==='climber'?{...c,actionsRemaining:3}:c)};
+  const me=snap.state.find(c=>c.id==='climber')!,tiles=projectRaisedWalls(ground,snap.state),g=at('climber',tiles),d=decideEnemyAction(me,[...snap.state],field,tiles,1,[],[],g as never,()=>.5);
+  did.push(d.type==='ladder'?d.ladder!.way:d.type);
+  if(!['ladder','move','stand'].includes(d.type))break;
+  const request=d.type==='move'?moveRequest('raid:'+(++n),me.id,'stride',d.destX!,d.destY!):nativeEnemyDecisionRequest('raid:'+(++n),me,d)!;snap=dispatchCombatAction(snap,request,snap.revision,g,{next:()=>.5}).snapshot;assert.equal(snap.receipts.at(-1)?.status,'completed',d.type);
+ }return {did,snap};};
+ const party=raised.state.map(c=>c.id===wood.id?{...c,x:18,y:18}:c),lookout=(x:number)=>setPerch(other(wood,'lookout',x,8,{side:'pc'}),{ownerId:wood.id,x,y:8,feet:16,groundFt:0},field.id);
+ const up=plays([...party.map(c=>({...c,defeated:c.id!==wood.id})),lookout(6),raider(2,4)]);
+ assert.deepEqual([up.did.includes('up'),up.did.at(-1)],[true,'strike'],up.did.join());assert.ok(perchOf(who(up.snap)),'and fights from up there');
+ // Whatever an enemy decides, the board plays: a decision nobody carries out would end its turn.
+ const decided=readFileSync('src/lib/rules/combat/enemyAI.ts','utf8').match(/^  type: ('.*);$/m)![1].match(/'[a-z-]+'/g)!,board=readFileSync('src/components/executeLegacyEnemyTurn.ts','utf8');
+ assert.deepEqual([decided.length>40,decided.filter(type=>!board.includes('decision.type==='+type)&&!board.includes('decision.type === '+type))],[true,[]]);
+ // Climbing leaves a square, so a foe beside the ladder may answer it. The climb goes on.
+ const lurker=other(wood,'lurker',5,5,{side:'enemy',weapons:[claw],heldWeaponHands:undefined,sourceCharacterId:undefined,hasReactiveStrike:true,reactionAvailable:true,attacksThisTurn:0,actionsRemaining:0}),lurked=(()=>{const g=at('climber',map),windowed={...g,strike:{...g.strike!,defensiveWindows:true}};
+  const open=dispatchCombatAction(initialCombatantSnapshot([...raised.state,climber,lurker]),ladderRequest('lurked','climber',{way:'up',x:6,y:4}),0,windowed,{next:()=>.5}).snapshot;assert.ok(open.pending,'the foe is asked');
+  let done=resumeCombatAction(open,{id:'lurk',transactionId:'lurked',windowId:open.pending.windowId,choiceId:open.pending.choices[0].id},open.revision,windowed,{next:()=>.5}).snapshot;
+  for(let i=0;done.pending&&i<6;i++)done=resumeCombatAction(done,{id:'lurk'+i,transactionId:'lurked',windowId:done.pending.windowId,choiceId:null},done.revision,windowed,{next:()=>.5}).snapshot;
+  return who(done);})();
+ assert.deepEqual([(perchOf(lurked)?.feet??0)>0,lurked.currentHp<100],[true,true]);
+ // Its way around the wall is short, so it walks, unless it climbs and that is quicker still.
+ const prey=other(wood,'prey',7,6,{side:'pc'}),nobody=party.map(c=>({...c,defeated:true}));
+ const longer=new Map([1,2,9,10,11].map(y=>['7,'+y,{x:7,y,terrain:'wall' as const}]));
+ const round=plays([...nobody,prey,raider(6,6)]),scales=plays([...nobody,prey,raider(6,6,{alternateSpeeds:{climb:25}} as never)],8,longer as never);
+ const reached=(r:typeof round)=>creatureDistanceFt(who(r.snap),r.snap.state.find(c=>c.id==='prey')!)<=5;
+ assert.deepEqual([round.did.includes('up'),reached(round),scales.did.slice(0,3),reached(scales)],[false,true,['move','up','over'],true],round.did.join());assert.equal(who(scales.snap).currentHp,100);
+ // No way around: rock closes the ends, so everybody takes the ladder, and the fall.
+ const rock=[...Array(12)].flatMap((_,y)=>map.get('7,'+y)?.raised?.west?[]:[{x:7,y,terrain:'wall' as const},{x:6,y,terrain:'wall' as const}]),shut=new Map(rock.map(t=>[t.x+','+t.y,t]));
+ const boxed=plays([...nobody,{...prey,x:9},raider(3,6)],12,shut as never);
+ assert.deepEqual([boxed.did.includes('over'),reached(boxed)],[true,true],boxed.did.join());assert.equal(who(boxed.snap).currentHp,90);
  // Down by the ladder, or straight down: 16 feet is 8 damage, and prone.
  const down=act({...top,state:top.state.map(c=>c.id==='climber'?{...c,actionsRemaining:3}:c)},'down');assert.deepEqual([who(down).zFt,who(down).currentHp],[6,100]);
  const jumped=act({...top,state:top.state.map(c=>c.id==='climber'?{...c,actionsRemaining:3}:c)},'jump');

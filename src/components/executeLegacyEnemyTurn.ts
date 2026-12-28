@@ -1,3 +1,4 @@
+import {CAST_WAITS,beginCastRequest} from '../lib/rules/integration/beginCast';
 import type {Combatant} from '../types/pf2e';
 import {applyRingBell,bellRingers,ringBellChange,ringBellResult} from '../lib/rules/integration/implementAdept';
 import {isMagic} from '../lib/rules/integration/livingNexus';
@@ -124,6 +125,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         if(choice){
           const id='board:enemy-aura:'+(pilotSequence.current+1),random={next:Math.random};
           const result=choice.kind==='cast'?executeReviewedPaidAuraCast(value,combatantSnapshot.revision,id,choice.selection,choice.review,freeGeometry,random,choice.counteractGroupId):executeReviewedAuraLifecycle(value,combatantSnapshot.revision,id,activeCombatant.id,choice.groupId,'sustain',freeGeometry,random);
+          if(result.status==='rejected'&&'reason' in result&&result.reason===CAST_WAITS&&dispatchBoardTransaction(beginCastRequest('board:enemy-cast-start:'+(++pilotSequence.current),activeCombatant.id),freeGeometry))return;
           if(result.status==='completed'||result.status==='disrupted'){
             ++pilotSequence.current;
             ports.setReviewedAuras(result.value.authority);
@@ -180,7 +182,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='trail-stride'||decision.type==='engulf'||decision.type==='rush'||decision.type==='landing'||decision.type==='dust-form'||decision.type==='creature-cloud'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='held-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+     if(decision.type==='ladder'||decision.type==='strike-wall'||decision.type==='object-strike-series'||decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='trail-stride'||decision.type==='engulf'||decision.type==='rush'||decision.type==='landing'||decision.type==='dust-form'||decision.type==='creature-cloud'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='focused-strike'||decision.type==='held-strike'||decision.type==='long-strike'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','swallow-whole','monster-grab','improved-grab','improved-knockdown','improved-push','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {

@@ -304,6 +304,8 @@ export interface Combatant {
   commandOutcome?:string;
   carriedDistanceFt?:number;
   lastRideFt?:number;
+  /** The latest fall, counted, so the board can tell of each one once however it came about. */
+  lastFall?:{feet:number;damage:number;count:number};
   mountedOnId?: string;
   mountedRiderId?: string;
   commandedThisTurn?: boolean;

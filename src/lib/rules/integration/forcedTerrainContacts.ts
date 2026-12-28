@@ -3,7 +3,7 @@ import type {Json} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import {auraContacts,settleAuraContact} from './creatureSaveAuras';
 import type {StrikeGeometry} from './atomicStrike';
-import {applyNonTraversalPlacement,type ForcedMovementPoint} from '../combat/legacyBoardMovement';
+import {applyForcedMovementPlacement,type ForcedMovementPoint} from '../combat/legacyBoardMovement';
 import {tileKey} from '../combat/gridGeometry';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
@@ -38,7 +38,7 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
   }
   for(const {aura} of entered)if(unresolvedDamageReaction(working,targetId,true,false)||saveResponsePossible(previous,{save:aura.save,traits:aura.traits,magical:true,spell:true}))throw Error('Forced area contact requires reaction or save response authority');
   const snares=springs(working,previous);
-  working=applyNonTraversalPlacement(working,targetId,point);traversed.push(point);
+  working=applyForcedMovementPlacement(working,targetId,point,g.tileMap);traversed.push(point);
   if(!roll)continue;
   for(const hit of contacts){
    const actor=working.find(a=>a.id===targetId)!;if(actor.defeated)break;

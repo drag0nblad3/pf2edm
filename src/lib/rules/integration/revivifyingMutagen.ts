@@ -72,7 +72,6 @@ export function regurgitateMutagenIssue(state:readonly Combatant[],actorId:strin
  if(combatActionRestrictions(a,{id:REGURGITATE_MUTAGEN,traits:regurgitateTraits}).length)return 'Regurgitate Mutagen is restricted by a condition';
  if(targetIds.length!==1||!t||t.id===a.id||t.defeated||creatureDistanceFt(a,t)>30||checkCreatureLine(a,t,g.tileMap,30).blocked)return 'Choose one creature within 30 feet';
  if(!Number.isSafeInteger(t.saves?.reflex)||saveResponsePossible(t,{save:'reflex',traits:regurgitateTraits,magical:false}))return 'Target save response not migrated';
- if(manipulateThreats(state,a,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return 'Regurgitate Mutagen would provoke a reaction that has no window yet';
 }
 export function mutagenEndHandler(clock?:StrikeGeometry):EffectHandler<Combatant[]>{
  return {type:MUTAGEN_END,validate(state,i){

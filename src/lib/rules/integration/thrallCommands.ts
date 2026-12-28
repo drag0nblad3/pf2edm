@@ -63,7 +63,6 @@ function posture(state:ThrallSnapshot,g:Geometry,r:CommandRequest&{posture:'drop
  const ctx=commandContext(state,r);if(!ctx)return;
  const down=r.posture==='drop-prone';
  if(!!ctx.thrall.prone===down||combatActionRestrictions(ctx.actor,{id:r.posture,traits:['move']}).length)return;
- if(reactiveStrikeCandidates(ctx.actor,ctx.actor,ctx.actors,'stationary',(reactor,p)=>!checkCreatureLine(reactor,{...ctx.actor,...p},g.tileMap).blocked).length)return;
  return {combatants:[...state.combatants],thralls:state.thralls.map(t=>{
   if(t.id!==ctx.thrall.id)return t;
   if(down)return {...t,prone:true as const};
@@ -118,8 +117,6 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
  if(actionId===CONSUME_THRALL&&'consumeThrallId' in choice)return planConsumeThrall(snapshot,actorId,choice.consumeThrallId,g.encounter.id,g.tileMap);
  if(actionId===CREATE_THRALL&&'placements' in choice&&!choice.immediateStrike){
   if(archetypeThrallCaster(owner))return;
-  // The casting reaction window is not yet migrated for this entity effect.
-  if(reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
   const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}};
   return choice.destination?planCreateAndStrideThrall(snapshot,g,request,choice.destination,true):
    createThrallPlacement(snapshot,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},request,2,true);
@@ -149,16 +146,14 @@ function prepareThrallAttack(state:readonly Combatant[],actorId:string,actionId:
  if(!g||!strike||!owner||strike.turnOwnerId!==owner.id||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  let working=[...state],selection:ThrallStrikeChoice,extraDice=0,statusDamageBonus=0,sacrifice=false;
  const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,encounterId:g.encounter.id};
- const spellSafe=()=>!reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length;
  if(actionId===CREATE_THRALL&&'placements' in choice&&choice.immediateStrike&&!choice.destination){
   if(archetypeThrallCaster(owner))return;
-  if(!spellSafe())return;
   const placed=createThrallPlacement(liveThrallSnapshot(state),{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},{...request,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}},1,true);
   if(!placed)return;
   working=storeThrallSnapshot(placed);selection={thrallId:placed.created[0].id,...choice.immediateStrike};
  }else if(actionId===THRALL_CHARGE&&'strikeTargetId' in choice&&'destination' in choice&&'sacrifice' in choice){
   const spell=owner.focusSpells?.find(s=>s.publishedSpellSourceId===THRALL_CHARGE&&s.isFocus&&s.isCantrip);
-  if(!spell||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell)||!spellSafe()||!planThrallSacrifice(liveThrallSnapshot(state),actorId,choice.thrallId,g.encounter.id,g.tileMap,30))return;
+  if(!spell||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell)||!planThrallSacrifice(liveThrallSnapshot(state),actorId,choice.thrallId,g.encounter.id,g.tileMap,30))return;
   const moved=stride(liveThrallSnapshot(state),g,{...request,thrallId:choice.thrallId,...choice.destination},false);
   if(!moved)return;
   working=storeThrallSnapshot(moved);selection=choice;

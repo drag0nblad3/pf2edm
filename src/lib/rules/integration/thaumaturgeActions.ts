@@ -55,7 +55,6 @@ function validateExploit(state:readonly Combatant[],actorId:string,targetId:stri
  if(!actor.lores?.some(l=>/^esoteric lore$/i.test(l.name.trim())))return 'Esoteric Lore missing';
  const vis=getTargetVisibilityState(actor,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.strike.lightSources,state),geometry.strike.darknessZones);
  if(vis.state==='hidden'||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'You must see the creature';
- if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actorId,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
 }
 const BREACHED_DEFENSES={source:'feats:5EzJVhiHQvr3v72n',name:'Breached Defenses',className:'thaumaturge',level:4} as const;
 /** The highest resistance this creature's stat block says something gets past, for a thaumaturge who can breach it. */
@@ -159,14 +158,13 @@ function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Groun
  const context=i.action.context,original=state.find(c=>c.id===context.actorId),target=state.find(c=>c.id===context.targetIds[0]);
  const actor=original&&implementForActivity(original,'wand');
  if(!actor||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC))return 'Held or swappable attuned wand and class DC required';
- if(actor!==original&&(!geometry||manipulateThreats(state,original!,geometry).length))return 'Free implement swap reaction requires manual settlement';
+ if(!geometry)return 'Encounter geometry required';
  if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn and encounter geometry required';
  if(!target||target.side!=='enemy'||target.defeated||creatureDistanceFt(actor,target)>wandRangeFt(actor)||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a hostile creature within wand range and line of effect';
  if(context.facts['wand.damageType']!==undefined&&!wandDamageTypes(actor).some(t=>t===context.facts['wand.damageType']))return 'Choose an acquired wand damage type';
  if(typeof context.facts['wand.boost']!=='boolean')return 'Choose normal or boosted Fling Magic';
  if(context.facts['wand.boost']===true&&!wandBoostAvailable(actor,geometry.strike.round))return 'Wand boost is still recharging';
  if(combatActionRestrictions(actor,{id:FLING_MAGIC,traits:wandTraits}).length||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Cannot voluntarily Fling Magic';
- if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
 }
 export function applyWandChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data;

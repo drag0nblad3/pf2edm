@@ -8,11 +8,12 @@ export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderT
 import {COMMANDERS_COMPANION_SOURCE} from '../../pf2eCompanions';
 import {commanderBannerReady,commanderBannerBearer} from './commanderBanner';
 import {plantedBannerCorner} from './classFeatsL4NonCoreMartial';
-import {planEquipmentAction,applyEquipmentChange,manipulateThreats} from './equipmentActionPlan';
+import {planEquipmentAction,applyEquipmentChange} from './equipmentActionPlan';
+import {answerAtOnce} from './manipulateReactionDriver';
 import {actionDisruption} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,StateChange,RuleIssue} from '../core/contracts';
+import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,RandomSource,RuleEvent,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {ChildPreparation} from '../core/resolverContracts';
 import {delegatedChildCost} from '../core/delegatedChild';
@@ -116,7 +117,7 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
   }else if(s.actionId===RELOAD_TACTIC){
    if(!p.weaponId||actionDisruption(projectCombatConditions(b),{id:'interact',traits:['manipulate']}))return 'Select a legal ordinary Reload';
    const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
-   if(manipulateThreats(state,b,geometry).length||planEquipmentAction(state,b.id,'basic:reload',{kind:'weapon',weaponId:p.weaponId},geometry).route!=='resolver')return 'Reload requires a held unloaded reload-1 weapon and safe Interact';
+   if(planEquipmentAction(state,b.id,'basic:reload',{kind:'weapon',weaponId:p.weaponId},geometry).route!=='resolver')return 'Reload requires a held unloaded reload-1 weapon';
   }else if(movementTactic(s.actionId)){
    if(typeof p.x!=='number'||typeof p.y!=='number'||p.weaponId)return 'Choose an allied movement destination';
    const next=s.actionId===GATHER_TO_ME?projectGatherStride(projected,a.id,b.id,p.x,p.y,g):s.actionId===DEFENSIVE_RETREAT?projectDefensiveRetreat(projected,b.id,p.x,p.y,g):projectPincerStep(projected,b.id,p.x,p.y,g);if(!next)return 'Choose a legal safe destination for the tactic';
@@ -171,6 +172,23 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
   try{const issue=commanderTacticIssue(state,select(i),g);return issue?[{code:'tactic-unavailable',ruleId:i.action.definition.id,message:issue}]:[];}
   catch(e){return [{code:'invalid-tactic',ruleId:i.action.definition.id,message:String(e)}];}
  };
+ /** Foes answer each recipient before any of them does as told. One who is stopped has still spent the reaction. */
+ const answers=(state:readonly Combatant[],s:Selection,parent:ActionInstance,geometry:StrikeGeometry,random:RandomSource,what:'manipulate'|'departure')=>{
+  const changes:StateChange[]=[],events:RuleEvent[]=[],stopped=new Set<string>();
+  let working=[...state];
+  for(const p of s.recipients){
+   const instance=delegatedInstance(state,s,p,parent,lookup,geometry);
+   if(instance.actionId===PINCER_STEP)continue;
+   const met=answerAtOnce(working,p.recipientId,what,instance,geometry,random);
+   working=met.state;events.push(...met.events);
+   if(met.stopped)stopped.add(p.recipientId);
+   if(!met.stopped||freeMovementTactic(s.actionId)){changes.push(...met.changes);continue;}
+   // Spent first: whoever is brought down has nothing left to spend.
+   const sourceId=paidReactionSource(state.find(a=>a.id===s.commanderId)!,state.find(a=>a.id===p.recipientId)!,p,geometry);
+   changes.push(sourceId?drilledChange(instance,s,sourceId):{id:instance.id+':spend',type:'strike.reaction',entityId:p.recipientId,source:source(s.actionId,'Tactic'),data:{}},...met.changes);
+  }
+  return {changes,events,stopped};
+ };
  return {type:tacticEffect,validate,begin(state,i,random){
   if(validate(state,i).length||!g||!windows||!i.action.context.instance)throw Error('Unavailable tactic');
   const s=select(i),parent=i.action.context.instance;
@@ -185,14 +203,16 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
   if(s.actionId===PASSAGE_OF_LINES)return {status:'continue',changes:[{id:parent.id+':swap',type:'tactic.swap',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>({recipientId:p.recipientId,swapWithId:p.swapWithId!}))}}],events:[],trace:[]};
   if(trainingTactic(s.actionId))return {status:'continue',changes:[{id:parent.id+':training',type:'tactic.training',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>p.recipientId)}}],events:[],trace:[]};
   if(movementTactic(s.actionId)){
-   for(const p of s.recipients)delegatedInstance(state,s,p,parent,lookup,g);
-   return {status:'continue',changes:[{id:parent.id+':gather',type:'tactic.gather',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>({recipientId:p.recipientId,x:p.x!,y:p.y!,...(p.drilled?{drilled:true}:{})}))}}],events:[],trace:[]};
+   const met=answers(state,s,parent,g,random,'departure'),going=s.recipients.filter(p=>!met.stopped.has(p.recipientId));
+   if(!going.length)return {status:'continue',changes:[...met.changes,...(marshalOrder(s.actionId)||s.actionId===TO_BATTLE_STRIDE?[{id:parent.id+':flourish',type:TACTIC_FLOURISH,entityId:s.commanderId,source:i.action.definition.source,data:{}}]:[])],events:met.events,trace:[]};
+   return {status:'continue',changes:[...met.changes,{id:parent.id+':gather',type:'tactic.gather',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:going.map(p=>({recipientId:p.recipientId,x:p.x!,y:p.y!,...(p.drilled?{drilled:true}:{})}))}}],events:met.events,trace:[]};
   }
-  const changes:StateChange[]=s.recipients.map(p=>{
+  const met=s.actionId===RELOAD_TACTIC?answers(state,s,parent,g,random,'manipulate'):undefined;
+  const changes:StateChange[]=s.recipients.filter(p=>!met?.stopped.has(p.recipientId)).map(p=>{
    const instance=delegatedInstance(state,s,p,parent,lookup,g);
    return {id:instance.id+':defense',type:'tactic.delegated-defense',entityId:p.recipientId,source:i.action.definition.source,data:{parentId:parent.id,commanderId:s.commanderId,bannerConfirmed:true,...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{})}};
   });
-  return {status:'continue',changes,events:[],trace:[]};
+  return {status:'continue',changes:[...(met?.changes??[]),...changes],events:met?.events??[],trace:[]};
  },resume(state,i,continuation,decision,random){
   if(!strikeTactic(i.action.definition.id)||!windows)throw Error('Tactic has no Strike continuation');
   return windows.resume(state,i.action,continuation,decision,random);

@@ -1,3 +1,4 @@
+import {shapeProvokes} from './spellshapes';
 import {recordSelfCast} from './vitalityRiders';
 import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
 import {vengeanceOath} from '../combat/championOaths';
@@ -345,7 +346,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   return {...cast,changes:[...cast.changes,...answers.changes],events:[...cast.events,...answers.events]};
  };
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
- const castStart=(primitive||marker||definition)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
+ const castStart=(primitive||marker||definition)&&castingSpell?createCastReactionStart(ground,request,shapeProvokes(request,getActors(snapshot.state).caster)?{...castingSpell,traits:[...castingSpell.traits??[],'manipulate']}:castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,

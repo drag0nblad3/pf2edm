@@ -111,7 +111,7 @@ const specialRequest=directSaveSpellRequest('special',{...spellSelection,optionK
 assert.equal(canRouteDirectSaveSpell(specialState,specialRequest,spellGeometry,specialSpell),false);
 const linkedTarget={...saveEnemy,masterCombatantId:'enemy-master'};
 assert.equal(canRouteDirectSaveSpell(initialCombatantSnapshot([spellHero,linkedTarget]),spellRequest,spellGeometry,directSpell),false);
-assert.equal(canRouteDirectSaveSpell(initialCombatantSnapshot([spellHero,{...saveEnemy,hasReactiveStrike:true,reactionAvailable:true}]),spellRequest,spellGeometry,directSpell),false);
+assert.equal(canRouteDirectSaveSpell(initialCombatantSnapshot([spellHero,{...saveEnemy,hasReactiveStrike:true,reactionAvailable:true}]),spellRequest,spellGeometry,directSpell),true,'a foe who can react is no reason to refuse the cast');
 const castReceipt=spellTransaction.snapshot.receipts[0];
 const saveEvent=castReceipt.events.find(e=>e.type==='check.degree')!;
 assert.equal(saveEvent.data.degree,'criticalFailure');

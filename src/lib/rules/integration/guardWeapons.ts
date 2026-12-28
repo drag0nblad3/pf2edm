@@ -33,10 +33,9 @@ export function guardBoltIssue(actor:Combatant,clock:AbilityClock):string|undefi
  if(!reviewedGuardCrossbow(actor))return 'Exact Guard Crossbow source unavailable';
  return enemyAmmoHistoryIssue(actor,key(),quantity,clock);
 }
-export function guardReloadIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tiles:Map<string,GridTile>):string|undefined{
+export function guardReloadIssue(actor:Combatant,clock:AbilityClock):string|undefined{
  if(reviewedGuardCrossbow(actor)?.loaded!==false)return 'Requires unloaded Crossbow';
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||actor.conditions.some(c=>['Grabbed','Confused','Fleeing','Controlled','Disarmed'].includes(c.name)))return 'Cannot safely reload';
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...actor,...p},tiles).blocked).length)return 'Reload reaction not migrated';
  return guardBoltIssue(actor,clock);
 }
 /** Same bounded ranged reaction policy as ordinary native Strike. */
