@@ -277,6 +277,21 @@ assert.equal(getRecallSkillOptions(tactician,troop).find(o=>o.id==='lore:Warfare
 assert.equal(getRecallSkillOptions({...tactician,feats:[]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
 assert.equal(getRecallSkillOptions(tactician,{...troop,traits:['humanoid']}).some(o=>o.id==='lore:Warfare Lore'),false);
 assert.equal(getRecallSkillOptions({...tactician,lores:[{...tactician.lores[0],profRank:2}]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
+const boardGames=skillSource('As On the Board, So On the Battlefield','feats:UhIQ1lgwwtoeHFmf',7);
+const gameLore={name:'Games Lore',modifier:19,profRank:6 as const};
+const gamer={...tactician,level:7,lores:[gameLore],feats:[...tactician.feats!,boardGames]};
+assert.equal(getRecallSkillOptions(gamer,troop).find(o=>o.id==='lore:Games Lore')?.dcAdjustment,-2);
+assert.equal(getRecallSkillOptions({...gamer,feats:tactician.feats},troop).some(o=>o.id==='lore:Games Lore'),false);
+assert.equal(getRecallSkillOptions({...gamer,lores:[{...gameLore,profRank:4}]},troop).some(o=>o.id==='lore:Games Lore'),false);
+const strategy:ExplorationHotspot={id:'strategy',label:'Strategy',description:'Read a military plan',skill:'society',dc:30,alternateLore:{names:['Warfare'],dc:16},outcomes:{success:'Understood',failure:'Unclear'}};
+const gameSheet={...base,level:7,lores:[gameLore],feats:[boardGames]};
+assert.equal(resolveExplorationCheck(strategy,[gameSheet],'auto')?.label,'Games Lore');
+assert.equal(resolveExplorationCheck(strategy,[{...gameSheet,feats:[]}],'auto')?.label,'society');
+const impression:DialogueOption={...request,checkAction:'make-impression',socialContext:{militaryProfessional:true}};
+assert.equal(resolveDialogueCheck(impression,[gameSheet],'auto')?.label,'Games Lore');
+assert.notEqual(resolveDialogueCheck({...impression,socialContext:undefined},[gameSheet],'auto')?.label,'Games Lore');
+
+
 
  // Explicit authored context is carried through the real dialogue/exploration check routes.
  const faithful={...base,level:2,skills:{...base.skills,religion:{profRank:4 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:5},intimidation:{profRank:2 as const,modifier:5}},feats:[skillSource('Exhort the Faithful',lowLevelSkillSources.exhortFaithful,2)]};
@@ -409,4 +424,49 @@ import {resolveCombatPerceptionDC as ordinaryWildernessDC,resolveStealthPercepti
  assert.equal(resolveStealthPerceptionDC(observer,{...undead,traits:['humanoid']}).dc,baseDC);
  assert.equal(resolveStealthPerceptionDC({...observer,naturalRegion:undefined},undead).dc,baseDC);
  assert.equal(resolveStealthPerceptionDC({...observer,feats:[]},undead).dc,baseDC);
+}
+
+{
+ const scholar={...base,level:7,skills:{...base.skills,society:{profRank:6 as const,modifier:20},arcana:{profRank:2 as const,modifier:6}},
+  feats:[classifyImportedFeat('Archaeologist Dedication','Archetype',2),classifyImportedFeat('Scholastic Identification','Skill',7)]};
+ const decode:ExplorationHotspot={id:'culture-decode',label:'Read',description:'Writing',skill:'arcana',checkAction:'decipher-writing',dc:22,outcomes:{success:'Read'}};
+ assert.ok(authoredSkillChoices(decode,scholar,undefined).includes('society'));
+ assert.ok(!authoredSkillChoices(decode,{...scholar,feats:scholar.feats.slice(1)},undefined).includes('society'));
+ const identify:ExplorationHotspot={...decode,checkAction:'identify-magic-item'};
+ assert.ok(!authoredSkillChoices(identify,scholar,undefined).includes('society'));
+ assert.ok(authoredSkillChoices({...identify,culturalSignificance:true},scholar,undefined).includes('society'));
+ const speaker={...base,level:7,skills:{...base.skills,diplomacy:{profRank:6 as const,modifier:15}},feats:[classifyImportedFeat('Shameless Request','Skill',7)]};
+ const outrageous:DialogueOption={id:'request-surcharge',label:'Request',skill:'diplomacy',checkAction:'request',dc:25,socialContext:{outrageousRequestDcIncrease:3},outcomes:{success:'Yes',failure:'No'}};
+ assert.equal(resolveDialogueCheck(outrageous,[speaker],'auto')?.dc,23);
+ assert.equal(resolveDialogueCheck({...outrageous,socialContext:{}},[speaker],'auto')?.dc,25);
+ assert.equal(resolveDialogueCheck(outrageous,[{...speaker,feats:[]}],'auto')?.dc,25);
+ const purist={...base,level:8,perception:0,feats:[classifyImportedFeat('Twilight Speaker Dedication','Archetype',2),classifyImportedFeat('Ilverani Purist','Skill',8)]};
+ const motive:DialogueOption={id:'purist-sense',label:'Sense Motive',checkAction:'sense-motive',dc:20,isSecret:true,targetTraits:['humanoid','human'],outcomes:{success:'Read',failure:'Unclear',criticalFailure:'Misread'}};
+ assert.equal(resolveDialogueAttempt(motive,[purist],'auto',()=>1)?.narrative,'Unclear');
+ assert.equal(resolveDialogueAttempt({...motive,targetTraits:['humanoid','elf']},[purist],'auto',()=>1)?.narrative,'Misread');
+ assert.equal(resolveDialogueAttempt({...motive,targetTraits:undefined},[purist],'auto',()=>1)?.narrative,'Misread');
+}
+
+{
+ const root={...classifyImportedFeat('Magaambyan Attendant Dedication','Archetype',2),extra:'Emerald Boughs'};
+ const feat=classifyImportedFeat('Emerald Boughs Accustomation','Skill',6);
+ const scholar={...base,level:6,skills:{...base.skills,society:{profRank:4 as const,modifier:12}},feats:[root,feat]};
+ const h:ExplorationHotspot={id:'subsist-bough',label:'Subsist',description:'Find shelter',skill:'society',checkAction:'subsist',inSettlement:true,dc:20,outcomes:{success:'Shelter found',criticalSuccess:'Ample shelter',failure:'No shelter'}};
+ const outcome=resolveExplorationAttempt(h,resolveExplorationCheck(h,[scholar],'auto'),()=>8);
+ assert.equal(outcome?.check?.degree,'criticalSuccess');
+ assert.equal(outcome?.subsistAdditionalCreatures,2);
+ assert.equal(resolveExplorationAttempt(h,resolveExplorationCheck(h,[{...scholar,feats:[{...root,extra:'Rain-Scribes'},feat]}],'auto'),()=>8)?.check?.degree,'success');
+ const writingMaster={...scholar,level:8,skills:{...scholar.skills,society:{profRank:6 as const,modifier:15}},feats:[classifyImportedFeat('Scrollmaster Dedication','Archetype',6),classifyImportedFeat('Unravel Mysteries','Skill',8)]};
+ assert.equal(hotspotMinutes({...writing,timeMinutes:4},writingMaster,'society'),2);
+ assert.equal(hotspotMinutes({...writing,timeMinutes:4},{...writingMaster,feats:writingMaster.feats.slice(1)},'society'),4);
+}
+
+{
+ const tasteFeat=classifyImportedFeat('Supertaster','General',7);
+ const taster={...base,level:7,skills:{...base.skills,nature:{profRank:2 as const,modifier:10}},feats:[tasteFeat]};
+ const taste:DialogueOption={id:'taste',label:'Taste a mineral sample',skill:'nature',checkAction:'recall-knowledge-material-taste',isSecret:true,dc:22,outcomes:{success:'Identified',failure:'Unknown'}};
+ assert.equal(tasteFeat.publishedFeatSourceId,'feats:fOIUmDGa9gkeCHA0');
+ assert.equal(resolveDialogueCheck(taste,[taster],'auto')?.modifier,resolveDialogueCheck(taste,[{...taster,feats:[]}],'auto')!.modifier+2);
+ assert.equal(resolveDialogueCheck({...taste,checkAction:undefined},[taster],'auto')?.modifier,resolveDialogueCheck({...taste,checkAction:undefined},[{...taster,feats:[]}],'auto')?.modifier);
+ assert.equal(resolveDialogueCheck(taste,[{...taster,level:6}],'auto')?.modifier,resolveDialogueCheck(taste,[{...taster,level:6,feats:[]}],'auto')?.modifier);
 }

@@ -6,18 +6,21 @@ import {rankedActivityTime} from './skillActivityTime';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {canAttemptSkillAction} from './skillActionAccess';
 import {ownsActionSource} from './authoredSkillActions';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {wornPassiveValue} from '../integration/wornResistanceEquipment';
 import {untrainedCheckBonus} from './untrainedImprovisation';
 export const repairSourceBindings={"improvisedRepair":"feats:3HChkcD1IRqv4DbA"} as const;
 
-type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<CharacterSheet,'id'|'attributes'>>;
+type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<CharacterSheet,'id'|'attributes'|'ancestry'>>;
 /** Improvise Tool permits Repair without a kit, not an item bonus or a free kit. */
-export function hasTinkeringFingers(crafter:CharacterSheet):boolean{
+export function hasTinkeringFingers(crafter:Crafter):boolean{
  return crafter.ancestry?.trim().toLowerCase()==='ratfolk'&&!!ownedFixedAncestrySource(crafter.feats,crafter.level,{feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
 }
+const kitlessWithoutDelay=(crafter:Crafter)=>ownsActionSource(crafter,repairSourceBindings.improvisedRepair)||hasTinkeringFingers(crafter);
+const ownsImprovisedCrafting=(crafter:Crafter)=>(crafter.skills?.crafting?.profRank??0)>=4&&!!ownedArchetypeGrant({...crafter,side:'pc'},'improvisedCrafting');
 export function canImproviseRepair(crafter:CharacterSheet):boolean{
- return (crafter.skills?.crafting?.profRank??0)>=2&&(ownsActionSource(crafter,repairSourceBindings.improvisedRepair)||hasTinkeringFingers(crafter));
+ return (crafter.skills?.crafting?.profRank??0)>=2&&(kitlessWithoutDelay(crafter)||ownsImprovisedCrafting(crafter));
 }
 // Player Core Quick Repair: 1 minute at trained/expert, 3 actions at master,
 // 1 action at legendary. Between encounters both action costs fit one clock tick.
@@ -27,8 +30,9 @@ export function quickRepairActionCost(actor:Pick<import('../../../types/pf2e').C
  const rank=actor.skillRanks?.crafting;
  return ownsActionSource(actor,repairTime.source)&&rank===8?1:ownsActionSource(actor,repairTime.source)&&rank===6?3:undefined;
 }
-export function repairMinutes(crafter:Crafter):0.1|1|10{
- return rankedActivityTime(crafter,'crafting',repairTime)??10;
+export function repairMinutes(crafter:Crafter,kitAvailable=true):0.1|1|10|5.1|6|15{
+ const base=rankedActivityTime(crafter,'crafting',repairTime)??10;
+ return !kitAvailable&&ownsImprovisedCrafting(crafter)&&!kitlessWithoutDelay(crafter)?base===.1?5.1:base===1?6:15:base;
 }
 export function repairAssurance(crafter:Crafter){
  return assuranceResult(crafter,'crafting',crafter.level,crafter.skills?.crafting?.profRank??0);

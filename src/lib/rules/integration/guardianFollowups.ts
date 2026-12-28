@@ -193,7 +193,7 @@ export function resolveArmoredCourage(
       remaining: 10,
     });
     const frightened = getConditionValue(withHp, 'Frightened');
-    const conditions = frightened > 0 ? reduceLiveCondition(withHp.conditions, 'Frightened', 1) : withHp.conditions;
+    const conditions = frightened > 0 ? reduceLiveCondition(withHp.conditions, 'Frightened', 1,withHp) : withHp.conditions;
     return {
       ...withHp,
       conditions,

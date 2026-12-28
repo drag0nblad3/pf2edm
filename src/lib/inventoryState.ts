@@ -179,7 +179,7 @@ export function setInventoryItemInvested(
   if(pair){
     const was=!!pair.host.invested&&!!pair.stone.invested;
     if(!!pair.host.invested!==!!pair.stone.invested)return {ok:false,reason:'Resolve inconsistent socket investment first.'};
-    if(invested&&!was&&summary.investmentsUsed>=MAX_INVESTED_ITEMS)return {ok:false,reason:'Daily investment limit reached.'};
+    if(invested&&!was&&summary.investmentsUsed>=summary.investedLimit)return {ok:false,reason:'Daily investment limit reached.'};
     const nextItems=summary.items.map(i=>i.id===pair.host.id||i.id===pair.stone.id?{...i,invested}:i);
     let next={...sheet,inventory:nextItems};
     if(pair.stone.wornRuleSourceId)next={...setWornItemRule(next,pair.stone.wornRuleSourceId,invested,false),inventory:nextItems};
@@ -192,10 +192,10 @@ export function setInventoryItemInvested(
       return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
     }
     const alreadyInvested = Boolean(target.invested && (target.carryState === 'worn'||isAeonStone(target)||!!target.linkedWeaponId));
-    if (!alreadyInvested && summary.investmentsUsed >= MAX_INVESTED_ITEMS) {
+    if (!alreadyInvested && summary.investmentsUsed >= summary.investedLimit) {
       return {
         ok: false,
-        reason: `Daily investment limit reached (${summary.investmentsUsed}/${MAX_INVESTED_ITEMS}). Available again after daily preparations.`,
+        reason: `Daily investment limit reached (${summary.investmentsUsed}/${summary.investedLimit}). Available again after daily preparations.`,
       };
     }
     if (target.carryState !== 'worn' && isSpecificWornSlot(target.wornSlot)) {

@@ -62,7 +62,7 @@ import {directlyBehind} from './pairedActivities';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,pointBlankStanceRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
-import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
+import {disturbingKnowledgeRequest,bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -99,7 +99,7 @@ type StrikeOptions = {
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
     };
-type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
+type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat;remedy?:string};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
@@ -372,6 +372,11 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Dirty Trick',detail:'Choose an opponent within hand reach.'});
       return;
     }
+    if(key==='disturbing_knowledge'){
+      if(target&&canPay(activeCombatant,2))dispatchBoardTransaction(disturbingKnowledgeRequest('board:disturbing-knowledge:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Disturbing Knowledge',detail:'Select an enemy within 30 feet and have two actions available.'});
+      return;
+    }
     if(key==='bon_mot'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(bonMotRequest('board:bon-mot:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Bon Mot',detail:'Select an enemy within 30 feet.'});
@@ -480,9 +485,10 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       // An admitted native action owns its entire check, reaction, debit and
       // receipt. Never retry a rejected/disrupted transaction via legacy.
       if(geometry.strike&&nativeActor&&ownsNativeBattleMedicine(nativeActor)){
-        if(dispatchBoardTransaction(battleMedicineRequest('board:battle-medicine:'+(++pilotSequence.current),activeCombatant.id,ally.id,chosenMedicineDC,useMedicineAssurance),geometry))setMedicineChoice(null);
+        if(dispatchBoardTransaction(battleMedicineRequest('board:battle-medicine:'+(++pilotSequence.current),activeCombatant.id,ally.id,chosenMedicineDC,useMedicineAssurance,medicineChoice.remedy),geometry))setMedicineChoice(null);
         return;
       }
+      if(medicineChoice.remedy){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Condition remedies require the native Battle Medicine transaction.'});return;}
       const plan=planBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds,chosenMedicineDC,useMedicineAssurance,sides=>sides===20?rollD20():rollFormula('1d'+sides).total);
       if(!plan.ok)return;
       const {check,tier,heal,hurt,medicIncrease,medicOverride}=plan;
