@@ -215,6 +215,7 @@ export type FeatKind = 'class' | 'ancestry' | 'skill' | 'general' | 'archetype' 
 // level, without its class traits. Add a row from the archetype's published list.
 const additionalFeats:Readonly<Record<string,{name:string;level:number;dedication:string}>>={
  'feats:sjChYEuEWPqndCSK':{name:'Dual-Weapon Reload',level:4,dedication:'Dual-Weapon Warrior Dedication'},
+ 'feats:Y8LHfkzGyOhPlUou':{name:'Twin Parry',level:4,dedication:'Dual-Weapon Warrior Dedication'},
  'feats:dF1HR6TqyMz03o6F':{name:'Combat Grab',level:4,dedication:'Wrestler Dedication'},
  'feats:w0nSRBNwexM5Dh0D':{name:'Whirling Throw',level:6,dedication:'Wrestler Dedication'},
 };

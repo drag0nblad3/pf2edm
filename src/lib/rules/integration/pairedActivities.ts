@@ -235,8 +235,15 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
    // A completed activity reports whether its save rider (if any) triggers;
    // the rider itself is the definition's shared class-DC save and condition leaves.
-   const finish=(disrupted:boolean):RegisteredEffectResolution=>disrupted?{status:'disrupted',changes,events,trace}:
-     {status:'continue',changes,events,trace,outcome:saved.activity.status==='completed'?pairedSaveRiderOutcome(saved.id,find(working,saved.actorId),find(working,saved.targetId),!!saved.stunningBlows,saved.damagedStrikes??0):'no-rider'};
+   const finish=(disrupted:boolean):RegisteredEffectResolution=>{
+     if(!disrupted&&saved.id==='double-slice'&&saved.activity.status==='completed'){
+       const actor=find(working,saved.actorId);
+       const maxDice=Math.max(1,...saved.weapons.map(id=>actor?.weapons.find(w=>w.id===id)?.damageDice??1));
+       delta(parent.id+':double-slice-record','strike.double-slice-record',{round:geometry.round,targetId:saved.targetId,bothHit:saved.hits.length===2,maxDamageDice:maxDice});
+     }
+     return disrupted?{status:'disrupted',changes,events,trace}:
+       {status:'continue',changes,events,trace,outcome:saved.activity.status==='completed'?pairedSaveRiderOutcome(saved.id,find(working,saved.actorId),find(working,saved.targetId),!!saved.stunningBlows,saved.damagedStrikes??0):'no-rider'};
+   };
    const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
      append(r);
      if(deliveredActivity(saved.id))for(const c of r.changes??[])if(c.type==='strike.check'&&c.entityId===saved.actorId&&typeof c.data.targetId==='string'&&typeof c.data.degree==='string')saved.spellChecks={...saved.spellChecks,[c.data.targetId]:c.data.degree};
@@ -446,4 +453,42 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(saved?.kind!=='paired-activity-v1')throw Error('Invalid paired activity continuation');
      return run(state,invocation,saved,random,decision);
    }};
+}
+
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {applyCombatConditionGrants} from './combatConditionGrants';
+import {refreshScopedEffect} from '../effects/sourceScopedEffects';
+
+export const FLENSING_SLICE='feats:F6VlPyZZpqV6d2CS';
+/** Flensing Slice (Dual-Weapon Warrior L8): 1 action after a Double Slice where
+ * both attacks hit. Target takes 1d8 persistent bleed per max weapon damage die
+ * (max 4d8), becomes Off-Guard, and has physical resistances reduced by 5 until
+ * the start of the actor's next turn. */
+export function flensingSliceIssue(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string,round:number):string|undefined{
+  const actor=find(state,actorId),target=find(state,targetId);
+  if(!actor||actor.side!=='pc'||actor.id!==turnOwnerId||actor.masterCombatantId||cannotAct(actor)||hasCondition(actor,'Stunned'))return 'Flensing Slice unavailable';
+  if(!ownedArchetypeGrant(actor,'flensingSlice'))return 'Requires acquired Flensing Slice';
+  if(!target||target.side!=='enemy'||target.defeated)return 'Requires a living enemy target';
+  const last=actor.lastActionStrike;
+  if(!last?.doubleSlice||!last.doubleSlice.bothHit||last.doubleSlice.round!==round||last.targetId!==target.id)return 'Last action must be a Double Slice where both attacks hit the target';
+  if(!planCombatActionDebit(state,actorId,1,0))return 'Insufficient actions for Flensing Slice';
+  return undefined;
+}
+export function planFlensingSlice(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string,round:number):{ok:false;reason:string}|{ok:true;state:Combatant[];bleedFormula:string;detail:string}{
+  const err=flensingSliceIssue(state,actorId,targetId,turnOwnerId,round);
+  if(err)return {ok:false,reason:err};
+  const actor=find(state,actorId)!,target=find(state,targetId)!;
+  const dice=Math.min(4,Math.max(1,actor.lastActionStrike!.doubleSlice!.maxDamageDice));
+  const bleedFormula=`${dice}d8`;
+  const debit=planCombatActionDebit(state,actorId,1,0)!;
+  const paid=applyCombatActionDebit([...state],debit);
+  const next=paid.map(c=>c.id!==targetId?c:{
+    ...applyCombatConditionGrants(c,[
+      {name:'Off-Guard',expiresAt:'start',expiresOnId:actor.id},
+      {name:'Persistent Damage',damageFormula:bleedFormula,damageType:'bleed'},
+    ]),
+    sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:actor.id,targetId:c.id,sourceId:FLENSING_SLICE,option:'flensing-slice'},{kind:'turns',actorId:actor.id,boundary:'start',remaining:1}),
+  });
+  return {ok:true,state:next,bleedFormula,detail:`Flensing Slice vs ${target.name}: ${bleedFormula} persistent bleed, Off-Guard, and -5 physical resistances until start of next turn.`};
 }
