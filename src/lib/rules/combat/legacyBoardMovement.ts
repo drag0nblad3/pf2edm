@@ -8,7 +8,7 @@ import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachm
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintWidth, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
+import {perchOf,PERCH, tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintWidth, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions,conditionWithinSourceReach } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import { bladeBrakeEligible,applyBladeBrake } from '../integration/bladeBrake';
@@ -30,7 +30,7 @@ function placeMover(combatants: Combatant[], activeCombatant: Combatant, x: numb
         if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(removeCondition(c.conditions,'Taking Cover'),'Anchor')};
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover and Anchor.
-          return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(removeCondition(c.conditions, 'Taking Cover'), 'Anchor') };
+          return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), ...(c.sourceScopedEffects?.some(e=>e.sourceId===PERCH)?{sourceScopedEffects:c.sourceScopedEffects.filter(e=>e.sourceId!==PERCH)}:{}), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(removeCondition(c.conditions, 'Taking Cover'), 'Anchor') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => heldBy(k,activeCombatant.id))) {
@@ -76,6 +76,7 @@ export interface ForcedMovementOptions {
  * Other sources of immobilization require their own movement policy. */
 export function forcedMovementPermission(state:readonly Combatant[],target:Combatant,check?:ForceCheck){
  if(clingingFollowers(target,state).length)return {status:'manual' as const,reason:'Resolve attached creature displacement together'};
+ if(perchOf(target))return {status:'manual' as const,reason:'Holds on to a ladder or ledge'};
  const rider=target.mountedRiderId&&state.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
  if(target.mountedOnId||target.mountedRiderId&&(!rider||rider.conditions.some(k=>['Grabbed','Restrained','Immobilized'].includes(k.name)))||target.companionKind==='eidolon'||target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing'))
   return {status:'manual' as const,reason:'Resolve mounted/linked or non-ground movement'};

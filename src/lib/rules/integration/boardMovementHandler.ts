@@ -69,7 +69,7 @@ return createMovementWindowHandler<Combatant[]>({
     const followers=new Set(clingingFollowers(actor,state).map(a=>a.id));
     if(!clingingStepFits(actor,actor,next,state,geometry.encounter,geometry.tileMap))return false;
     const projected={...actor,...next};
-    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap,mode==='fly')||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
+    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap,mode==='fly',mode==='climb')||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
     const raw=invocation.action.context.facts['movement.path'];
     const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
     if(actor.mountedRiderId){const rider=state.find(c=>c.id===actor.mountedRiderId);if(!rider||rider.defeated||rider.mountedOnId!==actor.id||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt)return false;}

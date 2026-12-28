@@ -1153,7 +1153,7 @@ function useTacticalBoardController({
     } else if (terrain === 'water') {
       rulesList.push('Aquatic difficult terrain (10 ft per square; Swim or Wade).');
     } else if (tile?.mound) {
-      rulesList.push('An earthen mound that fills the square and gives cover. Creatures on foot go around it; fliers pass over.');
+      rulesList.push('An earthen mound that fills the square and gives cover. Climb onto it (Athletics DC 15) or go around; fliers pass over.');
     } else if (terrain === 'cover') {
       rulesList.push('Low Cover (+2 circumstance bonus to AC against ranged/reach attacks).');
     } else if (terrain === 'difficult') {
