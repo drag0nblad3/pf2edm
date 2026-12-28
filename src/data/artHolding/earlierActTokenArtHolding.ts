@@ -1,8 +1,8 @@
-import ghostMage from '../../assets/images/ghost_mage_token_1796753300873.jpg';
-import graveknightCaptain from '../../assets/images/graveknight_captain_token_1796753303478.jpg';
-import imenteshProtean from '../../assets/images/imentesh_protean_token_1796753305642.jpg';
-import strikeCaptainVeyra from '../../assets/images/strike_captain_veyra_token_1796753307139.jpg';
-import tupilaqConstruct from '../../assets/images/tupilaq_construct_token_1796753304116.jpg';
+import ghostMage from '../../assets/images/ghost_mage_token_1796753300873.webp';
+import graveknightCaptain from '../../assets/images/graveknight_captain_token_1796753303478.webp';
+import imenteshProtean from '../../assets/images/imentesh_protean_token_1796753305642.webp';
+import strikeCaptainVeyra from '../../assets/images/strike_captain_veyra_token_1796753307139.webp';
+import tupilaqConstruct from '../../assets/images/tupilaq_construct_token_1796753304116.webp';
 
 /**
  * Art Holding Catalog — Earlier-Act Cross-Species Bespoke Tokens (Unwired / Staging Only)

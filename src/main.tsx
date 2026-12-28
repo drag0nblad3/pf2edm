@@ -5,9 +5,12 @@ import {initializeCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {registerBuiltInAdventurePaths} from './data/campaigns/registerBuiltInAdventurePaths';
 import {DmModeProvider} from './lib/dmMode';
 import {installOptionSupport} from './lib/optionSupport';
+import {repairSavedArt,setPublishedArt} from './lib/savedArt';
 import './index.css';
 
 registerBuiltInAdventurePaths();
+setPublishedArt(Object.values(import.meta.glob<string>('./assets/images/*.webp',{eager:true,query:'?url',import:'default'})));
+repairSavedArt(document);
 
 if (import.meta.env.PROD) {
   registerSW({immediate: true});
