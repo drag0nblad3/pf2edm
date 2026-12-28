@@ -155,7 +155,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
-  const sourceRanks=draft?sourceClassRankDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
+  const sourceRanks=draft||pc.source!=='pathbuilder'?sourceClassRankDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
   const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
   const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
   const beforeRank=sourceClassRankFloor(pc.className,fromLevel,pc.subclass),afterRank=sourceClassRankFloor(pc.className,toLevel,pc.subclass);
@@ -351,7 +351,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     spellcasters: updatedSpellcasters,
     ...(!draft && nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
-    focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?psychicFocusCapacity(toLevel):pc.focusPointsMax,
+    focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?Math.min(3,pc.focusPointsMax+psychicFocusCapacity(toLevel)-psychicFocusCapacity(fromLevel)):pc.focusPointsMax,
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
     ...animist,

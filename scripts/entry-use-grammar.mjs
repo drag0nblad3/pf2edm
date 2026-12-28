@@ -45,6 +45,11 @@ const rows=[
   ([,value])=>({effects:[{id:'bonus',type:'item.check-bonus',data:{target:'touched',seconds:60,type:'status',value:Number(value),checks:['attack','perception','save','skill']}}]})],
  ['you gain an? \\+([1-9]) circumstance bonus to ac against the triggering attack',([,value])=>({effects:[{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type:'circumstance',value:Number(value),scope:'triggering-check'}}]})],
  ['on a successful feint, the target is dazzled for 1 round',()=>({effects:[{id:'feint',type:'item.feint',data:{condition:'dazzled',rounds:1}}]})],
+ [`you become concealed for ${time}, but you can't use this concealment to hide or sneak`,([,n,unit])=>timed(span(n,unit),{kind:'concealed',hide:false})],
+ [`for the next ${time}, you aren't off-guard to melee attacks from creatures flanking you`,([,n,unit])=>timed(span(n,unit),{kind:'unflanked'})],
+ ['you regain @damage\\[\\(([1-9][0-9]*d(?:4|6|8|10|12)(?:\\+[1-9][0-9]*)?)\\)\\[healing\\]\\] hit points',([,formula])=>({effects:[{id:'restore',type:'item.restore',data:{target:'wearer',formula,eases:[]}}]})],
+ // "You raise the staff and choose an ally within 10 feet. ... granting them ..."
+ ['a [a-z-]+ plane of force appears like a shield near the ally, granting them an? \\+([1-9]) circumstance bonus to ac until the start of your next turn',([,value])=>({effects:[{id:'benefit',type:'item.timed-benefit',data:{target:'ally',recipients:{to:'ally',rangeFt:10},until:'start-of-next-turn',grants:[{kind:'modifier',selectors:['ac'],type:'circumstance',value:Number(value)}]}}]})],
  // Spells the item casts, or whose effects it gives.
  [`${lead}(?:you|the [a-z]+|it) casts? ${rank}${spell}(?: spell)?`,m=>casting(m,'choice')],
  [`${lead}(?:you|the [a-z]+|it) casts? ${rank}${spell}(?: spell)? on (?:you|yourself)`,m=>casting(m,'wearer')],
@@ -53,6 +58,7 @@ const rows=[
  [`${lead}(?:you )?gain the effects of ${rank}${spell}(?: spell)?`,m=>casting(m,'wearer')],
  [`${lead}(?:you )?gain the effects of ${rank}${spell}(?: spell)? for ${time}`,m=>casting(m,'wearer',{seconds:span(m[3],m[4])})],
  [`${lead}(?:you )?gain the effects of ${rank}${spell}(?: spell)?, with the spell's normal duration or ${hood}`,m=>({...casting(m,'wearer'),unplayed:['The wearer can end it early by pulling the hood back down.']})],
+ [`${lead}gain the benefits of ${rank}${spell} for ${time} or ${hood}`,m=>({...casting(m,'wearer',{seconds:span(m[3],m[4])}),unplayed:['The wearer can end it early by pulling the hood back down.']})],
  [`the wayfinder is targeted by ${rank}${spell} spell`,m=>casting(m,'wearer')],
  [`${lead}with the effects of ${rank}${spell} spell \\(@check\\[perception\\|dc:([1-9][0-9])\\]\\)`,m=>casting(m,'choice',{dc:Number(m[3])})],
 ].map(([source,build])=>[new RegExp('^'+source+'$','i'),build]);
@@ -62,13 +68,16 @@ const riders=[
  ['during this time, you have a swim speed equal to your land speed',e=>e.type==='item.timed-effect'&&!!e.data.grants.push({kind:'speed',movement:'swim',feet:'land-speed'})],
  ['the status bonus is doubled for saving throws made against fear effects',e=>e.type==='item.check-bonus'&&(e.data.againstFear=2*e.data.value)],
  ['(?:the spell|its) dc is ([1-9][0-9])',(e,[,dc])=>e.type==='item.spell'&&e.data.dc===undefined&&!!(e.data.dc=Number(dc))],
+ ['if you have the clumsy, drained, enfeebled, or stupefied condition, the value of each of these conditions is reduced by 1',e=>e.type==='item.restore'&&!!(e.data.eases=['Clumsy','Drained','Enfeebled','Stupefied'])],
+ // The bonus sits on one ally at a time.
+ ['if you use this action again, any creature you previously granted this bonus to loses it',e=>e.type==='item.timed-benefit'&&e.data.recipients.to==='ally'&&!!(e.data.replaces=true)],
  // A miss is exactly what a failed attack is.
  ['if this would cause the attack to be a failure, the attack misses you',e=>e.type==='reaction.check-modifier'],
 ].map(([source,apply])=>[new RegExp('^(?:'+source+')$','i'),apply]);
 /** Sentences with no mechanics of their own. */
-const flavor=/^(?:the bracers send the missile off-course|as you feint, the glamorous buckler sparkles mightily|you cinch the harness to prepare for mischief|you readjust your cloak, straightening the collar and brushing out any wrinkles)$/i;
+const flavor=/^(?:the [a-z ]+aeon stone (?:draws you slightly out of sync with the flow of time, causing you to flicker in and out of existence|pulls you from the flow of time completely, placing you in temporary stasis while you heal, then returning you to reality at the moment you left)|you wave the [a-z]+ around your head to create illusory distortions around you, making it difficult for opponents to judge your true position|you raise the staff and choose an ally within 10 feet|the bracers send the missile off-course|as you feint, the glamorous buckler sparkles mightily|you cinch the harness to prepare for mischief|you readjust your cloak, straightening the collar and brushing out any wrinkles)$/i;
 /** Sentences about what no fight calls for. They stay listed as not played. */
-const asides=/^(?:if this casting is directed toward the sail of a vessel, it instead fills it with swirling air|the vessel gains an? \+[0-9]+-foot circumstance bonus to its speed for [0-9]+ hours|if you so choose, the disguise obscures any aeon stones orbiting your head, rendering them invisible until the activation ends|this spell affects troops and swarms as if they were a single creature)$/i;
+const asides=/^(?:the resonant power grants you an? \+[1-4] circumstance bonus to initiative rolls|if this casting is directed toward the sail of a vessel, it instead fills it with swirling air|the vessel gains an? \+[0-9]+-foot circumstance bonus to its speed for [0-9]+ hours|if you so choose, the disguise obscures any aeon stones orbiting your head, rendering them invisible until the activation ends|this spell affects troops and swarms as if they were a single creature)$/i;
 const tidy=s=>s.replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const marked=html=>html.replace(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]*)\](?:\{[^}]*\})?/g,'{{$1}}');
 const sentences=text=>text.split(/(?<=\.)\s+/).map(tidy).filter(Boolean);
@@ -92,14 +101,34 @@ function readEffect(text){
  }
  return out;
 }
-/** @typedef {{name:string,kind:'action'|'reaction'|'free',amount:number,traits:string[],per?:string,trigger?:string,requirements?:string,effects:any[],unplayed:string[]}} ItemUse */
+/** "[one-action] or more": the text prints what each number of actions does,
+ * and all of them share one Frequency. Each number becomes an activation in the
+ * words of the save reader. Anything the text says beyond this shape refuses it. */
+const byCount=new RegExp('^<p><strong>Activate</strong> ?<span class="action-glyph">A</span> or more \\(Interact\\)</p>(<p><strong>Frequency</strong> [^<]+</p>)<p><strong>Effect</strong> [^<.]* slams into one foe that you can see within ([1-9][0-9]*) feet\\. The number of actions you spend to Activate this Item \\(from 1 to 3\\) determines the intensity of the force\\.</p>'+
+ '<p>The blow deals ([1-9])d([0-9]+) ([a-z]+) damage per action spent and pushes the target ([1-9][0-9]*) feet per action spent\\. The target must attempt a (@Check\\[[^\\]]+\\]) save\\.</p>'+
+ '(?:<p>When you activate the [a-z]+ using 3 actions, you can disperse the force into [^<.]*, targeting all creatures in a (@Template\\[[^\\]]+\\]) instead of one target within \\2 feet\\.</p>)?'+
+ '((?:<p><span class="action-glyph">[123]</span> @Damage\\[[^\\]]+\\]\\] damage</p>){3})'+
+ '<p><strong>Critical Success</strong> The target is unaffected\\.</p><p><strong>Success</strong> The target takes half damage and is pushed half the distance\\.</p><p><strong>Failure</strong> The target takes full damage and is pushed the full distance\\.</p><p><strong>Critical Failure</strong> The target takes double damage and is pushed twice the distance\\.</p>$');
+function eachCount(block){
+ const m=byCount.exec(block.replace(/<hr \/>/g,'').replace(/>\s+</g,'><').trim());
+ if(!m)return [{block}];
+ const [,frequency,range,dice,die,type,feet,check,cone,printed]=m,damage=n=>`@Damage[${n*Number(dice)}d${die}[${type}]]`;
+ if(printed!==[1,2,3].map(n=>`<p><span class="action-glyph">${n}</span> ${damage(n)} damage</p>`).join(''))return [{block}];
+ // Half a distance is rounded down to whole squares.
+ const pushed=far=>{const squares=5*Math.floor(far/5);return squares?` and is pushed ${squares} feet`:'';};
+ const one=(n,name,lead)=>({shared:'activate',block:`<p><strong>Activate—${name}</strong> <span class="action-glyph">${n}</span> Interact</p>${frequency}<p><strong>Effect</strong> ${lead}</p>`+
+  `<p><strong>Critical Success</strong> The target is unaffected.</p><p><strong>Success</strong> The target takes half damage${pushed(n*feet/2)}.</p><p><strong>Failure</strong> The target takes full damage${pushed(n*feet)}.</p><p><strong>Critical Failure</strong> The target takes double damage${pushed(2*n*feet)}.</p>`});
+ return [...[1,2,3].map(n=>one(n,n+(n===1?' action':' actions'),`You target a creature within ${range} feet, dealing ${damage(n)} damage with a ${check} save.`)),
+  ...(cone?[one(3,'3 actions, cone',`Each creature in a ${cone} takes ${damage(3)} damage and must attempt a ${check} save.`)]:[])];
+}
+/** @typedef {{name:string,kind:'action'|'reaction'|'free',amount:number,traits:string[],per?:string,shared?:string,trigger?:string,requirements?:string,effects:any[],unplayed:string[]}} ItemUse */
 /** @param {string} html @param {(html:string)=>string} plain
  * @param {(block:string,text:string)=>{effects:any[],unplayed:string[]}|undefined} [linked] reads a block that links an effect item
  * @param {(name:string,html:string,cost:{amount:number,traits:string[]})=>{effects:any[]}|undefined} [saves] reads an Effect, with any results by degree, that is one saving throw
  * @returns {ItemUse[]} */
 export function parseUses(html,plain,linked,saves){
  const [passive,...blocks]=marked(html).split(/(?=<p>\s*<strong>\s*Activat)/),uses=[];
- for(const block of blocks){
+ for(const {block,shared} of blocks.flatMap(eachCount)){
   const head=/^<p>\s*<strong>\s*Activate(?:[—–-]([^<]*))?\s*<\/strong>([\s\S]*?)<\/p>/.exec(block);
   if(!head)continue;
   const parts=new Map();let rest=block.slice(head[0].length).replace(/<table[\s\S]*?<\/table>/g,'').replace(/<p>\s*<strong>\s*Craft Requirements\s*<\/strong>[\s\S]*$/,'').replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\]\s*<\/p>/g,'');
@@ -112,7 +141,7 @@ export function parseUses(html,plain,linked,saves){
   if(!cost||line!==undefined&&!Object.hasOwn(frequencies,line))continue;
   const found=byDegree?undefined:readEffect(parts.get('Effect'))??(cost.kind==='action'?linked?.(block,parts.get('Effect')):undefined),name=tidy(head[1]??'Activate');
   const save=!found&&cost.kind==='action'&&/@Check\[(?:fortitude|reflex|will)\b/.test(rest)?saves?.(name,rest.slice(labels.at(-1).index+labels.at(-1)[0].length),cost):undefined;
-  if(found??save)uses.push({name,...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:(found??save).effects,unplayed:found?.unplayed??[]});
+  if(found??save)uses.push({name,...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),...(shared?{shared}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:(found??save).effects,unplayed:found?.unplayed??[]});
  }
  const cantrip=innateCantrip(plain(passive));
  return cantrip?[cantrip,...uses]:uses;

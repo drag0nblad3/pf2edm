@@ -86,6 +86,18 @@ console.log('Ranked enemy innate spell ownership, save degrees and daily stock p
  assert.equal(after.reactionAvailable,false);
  assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,1);
  assert.ok(finish.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.recognizeSpellSpent===true));
+ const quick={...trained,level:7,reactionAvailable:false,skillRanks:{religion:6 as const},feats:[...trained.feats!,{id:'feats:2rSyTfPgAmNAo01r',name:'Quick Recognition',level:7,category:'Skill' as const,summary:'Quick Recognition',ruleStatus:'resolved' as const}]};
+ const qstart=initialCombatantSnapshot([actor,quick]);
+ const qr=routePublishedMonsterSave(qstart,req,geometry,{next:()=>.95});
+ assert.ok(qr.kind==='native'&&qr.result.status==='pending');
+ const qp=qr.result.snapshot.pending!,qchoice=qp.choices.find(c=>c.actionId==='reaction:recognize-spell')!;
+ assert.ok(qchoice);
+ const qfinish=routePublishedMonsterSave(qr.result.snapshot,req,geometry,{next:()=>.95},{id:'quick-recognition-decision',transactionId:req.id,windowId:qp.windowId,choiceId:qchoice.id});
+ assert.ok(qfinish.kind==='native'&&qfinish.result.status==='completed',JSON.stringify(qfinish));
+ const qafter=qfinish.result.snapshot.state.find(a=>a.id===quick.id)!;
+ assert.equal(qafter.reactionAvailable,false);
+ assert.ok(qafter.abilityResources?.entries.some(e=>e.key==='feats:2rSyTfPgAmNAo01r'));
+ assert.ok(qfinish.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.recognizeSpellQuick===true));
  const noFeat=initialCombatantSnapshot([actor,{...trained,feats:[]}]);
  const ordinary=routePublishedMonsterSave(noFeat,req,geometry,{next:()=>.9});
  assert.ok(ordinary.kind==='native'&&ordinary.result.status==='completed');
@@ -1169,13 +1181,16 @@ import {carriedItemCheckpointIssue} from '../src/lib/combatCarriedItems';
  const draw=nativeEnemyDecisionRequest('pockets-draw',pip,decision)!;
  const drawn=dispatchCombatAction(before,draw,0,geometry,{next:()=>.5});
  assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
- assert.equal(drawn.snapshot.state[0].actionsRemaining,2);
+ // Hidden Pockets is a free action, once each round.
+ assert.equal(drawn.snapshot.state[0].actionsRemaining,3);
+ const smokeLink=pip.carriedItems!.find(i=>i.name.startsWith('Smoke'))!,again=nativeEnemyDecisionRequest('pockets-again',pip,{type:'draw',carriedItemId:smokeLink.id})!;
+ assert.equal(dispatchCombatAction(drawn.snapshot,again,drawn.snapshot.revision,geometry,{next:()=>.5}).snapshot.revision,drawn.snapshot.revision);
  const drink=chooseNativeEnemyActivity(drawn.snapshot,pip.id,'pockets-drink',strike)!;
  assert.equal(drink.actionId,'basic:use-healing-consumable');
  const healed=routeNativeDamageRequest(drawn.snapshot,drink,strike,{next:()=>.5})?.route;
  assert.ok(healed?.kind==='native'&&healed.result.status==='completed',JSON.stringify(healed));
  const after=healed.result.snapshot.state[0];
- assert.equal(after.actionsRemaining,1);assert.equal(after.currentHp,pip.currentHp+18);
+ assert.equal(after.actionsRemaining,2);assert.equal(after.currentHp,pip.currentHp+18);
  assert.equal(after.consumables?.[0].usedThisSession,1);assert.equal(after.freeHands,pip.freeHands);
  assert.equal(carriedItemCheckpointIssue([after],new Map()),undefined);
  assert.ok(!chooseNativeEnemyActivity(healed.result.snapshot,pip.id,'pockets-empty',strike));
@@ -1262,4 +1277,15 @@ import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions'
  assert.equal(illusion.result.snapshot.state[0].actionsRemaining,1);
  assert.ok(illusion.result.snapshot.state[1].conditions.some(c=>c.name==='Diversion Alert'));
  console.log('Placed Draxie: compiled innate Revealing Light and at-will Light, area and daily stock verified.');
+}
+
+// Each of these is chosen on the placed enemy's own turn and settled by the registry.
+{
+ const five=await import('../src/data/campaigns/starstone/sessionFiveEncounterPart02'),six=await import('../src/data/campaigns/starstone/sessionSixEncounters');
+ const fights=[RAW_CUSTOMS_LOCKUP_ENCOUNTER,...Object.values({...five,...six}).filter((e):e is typeof RAW_CUSTOMS_LOCKUP_ENCOUNTER=>!!e&&typeof e==='object'&&'enemies' in e)];
+ const probe=(name:string)=>{for(const fight of fights){const actor=initializeCombatants([],fight,[]).find(c=>c.abilities?.some(a=>a.name===name));if(actor)return abilityGreenlightIssues(actor,actor.abilities!.find(a=>a.name===name)!,fight);}throw Error('Nobody has '+name);};
+ for(const name of ['Blood Drain','Pharyngeal Jaws','Poison Tooth','Push or Pull 5 feet','Animal Shield','Swim Together'])assert.deepEqual(probe(name),[],name);
+ assert.match(probe('Hidden Pockets')!.join(),/^Elixir and smoke ball drawn free/);
+ assert.match(probe('Drench')!.join(),/^Ordinary fires go out/);
+ console.log('Session 5 and 6 enemies use their own printed actions on their own turns.');
 }

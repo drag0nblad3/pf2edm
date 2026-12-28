@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { enemyAIProfile, enemySentience, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from '../src/lib/rules/combat/enemyCognition';
+import { enemyAIProfile, enemySentience, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus, chooseEnemyMovementDestination, enemyPositionScore } from '../src/lib/rules/combat/enemyCognition';
 import { decideEnemyAction } from '../src/lib/rules/combat/enemyAI';
 import { lookupCreature, instantiateCreature } from '../src/lib/bestiary';
 import type { Combatant, CombatEncounterData, WeaponAttack } from '../src/types/pf2e';
@@ -211,4 +211,20 @@ for(const compendiumId of ['pathfinder-monster-core-2:AfubOmkdmPRctnLX','pathfin
  assert.equal(wants(holder(3,{currentHp:40}),26),true);
  assert.equal(wants(holder(3,{currentHp:20}),30),false,'a block that cannot save it is not worth the shield');
  assert.equal(wants(holder(3,{currentHp:20,tempHp:8}),30),true,'temporary Hit Points count');
+}
+
+// Session 4 pack-like enemies should not waste movement just to establish an
+// equivalent flank. Both the fallback and multi-action planner use this score.
+{
+ const a=body('pack-a',3,4,'enemy',{weapons:[claw],traits:['animal'],intelligenceMod:-4});
+ const ally=body('pack-b',5,4,'enemy',{weapons:[claw],traits:['animal'],intelligenceMod:-4});
+ const prey=body('pack-prey',4,4,'pc');
+ const pack=[a,ally,prey],profile=enemyAIProfile(a),tiles=new Map();
+ const current=enemyPositionScore(a,prey,pack,tiles,claw,undefined,0,profile);
+ const same=chooseEnemyMovementDestination(a,prey,pack,tiles,new Map([['3,3',{}],['3,4',{}],['3,5',{}]]),claw,undefined,0,5,profile);
+ assert.equal(same,undefined,'standing in an established flank is not a movement improvement');
+ assert.equal(current,45+flankSeekingBonus(profile));
+ const unflanked={...a,x:4,y:3};
+ assert.ok(enemyPositionScore(unflanked,prey,pack,tiles,claw,undefined,0,profile)<current);
+ assert.deepEqual(chooseEnemyMovementDestination(unflanked,prey,[unflanked,ally,prey],tiles,new Map([['3,4',{}]]),claw,undefined,0,5,profile),{x:3,y:4},'a genuinely new flank is worth seeking');
 }

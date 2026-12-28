@@ -3,9 +3,15 @@ import {ensureCharacterInventory} from '../../inventorySynthesis';
 import {accessibleInventoryItem,ownedToolkit} from '../../equipmentToolkits';
 import {runicWeaponEligible} from '../../playerRules';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {spellheartFitsArmor,spellheartItem} from '../effects/spellhearts';
 import {armorTalismanSource,isAffixed,talismanFits,weaponTalismanSource} from './talismanStock';
 
+/** Shared exploration duration for an actual Affix a Talisman activity.
+ * Removal remains its ordinary ten minutes; combat action payment is separate. */
+export function talismanAffixSeconds(sheet:CharacterSheet,hostId:string|undefined){
+ return hostId!==undefined&&(sheet.skills?.crafting?.profRank??0)>=6&&ownsLowLevelSource(sheet,'feats:x9xA8P2Vlz98He7C',7,'Skill')?60:600;
+}
 type Result={ok:true;sheet:CharacterSheet}|{ok:false;reason:string};
 /** Single physical dose per attachment. Multiple-dose stacks must first
  * be split; no name-based buff or implicit choice of a weapon. */
@@ -61,7 +67,8 @@ export function talismanHosts(sheet:CharacterSheet,item:InventoryItemEntry,items
 export function recordCompletedTalismanAffix(sheet:CharacterSheet,itemId:string,hostId:string|undefined,elapsedSeconds:number):Result{
  const items=ensureCharacterInventory(sheet),heart=affixableSpellheart(sheet,itemId,items),dose=affixableTalisman(sheet,itemId,items)??heart;
  if(!dose)return {ok:false,reason:'Choose a single accessible, source-bound talisman dose.'};
- if(!Number.isSafeInteger(elapsedSeconds)||elapsedSeconds<600)return {ok:false,reason:'Affix or remove a talisman after a 10-minute exploration activity.'};
+ const seconds=talismanAffixSeconds(sheet,hostId);
+ if(!Number.isSafeInteger(elapsedSeconds)||elapsedSeconds<seconds)return {ok:false,reason:'Complete the '+seconds/60+'-minute exploration activity first.'};
  if(!ownedToolkit([sheet],'repair'))return {ok:false,reason:'An accessible repair toolkit is required.'};
  const armor=heart?items.some(i=>i.id===hostId&&i.category==='armor'):armorTalismanSource(lookupEquipment(dose.item.equipmentSourceId!));
  if(hostId===undefined&&!isAffixed(dose.item))return {ok:false,reason:'This talisman is not affixed.'};

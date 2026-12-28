@@ -2,8 +2,7 @@ import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {Combatant,DamagePacket,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
-import {splashRecipients} from '../combat/splashTargets';
+import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue,strikeSplashRecipients} from './strikeSplashSource';
 import {weaponParrySplashImmune} from '../traits/weaponParry';
 import {groupDamage} from '../../damagePackets';
 import {alchemicalBombDamageSource} from './strikeDamageSource';
@@ -37,9 +36,9 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  if(!hasStrikeSplash(w))return;
  if(mode!=='ordinary'||actionId!==source.id||g.turnOwnerId!==a.id||g.reviewedAuras||g.reviewedStrikeRiders||g.regeneration?.grants.length||state.some(c=>c.companionKind==='eidolon'))
   return 'Splash requires an ordinary unlinked Strike';
- const recipients=splashRecipients(state,t,'success',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)||v.id===t.id);
+ const recipients=strikeSplashRecipients(state,a,t,w,'success',g.tileMap).filter(v=>!weaponParrySplashImmune(v)||v.id===t.id);
  const packets=binding(a,w,g);
- if(splashRecipients(state,t,'failure',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).some(v=>splashMitigation(state,a,w,v,packets,g).conditionalReview))return 'Splash recipient conditional damage defense requires source context';
+ if(strikeSplashRecipients(state,a,t,w,'failure',g.tileMap).filter(v=>!weaponParrySplashImmune(v)).some(v=>splashMitigation(state,a,w,v,packets,g).conditionalReview))return 'Splash recipient conditional damage defense requires source context';
  if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||!g.defensiveWindows&&(mayChooseSurvival(v)||canOfferReaction(v)&&v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe'))||
   state.some(c=>c.side==='pc'&&championHitTargetEligible(c,v.id)&&canOfferReaction(c))))return 'Splash recipient damage reaction not migrated';
 }
@@ -47,7 +46,7 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  * multiplication; misses instead produce a splash-only batch at the target. */
 export function strikeSplashProjection(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack,degree:DegreeOfSuccess,g:StrikeGeometry){
  if(!hasStrikeSplash(w))return undefined;
- const packets=binding(a,w,g),ids=splashRecipients(state,t,degree,false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).map(v=>v.id);
+ const packets=binding(a,w,g),ids=strikeSplashRecipients(state,a,t,w,degree,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).map(v=>v.id);
  return {primary:hit(degree)&&!weaponParrySplashImmune(t)?packets.map(p=>({...p,tags:[...p.tags??[],'splash-damage']})):[],recipients:ids.filter(id=>!hit(degree)||id!==t.id)};
 }
 /** A secondary splash shares typed damage, not direct Strike hit context.
@@ -73,7 +72,7 @@ function receiptPackets(state:readonly Combatant[],change:StateChange,g:StrikeGe
  if(!attempt||attempt.turnId!==JSON.stringify([g.round,actor.id])||attempt.weaponId!==weapon.id||attempt.targetId!==target.id||attempt.outcome==='criticalFailure'||
   (hit(attempt.outcome)&&target.id===victim.id))throw Error('Invalid splash attempt');
  const origin={...target,defeated:false}; // A primary hit can have defeated its original target.
- if(!splashRecipients(state,origin,attempt.outcome,false,g.tileMap).some(v=>v.id===victim.id)||victim.defeated)throw Error('Invalid splash recipient');
+ if(!strikeSplashRecipients(state,actor,origin,weapon,attempt.outcome,g.tileMap).some(v=>v.id===victim.id)||victim.defeated)throw Error('Invalid splash recipient');
  const packets=binding(actor,weapon,g);
  if(JSON.stringify(d.packets)!==JSON.stringify(packets))throw Error('Splash receipt does not match its owned source');
  return packets;

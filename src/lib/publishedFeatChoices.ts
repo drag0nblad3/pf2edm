@@ -19,7 +19,7 @@ import {WITCH_ARMAMENTS,witchArmamentAttack} from './rules/integration/witchPatr
 import {eidolonCantripOptions} from './eidolonMagic';
 import {nativeEidolonPreset} from './eidolonPresets';
 import {DRUID_ORDERS,subclassFeatGrants} from './classFeatSlots';
-import {acquiredSpeedBonus,applyAncestryLevelUp,withSkillRank} from './ancestryLevelUp';
+import {applyAncestryLevelUp,withSkillRank} from './ancestryLevelUp';
 
 /** One reader for the choices that feats publish as Foundry ChoiceSet rules.
  * It walks a feat's rules in order, asks for each set with the options the
@@ -206,7 +206,7 @@ function withChild(pc:CharacterSheet,root:ImportedFeat,name:string,category:Impo
  if(!next)return undefined;
  next=reconcileClassFeatSkillGrants(projectClassSkillFloors(next,next.level));
  if(next.source==='builder')next={...next,lores:projectClassFeatLores(next.lores,next.feats,next.level,next.attributes.int,next.className)};
- return {...next,speedFt:next.speedFt+acquiredSpeedBonus(pc.feats,[...pc.feats,record])};
+ return next;
 }
 /** A skill feat goes with a skill when training in that skill is asked for. */
 const goesWith=(feat:CompendiumFeat,skills:readonly string[])=>skills.some(s=>new RegExp('\\b(?:trained|expert|master|legendary) in (?:[^;]*\\b)?'+s+'\\b','i').test(feat.pre??''));

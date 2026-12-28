@@ -15,7 +15,8 @@ import {ownsFeed} from './wispAbilities';
 import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
-import {ABSORB_MAGIC,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
+import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 
@@ -45,6 +46,8 @@ interface ConditionResponse {
  feat?:string;
  on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic';
  conditions?:readonly ConditionName[];
+ /** A reaction to becoming afflicted, rather than increasing an existing value. */
+ newOnly?:true;
  free?:true;per?:'minute'|'hour'|'day';
  owns(actor:Combatant):boolean;
  requires?(actor:Combatant,mark?:Mark):boolean;
@@ -89,7 +92,13 @@ export const partyGoingRecipients=(actor:Combatant,state:readonly Combatant[])=>
 /** Whom Spit-Take could reach now. */
 export const spitTargets=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=5&&
  !hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:c.id,sourceId:SPIT_TAKE,option:'immune'}));
+/** Adjacent living allies are evaluated at the response, not the trigger snapshot. */
+export const adjacentConditionAllies=(actor:Combatant,state:readonly Combatant[],conditions:readonly ConditionName[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=5&&conditions.some(n=>getConditionValue(c,n)>0));
 const RESPONSES:readonly ConditionResponse[]=[
+ {id:COMFORTING_PRESENCE,name:'Comforting Presence',on:'ally-gains',conditions:['Frightened','Stupefied'],newOnly:true,within:5,
+  traits:['concentrate','emotion','general','mental','skill'],owns:a=>ownsLowLevelSource(a,COMFORTING_PRESENCE,10,'Skill')&&(effectiveCombatSkillRank(a,'occultism')??0)>=6,
+  offer:(a,s)=>adjacentConditionAllies(a,s,['Frightened','Stupefied']).length>0,
+  text:(_a,m,s)=>named(s,m.targetId)+' became frightened or stupefied. Take on nearby allies’ conditions?'},
  {id:CREATURE_COMFORTS,name:'Creature Comforts',on:'gains',conditions:['Frightened'],traits:['barbarian','druid'],
   owns:a=>['barbarian','druid'].some(className=>ownsReviewedClassFeat(a,{source:CREATURE_COMFORTS,name:'Creature Comforts',className,level:4},true)),
   requires:a=>underShapeEffect(a)&&getConditionValue(a,'Frightened')>0,
@@ -190,7 +199,7 @@ export function markCausedConditions<S extends readonly Combatant[]>(before:read
   }
  });
  return answerers(caused,'ally-gains',(owner,r)=>{
-  const ally=after.find(c=>c.id!==owner.id&&c.side===owner.side&&!c.defeated&&near(owner,c,r)&&r.conditions!.some(n=>getConditionValue(c,n)>getConditionValue(before.find(o=>o.id===c.id)??c,n)));
+  const ally=after.find(c=>c.id!==owner.id&&c.side===owner.side&&!c.defeated&&near(owner,c,r)&&r.conditions!.some(n=>getConditionValue(c,n)>getConditionValue(before.find(o=>o.id===c.id)??c,n)&&(!r.newOnly||getConditionValue(before.find(o=>o.id===c.id)??c,n)===0)));
   return ally&&{targetId:ally.id,option:r.conditions!.join(',')};
  });
 }
@@ -263,5 +272,5 @@ export function takeConditionResponse(actor:Combatant,actionId:string,accept:boo
 /** Creature Comforts: frightened is 1 lower. */
 export function answerConditionResponse(actor:Combatant,actionId:string,accept:boolean):Combatant|undefined{
  const taken=takeConditionResponse(actor,actionId,accept)?.actor;
- return taken&&accept?{...taken,conditions:reduceLiveCondition(taken.conditions,'Frightened',1)}:taken;
+ return taken&&accept?{...taken,conditions:reduceLiveCondition(taken.conditions,'Frightened',1,taken)}:taken;
 }

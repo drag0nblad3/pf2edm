@@ -50,7 +50,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const reachSpellActive=extendsRange(spellshapeKind(spellshapeActive)),widenSpellActive=spellshapeKind(spellshapeActive)==='widen';
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
-  const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
+  const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat;remedy?:string}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
   const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);

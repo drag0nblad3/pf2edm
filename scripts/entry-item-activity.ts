@@ -57,13 +57,22 @@ export function readItemActivity(item:Item,html:string,actions:number,areaOf:(li
 }
 /** One Activate block of a worn or held item that is a single save. `html` is
  * its whole Effect. The words before the save only set the scene. */
-export function readUseActivity(name:string,html:string,actions:number,traits:readonly string[],magical:boolean):Readonly<Record<string,Json>>|undefined{
+export function readUseActivity(name:string,html:string,actions:number,traits:readonly string[],magical:boolean,rangeFt?:number):Readonly<Record<string,Json>>|undefined{
  const all=[...new Set([...traits,...(magical?['magical']:[])])].filter(t=>t!=='healing');
  if(!all.every(t=>SAVE_TRAITS.has(t)))return;
+ let kind:{trait:string;damage:{formula:string;type:string}[]}|undefined;
  let text='<p>'+html.replace(/<\/?em>/g,'').replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\]\s*<\/p>/g,'').replace(/^\s*/,'');
  // "... flashes in a cone. Each creature in the area of effect must attempt ..."
  text=text.replace(/<p>(?:[^<@]*\. )?[^<@.]* in an? (@Template\[[^\]]*\])\. Each creature in the area(?: of effect)? must attempt /,'<p>Each creature in a $1 must attempt ')
   .replace(/Choose a point within (\d+) feet\. The [^.@]*? calls down [^.@]*? in a (@Template\[(?:type:)?burst[^\]]*\]) centered on that point, dealing (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage to creatures in the area \(/,'Each creature in a $2 within $1 feet takes $3 damage (')
+  // Discharged at whoever stands within a hand's reach.
+  .replace(/<p>(?:[^<@.]*\. )?You deal (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage to one creature within reach \((@Check\[[^\]]+\]) save\)\./,'<p>You target a creature within 5 feet, dealing $1 damage ($2 save).')
+  .replace(/ damage, or (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage if they're an? ([a-z]+) \(/,(_,more:string,trait:string)=>{kind={trait,damage:[...more.matchAll(/(\d+d\d+)\[([a-z]+)\]/g)].map(m=>({formula:m[1],type:m[2]}))};return ' damage (';})
+  // "... firing a beam in a line. Creatures in the area take ... (save)."
+  .replace(/<p>[^<@.]*(?:firing|causing|unleashing) [^<@.]* in an? (@Template\[[^\]]*\])\. (?:All c|C)reatures in (?:the|this) area take (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\](?: damage and @Damage\[(?:[^[\]]|\[[^[\]]*\])*\])?) damage \((@Check\[[^\]]+\]) save\)/,'<p>Each creature in a $1 takes $2 damage ($3 save)')
+  // A gun aims it as far as its first range increment.
+  .replace(/<p>(?:[^<@.]*\. )?The gun fires [^<@.]*, creating a (@Template\[(?:type:)?burst[^\]]*\]) at a point of impact within the gun's first range increment\. Creatures in the area take (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage \((@Check\[[^\]]+\]) save\)\./,(all,area:string,damage:string,check:string)=>rangeFt?`<p>Each creature in a ${area} within ${rangeFt} feet takes ${damage} damage (${check} save).`:all)
+  .replace(/ save\); those who critically fail this save are knocked (@UUID\[[^\]]*\.Prone\])\. You are immune to the effects of [^<@.]*, but your allies are not\./,' save). A creature that critically fails is knocked $1.')
   // It bites whoever the wearer picks, within a hand's reach.
   .replace(/<p>[^<@.]* (?:snap|swing|crack) it at an enemy within your reach\. As you do, [^.@]* that foe, dealing (@Damage\[(?:[^[\]]|\[[^[\]]*\])*\]) damage with a (@Check\[[^\]]+\]) save\. On a critical failure, the target is also (@UUID\[[^\]]*\](?:\{[^}]*\})?)\./,'<p>You target a creature within 5 feet, dealing $1 damage ($2 save). On a critical failure, the target is also $3.');
  const lead=/^<p>((?:[^<@.]*\. )+)(?=[^<.]*@)/.exec(text);
@@ -71,5 +80,6 @@ export function readUseActivity(name:string,html:string,actions:number,traits:re
  const read=readSaveActivity({type:'action',name,system:{actionType:{value:'action'},actions:{value:actions},traits:{value:all},description:{value:text}}},undefined).mechanics;
  if(!read||!['area','single-hostile'].includes(read.target.kind))return;
  const {actions:_cost,traits:_traits,magical:_magical,frequency:_frequency,...data}=read,target=read.target;
- return {...data,target:{...target,...(target.kind==='area'?{includeOrigin:target.shape==='burst'}:{})}} as unknown as Readonly<Record<string,Json>>;
+ if(kind&&(read.damage?.length!==1||kind.damage.length!==1))return;
+ return {...data,...(kind?{kindDamage:kind}:{}),target:{...target,...(target.kind==='area'?{includeOrigin:target.shape==='burst'}:{})}} as unknown as Readonly<Record<string,Json>>;
 }

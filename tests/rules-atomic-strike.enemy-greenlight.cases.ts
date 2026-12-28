@@ -46,6 +46,16 @@ import {buildTileMap as sessionFiveTiles} from '../src/lib/rules/combat/gridGeom
  for(const actor of placed)assert.deepEqual(settled.get(actor.id),{ai:[],persistence:[]},actor.name);
 }
 console.log('Session 5 mixed-height movement selection and pending compulsory approach passed.');
+// A stationary probe victim must take a real turn, even if it never attacks.
+// Otherwise the next enemy round attempts to re-expose an overdue poison.
+import {S6_FOGFEN_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionSixEncounters';
+{
+ const fogfen=S6_FOGFEN_AMBUSH_ENCOUNTER,tiles=sessionFiveTiles(fogfen.terrainTiles??[]),placed=spawn(fogfen);
+ const venoms=placed.filter(c=>c.sourceEnemyId?.startsWith('s6-marsh-mandragora'));
+ assert.equal(venoms.length,2);
+ for(const actor of venoms)assert.deepEqual(enemyTurnIssues(actor,fogfen,tiles),{ai:[],persistence:[]},actor.name);
+}
+
 
 // Statblock: spawned numbers must equal the authored ones, which must equal
 // the pinned archive after any baked template.

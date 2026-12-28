@@ -219,13 +219,19 @@ export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):S
 }
 /** Keep the physical shield basis independent from a level-dependent grant.
  * Reprojection is idempotent and preserves damage, including destruction. */
+/** The Hit Points left when the same damaged shield has another maximum. */
+const keptDamage=(shield:ShieldProfile,maxHp:number):number=>shield.currentHp===0?0:Math.max(0,Math.min(maxHp,maxHp-(shield.maxHp-shield.currentHp)));
 export function projectBlessedShield(shield:ShieldProfile,level:number):ShieldProfile{
  if(level<3)return shield;
  const tracked=shield.blessedShieldBase;
  const base=tracked?{...shield,hardness:tracked.hardness,maxHp:tracked.maxHp,brokenThreshold:tracked.brokenThreshold,currentHp:tracked.maxHp,blessedShieldBase:undefined}:shield;
  const result=blessedShieldFromNativeBase(base,level);
- const currentHp=shield.currentHp===0?0:Math.max(0,Math.min(result.maxHp,result.maxHp-(shield.maxHp-shield.currentHp)));
- return {...result,currentHp,blessedShieldBase:{hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,level}};
+ return {...result,currentHp:keptDamage(shield,result.maxHp),blessedShieldBase:{hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,level}};
+}
+/** The physical shield under the blessing, with the damage it has taken. */
+export function withoutBlessing(shield:ShieldProfile):ShieldProfile{
+ const {blessedShieldBase:base,...physical}=shield;
+ return base?{...physical,hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,currentHp:keptDamage(shield,base.maxHp)}:shield;
 }
 export function ownsBlessedShield(pc:Pick<CharacterSheet,'className'|'level'|'championBlessing'|'feats'>):boolean{
  return pc.className==='Champion'&&pc.level>=3&&pc.championBlessing?.kind==='shield'&&pc.feats.some(f=>f.category==='Feature'&&f.level===3&&normalize(f.name)==='blessed shield'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='class-features:QQP0mu0cyWIwNUh9'));

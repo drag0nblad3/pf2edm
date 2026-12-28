@@ -7,6 +7,7 @@ import {freshIngredientsBonus,lowLevelSkillSources} from './lowLevelSkillFeats';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {stackModifiers} from '../resolution/modifiers';
 import type {NumericModifier} from '../resolution/modifiers';
+import {isDniFeat} from '../../compendium/contentDni';
 import {ownsActionSource} from './authoredSkillActions';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {evaluateCheckDegree,resolveCheck,type DieRoller} from '../resolution/checks';
@@ -15,7 +16,7 @@ export const medicineFeatNames={"godlessHealing":"godless healing","robustHealth
 
 export const medicineSourceBindings={"naturalIngredients":"feats:WC4xLBGmBsdOdHWu"} as const;
 
-type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
+type FeatOwner={feats?:readonly (Pick<ImportedFeat,'name'|'extra'>&Partial<Pick<ImportedFeat,'id'|'category'|'level'|'publishedFeatSourceId'|'sourceLink'>>)[]};
 const normalize=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function ownsMedicineFeat(owner:FeatOwner,name:string):boolean{
  return !!owner.feats?.some(f=>normalize(f.name)===normalize(name));
@@ -39,7 +40,15 @@ export function godlessHealingBonus(patient:FeatOwner,degree:DegreeOfSuccess):nu
  return (degree==='success'||degree==='criticalSuccess')&&ownsMedicineFeat(patient,medicineFeatNames.godlessHealing)?5:0;
 }
 export function hasRobustHealth(patient:FeatOwner&{level?:number}):boolean{
- return Number.isSafeInteger(patient.level)&&patient.level!>=3&&patient.level!<=20&&ownsMedicineFeat(patient,medicineFeatNames.robustHealth);
+ const source='feats:yTLGclKtWVFZLKIz';
+ if(!Number.isSafeInteger(patient.level)||patient.level!<3||patient.level!>20||isDniFeat(undefined,source))return false;
+ return patient.feats?.some(f=>{
+  if(f.category!==undefined&&f.category!=='General'||f.level!==undefined&&(f.level<3||f.level>patient.level!))return false;
+  // Old name-only rows remain valid, but an explicit source cannot masquerade
+  // as the canonical feat. Pinned links must also match the active revision.
+  if(f.sourceLink||f.publishedFeatSourceId||f.id?.startsWith('feats:'))return ownsActionSource({level:patient.level!,feats:[{...f,level:f.level??3} as ImportedFeat]},source,3);
+  return normalize(f.name)===medicineFeatNames.robustHealth;
+ })===true;
 }
 export const MAGIC_HANDS_ID='feats:Su4nbNnR0mjgusTT';
 export function ownsMagicHands(owner:FeatOwner&{level?:number}):boolean{

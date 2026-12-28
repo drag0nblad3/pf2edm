@@ -136,10 +136,18 @@ export function quietAlliesGroupModifier(leader:Owner&{skillRanks?:Partial<Recor
  return Math.max(lowest,...members.slice(1).filter(m=>ownsLowLevelSource(m.owner,lowLevelSkillSources.keenFollower,3,'General')).map(m=>m.modifier));
 }
 
+/** Explicit Lore substitution; never manufacture a Lore entry or grant a rank
+ * for a different subject. The actual rolled statistic retains its own name. */
+export function loreMatchesSubject(owner:Owner,lore:{name:string;profRank?:number},subject:string):boolean{
+ const normalize=(name:string)=>name.trim().toLowerCase().replace(/\s+lore$/,'').replace(/^lore[: ]+/,'');
+ const actual=normalize(lore.name),wanted=normalize(subject);
+ return actual===wanted||wanted==='warfare'&&actual==='games'&&(lore.profRank??0)>=6&&ownsLowLevelSource(owner,'feats:UhIQ1lgwwtoeHFmf',7,'Skill');
+}
+
 /** Tactical Acumen makes actual expert Warfare Lore applicable to troops.
  * The ordinary Lore DC adjustment and check pipeline still own settlement. */
 export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank?:number},traits:readonly string[]|undefined):boolean{
- return lore.name.trim().toLowerCase().replace(/\s+lore$/,'')==='warfare'&&[4,6,8].includes(lore.profRank??0)&&
+ return loreMatchesSubject(owner,lore,'warfare')&&[4,6,8].includes(lore.profRank??0)&&
     !!traits?.some(t=>t.trim().toLowerCase()==='troop')&&ownsLowLevelSource(owner,lowLevelSkillSources.tacticalAcumen,2,'Skill');
 }
 

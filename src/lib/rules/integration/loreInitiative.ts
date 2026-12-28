@@ -6,7 +6,7 @@ import {loreIdentity} from '../exploration/skillTrainingFeats';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {combatTemporaryLores} from './temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from './timedConsumableEffects';
-import {warfareExpertiseInitiativeStatistic} from './commanderWarfareLore';
+import {warfareExpertiseInitiativeStatistic,warfareStatistics} from './commanderWarfareLore';
 
 export const BATTLE_PLANNER='feats:qvLcZGsV0HP2O0CG',DUELING_ACUMEN='feats:Y2Tb87cd2P3WAa5j',DEVIL_YOU_KNOW='feats:DqPZCCbWzfMMGFI8';
 const FEATS=['Skill','Archetype'];
@@ -24,8 +24,8 @@ export function devilYouKnowLore(actor:Combatant,subject:string){
  return lores.length===1&&(lores[0].profRank??0)>=2&&Number.isSafeInteger(lores[0].modifier)?lores[0]:undefined;
 }
 function statistic(actor:Combatant,name:string,subject:string,planned?:true):LoreInitiative[]{
- const lore=devilYouKnowLore(actor,subject);
- return lore?[{name,lore:lore.name,base:lore.modifier,modifiers:[...combatWornLoreModifiers(actor,subject,lore),...timedConsumableSkillModifiers(actor.conditions,'lore','initiative')],...(planned?{planned}:{})}]:[];
+ const lore=subject==='warfare'?warfareStatistics(actor).sort((a,b)=>b.modifier-a.modifier)[0]:devilYouKnowLore(actor,subject);
+ return lore?[{name,lore:lore.name,base:lore.modifier,modifiers:[...combatWornLoreModifiers(actor,loreIdentity(lore.name),lore),...timedConsumableSkillModifiers(actor.conditions,'lore','initiative')],...(planned?{planned}:{})}]:[];
 }
 const named=(c:Combatant,subject:string)=>[...c.traits??[],...c.recallLoreSubjects?.specific??[],...c.recallLoreSubjects?.unspecific??[]].some(t=>loreIdentity(t)===subject);
 /** Every Lore this hero may roll for initiative against the creatures now in view.
@@ -36,7 +36,7 @@ export function loreInitiatives(actor:Combatant,state:readonly Combatant[],encou
  const seen=foes.filter(f=>!checkCreatureLine(actor,f,tiles).blocked&&getTargetVisibilityState(actor,f,encounter,tiles,lights,encounter.darknessZones??[]).state!=='hidden');
  const warfare=warfareExpertiseInitiativeStatistic(actor,state,encounter,tiles,lights);
  return [
-  ...(warfare?[{name:'Warfare Expertise',lore:'Warfare Lore',...warfare}]:[]),
+  ...(warfare?[{name:'Warfare Expertise',...warfare}]:[]),
   ...(ownsDevilYouKnow(actor)?DEVIL_YOU_KNOW_LORES.flatMap(s=>seen.some(f=>named(f,s))?statistic(actor,'Devil You Know',s):[]):[]),
   ...(seen.length===1&&ownsPublishedFeat(actor,DUELING_ACUMEN,FEATS)?statistic(actor,'Dueling Acumen','dueling'):[]),
   ...(scouted&&foes.length&&ownsPublishedFeat(actor,BATTLE_PLANNER,FEATS)?statistic(actor,'Battle Planner','warfare',true):[]),

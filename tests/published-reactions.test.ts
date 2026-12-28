@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import './level5-ancestry.cases';
+import './item-reactions.cases';
 import type {CharacterSheet,CombatEncounterData,Combatant,DarknessZone,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -465,7 +466,7 @@ const dying=(c:Combatant)=>c.conditions.find(k=>k.name==='Dying')?.value??0;
  assert.equal(believesUnafraid('foe',get(settleCombatConditionGrants([calm,weak],'pc',[{name:'Frightened',value:3}],{sourceId:'foe',applicationId:'worse'}),'pc')),false,'a new fright needs a new act');
 }
 // In the feat list, each of them says when it comes up instead of opening a manual ruling.
-for(const id of [...publishedReactionIds,...SAVE_REROLLS.map(r=>r.id),...L4_CLASS_FEAT_ACTION_SPECS.filter(s=>s.triggered&&!s.feat&&s.id.startsWith('feats:')&&!hasOwnControl({publishedFeatSourceId:s.id})).map(s=>s.id)])
+for(const id of [...publishedReactionIds,...SAVE_REROLLS.map(r=>r.id),...L4_CLASS_FEAT_ACTION_SPECS.filter(s=>s.triggered&&!s.feat&&s.id.startsWith('feats:')&&!hasOwnControl({publishedFeatSourceId:s.id})).map(s=>s.id)].filter(id=>!id.startsWith('equipment:')))
  assert.match(promptedReactionNote({publishedFeatSourceId:id})??'',/^No need to press this/,id);
 for(const [name,note] of [['Squawk!','you are asked when you critically fail a Feint'],['Courteous Comeback','it happens by itself when'],['Bounce Boost','its button is beside the jumps']])
  assert.ok(promptedReactionNote(classifyImportedFeat(name,'Ancestry',1))?.startsWith('No need to press this: '+note),name);
