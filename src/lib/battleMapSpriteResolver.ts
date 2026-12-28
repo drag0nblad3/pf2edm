@@ -1,7 +1,7 @@
 import type {
   CombatEncounterData,
   CombatObjective,
-  GridTile,
+  GridTile, RaisedSection,
   MapLightSource,
 } from '../types/pf2e/combat';
 import type { BoardEffectArea } from './rules/integration/boardEffectPreview';
@@ -35,8 +35,6 @@ export interface BattleMapSpritePlacement {
   scale?: number;
   opacity?: number;
   rotationDeg?: number;
-  /** A raised wall: how tall its wooden piece stands. */
-  wallHeightFt?: number;
   offsetXRatio?: number;
   offsetYRatio?: number;
   label?: string;
@@ -398,16 +396,15 @@ export function collectBattleMapSpritePlacements(
     const barrierSprite = resolveBarrierPropSpriteId(tile, hasBackgroundMap);
     if (barrierSprite) {
       placements.push({
-        key: `${tile.raisedWall ? 'raised-wall' : 'prop'}:${coordKey}`,
+        key: `prop:${coordKey}`,
         spriteId: barrierSprite,
         layer: inferLayer(barrierSprite),
         renderBand: inferBand(barrierSprite),
         x: tile.x,
         y: tile.y,
-        scale: tile.objectKind === 'crate' ? 0.88 : tile.raisedWall ? (tile.raisedWall.angleDeg % 90 ? 1.45 : 1.16) : 0.96, // a wall's pieces meet, corner to corner too
-        ...(tile.raisedWall ? { wallHeightFt: tile.raisedWall.heightFt } : {}),
+        scale: tile.objectKind === 'crate' ? 0.88 : 0.96,
         opacity: 0.96 * rulesOpacityScale,
-        rotationDeg: tile.raisedWall ? tile.raisedWall.angleDeg : /^(wall_|prop_door_|prop_portcullis)/.test(barrierSprite) ? wallRotation(tile, tiles, barrierSprite, hasBackgroundMap) : undefined,
+        rotationDeg: /^(wall_|prop_door_|prop_portcullis)/.test(barrierSprite) ? wallRotation(tile, tiles, barrierSprite, hasBackgroundMap) : undefined,
         label: tile.label ?? (tile.objectKind === 'crate' ? 'Liftable crate' : undefined),
       });
       continue;
@@ -536,4 +533,43 @@ export function collectBattleMapSpritePlacements(
   }
 
   return placements;
+}
+
+/** One wooden piece for something raised: a stretch of wall along the lines between squares, or a mound in its square. */
+export interface RaisedPiece {
+  key: string;
+  x: number;
+  y: number;
+  /** Runs east along the top of its first square, south along its left side, or fills the square. */
+  lies: 'east' | 'south' | 'square';
+  squares: number;
+  sourceId: string;
+  heightFt: number;
+  label: string;
+}
+/** A straight stretch of one section is one piece, so a wall takes few draws. */
+export function raisedPieces(tiles: Iterable<GridTile>): RaisedPiece[] {
+  const pieces: RaisedPiece[] = [], runs = new Map<string, number[]>(), about = new Map<string, RaisedSection>();
+  const label = (r: RaisedSection) => `${r.name} (${r.hp}/${r.maxHp} HP)`;
+  for (const tile of tiles) {
+    if (tile.mound) pieces.push({ key: `mound:${tile.x},${tile.y}`, x: tile.x, y: tile.y, lies: 'square', squares: 1, sourceId: tile.mound.sourceId, heightFt: tile.mound.heightFt, label: label(tile.mound) });
+    for (const [lies, wall, line, along] of [['east', tile.raised?.north, tile.y, tile.x], ['south', tile.raised?.west, tile.x, tile.y]] as const) {
+      if (!wall) continue;
+      const run = JSON.stringify([lies, line, wall.ownerId, wall.sourceId, wall.section]);
+      about.set(run, wall);
+      runs.set(run, [...(runs.get(run) ?? []), along]);
+    }
+  }
+  for (const [run, places] of runs) {
+    const [lies, line] = JSON.parse(run) as ['east' | 'south', number], wall = about.get(run)!;
+    places.sort((a, b) => a - b);
+    for (let i = 0; i < places.length;) {
+      let end = i + 1;
+      while (end < places.length && places[end] === places[end - 1] + 1) end++;
+      const [x, y] = lies === 'east' ? [places[i], line] : [line, places[i]];
+      pieces.push({ key: `wall:${lies}:${x},${y}`, x, y, lies, squares: end - i, sourceId: wall.sourceId, heightFt: wall.heightFt, label: label(wall) });
+      i = end;
+    }
+  }
+  return pieces;
 }

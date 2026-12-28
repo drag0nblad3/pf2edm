@@ -1,4 +1,5 @@
-import {footprintStepFits} from '../src/lib/rules/combat/gridGeometry';
+import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
+import {footprintFits,footprintStepFits} from '../src/lib/rules/combat/gridGeometry';
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
 import {projectRaisedWalls,raisedWall} from '../src/lib/rules/integration/auraStanceTerrain';
@@ -357,9 +358,9 @@ import {
  const earthWood=kineticist('Earth',8,'Jagged Berms','Wooden Palisade','Sand Snatcher','Spike Skin','Swim Through Earth','Tree of Duality');
  const ally=other(earthWood,'ally',4,5,{side:'pc',currentHp:20});
  const foeAdj=other(earthWood,'foe',6,5,{ac:1,saves:{fortitude:-20,reflex:-20,will:0}});
- const berms=play([earthWood,foeAdj],earthWood,JAGGED_BERMS,{mode:'8,5'});assert.ok(berms.ok,berms.why);
+ const berms=play([earthWood,foeAdj],earthWood,JAGGED_BERMS,{mode:'8,5',picks:['East','2 mounds','Stakes: all sides']});assert.ok(berms.ok,berms.why);
  assert.ok(combatTerrainRoster(berms.state,field).some(z=>z.sourceId===JAGGED_BERMS&&z.damage?.type==='piercing'));
- const wall=play([earthWood],earthWood,WOODEN_PALISADE,{mode:'8,5',picks:['East','40 feet']});assert.ok(wall.ok,wall.why);
+ const wall=play([earthWood],earthWood,WOODEN_PALISADE,{mode:'8,5',picks:['North side, going east','40 feet']});assert.ok(wall.ok,wall.why);
  assert.deepEqual(raisedWall(wall.of(earthWood.id),WOODEN_PALISADE)?.hp,[30,30,30,30]);
  const snatcher=play([earthWood,foeAdj],earthWood,SAND_SNATCHER,{mode:'5,5',face:.95});assert.ok(snatcher.ok,snatcher.why);
  assert.ok(snatcher.of('foe').conditions.some(k=>k.name==='Grabbed'||k.name==='Restrained'));
@@ -373,8 +374,8 @@ import {
  const target=other(metalFire,'foe',5,5,{ac:1,saves:{fortitude:0,reflex:-20,will:0}});
  const art=play([metalFire,target],metalFire,ELEMENTAL_ARTILLERY,{mode:'4,5',picks:['No junction'],face:.95});assert.ok(art.ok,art.why);
  assert.ok(art.of('foe').currentHp<100);
- const scrap=play([metalFire],metalFire,SCRAP_BARRICADE,{mode:'8,5',picks:['South','20 feet','No junction']});assert.ok(scrap.ok,scrap.why);
- assert.deepEqual(raisedWall(scrap.of(metalFire.id),SCRAP_BARRICADE)?.cells,[[8,5],[8,6],[8,7],[8,8]]);
+ const scrap=play([metalFire],metalFire,SCRAP_BARRICADE,{mode:'8,5',picks:['West side, going south','20 feet','No junction']});assert.ok(scrap.ok,scrap.why);
+ assert.deepEqual(raisedWall(scrap.of(metalFire.id),SCRAP_BARRICADE)?.edges,[[8,5,1],[8,6,1],[8,7,1],[8,8,1]]);
  const sphere=play([metalFire,target],metalFire,CONDUCTIVE_SPHERE,{mode:'4,5',picks:['No junction'],face:.1});assert.ok(sphere.ok,sphere.why);
  assert.ok(sphere.of('foe').currentHp<100);
  const rod=play([metalFire,target],metalFire,LIGHTNING_ROD,{target:'foe',picks:['No junction'],face:.95});assert.ok(rod.ok,rod.why);
@@ -419,26 +420,38 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.ok([4,8].includes(fed.lost-plain.lost),'half the level, doubled on a critical hit: '+(fed.lost-plain.lost));
  assert.deepEqual([consumedPower(full,['impulse','metal']),consumedPower(full,['impulse','fire']),fed.left],[4,0,0]);
 }
-{ // Raised walls are solid: they stop movement and sight until a section is broken, and nobody has to clear them by hand.
+{ // Raised walls stand on the lines between squares: they take up no space, but stop movement and sight until a section is broken.
  const wood=kineticist('Wood',6,'Wooden Palisade'),axe={id:'axe',name:'Greataxe',attackBonus:20,damageDice:3,damageDie:12,damageBonus:6,damageType:'slashing',traits:[],isRanged:false,weaponCategory:'martial',group:'axe',propertyRunes:[],reach:5,reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
  const brute=other(wood,'brute',9,5,{weapons:[axe],heldWeaponHands:{axe:2},actionsRemaining:3,attacksThisTurn:0});
  // From the top edge to the bottom one is 12 squares: two walls of 30 feet would close it, one leaves gaps.
- const raised=play([wood,brute],wood,WOODEN_PALISADE,{mode:'7,3',picks:['South','30 feet']});assert.ok(raised.ok,raised.why);
+ const raised=play([wood,brute],wood,WOODEN_PALISADE,{mode:'7,3',picks:['West side, going south','30 feet']});assert.ok(raised.ok,raised.why);
  assert.equal(raised.of(wood.id).kineticAuraActive,false);
  const map=projectRaisedWalls(new Map(),raised.state);
  assert.deepEqual([...map.keys()],['7,3','7,4','7,5','7,6','7,7','7,8']);
  assert.equal(checkCreatureLine(raised.of(wood.id),brute,map).blocked,true);
+ assert.ok([...map.values()].every(t=>t.terrain==='open'&&t.raised?.west?.heightFt===20&&!t.raised.north));
+ // Side by side with the wall between them, two creatures cannot see or reach each other.
+ assert.deepEqual([checkCreatureLine({...wood,x:6,y:5},{...brute,x:7},map).blocked,footprintStepFits({...brute,x:7},{...brute,x:6},field,map),footprintStepFits({...brute,x:7},{...brute,x:7,y:4},field,map)],[true,false,true]);
+ // Nor flank: the one on the far side threatens nobody.
+ const axed={weapons:[axe],heldWeaponHands:{axe:2}},left=other(wood,'left',6,5,{side:'pc',...axed}),right=other(wood,'right',8,5,{side:'pc',...axed}),caught={...brute,x:7};
+ assert.deepEqual([isFlankedBy(caught,right,[wood,left,right,caught]),isFlankedBy(caught,right,[raised.of(wood.id),left,right,caught])],[true,false]);
+ // Past its end there is a way around, but no squeezing diagonally by the tip.
+ assert.deepEqual([footprintStepFits({...brute,x:7,y:2},{...brute,x:6,y:2},field,map),footprintStepFits({...brute,x:7,y:3},{...brute,x:6,y:2},field,map),checkCreatureLine({...wood,x:7,y:3},{...brute,x:6,y:2},map).blocked],[true,false,false]);
+ // A Large creature does not fit across it.
+ assert.deepEqual([footprintFits({...brute,size:'Large',x:6},field,map),footprintFits({...brute,size:'Large',x:7},field,map)],[false,true]);
  const walk=computeReachableCells({...brute,speedFt:25},field,map,raised.state,'stride');
- assert.deepEqual([walk.has('7,5'),walk.has('6,5'),walk.has('8,5')],[false,false,true]);
+ assert.deepEqual([walk.has('7,5'),walk.has('6,5'),walk.has('8,5')],[true,false,true]);
  assert.equal(projectRaisedWalls(map,[wood,brute]).size,0,'the ground comes back with the wall gone');
- // It needs open ground and room; nobody can be walled in on the spot.
- assert.equal(play([wood,brute],wood,WOODEN_PALISADE,{mode:'9,5'}).ok,false);
+ // It may stand right beside a creature, but not through one, unless that one hovers above it.
+ const big=other(wood,'big',9,5,{size:'Large'}),through=(who:Combatant,...picks:string[])=>raisedWall(play([wood,who],wood,WOODEN_PALISADE,{mode:'10,3',picks:['West side, going south',...picks]}).of(wood.id),WOODEN_PALISADE)?.edges.length;
+ assert.ok(play([wood,brute],wood,WOODEN_PALISADE,{mode:'9,5',picks:['West side, going south','30 feet']}).ok);
+ assert.deepEqual([through(big),through({...big,conditions:[{name:'Flying'}]},'30 feet')],[2,6]);
  // Anyone can hack at a section: AC 10, Hardness 10, 20 Hit Points at 6th level, no critical damage.
  const swing=(state:readonly Combatant[],face:number,weapon='axe')=>{
-  const tiles=projectRaisedWalls(new Map(),state),g=at('brute',tiles),sent=dispatchCombatAction(initialCombatantSnapshot([...state]),strikeWallRequest('hack:'+(++n),'brute',8-1,5,weapon),0,g,{next:()=>face});
+  const tiles=projectRaisedWalls(new Map(),state),g=at('brute',tiles),sent=dispatchCombatAction(initialCombatantSnapshot([...state]),strikeWallRequest('hack:'+(++n),'brute',7,5,1,weapon),0,g,{next:()=>face});
   const receipt=sent.snapshot.receipts.at(-1);return {ok:receipt?.status==='completed',state:sent.snapshot.state as Combatant[],brute:sent.snapshot.state.find(c=>c.id==='brute')!,said:JSON.stringify(receipt?.events??[])};
  };
- const near=raised.state.map(c=>c.id==='brute'?{...c,x:8}:c);
+ const near=raised.state.map(c=>c.id==='brute'?{...c,x:7}:c);
  assert.equal(swing(raised.state,.5).ok,false,'out of reach');
  const one=swing(near,.3);assert.ok(one.ok);
  // Three 12-sided dice showing 4, and 6: 18 damage, 8 past the Hardness.
@@ -454,13 +467,13 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.equal(strikeWallChoices(self,boxed,{tileMap:tiles,encounter:field}).length,2,'one button for each section in reach, not for each square');
  // With the whole passage closed it walks up to the wall first, and never through it.
  {
-  const hall={...field,gridHeight:6},shut=play([{...wood,y:3},{...brute,x:12,y:3}],{...wood,y:3},WOODEN_PALISADE,{mode:'7,0',picks:['South','30 feet']});assert.ok(shut.ok,shut.why);
+  const hall={...field,gridHeight:6},shut=play([{...wood,y:3},{...brute,x:12,y:3}],{...wood,y:3},WOODEN_PALISADE,{mode:'7,0',picks:['West side, going south','30 feet']});assert.ok(shut.ok,shut.why);
   let state=shut.state.map(c=>c.id==='brute'?{...c,speedFt:15}:c);const steps:string[]=[];
   const g=()=>{const tileMap=projectRaisedWalls(new Map(),state),base=at('brute',tileMap);return {...base,encounter:hall,strike:{...base.strike!,encounter:hall}} as GroundGeometry;};
   for(let i=0;i<4&&steps.at(-1)!=='strike-wall';i++){
    const self=state.find(c=>c.id==='brute')!,d=decideEnemyAction(self,state,hall,g().tileMap,1,[],[],g(),()=>.5);steps.push(d.type);
    if(d.type==='move')state=state.map(c=>c.id==='brute'?{...c,x:d.destX!,y:d.destY!}:c);
-   assert.ok(state.find(c=>c.id==='brute')!.x>7);
+   assert.ok(state.find(c=>c.id==='brute')!.x>=7);
   }
   assert.equal(steps[0],'move');assert.equal(steps.at(-1),'strike-wall',steps.join());
  }
@@ -478,8 +491,8 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
 { // One broken section brings a Scrap Barricade down on everyone beside it.
  const metal=kineticist('Metal',6,'Scrap Barricade'),fists={id:'fist',name:'Fist',attackBonus:20,damageDice:4,damageDie:12,damageBonus:20,damageType:'bludgeoning',traits:['unarmed'],isRanged:false,weaponCategory:'unarmed',group:'brawling',propertyRunes:[],reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
  const brute=other(metal,'brute',8,5,{weapons:[fists],actionsRemaining:3,attacksThisTurn:0}),bystander=other(metal,'far',12,5);
- const raised=play([metal,brute,bystander],metal,SCRAP_BARRICADE,{mode:'7,5',picks:['South','30 feet','No junction']});assert.ok(raised.ok,raised.why);
- const tiles=projectRaisedWalls(new Map(),raised.state),sent=dispatchCombatAction(initialCombatantSnapshot(raised.state),strikeWallRequest('smash','brute',7,5,'fist'),0,at('brute',tiles),{next:()=>.9}).snapshot;
+ const raised=play([metal,brute,bystander],metal,SCRAP_BARRICADE,{mode:'8,5',picks:['West side, going south','30 feet','No junction']});assert.ok(raised.ok,raised.why);
+ const tiles=projectRaisedWalls(new Map(),raised.state),sent=dispatchCombatAction(initialCombatantSnapshot(raised.state),strikeWallRequest('smash','brute',8,5,1,'fist'),0,at('brute',tiles),{next:()=>.9}).snapshot;
  assert.equal(sent.receipts.at(-1)?.status,'completed');
  const by=(id:string)=>sent.state.find(c=>c.id===id)!;
  assert.equal(raisedWall(by(metal.id),SCRAP_BARRICADE),undefined);
@@ -489,42 +502,41 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
 }
 { // A diagonal wall leaves no gap at its corners, for walkers or for sight.
  const wood=kineticist('Wood',8,'Wooden Palisade'),foe=other(wood,'foe',9,5);
- const slant=play([wood,foe],wood,WOODEN_PALISADE,{mode:'8,3',picks:['Southwest, up to 30','30 feet']});assert.ok(slant.ok,slant.why);
+ const slant=play([wood,foe],wood,WOODEN_PALISADE,{mode:'8,3',picks:['Diagonal, going southwest','30 feet']});assert.ok(slant.ok,slant.why);
  const map=projectRaisedWalls(new Map(),slant.state);
- assert.deepEqual([...map.keys()],['8,3','7,4','6,5','5,6']);
- // Both cross the seam between two squares of the wall.
+ assert.deepEqual([...map].map(([k,t])=>[k,!!t.raised?.north,!!t.raised?.west]),['8,3','7,4','6,5','5,6'].map(k=>[k,true,true]));
+ // Both cross a corner of its steps.
  assert.equal(checkCreatureLine({...wood,x:6,y:4},{...foe,x:7,y:5},map).blocked,true);
  assert.equal(checkCreatureLine({...wood,x:6,y:4},{...foe,x:6,y:3},map).blocked,false);
  assert.equal(footprintStepFits({...foe,x:7,y:5},{...foe,x:6,y:4},field,map),false);
  assert.deepEqual(raisedWall(slant.of(wood.id),WOODEN_PALISADE)?.hp,[30,30]);
 }
-{ // Fliers hover just above a raised wall: they cross it, stop over it, and see and are seen across it by the line's height.
- const wood=kineticist('Wood',6,'Wooden Palisade'),raised=play([wood],wood,WOODEN_PALISADE,{mode:'7,3',picks:['South','30 feet']});assert.ok(raised.ok,raised.why);
- const map=projectRaisedWalls(new Map(),raised.state),tile=map.get('7,5')!;
- assert.deepEqual([tile.raisedWall?.heightFt,tile.raisedWall?.angleDeg],[20,90]);
+{ // Fliers hover just above a raised wall: they cross it freely, and see and are seen across it by the line's height.
+ const wood=kineticist('Wood',6,'Wooden Palisade'),raised=play([wood],wood,WOODEN_PALISADE,{mode:'7,0',picks:['West side, going south','30 feet']});assert.ok(raised.ok,raised.why);
+ const map=projectRaisedWalls(new Map(),raised.state),hall={...field,gridHeight:6};
  const bird=other(wood,'bird',9,5,{conditions:[{name:'Flying'}],speedFt:25}),walker=other(wood,'walker',9,5,{speedFt:25});
- const cells=(who:Combatant,mode:'stride'|'fly'='stride',tiles:Tiles=map)=>computeReachableCells(who,field,tiles,[wood,who],mode,mode==='fly'?25:undefined);
- assert.deepEqual([cells(bird).has('7,5'),cells(bird).get('6,5')?.cost],[true,15]);
- // A single flight carries a walker across, but it cannot come down on the wall.
- assert.deepEqual([cells(walker,'fly').has('7,5'),cells(walker,'fly').get('6,5')?.cost,cells(walker).has('7,5')],[false,15,false]);
+ const cells=(who:Combatant,mode:'stride'|'fly'='stride',tiles:Tiles=map,fly=65)=>computeReachableCells(who,hall,tiles,[wood,who],mode,mode==='fly'?fly:undefined);
+ assert.deepEqual([cells(bird).get('7,5')?.cost,cells(bird).get('6,5')?.cost],[10,15]);
+ // A walker who Flies once and lands climbs 20 feet, which is difficult, and comes down at twice the speed: 50 feet more.
+ assert.deepEqual([cells(walker,'fly').get('6,5')?.cost,cells(walker,'fly',map,60).has('6,5'),cells(walker).has('6,5')],[65,false,false]);
  const authored:Tiles=new Map([...map].map(([k,t])=>[k,{x:t.x,y:t.y,terrain:'wall'}]));
  assert.deepEqual([cells(bird,'stride',authored).has('7,5'),cells(walker,'fly',authored).get('6,5')?.cost===15],[false,false],'a wall of the map reaches the ceiling');
  // The whole move plays on the board.
- const flown=dispatchCombatAction(initialCombatantSnapshot([...raised.state,{...walker,alternateSpeeds:{fly:25}}]),moveRequest('over','walker','fly',6,5),0,at('walker',map),{next:()=>.5}).snapshot;
+ const flown=dispatchCombatAction(initialCombatantSnapshot([...raised.state,{...walker,alternateSpeeds:{fly:65}}]),moveRequest('over','walker','fly',6,5),0,at('walker',map),{next:()=>.5}).snapshot;
  assert.deepEqual([flown.receipts.at(-1)?.status,spot(flown.state.find(c=>c.id==='walker')!)],['completed','6,5']);
- // Over the wall it is in plain sight from both sides. From behind, the wall hides whoever is low and far from its edge.
+ // Beside the wall it sees over it. the wall hides whoever is low and far from its edge.
  const sees=(a:Combatant,b:Combatant)=>!checkCreatureLine(a,b,map).blocked,put=(c:Combatant,x:number)=>({...c,x});
- assert.deepEqual([sees(put(walker,2),put(bird,7)),sees(put(bird,7),put(walker,12))],[true,true]);
- assert.deepEqual([sees(put(bird,8),put(walker,4)),sees(put(bird,8),put(walker,5)),sees(put(bird,12),put(walker,6))],[true,false,false]);
+ assert.deepEqual([sees(put(walker,2),put(bird,7)),sees(put(bird,6),put(walker,12))],[true,true]);
+ assert.deepEqual([sees(put(bird,9),put(walker,1)),sees(put(bird,9),put(walker,5)),sees(put(bird,12),put(walker,6))],[false,false,false]);
  assert.equal(sees(put(bird,12),put(bird,2)),true);
- assert.ok(getBurstCells(6,5,10,field,map).has('7,5'),'an area reaches whoever is over the wall');
- assert.ok(!getBurstCells(6,5,10,field,map).has('8,5'),'and nothing on the far side');
+ assert.ok(getBurstCells(6,5,10,field,map).has('6,5'));
+ assert.ok(!getBurstCells(6,5,10,field,map).has('7,5'),'and nothing on the far side');
 }
 { // A bow can chip at a wall, spending its arrow and taking range penalties; runes add their dice, and runes that need a creature do not.
  const wood=kineticist('Wood',6,'Wooden Palisade'),bow={id:'bow',name:'Longbow',attackBonus:9,damageDice:2,damageDie:8,damageBonus:0,damageType:'piercing',traits:[],isRanged:true,rangeIncrementFt:20,weaponCategory:'martial',group:'bow',propertyRunes:[{name:'Flaming'}],reachFt:5,reload:0,equipmentSourceId:'equipment:longbow'} as unknown as Combatant['weapons'][number];
  const archer=(over:Partial<Combatant>={},w:Partial<typeof bow>={})=>({...other(wood,'archer',1,5,{side:'pc',weapons:[{...bow,...w}],heldWeaponHands:{bow:2},actionsRemaining:3,attacksThisTurn:0}),...over}) as Combatant;
- const wall=play([wood],wood,WOODEN_PALISADE,{mode:'9,3',picks:['South','30 feet']}).state;
- const shoot=(who:Combatant,face=.5)=>{const state=[...wall,who],tiles=projectRaisedWalls(new Map(),state),sent=dispatchCombatAction(initialCombatantSnapshot(state),strikeWallRequest('shot:'+(++n),'archer',9,5,'bow'),0,at('archer',tiles),{next:()=>face}).snapshot;
+ const wall=play([wood],wood,WOODEN_PALISADE,{mode:'10,3',picks:['West side, going south','30 feet']}).state;
+ const shoot=(who:Combatant,face=.5)=>{const state=[...wall,who],tiles=projectRaisedWalls(new Map(),state),sent=dispatchCombatAction(initialCombatantSnapshot(state),strikeWallRequest('shot:'+(++n),'archer',10,5,1,'bow'),0,at('archer',tiles),{next:()=>face}).snapshot;
   return {ok:sent.receipts.at(-1)?.status==='completed',said:JSON.stringify(sent.receipts.at(-1)?.events??[]),hp:raisedWall(sent.state.find(c=>c.id===wood.id)!,WOODEN_PALISADE)?.hp,archer:sent.state.find(c=>c.id==='archer')!};};
  const far=shoot(archer()),close=shoot(archer({x:6}));
  assert.ok(far.ok&&close.ok);
@@ -533,7 +545,8 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  // 2d8 and the rune's d6 at .5: 5+5+4 is 14, 4 past the Hardness.
  assert.deepEqual(close.hp,[20,16,20]);
  assert.equal(shoot(archer({},{propertyRunes:[]})).hp?.[1],20,'10 does not get past the Hardness');
- assert.equal(shoot(archer({side:'enemy'})).ok,false);
+ // So can an enemy, and a thrown weapon. Bombs are for creatures.
+ assert.deepEqual([shoot(archer({side:'enemy'})).ok,shoot(archer({x:6},{traits:['thrown 20'],group:'spear'})).ok,shoot(archer({x:6},{group:'bomb'})).ok],[true,true,false]);
  assert.equal(shoot(archer({},{reload:1,loaded:false} as never)).ok,false);
  assert.equal(shoot(archer({},{reload:1,loaded:true} as never)).archer.weapons[0].loaded,false);
 }
@@ -543,5 +556,22 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.equal(temporaryTerrainMovementKeys(fog.state,field,new Map(),true)?.size??0,0);
  const walker=other(water,'walker',11,5,{speedFt:25}),costs=(state:readonly Combatant[])=>computeReachableCells(walker,field,new Map(),[...state],'stride').get('9,5')?.cost;
  assert.deepEqual([costs([water,walker]),costs([...fog.state,walker])],[10,15]);
+}
+{ // Jagged Berms: solid mounds with cover, Hit Points of their own, and stakes on the chosen sides.
+ const kin=kineticist('Earth',8,'Jagged Berms'),axe={id:'axe',name:'Greataxe',attackBonus:20,damageDice:4,damageDie:12,damageBonus:30,damageType:'slashing',traits:[],isRanged:false,weaponCategory:'martial',group:'axe',propertyRunes:[],reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
+ const foe=other(kin,'foe',8,5,{weapons:[axe],heldWeaponHands:{axe:2},actionsRemaining:3,attacksThisTurn:0,speedFt:25});
+ const raised=play([kin,foe],kin,JAGGED_BERMS,{mode:'6,4',picks:['South, up to','3 mounds','Stakes: east and west']});assert.ok(raised.ok,raised.why);
+ const map=projectRaisedWalls(new Map(),raised.state);
+ assert.deepEqual([...map].map(([k,t])=>[k,t.terrain,t.mound?.hp]),['6,4','6,5','6,6'].map(k=>[k,'cover',30]));
+ const zone=(state:readonly Combatant[],difficult:boolean)=>combatTerrainRoster(state,field).filter(z=>z.sourceId===JAGGED_BERMS&&z.difficult===difficult).flatMap(z=>z.cells.map(c=>c.x+','+c.y)).sort();
+ assert.deepEqual([zone(raised.state,false),zone(raised.state,true)],[['5,4','5,5','5,6','7,4','7,5','7,6'],[]]);
+ assert.deepEqual(checkCreatureLine({...kin,x:4},foe,map),{blocked:false,coverBonus:2});
+ const cells=(who:Combatant)=>computeReachableCells(who,field,map,[...raised.state.filter(c=>c.id!=='foe'),who],'stride');
+ assert.deepEqual([cells(foe).has('6,5'),cells(foe).has('7,5'),cells({...foe,conditions:[{name:'Flying'}]}).has('6,5')],[false,true,true]);
+ const near=raised.state.map(c=>c.id==='foe'?{...c,x:7}:c),sent=dispatchCombatAction(initialCombatantSnapshot(near),strikeWallRequest('dig','foe',6,5,2,'axe'),0,at('foe',map),{next:()=>.6}).snapshot;
+ assert.equal(sent.receipts.at(-1)?.status,'completed');
+ const after=projectRaisedWalls(map,sent.state);
+ assert.deepEqual([[...after.keys()],zone(sent.state,false),zone(sent.state,true)],[['6,4','6,6'],['5,4','5,6','7,4','7,6'],['6,5']],'its stakes go with it, and it leaves difficult ground');
+ reload(sent,'foe');
 }
 console.log('Raised walls block, break, collapse and expire.');

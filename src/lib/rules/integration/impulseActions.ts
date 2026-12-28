@@ -1,4 +1,4 @@
-import {WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setRaisedWall,wallName} from './auraStanceTerrain';
+import {WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setBerms,setRaisedWall,wallName,type WallEdge} from './auraStanceTerrain';
 import {VOLCANIC_ESCAPE,takeConditionResponse} from './conditionResponses';
 import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -17,8 +17,8 @@ import {ARMOR_IN_EARTH,METAL_CARAPACE,canCreateShield,createdArmor,endCreatedArm
 import {getBurstCells,getConeCells,getEmanationCells,getLineCells} from '../combat/areaGeometry';
 import {getEffectiveAC} from '../combat/armorClass';
 import {hasCondition} from '../combat/conditionState';
-import {contactsGroundDuringMove} from '../combat/groundContact';
-import {canPlaceFootprint,creatureDistanceFt,footprintStepFits,getPf2eDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {contactsGroundDuringMove,isAirborne} from '../combat/groundContact';
+import {canPlaceFootprint,creatureDistanceFt,footprintStepFits,getPf2eDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey,wallBetween} from '../combat/gridGeometry';
 import {applyNonTraversalPlacement,settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {computeReachableCells,movementAllowanceFt} from '../combat/reachability';
 import {resolveRolledEffectSave,statusBonus,statusPenalty} from '../combat/statistics';
@@ -623,38 +623,70 @@ function impenetrableFog(r:Run):Outcome|string{
  r.note({detail:`Impenetrable Fog fills a ${radius}-ft burst at (${at.x}, ${at.y}) with difficult terrain and concealment`});
  return {state};
 }
+const compass=[['East',1,0],['West',-1,0],['South',0,1],['North',0,-1],['Southeast',1,1],['Southwest',-1,1],['Northeast',1,-1],['Northwest',-1,-1]] as const;
+const onBoard=(g:StrikeGeometry,x:number,y:number)=>x>=0&&y>=0&&x<g.encounter.gridWidth&&y<g.encounter.gridHeight;
+/** Up to six mounds in a row, each in an empty square, with stakes on the same sides of each. */
+const stakeSides:readonly (readonly [label:string,sides:readonly (readonly [number,number])[]])[]=[
+ ['All sides',[[0,-1],[1,0],[0,1],[-1,0]]],['North and south',[[0,-1],[0,1]]],['East and west',[[1,0],[-1,0]]],['North',[[0,-1]]],['East',[[1,0]]],['South',[[0,1]]],['West',[[-1,0]]],['No stakes',[]]];
+export function moundRow(r:Pick<Run,'state'|'actor'|'g'>,at:Square,dx:number,dy:number):Square[]{
+ const cells:Square[]=[];
+ for(let i=0;i<6;i++){
+  const x=at.x+dx*i,y=at.y+dy*i,tile=r.g.tileMap.get(tileKey(x,y));
+  if(!onBoard(r.g,x,y)||tile&&(!['open','difficult'].includes(tile.terrain)||tile.objectKind)||getPf2eDistanceFt(r.actor.x,r.actor.y,x,y)>120||
+   r.state.some(c=>!c.defeated&&!c.mergedFamiliar&&occupiedSquareKeys(c).includes(tileKey(x,y))))break;
+  cells.push({x,y});
+ }
+ return cells;
+}
 function jaggedBerms(r:Run):Outcome|string{
  const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 120 feet';
  if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
- const stakesFormula=`${grown(r,2,6,2)}d6`;
- const cells=getBurstCells(at.x,at.y,5,r.g.encounter,r.g.tileMap);
- const state=storePlacedZone(r,JAGGED_BERMS,cells,{difficult:true,damage:{formula:stakesFormula,type:'piercing',trigger:'enter-square'},barriers:{clearedBy:'interact',fliers:false}},99);
- r.note({detail:`Jagged Berms raises earth mounds and ${stakesFormula} piercing wooden stakes at (${at.x}, ${at.y})`});
- return {state};
+ const rows=compass.map(([name,dx,dy])=>({name,cells:moundRow(r,at,dx,dy)})).filter(o=>o.cells.length);
+ if(!rows.length)return 'A mound needs an empty, open square';
+ const long=rows.filter(o=>o.cells.length>1);
+ const way=long.length?r.ask('direction',long.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length+' mounds',value:o.name as string}))):undefined,row=rows.find(o=>o.name===way)??long[0]??rows[0];
+ const most=row.cells.length,count=most>1?Number(r.ask('mounds',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)+(most-i===1?' mound':' mounds'),value:String(most-i)})))):1;
+ const picked=r.ask('stakes',stakeSides.map(([label])=>({key:label,label:'Stakes: '+label.toLowerCase(),value:label}))),sides=(stakeSides.find(([label])=>label===picked)??stakeSides[0])[1];
+ const cells=row.cells.slice(0,count),filled=new Set(cells.map(p=>tileKey(p.x,p.y))),height=(p:Square)=>getTileElevationFt(p.x,p.y,r.g.tileMap);
+ const stakes=cells.map(p=>sides.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy})).filter(q=>onBoard(r.g,q.x,q.y)&&!filled.has(tileKey(q.x,q.y))&&r.g.tileMap.get(tileKey(q.x,q.y))?.terrain!=='wall'&&height(q)===height(p)).map(q=>[q.x,q.y,height(q)] as const));
+ const formula=`${grown(r,2,6,2)}d6`,maxHp=20+10*Math.floor(Math.max(0,r.actor.level-6)/2);
+ r.note({detail:`Jagged Berms: ${count} ${count===1?'mound':'mounds'} with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points each. ${sides.length?`Each square of stakes deals ${formula} piercing damage to whoever enters it.`:'No stakes.'}`});
+ return {state:patch(r.state,r.actor.id,c=>setBerms(c,{cells:cells.map(p=>[p.x,p.y,height(p)] as const),hp:cells.map(()=>maxHp),maxHp,stakes,formula,traits:r.spec.traits},99))};
 }
-const compass=[['East',1,0],['West',-1,0],['South',0,1],['North',0,-1],['Southeast',1,1],['Southwest',-1,1],['Northeast',1,-1],['Northwest',-1,-1]] as const;
-/** A wall stands on open, level squares that nobody and nothing takes up. */
-function wallRun(r:Pick<Run,'state'|'actor'|'g'>,at:Square,dx:number,dy:number,sections:number):Square[]{
- const floor=getTileElevationFt(at.x,at.y,r.g.tileMap),cells:Square[]=[];
+/** Where a wall can go from a square: along one of its sides, or on a diagonal in steps around it and the squares after it. */
+const wallCourses:readonly {readonly name:string;readonly each:10|15;readonly step:readonly [number,number];readonly edges:readonly WallEdge[]}[]=[
+ ...([['North side, going east',1,0,0,0,0],['North side, going west',-1,0,0,0,0],['South side, going east',1,0,0,1,0],['South side, going west',-1,0,0,1,0],
+  ['East side, going south',0,1,1,0,1],['East side, going north',0,-1,1,0,1],['West side, going south',0,1,0,0,1],['West side, going north',0,-1,0,0,1]] as const).map(([name,dx,dy,x,y,side])=>({name,each:10 as const,step:[dx,dy] as const,edges:[[x,y,side] as const]})),
+ ...compass.slice(4).map(([name,dx,dy])=>({name:'Diagonal, going '+name.toLowerCase(),each:15 as const,step:[dx,dy] as const,edges:[[0,0,0],[dx===dy?1:0,0,1]] as const})),
+];
+/** A wall runs over open, level ground along the sides of squares. It cannot pass through a creature, another wall or solid ground; whoever hovers is above it. */
+export function wallRun(r:Pick<Run,'state'|'actor'|'g'>,at:Square,course:typeof wallCourses[number],sections:number):WallEdge[]{
+ const {tileMap}=r.g,floor=getTileElevationFt(at.x,at.y,tileMap),run:WallEdge[]=[],bodies=r.state.filter(c=>!c.defeated&&!c.mergedFamiliar&&!isAirborne(c)).map(c=>new Set(occupiedSquareKeys(c)));
  for(let i=0;i<sections*2;i++){
-  const x=at.x+dx*i,y=at.y+dy*i,tile=r.g.tileMap.get(tileKey(x,y));
-  if(x<0||y<0||x>=r.g.encounter.gridWidth||y>=r.g.encounter.gridHeight||tile&&(!['open','difficult'].includes(tile.terrain)||tile.objectKind||tile.durableObject)||getTileElevationFt(x,y,r.g.tileMap)!==floor||
-   getPf2eDistanceFt(r.actor.x,r.actor.y,x,y)>120||r.state.some(c=>!c.defeated&&!c.mergedFamiliar&&occupiedSquareKeys(c).includes(tileKey(x,y))))break;
-  cells.push({x,y});
+  const sx=at.x+course.step[0]*i,sy=at.y+course.step[1]*i,edges=course.edges.map(([ex,ey,side])=>[sx+ex,sy+ey,side] as const);
+  if(getPf2eDistanceFt(r.actor.x,r.actor.y,sx,sy)>120||edges.some(([x,y,side])=>{
+   const ox=side?x-1:x,oy=side?y:y-1,near=tileKey(x,y),far=tileKey(ox,oy);
+   if(!onBoard(r.g,x,y)||!onBoard(r.g,ox,oy)||wallBetween(tileMap,x,y,ox,oy)||bodies.some(b=>b.has(near)&&b.has(far)))return true;
+   const solid=[near,far].filter(k=>{const t=tileMap.get(k);return t?.terrain==='wall'||!!t?.mound;});
+   return solid.length===2||[[x,y],[ox,oy]].some(([px,py])=>!solid.includes(tileKey(px,py))&&getTileElevationFt(px,py,tileMap)!==floor);
+  }))break;
+  run.push(...edges);
  }
- return cells.slice(0,cells.length-cells.length%2);
+ const each=course.edges.length*2;
+ return run.slice(0,run.length-run.length%each);
 }
 function wallImpulse(sourceId:string,label:string):ImpulseAction{
  return {square:true,run(r){
-  const at=squareOf(r.mode);if(!at)return 'Choose the square where the wall begins, within 120 feet';
-  if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
-  const steps=Math.floor(Math.max(0,r.actor.level-6)/2),runs=compass.map(([name,dx,dy])=>{const each=dx&&dy?15:10;return {name,each,cells:wallRun(r,at,dx,dy,Math.floor((30+10*steps)/each))};}).filter(o=>o.cells.length);
-  if(!runs.length)return 'A wall needs at least 10 feet of open, level ground from that square';
-  const way=r.ask('direction',runs.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length/2*o.each+' feet',value:o.name as string}))),line=runs.find(o=>o.name===way)??runs[0];
-  const most=line.cells.length/2,size=most>1?Number(r.ask('length',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)*line.each+' feet long',value:String(most-i)})))):1;
-  const cells=line.cells.slice(0,size*2),maxHp=20+10*steps,round=r.g.round??1;
-  r.note({detail:`${label}: ${size*line.each} feet long, each two-square section with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points. Sustain it, or it ends with your next turn.`});
-  return {state:patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{cells:cells.map(p=>[p.x,p.y] as const),hp:Array.from({length:size},()=>maxHp),maxHp,raised:round,renewed:round},2))};
+  const at=squareOf(r.mode);if(!at)return 'Choose the square beside which the wall begins, within 120 feet';
+  if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok)return 'Choose an open square within 120 feet';
+  const steps=Math.floor(Math.max(0,r.actor.level-6)/2),per=(c:typeof wallCourses[number])=>c.edges.length*2;
+  const runs=wallCourses.map(course=>({course,edges:wallRun(r,at,course,Math.floor((30+10*steps)/course.each))})).filter(o=>o.edges.length);
+  if(!runs.length)return 'A wall needs at least 10 feet of open, level ground beside that square';
+  const way=r.ask('direction',runs.map(({course:c,edges})=>({key:c.name,label:c.name+', up to '+edges.length/per(c)*c.each+' feet',value:c.name}))),line=runs.find(o=>o.course.name===way)??runs[0];
+  const {each}=line.course,most=line.edges.length/per(line.course),size=most>1?Number(r.ask('length',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)*each+' feet long',value:String(most-i)})))):1;
+  const maxHp=20+10*steps,round=r.g.round??1;
+  r.note({detail:`${label}: ${size*each} feet long, each ${each}-foot section with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points. Sustain it, or it ends with your next turn.`});
+  return {state:patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{edges:line.edges.slice(0,size*per(line.course)),hp:Array.from({length:size},()=>maxHp),maxHp,raised:round,renewed:round},2))};
  }};
 }
 /** One action, once a round, keeps the wall until the end of the next turn, for up to a minute. */
@@ -724,8 +756,7 @@ export function impulsePreview(actionId:string,actor:Combatant,at:Square,state:r
  if(actionId===ASH_STRIDER){const dist=getPf2eDistanceFt(actor.x,actor.y,at.x,at.y);const cells=getLineCells(actor.x,actor.y,at.x,at.y,Math.max(5,dist),g.encounter,g.tileMap);return {cells,targetIds:caughtIn(state,actor,cells,actor.zFt??0).slice(0,1).map(c=>c.id)};}
  if(actionId===IMPENETRABLE_FOG){const r=10+5*Math.max(0,Math.floor((actor.level-8)/3));const cells=getBurstCells(at.x,at.y,r,g.encounter,g.tileMap);return {cells,targetIds:[]};}
  if(actionId===TREE_OF_DUALITY){const cells=getEmanationCells(at.x,at.y,10,g.encounter,g.tileMap,true);return {cells,targetIds:state.filter(c=>!c.defeated&&cells.has(tileKey(c.x,c.y))).map(c=>c.id)};}
- if(actionId===JAGGED_BERMS){const cells=getBurstCells(at.x,at.y,5,g.encounter,g.tileMap);return {cells,targetIds:[]};}
- if(actionId===CONDUCTIVE_SPHERE||actionId===SAND_SNATCHER||actionId===CRAWLING_FIRE||actionId===ELEMENTAL_ARTILLERY||actionId===SCRAP_BARRICADE||actionId===WOODEN_PALISADE){
+ if(actionId===CONDUCTIVE_SPHERE||actionId===SAND_SNATCHER||actionId===CRAWLING_FIRE||actionId===ELEMENTAL_ARTILLERY||actionId===SCRAP_BARRICADE||actionId===WOODEN_PALISADE||actionId===JAGGED_BERMS){
   return {cells:new Set([tileKey(at.x,at.y)]),targetIds:[]};
  }
 }
