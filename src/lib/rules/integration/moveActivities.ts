@@ -17,7 +17,7 @@ import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
 import { EXPLOSIVE_LEAP, UNSTABLE_EFFECT } from './inventorInnovation';
 import { unstableBinding } from './inventorUnstable';
 import { cannotAct } from '../combat/conditionState';
-import { canShareFootprint, creatureDistanceFt, footprintsOverlap, tileKey } from '../combat/gridGeometry';
+import { canShareFootprint, creatureDistanceFt, footprintsOverlap, tileKey,isNear} from '../combat/gridGeometry';
 import { computeReachableCells, movementAllowanceFt } from '../combat/reachability';
 import { jumpCells } from '../combat/jumping';
 import { getEffectiveSave, resolveTargetedCombatSkillCheck } from '../combat/statistics';
@@ -236,7 +236,7 @@ function strikeIssue(state: readonly Combatant[], s: MoveActivitySelection, row:
   if (row.then.melee && w.isRanged) return `${row.name} is a melee Strike`;
   if (row.then.horns && (w.isRanged || !/\bhorns?\b/i.test(w.name))) return `${row.name} uses your horns Strike`;
   if (row.then.unarmed && (w.isRanged || !w.traits.some((x) => x.trim().toLowerCase() === 'unarmed'))) return `${row.name} uses an unarmed attack`;
-  if (row.then.adjacent && creatureDistanceFt(a, t) > 5) return 'You must land adjacent to the foe';
+  if (row.then.adjacent && !isNear(a, t,5)) return 'You must land adjacent to the foe';
   return strikePilotIssues(state, a.id, t.id, w.id, g.strike, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
 }
 export function moveActivityLeapRoutes(state:readonly Combatant[],s:MoveActivitySelection,g:GroundGeometry){
@@ -324,7 +324,7 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
 }
 function tradePlaces(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] | undefined {
   const actor = state.find((c) => c.id === s.actorId), ally = state.find((c) => c.id === s.swapWithId);
-  if (!actor || !ally || !g.strike || ally.side !== actor.side || ally.defeated || ally.id === actor.id || creatureDistanceFt(actor, ally) > 5) return undefined;
+  if (!actor || !ally || !g.strike || ally.side !== actor.side || ally.defeated || ally.id === actor.id || !isNear(actor, ally,5)) return undefined;
   return projectAdjacentSwap(state, actor.id, ally.id, g.strike) ?? undefined;
 }
 function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): string | undefined {
@@ -332,7 +332,7 @@ function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): s
   if (!a || !t || t.side === a.side || t.defeated) return 'Choose an opponent';
   if (row?.then.kind === 'tackle') {
     if (!tackleManeuvers(row).includes(s.maneuver!.actionId)) return 'Choose an allowed maneuver';
-    if(row.then.adjacent&&creatureDistanceFt(a,t)>5)return 'You must land adjacent to the foe';
+    if(row.then.adjacent&&!isNear(a,t,5))return 'You must land adjacent to the foe';
     return a.finisherUsed || combatActionRestrictions(a, { id: s.maneuver!.actionId, traits: ['attack'] }).length ? 'You cannot make that attack now' : undefined;
   }
   if (s.maneuver!.actionId === GRAPPLE) {

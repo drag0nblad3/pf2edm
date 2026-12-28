@@ -2,7 +2,7 @@ import {noteCast} from './recentCasts';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
 import {isDniSpell} from '../../compendium/contentDni';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -22,7 +22,7 @@ function ordinaryRecipient(state:readonly Combatant[],a:Combatant){
 function volunteer(state:readonly Combatant[],volunteerId:string,targetId:string,amount:number){
  const actor=state.find(c=>c.id===volunteerId),target=state.find(c=>c.id===targetId);
  if(!actor||!target||actor===target||actor.isSummoned||!ownsPublishedFeat(actor,WILLING_DEATH,['Ancestry'])||!ordinaryRecipient(state,actor)||!ordinaryRecipient(state,target)||
-  !Number.isSafeInteger(amount)||amount<target.currentHp+target.tempHp||actor.daily?.classFeatureDailyUses?.includes(WILLING_DEATH)||creatureDistanceFt(actor,target)>30||
+  !Number.isSafeInteger(amount)||amount<target.currentHp+target.tempHp||actor.daily?.classFeatureDailyUses?.includes(WILLING_DEATH)||!isNear(actor,target,30)||
   !combatReactionEligible(actor,{id:WILLING_DEATH,traits:['duskwalker']}))return;
  return {actor,amount:Math.min(amount,1+actor.level)};
 }
@@ -31,7 +31,7 @@ function candidate(state:readonly Combatant[],casterId:string,targetId:string,am
  const caster=state.find(c=>c.id===casterId),target=state.find(c=>c.id===targetId);
  if(!caster||!target||caster===target||caster.masterCombatantId||caster.isSummoned||!ordinaryRecipient(state,caster)||!ordinaryRecipient(state,target)||
     !Number.isSafeInteger(amount)||amount<1||cannotAct(caster)||hasCondition(caster,'Confused')||
-    creatureDistanceFt(caster,target)>30||
+    !isNear(caster,target,30)||
     isDniSpell(source.name,source.id)||!Number.isSafeInteger(caster.focusPointsCurrent)||(caster.focusPointsCurrent??0)<1)return;
  const spells=(caster.focusSpells??[]).filter(s=>s.name===source.name&&s.publishedSpellSourceId===source.id&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
  if(spells.length!==1||spellCastingIssue(caster,spells[0])||!combatReactionEligible(caster,{id:source.id,traits:spells[0].traits??['manipulate']}))return;

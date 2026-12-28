@@ -1,7 +1,7 @@
 import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {rescueChoices,containmentRequest,CUT_FREE} from '../lib/rules/integration/internalContainmentActions';
 import {containmentGrant} from '../lib/rules/effects/internalContainment';
-import {strikeWallChoices,strikeWallRequest,struckPlace} from '../lib/rules/integration/battlefieldObjectStrike';
+import {mapWallChoices,strikeWallChoices,strikeWallRequest,struckPlace} from '../lib/rules/integration/battlefieldObjectStrike';
 import {clearDebrisChoices,clearDebrisRequest} from '../lib/rules/integration/clearDebris';
 import {clueInBonus} from '../lib/rules/integration/investigatorLead';
 import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
@@ -226,6 +226,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {rescueChoices(storedCombatants,activeCombatant.id,boardStrikeGeometry().strike).map(c=><button key={'cut-free:'+c.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(containmentRequest('board:cut-free:'+(++pilotSequence.current),activeCombatant.id,c.id,CUT_FREE),boardStrikeGeometry())} className="rounded border p-2 text-xs disabled:opacity-40">Cut free {c.name} ({3-containmentGrant(c)!.internalContainment!.rescueActions} actions left)</button>)}
                             {clearDebrisChoices(activeCombatant,storedCombatants,boardStrikeGeometry()).map(p=><button key={'debris:'+p.x+','+p.y} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(clearDebrisRequest('board:clear-debris:'+(++pilotSequence.current),activeCombatant.id,p.x,p.y),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{p.label} ({p.x+1}, {p.y+1}) · 1◆</button>)}
                             {(boardStrikeGeometry().strike?strikeWallChoices(activeCombatant,storedCombatants,boardStrikeGeometry().strike!):[]).map(p=><button key={'wall:'+p.x+','+p.y+','+p.side+p.weaponId} type="button" disabled={!canPay(activeCombatant,1)||turnOwner?.id!==activeCombatant.id} onClick={()=>dispatchBoardTransaction(strikeWallRequest('board:strike-wall:'+(++pilotSequence.current),activeCombatant.id,p.x,p.y,p.side,p.weaponId),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Strike the {p.wall} with {p.weapon} ({struckPlace(p)}; {p.hp} HP) · 1◆</button>)}
+                            <MapWallControls context={context}/>
                             {conditionInteractChoices(activeCombatant).map(c=><button key={'wipe:'+c.applicationId} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(conditionInteractRequest('board:wipe:'+(++pilotSequence.current),activeCombatant.id,c.applicationId!),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{conditionInteractLabel(c)} ({storedCombatants.find(a=>a.id===c.sourceId)?.name??'spell'}) (1◆)</button>)}
                             {cleanTargets.map(t=><button key={'clean:'+t.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(cleanPenaltyRequest('board:clean:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Clean off {t.id===activeCombatant.id?'self':t.name} (1◆)</button>)}
                             {turnOwner?.id===activeCombatant.id&&inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})&&<button type="button" onClick={()=>handleSecretCombatCheck('seek',false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C]">Expeditious Inspection · Seek (Free)</button>}
@@ -255,4 +256,22 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                         )}
 
   </>);
+}
+
+/** The walls of the map are listed only when asked for: there can be many, and few are worth a Strike. */
+function MapWallControls({context}:{context:TacticalBoardViewContext}) {
+  const {activeCombatant,turnOwner,canPay,storedCombatants,tileMap,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence}=context;
+  const [open,setOpen]=useState(false),[picked,setPicked]=useState('');
+  if(!activeCombatant||turnOwner?.id!==activeCombatant.id||![...tileMap.values()].some(t=>t.terrain==='wall'))return null;
+  const strike=open?boardStrikeGeometry().strike:undefined,all=strike?mapWallChoices(activeCombatant,storedCombatants,strike):[];
+  const places=[...new Map(all.map(p=>[p.x+','+p.y,p])).entries()],at=places.some(([k])=>k===picked)?picked:places[0]?.[0];
+  return <div className="w-full flex flex-col gap-1.5">
+    <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs">Break a wall {open?'▴':'▾'}</button>
+    {open&&(at===undefined?<p className="text-xs opacity-70">No wall you can damage is within reach or 30 feet.</p>:<>
+      <select aria-label="Wall to break" value={at} onChange={e=>setPicked(e.target.value)} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 bg-transparent text-xs">
+        {places.map(([k,p])=><option key={k} value={k} className="text-black">{p.wall} ({struckPlace(p)}): {p.hp} HP</option>)}
+      </select>
+      {all.filter(p=>p.x+','+p.y===at).map(p=><button key={p.weaponId} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(strikeWallRequest('board:strike-wall:'+(++pilotSequence.current),activeCombatant.id,p.x,p.y,p.side,p.weaponId),boardStrikeGeometry())} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Strike it with {p.weapon} · 1◆</button>)}
+    </>)}
+  </div>;
 }

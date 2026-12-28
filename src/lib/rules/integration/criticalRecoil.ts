@@ -5,7 +5,7 @@ import {templateDC} from '../core/creatureTemplate';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {applyCombatDamage} from './combatDamage';
 
@@ -22,7 +22,7 @@ function plan(state:readonly Combatant[],attackerId:string,defenderId:string,wea
  const rule=defender?.side==='enemy'?compiledCriticalRecoils.get(defender.monsterSaveRoot?.parentId??''):undefined;
  if(!attacker||!defender||!weapon||!rule||attacker.defeated||attacker.side===defender.side)return;
  const dc=templateDC(defender.effectiveCreatureTemplate??'none',rule.dc),named=defender.abilities?.filter(a=>a.name===rule.name&&(rule.always?a.type==='passive':a.actions==='reaction')).length===1;
- if(rule.always)return named&&creatureDistanceFt(attacker,defender)<=5?{attacker,defender,rule,dc}:undefined;
+ if(rule.always)return named&&isNear(attacker,defender,5)?{attacker,defender,rule,dc}:undefined;
  if(!named||defender.defeated||defender.currentHp<=0||weapon.isRanged||
   !trait(weapon,'unarmed')&&trait(weapon,'reach')||!combatReactionEligible(defender))return;
  return {attacker,defender,rule,dc};

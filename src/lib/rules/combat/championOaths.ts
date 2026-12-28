@@ -3,7 +3,7 @@ import {acquiredClassFeat,type ClassFeatActor} from '../../playerClassFeatOwners
 import {championAuraActive} from '../progression/champion';
 import {DOMAIN_ADVANCED_SPELLS,DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
-import {creatureDistanceFt} from './gridGeometry';
+import {isNear} from './gridGeometry';
 
 /** Champion oath feats (level 2). Two are sworn each day against a kind of
  * creature; two are invoked against a creature the champion sees harm an ally. */
@@ -25,7 +25,7 @@ export function swornAgainst(champion:Combatant,oath:DailyOath,creature:Pick<Com
 /** Oath of the Defender: allies in the aura, not the champion, resist damage dealt by the sworn kind. */
 export function oathOfTheDefenderResistance(state:readonly Combatant[],ally:Combatant,source:Combatant|undefined):number{
  if(!source||ally.side==='enemy'||source.id===ally.id)return 0;
- return Math.max(0,...state.filter(c=>c.id!==ally.id&&c.side===ally.side&&championAuraActive(c)&&swornAgainst(c,OATH_OF_THE_DEFENDER,source)&&creatureDistanceFt(c,ally)<=15)
+ return Math.max(0,...state.filter(c=>c.id!==ally.id&&c.side===ally.side&&championAuraActive(c)&&swornAgainst(c,OATH_OF_THE_DEFENDER,source)&&isNear(c,ally,15))
   .map(c=>c.level>=17?5:c.level>=12?4:c.level>=7?3:2));
 }
 /** What the same oath adds to the resistance of a champion's reaction the sworn kind triggers. */

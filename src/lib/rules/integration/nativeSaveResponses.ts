@@ -28,7 +28,7 @@ import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveRea
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 
 /** spell: the save is against a spell (not merely a magical effect). */
@@ -95,7 +95,7 @@ export function saveRerolls(state:readonly Combatant[],targetId:string,c:SaveRes
  if(!target||target.side!=='pc'||target.defeated)return [];
  const traits=new Set(c.traits.map(t=>t.trim().toLowerCase()));
  return state.flatMap(reactor=>reactor.side!==target.side||reactor.masterCombatantId||reactor.defeated?[]:SAVE_REROLLS.filter(feat=>
-  (feat.ally?reactor.id!==target.id&&creatureDistanceFt(reactor,target)<=30:reactor.id===target.id)&&
+  (feat.ally?reactor.id!==target.id&&isNear(reactor,target,30):reactor.id===target.id)&&
   (feat.settles?feat.settles.from===degree:degree==='failure'||degree==='criticalFailure')&&(!feat.inflicts||feat.inflicts.some(n=>c.inflicts?.includes(n)))&&
   (!feat.critical||degree==='criticalFailure')&&(feat.widenedBy&&ownsPublishedFeat(reactor,feat.widenedBy,['Ancestry'])||(!feat.will||c.save==='will')&&(!feat.against||traits.has(feat.against)))&&(feat.item?ownsReactionItem(reactor,feat.id):ownsPublishedFeat(reactor,feat.id,['Class','Archetype','Ancestry']))&&
   (feat.luck?!cannotAct(reactor)&&ownsAncestryAbility(reactor,feat.luck)&&!hasSpentAncestryDailyUse(reactor.daily,feat.luck):combatReactionEligible(reactor,{id:feat.id,traits:[...feat.traits],reaction:true}))&&
@@ -215,7 +215,7 @@ const ANSWER='reaction:save-answer:';
 export const saveAnswer=(actionId:string)=>SAVE_ANSWERS.find(r=>ANSWER+r.id===actionId);
 function saveAnswers(state:readonly Combatant[],ownerId:string,c:SaveResponseContext,degree:DegreeOfSuccess):SaveAnswer[]{
  const a=state.find(x=>x.id===ownerId),foe=state.find(x=>x.id===c.originId);
- return !a||!foe||a.defeated||a.currentHp<=0||foe.defeated||foe.side===a.side?[]:SAVE_ANSWERS.filter(r=>r.when(c,degree)&&ownsReactionItem(a,r.id)&&creatureDistanceFt(a,foe)<=r.rangeFt&&
+ return !a||!foe||a.defeated||a.currentHp<=0||foe.defeated||foe.side===a.side?[]:SAVE_ANSWERS.filter(r=>r.when(c,degree)&&ownsReactionItem(a,r.id)&&isNear(a,foe,r.rangeFt)&&
   combatReactionEligible(a,{id:r.id,traits:[...r.traits],reaction:true})&&canConcentrateWhileRaging(a,r.traits,r.id)&&!(r.per==='day'&&a.daily?.classFeatureDailyUses?.includes(r.id))&&
   !(r.per==='source-hour'&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:foe.id,sourceId:r.id,option:'immune'})));
 }

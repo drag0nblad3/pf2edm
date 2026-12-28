@@ -9,7 +9,7 @@ import {planGroundMovement,type GroundGeometry,type GroundPlan} from './groundMo
 import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {createStrikeWindows} from './strikeWindows';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {detectionFor} from '../combat/stealthDetection';
 
 /**
@@ -36,7 +36,7 @@ type Plan={ok:false;reason:string}|{ok:true;move:Move};
 export function planUnderhandedAssault(state:readonly Combatant[],s:UnderhandedSelection,g?:GroundGeometry):Plan{
  const a=state.find(c=>c.id===s.actorId),t=state.find(c=>c.id===s.targetId);
  if(!g?.strike||!a||!ownsUnderhandedAssault(a)||g.strike.turnOwnerId!==a.id||a.finisherUsed)return {ok:false,reason:'Underhanded Assault requires the feat on your turn'};
- if(!t||t.defeated||t.side===a.side||!state.some(c=>c.side===a.side&&c.id!==a.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(c,t)<=5))return {ok:false,reason:'Choose a foe adjacent to one of your allies'};
+ if(!t||t.defeated||t.side===a.side||!state.some(c=>c.side===a.side&&c.id!==a.id&&!c.defeated&&!c.mergedFamiliar&&isNear(c,t,5)))return {ok:false,reason:'Choose a foe adjacent to one of your allies'};
  const w=a.weapons.find(x=>x.id===s.weaponId);
  if(!w||w.isRanged)return {ok:false,reason:'Choose a melee weapon'};
  const move=planGroundMovement(state,a.id,'sneak',s.x,s.y,g);

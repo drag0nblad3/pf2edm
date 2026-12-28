@@ -4,7 +4,7 @@ import {COMMANDERS_COMPANION_SOURCE,ownsCommandersCompanion} from '../../pf2eCom
 import {expandedCommanderTacticGranted} from '../../commanderTactics';
 import type {Combatant,CharacterSheet} from '../../../types/pf2e';
 import {classLevelFeatureRequirements,characterSourceRevision} from '../../characterSourceFacts';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {isValidScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 
 type TacticOwner=Pick<Combatant,'className'|'level'|'feats'>;
@@ -41,7 +41,7 @@ export function settlePincerAttack(state:readonly Combatant[],commanderId:string
  if(!owner||!ownsCommanderTacticGrant(owner,PINCER_ATTACK,1))throw Error('Unowned Pincer Attack');
  const allies=state.filter(a=>a.id!==owner.id&&responders.includes(a.id)&&a.side==='pc'&&!a.defeated);
  let effects=owner.sourceScopedEffects??[];
- for(const ally of allies)for(const foe of state.filter(a=>a.side==='enemy'&&!a.defeated&&creatureDistanceFt(ally,a)<=5)){
+ for(const ally of allies)for(const foe of state.filter(a=>a.side==='enemy'&&!a.defeated&&isNear(ally,a,5))){
   for(const id of new Set([owner.id,...responders.filter(id=>id!==ally.id)])){
    effects=refreshScopedEffect(effects,{ownerId:owner.id,sourceId:PINCER_ATTACK,targetId:foe.id,option:id},{kind:'turns',actorId:owner.id,boundary:'start',remaining:1});
   }

@@ -8,7 +8,7 @@ import {equalJson} from '../core/predicates';
 import {createActivity} from '../resolution/activities.mjs';
 import {bindPublishedLanding} from './publishedStrikeSeries';
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
-import {canPlaceFootprint,creatureDistanceFt,getPf2eDistanceFt,getTileElevationFt,withinCreatureReach} from '../combat/gridGeometry';
+import {canPlaceFootprint,getPf2eDistanceFt,getTileElevationFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {computeReachableCells} from '../combat/reachability';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {innateTeleportIssue,innateTeleportSpell,innateTeleportStock} from './astralBlink';
@@ -39,7 +39,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 /** "A creature under an ongoing spell effect", as far as the board records one. */
 const underSpell=(c:Combatant)=>!!c.compiledEffects?.groups.some(g=>g.sourceId.startsWith('spells:'))||c.conditions.some(k=>k.counteractTarget?.kind==='spell');
 /** It lands beside such a creature, or beside one that cast a spell since its own last turn. */
-const fed=(state:readonly Combatant[],a:Combatant,p:Point)=>state.some(c=>c.id!==a.id&&!c.defeated&&creatureDistanceFt({...a,...p},c)<=5&&(underSpell(c)||castSince(c,a.id)));
+const fed=(state:readonly Combatant[],a:Combatant,p:Point)=>state.some(c=>c.id!==a.id&&!c.defeated&&isNear({...a,...p},c,5)&&(underSpell(c)||castSince(c,a.id)));
 /** Every place it can burst out of the ground: near enough to where it is or can burrow. */
 function leapCells(state:readonly Combatant[],a:Combatant,feet:number,g:GroundGeometry):Point[]{
  const from=[{x:a.x,y:a.y},...burrowDestinations(state,a,g).filter(d=>!d.surface)],n=Math.floor(feet/5),seen=new Map<string,Point>();

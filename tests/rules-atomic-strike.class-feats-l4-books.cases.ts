@@ -346,6 +346,28 @@ const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[
  assert.equal(isFlankedBy(buddy,f3,[marshal,buddy,f1,f2,f3,f4]),true,'ally flanked when marshal is also flanked');
  // Without adjacent ally, marshal can be flanked normally.
  assert.equal(isFlankedBy(marshal,f1,[marshal,f1,f2]),true,'no adjacent ally -> flanked normally');
+ // A wall between them ends it: nobody stands back to back with someone on the far side.
+ {
+  const {onBoard}=await import('../src/lib/rules/combat/visibility');
+  const {isNear,withinCreatureReach}=await import('../src/lib/rules/combat/gridGeometry');
+  type Tiles=Parameters<typeof onBoard>[0];
+  const crowd=[marshal,buddy,f1,f2],flanked=(tiles:Tiles)=>onBoard(tiles,()=>isFlankedBy(marshal,f1,crowd));
+  const raised:Tiles=new Map([['3,2',{x:3,y:2,terrain:'open',raised:{west:{ownerId:'k',sourceId:'wall',section:0,hp:40,maxHp:40}}} as never]]);
+  assert.equal(flanked(new Map()),false,'open ground keeps them back to back');
+  assert.equal(flanked(raised),true,'a raised wall between them ends Back to Back');
+  // Two squares of a map's wall meeting at a corner close the diagonal; one alone leaves it open.
+  const wall=(x:number,y:number,label='Stone Wall')=>[x+','+y,{x,y,terrain:'wall',label} as never] as const;
+  const corner={...buddy,x:3,y:3} as Combatant,near=(tiles:Tiles,a:Combatant,b:Combatant,feet:number)=>onBoard(tiles,()=>isNear(a,b,feet));
+  assert.deepEqual([near(new Map([wall(3,2)]),marshal,corner,5),near(new Map([wall(3,2),wall(2,3)]),marshal,corner,5)],[true,false],'only a closed corner parts them');
+  // An aura stops at a map's wall, and passes a fence.
+  const far={...buddy,x:4,y:2} as Combatant,row=(label:string)=>new Map([1,2,3].map(y=>wall(3,y,label)));
+  assert.deepEqual([near(new Map(),marshal,far,15),near(row('Stone Wall'),marshal,far,15),near(row('Wrought-Iron Estate Fence'),marshal,far,15)],[true,false,true],'an aura through a wall and through a fence');
+  // Nobody threatens, and so nobody flanks, with a long weapon through a map's wall.
+  assert.deepEqual([onBoard(new Map(),()=>withinCreatureReach(marshal,far,10)),onBoard(row('Stone Wall'),()=>withinCreatureReach(marshal,far,10))],[true,false],'reach stops at a wall');
+  const pike={...blade,reachFt:10,traits:['reach-10']},west={...foe,id:'west',x:1,y:2,weapons:[blade]} as Combatant,east={...foe,id:'east',x:4,y:2,weapons:[pike]} as Combatant,lone=[marshal,west,east];
+  assert.deepEqual([onBoard(new Map(),()=>isFlankedBy(marshal,west,lone)),onBoard(row('Stone Wall'),()=>isFlankedBy(marshal,west,lone))],[true,false],'no flanking through a wall');
+  assert.equal(isNear(marshal,far,15),true,'the board is gone once the action is done');
+ }
  console.log('Back to Back');
 }
 // Blind-Fight (L8 Ranger): DC 0 concealed, DC 5 hidden, not off-guard to hidden foes, adjacent undetected <= level is hidden.

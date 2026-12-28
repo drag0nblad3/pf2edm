@@ -11,7 +11,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
 import {redirectDamageRecipient,rawGuardianRedirectPackets} from './damageRedirection';
 import {settleCombatConditionGrants} from './combatConditionGrants';
-import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,getTileElevationFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {hasCondition} from '../combat/conditionState';
 import {projectGroundMove,type GroundGeometry} from './groundMovement';
@@ -103,7 +103,7 @@ export function guardianInterceptOptions(state:readonly Combatant[],guardianId:s
  if(distance>(taunted?15:10))return [];
  const stay:InterceptOption[]=distance<=5?[{x:actor.x,y:actor.y,mode:'stay',path:[]}]:[];
  if(!g.strike)return stay;
- const adjacent=(x:number,y:number,zFt:number)=>creatureDistanceFt({...actor,x,y,zFt},ally)<=5;
+ const adjacent=(x:number,y:number,zFt:number)=>isNear({...actor,x,y,zFt},ally,5);
  const endpoints=(mode:'step'|'stride')=>[...computeReachableCells(actor,g.encounter,g.tileMap,[...state],mode)].flatMap(([key,cell])=>{
   const [x,y]=key.split(',').map(Number);
   const zFt=getTileElevationFt(x,y,g.tileMap);
@@ -119,7 +119,7 @@ export function guardianInterceptOptions(state:readonly Combatant[],guardianId:s
 }
 function stationaryIntercept(state:readonly Combatant[],guardianId:string,allyId:string,packets:readonly DamagePacket[],encounterId?:string){
  const a=state.find(c=>c.id===guardianId),b=state.find(c=>c.id===allyId);
- return !!a&&!!b&&creatureDistanceFt(a,b)<=5&&interceptEligible(state,guardianId,allyId,packets,encounterId);
+ return !!a&&!!b&&isNear(a,b,5)&&interceptEligible(state,guardianId,allyId,packets,encounterId);
 }
 const choiceId=(eventId:string,guardianId:string,option:InterceptOption)=>JSON.stringify(option.mode==='stay'?[eventId,guardianId,INTERCEPT_ATTACK]:[eventId,guardianId,INTERCEPT_ATTACK,option.mode,option.x,option.y]);
 function interceptOptionsForEvent(state:readonly Combatant[],event:RuleEvent,guardianId:string,encounterId?:string,g?:StrikeGeometry):InterceptOption[]{

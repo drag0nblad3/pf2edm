@@ -45,7 +45,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {rangedSpellstrikeEligible} from './magusVolatileSpark';
 import {isArchetypeSpellstrikeOnly} from './spellCastResources';
-import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant,CombatEncounterData,CombatLogEntry,DamagePacket,DamageComponent,DarknessZone,GridTile,ImportedFeat,MapLightSource,PendingHeroReroll,SpellEntry,TurnWeaponAttempt,WeaponAttack} from '../../../types/pf2e';
 import type {PlayerActionKind} from '../../playerRules';
@@ -424,7 +424,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
        const weapons=target?activeCombatant.weapons.filter(w=>fits(w)&&reachable(w,target)):[];
        if(!target||!weapons.length||!canPay(activeCombatant,cost)||(impaling?!hasCondition(activeCombatant,'Panache')||activeCombatant.finisherUsed:activeCombatant.flourishUsed)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:impaling?'Requires panache, a bludgeoning or piercing Precise Strike weapon, an adjacent foe and an action.':activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':activity==='swipe'?'Requires a melee weapon, an enemy in reach, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
        const second=(w:WeaponAttack)=>{
-         const others=combatants.filter(c=>c.id!==target.id&&(impaling?!c.defeated&&c.side!==activeCombatant.side&&directlyBehind(activeCombatant,target,c):reachable(w,c))&&(activity!=='swipe'||creatureDistanceFt(c,target)<=5));
+         const others=combatants.filter(c=>c.id!==target.id&&(impaling?!c.defeated&&c.side!==activeCombatant.side&&directlyBehind(activeCombatant,target,c):reachable(w,c))&&(activity!=='swipe'||isNear(c,target,5)));
          const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
          if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
          if(others.length===1||!setBoardChoice)go(others[0]);

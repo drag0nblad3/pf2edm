@@ -1,5 +1,5 @@
 import {heldBy} from './conditionDependencies';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,MapLightSource,GridTile,WeaponAttack} from '../../../types/pf2e';
@@ -44,8 +44,8 @@ function ownsMob(a:Combatant){
  * Do not count a distant connected chain or a generic creature name. */
 export function commonerMobModifiers(actor:Combatant,state:readonly Combatant[],selector:'attack'|'damage'|'athletics',action?:string):NumericModifier[]{
  if(!ownsMob(actor)||selector==='athletics'&&action!=='shove'||state.filter(a=>a.id===actor.id).length!==1)return [];
- const adjacent=state.filter(a=>a.id!==actor.id&&a.side===actor.side&&ownsMob(a)&&state.filter(b=>b.id===a.id).length===1&&creatureDistanceFt(actor,a)<=5);
- if(!adjacent.some((a,i)=>adjacent.slice(i+1).some(b=>creatureDistanceFt(a,b)<=5)))return [];
+ const adjacent=state.filter(a=>a.id!==actor.id&&a.side===actor.side&&ownsMob(a)&&state.filter(b=>b.id===a.id).length===1&&isNear(actor,a,5));
+ if(!adjacent.some((a,i)=>adjacent.slice(i+1).some(b=>isNear(a,b,5))))return [];
  return [{source:mobId+(selector==='athletics'?'/rule:1':'/rule:2'),type:'circumstance',value:1}];
 }
 

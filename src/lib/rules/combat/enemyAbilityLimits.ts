@@ -3,7 +3,7 @@ import {isDniMonsterAbility} from '../../monsterSpells';
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
 import type { DieRoller } from '../resolution/checks';
-import { creatureDistanceFt } from './gridGeometry';
+import { creatureDistanceFt,isNear} from './gridGeometry';
 import { checkCreatureLine, checkLineAndCover, getTargetVisibilityState } from './visibility';
 import { hasCondition, unseenStateFor } from './conditionState';
 import type { CombatEncounterData, DarknessZone, MapLightSource } from '../../../types/pf2e';
@@ -76,13 +76,13 @@ function areaCount(enemy:Combatant,ab:EnemyAbility,target:Combatant,all:readonly
   // caster's whole space, a burst from the aimed square.
   const center=ab.areaShape==='emanation'?enemy:{x:target.x,y:target.y,zFt:target.zFt};
   return all.filter(c=>c.id!==enemy.id&&(c.side===enemy.side)===allies&&!c.defeated&&c.currentHp>0&&
-    creatureDistanceFt(center,c)<=(ab.areaRadiusFt??0)).length;
+    isNear(center,c,(ab.areaRadiusFt??0))).length;
 }
 
 /** Nearest legal debuff recipient: in range and line, not already affected,
  * and observed (direct targeting of a hidden or undetected foe is not offered). */
 export function debuffTarget(enemy:Combatant,ab:EnemyAbility,i:number,sorted:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,round:number,light:MapLightSource[],dark:DarknessZone[]):Combatant|undefined{
-  return sorted.find(pc=>creatureDistanceFt(enemy,pc)<=(ab.rangeFt??30)&&(!ab.conditionApplied&&!!ab.saveOutcomes||!hasCondition(pc,ab.conditionApplied?.name??'Frightened'))&&
+  return sorted.find(pc=>isNear(enemy,pc,(ab.rangeFt??30))&&(!ab.conditionApplied&&!!ab.saveOutcomes||!hasCondition(pc,ab.conditionApplied?.name??'Frightened'))&&
     !checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&getTargetVisibilityState(enemy,pc,encounter,tileMap,light,dark).state!=='hidden'&&
     unseenStateFor(pc,enemy)!=='undetected'&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round,pc.id));
 }

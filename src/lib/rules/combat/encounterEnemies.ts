@@ -6,7 +6,7 @@ import {followExpertItemModifiers,followExpertUntrainedProficiency} from './enco
 import {ancestryInitiativeTiePriority} from '../../ancestryFeatEffects';
 import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {buildTileMap,creatureDistanceFt} from './gridGeometry';
+import {buildTileMap,isNear} from './gridGeometry';
 import {impreciseArchetypeSense,preciseSightPossible} from './visibility';
 import {detectionFor,seekOutcome,setDetectionFor} from './stealthDetection';
 import {getEffectiveSkill,resolveRolledPerceptionCheck,resolveCombatSkillCheck} from './statistics';
@@ -196,7 +196,7 @@ export function applyPostSpawnExploration(
       if(!ownedArchetypeGrant(a,'observantExplorer')||party.some(pc=>pc.id===a.sourceCharacterId&&pc.explorationActivity==='Search'))continue;
       let natural:number|undefined;
       combatants=combatants.map(t=>{
-        if(t.side!=='enemy'||t.defeated||!Number.isFinite(t.skills?.stealth)||creatureDistanceFt(a,t)>15||
+        if(t.side!=='enemy'||t.defeated||!Number.isFinite(t.skills?.stealth)||!isNear(a,t,15)||
            detectionFor(t.conditions,a.id)!=='undetected')return t;
         const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
         if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;

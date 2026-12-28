@@ -1,3 +1,4 @@
+import {onBoard} from '../combat/visibility';
 import {closeVessels} from './emptyVessel';
 import {markHostileAct} from './publishedReactions';
 import {PACK_SEEK} from './unattendedItemIdentity';
@@ -105,13 +106,21 @@ function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionI
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
  return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(getBasicCombatRegistry().action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>getBasicCombatRegistry().action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId&&isFreeStrikeFollowup(actionId)||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
-export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
+/** Everything an action asks about distance sees the walls of its own board. */
+function withBoard<T>(snapshot:CombatantSnapshot,geometry:GroundGeometry,actionId:string|undefined,run:(live:GroundGeometry)=>T):T{
+ const live=geometryForSnapshot(snapshot,geometry,actionId);
+ return onBoard(live.tileMap,()=>run(live));
+}
+export const previewBasicAction=(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry)=>
+  geometry?withBoard(snapshot,geometry,request.actionId,live=>previewOnBoard(snapshot,request,geometry,live)):previewOnBoard(snapshot,request);
+function previewOnBoard(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry,live?:GroundGeometry) {
   if(isFeatSpellProgramAction(request.actionId)&&geometry?.strike)return {route:'resolver' as const,result:previewFeatSpellProgram(snapshot,request,geometry.strike)};
-  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):getResolver(), getOwnership()).preview(request);
+  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), live?createResolver(live):getResolver(), getOwnership()).preview(request);
 }
 export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionRequest, expectedRevision: number,geometry?:GroundGeometry): CombatantSnapshot {
   const store = new MemoryRuleSnapshotStore(snapshot);
-  const result = createLegacyAdapter(store, geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):getResolver(), getOwnership()).dispatch(request, expectedRevision, random);
+  const run=(live?:GroundGeometry)=>createLegacyAdapter(store, live?createResolver(live):getResolver(), getOwnership()).dispatch(request, expectedRevision, random);
+  const result = geometry?withBoard(snapshot,geometry,request.actionId,run):run();
   return result.route === 'resolver' && result.result.status === 'completed' ? store.read() : snapshot;
 }
 
@@ -132,17 +141,21 @@ function closeAction(before:CombatantSnapshot,after:CombatantSnapshot,request:Ac
  const state=after.pending?after.state:closeVessels(HARMLESS.has(request.actionId)?after.state:markHostileAct(after.state,request.actorId,request.targetIds));
  return state===after.state?after:{...after,state:[...state]};
 }
-export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+export const dispatchCombatAction=(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource)=>
+ withBoard(snapshot,geometry,request.actionId,live=>dispatchOnBoard(snapshot,request,expectedRevision,geometry,live,random));
+function dispatchOnBoard(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,live:GroundGeometry,random:RandomSource){
  // Feat actions on declarative primitive programs (Bleed Out) own their resolver.
  if(isFeatSpellProgramAction(request.actionId)&&geometry.strike){
   const result=executeFeatSpellProgram(snapshot,request,expectedRevision,geometry.strike,random);
   return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),getOwnership()).dispatch(request,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(live),getOwnership()).dispatch(request,expectedRevision,random);
  return {route,snapshot:closeAction(snapshot,store.read(),request)};
 }
-export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+export const resumeCombatAction=(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource)=>
+ withBoard(snapshot,geometry,snapshot.pending?.request.actionId,live=>resumeOnBoard(snapshot,decision,expectedRevision,geometry,live,random));
+function resumeOnBoard(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,live:GroundGeometry,random:RandomSource){
  // Enforce the same pending splash authority on live resume as on checkpoint import.
  if(snapshot.pending?.request.id===decision.transactionId&&snapshot.pending.request.actionId===STRIKE){
   const issue=deathPlacementPendingIssue(snapshot)??strikeSplashHistoryIssue(snapshot,geometry.encounter,geometry.strike?.round??0,true);
@@ -153,7 +166,7 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
   return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),getOwnership()).resume(decision,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(live),getOwnership()).resume(decision,expectedRevision,random);
  return {route,snapshot:closeAction(snapshot,store.read(),snapshot.pending?.request)};
 }
 

@@ -10,7 +10,7 @@ import {armedDefenseModifiers} from './armedDefense';
 import {applyCombatDamage} from './combatDamage';
 import {weaponReady} from '../../playerRules';
 import {isAirborne} from '../combat/groundContact';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {membersOf} from '../../compendium/compiledSpells';
@@ -33,13 +33,13 @@ const alive=(state:readonly Combatant[],id:string|undefined)=>state.find(a=>a.id
 /** The ally In Tune's emanation spreads from. */
 export function inTuneOrigin(state:readonly Combatant[],caster:Combatant,choice:unknown):Combatant|undefined{
  const ally=spellshapeKind(choice)==='in-tune'?alive(state,spellshapeCreatureId(choice)):undefined;
- return ally&&ally.id!==caster.id&&ally.side===caster.side&&creatureDistanceFt(caster,ally)<=IN_TUNE_RANGE_FT?ally:undefined;
+ return ally&&ally.id!==caster.id&&ally.side===caster.side&&isNear(caster,ally,IN_TUNE_RANGE_FT)?ally:undefined;
 }
 export const inTuneAllies=(state:readonly Combatant[],caster:Combatant)=>state.filter(a=>inTuneOrigin(state,caster,'in-tune:'+a.id));
 /** Valid second targets for Split Shot: a distinct living foe within spell range. */
 export function splitShotTarget(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,primaryIds:readonly string[],choice:unknown):Combatant|undefined{
  const second=spellshapeKind(choice)==='split-shot'?alive(state,spellshapeCreatureId(choice)):undefined;
- return second&&second.id!==caster.id&&second.side!==caster.side&&!primaryIds.includes(second.id)&&creatureDistanceFt(caster,second)<=spell.rangeFt?second:undefined;
+ return second&&second.id!==caster.id&&second.side!==caster.side&&!primaryIds.includes(second.id)&&isNear(caster,second,spell.rangeFt)?second:undefined;
 }
 export const splitShotTargets=(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,primaryIds:readonly string[])=>state.filter(a=>splitShotTarget(state,caster,spell,primaryIds,'split-shot:'+a.id));
 /** Creatures of the cast Snowdrift Spell can bury in snow: on the ground, not in the air. */
@@ -56,7 +56,7 @@ const damaged=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undef
 };
 const frightened=(state:readonly Combatant[],id:string|undefined)=>{const a=id===undefined?undefined:alive(state,id);return !!a&&hasCondition(a,'Frightened');};
 /** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
-const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&creatureDistanceFt(caster,t)<=Math.max(5,w.reachFt??5)));
+const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&isNear(caster,t,Math.max(5,w.reachFt??5))));
 /** Why this cast's creatures don't suit the shape. */
 export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry):string|undefined{
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice),caster=alive(state,request.actorId);

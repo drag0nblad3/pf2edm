@@ -26,7 +26,7 @@ import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {sneakAttackProfile} from './sneakAttack';
 import {twoHandedMelee} from './haftStriker';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {ownedBluntShot} from './inventorInnovation';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {cannotAct,hasCondition,removeCondition} from '../combat/conditionState';
@@ -128,7 +128,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
- if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||creatureDistanceFt(actor,target)>5))return;
+ if(partOfDash==='tackle'&&(kind!=='trip'||!ownsNonCoreMartialFeat(actor,'flyingTackle')||(actor.skillRanks?.athletics??0)<1||!isNear(actor,target,5)))return;
  if(program&&(program.action!==kind||!ownsCheckProgram(actor,program)||weaponId!==undefined||crush!==undefined))return;
  if(charmedBy(actor,target.id))return;
  if(!athleticsTargetSizeAllowed(actor,target,kind))return;
