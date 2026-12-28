@@ -1,3 +1,4 @@
+import {lingeringAbeyance} from './implementAdept';
 import {vesselResistance} from './emptyVessel';
 import {spellTradition,weaknessTradition} from '../spellcasting/spellWeakness';
 import {criticalHitResistance} from '../imports/archivedResistances';
@@ -88,6 +89,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(marshalUndeadRes>0?[{type:'all',value:marshalUndeadRes}]:[]),
     ...(elementalTraitRes>0?[{type:'all',value:elementalTraitRes}]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
+    ...kept(lingeringAbeyance(prev,target.id)),
     ...kept(extra?.reactionResistances?.map(({type,value})=>({type,value}))),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // A reaction's resistance to all damage of this event. Phase Familiar's familiar is also immune to precision.

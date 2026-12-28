@@ -165,7 +165,7 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
    seen.push(prompt.reactorId+' '+prompt.choices.map(c=>c.label).join('/'));
    r=routePublishedMonsterSave(r.result.snapshot,request,geometry,rng,combatPromptDecision(prompt,choice?.id??null));
   }
-  assert.ok(r.kind==='native'&&r.result.status==='completed',JSON.stringify(r).slice(0,600));
+  assert.ok(r.kind==='native'&&r.result.status==='completed',JSON.stringify(r.kind==='native'?{...r.result,snapshot:undefined}:r).slice(0,900));
   const state2=r.result.snapshot.state,by=(id:string)=>state2.find(c=>c.id===id)!;
   return {seen,by,state:state2,fear:(id:string)=>by(id).conditions.find(c=>c.name==='Frightened')?.value??0};
  };
@@ -188,6 +188,26 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  assert.deepEqual([guided.seen.length,guided.fear('scared'),guided.by('seer').reactionAvailable,guided.by('seer').focusPointsCurrent],[1,1,false,seer().focusPointsCurrent!-1]);
  assert.equal(cast([scared,seer()],['scared'],[9],()=>false).fear('scared'),2);
  assert.deepEqual(cast([scared,seer()],['scared'],[5],guide).seen,[],'+1 would not be enough');
+ // Ring Bell against a spell: the caster saves first, and stupefied lowers the DC for everyone it targets.
+ {
+  const ringer=(over:Partial<Combatant>={}):Combatant=>({...target,id:'ringer',x:4,y:1,reactionAvailable:true,className:'Thaumaturge',level:5,classDC:60,thaumaturgeImplement:'bell',heldWeaponHands:{'thaumaturge:implement':1},exploitedVulnerability:{targetId:owner.id,mode:'personal',type:'personal antithesis',amount:4},...over}) as Combatant,rings=(id:string)=>id==='reaction:ring-bell';
+  const other={...scared,id:'other',x:3},rung=cast([scared,other,ringer()],['scared','other'],[2,8],rings),quiet=cast([scared,other,ringer()],['scared','other'],[2,8],()=>false);
+  assert.equal(rung.by(owner.id).conditions.find(c=>c.name==='Stupefied')?.value,2);
+  assert.equal(rung.by('ringer').reactionAvailable,false);
+  assert.deepEqual([rung.fear('scared'),rung.fear('other')],[1,1],'8 succeeds against a DC that is 2 lower');
+  assert.deepEqual([quiet.fear('scared'),quiet.fear('other')],[2,2],'both fail without the bell');
+  for(const over of [{exploitedVulnerability:undefined},{x:9,y:9},{reactionAvailable:false}] as Partial<Combatant>[])assert.deepEqual(cast([scared,ringer(over)],['scared'],[15],rings).seen,[]);
+  // Divine Rebuttal: a Strike with the favored weapon, before the save, lifts every ally's save against it.
+  const mace={id:'mace',name:'Scimitar',attackBonus:20,damageDice:1,damageDie:6,damageBonus:0,damageType:'slashing',traits:['forceful','sweep'],isRanged:false,weaponCategory:'martial',group:'sword',propertyRunes:[]};
+  const cleric=(over:Partial<Combatant>={}):Combatant=>({...target,id:'rebutter',x:1,y:2,reactionAvailable:true,className:'Cleric',level:6,playerSpecials:['Deity: Sarenrae'],heldWeaponHands:{mace:1},weapons:[mace],feats:[{id:'feats:iLFK11lcw5hViTBS',publishedFeatSourceId:'feats:iLFK11lcw5hViTBS',name:'Divine Rebuttal',category:'Class',level:6,summary:'',ruleStatus:'resolved'}],...over}) as unknown as Combatant,rebuts=(id:string)=>id==='reaction:divine-rebuttal';
+  const answered=cast([scared,other,cleric()],['scared','other'],[10,3,8],rebuts);
+  assert.ok(answered.by(owner.id).currentHp<owner.currentHp,'the Strike lands');
+  assert.equal(answered.by('rebutter').reactionAvailable,false);
+  assert.deepEqual([answered.fear('scared'),answered.fear('other')],[1,1]);
+  const missed=cast([scared,cleric()],['scared'],[1,8],rebuts);
+  assert.deepEqual([missed.fear('scared'),missed.by('rebutter').reactionAvailable],[2,false]);
+  for(const over of [{x:5},{playerSpecials:['Deity: Pharasma']},{heldWeaponHands:{}},{feats:[]},{level:5},{reactionAvailable:false}] as Partial<Combatant>[])assert.deepEqual(cast([scared,cleric(over)],['scared'],[15],rebuts).seen,[],JSON.stringify(over));
+ }
  for(const over of [{focusPointsCurrent:0},{reactionAvailable:false},{playerSubclass:'The Silent Whisper'}])assert.deepEqual(cast([scared,seer(over)],['scared'],[9],guide).seen,[]);
  // One reaction helps one of two creatures that failed in the same cast.
  const second={...scared,id:'second',x:2,y:2},both=cast([scared,second,friend],['scared','second'],[5,15,5,15],again);

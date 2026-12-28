@@ -1,3 +1,4 @@
+import {isThaumaturge} from './thaumaturge';
 import {ownedCriticalSpecialization} from '../imports/ownedStrikeRules';
 import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
@@ -16,6 +17,8 @@ import { evaluateCheckDegree,checkedDie,type DieRoller } from '../resolution/che
 export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
  if(ancestryStrikeSuppressesSpecialization(actor,weapon))return false;
  if(publishedMonsterCriticalDC(actor,weapon)!==undefined)return true;
+ // Thaumaturgic weapon expertise: the weapon implement's critical specialization.
+ if(isThaumaturge(actor)&&actor.level>=5&&actor.thaumaturgeImplement==='weapon'&&actor.thaumaturgeImplementWeaponId===weapon.id&&grantedCriticalSpecializationSupported(actor,weapon))return true;
  if(brawlingFocusCritical(actor,weapon)||blessedArmamentCritical(actor,weapon.id)||ownsPeerless(actor)||archetypeWeaponCritical(actor,weapon)||ownedCriticalSpecialization(actor,weapon,offGuard)||fixedAncestryWeaponCritical(actor,weapon))return true;
  if(actor.criticalSpecializationFromClass)return classCriticalEligibility(actor,weapon,target,offGuard)===true;
  // Old saves lack the acquisition projection; preserve their historical behavior.

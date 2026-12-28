@@ -1,3 +1,4 @@
+import {IMPLEMENTS_INTERRUPTION,weaponAdeptMissDamage} from './implementAdept';
 import {planHostileTargetHistory} from './classFeatsL4NonCoreMartial';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
@@ -799,10 +800,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Failure effects that deal half of a precision dice pool: Certain
  // Stratagem and Confident Finisher (each halved separately).
  const missPools=[certainStratagemDice(attacker,useInt,check.degree),confidentFailureDice(attacker,instance.actionId,check.degree)].filter(n=>n>0);
- if(missPools.length&&!coatingSparesTarget(attacker,weaponId,target.traits)&&(!splash||attacker.side==='pc')){
-   const amount=missPools.reduce((sum,dice)=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/2),0);
+ // Weapon adept: Implement's Interruption still grazes on a failure.
+ const graze=check.degree==='failure'&&instance.mode==='reaction'&&instance.id.includes(IMPLEMENTS_INTERRUPTION)?weaponAdeptMissDamage(attacker):0;
+ if((missPools.length||graze)&&!coatingSparesTarget(attacker,weaponId,target.traits)&&(!splash||attacker.side==='pc')){
+   const amount=missPools.reduce((sum,dice)=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/2),0)+graze;
    if(amount>0){
-     const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount}];
+     const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount-graze}];
      const damagePlan:PendingStrikeDamage={
        ...(splashFollowup?{splashFollowup}:{}),
        targetId,

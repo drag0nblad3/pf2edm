@@ -1,3 +1,4 @@
+import {IMPLEMENTS_INTERRUPTION,exploitsWith} from './implementAdept';
 import {hasStoredReaction} from './sustainedGifts';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import {unseenStateFor} from '../combat/conditionState';
@@ -6,7 +7,7 @@ import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {reactionWeaponAllowed} from './reactionStrikeWeapon';
 import { meleeReachFt } from '../combat/sizeEffects';
-import { withinCreatureReach } from '../combat/gridGeometry';
+import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { combatReactionEligible } from './combatReactionDebit';
 import { compiledReactions, hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
@@ -40,6 +41,7 @@ const reactionStrikes:readonly ReactionStrike[]=compiledReactions.map(({actionId
 });
 /** A critical hit from this reaction disrupts a trigger of this phase. */
 export function reactionStrikeDisrupts(actionId:string,phase:'manipulate'|'move'):boolean{
+ if(actionId===IMPLEMENTS_INTERRUPTION)return true;
  const disrupts=reactionStrikes.find(r=>r.actionId===actionId)?.disrupts;
  return !!disrupts&&(disrupts.data.triggerTrait===undefined||disrupts.data.triggerTrait===phase);
 }
@@ -72,6 +74,10 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
         if(guardian&&(guardian.side==='enemy')===(actor.side==='enemy'))continue;
       }
     }
+    // Implement's Interruption: the weapon implement alone, in its own reach or within 10 feet.
+    const implement=phase!=='ranged'&&exploitsWith(reactor,'weapon',actor.id)&&combatReactionEligible(reactor,{id:'strike',traits:['attack','magical']})?reactor.weapons.find(w=>w.id===reactor.thaumaturgeImplementWeaponId&&weaponReady(reactor,w)&&
+      (w.isRanged?creatureDistanceFt(reactor,{...actor,...from})<=10:withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))):undefined;
+    if(implement)found.push({reactor,weapon:implement,actionId:IMPLEMENTS_INTERRUPTION});
     // Reach is settled per weapon below, before any offer is returned.
     const options=[o.inReach,...phaseOptions[phase],...(reactor.huntedPreyId===actor.id?[o.prey]:[])];
     const strikes=offered.filter(r=>hasActionGrant(reactor,r.actionId)&&r.bindings.some(b=>matchesPredicate(b.trigger.predicate,
