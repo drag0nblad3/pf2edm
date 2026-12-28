@@ -7,7 +7,8 @@ import giftSchedules from '../../data/compendium/sorcerer-gift-schedules.json';
 import {withoutDniGrants} from '../compendium/contentDni';
 import {sorcererBloodline} from '../rules/spellcasting/sorcererAcquisition';
 import {oracleMysteryName,ORACLE_MYSTERIES} from '../oracleClass';
-import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition,psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
+import {focusPointMaximum} from '../rules/spellcasting/focusPool';
+import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition} from '../rules/spellcasting/psychicAcquisition';
 import {validateOracleAccess,ownedOracleAccess,type OracleAccessChoice,type OracleAccessRecord} from './oracleDivineAccess';
 import {bardMuseSpell} from '../rules/spellcasting/bardAcquisition';
 import {ordinaryFullListCapacity} from './preparedSpellAdvancement';
@@ -96,7 +97,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
  sc.archetypeDedicationSourceId||sc.preparedSlots||sc.fontSlots||sc.curriculum||sc.batterySlotRank||sc.polymathBook?.length||sc.polymathPrepared)return;
  const psiGranted:SpellEntry[]=[];
  if(psychic){
-  if(pc.focusPointsMax!==psychicFocusCapacity(pc.level)||!Number.isSafeInteger(pc.focusPointsCurrent)||pc.focusPointsCurrent<0||pc.focusPointsCurrent>pc.focusPointsMax)return;
+  if(pc.focusPointsMax!==focusPointMaximum(pc)||!Number.isSafeInteger(pc.focusPointsCurrent)||pc.focusPointsCurrent<0||pc.focusPointsCurrent>pc.focusPointsMax)return;
   const expected=psychicPsiNames(pc.subclass??'',pc.level);
   const cantrips=sc.spells.filter(s=>s.isCantrip||s.rank===0);
   if(new Set(cantrips.map(s=>norm(s.name))).size!==cantrips.length||expected.some(n=>!cantrips.some(s=>norm(s.name)===norm(n))))return;

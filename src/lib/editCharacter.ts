@@ -1,3 +1,4 @@
+import { copperToWallet, readRecordedWallet, walletCopper } from './characterWallet';
 import type { CampaignState, CharacterSheet, SpellcasterProfile, WeaponAttack } from '../types/pf2e';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { WEAPON_CATALOG } from '../data/characterBuilder/equipment';
@@ -28,7 +29,7 @@ export interface CharacterEdit {
   /** Gear bought, sold or rearranged since creation is kept instead of the builder's starting gear. */
   gearChanged: boolean;
 }
-type Scope = Pick<CampaignState, 'id' | 'roster' | 'reviewedGeneralAcquisitions' | 'restrictedSpellJournal'>;
+type Scope = Pick<CampaignState, 'id' | 'roster' | 'reviewedGeneralAcquisitions' | 'restrictedSpellJournal' | 'treasuryGp'>;
 type Failure = { ok: false; reason: string };
 
 function restrictedToken(pc: CharacterSheet, draft: CharacterBuilderDraft, preset?: NativePresetResult): RestrictedSpellSelectionToken | undefined {
@@ -48,7 +49,6 @@ const gearOf = (pc: CharacterSheet) => JSON.stringify([
   pc.shield && [pc.shield.name, pc.shield.maxHp],
   pc.consumables.map((c) => [c.name, c.quantity]),
   ensureCharacterInventory(pc).map((i) => [i.name, i.quantity, i.carryState, i.invested, i.armorRunes?.potency ?? 0, i.armorRunes?.resilient ?? 0]),
-  pc.sheetDetails?.currency ?? {},
   pc.armorPotency ?? 0, pc.armorResilient ?? 0, pc.wornItemRules ?? [],
 ]);
 
@@ -158,11 +158,20 @@ export function applyCharacterEdit<T extends Scope>(state: T, id: string, draft:
   const made = buildInto(base, draft, pick, { id, createdAt: prior.lastUpdatedAt });
   if (!made.ok) return made;
   const built = made.state.roster.find((c) => c.id === id)!;
-  const edited = carryPlay(prior, built, edit, draft, keepArt);
+  let edited = carryPlay(prior, built, edit, draft, keepArt);
+  // The coin left from the first set of gear is in the party's purse already,
+  // so new gear only pays or refunds the difference.
+  let treasuryGp = state.treasuryGp;
+  const coin = (pc?: CharacterSheet) => walletCopper(readRecordedWallet(pc?.sheetDetails?.currency) ?? copperToWallet(0)) ?? 0;
+  if (edited && !edit.gearChanged && treasuryGp !== undefined) {
+    const spare = coin(edited) - coin(asCreated(prior, edit)) + coin(prior);
+    if (coin(edited) || spare) edited = { ...edited, sheetDetails: { ...edited.sheetDetails, currency: copperToWallet(Math.max(0, spare)) } };
+    treasuryGp = Math.max(0, Math.round(treasuryGp * 100 + Math.min(0, spare)) / 100);
+  }
   if (!edited) return { ok: false, reason: 'These changes do not fit the gear this character owns. Take off its armor in the Inventory tab and try again.' };
   // Campaigns without a journal do not need an empty one.
   const journal = state.restrictedSpellJournal || made.state.restrictedSpellJournal?.approvals.length ? made.state.restrictedSpellJournal : undefined;
-  const next: T = { ...state, ...made.state, restrictedSpellJournal: journal, roster: state.roster.map((c) => c.id === id ? edited : c) };
+  const next: T = { ...state, ...made.state, restrictedSpellJournal: journal, ...(treasuryGp !== undefined ? { treasuryGp } : {}), roster: state.roster.map((c) => c.id === id ? edited : c) };
   const checked = validateCombinedCampaignAcquisitions(next);
   return checked.ok ? { ok: true, state: next } : { ok: false, reason: 'The rules check failed (' + checked.reason + ').' };
 }

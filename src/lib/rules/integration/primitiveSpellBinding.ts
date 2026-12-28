@@ -8,6 +8,7 @@ import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {spellReachFt} from '../combat/distortionLens';
 import {wieldedHealSpellBonus} from '../imports/wieldedItems';
 import {channelersStanceHealingBonus} from './classFeatsL4NonCoreCasters';
+import {meddlingSpellDamage} from './meddlingFutures';
 import {movementAllowanceFt} from '../combat/reachability';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {checkCreatureLine} from '../combat/visibility';
@@ -243,7 +244,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   // recipient; repeated/recurring spells need cast-instance evidence first.
   const blessed=source.id===HEAL_SOURCE&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   const healer=state.find(a=>a.id===originId)!;
-  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
+  return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank),meddlingSpellDamage(healer,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);

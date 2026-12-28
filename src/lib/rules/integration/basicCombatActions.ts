@@ -26,7 +26,7 @@ import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
 import {isCreatureStrikeActivity} from './publishedStrikeSeries';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import { STRIKE } from './atomicStrike';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
@@ -117,44 +117,8 @@ export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionR
 
 /** Opt-in headless pilot. The live board still uses synchronous basic actions
  * and does not supply strike geometry until pending-state UI is migrated. */
-export function unitedAssaultRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:UNITED_ASSAULT,targetIds:[targetId],choices:{weaponId}};
-}
-export function combatAssessmentRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:COMBAT_ASSESSMENT,targetIds:[targetId],choices:{weaponId}};
-}
-export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'|'sleek',pressMove?:{feet?:number;follow?:boolean;square?:{x:number;y:number}}):ActionRequest{
- return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:mode==='sleek'?SLEEK_REPOSITION:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId,...(pressMove?{pressMove}:{})}};
-}
-export function combatGrabRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:COMBAT_GRAB,targetIds:[targetId],choices:{weaponId}};
-}
-export function assistingShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:ASSISTING_SHOT,targetIds:[targetId],choices:{weaponId}};
-}
-export function exactingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:EXACTING_STRIKE,targetIds:[targetId],choices:{weaponId}};
-}
-export function viciousSwingRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:VICIOUS_SWING,targetIds:[targetId],choices:{weaponId}};
-}
-export function intimidatingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:INTIMIDATING_STRIKE,targetIds:[targetId],choices:{weaponId}};
-}
-export function leechClipRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:LEECH_CLIP,targetIds:[targetId],choices:{weaponId}};
-}
-export function lungeStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:LUNGE_STRIKE,targetIds:[targetId],choices:{weaponId}};
-}
 export function finisherRequest(id:string,actorId:string,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER|typeof RETREATING_FINISHER,targetId:string,weaponId:string,retreatStep?:{x:number;y:number}):ActionRequest{
  return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(retreatStep?{retreatStep}:{})}};
-}
-export function snaggingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:SNAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};
-}
-export function huntersAimRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId:HUNTERS_AIM,targetIds:[targetId],choices:{weaponId}};
 }
 export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string,nonlethal?:boolean,damageType?:string):ActionRequest{
  return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId,...(nonlethal===undefined?{}:{nonlethal}),...(damageType===undefined?{}:{damageType})}};
@@ -244,5 +208,5 @@ export function defensiveAdvanceRequest(id:string,s:Omit<ChargeSelection,'second
 export function suddenChargeRequest(id:string,s:ChargeSelection,beast=false):ActionRequest{
  return {id,actorId:s.actorId,actionId:beast?BEAST_CHARGE:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }
-export { GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, LEECH_CLIP, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest };
+export { GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest };
 export { DRAGONET_BREATH, PERFECT_DIVE, ONE_TOED_HOP, PHANTOM_VISAGE, MORTAL_SHAPE, CRITTER_SHAPE, QUICK_SHAPE, CRAWLING_FORM, DIG_QUICKLY, INTERNAL_COMPARTMENT_STRIKE, BUSHWHACK, CLANS_EDGE, INVENTIVE_OFFENSIVE, SCAMPERING_SABOTAGE, SAOC_ASTROLOGY, LIGHTNING_TONGUE, FRIENDLY_NUDGE, ANCESTRAL_RECOLLECTION, dragonetBreathRequest, perfectDiveRequest, oneToedHopRequest, phantomVisageRequest, mortalShapeRequest, critterShapeRequest, quickShapeRequest, crawlingFormRequest, digQuicklyRequest, internalCompartmentStrikeRequest, bushwhackRequest, clansEdgeRequest, inventiveOffensiveRequest, scamperingSabotageRequest, saocAstrologyRequest, lightningTongueRequest, friendlyNudgeRequest, ancestralRecollectionRequest, resolveScamperingSabotageTrigger } from './ancestryActionsBatch';

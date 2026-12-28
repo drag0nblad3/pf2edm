@@ -1,8 +1,7 @@
 import type {StrikePhaseKind} from './strikeWindows';
 import type {Combatant,CombatEncounterData,DegreeOfSuccess} from '../../../types/pf2e';
 import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
-import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
-import {splashRecipients} from '../combat/splashTargets';
+import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue,strikeSplashRecipients} from './strikeSplashSource';
 import {groupDamage} from '../../damagePackets';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 
@@ -74,7 +73,7 @@ export function strikeSplashHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,enc:
    const target=snapshot.state.find(c=>c.id===primaryId);
    if(!target)return 'Missing pending splash primary';
    const tiles=projectBattlefieldTiles(enc,snapshot.receipts,snapshot.state);
-   const actual=splashRecipients(snapshot.state,target,degree as DegreeOfSuccess,false,tiles).map(v=>v.id).filter(id=>!hit(degree)||id!==primaryId);
+   const actual=strikeSplashRecipients(snapshot.state,actor,target,w,degree as DegreeOfSuccess,tiles).map(v=>v.id).filter(id=>!hit(degree)||id!==primaryId);
    if(!same(actual,ids))return 'Pending splash recipient geometry differs';
    if(!('continuation' in tx))return 'Missing pending splash continuation';
    const issue=pendingSplashIssue(tx,instance,actor.id,primaryId,w.id,ids.slice(marks.length),marks.length);

@@ -115,7 +115,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const strike=grantedStrikeIssue({...recipient,compiledEffects:next});
  if(strike)throw Error(strike);
  const given=origin.id===recipient.id&&isVesselGift(definition.source.id)?(next:Combatant[])=>giveGift(next,origin.id,definition.source.id,'cast'):(next:Combatant[])=>next;
- return given(priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(grantCompiledTemporaryHp(reconcileCompiledSustainTemporaryHp(reconcileMutagenWeapons({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})})),application.id),application.id):a));
+ return given(priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(grantCompiledTemporaryHp(reconcileCompiledSustainTemporaryHp(reconcileMutagenWeapons({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1,a)}:{})})),application.id),application.id):a));
 }
 /** The non-aura part of a recipient's compiled state. */
 export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectState{

@@ -12,8 +12,8 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
 import {dispatchCombatAction,immediateNativeFollowupHit,initialCombatantSnapshot,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
-import {FOCUSED_STRIKE,LONG_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
-import {bindPublishedStrikeSeries,chooseFocusedStrike,chooseLongStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {FOCUSED_STRIKE,HELD_STRIKE,LONG_STRIKE,strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import {bindPublishedStrikeSeries,chooseFocusedStrike,chooseHeldStrike,chooseLongStrike,choosePublishedStrikeSeries,focusedStrikeOf,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
 import {escapeChoices,settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
@@ -214,6 +214,42 @@ export function checkFocusedEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
   }catch(error){failures.push(entry.sourceId+' #'+trial+': '+(error instanceof Error?error.message:String(error)));}
  }
  return {...none(),trials,accepted,gaps:failures.length||seen.size===4?[]:['not every degree was exercised'],failures};
+}
+/** Death Roll: a Strike at a creature it holds; what a hit adds and what a miss costs. */
+export const publishedHeldStrike=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes an? ([a-z ]+?) Strike/.exec(s)?.[1],bonus:Number(/\+(\d+) circumstance bonus to the attack roll/.exec(s)?.[1]),restrained:/a creature .*?Grabbed.*? or .*?Restrained/.test(s.split('Effect')[0]),prone:/If it hits, .*knocks? the creature .*Prone/.test(s),releases:/If it fails, .*releases? the creature/.test(s)};};
+export function checkHeldStrikeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=60,expect=publishedHeldStrike(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),weapon=brute.weapons.find(w=>!w.isRanged&&w.name.toLowerCase()===expect.strike),failures:string[]=[],seen=new Set<string>();
+ if(!weapon)return {...none(),gaps:['a named Strike is not in the stat block']};
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const way=['criticalSuccess','success','failure','criticalFailure','only the bonus hits','restrained','free','held by another','no action','another turn'][trial%10],share=(8+Math.floor(random.next()*5)+.5)/20,natural=Math.floor(share*20)+1;
+  try{
+   // A held creature is off-guard, so its AC is 2 lower than it says.
+   const total=natural+weapon.attackBonus+expect.bonus,ac=2+(way==='criticalSuccess'?total-10:way==='failure'?total+1:way==='criticalFailure'?total+10:total);
+   const hold={name:way==='restrained'?'Restrained':'Grabbed',sourceId:way==='held by another'?'foe-1':brute.id,holdingReachFt:weapon.reachFt??5,durationRounds:2,expiresOnId:brute.id,expiresAt:'end'} as unknown as Combatant['conditions'][number];
+   const target={...foe(0,ac),conditions:way==='free'?[]:[hold]} as Combatant,actor={...brute,actionsRemaining:way==='no action'?0:3,attacksThisTurn:0} as Combatant,people=[actor,target,foe(1,30)],g=geometry(1,way==='another turn'?'foe-0':brute.id);
+   const run=dispatchCombatAction(initialCombatantSnapshot(people),strikeVariantRequest('held-'+trial,brute.id,HELD_STRIKE,target.id,weapon.id),0,g,{next:()=>share}),legal=!['free','held by another','no action','another turn'].includes(way)&&(way!=='restrained'||expect.restrained);
+   if(settled(run)!==legal)throw Error(legal?'was refused: '+refusal(run):'was allowed');
+   if(!!chooseHeldStrike(actor,people,g.strike as never)!==legal)throw Error('the creature '+(legal?'never chooses it':'chooses it'));
+   if(legal){
+    const after=run.snapshot.state.find(c=>c.id===brute.id)!,struck=run.snapshot.state.find(c=>c.id===target.id)!,degree=String(run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree),want=['only the bonus hits','restrained'].includes(way)?'success':way,hit=/success/i.test(want);
+    if(degree!==want)throw Error('was a '+degree+', set up as '+want);
+    if((struck.currentHp<5000)!==hit)throw Error('dealt '+(5000-struck.currentHp)+' on a '+degree);
+    if(struck.conditions.some(c=>c.name==='Prone')!==(hit&&expect.prone))throw Error('Prone is wrong on a '+degree);
+    if(struck.conditions.some(c=>c.name===hold.name&&c.sourceId===brute.id)===(!hit&&expect.releases))throw Error((hit?'let go':'kept hold')+' on a '+degree);
+    if(after.actionsRemaining!==2||after.attacksThisTurn!==1)throw Error('left '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+    if(way==='only the bonus hits'){
+     const plain=dispatchCombatAction(initialCombatantSnapshot(people),strikeRequest('plain-'+trial,brute.id,target.id,weapon.id),0,g,{next:()=>share});
+     if(!settled(plain)||plain.snapshot.state.find(c=>c.id===target.id)!.currentHp!==5000)throw Error('an ordinary Strike hits as well');
+    }
+    if(settled(dispatchCombatAction(initialCombatantSnapshot([{...actor,abilities:[]} as Combatant,...people.slice(1)]),strikeVariantRequest('bare-'+trial,brute.id,HELD_STRIKE,target.id,weapon.id),0,g,{next:()=>share})))throw Error('was allowed without the ability');
+   }
+   seen.add(way);accepted++;
+  }catch(error){failures.push(entry.sourceId+' #'+trial+' '+way+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length||seen.size===10?[]:['not every case was exercised'],failures};
 }
 /** Quick Capture: a Strike back at whoever hit it, and the grip that leaves. */
 export const publishedRetaliation=(d:SourceDoc)=>{const s=textOf(d);return {strike:/makes an? ([a-z ]+?) Strike against the triggering/.exec(s)?.[1],grabs:/If it hits, the creature is .*Grabbed/.test(s)};};

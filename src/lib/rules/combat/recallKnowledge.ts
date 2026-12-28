@@ -6,7 +6,7 @@ import {inspiredMemoryRecall} from '../integration/livingNexus';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
 import {investigationCheckModifier} from '../integration/investigatorLead';
-import {tacticalAcumenLore,ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {tacticalAcumenLore,ownsLowLevelSource,loreMatchesSubject} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -188,8 +188,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
     const universal=subject==='loremaster'&&!!loremaster||subject==='gossip'&&!!gossip||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
-    const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
-    const warfareQuestions=!tier&&!universal&&subject==='warfare'?warfareExpertiseRecallQuestions(actor):undefined;
+    const tier=recallLoreTier(target,lore.name)??(subject!=='warfare'&&loreMatchesSubject(actor,lore,'warfare')?recallLoreTier(target,'Warfare Lore'):undefined)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
+    const warfareQuestions=!tier&&!universal&&loreMatchesSubject(actor,lore,'warfare')?warfareExpertiseRecallQuestions(actor):undefined;
     if(universal||tier||warfareQuestions){
       const isSpecific=!universal&&tier==='specific';
       const dcAdj: 0 | -5 | -2 = universal||warfareQuestions?0:isSpecific?-5:-2;

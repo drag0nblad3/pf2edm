@@ -4,7 +4,7 @@ import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import {executeEffectLifecycleAction,effectLifecycleRequest} from '../src/lib/rules/integration/atomicEffectAction';
-import { huntersAimRequest } from '../src/lib/rules/integration/basicCombatActions';
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import {CROSSBOW_ACE_COVER} from '../src/lib/rules/integration/equipmentActions';
 import {CROSSBOW_ACE_DIVERSION} from '../src/lib/rules/integration/equipmentActions';
 import {diversionAlertDC} from '../src/lib/rules/integration/createDiversion';
@@ -21,6 +21,7 @@ const aimHunter:Combatant={...hero,level:2,className:'Ranger',huntedPreyId:enemy
  {id:'hunters-aim',name:"Hunter's Aim",category:'Class',level:2,actions:2,summary:'',ruleStatus:'automated'}
 ]};
 const aimEnemy:Combatant={...enemy,conditions:[{name:'Concealed'}],x:2,currentHp:100,maxHp:100};
+const huntersAimRequest=(id:string,actor:string,target:string,weapon:string)=>strikeVariantRequest(id,actor,'feats:GFtNQvpzuqtsdOTG',target,weapon);
 const aimReq=huntersAimRequest('aim-test',hero.id,enemy.id,aimBow.id);
 const aimStart=initialCombatantSnapshot([aimHunter,aimEnemy]);
 const aimPreview=previewBasicAction(aimStart,aimReq,geometry);

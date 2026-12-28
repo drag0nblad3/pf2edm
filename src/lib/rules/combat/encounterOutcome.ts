@@ -18,6 +18,6 @@ export function decidedVictory(state:readonly Combatant[],encounter:Objectives,c
 export function encounterOutcome(state:readonly Combatant[],encounter:Objectives,completed:readonly string[]):EncounterOutcome{
  const rescuePending=state.some(c=>c.side==='pc'&&!c.defeated&&containedById(c));
  if(!rescuePending&&(!state.some(c=>c.side==='enemy'&&!c.defeated)||decidedVictory(state,encounter,completed)))return 'victory';
- if(!state.some(c=>c.side==='pc'&&!c.masterCombatantId&&!c.defeated&&!hasCondition(c,'Dying')&&!(c.currentHp===0&&hasCondition(c,'Unconscious'))))return 'defeat';
+ if(!state.some(c=>c.side==='pc'&&!c.masterCombatantId&&(!c.defeated||!!c.outOfTime)&&!hasCondition(c,'Dying')&&!(c.currentHp===0&&hasCondition(c,'Unconscious'))))return 'defeat';
  return 'active';
 }

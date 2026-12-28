@@ -1,6 +1,7 @@
 import type {CharacterSheet} from '../../../types/pf2e';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {L4_CLASS_FEAT_ACTION_SPECS} from '../integration/l4ClassFeatActionSpecs';
+import {HOOD,activeWornItems,hoodedItem} from '../imports/wornItemModifiers';
 import {shrinkSizes} from '../integration/eidolonSizes';
 
 /** Effects a hero keeps running while exploring, because they last 10 minutes or more and cost nothing but actions.
@@ -9,7 +10,7 @@ export const KINETIC_AURA='kinetic-aura';
 const KINETICIST_DEDICATION='feats:CbfszeYw3cf99kdv';
 type Mode={readonly key:string;readonly label:string};
 export interface StandingEffect {id:string;name:string;modes:readonly Mode[];needsAura?:true}
-export type ExplorerSheet=Pick<CharacterSheet,'id'|'name'|'className'|'level'|'feats'>&Partial<Pick<CharacterSheet,'companions'|'keptUp'>>;
+export type ExplorerSheet=Pick<CharacterSheet,'id'|'name'|'className'|'level'|'feats'>&Partial<Pick<CharacterSheet,'companions'|'keptUp'|'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>>;
 type Party=readonly Pick<CharacterSheet,'id'|'name'>[];
 export const ON='on';
 const OFF='off';
@@ -18,9 +19,10 @@ export const keepable=L4_CLASS_FEAT_ACTION_SPECS.filter(s=>s.keepUp);
 
 /** What this hero could keep up, with the choices each one asks for. */
 export function standingEffectsFor(pc:ExplorerSheet,party:Party=[]):StandingEffect[]{
- const eidolon=pc.companions?.find(c=>c.kind==='eidolon');
+ const eidolon=pc.companions?.find(c=>c.kind==='eidolon'),hooded=pc.equipment&&hoodedItem(activeWornItems({...pc,equipment:pc.equipment}).active);
  return [
   ...(ownsKineticAura(pc)?[{id:KINETIC_AURA,name:'Kinetic aura',modes:[{key:ON,label:'On'}]}]:[]),
+  ...(hooded?[{id:HOOD,name:hooded.name+' hood',modes:[{key:ON,label:'Up'}]}]:[]),
   ...keepable.filter(s=>acquiredClassFeat({...pc,side:'pc'},s.traits.includes('kineticist')?'kineticist':'summoner',s.name.toLowerCase(),pc.level)).flatMap(({id,name,keepUp})=>{
    const modes=keepUp!.party?party.map(p=>({key:p.id,label:p.id===pc.id?'You':p.name})):keepUp!.eidolon?eidolon?shrinkSizes(eidolon):[]:keepUp!.modes??[{key:ON,label:'On'}];
    return modes.length?[{id,name,modes,...(keepUp!.aura?{needsAura:true as const}:{})}]:[];

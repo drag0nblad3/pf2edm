@@ -1,4 +1,4 @@
-import {FOCUSED_STRIKE,LONG_STRIKE,strikeVariantRequest} from './strikeVariants';
+import {FOCUSED_STRIKE,HELD_STRIKE,LONG_STRIKE,strikeVariantRequest} from './strikeVariants';
 import {terrainConsumableRequest} from './terrainConsumables';
 import {creatureFormRequest} from './creatureForms';
 import {diversionThenSneakRequest} from './diversionThenSneak';
@@ -12,6 +12,8 @@ import {landingRequest} from './landingStrike';
 import {creatureCloudRequest} from './creatureCloud';
 import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
 import {hideRequest} from './combatHide';
+import {npcPocketDraw} from './publishedNpcDoses';
+import {RETRIEVE_ITEM} from './retrievalBelt';
 import {poisonToothRequest} from './poisonTooth';
 import {swimTogetherRequest} from './swimTogether';
 import {bloodNourishmentRequest} from './bloodNourishment';
@@ -128,7 +130,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'retch':return enemyRetchRequest(id,actor.id);
   case 'pickup':return d.weapon&&d.groundItemId?equipmentRequest(id,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:d.weapon.id,groundItemId:d.groundItemId}):undefined;
   case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
-  case 'stow':case 'draw':return d.carriedItemId?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',{kind:'item',itemId:d.carriedItemId}):d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
+  case 'stow':case 'draw':return d.carriedItemId?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':npcPocketDraw(actor,d.carriedItemId)?RETRIEVE_ITEM:'basic:draw',{kind:'item',itemId:d.carriedItemId}):d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
   case 'drench':return drenchRequest(id,actor.id);
   case 'animal-shield':return t?animalShieldRequest(id,actor.id,t):undefined;
@@ -149,6 +151,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'diversion-sneak':return d.diversionSneak?diversionThenSneakRequest(id,actor.id,d.diversionSneak):undefined;
   case 'long-strike':return d.targetId&&d.weapon?strikeVariantRequest(id,actor.id,LONG_STRIKE,d.targetId,d.weapon.id):undefined;
+  case 'held-strike':return d.targetId&&d.weapon?strikeVariantRequest(id,actor.id,HELD_STRIKE,d.targetId,d.weapon.id):undefined;
   case 'focused-strike':return d.targetId&&d.weapon?strikeVariantRequest(id,actor.id,FOCUSED_STRIKE,d.targetId,d.weapon.id):undefined;
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;

@@ -42,7 +42,7 @@ import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatur
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {recordTerrifyingResistance} from './terrifyingResistance';
 import {recordBasicFeint,ownsOverextendingFeint,recordOverextendingFeint} from './feintAttackEffects';
-import {paySocialStyle,socialStyle,socialStyleIssue} from './socialStyles';
+import {paySocialStyle,socialStyle,socialStyleIssue,styleLoses,styleSkill} from './socialStyles';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {applyAntagonize} from './antagonize';
 import {tapIntoBloodTradition} from './sorcererTapIntoBlood';
@@ -96,12 +96,13 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
  if(choice.overextend&&(kind!=='feint'||!ownsOverextendingFeint(actor)))return;
  if(choice.performance&&kind==='enjoy-the-show')return;
  // A style that rolls another skill needs training in that skill instead.
- if(actor.side==='pc'&&(style?.skill?!canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,style.skill),2):kind==='feint'&&!tacticalSkillTrainingAllows(actor,kind)))return;
+ const ownSkill=styleSkill(actor,style);
+ if(actor.side==='pc'&&(ownSkill?!canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,ownSkill),style?.program?0:2):kind==='feint'&&!tacticalSkillTrainingAllows(actor,kind)))return;
  if(choice.tapIntoBlood&&(kind!=='demoralize'||choice.assured||choice.performance||tapIntoBloodTradition(actor)!=='primal'))return;
- const skill=choice.tapIntoBlood?'nature':style?.skill?style.skill:choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
+ const skill=choice.tapIntoBlood?'nature':ownSkill?ownSkill:choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
  if(choice.performance&&skill!=='performance')return;
  const banner=kind==='demoralize'?auraSaveModifiers(state,target,'will',['fear'],g):[];
- const dc=kind==='demoralize'?resolveWillDefenseDC(target,'demoralize',banner):kind==='feint'?resolveCombatPerceptionDC(target,actor.id,stanceFeintDefense(target),'deception').dc:10+resolveEffectiveSave(target,'will').total;
+ const dc=kind==='demoralize'?resolveWillDefenseDC(target,'demoralize',banner):kind==='feint'&&style?.program?.against!=='will'?resolveCombatPerceptionDC(target,actor.id,stanceFeintDefense(target),'deception').dc:10+resolveEffectiveSave(target,'will').total;
  if(!Number.isSafeInteger(dc))return;
  const fixed=choice.assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(choice.assured&&!fixed)return;
@@ -195,7 +196,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
    {ownerId:target.id,targetId:actor.id,sourceId:ENJOY_THE_SHOW_SOURCE,option:degree},{kind:'turns',actorId:target.id,boundary:'end',remaining})});
  }
  if(kind==='demoralize'){
-  if(!succeeded||explicitEffectTraitImmunities(target,['mental','emotion','fear'],'limited',actor).length)return next;
+  if(!succeeded||explicitEffectTraitImmunities(target,['mental','emotion','fear'].filter(t=>!styleLoses(actor,plan.choice.style).includes(t)),'limited',actor).length)return next;
   const frightened:ConditionInstance={name:'Frightened',value:degree==='criticalSuccess'?2:1};
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));

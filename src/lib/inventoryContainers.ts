@@ -16,6 +16,10 @@ import {ownedFixedAncestrySource} from './ancestryAcquisition';
 /** Reviewed source identities from the bundled equipment archive:
  * Backpack (4 Bulk / first 2 excluded), Sack (8 Bulk), Spacious Pouch I–IV.
  * No name-only matching, no relief from unknown or overloaded containers. */
+/** Items a retrieval belt holds, each of 1 Bulk or less, outside this world. */
+const belts:Readonly<Record<string,number>>={'equipment:ngz7dYysC1NkBBRK':1,'equipment:8jNsUCsNe6PyenNZ':3,'equipment:V1XhLQPWjdQz759K':10};
+/** Only whoever invested the belt can use it. */
+export const retrievalBelt=(i:InventoryItemEntry|undefined):boolean=>!!i&&belts[i.equipmentSourceId??'']!==undefined&&i.carryState==='worn'&&i.invested===true;
 const rules:Record<string,{capacity:number;relief:number;wornRelief?:boolean;unwornShell?:number;mundane?:boolean}>={
  'equipment:3lgwjrFEsQVKzhh7':{capacity:40,relief:20,wornRelief:true,unwornShell:1,mundane:true},
  'equipment:DujblC14ytJEZMaz':{capacity:80,relief:0,mundane:true},
@@ -23,6 +27,7 @@ const rules:Record<string,{capacity:number;relief:number;wornRelief?:boolean;unw
  'equipment:JBMBaN9dZLytfFLQ':{capacity:500,relief:500},
  'equipment:jkb2WNby4mjcYqq9':{capacity:1000,relief:1000},
  'equipment:34DA4rFy7bduRAld':{capacity:1500,relief:1500},
+ ...Object.fromEntries(Object.entries(belts).map(([id,items])=>[id,{capacity:items*10,relief:items*10}])),
 };
 const packRatRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 /** Pack Rat (feats:hc4lWhWekIVb0wjL): +50% Bulk capacity for mundane storage containers. */
@@ -65,6 +70,13 @@ export function containerCapacityIssue(items:readonly InventoryItemEntry[],id:st
  const rule=containerRule(item,packRat);
  if(!rule)return;
  const load=containerLoad(items,id);
+ const slots=belts[item.equipmentSourceId??''];
+ if(slots!==undefined){
+  const inside=items.filter(i=>i.containerId===id&&i.carryState==='stowed');
+  if(inside.length&&!item.invested)return 'Invest the belt before storing items in it.';
+  if(inside.reduce((n,i)=>n+i.quantity,0)>slots)return 'The belt holds '+slots+(slots===1?' item.':' items.');
+  if(inside.some(i=>(i.bulk??0)>1))return 'The belt holds only items of 1 Bulk or less.';
+ }
  if(load.unknown)return 'Record the Bulk of packed equipment first.';
  if(load.light>rule.capacity)return 'Container capacity exceeded ('+load.light/10+' / '+rule.capacity/10+' Bulk).';
  if(item.equipmentSourceId==='equipment:DujblC14ytJEZMaz'&&item.carryState==='worn'&&load.light>20)return 'A worn sack cannot contain more than 2 Bulk.';

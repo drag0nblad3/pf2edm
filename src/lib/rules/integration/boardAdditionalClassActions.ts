@@ -115,13 +115,6 @@ function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeo
       return true;
     }
     const others=state.filter(c=>c.id!==actor.id&&!c.defeated);
-    if(offer.target==='strike'){
-      const uses=others.flatMap(t=>actor.weapons.map(w=>({t,w}))).filter(({t,w})=>!issue([t.id],{weaponId:w.id}));
-      const aimed=uses.filter(u=>u.t.id===selectedTarget?.id),open=aimed.length?aimed:uses;
-      if(!open.length){refuse(actor.actionsRemaining<2?'Not enough actions.':'No weapon that fits has a target in reach.');return true;}
-      choose(feat.name,open.map(u=>u.w.name+' at '+u.t.name),i=>send([open[i].t.id],{weaponId:open[i].w.id}));
-      return true;
-    }
     const legal=others.filter(t=>!issue([t.id]));
     if(!legal.length){refuse((selectedTarget?issue([selectedTarget.id]):undefined)??'No legal target.');return true;}
     const most=offer.target==='creatures'?offer.most?.(actor)??1:1,chosen=legal.find(t=>t.id===selectedTarget?.id);

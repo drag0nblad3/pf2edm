@@ -27,7 +27,7 @@ export function SessionOutfitterView({context}: {context:SessionRunnerViewContex
           }
         >
           <p className="text-xs text-[#B4BAC6]">
-            Quartermaster Bramble &amp; the Grand Bazaar. Combat-ready supplies enter the agent’s pack; other gear is held for the vault after the expedition.
+            Quartermaster Bramble &amp; the Grand Bazaar. Everything you buy goes straight into the hero’s pack, paid from the party’s gold.
           </p>
 
           {/* Recipient Agent Selector */}
@@ -63,7 +63,7 @@ export function SessionOutfitterView({context}: {context:SessionRunnerViewContex
               if (handleBuySupply(offer, recipient)) setBought((prior) => ({ key: (prior?.key ?? 0) + 1, text: `Bought ${offer.name} for ${party.find((p) => p.id === recipient)?.name ?? 'the party'}.` }));
             }}/>
           <TapNotice noticeKey={bought?.key}>{bought?.text}</TapNotice>
-          {lootFound.some(l=>l.equipmentSourceId)&&<div className="text-xs text-[#9CA3AF]">Purchased gear for the vault: {lootFound.filter(l=>l.equipmentSourceId).map(l=>l.name).join(', ')}</div>}
+          {lootFound.some(l=>l.equipmentSourceId)&&<div className="text-xs text-[#9CA3AF]">Gear found and bought: {lootFound.filter(l=>l.equipmentSourceId).map(l=>l.name+(l.delivered?' ('+(party.find(p=>p.id===l.assignedToPcId)?.name??'party')+')':' (party vault)')).join(', ')}</div>}
 
           {/* Squad Purchased Pack Summary with Refund Option */}
           {Object.values(purchasedConsumablesByPc).some((list) => list.length > 0) && (

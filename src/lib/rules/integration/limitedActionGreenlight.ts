@@ -81,9 +81,16 @@ export function limitedActionGreenlightIssues(actor:Combatant,ability:EnemyAbili
     const again=run(healed,req('feed-next-round-'+dying),mid,geom(2));
     if(again&&current(again).currentHp!==Math.min(a.maxHp,a.currentHp+12))issues.push('Feed next-round recovery differs');
    }
-   // The actual owner explicitly does not handle arbitrary ongoing fear
-   // effect provenance. Passing Frightened/Dying cases cannot clear that gap.
-   issues.push('Other ongoing fear effect provenance not supported');
+   // Fleeing alone is not necessarily fear. The native application traits
+   // and the stamped origin of a mental save both establish live fear.
+   reject(initialCombatantSnapshot([a,{...t,conditions:[{name:'Fleeing'}]}]),req('feed-unproven-fleeing'));
+   for(const condition of [
+    {name:'Fleeing' as const,effectTraits:['fear','mental']},
+    {name:'Fleeing' as const,effectSave:{dc:20,save:'will' as const,traits:['fear','mental']}}
+   ]){
+    const tagged=run(initialCombatantSnapshot([a,{...t,conditions:[condition]}]),req('feed-tagged-fear'),mid);
+    if(tagged&&current(tagged).currentHp!==Math.min(a.maxHp,a.currentHp+6))issues.push('Tagged fear healing differs');
+   }
   }
  }catch(e){issues.push('Limited action probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return issues;

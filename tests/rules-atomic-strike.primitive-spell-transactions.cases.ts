@@ -169,6 +169,10 @@ for(const [natural,expectedDamage,persistent] of [[20,8,true],[8,2,false]] as co
  assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(i,2);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
  assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Frightened'));
+ // The critical failure's Fleeing is a fear effect, even independently of
+ // Frightened. Preserve authoritative traits for consumers such as Feed on Fear.
+ const fleeing=result.snapshot.state[1].conditions.find(c=>c.name==='Fleeing');
+ assert.ok(fleeing?.effectTraits?.includes('fear'));
  assert.ok(!result.snapshot.state[2].conditions.some(c=>c.name==='Frightened'));
 }
 

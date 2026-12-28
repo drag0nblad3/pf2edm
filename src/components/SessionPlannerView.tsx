@@ -1,7 +1,7 @@
 import {useMemo,useState} from 'react';
 import type {SessionRunnerViewContext} from './SessionRunner';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
-import {plannerGear,plannerReady,producePlannedGear} from '../lib/campaigns/prescientPlanner';
+import {plannerGear,plannerReady,producePlannedGear,ownsPrescientConsumable} from '../lib/campaigns/prescientPlanner';
 import {formatGpAmount} from '../lib/campaigns/earnIncome';
 
 /** Prescient Planner: shown away from shops, to a hero who still has it this expedition. */
@@ -22,7 +22,7 @@ export function SessionPlannerView({context:c}:{context:SessionRunnerViewContext
  };
  return <section className="rounded-lg border border-white/10 bg-[#11141B] p-3 space-y-2 text-xs">
   <h3 className="text-sm font-semibold text-[#E5B85C]">{planner.name}: Prescient Planner</h3>
-  <p className="text-[#B4BAC6]">Once before the next shop, take 1 minute to produce ordinary gear you planned for. The purse pays its Price.</p>
+  <p className="text-[#B4BAC6]">Once before the next shop, take 1 minute to produce {ownsPrescientConsumable(planner)?'ordinary gear or a common consumable':'ordinary gear'} you planned for. The purse pays its Price.</p>
   <div className="flex flex-wrap gap-2">
    <select value={choice} onChange={e=>{setChoice(e.target.value);setNotice('');}} className="flex-1 min-w-0 bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-[#F3F4F6]"><option value="">Choose an item</option>{gear.map(o=><option key={o.id} value={o.id}>{o.name} · {formatGpAmount(o.priceGp)}</option>)}</select>
    <button type="button" disabled={!choice} onClick={produce} className="rounded bg-[#D4A24C] px-3 py-2 font-semibold text-[#11141B] disabled:opacity-40">Produce it (1 minute)</button>

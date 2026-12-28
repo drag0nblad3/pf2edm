@@ -1,17 +1,19 @@
+import {ownsForcedEntry} from './pryingTools';
 import {oiledLockDegrees,oiledLockModifiers} from '../effects/compiledUtilityOils';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat,matchesAncestrySelection} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
-import {contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed} from './lowLevelSkillFeats';
+import {hazardPerceptionRank} from './hazardChecks';
+import {ownsLowLevelSource,contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed,loreMatchesSubject} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {bardAuthoredPerformance} from '../integration/bardFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant,archetypeSocialCheckModifiers} from '../imports/archetypeGrants';
-import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
+import {effectiveExplorationSkillRank,explorationTemporaryLores} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
 import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
 import {canAttemptSkillAction,trainedActionAccessModifiers} from './skillActionAccess';
@@ -58,6 +60,7 @@ const gleanSource='feats:WeQGWvlWdeLeOlCN',odditySource='feats:hDGosy2ZTwnyctEP'
 const contractLore={name:'legal',source:'feats:BujTSrQI7o0dZolY',bonusRankSkill:'diplomacy'} as const;
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
+ 'recall-knowledge-material-taste':{skills:['nature'],minimumRank:0,label:'Recall Knowledge (taste)'},
  'recall-knowledge-creature':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (creature)',allowAlternateLore:true},
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
@@ -138,7 +141,9 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  const performance=bardAction&&bardAuthoredPerformance({side:'pc',className:actor.className,level:actor.level,feats:actor.feats,playerSubclass:actor.subclass,playerSpecials:actor.specials},bardAction,h.skill);
  // These substitutions require the actual action and, for wilderness navigation,
  // a declared natural environment rather than a generic settlement check.
+ const scholastic=ownedArchetypeGrant({...actor,side:'pc'},'scholasticIdentification')&&(effectiveExplorationSkillRank(actor,'society')??0)>=6;
  const ancestryChoices:Choice[]=[
+  ...(scholastic&&(action==='decipher-writing'||(action==='identify-magic'||action==='identify-magic-item')&&h.culturalSignificance===true)?[{skill:'society',minimumRank:6} as const]:[]),
   ...(['track','track-settlement','track-full-speed'].includes(h.checkAction)&&urbanTrack(h,actor)?[urbanSociety]:[]),
   ...(action==='gather-information'&&h.inSettlement===true&&h.socialContext?.localResidentActorIds?.includes(actor.id)?[socialCamouflage]:[]),
   ...(action==='request'&&h.socialContext?.settlingDisputeWithPerson===true&&h.targetTraits?.some(t=>['aquatic','amphibious'].includes(t.trim().toLowerCase()))?[decisiveSwimmer]:[]),
@@ -171,6 +176,9 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
  // generic Decipher Writing check. Do not bypass its separate access gate.
  const ordinary=h.checkAction&&!actionRequirements[h.checkAction]?.requiresSource;
  const owner={...actor,side:'pc' as const};
+ if(ordinary&&action==='make-impression'&&h.socialContext?.militaryProfessional===true&&
+   explorationTemporaryLores(actor).some(l=>loreIdentity(l.name)==='games'&&loreMatchesSubject(actor,l,'warfare')))
+  return {name:'games',modifiers:[] as NumericModifier[]};
  if(h.skill&&ordinary&&action==='decipher-writing'&&ownedArchetypeGrant(owner,'orthographicMastery')&&
    actor.lores.filter(l=>loreIdentity(l.name)==='loremaster'&&l.profRank>=2).length===1)
   return {name:'loremaster',modifiers:cipherModifiers(actor,action)};
@@ -198,7 +206,8 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const laborer=unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,skill);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...oiledLockModifiers(actor,h.id,h.checkAction,skill),...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ const taste:NumericModifier[]=h.checkAction==='recall-knowledge-material-taste'&&h.isSecret===true&&(hazardPerceptionRank(actor)??0)>=6&&ownsLowLevelSource(actor,'feats:fOIUmDGa9gkeCHA0',7,'General')?[{source:'feats:fOIUmDGa9gkeCHA0',type:'circumstance',value:2}]:[];
+ return [...taste,...oiledLockModifiers(actor,h.id,h.checkAction,skill),...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -268,7 +277,17 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
-const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree]);
+const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree,'feats:uwJQUFLymAWtJu1a']);
+export function authoredSkillDC(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey,dc:number):number{
+ const surcharge=h.socialContext?.outrageousRequestDcIncrease;
+ return baseAuthoredSkillAction(h.checkAction)==='request'&&skill==='diplomacy'&&Number.isSafeInteger(surcharge)&&surcharge!>0&&surcharge!<dc&&
+  (effectiveExplorationSkillRank(actor,skill)??0)>=6&&ownsActionSource(actor,'feats:KIK2Eza9TK47MEb2',7)?dc-Math.min(2,surcharge!):dc;
+}
+export function emeraldBoughsEligible(actor:CharacterSheet):boolean{
+ const owner={...actor,side:'pc' as const};
+ return (effectiveExplorationSkillRank(actor,'society')??0)>=4&&!!ownedArchetypeGrant(owner,'emeraldBoughsAccustomation')&&
+  ownedArchetypeGrant(owner,'magaambyan')?.feat.extra?.trim().toLowerCase()==='emerald boughs';
+}
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
  return withOwnedDegrees({...actor,side:'pc'},{kind:'skill',statistic:skill,action:baseAuthoredSkillAction(h.checkAction),targetTraits:h.targetTraits,targetLevel:h.targetLevel,
@@ -277,7 +296,13 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
 function nativeDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):DegreeAdjustment[]{
  if(!h.checkAction)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
- const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments,...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
+ const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments.filter(a=>a.source!=='feats:uwJQUFLymAWtJu1a'),...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
+ if(h.checkAction==='force-open-pry'&&skill==='athletics'&&ownsForcedEntry(actor))shared.push({source:'feats:uwJQUFLymAWtJu1a',from:'success',to:'criticalSuccess'});
+ if(skill==='society'&&emeraldBoughsEligible(actor)){
+  const source='feats:EZ24QwnFteLCrgLg';
+  if(h.checkAction==='subsist')shared.push({source,from:'success',to:'criticalSuccess'},{source,from:'criticalFailure',to:'failure'});
+  else if(h.checkAction.startsWith('recall-knowledge-')&&h.culturalPractices===true)shared.push({source,from:'criticalFailure',to:'failure'});
+ }
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
  if(['sense-direction','subsist','cover-tracks'].includes(h.checkAction)&&skill==='survival'&&h.terrain==='forest'&&h.inSettlement!==true&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});

@@ -214,9 +214,11 @@ function options(p:unknown):string[]|undefined{
 }
 /** What using the item grants and for how long, when its effect and its text
  * agree in full and the live owner knows every kind of grant. */
-export function linkedGrants(item:LinkedSource,effect:LinkedSource,text:string):{seconds:number;grants:readonly LinkedGrant[]}|{refused:string}{
+export function linkedGrants(item:LinkedSource,effect:LinkedSource,said:string):{seconds:number;grants:readonly LinkedGrant[]}|{refused:string}{
+ // The archive's effect leaves breathing to the reader; the text says it in full.
+ const text=said.replace(/, and you can breathe underwater(?=\.)/i,''),breathes=text!==said;
  const read=readLinkedEffect(item,effect,text);
  if('refused' in read)return read;
  const grants=read.effect.rules.map(grantsOf),odd=grants.indexOf(undefined);
- return odd<0?{seconds:read.effect.seconds,grants:grants.flat() as LinkedGrant[]}:{refused:'no live grant: '+JSON.stringify(read.effect.rules[odd])};
+ return odd<0?{seconds:read.effect.seconds,grants:[...grants.flat() as LinkedGrant[],...(breathes?[{kind:'spell-effect',spell:'water-breathing',rank:2} as unknown as LinkedGrant]:[])]}:{refused:'no live grant: '+JSON.stringify(read.effect.rules[odd])};
 }

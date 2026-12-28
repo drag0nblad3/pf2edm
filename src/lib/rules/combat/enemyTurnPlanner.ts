@@ -39,6 +39,7 @@ import {
 } from './enemyBattleMemory';
 import {
   chooseEnemyOption,
+  enemyPositionScore,
   scoreEnemyTarget,
   type EnemyAIProfile,
   type ScoredChoice,
@@ -1042,8 +1043,6 @@ function generateCandidateSteps(
       virtualCombatants,
     );
     const meleeWeapon = meleeWeapons[0];
-    const reach = meleeReachFt(actor, meleeWeapon);
-    const distNow = creatureDistanceFt(actor, nearestPc);
     const currentDestEval = evaluateDestinationTacticalDelta({
       enemy: actor,
       cx: actor.x,
@@ -1061,12 +1060,7 @@ function generateCandidateSteps(
       round,
       hazardsDisabled,
     });
-    const currentHasLos = !checkCreatureLine(actor, nearestPc, tileMap).blocked;
-    const currentBasePos =
-      actor.tactics === 'ranged_skirmisher' && rangedWeapon
-        ? (currentHasLos ? 40 : -30) + actor.zFt * 2 - Math.abs(distNow - preferredSpacingFt)
-        : -distNow + (withinCreatureReach(actor, nearestPc, reach) ? 50 : 0);
-    const currentTotalPos = currentBasePos + currentDestEval.scoreDelta;
+    const currentTotalPos=enemyPositionScore(actor,nearestPc,virtualCombatants,tileMap,meleeWeapon,rangedWeapon,preferredSpacingFt,profile)+currentDestEval.scoreDelta;
 
     const moveOptions: CandidateStep[] = [];
     for (const [k, route] of reachable.entries()) {
@@ -1074,18 +1068,7 @@ function generateCandidateSteps(
       if (cx === actor.x && cy === actor.y) continue;
       const cz = getTileElevationFt(cx, cy, tileMap);
       const virtualMoved: Combatant = { ...actor, x: cx, y: cy, zFt: cz };
-      const d = creatureDistanceFt(virtualMoved, nearestPc);
-
-      let posScore = -d;
-      if (actor.tactics === 'ranged_skirmisher' && rangedWeapon) {
-        const hasLos = !checkCreatureLine(virtualMoved, nearestPc, tileMap).blocked;
-        posScore = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - preferredSpacingFt);
-      } else if (withinCreatureReach(virtualMoved, nearestPc, reach)) {
-        posScore += 50;
-        if (isFlankedBy(nearestPc, virtualMoved, virtualCombatants)) {
-          posScore += Math.round(35 * Math.min(1, profile.tactics / 0.5));
-        }
-      }
+      const posScore=enemyPositionScore(virtualMoved,nearestPc,virtualCombatants,tileMap,meleeWeapon,rangedWeapon,preferredSpacingFt,profile);
 
       const routePath = route.path;
       const destEval = evaluateDestinationTacticalDelta({

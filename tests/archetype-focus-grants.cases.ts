@@ -90,8 +90,8 @@ export function runArchetypeFocusGrantCases(levelTwo:CharacterSheet,levelFour:Ch
  assert.equal(archetypeFocusCasterIndex(acquiredEmissary!,acquiredEmissary!.focusSpells[0]),0);
  const spent={...trained,focusPointsMax:2,focusPointsCurrent:0};
  const existingEmissary=applyFixedArchetypeFocusGrant(spent,{...spent,feats:[...spent.feats,emissaryRecord]},emissary);
- assert.equal(existingEmissary?.focusPointsMax,2);
- assert.equal(existingEmissary?.focusPointsCurrent,0);
+ assert.equal(existingEmissary?.focusPointsMax,3);
+ assert.equal(existingEmissary?.focusPointsCurrent,1);
  assert.equal(applyFixedArchetypeFocusGrant({...trained,skills:{...trained.skills,religion:{...trained.skills.religion,profRank:0}}},{...trained,feats:[...trained.feats,emissaryRecord]},emissary),undefined);
 
  const cultivator=lookupCompendiumFeat('Cultivator Dedication')!;

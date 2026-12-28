@@ -22,6 +22,8 @@ import { invisibleUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import {reconcileConditionDependencies,isConditionFloor} from '../integration/conditionDependencies';
 import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import { combinedConditionValue,reduceCondition,type ConditionEffect } from '../effects/conditions';
 import { recoverActions } from '../resolution/resources';
 import { advanceDuration,advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,hasConditionSustainClock } from '../effects/durations';
@@ -243,7 +245,13 @@ export function cannotAct(c: Combatant): boolean {
 
 /** Project only the applications relevant to numeric reduction; preserve the
  * original live records and clocks when applying the shared result. */
-export function reduceLiveCondition(conditions:readonly ConditionInstance[],name:ConditionName,amount:number):ConditionInstance[]{
+export function ownedConditionReduction(actor:Combatant,name:ConditionName,amount:number):number{
+ const source='feats:MSyU208twPGKU16W';
+ return amount===1&&(name==='Frightened'||name==='Stupefied')&&(effectiveCombatSkillRank(actor,'occultism')??0)>=6&&
+  (ownsLowLevelSource(actor,source,8,'Skill')||ownsLowLevelSource(actor,source,8,'General'))?2:amount;
+}
+export function reduceLiveCondition(conditions:readonly ConditionInstance[],name:ConditionName,amount:number,owner?:Combatant):ConditionInstance[]{
+ if(owner)amount=ownedConditionReduction(owner,name,amount);
  const canonical=name.toLowerCase().replace(/\s+/g,'-');
  const effects:ConditionEffect[]=conditions.flatMap((c,i)=>c.name===name&&!isElapsedRecoveryLocked(c)&&!isConditionFloor(c)?[{id:String(i),name:canonical,sourceId:c.sourceId??'unattributed',value:c.value??1,duration:{kind:'until-removed' as const}}]:[]);
  const values=new Map(reduceCondition(effects,canonical,amount).map(e=>[e.id,e.value]));

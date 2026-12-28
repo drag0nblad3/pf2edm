@@ -74,7 +74,7 @@ export function CombatBoardInitiative({context}: {context:TacticalBoardViewConte
                 {names.get(c.id)}
                 {petCount > 0 && <span className="ml-0.5 opacity-75">+{petCount}</span>}{' '}
                 <span className="font-mono tabular-nums opacity-85">
-                  {c.side === 'enemy' ? getEnemyWoundStatus(c).shortLabel : c.currentHp}
+                  {c.outOfTime ? `out of time, ${c.outOfTime.turns} rd` : c.side === 'enemy' ? getEnemyWoundStatus(c).shortLabel : c.currentHp}
                 </span>
                 {dmMode && c.side === 'enemy' && (
                   <span className={`ml-1 font-mono tabular-nums ${DM_DIM_TEXT_CLASS}`} title="DM Mode: true HP">

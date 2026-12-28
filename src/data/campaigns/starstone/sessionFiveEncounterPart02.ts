@@ -247,9 +247,9 @@ const RAW_COVE_PICKET_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: 'Moderate Ghost Charge & Alchemical Oil Set',
+      name: 'Moderate Ghost Charge (×2)',
       gpValue: 35,
-      description: 'Two alchemical flasks packed in waterproof oilskin.',
+      description: 'Two vitality bombs packed in waterproof oilskin.',
     },
     {
       name: 'Signal-Officer’s Brass Spyglass & Coin (30 gp)',
@@ -363,14 +363,15 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
   ],
   lootDrops: [
     {
-      name: 'Ring of the Ram (Level 6 Permanent)',
+      name: 'Ring of the Ram',
+      equipmentSourceId: 'equipment:s97FDCHi2UcfzKGn',
       gpValue: 220,
       description: 'Invested iron ram-head ring that blasts foes with telekinetic force damage and shoves them across decks.',
     },
     {
-      name: '+1 Striking Boarding Cutlass',
+      name: '+1 Striking Scimitar',
       gpValue: 100,
-      description: 'Well-balanced Aspis officer’s saber etched with +1 Potency and Striking runes (2d6 slashing).',
+      description: 'The Aspis officer’s boarding cutlass, etched with +1 Potency and Striking runes (2d6 slashing).',
     },
     {
       name: 'Gilded Barnacle Prize Chest (55 gp)',

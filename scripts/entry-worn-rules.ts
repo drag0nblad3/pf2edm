@@ -2,8 +2,8 @@
 // one name per fact, no hand-operated toggles, and only what the item's own
 // text states. Reviewed corrections live in ir-overrides.json.
 import type {RuleElement} from '../src/lib/rules/core/contracts';
-import {bombSplashOnFailure,healSpellBonus,persistentRecovery,canonicalWornOption,ignoresBombCover,isLoreSelector,resonantFact,madeForFact,ignoresSneakCover,wornSelectors} from '../src/lib/rules/imports/wornRules';
-import {statesBombCover,statesBombSplash,statesChosenResistance,statesResonance,statesDexterityCap,statesHealSpellBonus,statesPersistentRecovery,statesResistance,statesRule,statesSpeed,statesUnarmedAttack,withoutExceptions} from './entry-worn-grammar.mjs';
+import {bombSplashOnFailure,healSpellBonus,persistentRecovery,canonicalWornOption,ignoresBombCover,isLoreSelector,resonantFact,hoodFact,madeForFact,ignoresSneakCover,wornSelectors} from '../src/lib/rules/imports/wornRules';
+import {statesBombCover,statesBombSplash,statesChosenResistance,statesResonance,statesHood,statesDexterityCap,statesHealSpellBonus,statesPersistentRecovery,statesResistance,statesRule,statesSpeed,statesUnarmedAttack,withoutExceptions} from './entry-worn-grammar.mjs';
 
 /** `text` is an exact sentence of the item. Without a `rule` it confirms the
  * published one; with a `rule` the sentence says something the archive's rule
@@ -25,7 +25,7 @@ function withoutToggles(raw:unknown,toggles:ReadonlySet<unknown>):unknown{
  return Object.fromEntries(Object.entries(raw).map(([op,v])=>[op,withoutToggles(op==='or'&&Array.isArray(v)?v.filter(x=>!toggles.has(x)):v,toggles)]));
 }
 export function wornSourceRules(published:readonly unknown[],text:string,corrections:readonly WornCorrection[]=[]):WornSourceRules{
- const rules=[...published],reviewed=new Set<number>(),unstated=new Set<number>();
+ const rules=[...published],reviewed=new Set<number>(),unstated=new Set<number>(),hooded=new Set<number>();
  for(const c of [...corrections].sort((a,b)=>a.index-b.index)){
   if(!text.includes(c.text)||reviewed.has(c.index)||c.index>rules.length||c.index===rules.length&&!c.rule||c.rule&&JSON.stringify(c.rule)===JSON.stringify(rules[c.index]))throw Error('Stale worn correction: '+c.text);
   if(c.rule)rules[c.index]=c.rule;
@@ -47,11 +47,14 @@ export function wornSourceRules(published:readonly unknown[],text:string,correct
   if(own&&!reviewed.has(i)&&!statesOwn(text,own))unstated.add(i);
   if(rule?.key!=='FlatModifier'||!list.some(s=>live.has(String(s))||isLoreSelector(String(s))))return raw;
   const next:Rule={...rule,selector:list,...(rule.predicate===undefined?{}:{predicate:withoutToggles(rule.predicate,toggles)})};
+  // The toggle of a hood is a fact the game knows: up or down.
+  const parts=[rule.predicate].flat(),others=parts.filter(p=>!toggles.has(p));
+  if(others.length<parts.length&&statesHood(text,{...next,predicate:others})){hooded.add(i);return {...next,predicate:[hoodFact,...others]};}
   if(reviewed.has(i)||!text||statesRule(text,next))return next;
   if(next.predicate===undefined&&statesResonance(text,next))return {...next,predicate:[resonantFact]};
   unstated.add(i);
   return next;
- }),reviewed,unstated,madeFor,toggled:new Set(rules.flatMap((r,i)=>[(r as Rule|null)?.predicate].flat().some(p=>toggles.has(p))?[i]:[]))};
+ }),reviewed,unstated,madeFor,toggled:new Set(rules.flatMap((r,i)=>[(r as Rule|null)?.predicate].flat().some(p=>toggles.has(p))&&!hooded.has(i)?[i]:[]))};
 }
 /** A reviewed mark that is not a number, such as seeing through cover. */
 export const isWornMark=(raw:unknown):raw is {selector:string;option:string;predicate:unknown}=>(raw as Rule|undefined)?.key==='RollOption'&&(raw as Rule).option===ignoresSneakCover;

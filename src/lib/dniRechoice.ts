@@ -4,7 +4,7 @@ import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName
 import { classifyImportedFeat } from './compendium/characterRules';
 import { resolveSpellEntry } from './compendium/spellRules';
 import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
-import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
+import { withFeatTotals } from './characterStatistics';
 
 /** One Do Not Implement selection on a saved character sheet. The player must
  * rechoose or set it aside before the next expedition launches (AGENTS.md "Content
@@ -107,8 +107,7 @@ export function applyDniReplacement(pc: CharacterSheet, sel: DniSelection, repla
     const fresh = replacement === undefined ? undefined : classifyImportedFeat(replacement, old.category, old.level);
     const feat: ImportedFeat | undefined = fresh && { ...fresh, ...(old.slot ? { slot: old.slot } : {}), ...(old.isFreeArchetype ? { isFreeArchetype: true } : {}) };
     const next = { ...pc, feats: pc.feats.flatMap((f, i) => i !== current.featIndex ? [f] : feat ? [feat] : []), dniReplacements: record(replacement) };
-    const hp = ownedMaximumHpDelta(pc, next, true);
-    return { ...next, maxHp: next.maxHp + hp, currentHp: next.currentHp <= 0 ? 0 : Math.min(next.maxHp + hp, next.currentHp + hp) };
+    return withFeatTotals(pc, next);
   }
   const caster = pc.spellcasters[current.casterIndex];
   const old = caster.spells[current.spellIndex];
