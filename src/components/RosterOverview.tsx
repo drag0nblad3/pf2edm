@@ -33,7 +33,7 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                     <div className="space-y-2">
                       {selected.className.trim().toLowerCase()==='summoner'&&<label className="block text-xs text-[#B4BAC6]">
                         Invested weapon for eidolon (fundamental runes while held)
-                        <span className="block text-[#9CA3AF]">Reviewed investments: {reviewedInvestmentUsage(selected).count}/10. A full budget or occupied glove slot blocks a conflicting selection.</span>
+                        <span className="block text-[#9CA3AF]">Reviewed investments: {reviewedInvestmentUsage(selected).count}/{reviewedInvestmentUsage(selected).limit}. A full budget or occupied glove slot blocks a conflicting selection.</span>
                         {reviewedInvestmentUsage(selected).issues.map(issue=><span key={issue} className="block text-amber-300">{issue}</span>)}
                         <select value={selected.eidolonInvestedWeaponId??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'weapon',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
                           <option value="">No confirmed weapon (legacy stats)</option>
@@ -94,7 +94,7 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
 
                 {/* Passive worn equipment is explicitly confirmed; inventory alone is not activation. */}
                 <details className="rounded border border-white/10 p-2 text-xs">
-                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0}) · {reviewedInvestmentUsage(selected).count}/10 reviewed investments</summary>
+                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0}) · {reviewedInvestmentUsage(selected).count}/{reviewedInvestmentUsage(selected).limit} reviewed investments</summary>
                   {selected.passiveItemBase!=='pathbuilder-skill-perception-v1'?<p className="mt-2 text-[#9CA3AF]">Existing statistic provenance is unknown. Reimport a verified Pathbuilder build before enabling item bonuses.</p>:<>
                     <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, Speeds, and verified saving throws and AC in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
                     {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">

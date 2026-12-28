@@ -119,6 +119,18 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(result.state.find(c=>c.id===p.id)?.currentHp,24);
  assert.deepEqual(result.state.find(c=>c.id===m.id)?.battleMedicineUsedOn,[p.id]);
  assert.equal(snapshot.state[1].currentHp,1);
+ {
+ const paragon={...m,level:7,skills:{...m.skills,medicine:15},skillRanks:{...m.skillRanks,medicine:6 as const},feats:[...m.feats,{id:'feats:xOMwuKCf02aFzyp3',name:'Paragon Battle Medicine',category:'Skill' as const,level:7,summary:'Paragon Battle Medicine',ruleStatus:'resolved' as const}]};
+ const sick={...p,conditions:[{name:'Sickened' as const,value:2},{name:'Clumsy' as const,value:2}]};
+ const paragonRequest=battleMedicineRequest('paragon-treatment',m.id,p.id,20,false,'Sickened');
+ const treated=dispatchCombatAction(initialCombatantSnapshot([paragon,sick]),paragonRequest,0,geometry,{next:()=>.45}).snapshot;
+ assert.equal(treated.state[0].actionsRemaining,2);
+ assert.equal(treated.state[1].conditions.find(c=>c.name==='Sickened')?.value,1);
+ assert.equal(treated.state[1].conditions.find(c=>c.name==='Clumsy')?.value,2);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([m,sick]),paragonRequest,0,geometry,{next:()=>.45}).snapshot.state[0].actionsRemaining,3);
+ const fail=dispatchCombatAction(initialCombatantSnapshot([paragon,{...sick,currentHp:20}]),paragonRequest,0,geometry,{next:()=>0}).snapshot;
+ assert.equal(fail.state[1].conditions.find(c=>c.name==='Sickened')?.value,2);
+ }
  const shieldMedic={...m,className:'Commander',shield:m.shield??shielded.shield,shieldHeld:true,heldWeaponHands:{weapon:1},feats:shielded.feats};
  const shieldSnapshot=initialCombatantSnapshot([shieldMedic,p]);
  const shieldRequest=battleMedicineRequest('shielded-recovery-treatment',m.id,p.id,20);

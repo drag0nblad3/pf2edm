@@ -403,3 +403,26 @@ import {feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions
  assert.equal(failed.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
  assert.ok(Object.keys(failed.snapshot.state[0].daily?.actionReadyAt??{}).length);
 }
+
+import {disturbingKnowledgeRequest} from '../src/lib/rules/integration/socialSkillActions';
+{
+ const occultist={...bonActor,level:7,skills:{occultism:10},skillRanks:{occultism:6},feats:[socialFeat('Disturbing Knowledge','Skill',7)]} as Combatant;
+ const foe={...bonTarget,languages:['Elven']},second={...foe,id:'other-foe',x:3};
+ const encounter={...bonGeometry.encounter,id:'disturbing-encounter'},g={...bonGeometry,encounter,strike:{...bonGeometry.strike,encounter,nowSeconds:100}};
+ const run=(a:Combatant,targets:Combatant[],ids:string[],die:number)=>dispatchCombatAction(initialCombatantSnapshot([a,...targets]),disturbingKnowledgeRequest('unsettle-'+die,a.id,ids),0,g,{next:()=>die}).snapshot;
+ const success=run(occultist,[foe],[foe.id],.45);
+ assert.equal(success.state[0].actionsRemaining,1);
+ assert.equal(success.state[1].conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.ok(!success.state[1].conditions.some(c=>c.name==='Confused'));
+ assert.ok(success.state[1].sourceScopedEffects?.some(c=>c.sourceId==='feats:hkSuxXOc9qBleJbd'));
+ const critical=run(occultist,[foe],[foe.id],.99);
+ assert.equal(critical.state[1].conditions.find(c=>c.name==='Confused')?.durationRounds,1);
+ const failed=run(occultist,[foe],[foe.id],0);
+ assert.equal(failed.state[0].conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.equal(run(occultist,[foe,second],[foe.id,second.id],.99).state[0].actionsRemaining,3);
+ assert.equal(run({...occultist,feats:[]},[foe],[foe.id],.99).state[0].actionsRemaining,3);
+ assert.equal(run(occultist,[success.state[1]],[foe.id],.99).state[0].actionsRemaining,3);
+ const legend=run({...occultist,level:15,skillRanks:{occultism:8}},[foe,second],[foe.id,second.id],.99);
+ assert.equal(legend.state[0].actionsRemaining,1);
+ assert.ok(legend.state.slice(1).every(c=>c.conditions.some(k=>k.name==='Confused')));
+}

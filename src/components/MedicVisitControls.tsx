@@ -8,13 +8,13 @@ import {withinCreatureReach} from '../lib/rules/combat/gridGeometry';
 import {medicineChoices} from '../lib/playerRules';
 import {assuranceResult} from '../lib/rules/exploration/medicineFeats';
 import {persistentPoisonChoices} from '../lib/rules/integration/afflictionConditions';
-import {firstAidChoices} from '../lib/rules/integration/nativeFirstAid';
+import {firstAidChoices,aidModeLabel,type AidMode} from '../lib/rules/integration/nativeFirstAid';
 import {conditionTreatmentChoices,preventativeTreatmentChoices} from '../lib/rules/integration/nativeConditionTreatment';
 import {doctorsVisitationRequest,doctorsConditionVisitRequest,doctorsFirstAidVisitRequest,doctorsPoisonVisitRequest,treatPoisonRequest,treatConditionRequest,firstAidRequest,preventativeTreatmentRequest,previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 
 export function MedicVisitControls({context}:{context:TacticalBoardViewContext}){
  const [dc,setDc]=useState(15),[assured,setAssured]=useState(false);
- const [mode,setMode]=useState<'medicine'|'condition'|'first-aid'|'poison'>('medicine'),[conditionId,setConditionId]=useState(''),[aidMode,setAidMode]=useState<'stabilize'|'stop-bleeding'|'remove-tooth'>('stabilize'),[poisonId,setPoisonId]=useState('');
+ const [mode,setMode]=useState<'medicine'|'condition'|'first-aid'|'poison'>('medicine'),[conditionId,setConditionId]=useState(''),[aidMode,setAidMode]=useState<AidMode>('stabilize'),[poisonId,setPoisonId]=useState('');
  const {activeCombatant,selectedTarget,activeActionsRemaining,storedCombatants,boardStrikeGeometry,combatantSnapshot,dispatchBoardTransaction,pilotSequence}=context;
  if(!activeCombatant)return null;
  const actor=storedCombatants.find(c=>c.id===activeCombatant.id);
@@ -23,7 +23,7 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
  const target=selectedTarget?.side==='pc'?storedCombatants.find(c=>c.id===selectedTarget.id):undefined;
  const geometry=boardStrikeGeometry();
  const rank=actor.skillRanks?.medicine??0,tiers=medicineChoices(rank);
- const aid=target&&Number.isSafeInteger(actor.skills?.medicine)?firstAidChoices(target):[];
+ const aid=target&&Number.isSafeInteger(actor.skills?.medicine)?firstAidChoices(target,actor):[];
  const poisons=target&&(rank>=2||readyCrystals(actor))?persistentPoisonChoices(target.conditions,target.id,geometry.strike?.nowSeconds):[];
  if(!visit&&!treat&&!aid.length&&!poisons.length)return null;
  const selected=tiers.some(t=>t.dc===dc)?dc:15;
@@ -70,7 +70,7 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
      {!!aid.length&&<button type="button" aria-pressed={firstAidMode} className="rounded bg-white/10 text-white p-2" onClick={()=>setMode('first-aid')}>First Aid</button>}
    </div>}
    {poisonMode?<div className="space-y-1"><label className="text-[#B4BAC6]">Poison <select aria-label="Poison source" value={poison!.id} onChange={e=>setPoisonId(e.target.value)} className="bg-[#1A1F2B] text-white rounded p-1">{poisons.map(c=><option key={c.id} value={c.id}>{c.source.replace(/^poison:/,'').replace(/-/g,' ')} · DC {c.dc}</option>)}</select></label>{canAssure&&<label className="text-white"><input type="checkbox" checked={useAssurance} onChange={e=>setAssured(e.target.checked)}/> Assurance</label>}{directButton}</div>:firstAidMode?<div className="space-y-1">
-     <label className="text-[#B4BAC6]">Aid <select aria-label="First Aid mode" className="bg-[#1A1F2B] text-white rounded p-1" value={aidSelected!.mode} onChange={e=>setAidMode(e.target.value as 'stabilize'|'stop-bleeding'|'remove-tooth')}>{aid.map(a=><option key={a.mode} value={a.mode}>{a.mode==='stabilize'?'Stabilize':a.mode==='remove-tooth'?'Remove embedded tooth':'Stop Bleeding'} · DC {a.dc}</option>)}</select></label>
+     <label className="text-[#B4BAC6]">Aid <select aria-label="First Aid mode" className="bg-[#1A1F2B] text-white rounded p-1" value={aidSelected!.mode} onChange={e=>setAidMode(e.target.value as AidMode)}>{aid.map(a=><option key={a.mode} value={a.mode}>{aidModeLabel(a.mode)} · DC {a.dc}</option>)}</select></label>
      {canAssure&&<label className="text-white"><input type="checkbox" checked={useAssurance} onChange={e=>setAssured(e.target.checked)}/> Assurance</label>}
      {directButton}
    </div>:conditionMode?<div className="space-y-1">

@@ -140,3 +140,8 @@ const ingenuity={...searcher,className:'Thaumaturge',level:1,perception:60,explo
 assert.ok(hazardSearchChoices(hauntScene,empty,[ingenuity],{})?.actors.some(a=>a.id===ingenuity.id));
 assert.equal(hazardSearchChoices(pitScene,empty,[ingenuity],{})?.actors.length,0);
 assert.equal(hazardSearchChoices(hauntScene,empty,[{...ingenuity,feats:[]}],{})?.actors.length,0);
+
+import {dialogueMinutes} from '../src/lib/campaigns/explorationTime';
+assert.equal(dialogueMinutes({checkAction:'seek',timeMinutes:10},fastSearcher),5);
+assert.equal(dialogueMinutes({checkAction:'seek',timeMinutes:0.1},fastSearcher),0.1);
+assert.equal(dialogueMinutes({checkAction:'seek',timeMinutes:10},{...fastSearcher,explorationActivity:'Scout'}),10);

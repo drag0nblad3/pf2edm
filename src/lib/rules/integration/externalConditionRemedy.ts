@@ -31,7 +31,7 @@ export function settleExternalRemedy(item:ConsumableItem,origin:Combatant,target
  const r=externalRemedy(item)!;
  if(r.kind==='reduce'){
   if(natural!==undefined)throw Error('Unexpected remedy roll');
-  const next=settleCombatConditionList(target,reduceLiveCondition(target.conditions,r.condition,r.amount));
+  const next=settleCombatConditionList(target,reduceLiveCondition(target.conditions,r.condition,r.amount,target));
   if(!r.immunitySeconds)return next;
   const binding={sourceId:item.equipmentSourceId!,scope:'all-casters' as const};
   const granted=grantTemporaryImmunity(immunityEffects(next),binding,target.id,origin.id,{kind:'elapsed',expiresAtSeconds:now!+r.immunitySeconds},{nowSeconds:now});

@@ -18,6 +18,8 @@ import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
 import { getEffectiveSave, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 import { getTargetVisibilityState } from '../src/lib/rules/combat/visibility';
 import { isOffGuardAgainst } from '../src/lib/rules/combat/defensiveGeometry';
+import { settleCombatConditionGrants } from '../src/lib/rules/integration/combatConditionGrants';
+import { openConditionResponses } from '../src/lib/rules/integration/conditionResponses';
 import { getConditionValue, hasCondition } from '../src/lib/rules/combat/conditionState';
 import { demoralizeRequest, feintRequest } from '../src/lib/rules/integration/ordinaryTacticalActions';
 import type { SocialChoice } from '../src/lib/rules/integration/nativeSocialChecks';
@@ -697,5 +699,32 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(shared2.other('pal').exploitedVulnerability, undefined, 'reusing Share Weakness ends previous link');
   assert.deepEqual(shared2.other('pal2').exploitedVulnerability, thaum.exploitedVulnerability);
   denied([{ ...thaum, exploitedVulnerability: { targetId: 'foe', amount: 5, type: 'personal', mode: 'personal' } }, pal, foe], 'Share Weakness', ['pal']);
+}
+// Shared condition transfer, origin-bound remedies and vocal Demoralize.
+{
+  const comfort=actor({level:10,feats:[feat('Comforting Presence',10,'Skill')],skillRanks:{occultism:6} as Combatant['skillRanks']});
+  const pal2=actor({id:'pal2',x:4,y:5,conditions:[{name:'Stupefied',value:2}]});
+  const distant=actor({id:'distant',x:9,y:9,conditions:[{name:'Frightened',value:3}]});
+  const marked=settleCombatConditionGrants([comfort,ally,pal2,distant],ally.id,[{name:'Frightened',value:2},{name:'Stupefied',value:1}]);
+  assert.equal(openConditionResponses(marked).some(o=>o.name==='Comforting Presence'),true);
+  const comforted=run(marked,'Comforting Presence',[],{mode:'use'});
+  assert.deepEqual([comforted.me.reactionAvailable,getConditionValue(comforted.me,'Frightened'),getConditionValue(comforted.me,'Stupefied')],[false,1,2]);
+  assert.deepEqual([getConditionValue(comforted.other('ally'),'Frightened'),getConditionValue(comforted.other('pal2'),'Stupefied'),getConditionValue(comforted.other('distant'),'Frightened')],[1,1,3]);
+  denied(comforted.state,'Comforting Presence',[],'use');
+  assert.equal(run(marked,'Comforting Presence',[],{mode:'skip'}).me.reactionAvailable,true);
+  const knight:ImportedFeat={id:'feats:H86VNC6cNWhBI8Ed',publishedFeatSourceId:'feats:H86VNC6cNWhBI8Ed',name:'Knight Reclaimant Dedication',level:6,category:'Archetype',summary:'',ruleStatus:'resolved'};
+  const voice=actor({level:7,feats:[knight,feat('Voice Cold as Death',7,'Skill')],skills:{intimidation:17} as Combatant['skills'],skillRanks:{intimidation:6} as Combatant['skillRanks']});
+  const undead={...foe,traits:['undead'],saves:{fortitude:8,reflex:8,will:10}};
+  const spoken=run([voice,undead],'Voice Cold as Death',['foe'],{d20:15});
+  assert.deepEqual([getConditionValue(spoken.other('foe'),'Frightened'),getConditionValue(spoken.other('foe'),'Stunned'),hasCondition(spoken.me,'Fatigued'),spoken.me.actionsRemaining],[2,2,true,2]);
+  denied([voice,{...undead,conditions:[{name:'Deafened'}]}],'Voice Cold as Death',['foe']);
+  denied([spoken.me,{...undead,id:'other'}],'Voice Cold as Death',['other']);
+  const agent:ImportedFeat={id:'feats:QnB5ArlO4wlRXQ2E',publishedFeatSourceId:'feats:QnB5ArlO4wlRXQ2E',name:'Pathfinder Agent Dedication',level:2,category:'Archetype',summary:'',ruleStatus:'resolved'};
+  const medic=actor({level:8,feats:[agent,feat('Snap Out of It! (Pathfinder Agent)',8,'Skill')],skills:{medicine:18} as Combatant['skills'],skillRanks:{medicine:6} as Combatant['skillRanks']});
+  const shaken={...ally,conditions:[{name:'Frightened' as const,value:3,effectSave:{dc:20,save:'will' as const,traits:['mental']}}]};
+  const healed=run([medic,shaken],'Snap Out of It! (Pathfinder Agent)',['ally'],{mode:'Frightened',d20:15});
+  assert.equal(getConditionValue(healed.other('ally'),'Frightened'),1);
+  assert.equal(healed.me.actionsRemaining,1);
+  denied([medic,{...ally,conditions:[{name:'Frightened',value:3}]}],'Snap Out of It! (Pathfinder Agent)',['ally'],'Frightened');
 }
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);

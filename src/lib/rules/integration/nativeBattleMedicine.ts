@@ -1,4 +1,4 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {dieRollerFromRandom,checkedDie,resolveFlatCheck} from '../resolution/checks';
@@ -10,8 +10,13 @@ import {consumeSkillGuidance} from '../../playerRules';
 import {applyCombatHealing} from './combatHealing';
 import {applyCombatDamage} from './combatDamage';
 import {shieldedRecoveryActive} from './combatToolkits';
-import {settleCombatConditionGrants} from './combatConditionGrants';
-import {hasCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
+import {hasCondition,reduceLiveCondition,getConditionValue} from '../combat/conditionState';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {isConditionFloor} from './conditionDependencies';
+import {persistentAfflictionCondition} from './afflictionConditions';
+import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
 import type {StrikeGeometry} from './atomicStrike';
@@ -24,8 +29,17 @@ export const battleMedicineDefinition:ActionDefinition={
  costs:[{id:BATTLE_MEDICINE+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[manipulateSequenceEffect(BATTLE_MEDICINE+':manipulate',['battle-medicine']),{id:BATTLE_MEDICINE+':treat',type:MEDICINE_TREATMENT,data:{}}]
 };
-export function battleMedicineRequest(id:string,actorId:string,targetId:string,dc:number,assured=false):ActionRequest{
- return {id,actorId,actionId:BATTLE_MEDICINE,targetIds:[targetId],choices:{dc,assured}};
+/** A selected, actually-reducible condition is an optional rider of Battle Medicine.
+ * Affliction stages, duration-based Stunned, ongoing floors and unknown prior
+ * healing history are not treated as ordinary condition values. */
+export function battleMedicineRemedies(actor:Combatant,target:Combatant):ConditionName[]{
+ const rank=effectiveCombatSkillRank(actor,'medicine')??0,sourceId='feats:xOMwuKCf02aFzyp3';
+ if(rank<6||!(ownsLowLevelSource(actor,sourceId,7,'Skill')||ownsLowLevelSource(actor,sourceId,7,'General')))return [];
+ const names:ConditionName[]=['Sickened','Enfeebled','Clumsy',...(rank>=8?['Frightened','Stunned'] as const:[]),...(ownsLowLevelSource(actor,'feats:tnzZvaJ97t0N9g6y',2,'Skill')?['Stupefied','Drained'] as const:[])];
+ return names.filter(name=>getConditionValue(target,name)>0&&target.conditions.every(c=>c.name!==name||!isConditionFloor(c)&&!isElapsedRecoveryLocked(c)&&!persistentAfflictionCondition(c)&&!(c.recoveryLocked||name==='Stunned'&&c.value===undefined)));
+}
+export function battleMedicineRequest(id:string,actorId:string,targetId:string,dc:number,assured=false,remedy?:string):ActionRequest{
+ return {id,actorId,actionId:BATTLE_MEDICINE,targetIds:[targetId],choices:{dc,assured,...(remedy?{remedy}:{})}};
 }
 export function ownsNativeBattleMedicine(actor:Combatant){
  return !isDniFeat(source.name,source.id)&&actor.feats?.filter(f=>f.name===source.name&&f.combatActionKey==='battle_medicine'&&Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=actor.level&&
@@ -34,7 +48,7 @@ export function ownsNativeBattleMedicine(actor:Combatant){
 /** The existing planner owns the actual numeric rules. Native admission
  * additionally requires exact acquired source, own turn and supported
  * ordinary creature/geometry state. No unjournaled fallback in the resolver. */
-function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,dc:unknown,assured:unknown,g?:StrikeGeometry){
+function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,dc:unknown,assured:unknown,g?:StrikeGeometry,remedy?:unknown){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!g||g.turnOwnerId!==actorId||g.regeneration?.grants.length||!actor||!target||actor.currentHp<=0||
   actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
@@ -42,11 +56,12 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const preview=previewBattleMedicine(actor,target,g.tileMap,g.round,g.nowSeconds);
  if(!preview.ok||!preview.tiers.some(t=>t.dc===dc))return;
  if(assured&&!actor.feats?.some(f=>f.name.toLowerCase()==='assurance (medicine)'||f.name.toLowerCase()==='assurance'&&f.extra?.toLowerCase()==='medicine'))return;
- return {actor,target,dc,assured};
+ if(remedy!==undefined&&!battleMedicineRemedies(actor,target).includes(remedy as ConditionName))return;
+ return {actor,target,dc,assured,remedy:remedy as ConditionName|undefined};
 }
 function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){
  const ctx=i.action.context;
- return ctx.targetIds.length===1&&i.targetId===undefined?eligible(state,ctx.actorId,ctx.targetIds[0],ctx.facts['medicine.dc'],ctx.facts['medicine.assured'],g):undefined;
+ return ctx.targetIds.length===1&&i.targetId===undefined?eligible(state,ctx.actorId,ctx.targetIds[0],ctx.facts['medicine.dc'],ctx.facts['medicine.assured'],g,ctx.facts['medicine.remedy']):undefined;
 }
 export function nativeBattleMedicineEligible(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){return !!fromInvocation(state,i,g);}
 export function createBattleMedicineHandler(geometry?:GroundGeometry):EffectHandler<Combatant[]>{
@@ -65,14 +80,14 @@ export function createBattleMedicineHandler(geometry?:GroundGeometry):EffectHand
   const dice:{sides:number;value:number}[]=[];
   const plan=planBattleMedicine(p.actor,p.target,g.tileMap,g.round,g.nowSeconds,p.dc,p.assured,sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;});
   if(!plan.ok)return {status:'disrupted',changes:[],events,trace:[]};
-  events.push({id:i.occurrenceId+':check',type:'check.degree',transactionId:ctx.instance.rootId,actorId:p.actor.id,actionId:ctx.actionId,targetIds:[p.target.id],instance:ctx.instance,data:{kind:'battle-medicine',skill:'medicine',total:plan.check.total,degree:plan.check.degree,dc:p.dc,assured:p.assured,heal:plan.heal,hurt:plan.hurt,medicOverride:plan.medicOverride}});
-  return {status:'continue',events,trace:[],changes:[{id:i.occurrenceId,type:MEDICINE_TREATMENT,entityId:p.target.id,source,data:{actorId:p.actor.id,dc:p.dc,assured:p.assured,round:g.round,nowSeconds:g.nowSeconds??null,dice,total:plan.check.total,degree:plan.check.degree,heal:plan.heal,hurt:plan.hurt,medicOverride:plan.medicOverride}}]};
+  events.push({id:i.occurrenceId+':check',type:'check.degree',transactionId:ctx.instance.rootId,actorId:p.actor.id,actionId:ctx.actionId,targetIds:[p.target.id],instance:ctx.instance,data:{kind:'battle-medicine',skill:'medicine',total:plan.check.total,degree:plan.check.degree,dc:p.dc,assured:p.assured,heal:plan.heal,hurt:plan.hurt,medicOverride:plan.medicOverride,...(p.remedy?{remedy:p.remedy}:{})}});
+  return {status:'continue',events,trace:[],changes:[{id:i.occurrenceId,type:MEDICINE_TREATMENT,entityId:p.target.id,source,data:{actorId:p.actor.id,dc:p.dc,assured:p.assured,round:g.round,nowSeconds:g.nowSeconds??null,dice,total:plan.check.total,degree:plan.check.degree,heal:plan.heal,hurt:plan.hurt,medicOverride:plan.medicOverride,...(p.remedy?{remedy:p.remedy}:{})}}]};
  }};
 }
 /** Recompute the result from the recorded dice and current authority. Do
  * not accept a supplied HP delta, reset the actor, or reroll on replay. */
 export function applyBattleMedicineChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
- const d=change.data,p=typeof d.actorId==='string'?eligible(state,d.actorId,change.entityId,d.dc,d.assured,g):undefined;
+ const d=change.data,p=typeof d.actorId==='string'?eligible(state,d.actorId,change.entityId,d.dc,d.assured,g,d.remedy):undefined;
  if(change.type!==MEDICINE_TREATMENT||JSON.stringify(change.source)!==JSON.stringify(source)||!p||!g||d.round!==g.round||d.nowSeconds!==(g.nowSeconds??null)||!Array.isArray(d.dice))throw Error('Unbound Battle Medicine mutation');
  const dice=d.dice;let index=0;
  const plan=planBattleMedicine(p.actor,p.target,g.tileMap,g.round,g.nowSeconds,p.dc,p.assured,sides=>{
@@ -83,6 +98,9 @@ export function applyBattleMedicineChange(state:readonly Combatant[],change:Stat
  if(!plan.ok||index!==dice.length||plan.check.total!==d.total||plan.check.degree!==d.degree||plan.heal!==d.heal||plan.hurt!==d.hurt||plan.medicOverride!==d.medicOverride)throw Error('Battle Medicine replay mismatch');
  let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeSkillGuidance(c.conditions)}:c);
  if(plan.heal)next=applyCombatHealing(next,p.target.id,plan.heal).state;
+ if(p.remedy&&(plan.check.degree==='success'||plan.check.degree==='criticalSuccess')){
+  const name=p.remedy;next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,reduceLiveCondition(c.conditions,name,1,c)):c);
+ }
  // Non-attack, non-spell untyped treatment damage has no independent
  // damage roll. Reject unexpected nested dice rather than invent them.
  if(plan.hurt)next=applyCombatDamage(next,{targetId:p.target.id,rawDamage:plan.hurt,damageType:'untyped'},g.turnOwnerId,()=>{throw Error('Unexpected treatment damage die');}).state;
