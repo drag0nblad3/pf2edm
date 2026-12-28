@@ -278,11 +278,10 @@ export function ancestryAllSpeedModifiers(actor:Combatant):NumericModifier[]{
   out.push({source:'feats:s6C5jtru8j0sONa6',type:'status',value:5});
  return out;
 }
-/** Land-Speed-only ancestry condition penalties (Leech-Clip: -10 ft hit / -15 ft crit). */
+/** Land-Speed-only ancestry condition penalties: -10 ft on a hit, -15 ft on a critical hit. */
+const legStrikes={'Leech-Clip':'feats:OZtoTusMmCJymObT','Kneecap':'feats:1muxLx8Vacn2SLHc'} as const;
 export function ancestryLandSpeedModifiers(actor:Combatant):NumericModifier[]{
- const clip=actor.conditions.find(c=>c.name==='Leech-Clip');
- return clip&&Number.isFinite(clip.value)&&(clip.value??0)>0
-  ?[{source:'feats:OZtoTusMmCJymObT',type:'status',value:-(clip.value!)}]:[];
+ return actor.conditions.flatMap(c=>c.name in legStrikes&&Number.isFinite(c.value)&&(c.value??0)>0?[{source:legStrikes[c.name as keyof typeof legStrikes],type:'status' as const,value:-c.value!}]:[]);
 }
 
 /** Rivethun Disciple uses the live condition state, not the magnitude of a

@@ -4,7 +4,7 @@ import {bindAuthoredScroll,scrollAcquisition} from '../lib/rules/spellcasting/sc
 import {POTENCY_CRYSTAL_SOURCE,affixedTalismanStock} from '../lib/rules/integration/talismanStock';
 import {compiledLightStock} from '../lib/rules/effects/compiledLights';
 import {reviewedOrdinaryDoseStock} from '../lib/rules/integration/healingConsumableAdmission';
-import {lookupEquipment} from '../lib/equipmentCompendium';
+import {lookupEquipment,type EquipmentRecord} from '../lib/equipmentCompendium';
 import { ConsumableItem } from '../types/pf2e';
 
 export interface OutfitterSupplyItem {
@@ -337,14 +337,24 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
   },
 ];
 
+/** Rewards that saves still hold under an earlier authored name. */
+export const renamedRewards:Readonly<Record<string,string>>={'Ghost Oil & Vaelen Heirloom Locket':'Ghost Oil'};
+function publishedStock(source:EquipmentRecord|undefined,idPrefix:string,quantity:number):ConsumableItem|null{
+  const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity)??compiledLightStock(source,idPrefix+'-published-light',quantity);
+  if(dose)return {...dose,priceGp:source?.priceGp};
+  const bomb=source?publishedBombItem(source):undefined;
+  return bomb&&!bomb.riderManual?{...bomb,id:idPrefix+'-published-bomb',quantity,usedThisSession:0}:null;
+}
+/** What the finder of a drop can use at once. A source ID is authoritative. */
+export function lootConsumable(drop:{id:string;name:string;equipmentSourceId?:string;quantity?:number}):ConsumableItem|null{
+  return drop.equipmentSourceId?publishedStock(resolveConsumableReference(drop.equipmentSourceId,drop.name),drop.id,drop.quantity??1):matchLootToConsumable(drop.name,drop.id);
+}
 /**
  * Matches narrative loot drops (from exploration/combat) to a playable ConsumableItem
  * so recovered potions, bombs, talismans, and scrolls automatically become usable in combat!
  */
 /** Resolve an authored supply by its exact catalog ID. Legacy loot labels can
  * match an exact supply/template label; no partial name or rank guessing. */
-/** Rewards that saves still hold under an earlier authored name. */
-export const renamedRewards:Readonly<Record<string,string>>={'Ghost Oil & Vaelen Heirloom Locket':'Ghost Oil'};
 export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCatalogId?:string):ConsumableItem|null {
   const normalize=(v:string)=>v.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
   const suffix=lootName.match(/\s*\(?[×x]\s*(\d+)\)?\s*$/i);
@@ -372,8 +382,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
     }
     // Reuse native single-use stock authority for rewards beyond the starter catalog.
     const source=resolveConsumableReference(undefined,rawLabel);
-    const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity)??compiledLightStock(source,idPrefix+'-published-light',quantity);
-    return dose?{...dose,priceGp:source?.priceGp}:null;
+    return publishedStock(source,idPrefix,quantity);
   }
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};

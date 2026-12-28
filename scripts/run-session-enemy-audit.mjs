@@ -14,13 +14,19 @@ const args=process.argv.slice(2).filter(arg=>arg!=='--through-session-9');
 const openingMode=args[0]==='--opening-census';
 const censusMode=args[0]==='--campaign-census'||openingMode;
 const levelMode=args[0]==='--enemy-level';
+const sessionMode=args[0]==='--enemy-sessions';
 const fullMode=process.argv.includes('--all-sessions');
 if(censusMode&&(fullMode||throughNine))throw Error('Player census remains scoped to sessions 1–6');
 if(fullMode&&throughNine)throw Error('Choose one enemy scope: --all-sessions or --through-session-9');
 const lastSession=throughNine?9:6;
 const enemyLevel=levelMode?Number(args[1]):undefined;
 if(levelMode&&(!/^-?\d+$/.test(args[1]??'')||!Number.isSafeInteger(enemyLevel)))throw Error('Usage: --enemy-level <integer> [report.json]');
-const probeMode=censusMode||levelMode;
+// A deliberate enemy-only session selection reuses the exact live probes but
+// does not advance/build the player roster or run the player-wide census.
+if(sessionMode&&(fullMode||throughNine))throw Error('Choose exact sessions or a broad scope, not both');
+const sessionNumbers=sessionMode?(args[1]??'').split(',').map(Number):undefined;
+if(sessionMode&&(!/^\d+(,\d+)*$/.test(args[1]??'')||sessionNumbers.some(n=>!Number.isSafeInteger(n)||n<0)||new Set(sessionNumbers).size!==sessionNumbers.length))throw Error('Usage: --enemy-sessions <session[,session...]> [report.json]');
+const probeMode=censusMode||levelMode||sessionMode;
 const temp=mkdtempSync(join(tmpdir(),'session-enemy-audit-'));
 try{
  const {outputFiles}=await build({
@@ -33,7 +39,7 @@ try{
     export const allSessionNumbers=campaign.sessions.map(s=>s.sessionNumber);
     // Keep the established six-session census baseline; opt in to the
     // expanded enemy priority scope without including tutorial/later sessions.
-    export const sessions=${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=${openingMode?0:1}&&s.sessionNumber<=${lastSession});
+    export const sessions=${sessionMode}?campaign.sessions.filter(s=>${JSON.stringify(sessionNumbers??[])}.includes(s.sessionNumber)):${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=${openingMode?0:1}&&s.sessionNumber<=${lastSession});
     const enemyLevel=${JSON.stringify(enemyLevel)??'undefined'};
     export {creatures,saves};
     ${probeMode?`
@@ -207,14 +213,14 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
  }
  const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
  report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
- const expectedSessions=fullMode?allSessionNumbers:Array.from({length:lastSession+(openingMode?1:0)},(_,i)=>i+(openingMode?0:1));
+ const expectedSessions=sessionMode?sessionNumbers:fullMode?allSessionNumbers:Array.from({length:lastSession+(openingMode?1:0)},(_,i)=>i+(openingMode?0:1));
  if(report.sessionNumbers.length!==expectedSessions.length||!expectedSessions.every(n=>report.sessionNumbers.includes(n)))throw Error('Incomplete requested campaign enemy scope');
- if(levelMode){
+ if(levelMode||sessionMode){
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
   const turns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
-  const expected=report.placements.filter(p=>p.level===enemyLevel);
-  if(!expected.length||turns.length!==expected.length)throw Error('Incomplete enemy level execution scope: '+enemyLevel);
-  report.execution={level:enemyLevel,turns,strikes:enemyStrikes,abilities:enemyAbilities};
+  const expected=levelMode?report.placements.filter(p=>p.level===enemyLevel):report.placements;
+  if(!expected.length||turns.length!==expected.length)throw Error('Incomplete enemy execution scope: '+(levelMode?enemyLevel:sessionNumbers.join(',')));
+  report.execution={...(levelMode?{level:enemyLevel}:{sessions:sessionNumbers}),turns,strikes:enemyStrikes,abilities:enemyAbilities};
  }
  if(censusMode){
   if(!parties?.length||sessions.length!==(openingMode?7:6))throw Error('Incomplete campaign scope');
@@ -245,9 +251,9 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,enemyCompletionBySession,...(census.implementation?{implementation:{total:census.implementation.total,byKind:census.implementation.byKind,bySession:census.implementation.bySession,prioritySources:census.implementation.worklist.slice(0,20)}}:{}),probeCoverage:census.probeCoverage.bySessionAndKind,sceneInventorySummary:census.sceneInventory.summary,...(openingMode?{scopeComplete:census.scopeComplete,partyProjectionFailures,openingSceneProbeSummary:census.openingSceneProbeSummary}:{}),priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
- const dest=levelMode?((args[2]==='--all-sessions'?undefined:args[2])??'session-enemy-level-'+enemyLevel+'.json'):(args[0]==='--all-sessions'?undefined:args[0]);
+ const dest=sessionMode?(args[2]??'session-enemy-'+sessionNumbers.join('-')+'.json'):levelMode?((args[2]==='--all-sessions'?undefined:args[2])??'session-enemy-level-'+enemyLevel+'.json'):(args[0]==='--all-sessions'?undefined:args[0]);
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
- console.log(JSON.stringify({revision:report.revision,counts:report.counts,sessionNumbers:report.sessionNumbers,byLevel:report.byLevel,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings,...(levelMode?{execution:report.execution}:{})},null,2));
+ console.log(JSON.stringify({revision:report.revision,counts:report.counts,sessionNumbers:report.sessionNumbers,byLevel:report.byLevel,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings,...((levelMode||sessionMode)?{execution:report.execution}:{})},null,2));
  if(report.findings.length||!report.counts.encounters)process.exitCode=1;
  }
 }finally{rmSync(temp,{recursive:true,force:true});}

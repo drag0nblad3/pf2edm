@@ -378,5 +378,5 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
 /**
  * ENCOUNTER 3 (Mandatory Inner Breach — Severe 120 XP for Level 4 Party)
  * L5 Aspis Field Demolitionist (60 XP) + L4 Clockwork Siege-Hound (40 XP) + L2 Cairnlands Spotter (20 XP) = 120 XP
- * Loot: Boots of Elvenkind (L5 Permanent, 145 gp), Scroll of 3rd-Rank Haste (30 gp), Barkskin Potion (15 gp)
+ * Loot: Arboreal Boots (L5 Permanent, 160 gp), Scroll of 3rd-Rank Haste (30 gp), Oak Potion (15 gp)
  */

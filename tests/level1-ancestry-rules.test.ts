@@ -957,7 +957,6 @@ import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { applyCombatConditionGrants } from '../src/lib/rules/integration/combatConditionGrants';
 import {
-  leechClipRequest,
   invigoratingMelodyRequest,
   planeSteppingDashRequest,
 } from '../src/lib/rules/integration/basicCombatActions';
@@ -1220,6 +1219,8 @@ import {
     heldWeaponHands: { flail: 1 },
   });
   const clipTarget = makeEnemy('clip-foe', 3, 2, { ac: 16, speedFt: 25 });
+  const { strikeVariantRequest, strikeVariantsOf } = await import('../src/lib/rules/integration/strikeVariants');
+  const leechClipRequest = (id: string, actor: string, target: string, weapon: string) => strikeVariantRequest(id, actor, 'feats:OZtoTusMmCJymObT', target, weapon);
   // Reject non-flail weapon
   const clipBadWpn = dispatchCombatAction(initialCombatantSnapshot([hobClip, clipTarget]), leechClipRequest('lc-bad', hobClip.id, clipTarget.id, 'sword'), 0, geometryFor(tiles, hobClip.id, false), seqRandom([d20Roll(12), dRoll(6, 4)]));
   assert.equal(clipBadWpn.route.route === 'resolver' && clipBadWpn.route.result.status, 'rejected');
@@ -1230,10 +1231,20 @@ import {
   assert.equal(clippedFoe.conditions.find((c) => c.name === 'Leech-Clip')?.value, 10);
   assert.equal(movementAllowanceFt(clippedFoe, clipHit.snapshot.state, 'stride'), 15);
   assert.equal(clipHit.snapshot.state.find((c) => c.id === hobClip.id)?.actionsRemaining, 1);
+  // The feat's own button plays it, and only against a creature in reach
+  assert.deepEqual(strikeVariantsOf(hobClip.feats!.find((f) => f.name === 'Leech-Clip')!).map((v) => v.id), ['feats:OZtoTusMmCJymObT']);
+  const clipFar = dispatchCombatAction(initialCombatantSnapshot([hobClip, { ...clipTarget, x: 5 }]), leechClipRequest('lc-far', hobClip.id, clipTarget.id, 'flail'), 0, geometryFor(tiles, hobClip.id, false), seqRandom([d20Roll(10), dRoll(6, 4)]));
+  assert.equal(clipFar.route.route === 'resolver' && clipFar.route.result.status, 'rejected');
   // Critical hit: -15 ft land Speed penalty
   const clipCrit = dispatchCombatAction(initialCombatantSnapshot([hobClip, clipTarget]), leechClipRequest('lc-crit', hobClip.id, clipTarget.id, 'flail'), 0, geometryFor(tiles, hobClip.id, false), seqRandom([d20Roll(20), dRoll(6, 4)]));
   assert.equal(clipCrit.snapshot.state.find((c) => c.id === clipTarget.id)?.conditions.find((c) => c.name === 'Leech-Clip')?.value, 15);
   assert.equal(movementAllowanceFt(clipCrit.snapshot.state.find((c) => c.id === clipTarget.id)!, clipCrit.snapshot.state, 'stride'), 10);
+
+  // Kneecap slows the same way; the two are status penalties, so only the worse one counts
+  const kneed = { ...clipTarget, conditions: [{ name: 'Kneecap' as const, value: 15 }] };
+  assert.equal(movementAllowanceFt(kneed, [kneed], 'stride'), 10);
+  const both = { ...clipTarget, conditions: [{ name: 'Kneecap' as const, value: 15 }, { name: 'Leech-Clip' as const, value: 10 }] };
+  assert.equal(movementAllowanceFt(both, [both], 'stride'), 10);
 
   // Invigorating Melody: +5 ft status Speed to self & allies within 60 ft, excludes enemies & untrained Performance, 1/encounter
   const faun = makePc('faun-mel', 'Faun', 'Fey-Touched Faun', ['Invigorating Melody'], { x: 2, y: 2, speedFt: 25, skillRanks: { performance: 2 } });
@@ -2341,13 +2352,6 @@ import {
   assert.deepEqual(pair.me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').map((c) => c.vsId).sort(), ['Near', 'Third']);
   assert.equal(use(dancer(4), crowd, { rolls: [d20Roll(12)], answers: ['Near', 'Go'] }).me.conditions.filter((c) => c.name === 'Dance of the Mousedeer').length, 1, 'the player may stop early');
 
-  // Leech-Clip offers only flails, against creatures in reach.
-  const hob = makePc('hob', 'Hobgoblin', 'Elfbane Hobgoblin', ['Leech-Clip'], { weapons: [makeWeapon(), makeWeapon({ id: 'w-flail', name: 'Flail', group: 'flail' })], heldWeaponHands: { 'w-main': 1, 'w-flail': 1 }, freeHands: 0 });
-  const clipped = use(hob, [bandit('Close', 3), near], { rolls: [d20Roll(15), 0.5] });
-  assert.equal(clipped.asked.length, 0);
-  assert.equal(clipped.me.actionsRemaining, 1);
-  assert.ok(clipped.who('Close').currentHp < 30);
-  refused(click([hob, near], 'Leech-Clip', { target: 'Near' }), /target in reach/);
   // Inventive Offensive: any weapon and trait it could take; the trait goes once the weapon hurts someone, or leaves the hand.
   const gnome = makePc('gnome', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 4 } as Combatant['skillRanks'] });
   const rigged = use(gnome, [bandit('Close', 3)], { answers: ['Longsword: trip'] });
@@ -2364,6 +2368,16 @@ import {
   const seer = use(makePc('seer', 'Human', 'Skilled Human', ['Saoc Astrology'], { skills: { arcana: 6 } }), [], { rolls: [dRoll(8, 7)] }).me;
   const next = settleActionStart(seer, true), after = settleActionStart(next, true);
   assert.deepEqual([next, after].map((c) => resolveCombatSkillCheck(c, 'arcana').total), [8, 6]);
+  // Tail Snatch and Tongue Disarm need no free hand, and the tongue reaches 10 feet.
+  for (const [ancestry, name, far] of [['Vanara', 'Tail Snatch', false], ['Lizardfolk', 'Tongue Disarm', true]] as const) {
+    const disarmer = makePc('disarm-' + ancestry, ancestry, 'Any ' + ancestry, [name], { level: 5, skills: { athletics: 30 }, skillRanks: { athletics: 4 } as Combatant['skillRanks'], heroPoints: 0, freeHands: 0, heldWeaponHands: { 'w-main': 2 }, weapons: [makeWeapon()] });
+    const armed = (id: string, x: number) => ({ ...bandit(id, x), weapons: [makeWeapon({ id: 'held' })], heldWeaponHands: { held: 1 } }) as Combatant;
+    const snatched = use(disarmer, [armed('Close', 3)], { target: 'Close', rolls: [d20Roll(10)] });
+    assert.equal(snatched.me.actionsRemaining, 2);
+    assert.ok(snatched.who('Close').conditions.length > 0, name);
+    const reached = click([disarmer, armed('Next', 4)], name, { target: 'Next', rolls: [d20Roll(10)] });
+    assert.equal(reached.sent, far ? 1 : 0, name + ' at 10 feet');
+  }
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
 
   // Breaths: aimed on the map as their printed cone or line.

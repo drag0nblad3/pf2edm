@@ -19,7 +19,7 @@ import type {DieRoller,DegreeAdjustment} from '../rules/resolution/checks';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {isDniFeat} from '../compendium/contentDni';
 import type {NumericModifier} from '../rules/resolution/modifiers';
-import {EXPLORATION_TIME} from './explorationTime';
+import {searchActivityMinutes,EXPLORATION_TIME} from './explorationTime';
 import {activeWornItems,resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
@@ -41,15 +41,14 @@ function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonl
  }
  return pc.perception+stackModifiers(candidates).total;
 }
-const searchFeats={thorough:'feats:9QQnv7nFpsNCGE89',expeditious:'feats:GdZLxDtFXaQI3Fop'} as const;
+const searchFeats={thorough:'feats:9QQnv7nFpsNCGE89'} as const;
 type SearchPlan={thorough:boolean;minutes:number;modifiers:NumericModifier[];degreeAdjustments:DegreeAdjustment[]};
 /** Explicit Search activity choices; passive trap detection does not spend time
  * or receive the benefits of an elective slow search. */
 export function hazardSearchPlans(pc:SearchActor):SearchPlan[]{
  const rank=hazardPerceptionRank(pc)??0,active=pc.explorationActivity==='Search';
  const owns=(source:string,level:number)=>!isDniFeat(undefined,source)&&ownsActionSource(pc,source,level);
- const fast=active&&rank>=6&&owns(searchFeats.expeditious,7);
- const minutes=active?EXPLORATION_TIME.search/(fast?(rank>=8?4:2):1):0;
+ const minutes=active?searchActivityMinutes(pc,EXPLORATION_TIME.search):0;
  const ordinary:SearchPlan={thorough:false,minutes,modifiers:[],degreeAdjustments:[]};
  if(!active||rank<4||!owns(searchFeats.thorough,3))return [ordinary];
  return [ordinary,{thorough:true,minutes:minutes*2,modifiers:[{source:searchFeats.thorough,type:'circumstance',value:2}],

@@ -18,7 +18,7 @@ import {combatStatusCandidates} from '../src/lib/rules/integration/combatConditi
 import {computeReachableCells} from '../src/lib/combatEngine';
 import {dockhandSwigRequest,dockhandSwigIssue} from '../src/lib/rules/integration/dockhandSwig';
 import {dockhandSwigModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
-import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
 import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } from './rules-atomic-strike.spell-transactions.cases';
 
@@ -176,7 +176,7 @@ const exactHero={...hero,className:'Fighter',attacksThisTurn:1,feats:[exactFeat]
 export const exactEnemy={...enemy,ac:15,currentHp:100,maxHp:100};
 for(const [natural,expectedDegree,expectedMap] of [[5,'failure',1],[1,'criticalFailure',2],[10,'success',2],[20,'criticalSuccess',2]] as const){
  const fixture=initialCombatantSnapshot([exactHero,exactEnemy]);
- const req=exactingStrikeRequest('exact-'+natural,'hero','enemy','sword');
+ const req=strikeVariantRequest('exact-'+natural,'hero','feats:8tS5NzytLmgbq5hF','enemy','sword');
  let rolls=0;
  const result=dispatchCombatAction(fixture,req,0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
@@ -186,7 +186,7 @@ for(const [natural,expectedDegree,expectedMap] of [[5,'failure',1],[1,'criticalF
 }
 for(const patch of [{attacksThisTurn:0},{feats:[]},{actionsRemaining:0,quickenedAction:true}]){
  const fixture=initialCombatantSnapshot([{...exactHero,...patch},exactEnemy]);
- const p=previewBasicAction(fixture,exactingStrikeRequest('exact-illegal','hero','enemy','sword'),geometry);
+ const p=previewBasicAction(fixture,strikeVariantRequest('exact-illegal','hero','feats:8tS5NzytLmgbq5hF','enemy','sword'),geometry);
  assert.ok(p.route==='resolver'&&!p.result.allowed);
 }
 console.log('Exacting Strike: transactional Press, all four degrees and MAP regressions passed.');

@@ -1,4 +1,5 @@
 import type { CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey, SpellcasterProfile } from '../types/pf2e';
+import {trainOrExpert} from './skillRank';
 import type { SpellTradition } from '../data/archetypes/dedications';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
 import { listCompendiumFeats, listCompendiumSpells, lookupArchivedFeatMechanics, lookupCompendiumFeat, lookupCompendiumSpell, type CompendiumFeat } from './pf2eRulesCompendium';
@@ -39,18 +40,6 @@ export function reviewedLevelFourFollowup(feat: CompendiumFeat): boolean {
     (feat.n === 'Magic Warrior Aspect' && feat.sourceId === MAGIC_WARRIOR_ASPECT_ID) ||
     (feat.n === 'Magic Warrior Transformation' && feat.sourceId === MAGIC_WARRIOR_TRANSFORM_ID) ||
     (feat.n === 'Jalmeri Heavenseeker Dedication' && feat.sourceId === JALMERI_HEAVENSEEKER_ID);
-}
-
-function trainOrExpert(pc: CharacterSheet, skill: SkillKey, allowExpert: boolean): CharacterSheet['skills'] {
-  const current = pc.skills[skill];
-  if (!current) return pc.skills;
-  if (current.profRank === 0) {
-    return { ...pc.skills, [skill]: { ...current, profRank: 2, modifier: current.modifier + pc.level + 2 } };
-  }
-  if (allowExpert && current.profRank === 2) {
-    return { ...pc.skills, [skill]: { ...current, profRank: 4, modifier: current.modifier + 2 } };
-  }
-  return pc.skills;
 }
 
 function captivatorPoolIndex(pc: CharacterSheet): number {

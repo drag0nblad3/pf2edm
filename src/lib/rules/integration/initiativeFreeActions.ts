@@ -9,13 +9,17 @@ import {characterSourceRevision} from '../../characterSourceFacts';
 import {isDniFeat} from '../../compendium/contentDni';
 import {applyRecallResult,getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge,RECALL_QUESTIONS} from '../combat/recallKnowledge';
 import type {RecallRandomPorts} from '../combat/recallKnowledge';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {ordinaryDemoralizeTarget} from './combatDemoralize';
+import {planSocialCheck,socialDegree,settleSocialCheck,socialTotal} from './nativeSocialChecks';
 import type {ImportedFeat,RecallQuestionKey} from '../../../types/pf2e';
 
 /** Free actions whose trigger is "you are about to roll initiative". The
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
+type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;skills?:{intimidation?:{profRank:number}};feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null;id?:string;publishedFeatSourceId?:string;sourceLink?:ImportedFeat['sourceLink']}[];weapons?:readonly WeaponAttack[];subclass?:string;specials?:readonly string[];daily?:{classFeatureDailyUses?:readonly string[];folio?:readonly string[];preparedTactics?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
@@ -30,6 +34,7 @@ export interface InitiativeFreeActionProfile {
  /** Optional question attached to a targeted opening Recall Knowledge. */
  targetChoices?:readonly {id:string;label:string}[];
  openingRecall?:true;
+ openingDemoralize?:true;
  replacePrepared?:true;
  /** Actions with a choice of their own (which weapon to draw): the entry is
   * then "key:characterId@optionId". */
@@ -62,6 +67,8 @@ const ownsClassSource=(pc:SheetLike,name:string,id:string,level:number,cls:strin
  !!pc.feats?.some(f=>f.category==='Class'&&f.level>=level&&f.level<=pc.level&&f.name.toLowerCase()===name.toLowerCase()&&
  (!f.publishedFeatSourceId||f.publishedFeatSourceId===id)&&(!f.id?.startsWith('feats:')||f.id===id)&&
  (!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision));
+export const BATTLE_CRY='battle-cry';
+const BATTLE_CRY_SOURCE='feats:ePObIpaJDgDb9CQj';
 export const RAPID_ASSESSMENT='rapid-assessment',ADAPTIVE_STRATAGEM='adaptive-stratagem';
 /** These options never increase prepared capacity or add a tactic to the folio. */
 function preparedSwapOptions(pc:SheetLike){
@@ -79,6 +86,9 @@ const deedOwner=(pc:SheetLike)=>({...pc,side:'pc' as const}) as unknown as Param
 let table:readonly InitiativeFreeActionProfile[]|undefined;
 /** Built at first use, because the profiles come from modules that import each other. */
 export const initiativeFreeActions=():readonly InitiativeFreeActionProfile[]=>table??=[
+ {key:BATTLE_CRY,label:'Battle Cry',
+  owns:pc=>(pc.skills?.intimidation?.profRank??0)>=6&&ownsLowLevelSource({...pc,feats:pc.feats as readonly ImportedFeat[]},BATTLE_CRY_SOURCE,7,'Skill'),
+  target:()=>true,openingDemoralize:true,summary:()=> 'Demoralize one observed foe within 30 feet as a free action when you roll initiative.'},
  {key:RAPID_ASSESSMENT,label:'Rapid Assessment',owns:pc=>ownsClassSource(pc,'Rapid Assessment','feats:4BbywSvO2ByHxdbZ',2,'commander'),
   target:()=>true,targetChoices:RECALL_QUESTIONS.map(q=>({id:q.key,label:q.label})),openingRecall:true,
   summary:()=> 'Recall Knowledge about one observed enemy for free; choose the question. Uses your best eligible skill.'},
@@ -133,10 +143,10 @@ export function applyFavoredPrey(combatants:Combatant[],party:readonly SheetLike
 }
 /** Resolve the chosen opening actions immediately, before anybody acts. The
  * normal knowledge engine keeps secrets, escalation and false information. */
-export function settleOpeningInitiativeActions(state:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:readonly MapLightSource[],roll:()=>number,next:()=>number,logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+export function settleOpeningInitiativeActions(state:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:readonly MapLightSource[],roll:()=>number,next:()=>number,logs:{actorName:string;summary:string;detail:string}[],skippedRolls:readonly string[]=[]):Combatant[]{
  let working=state;
  for(const pc of party)for(const profile of initiativeFreeActions()){
-  if(!profile.openingRecall&&!profile.replacePrepared||!profile.owns(pc))continue;
+  if(!profile.openingRecall&&!profile.replacePrepared&&!profile.openingDemoralize||!profile.owns(pc))continue;
   const prefix=profile.key+':'+pc.id+'@',selected=entries?.filter(e=>e.startsWith(prefix));
   if(selected?.length!==1)continue;
   const option=selected[0].slice(prefix.length),actor=working.find(c=>c.id==='comb-pc-'+pc.id&&!c.defeated);
@@ -147,12 +157,22 @@ export function settleOpeningInitiativeActions(state:Combatant[],party:readonly 
    const [from,to]=JSON.parse(option) as [string,string];
    working=working.map(c=>c.id===actor.id?{...c,daily:{...c.daily,preparedTactics:c.daily!.preparedTactics!.map(n=>n===from?to:n)}}:c);
    logs.push({actorName:actor.name,summary:profile.label,detail:from+' replaced with '+to+'.'});
+  }else if(profile.openingDemoralize){
+   if(skippedRolls.includes(pc.id)||(effectiveCombatSkillRank(actor,'intimidation')??0)<6||!/^\d+$/.test(option))continue;
+   const target=working.find(c=>c.id.startsWith('comb-en-')&&c.id.endsWith('-'+Number(option))&&c.side==='enemy'&&!c.defeated);
+   if(!target||!ordinaryDemoralizeTarget(actor,target,tileMap)||getTargetVisibilityState(actor,target,encounter,tileMap,[...lightSources],encounter.darknessZones??[]).state==='hidden')continue;
+   const g={encounter,tileMap,lightSources:[...lightSources],darknessZones:encounter.darknessZones??[],round:1,turnOwnerId:actor.id};
+   const plan=planSocialCheck(working,actor,target,'demoralize',{},g);
+   if(!plan)continue;
+   const natural=roll(),degree=socialDegree(plan,natural);
+   working=settleSocialCheck(working,plan,degree,'initiative:'+profile.key+':'+actor.id+':'+target.id,undefined,undefined);
+   logs.push({actorName:actor.name,summary:profile.label,detail:target.name+': Demoralize '+socialTotal(plan,natural)+' vs DC '+plan.dc+' ('+degree+').'});
   }else if(profile.openingRecall){
    const match=/^(\d+)\/([a-z_]+)$/.exec(option);
    if(!match||!profile.targetChoices?.some(c=>c.id===match[2]))continue;
    const idx=Number(match[1]),question=match[2] as RecallQuestionKey;
    const target=working.find(c=>c.id.startsWith('comb-en-')&&c.id.endsWith('-'+idx)&&c.side==='enemy'&&!c.defeated);
-   if(!target||checkCreatureLine(actor,target,tileMap).blocked||getTargetVisibilityState(actor,target,encounter,tileMap,[...lightSources],[]).state==='hidden')continue;
+   if(!target||checkCreatureLine(actor,target,tileMap).blocked||getTargetVisibilityState(actor,target,encounter,tileMap,[...lightSources],encounter.darknessZones??[]).state==='hidden')continue;
    const skill=getRecallSkillOptions(actor,target,0,working,tileMap).find(s=>!s.allowedQuestions||s.allowedQuestions.includes(question));
    if(!skill)continue;
    const random:RecallRandomPorts={roll,next,factId:n=>`initiative:${profile.key}:${actor.id}:${target.id}:${n}`};

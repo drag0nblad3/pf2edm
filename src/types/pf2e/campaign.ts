@@ -94,6 +94,10 @@ export interface CampaignVaultItem {
   /** Structured carrier classification for custom or migrated vault items. */
   runeCarrier?: 'weapon' | 'armor' | 'shield' | 'runestone';
   equipmentSourceId?: string;
+  /** The spell of a wand, or the form a worn item was made in. */
+  madeFor?: string;
+  /** What an ordinary weapon is made of, when that matters to its Strikes. */
+  material?: 'silver';
   id: string;
   name: string;
   gpValue: number;
@@ -172,6 +176,8 @@ export interface SessionCompletionExtras {
     gpValue: number;
     description: string;
     assignedToPcId: string;
+    /** Already in the hero's inventory; the row is kept as the record of the find. */
+    delivered?: true;
   }>;
   purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
   consumablesUsedByPc: Record<string, string[]>;
@@ -201,6 +207,9 @@ export interface CampaignState {
   sessions: SessionModule[];
   completedSessions: CompletedSessionRecord[];
   activeSessionId: string | null;
+  /** What the expedition under way has handed to its heroes, and their sheets
+   * from before the first of it, so a restart gives and takes nothing. */
+  expedition?: {sessionId:string;sheets:CharacterSheet[];deliveredIds:string[]};
   treasuryGp?: number;
   vaultItems?: CampaignVaultItem[];
   downtimeLog?: DowntimeActivityRecord[];

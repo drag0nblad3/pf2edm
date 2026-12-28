@@ -6,6 +6,7 @@ import {replaceCampaignStorage} from './indexedSaveStorage';
 import {challengeCheckpointValid} from './challengeCheckpoint';
 import {sessionResumeIssue} from './sessionResume';
 import {withMissingSkillKits} from './skillKitUpdate';
+import {rewoundExpedition} from './itemDelivery';
 import {validateRestrictedSpellCampaign} from '../rules/integration/restrictedSpellJournal';
 
 type RestProgress=Omit<SavedSessionProgress,'restCheckpoint'>;
@@ -14,6 +15,8 @@ export interface RestCheckpoint {
  progress:RestProgress;party:CharacterSheet[];challenge?:unknown;
  /** Captured after the campaign's one-time kits were handed out. */
  skillKitsAdded?:true;
+ /** What the party above had been handed already. */
+ delivered?:string[];
 }
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export function restCheckpointIssue(value:unknown,campaign:CampaignState,session:SessionModule):string|undefined{
@@ -35,7 +38,7 @@ export function restCheckpointIssue(value:unknown,campaign:CampaignState,session
 export function captureRestCheckpoint(campaign:CampaignState,session:SessionModule,progress:RestProgress,party:CharacterSheet[],kind:RestCheckpoint['kind'],storage:Pick<Storage,'getItem'>):RestCheckpoint{
  const node=session.nodes[progress.currentNodeId],key=challengeProgressKey(sessionProgressKey(campaign.id,session.id),node);
  const raw=key?storage.getItem(key):null;
- const result:RestCheckpoint={version:1,campaignId:campaign.id,sessionId:session.id,kind,progress,party,...(campaign.skillKitsAdded?{skillKitsAdded:true as const}:{}),...(raw!==null?{challenge:JSON.parse(raw)}:{})};
+ const result:RestCheckpoint={version:1,campaignId:campaign.id,sessionId:session.id,kind,progress,party,...(campaign.skillKitsAdded?{skillKitsAdded:true as const}:{}),...(campaign.expedition?.sessionId===session.id?{delivered:campaign.expedition.deliveredIds}:{}),...(raw!==null?{challenge:JSON.parse(raw)}:{})};
  const issue=restCheckpointIssue(result,campaign,session);if(issue)throw Error(issue);
  return structuredClone(result);
 }
@@ -47,7 +50,7 @@ export function restoreRestCheckpoint(campaign:CampaignState,session:SessionModu
  if(!checkpoint)throw Error('No long-rest autosave is available. This expedition predates rest autosaves; explicitly restart to create an entry autosave.');
  const issue=restCheckpointIssue(checkpoint,campaign,session);if(issue)throw Error(issue);
  const byId=new Map(checkpoint.party.map(pc=>[pc.id,campaign.skillKitsAdded&&!checkpoint.skillKitsAdded?withMissingSkillKits(pc):pc]));
- const next={...campaign,roster:campaign.roster.map(pc=>byId.get(pc.id)??pc)};
+ const next=rewoundExpedition({...campaign,roster:campaign.roster.map(pc=>byId.get(pc.id)??pc)},checkpoint.delivered??[]);
  const checked=validateRestrictedSpellCampaign(next);if(!checked.ok)throw Error('Rest autosave roster rejected: '+checked.reason);
  clearSessionProgress(campaign.id,session.id,storage,true);
  saveSessionProgress(campaign.id,session,{...checkpoint.progress,restCheckpoint:checkpoint},storage);

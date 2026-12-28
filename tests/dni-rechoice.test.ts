@@ -166,6 +166,12 @@ assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:smItqlbr0iuDJ8nL', 'R
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:bgKwwvO0uDGD7XsG', 'Altered Weather'), true);
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core-2:rxeSI37OvsSoXvYf', 'Indomitable Oration'), false);
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:TwFcW5O5J1SdsYv3', 'Borrow Languages'), false);
+// Session 6: skip story-only abilities without disabling owned combat actions.
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:qRUezfNovWdrZtdt','Sea Speech'),true);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:NAKHn3jzuaZTerir','Sea Speech'),true);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:f15mNNhOT3aq66VQ','Aquatic Ambush'),true);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:NAKHn3jzuaZTerir','Animal Shield'),false);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:f15mNNhOT3aq66VQ','Poison Tooth'),false);
 console.log('Creature ability DNI checks passed.');
 
 // Communication content is eligible for players and creatures (user, 2026-12-21); Sign Language is not (user, 2026-12-26).

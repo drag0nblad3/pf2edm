@@ -150,7 +150,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { x: 13, y: 7 },
   ],
   lootDrops: [
-    { name: '+1 Silvered Dagger (Potency Rune)', gpValue: 35, description: 'Etched with a clean +1 weapon potency rune; bypasses spectral defenses.' },
+    { name: '+1 Silver Dagger', gpValue: 35, description: 'A silver dagger etched with a clean +1 weapon potency rune.' },
     { name: 'Vaelen’s Azlanti Astrolabe Rubbings', gpValue: 20, description: 'First Age harmonic chart linking Absalom, Diobel, and the Arch of Aroden.' },
     { name: 'Lesser Healing Potion', gpValue: 12, description: 'Recovered from the infiltrator’s waterproof satchel (2d8+5 HP).' },
   ],

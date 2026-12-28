@@ -5,7 +5,7 @@ import { getAdventurePathModule } from './lib/campaigns/apFramework/registry';
 import { linkAmmunitionStock } from './lib/ammunitionStock';
 import {SeededRandom} from './lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from './lib/rules/resolution/checks';
-import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
+import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {buyFormula,chooseGrantedFormula} from './lib/campaigns/formulas';
 import {sessionLaunchIssue,partyForSessionLaunch,advanceCustomSessionCharacter,syncCampaignBlueprintToLevel} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
@@ -46,7 +46,9 @@ import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
 import { sanitizeAndMigrateSlot, clearCampaignScopedSessionStorage } from './lib/campaigns/campaignStore';
 import type { MerchantOffer } from './lib/merchantStock';
-import { buyCampaignMerchantItem, claimCampaignVaultItem, type MerchantFunding } from './lib/campaignMerchantTransactions';
+import { buyCampaignMerchantItem, claimCampaignVaultItem } from './lib/campaignMerchantTransactions';
+import {deliverVaultItems,poolPartyGold,spendFromTreasury,storeInVault,tradeAtLodge} from './lib/campaigns/itemDelivery';
+import type {PartyStores} from './components/RosterInventoryExtras';
 import {
   EarnIncomeResult,
   formatGpAmount,
@@ -57,11 +59,8 @@ import {
   settleCompletedSession,
 } from './lib/campaignEngine';
 import { prepareSessionAndPartyTokens } from './lib/sessionPrep';
-import {
-  executeFundamentalRuneTransfer,
-  RuneTransferRequest,
-  RuneTransferResult,
-} from './lib/runeTransfer';
+import type {RuneTransferResult} from './lib/runeTransfer';
+import {executeAnyRuneTransfer,type AnyRuneTransferRequest} from './lib/vaultCarriers';
 import {
   buildRoadmapSessionModule,
   findNextRoadmapSessionInfo,
@@ -96,7 +95,8 @@ export default function App() {
         ...prevStore,
         campaigns: prevStore.campaigns.map((slot) => {
           if (slot.id !== targetId) return slot;
-          const next = updater(slot);
+          // What is assigned to a hero goes to them, and coin to the party's purse, at once.
+          const next = poolPartyGold(deliverVaultItems(updater(slot)));
           if(!validateRestrictedSpellCampaign(next).ok)return slot;
           return {
             ...next,
@@ -639,10 +639,10 @@ export default function App() {
   const handleLevelUpCharacter=(pcId:string,boosts?:readonly AttributeKey[],draft?:LevelAdvancementDraft)=>
     updateActiveCampaign(prev=>commitCampaignLevelUp(prev,pcId,boosts,draft,new Date().toISOString()));
 
-  const handleBuyLodgeSupply = (offer:MerchantOffer,targetPcId:string,funding:MerchantFunding='treasury') => {
+  const handleBuyLodgeSupply = (offer:MerchantOffer,targetPcId:string) => {
     if(campaign.activeSessionId)return;
     const id='lodge-'+offer.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8), timestamp=new Date().toISOString();
-    updateActiveCampaign(prev=>{const result=buyCampaignMerchantItem(prev,offer.id,targetPcId,funding,id,timestamp);return result.ok?result.campaign:prev;});
+    updateActiveCampaign(prev=>{const result=buyCampaignMerchantItem(prev,offer.id,targetPcId,id,timestamp);return result.ok?result.campaign:prev;});
   };
 
   const handleSellVaultItem = (itemId: string) => {
@@ -652,12 +652,34 @@ export default function App() {
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
     if(campaign.activeSessionId)return;
-    updateActiveCampaign(prev=>assignCampaignVaultItem(prev,itemId,pcId));
+    updateActiveCampaign(prev=>{const result=claimCampaignVaultItem(prev,itemId,pcId);return result.ok?result.campaign:prev;});
   };
 
-  const handlePackVaultConsumable = (itemId:string,pcId:string) => {
-    if(campaign.activeSessionId)return;
-    updateActiveCampaign(prev=>{const result=claimCampaignVaultItem(prev,itemId,pcId);return result.ok?result.campaign:prev;});
+  /** Trading, the vault and the shared purse for one hero in the Roster. */
+  const storesFor=(pcId:string):PartyStores=>{
+    const away=!!campaign.activeSessionId;
+    return {
+      goldGp:campaign.treasuryGp??0,
+      others:campaign.roster.filter(p=>p.id!==pcId&&campaign.activePartyIds.includes(p.id)),
+      spend:buy=>{
+        if(away)return 'The party’s gold is with the expedition. Finish it first.';
+        if(!spendFromTreasury(campaign,pcId,buy))return 'The party cannot buy this now.';
+        updateActiveCampaign(prev=>spendFromTreasury(prev,pcId,buy)??prev);
+      },
+      correctGold:gp=>{if(!away)updateActiveCampaign(prev=>({...prev,treasuryGp:gp}));},
+      give:(itemId,toId,quantity)=>{
+        const trade=tradeAtLodge(campaign,pcId,toId,itemId,quantity);
+        if(!trade.ok)return {ok:false,text:trade.reason};
+        updateActiveCampaign(prev=>{const next=tradeAtLodge(prev,pcId,toId,itemId,quantity);return next.ok?next.campaign:prev;});
+        return {ok:true,text:trade.note+'.'};
+      },
+      ...(away?{}:{store:(itemId:string)=>{
+        const id='stored-'+crypto.randomUUID(),stored=storeInVault(campaign,pcId,itemId,id);
+        if(!stored.ok)return {ok:false,text:stored.reason};
+        updateActiveCampaign(prev=>{const next=storeInVault(prev,pcId,itemId,id);return next.ok?next.campaign:prev;});
+        return {ok:true,text:stored.note+'.'};
+      }}),
+    };
   };
 
   const handleLearnFormula=(pcId:string,sourceId:string,grantKey?:string)=>{
@@ -667,9 +689,9 @@ export default function App() {
     if(!result.ok)return result.reason;
     updateActiveCampaign(prev=>{const next=run(prev);return next.ok?next.campaign:prev;});
   };
-  const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
+  const handleTransferRune = (req: AnyRuneTransferRequest): RuneTransferResult => {
     if(campaign.activeSessionId)return {ok:false,error:'Finish the active expedition before transferring runes.'};
-    const result = executeFundamentalRuneTransfer(campaign, req);
+    const result = executeAnyRuneTransfer(campaign, req);
     if (result.ok && result.updatedCampaign) {
       updateActiveCampaign(() => result.updatedCampaign!);
     }
@@ -740,7 +762,6 @@ export default function App() {
               onBuyLodgeSupply={handleBuyLodgeSupply}
               onSellVaultItem={handleSellVaultItem}
               onAssignVaultItem={handleAssignVaultItem}
-              onPackVaultConsumable={handlePackVaultConsumable}
               onTransferRune={handleTransferRune}
               onLearnFormula={handleLearnFormula}
               onRestoreCampaignBackup={handleRestoreCampaignBackup}
@@ -762,6 +783,7 @@ export default function App() {
               onAddCharacter={handleAddCharacter}
               onCreateRestricted={handleCreateRestricted}
               onUpdateCharacter={handleUpdateCharacter}
+              storesFor={storesFor}
               onDeleteCharacter={handleDeleteCharacter}
               onEditCharacter={handleEditCharacter}
               expeditionActive={!!campaign.activeSessionId}
@@ -780,6 +802,7 @@ export default function App() {
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
                 onUpdateCharacter={handleUpdateCharacter}
+                onUpdateCampaign={updateActiveCampaign}
                 settling={settling} onCompleteSession={handleCompleteSession}
                 onExitToLodge={() => setActiveView('lodge')} onRestoreRest={handleRestoreRest}
               />

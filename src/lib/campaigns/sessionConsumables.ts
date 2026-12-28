@@ -1,5 +1,5 @@
 import type {ConsumableItem,CharacterSheet,Combatant} from '../../types/pf2e';
-import {matchLootToConsumable} from '../../data/outfitterCatalog';
+import {lootConsumable} from '../../data/outfitterCatalog';
 
 /** Versioned strings retain compatibility with existing string-array progress
  * and backup schemas. Raw legacy names are never interpreted as exact IDs. */
@@ -43,9 +43,9 @@ export function bindEncounterConsumableUses(party:readonly CharacterSheet[],acto
  }
  return result;
 }
-type Loot={id:string;name:string;assignedToPcId:string;equipmentSourceId?:string};
+type Loot={id:string;name:string;assignedToPcId:string;equipmentSourceId?:string;delivered?:true};
 export function sessionLootConsumables(owner:string,loot:readonly Loot[]):ConsumableItem[]{
- return loot.filter(l=>l.assignedToPcId===owner&&!l.equipmentSourceId).map(l=>matchLootToConsumable(l.name,l.id)).filter((c):c is ConsumableItem=>!!c);
+ return loot.filter(l=>!l.delivered&&l.assignedToPcId===owner).map(lootConsumable).filter((c):c is ConsumableItem=>!!c);
 }
 /** Reserve exact expenditures before applying old name-only entries in their
  * historical stock order. Unknown/malformed exact receipts cannot spend a
