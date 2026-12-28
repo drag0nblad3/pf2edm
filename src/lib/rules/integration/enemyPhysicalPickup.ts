@@ -43,6 +43,16 @@ export function enemyPhysicalLanding(actor:Combatant,weapon:WeaponAttack,target:
  }
 }
 
+/** A weapon thrown at a wall falls at its foot, on the thrower's side. */
+export function wallThrowLanding(actor:Combatant,weapon:WeaponAttack,at:{x:number;y:number},g?:GroundGeometry):PhysicalGroundCell|undefined{
+ const cells=[at,...[[0,-1],[-1,0],[1,0],[0,1]].map(([dx,dy])=>({x:at.x+dx,y:at.y+dy}))];
+ const near=cells.sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ for(const {x,y} of near){
+  const cell=g&&enemyPhysicalLanding(actor,weapon,{...actor,x,y,size:'Medium',zFt:getTileElevationFt(x,y,g.tileMap)},g);
+  if(cell)return cell;
+ }
+}
+
 /** Search at most two Strides ahead, but return only the first paid move. */
 export function chooseEnemyPickupApproach(actor:Combatant,state:readonly Combatant[],g?:GroundGeometry){
  return pickupApproach(actor,state,g,true);

@@ -14,6 +14,7 @@ import {nativeEnemyDecisionRequest,enemyTurnIssues} from '../src/lib/rules/integ
 import {canEnemyReload} from '../src/lib/rules/integration/equipmentActions.ts';
 import {npcCombatInventory,npcStockKey} from '../src/lib/rules/integration/npcCombatInventory.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
+import {strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
 
@@ -44,6 +45,15 @@ for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSource
  assert.ok(reload);
  const allowed=(snapshot,request)=>{const p=previewBasicAction(snapshot,request,geometry);return p.route==='resolver'&&p.result.allowed;};
  assert.equal(allowed(before,reload),false);
+ { // A shot at a wall of the map empties the same chamber, and the ledger still adds up.
+  const wall={x:3,y:3,terrain:'wall',label:'Interior Timber Partition'},walled={...encounter,terrainTiles:[wall]},tiles=new Map([['3,3',wall]]),strike={...geometry.strike,encounter:walled,tileMap:tiles},g={encounter:walled,tileMap:tiles,strike};
+  const spot={...actor,x:1,y:3},shot=dispatchCombatAction(initialCombatantSnapshot([spot,{...target,x:14,y:14}]),strikeWallRequest('wall:'+id,actor.id,3,3,3,weaponId),0,g,{next:()=>0.6});
+  assert.equal(shot.route.result?.status,'completed',id+JSON.stringify(shot.route));
+  const after=shot.snapshot.state.find(a=>a.id===actor.id);assert.equal(after.weapons.find(w=>w.id===weaponId).loaded,false);
+  assert.ok(after.abilityResources?.entries.some(e=>e.key.endsWith('/item:'+ammoId)&&e.uses.length===1));
+  assert.equal(publishedReloadHistoryIssue(shot.snapshot,walled,1),undefined);
+  assert.ok(publishedReloadHistoryIssue({...shot.snapshot,state:shot.snapshot.state.map(a=>a.id===actor.id?{...a,abilityResources:undefined}:a)},walled,1),'an erased shot is noticed');
+ }
  if(origin.heldWeaponHands&&hands===1&&origin.freeHands===0){
   const sourceActor={...origin,actionsRemaining:3,attacksThisTurn:0};const sourceBefore=initialCombatantSnapshot([sourceActor,target]);
   const shot=dispatchCombatAction(sourceBefore,strikeRequest('source-shot:'+id,actor.id,target.id,weaponId),0,geometry,{next:()=>0.01});assert.equal(shot.route.result.status,'completed');

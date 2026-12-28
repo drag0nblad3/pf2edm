@@ -3,7 +3,7 @@ import type {Combatant,DegreeOfSuccess,ImportedFeat} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {hasScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
@@ -75,7 +75,7 @@ export const bellConditions=['Enfeebled','Clumsy','Stupefied'] as const;
 export type BellCondition=typeof bellConditions[number];
 export const bellRingers=(state:readonly Combatant[],foeId:string,targetIds:readonly string[]):Combatant[]=>{
  const foe=state.find(c=>c.id===foeId);
- return !foe||hasCondition(foe,'Deafened')||!Number.isFinite(foe.saves?.will)||!Number.isFinite(foe.saves?.fortitude)?[]:state.filter(c=>c.side!==foe.side&&exploitsWith(c,'bell',foeId)&&!hasCondition(c,'Confused')&&Number.isFinite(c.classDC)&&creatureDistanceFt(c,foe)<=30&&
+ return !foe||hasCondition(foe,'Deafened')||!Number.isFinite(foe.saves?.will)||!Number.isFinite(foe.saves?.fortitude)?[]:state.filter(c=>c.side!==foe.side&&exploitsWith(c,'bell',foeId)&&!hasCondition(c,'Confused')&&Number.isFinite(c.classDC)&&isNear(c,foe,30)&&
   targetIds.some(id=>state.some(t=>t.id===id&&t.side===c.side&&!t.defeated))&&combatReactionEligible(c,{id:RING_BELL_ID,traits:BELL_TRAITS}));
 };
 export function ringBellResult(ringer:Combatant,foe:Combatant,condition:BellCondition,natural:number):{degree:DegreeOfSuccess;value:0|1|2}{
@@ -100,7 +100,7 @@ export function markBloodshed(state:Combatant[],targetId:string,blood:{critical:
  const hurt=state.find(c=>c.id===targetId),foe=state.find(c=>c.id===blood.attackerId);
  if(!hurt||hurt.side!=='pc'||!blood.bleeding&&!(blood.critical&&foe?.side==='enemy'&&blood.types.some(t=>['piercing','slashing'].includes(t.toLowerCase()))))return state;
  if(!state.some(c=>c.thaumaturgeImplement&&ownsImplementAdept(c,'chalice')))return state;
- return state.map(c=>c.side!==hurt.side||c.defeated||!ownsImplementAdept(c,'chalice')||c.id!==hurt.id&&creatureDistanceFt(c,hurt)>30?c:
+ return state.map(c=>c.side!==hurt.side||c.defeated||!ownsImplementAdept(c,'chalice')||c.id!==hurt.id&&!isNear(c,hurt,30)?c:
   {...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,targetId,sourceId:adeptSources.chalice,option:'blood'},{kind:'turns',actorId:c.id,boundary:'end',remaining:turnOwnerId===c.id?2:1})});
 }
 /** A sip gives max(3, level) temporary Hit Points and draining restores 3 for each level; after bloodshed, 2 and 5 for each level. */

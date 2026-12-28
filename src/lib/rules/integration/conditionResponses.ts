@@ -7,7 +7,7 @@ import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {sizeEffect} from '../combat/sizeEffects';
 import {roundUseIssue,type AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -95,12 +95,12 @@ function innateFrom(actor:Combatant,trait:string,caster:SpellcasterProfile|undef
 }
 /** You or an ally within 30 feet, the fallen one included. */
 export const partyGoingRecipients=(actor:Combatant,state:readonly Combatant[])=>
- state.filter(c=>c.side===actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=30);
+ state.filter(c=>c.side===actor.side&&!c.defeated&&isNear(actor,c,30));
 /** Whom Spit-Take could reach now. */
-export const spitTargets=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&creatureDistanceFt(actor,c)<=5&&
+export const spitTargets=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&isNear(actor,c,5)&&
  !hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:c.id,sourceId:SPIT_TAKE,option:'immune'}));
 /** Adjacent living allies are evaluated at the response, not the trigger snapshot. */
-export const adjacentConditionAllies=(actor:Combatant,state:readonly Combatant[],conditions:readonly ConditionName[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=5&&conditions.some(n=>getConditionValue(c,n)>0));
+export const adjacentConditionAllies=(actor:Combatant,state:readonly Combatant[],conditions:readonly ConditionName[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&isNear(actor,c,5)&&conditions.some(n=>getConditionValue(c,n)>0));
 const RESPONSES:readonly ConditionResponse[]=[
  {id:COMFORTING_PRESENCE,name:'Comforting Presence',on:'ally-gains',conditions:['Frightened','Stupefied'],newOnly:true,within:5,
   traits:['concentrate','emotion','general','mental','skill'],owns:a=>ownsLowLevelSource(a,COMFORTING_PRESENCE,10,'Skill')&&(effectiveCombatSkillRank(a,'occultism')??0)>=6,
@@ -165,7 +165,7 @@ const RESPONSES:readonly ConditionResponse[]=[
   text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Shatter a mirror self beside it? '+mirrorShatterDamage(a.level,Number(m.option))+' slashing damage to every other creature within 5 feet of it, and the other one is really you.',
   uses:(a,s,m)=>{const foe=s.find(c=>c.id===m.targetId);return foe?mirrorSelvesBeside(a,foe).map(mode=>({label:mode==='self'?'Shatter where you stand':'Shatter the reflection',mode})):[];}},
  {id:VOLCANIC_ESCAPE,name:'Volcanic Escape',on:'hurt',traits:['fire','impulse','kineticist','overflow','primal'],squares:true,owns:a=>ownsKineticistL8Feat(a,'volcanicEscape'),
-  requires:a=>reactionImpulseReady(a,'volcanicEscape'),hurtBy:(a,foe)=>creatureDistanceFt(a,foe)<=kineticAuraRadiusFt(a),
+  requires:a=>reactionImpulseReady(a,'volcanicEscape'),hurtBy:(a,foe)=>isNear(a,foe,kineticAuraRadiusFt(a)),
   offer:(a,_s,clock)=>!clock||!roundUseIssue(a,OVERFLOW_USE,clock),
   text:(a,m,s)=>named(s,m.targetId)+' hurt '+a.name+'. Lava bursts under it for '+(1+Math.floor((a.level-6)/4))+'d6 fire damage (basic Reflex), and '+a.name+' can Leap up to half their Speed. Your kinetic aura ends.'},
  {id:ABSORB_MAGIC,feat:LIVING_NEXUS,name:'Absorb Magic',on:'magic',traits:['concentrate','magical'],owns:a=>ownsLivingNexus(a),
@@ -173,7 +173,7 @@ const RESPONSES:readonly ConditionResponse[]=[
   text:(a,m,s)=>named(s,m.targetId)+' used magic within 30 feet. '+a.name+' can absorb some of it: +'+(a.level>=15?2:1)+' to saves against magic for a minute, and one Overflowing Blade.'},
 ];
 /** Allies near enough to see the celebration. */
-export const celebrants=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=60&&!hasCondition(c,'Blinded'));
+export const celebrants=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&!c.mergedFamiliar&&isNear(actor,c,60)&&!hasCondition(c,'Blinded'));
 /** A foe with an ability in play that needs a frightened target. */
 const preysOnFear=(foe:Combatant)=>ownsFeed(foe)||exploitsFrightened(foe);
 export const appearanceObservers=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.side!==actor.side&&!c.defeated&&c.currentHp>0&&sees(c,actor));
@@ -217,7 +217,7 @@ export function markCausedConditions<S extends readonly Combatant[]>(before:read
   return ally&&{targetId:ally.id,option:r.conditions!.join(',')};
  });
 }
-const near=(owner:Combatant,ally:Combatant,r:ConditionResponse)=>r.within===undefined||creatureDistanceFt(owner,ally)<=r.within;
+const near=(owner:Combatant,ally:Combatant,r:ConditionResponse)=>r.within===undefined||isNear(owner,ally,r.within);
 /** Marks a caster whose own spell can be answered. */
 export function markCast(actor:Combatant,spell:SpellEntry,caster:SpellcasterProfile|undefined):Combatant{
  return !mayAnswer(actor)?actor:RESPONSES.reduce((next,r)=>r.on==='casts'&&r.owns(next)&&able(next,r)&&r.cast!(next,spell,caster)?marked(next,r,{targetId:next.id,option:'cast'}):next,actor);

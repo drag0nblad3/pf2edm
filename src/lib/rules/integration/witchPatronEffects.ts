@@ -2,7 +2,7 @@ import {applyCombatConditionGrants} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
 import {cannotAct,removeCondition} from '../../combatEngine';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {witchPatron} from './witchPatrons';
 import {hasConditionSustainClock} from '../effects/durations';
@@ -50,7 +50,7 @@ export function witchPatronChoices(state:readonly Combatant[],casterId:string,ro
  const live=livePatron(state,casterId);
  if(!live||live.caster.witchPatronUsedRound===round||live.caster.witchPatronTriggerRound!==round)return [];
  const {patron,familiar}=live;
- const nearby=(maxFt:number)=>state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(familiar.mergedFamiliar?c.id===casterId:creatureDistanceFt(familiar,c)<=maxFt));
+ const nearby=(maxFt:number)=>state.filter(c=>!c.defeated&&!c.mergedFamiliar&&(familiar.mergedFamiliar?c.id===casterId:isNear(familiar,c,maxFt)));
  const choice=(c:Combatant,benefit:PatronBenefit)=>({targetId:c.id,targetName:c.name,benefit});
  if(patron.name==='Spinner of Threads')return nearby(15).flatMap(c=>[choice(c,'luck-bonus'),choice(c,'luck-penalty')]);
  if(patron.name==='The Inscribed One')return familiar.mergedFamiliar?[]:[choice(familiar,'flowing-script')];

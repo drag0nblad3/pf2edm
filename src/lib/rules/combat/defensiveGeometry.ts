@@ -11,7 +11,7 @@ import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import type {Combatant} from '../../../types/pf2e';
 import {meleeReachFt} from './sizeEffects';
-import {footprintCenter,footprintWidth,creatureDistanceFt,creatureSizeRank,withinCreatureReach,oppositeSides,type Footprint} from './gridGeometry';
+import {footprintCenter,footprintWidth,creatureSizeRank,withinCreatureReach,oppositeSides,type Footprint,isNear} from './gridGeometry';
 import {illusionFlanks,spendIllusion,withoutIllusions,FLANKING_ILLUSION} from './flankingIllusion';
 import {hasCondition,cannotAct,unseenStateFor,conditionWithinSourceReach} from './conditionState';
 import {soloDancerAvailable,ownedArchetypeGrant,alwaysReadyProtects} from '../imports/archetypeGrants';
@@ -86,7 +86,7 @@ function isFlankedByAny(creature: Combatant, allCombatants: Combatant[]): boolea
 }
 
 function backToBackProtects(target: Combatant, allCombatants: Combatant[]): boolean {
-  const adjAllies = allCombatants.filter((a) => a.id !== target.id && a.side === target.side && !a.defeated && !a.mergedFamiliar && creatureDistanceFt(target, a) <= 5);
+  const adjAllies = allCombatants.filter((a) => a.id !== target.id && a.side === target.side && !a.defeated && !a.mergedFamiliar && isNear(target, a,5));
   if (!adjAllies.length) return false;
   if (ownsBackToBack(target) && adjAllies.every((a) => !isFlankedByAny(a, allCombatants))) return true;
   return adjAllies.some((a) => ownsBackToBack(a) && !isFlankedByAny(a, allCombatants));
@@ -175,7 +175,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const flanked = attacker&&meleeAttack ? !deniesHiddenOrFlank&&isFlankedBy(target, attacker, allCombatants) : false;
   const unseen = attacker ? unseenStateFor(attacker, target) : null;
   const blindFightBlocksHidden = !!attacker && ownsBlindFight(target)
-    && (unseen === 'hidden' || (unseen === 'undetected' && creatureDistanceFt(target, attacker) <= 5 && (attacker.level ?? 0) <= target.level));
+    && (unseen === 'hidden' || (unseen === 'undetected' && isNear(target, attacker,5) && (attacker.level ?? 0) <= target.level));
   const hidden=!!attacker&&!deniesHiddenOrFlank&&!blindFightBlocksHidden&&thousandVisionsReach(target,attacker)!=='inside'&&unseen!==null;
   // Source-linked class Surprise Attack settles through the owned registry;
   // only the archetype grant and legacy class sheets resolve natively here.

@@ -8,7 +8,7 @@ import {cannotAct,hasCondition} from '../../combatEngine';
 import {canOfferReaction} from '../../playerRules';
 import {rollSpellDisruption} from './spellDisruption';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {startTurnSustainClock} from '../effects/durations';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {resolveRolledEffectSave} from '../combat/statistics';
@@ -86,7 +86,7 @@ export function phaseFamiliarCandidate(state:readonly Combatant[],targetId:strin
  const familiar=state.find(c=>c.id===targetId);
  if(!familiar||familiar.defeated||familiar.companionKind!=='familiar')return;
  const caster=state.find(c=>c.id===familiar.masterCombatantId);
- if(!caster||!canOfferReaction(caster)||cannotAct(caster)||caster.hexCastThisTurn||(caster.focusPointsCurrent??0)<1||creatureDistanceFt(caster,familiar)>60)return;
+ if(!caster||!canOfferReaction(caster)||cannotAct(caster)||caster.hexCastThisTurn||(caster.focusPointsCurrent??0)<1||!isNear(caster,familiar,60))return;
  const spell=caster.focusSpells?.find(s=>s.name.toLowerCase()==='phase familiar'&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
  if(!spell||!combatReactionEligible(caster,{id:spell.id,traits:spell.traits??['manipulate']}))return;
  return {caster,spell,resistance:5+2*(Math.max(1,Math.ceil(caster.level/2))-1)};

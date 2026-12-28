@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {isBattleMapSpriteId, getSpriteLayer} from '../src/data/battleMapSpriteMetadata';
+import { isClassifiedWall } from '../src/data/mapWalls';
 import { createCampaignState } from '../src/data/campaigns/factory';
 import { collectBattleMapSpritePlacements, isActiveMapObjective } from '../src/lib/battleMapSpriteResolver';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
@@ -28,6 +29,7 @@ function checkEncounter(encounter: CombatEncounterData) {
  }
  counts.placements+=all.length;
  for(const [key,tile] of map){
+  if(tile.terrain==='wall'&&tile.label)assert.ok(isClassifiedWall(tile.label),encounter.id+': say in src/data/mapWalls.ts what "'+tile.label+'" is made of');
   if(tile.terrain==='hazard'){
    counts.hazardTiles++;
    assert.ok(allKeys.has('hazard:'+key),encounter.id+' hazard '+key);

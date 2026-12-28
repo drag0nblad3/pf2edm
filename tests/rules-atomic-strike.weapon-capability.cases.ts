@@ -42,6 +42,7 @@ assert.deepEqual(strikeGreenlightIssues(actor,'missing-weapon',encounter),['Weap
 console.log('Strike greenlight by native execution: real placement settles through the resolver; unsupported weapons fail before execution passed');
 
 import {hero,enemy,tileMap} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {authoredNpcStockHistoryIssue,AUTHORED_NPC_STOCK} from '../src/lib/rules/integration/npcAttackStock';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
@@ -59,6 +60,17 @@ for(let i=0;i<2;i++){
  assert.equal(authoredNpcStockHistoryIssue(stockSnapshot,finite,1),undefined);
  const replay=dispatchCombatAction(stockSnapshot,req,stockSnapshot.revision,geo,{next:()=>{throw Error('replayed stock rolled');}});
  assert.deepEqual(replay.snapshot,stockSnapshot);
+}
+{ // A spear thrown at a wall counts against the same stock, and the third is not there to throw.
+ const wall={x:thrower.x,y:thrower.y===0?2:thrower.y-1,terrain:'wall' as const,label:'Interior Timber Partition'},walled={...finite,terrainTiles:[wall]},tiles=new Map([[wall.x+','+wall.y,wall]]);
+ const g={encounter:walled,tileMap:tiles,strike:{...geo.strike,encounter:walled,tileMap:tiles}};
+ let s=initialCombatantSnapshot([{...thrower,actionsRemaining:3},{...hero,reactionAvailable:false}]);
+ for(let i=0;i<3;i++){
+  const sent=dispatchCombatAction(s,strikeWallRequest('finite-wall-'+i,thrower.id,wall.x,wall.y,3,thrown.id),s.revision,g,{next:()=>.3});
+  assert.equal(sent.route.route==='resolver'&&sent.route.result.status==='completed',i<2,JSON.stringify(sent.route));
+  s=sent.snapshot;assert.equal(authoredNpcStockHistoryIssue(s,walled,1),undefined);
+ }
+ assert.equal(s.state[0].abilityResources?.entries[0].uses.length,2);
 }
 const denied=dispatchCombatAction(stockSnapshot,strikeRequest('finite-exhausted',thrower.id,hero.id,thrown.id),stockSnapshot.revision,geo,{next:()=>{throw Error('exhausted attack rolled');}});
 assert.deepEqual(denied.snapshot,stockSnapshot);

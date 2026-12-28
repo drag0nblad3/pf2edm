@@ -199,7 +199,7 @@ export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,e
   const ledger=new Map<string,{used:number;loaded:boolean;lastRound:number;lastBoundary:number}>();
   for(const t of txns){
    const r=t.request,b=authorized.get(r.actorId),marks=t.changes.filter(marker);
-   const strike=!!b&&r.actionId==='basic:strike'&&r.choices?.weaponId===b.weaponId;
+   const atWall=r.actionId==='basic:strike-wall',strike=!!b&&(r.actionId==='basic:strike'||atWall)&&r.choices?.weaponId===b.weaponId;
    const reload=!!b&&r.actionId===b.actionId;
    if(!strike&&!reload){if(marks.length)return 'Foreign ammunition transaction marker';continue;}
    const complete='status' in t&&t.status==='completed';
@@ -213,7 +213,7 @@ export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,e
    if(strike){
     if(c.type!=='strike.carried-ammo'||c.source.id!=='basic:strike'||c.id!==r.id+':strike.carried-ammo'||Object.keys(d).length!==3||
       d.weaponId!==b.weaponId||!value.loaded||
-      t.changes.filter(x=>x.type==='strike.consume'&&x.entityId===actor.id&&x.data.weaponId===b.weaponId&&x.data.reload===true&&x.data.targetId===r.targetIds[0]).length!==1)
+      t.changes.filter(x=>atWall?x.type==='battlefield.strike-wall'&&x.entityId===actor.id&&x.data.weaponId===b.weaponId:x.type==='strike.consume'&&x.entityId===actor.id&&x.data.weaponId===b.weaponId&&x.data.reload===true&&x.data.targetId===r.targetIds[0]).length!==1)
       return 'Invalid or unpaired ammunition expenditure';
     if(value.used<b.quantity){value.used++;value.lastRound=d.round;}value.loaded=false;
    }else{

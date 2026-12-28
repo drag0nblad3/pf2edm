@@ -4,7 +4,7 @@ import {hasCondition} from './conditionState';
 import {getEffectiveFactsForEnemy,type EnemyBattleMemory} from './enemyBattleMemory';
 import {enemyAIProfile,type EnemyDifficulty} from './enemyCognition';
 import {effectiveTacticalWeights,inferSaveVulnerabilityScore} from './enemyTacticalAppraisal';
-import {creatureDistanceFt,withinCreatureReach} from './gridGeometry';
+import {withinCreatureReach,isNear} from './gridGeometry';
 import {meleeReachFt} from './sizeEffects';
 
 /** What an activity is worth to the creature using it, read from the effect it
@@ -92,7 +92,7 @@ export const areaWorth=(actor:Combatant,targets:readonly Combatant[],effect:Acti
  * foe is in reach. `series` is a Strike activity it could use instead. */
 export function strikesWorth(actor:Combatant,foes:readonly Combatant[],actions:number,known:Knowledge={},series?:{cost:number;worth:number;attacks:number}):number{
  const limit=enemyAIProfile(actor,known.difficulty).attackLimit,ready=actor.weapons.filter(w=>w.loaded!==false);
- const reaches=(w:WeaponAttack,extra=0)=>foes.some(f=>w.isRanged?creatureDistanceFt(actor,f)<=(w.rangeIncrementFt??0)*2:extra?creatureDistanceFt(actor,f)<=meleeReachFt(actor,w)+extra:withinCreatureReach(actor,f,meleeReachFt(actor,w)));
+ const reaches=(w:WeaponAttack,extra=0)=>foes.some(f=>w.isRanged?isNear(actor,f,(w.rangeIncrementFt??0)*2):extra?isNear(actor,f,meleeReachFt(actor,w)+extra):withinCreatureReach(actor,f,meleeReachFt(actor,w)));
  const best=(weapons:readonly WeaponAttack[],n:number,attacks:number)=>{
   let sum=0;
   for(let i=0;i<n&&attacks+i<limit;i++)sum+=Math.max(0,...weapons.map(w=>strikeWorth(actor,w,attacks+i)));

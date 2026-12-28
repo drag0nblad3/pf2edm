@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {conditionTransition} from './conditionTransitionDefinitions';
 import {lookupCreature} from '../../bestiary';
-import {creatureDistanceFt,creatureSizeRank} from '../combat/gridGeometry';
+import {creatureSizeRank,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 import type {StrikeGeometry} from './atomicStrike';
@@ -20,7 +20,7 @@ export function ownsAnimalShield(a:Combatant):boolean{
 }
 const living=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 function adjacentAnimal(a:Combatant,b:Combatant){
- return a.id!==b.id&&living(a)&&living(b)&&a.side===b.side&&!a.mountedOnId&&!b.mountedOnId&&!a.mergedFamiliar&&!b.mergedFamiliar&&!!b.traits?.some(t=>t.toLowerCase()==='animal')&&creatureSizeRank(b.size)>=creatureSizeRank('Large')&&creatureDistanceFt(a,b)<=5;
+ return a.id!==b.id&&living(a)&&living(b)&&a.side===b.side&&!a.mountedOnId&&!b.mountedOnId&&!a.mergedFamiliar&&!b.mergedFamiliar&&!!b.traits?.some(t=>t.toLowerCase()==='animal')&&creatureSizeRank(b.size)>=creatureSizeRank('Large')&&isNear(a,b,5);
 }
 const marker=(a:Combatant,c:ConditionInstance)=>c.name==='Animal Shield'&&c.value===2&&c.durationRounds===1&&c.expiresOnId===a.id&&c.expiresAt==='start'&&!!c.sourceId;
 export function animalShieldReach(a:Combatant,c:ConditionInstance,state:readonly Combatant[]):boolean{

@@ -4,7 +4,7 @@ import {primitiveCastChoices} from '../../compendium/primitiveSpellDisplay';
 import {LIGHT_SOURCE,illuminationGrant} from './illumination';
 import {computeSquareLightLevel} from '../combat/visibility';
 import {combatLightsForState} from './wispAbilities';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {invisibleState} from './wispVisibility';
 import {packTargetKnown} from './packAnimalSeek';
 import {isBattleFormSpell} from './battleFormState';
@@ -94,7 +94,7 @@ function* plannedCasts(snapshot:RuleSnapshot<Combatant[]>,actor:Combatant,id:str
   if(row.spell.publishedSpellSourceId===LIGHT_SOURCE){
    const lights=combatLightsForState(g.lightSources,state);
    if(!probeName&&allies.some(a=>a.conditions.some(c=>illuminationGrant(c)?.ownerId===actor.id)))return;
-   for(const ally of probeName?[actor]:allies.filter(a=>a.vision==='normal'&&foes.some(f=>creatureDistanceFt(a,f)<=20&&computeSquareLightLevel(f.x,f.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='bright')))yield {request:target(ally.id),worth:.7};
+   for(const ally of probeName?[actor]:allies.filter(a=>a.vision==='normal'&&foes.some(f=>isNear(a,f,20)&&computeSquareLightLevel(f.x,f.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='bright')))yield {request:target(ally.id),worth:.7};
    return;
   }
   if(profile?.emanation){

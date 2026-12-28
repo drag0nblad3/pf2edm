@@ -1,6 +1,6 @@
 import {projectRaisedWalls} from './auraStanceTerrain';
 import {DEBRIS_CLEAR_CHANGE} from './temporaryBattlefieldTerrain';
-import {OBJECT_STRIKE_ACTIVITY,OBJECT_STRIKE_CHANGE,projectBattlefieldObjectStrike} from './battlefieldObjectStrike';
+import {projectMapWallStrike,strikesMapWall,OBJECT_STRIKE_ACTIVITY,OBJECT_STRIKE_CHANGE,projectBattlefieldObjectStrike} from './battlefieldObjectStrike';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {TransactionReceipt,PendingTransaction} from '../core/transactions';
@@ -62,7 +62,7 @@ export function clearDebrisTerrain(tiles:Map<string,GridTile>,x:number,y:number)
  const {clearableDebris,label,spriteId,...rest}=tile;
  const next=new Map(tiles);next.set(key,{...rest,...base});return next;
 }
-export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionId===OBJECT_STRIKE_ACTIVITY||r.changes.some(c=>c.type===OBJECT_STRIKE_CHANGE)||r.request.actionId===CLEAR_DEBRIS||r.changes.some(c=>c.type===DEBRIS_CLEAR_CHANGE)||r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
+export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>strikesMapWall(r)||r.request.actionId===OBJECT_STRIKE_ACTIVITY||r.changes.some(c=>c.type===OBJECT_STRIKE_CHANGE)||r.request.actionId===CLEAR_DEBRIS||r.changes.some(c=>c.type===DEBRIS_CLEAR_CHANGE)||r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
 /** Receipts are the single persistent terrain journal. Replay only committed,
  * source-owned changes against the authored map, not pending state or UI. */
 export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:readonly TransactionReceipt[],actors:readonly Combatant[],base?:Map<string,GridTile>):Map<string,GridTile>{
@@ -73,6 +73,7 @@ function projectReceiptTiles(encounter:CombatEncounterData,receipts:readonly Tra
  if(!hasChanges)return base??buildTileMap(encounter.terrainTiles);
  let tiles=buildTileMap(encounter.terrainTiles);
  for(const r of receipts){
+  if(strikesMapWall(r)){tiles=projectMapWallStrike(tiles,r);continue;}
   if(r.request.actionId===OBJECT_STRIKE_ACTIVITY||r.changes.some(c=>c.type===OBJECT_STRIKE_CHANGE)){tiles=projectBattlefieldObjectStrike(encounter,tiles,r,actors);continue;}
   const changes=r.changes.filter(c=>c.type===CRATE_TERRAIN_CHANGE);
   const clears=r.changes.filter(c=>c.type===DEBRIS_CLEAR_CHANGE);

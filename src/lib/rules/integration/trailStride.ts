@@ -8,7 +8,7 @@ import {ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {compiledTrails,trailFormulas,type Trail} from '../imports/compiledCreatureStrikes';
 import {checkCreatureLine} from '../combat/visibility';
-import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintCells,getTileElevationFt,tileKey,withinCreatureReach,isNear} from '../combat/gridGeometry';
 import {computeReachableCells} from '../combat/reachability';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
@@ -111,7 +111,7 @@ export function chooseTrailStride(actor:Combatant,state:readonly Combatant[],foe
  for(const [x,y] of cells){
   const move=plan(state,actor.id,x,y,g);
   if(typeof move==='string')continue;
-  const worth=exited({...actor,x,y},move.path).filter(c=>foes.some(f=>creatureDistanceFt(f,{...c,zFt:f.zFt,size:'Medium'})<=5)).length;
+  const worth=exited({...actor,x,y},move.path).filter(c=>foes.some(f=>isNear(f,{...c,zFt:f.zFt,size:'Medium'},5))).length;
   if(!best||worth>best.worth)best={x,y,worth};
  }
  return best&&{x:best.x,y:best.y};

@@ -22,6 +22,7 @@ import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {movingFootprint,wallsCrossed,getTileElevationFt,tileKey,type MovingFootprint} from './gridGeometry';
 import {hasCondition} from './conditionState';
 import {isAirborne} from './groundContact';
+import {mapWallKind} from '../../../data/mapWalls';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {conditionTerrain} from '../effects/movement';
 import {ignoresRangerTerrain} from '../integration/rangerTerrain';
@@ -60,6 +61,8 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const footprint=movingFootprint(actor,flying),auraOwners=!flying&&state?earthAuraOwners(actor,state):[];
  return {mode,flying,climbs:flying&&!isAirborne(actor),blind,temporaryDifficult,...(lens?.free.size?{free:lens.free}:{}),footprint,earthAuraState:auraOwners.length?auraOwners:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&footprint.keysAt(actor.x,actor.y).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
+/** How high a mound or a wall one can fly over fills its square. */
+const raisedFt=(t:GridTile|undefined)=>t?.mound?.heightFt??(t?.terrain==='wall'?mapWallKind(t.label).heightFt??0:0);
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
  * Occupancy/line/effect legality is handled by the caller. The diagonal and
@@ -112,7 +115,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  if(profile.climbs){
   const corner=(k:string)=>{const [x,y]=k.split(',').map(Number);return {x,y};};
   const height=Math.max(0,...previous.map(corner).flatMap(p=>wallsCrossed(tileMap,p.x,p.y,p.x+dx,p.y+dy)).map(w=>w.heightFt),
-   ...previous.some(k=>tileMap.get(k)?.mound)?[]:tiles.map(t=>t?.mound?.heightFt??0));
+   ...previous.some(k=>raisedFt(tileMap.get(k)))?[]:tiles.map(raisedFt));
   cost+=Math.floor(height*2.5/5)*5;
  }
  // A route that claims the skating bonus may not cross ground that costs more.

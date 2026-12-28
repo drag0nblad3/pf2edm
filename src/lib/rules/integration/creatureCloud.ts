@@ -8,7 +8,7 @@ import {compiledClouds,type Cloud} from '../imports/compiledCreatureStrikes';
 import {publishedRoot} from '../imports/creatureRevision';
 import {getBurstCells} from '../combat/areaGeometry';
 import {cannotAct} from '../combat/conditionState';
-import {creatureDistanceFt,footprintCells,tileKey} from '../combat/gridGeometry';
+import {footprintCells,tileKey,isNear} from '../combat/gridGeometry';
 import {abilityResourceIssue,spendAbilityResource,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import type {GroundGeometry} from './groundMovement';
@@ -33,7 +33,7 @@ function cellsOf(actor:Combatant,cloud:Cloud,at:Point,g:GroundGeometry):Point[]|
  if(!Number.isSafeInteger(at.x)||!Number.isSafeInteger(at.y))return;
  const own=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y))),cells=[...getBurstCells(at.x,at.y,cloud.ranks[0].sizeFt,g.encounter,g.tileMap)];
  const points=cells.map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
- return cells.some(k=>own.has(k))||!points.some(p=>creatureDistanceFt(actor,{...p,zFt:actor.zFt,size:'Medium'})<=5)?undefined:points;
+ return cells.some(k=>own.has(k))||!points.some(p=>isNear(actor,{...p,zFt:actor.zFt,size:'Medium'},5))?undefined:points;
 }
 function plan(state:readonly Combatant[],actorId:string,at:Point,id:string,g:GroundGeometry|undefined):{grant:TemporaryTerrainGrant;cloud:Cloud}|string{
  const a=state.find(c=>c.id===actorId),cloud=owned(a);
