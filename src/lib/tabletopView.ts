@@ -49,9 +49,24 @@ export function tokenThicknessPx(size: CreatureSize | undefined, tilePx: number)
   return Math.max(3, tilePx * (0.28 + 0.05 * step));
 }
 
-/** Height above the paper for effects drawn over the tokens (never hidden by a piece). */
-export function overTokenLiftPx(tilePx: number): number {
-  return tokenThicknessPx('Gargantuan', tilePx) + 2;
+/** Height above the paper for effects drawn over the tokens (never hidden by a piece). `aloft`: over a flier's. */
+export function overTokenLiftPx(tilePx: number, aloft = false): number {
+  return tokenThicknessPx('Gargantuan', tilePx) + 2 + (aloft ? hoverLiftPx(tilePx) : 0);
+}
+
+/** How deep the narrow piece of a raised wall is. The walls are an inch thick; this is just enough to see from above. */
+export function wallDepthPx(tilePx: number): number {
+  return Math.max(3, tilePx * 0.11);
+}
+
+/** Height of a raised piece. The tallest, 20 feet, is half a square, so pieces behind it stay readable. */
+export function wallPiecePx(heightFt: number, tilePx: number): number {
+  return Math.max(4, tilePx * (heightFt / 40));
+}
+
+/** How far above the paper a flier's piece floats: just clear of the tallest raised wall. */
+export function hoverLiftPx(tilePx: number): number {
+  return wallPiecePx(20, tilePx) + Math.max(2, tilePx * 0.12);
 }
 
 export type WoodStain = 'party' | 'companion' | 'ally' | 'enemy' | 'natural';

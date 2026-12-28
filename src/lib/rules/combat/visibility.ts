@@ -1,4 +1,5 @@
 import {ownsPracticeFeat} from '../../animistPractices';
+import {isAirborne} from './groundContact';
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
@@ -13,8 +14,8 @@ import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
-import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import {verticalDistanceFt, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
+import type { Combatant, CombatEncounterData, GridTile, RaisedSection, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
+import {verticalDistanceFt, wallBetween, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
@@ -40,7 +41,9 @@ export function checkLineAndCover(
   bx: number,
   by: number,
   tileMap: Map<string, GridTile>,
-  checkLightBlockerOnly = false
+  checkLightBlockerOnly = false,
+  /** Whether the line passes above this raised wall, `along` (0 to 1) the way. */
+  clears?: (wall: RaisedSection, along: number) => boolean
 ): { blocked: boolean; coverBonus: number } {
   let x0 = ax;
   let y0 = ay;
@@ -51,11 +54,19 @@ export function checkLineAndCover(
   let err = dx - dy;
 
   let coverBonus = 0;
+  const length = Math.max(dx, dy);
+  // Raised walls stand on the lines between squares, so each step is checked, the last one too.
+  const shut = (px: number, py: number, qx: number, qy: number) => {
+    const wall = wallBetween(tileMap, px, py, qx, qy);
+    return !!wall && !clears?.(wall, (Math.max(Math.abs(x0 - ax), Math.abs(y0 - ay)) + 0.5) / length);
+  };
 
   while (!(x0 === bx && y0 === by)) {
     const e2 = 2 * err;
-    // A wall raised corner to corner leaves no gap to see or shoot through.
-    if (e2 > -dy && e2 < dx && tileMap.get(tileKey(x0 + sx, y0))?.raisedWall && tileMap.get(tileKey(x0, y0 + sy))?.raisedWall) return { blocked: true, coverBonus: 0 };
+    const nx = e2 > -dy ? x0 + sx : x0, ny = e2 < dx ? y0 + sy : y0;
+    // Through a corner, one open way past the end of a wall is enough.
+    if (nx === x0 || ny === y0 ? shut(x0, y0, nx, ny)
+      : (shut(x0, y0, nx, y0) || shut(nx, y0, nx, ny)) && (shut(x0, y0, x0, ny) || shut(x0, ny, nx, ny))) return { blocked: true, coverBonus: 0 };
     if (e2 > -dy) {
       err -= dy;
       x0 += sx;
@@ -308,6 +319,10 @@ export function getTargetVisibilityState(...args:Parameters<typeof sensedVisibil
   return seen.state==='hidden'?{...seen,flatCheckDC:5,reason:(seen.reason??'Hidden')+' · DC 5 with Thousand Visions'}:seen.state==='concealed'?{...seen,flatCheckDC:0,reason:'Thousand Visions ignores concealment'}:seen;
 }
 
+/** How high a creature's top is, for lines that meet a raised wall. The board keeps no
+ * altitude: whoever hovers is just above the tallest wall anyone raises. */
+export const HOVER_FT=20;
+const topFt=(c:Footprint)=>(c.zFt??0)+5+(Array.isArray((c as Partial<Combatant>).conditions)&&isAirborne(c as Combatant)?HOVER_FT:0);
 /** Trace occupied squares instead of treating a large creature as a point. */
 export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity,melee=false):{blocked:boolean;coverBonus:number} {
   if(a.burrowDepthFt||b.burrowDepthFt)return {blocked:true,coverBonus:0};
@@ -315,9 +330,10 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
   if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
   const height=verticalDistanceFt(a,b);
+  const from=topFt(a),to=topFt(b),floor=Math.min(a.zFt??0,b.zFt??0);
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
     if((melee?!withinCreatureReach({...p,zFt:0},{...q,zFt:height},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,0,q.x,q.y,height)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
-    const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap);
+    const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap,false,(wall,along)=>from+(to-from)*along>=floor+wall.heightFt);
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }
   return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
@@ -326,6 +342,7 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
 /** Ordinary onboard speech can travel around corners through connected air.
  * The grid models walls, not sound attenuation or wall materials: no invented
  * hearing range, transmission through solid walls, or off-board shortcuts.
+ * A raised wall is open to the sky, so sound passes over it.
  * Keep underground and containment boundaries separate from open-air sound. */
 export function hasOpenAirSoundPath(a:Footprint,b:Footprint,tiles:Map<string,GridTile>,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>):boolean{
  if(a.burrowDepthFt||b.burrowDepthFt)return false;

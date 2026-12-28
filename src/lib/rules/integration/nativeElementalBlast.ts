@@ -23,7 +23,7 @@ import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contract
 import type {RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {blastElements,blastDamageTypes,blastDamageDice,knownKineticElements,consumeGuidance,guidanceBonus,type BlastElement} from '../../playerRules';
-import {cannotAct,hasCondition,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
+import {cannotAct,hasCondition,checkCreatureLine,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
 import {rollFormula,computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffects';
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
@@ -42,7 +42,7 @@ const source={id:ELEMENTAL_BLAST,kind:'class',name:'Elemental Blast'} as const;
 export function blastReachIssue(state:readonly Combatant[],actor:Combatant,target:Combatant,c:BlastActionChoice,g:StrikeGeometry):string|undefined{
  const move=c.movementJunction,from=move?.kind==='air'&&move.timing==='before'?applyAirJunction(state,actor,move,g)?.find(x=>x.id===actor.id):actor;
  if(!from)return 'Air junction destination unavailable';
- if(creatureDistanceFt(from,target)>blastReachFt(c.mode,blastElements[c.element].range,c.infusion)||checkLineAndCover(from.x,from.y,target.x,target.y,g.tileMap).blocked)return 'Impulse target out of reach';
+ if(creatureDistanceFt(from,target)>blastReachFt(c.mode,blastElements[c.element].range,c.infusion)||checkCreatureLine(from,target,g.tileMap).blocked)return 'Impulse target out of reach';
 }
 /** Why this creature cannot blast now, whoever the target is. Costs are checked when it is paid. */
 export function blastActorIssue(a:Combatant,c:BlastActionChoice):string|undefined{

@@ -4,7 +4,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
-import {checkLineAndCover,getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState} from '../../combatEngine';
+import {checkCreatureLine,checkLineAndCover,getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState} from '../../combatEngine';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
 import {compiledSpellgun,isSpellgun,type CompiledSpellgun} from '../effects/compiledSpellguns';
 import {hasVoidHealing} from '../effects/compiledAmmunition';
@@ -44,7 +44,7 @@ export function spellgunIssue(state:readonly Combatant[],actorId:string,targetId
  if(!item||!gun)return 'Choose an owned spellgun';
  if(!heldConsumableLink(a,item))return 'Draw the spellgun first';
  if(gearAbsorbed(a)||combatActionRestrictions(a,{id:'strike',traits:gun.traits}).length||!planCombatActionDebit(state,a.id,gun.actions,1))return 'You cannot spend two actions on an attack now';
- if(creatureDistanceFt(a,t)>6*gun.rangeFt||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'The target is out of range or out of sight';
+ if(creatureDistanceFt(a,t)>6*gun.rangeFt||checkCreatureLine(a,t,g.tileMap).blocked)return 'The target is out of range or out of sight';
  if(hasCondition(t,'Undetected'))return 'You do not know where the target is';
  if(reactiveStrikeCandidates(a,a,state,'ranged',(x,p)=>!checkLineAndCover(x.x,x.y,p.x,p.y,g.tileMap).blocked).length)return 'Step away first: an enemy next to you would react to this shot';
  if(!g.defensiveWindows&&damageReactionCandidate(state,t.id,true))return 'Damage reaction not migrated';
