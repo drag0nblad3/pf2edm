@@ -379,7 +379,7 @@ export function applyAnimalDedicationAcquisition(pc:CharacterSheet,feat:Compendi
  if(!record.extra||!animalDedicationOptions(before,feat).includes(record.extra))return;
  const id=pc.id+':'+feat.sourceId+':animal';
  if(pc.companions?.some(c=>c.id===id))return;
- return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id,...(commander?{companionGrantSourceId:COMMANDERS_COMPANION_SOURCE}:{})}]};
+ return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id,companionGrantSourceId:feat.sourceId}]};
 }
 
 function maturityGrant(feat:CompendiumFeat){
@@ -437,4 +437,24 @@ export function applySocialArchetypeAcquisition(before:CharacterSheet,after:Char
   skills[skill]=atRank(current,rank,after.level);
  }
  return {...after,skills};
+}
+
+
+export function mountAdvancementOptions(pc:CharacterSheet):string[]{
+ const owner={...pc,side:'pc'};
+ const root=ownedArchetypeGrant(owner,'cavalier')?.feat;
+ if(pc.level<8||pc.source!=='builder'||!root||!ownedArchetypeGrant(owner,'impressiveMount'))return [];
+ const animals=pc.companions?.filter(c=>c.kind==='animal_companion'&&!c.purchasedMount)??[];
+ const mount=animals[0];
+ if(animals.length!==1||!mount.isMount||!mount.isMature||mount.animalAdvancement||
+   (mount.companionGrantSourceId?mount.companionGrantSourceId!==companionRoots.cavalier.id:
+     mount.id!==pc.id+':'+companionRoots.cavalier.id+':animal')||
+   !ANIMAL_COMPANION_PRESETS.some(p=>p.subtype===mount.subtype&&p.isMount))return [];
+ return ['Nimble','Savage'];
+}
+export function advanceOwnedMount(pc:CharacterSheet,record:CharacterSheet['feats'][number]){
+ const choice=record.extra;
+ if((choice!=='Nimble'&&choice!=='Savage')||!mountAdvancementOptions(pc).includes(choice))return;
+ return {...pc,companions:pc.companions?.map(c=>c.kind==='animal_companion'&&!c.purchasedMount?
+   rescaleCompanionToLevel({...c,animalAdvancement:choice},pc.level,pc.maxHp,pc.ac):c)};
 }

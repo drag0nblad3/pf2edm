@@ -12,8 +12,8 @@ const animals:Record<string,[number,number]>={
 function attributes(c:CompanionProfile){
  if(c.purchasedMount)return animals[c.purchasedMount.source];
  const preset=ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===c.subtype);
- const bump=c.isMature?1:0;
- return preset&&[preset.strMod+bump,preset.dexMod+bump];
+ const bump=(c.isMature?1:0)+(c.animalAdvancement?1:0);
+ return preset&&[preset.strMod+bump+(c.animalAdvancement==="Savage"?1:0),preset.dexMod+bump+(c.animalAdvancement==="Nimble"?1:0)];
 }
 export function bardingOptions(c:CompanionProfile){
  if(c.kind!=='animal_companion'||!['Small','Medium','Large'].includes(c.size)||!attributes(c))return [];

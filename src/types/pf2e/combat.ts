@@ -497,6 +497,7 @@ export interface ConditionInstance {
   fighterPressOffGuard?: boolean;
   /** Martial Performance extends each composition casting at most once. */
   compositionExtended?: true;
+  harmonized?: true;
   /** The specific skill chosen for Uplifting Overture's prepared Aid. */
   aidSkill?: SkillKey;
   cooperationTask?: {action:string;skill:SkillKey;waiting:boolean};

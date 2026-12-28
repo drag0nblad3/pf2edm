@@ -140,11 +140,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    if(!issue&&selection&&plan?.ok&&spell){
      let castingState=state;
      if(shape){
-       const castOption=caster&&planCastExecution(caster,selection);
+       const castOption=caster&&planCastExecution({...caster,castScene:state},selection);
        issue=!caster||!cast?'Spellshape unavailable for this spell':castOption?.ok&&castOption.option.psiAmp?'An amp cannot be combined with a spellshape':spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell);
      }
      if(gusting){
-       const castOption=caster&&planCastExecution(caster,selection);
+       const castOption=caster&&planCastExecution({...caster,castScene:state},selection);
        issue=!caster||!gustingEligible(caster,spell)||!shapeDebit||!castOption?.ok||castOption.option.psiAmp||castOption.option.bondedRecall||plan.castKind==='item'||plan.castKind==='staff'||plan.castKind==='scroll'||plan.castKind==='wand'?'Gusting Spell needs an eligible owned spell and spellshape action':gustingShapeIssue(caster,state,g);
        if(!issue){
          const flight=planGustingFlight(plan.state,request,gusting,g);
