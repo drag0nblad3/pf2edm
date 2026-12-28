@@ -84,6 +84,8 @@ export interface StrikeVariant {
  noDamage?:true;
  /** Usable once in this many seconds of campaign time. */
  everySeconds?:number;
+ /** On a hit, the attacker's thralls chosen for it are destroyed, each for a die of damage; that damage type's total heals the attacker. */
+ spendsThralls?:{rangeFt:number;type:string;sides:number;heals?:true;most(attacker:Combatant):number};
  /** Once a hit has dealt damage, the target saves against a condition; the DC is the higher of class and spell DC. */
  saveOnDamage?:{save:SaveKey;failure:ConditionInstance;criticalFailure:ConditionInstance};
  /** A miss lets go of a target the attacker holds. */
@@ -228,8 +230,8 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}},...(v.unstable?[{id:v.id+':unstable',type:UNSTABLE_EFFECT,data:{}}]:[])]}));
-export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string):ActionRequest{
- return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{})}};
+export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string,thrallIds?:readonly string[]):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{}),...(thrallIds?.length?{thrallIds:[...thrallIds]}:{})}};
 }
 const magicTraits=['magical','arcane','divine','occult','primal'];
 /** What the Strike's own traits make of its damage: magical, and holy or unholy with a sanctified wielder. */

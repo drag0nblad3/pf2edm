@@ -672,7 +672,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'];
  const [swing,exact,assist,shove,drag,sleek,lunge]=['feats:2xk4jdwcCfmasYfT','feats:8tS5NzytLmgbq5hF','feats:UiQbjeqBUFjUtgUR','feats:gt9pvIicabSOe6pB','feats:yAgFDUU8HfVK4KTy','feats:Bm8votckjbge54bl','feats:rTkr1EqpAN6YtnAh'],source=(id:string)=>docs.find(d=>d.id===id)!;
  const [assess,aim,clip,unite]=['feats:5FyvwI24mnROzh61','feats:GFtNQvpzuqtsdOTG','feats:OZtoTusMmCJymObT','feats:yYLVGhedXD7lFQMn'];
- const [knee,blows,thorn]=['feats:1muxLx8Vacn2SLHc','feats:mhfD080t3EpF7iAv','feats:dHQovShiOg8CsuhJ'];
+ const [knee,blows,thorn,drain]=['feats:1muxLx8Vacn2SLHc','feats:mhfD080t3EpF7iAv','feats:dHQovShiOg8CsuhJ','feats:7dRLt7NO4AxziQ8T'];
  for(const e of playable)assert.deepEqual(checkStrikeProgram(e,source(e.sourceId)).failures,[]);
  for(const [id,from,to,message] of [
   [grab,'conditionitems.Item.Grabbed','conditionitems.Item.Prone',/left Grabbed/],
@@ -717,6 +717,11 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   [thorn,'You witnessed an enemy','An enemy',/refused against an enemy that hurt nobody it saw|was refused/],
   [thorn,'{Enfeebled 2}','{Enfeebled 3}',/left Enfeebled 2/],
   [thorn,'fortitude|','will|',/left /],
+  [drain,'additional 1d6 spirit','additional 1d8 spirit',/dealt/],
+  [drain,'within 10 feet','within 15 feet',/thralls were refused/],
+  [drain,'You regain Hit Points equal','You feel better, equal',/healed/],
+  [drain,'At 10th and','At 9th and',/2 thralls were refused/],
+  [drain,'counts as two attacks','counts as one attack',/2 attacks/],
  ] as const){
   const doc=structuredClone(source(id)),html=String(doc.system.description.value);
   assert.ok(html.includes(from),id+' '+from);
