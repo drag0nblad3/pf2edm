@@ -6,7 +6,7 @@ import {wornUseActionIds} from './wornUses';
 import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {DIVERSION_THEN_SNEAK} from './diversionThenSneak';
 import {looseConsumableTag} from './unattendedItems';
-import {OBJECT_STRIKE_ACTIVITY} from './battlefieldObjectStrike';
+import {OBJECT_STRIKE_ACTIVITY,STRIKE_WALL} from './battlefieldObjectStrike';
 import {isBalanceFailureChoice} from './terrainBalance';
 import {criticalChoice} from './criticalSpecializationFollowups';
 import {pressMoveChoice} from './strikePressMovement';
@@ -191,6 +191,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
     snareFacts(d.id,r.choices,facts);
     if(d.id===OBJECT_STRIKE_ACTIVITY){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['object.'+k]=v;}}
+    if(d.id===STRIKE_WALL){for(const k of ['x','y','weaponId'] as const){const v=r.choices?.[k];if(typeof v===(k==='weaponId'?'string':'number'))facts['wall.'+k]=v as string|number;}}
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
     if(d.id===EXPLODE)facts['trait.unstableAvailable']=!explodeIssue(state,r.actorId,r.targetIds,geometry?.strike);

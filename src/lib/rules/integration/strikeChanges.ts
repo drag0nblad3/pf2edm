@@ -1,5 +1,5 @@
 import {COUNTER_ELEMENT_CHANGE,applyCounterElement} from './classFeatsL4Kineticist';
-import {RING_BELL_CHANGE,applyRingBell} from './implementAdept';
+import {IMPLEMENT_SWAP_CHANGE,RING_BELL_CHANGE,applyImplementSwap,applyRingBell} from './implementAdept';
 import {projectAdjacentSwap} from './delegatedTacticMovement';
 import {ownsNonCoreMartialFeat,NONCORE_MARTIAL_FEAT_SPECS,OBSERVED_TARGET_CHANGE,applyHostileTargetHistory,observationalAssessmentBonus} from './classFeatsL4NonCoreMartial';
 import {spendCombatReaction as spendSwapReaction} from './combatReactionDebit';
@@ -213,6 +213,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
  if(change.type===ATTACK_WARD_SAVE)return applyAttackWardSave(state,change);
  if(change.type===COUNTER_ELEMENT_CHANGE)return applyCounterElement(state,change);
+ if(change.type===IMPLEMENT_SWAP_CHANGE)return applyImplementSwap(state,change);
  if(change.type===RING_BELL_CHANGE)return applyRingBell(state,change);
  if(change.type===REACTION_SPELL_CAST)return applyReactionSpellChange(state,change,strikeSpellGround(geometry));
  if(change.type===DELIBERATE_DEATH_PAYMENT)return applyDeliberateDeath(state,change);

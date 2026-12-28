@@ -97,7 +97,7 @@ export function ImpulseCards({context}:{context:TacticalBoardViewContext}){
   {visibleImpulses.map(feat=>{
    const blast=feat.combatActionKey==='elemental_blast',reaction=!!promptedReactionNote(feat),cost=feat.customRule?.actions??feat.actions,actions=typeof cost==='number'?cost:0;
    // An armor impulse can be dismissed after the aura has ended.
-   const ends=L4_CLASS_FEAT_ACTION_SPECS.some(s=>s.feat===feat.publishedFeatSourceId&&s.name.startsWith('Dismiss ')&&(s.target==='creature'?l4ActionTargets(storedCombatants,a.id,s.id,strike).length>0:!l4ActionIssue(storedCombatants,a.id,s.id,undefined,undefined,strike)));
+   const ends=L4_CLASS_FEAT_ACTION_SPECS.some(s=>s.feat===feat.publishedFeatSourceId&&/^(Dismiss|Sustain) /.test(s.name)&&(s.target==='creature'?l4ActionTargets(storedCombatants,a.id,s.id,strike).length>0:!l4ActionIssue(storedCombatants,a.id,s.id,undefined,undefined,strike)));
    const manual=feat.customRule?.rollType==='none'&&!playedByEngine(feat),off=!blast&&!aura&&!ends;
    return <div key={feat.id} {...longPressProps(()=>buildFeatInspect(feat))} className={card+(off?' opacity-60':'')}>
     <div className="flex items-center justify-between gap-1.5">

@@ -1,5 +1,11 @@
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
+import {projectRaisedWalls,raisedWall} from '../src/lib/rules/integration/auraStanceTerrain';
+import {strikeWallChoices,strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {checkCreatureLine} from '../src/lib/rules/combat/visibility';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {VOLCANIC_ESCAPE,openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
 import {consumedPower} from '../src/lib/rules/integration/classFeatsL4Kineticist';
 import {castReactionSpell,reactionSpellChoices} from '../src/lib/rules/integration/reactionSpells';
@@ -351,8 +357,8 @@ import {
  const foeAdj=other(earthWood,'foe',6,5,{ac:1,saves:{fortitude:-20,reflex:-20,will:0}});
  const berms=play([earthWood,foeAdj],earthWood,JAGGED_BERMS,{mode:'8,5'});assert.ok(berms.ok,berms.why);
  assert.ok(combatTerrainRoster(berms.state,field).some(z=>z.sourceId===JAGGED_BERMS&&z.damage?.type==='piercing'));
- const wall=play([earthWood],earthWood,WOODEN_PALISADE,{mode:'8,5'});assert.ok(wall.ok,wall.why);
- assert.ok(combatTerrainRoster(wall.state,field).some(z=>z.sourceId===WOODEN_PALISADE&&z.barriers?.fliers===true));
+ const wall=play([earthWood],earthWood,WOODEN_PALISADE,{mode:'8,5',picks:['East','40 feet']});assert.ok(wall.ok,wall.why);
+ assert.deepEqual(raisedWall(wall.of(earthWood.id),WOODEN_PALISADE)?.hp,[30,30,30,30]);
  const snatcher=play([earthWood,foeAdj],earthWood,SAND_SNATCHER,{mode:'5,5',face:.95});assert.ok(snatcher.ok,snatcher.why);
  assert.ok(snatcher.of('foe').conditions.some(k=>k.name==='Grabbed'||k.name==='Restrained'));
  const spike=play([earthWood,ally],earthWood,SPIKE_SKIN,{target:'ally'});assert.ok(spike.ok,spike.why);
@@ -365,8 +371,8 @@ import {
  const target=other(metalFire,'foe',5,5,{ac:1,saves:{fortitude:0,reflex:-20,will:0}});
  const art=play([metalFire,target],metalFire,ELEMENTAL_ARTILLERY,{mode:'4,5',picks:['No junction'],face:.95});assert.ok(art.ok,art.why);
  assert.ok(art.of('foe').currentHp<100);
- const scrap=play([metalFire],metalFire,SCRAP_BARRICADE,{mode:'8,5',picks:['No junction']});assert.ok(scrap.ok,scrap.why);
- assert.ok(combatTerrainRoster(scrap.state,field).some(z=>z.sourceId===SCRAP_BARRICADE));
+ const scrap=play([metalFire],metalFire,SCRAP_BARRICADE,{mode:'8,5',picks:['South','20 feet','No junction']});assert.ok(scrap.ok,scrap.why);
+ assert.deepEqual(raisedWall(scrap.of(metalFire.id),SCRAP_BARRICADE)?.cells,[[8,5],[8,6],[8,7],[8,8]]);
  const sphere=play([metalFire,target],metalFire,CONDUCTIVE_SPHERE,{mode:'4,5',picks:['No junction'],face:.1});assert.ok(sphere.ok,sphere.why);
  assert.ok(sphere.of('foe').currentHp<100);
  const rod=play([metalFire,target],metalFire,LIGHTNING_ROD,{target:'foe',picks:['No junction'],face:.95});assert.ok(rod.ok,rod.why);
@@ -411,3 +417,72 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  assert.ok([4,8].includes(fed.lost-plain.lost),'half the level, doubled on a critical hit: '+(fed.lost-plain.lost));
  assert.deepEqual([consumedPower(full,['impulse','metal']),consumedPower(full,['impulse','fire']),fed.left],[4,0,0]);
 }
+{ // Raised walls are solid: they stop movement and sight until a section is broken, and nobody has to clear them by hand.
+ const wood=kineticist('Wood',6,'Wooden Palisade'),axe={id:'axe',name:'Greataxe',attackBonus:20,damageDice:3,damageDie:12,damageBonus:6,damageType:'slashing',traits:[],isRanged:false,weaponCategory:'martial',group:'axe',propertyRunes:[],reach:5,reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
+ const brute=other(wood,'brute',9,5,{weapons:[axe],heldWeaponHands:{axe:2},actionsRemaining:3,attacksThisTurn:0});
+ // From the top edge to the bottom one is 12 squares: two walls of 30 feet would close it, one leaves gaps.
+ const raised=play([wood,brute],wood,WOODEN_PALISADE,{mode:'7,3',picks:['South','30 feet']});assert.ok(raised.ok,raised.why);
+ assert.equal(raised.of(wood.id).kineticAuraActive,false);
+ const map=projectRaisedWalls(new Map(),raised.state);
+ assert.deepEqual([...map.keys()],['7,3','7,4','7,5','7,6','7,7','7,8']);
+ assert.equal(checkCreatureLine(raised.of(wood.id),brute,map).blocked,true);
+ const walk=computeReachableCells({...brute,speedFt:25},field,map,raised.state,'stride');
+ assert.deepEqual([walk.has('7,5'),walk.has('6,5'),walk.has('8,5')],[false,false,true]);
+ assert.equal(projectRaisedWalls(map,[wood,brute]).size,0,'the ground comes back with the wall gone');
+ // It needs open ground and room; nobody can be walled in on the spot.
+ assert.equal(play([wood,brute],wood,WOODEN_PALISADE,{mode:'9,5'}).ok,false);
+ // Anyone can hack at a section: AC 10, Hardness 10, 20 Hit Points at 6th level, no critical damage.
+ const swing=(state:readonly Combatant[],face:number,weapon='axe')=>{
+  const tiles=projectRaisedWalls(new Map(),state),g=at('brute',tiles),sent=dispatchCombatAction(initialCombatantSnapshot([...state]),strikeWallRequest('hack:'+(++n),'brute',8-1,5,weapon),0,g,{next:()=>face});
+  const receipt=sent.snapshot.receipts.at(-1);return {ok:receipt?.status==='completed',state:sent.snapshot.state as Combatant[],brute:sent.snapshot.state.find(c=>c.id==='brute')!,said:JSON.stringify(receipt?.events??[])};
+ };
+ const near=raised.state.map(c=>c.id==='brute'?{...c,x:8}:c);
+ assert.equal(swing(raised.state,.5).ok,false,'out of reach');
+ const one=swing(near,.3);assert.ok(one.ok);
+ // Three 12-sided dice showing 4, and 6: 18 damage, 8 past the Hardness.
+ assert.deepEqual(raisedWall(one.state.find(c=>c.id===wood.id)!,WOODEN_PALISADE)?.hp,[20,12,20]);
+ assert.deepEqual([one.brute.actionsRemaining,one.brute.attacksThisTurn],[2,1]);assert.match(one.said,/12 of 20 Hit Points left/);
+ const broken=swing(near,.99),gap=projectRaisedWalls(new Map(),broken.state);
+ assert.deepEqual([...gap.keys()],['7,3','7,4','7,7','7,8']);
+ assert.equal(checkCreatureLine(broken.state.find(c=>c.id===wood.id)!,broken.brute,gap).blocked,false);
+ // An enemy that cannot get past breaks through instead of standing still.
+ const boxed=near.map(c=>c.id==='brute'?{...c,speedFt:0}:c),tiles=projectRaisedWalls(new Map(),boxed),self=boxed.find(c=>c.id==='brute')!;
+ const plan=decideEnemyAction(self,boxed,field,tiles,1,[],[],at('brute',tiles),()=>.5);
+ assert.deepEqual([plan.type,plan.weapon?.id],['strike-wall','axe']);
+ assert.equal(strikeWallChoices(self,boxed,{tileMap:tiles}).length,2,'one button for each section in reach, not for each square');
+ // With the whole passage closed it walks up to the wall first, and never through it.
+ {
+  const hall={...field,gridHeight:6},shut=play([{...wood,y:3},{...brute,x:12,y:3}],{...wood,y:3},WOODEN_PALISADE,{mode:'7,0',picks:['South','30 feet']});assert.ok(shut.ok,shut.why);
+  let state=shut.state.map(c=>c.id==='brute'?{...c,speedFt:15}:c);const steps:string[]=[];
+  const g=()=>{const tileMap=projectRaisedWalls(new Map(),state),base=at('brute',tileMap);return {...base,encounter:hall,strike:{...base.strike!,encounter:hall}} as GroundGeometry;};
+  for(let i=0;i<4&&steps.at(-1)!=='strike-wall';i++){
+   const self=state.find(c=>c.id==='brute')!,d=decideEnemyAction(self,state,hall,g().tileMap,1,[],[],g(),()=>.5);steps.push(d.type);
+   if(d.type==='move')state=state.map(c=>c.id==='brute'?{...c,x:d.destX!,y:d.destY!}:c);
+   assert.ok(state.find(c=>c.id==='brute')!.x>7);
+  }
+  assert.equal(steps[0],'move');assert.equal(steps.at(-1),'strike-wall',steps.join());
+ }
+ // It ends with the next turn unless Sustained, once a round.
+ const endOf=(state:readonly Combatant[],round:number)=>executeEndTurn(initialCombatantSnapshot([...state]),endTurnRequest('end:'+(++n),wood.id),{turnOwnerId:wood.id,round,encounterId:field.id,encounterStartSeconds:0,initiativeOrder:[wood.id,'brute'],sizeGeometry:{encounter:field,tileMap:projectRaisedWalls(new Map(),state)}} as never,0,{next:()=>.5}).snapshot.state;
+ const standing=(state:readonly Combatant[])=>!!raisedWall(state.find(c=>c.id===wood.id)!,WOODEN_PALISADE),turn=(state:readonly Combatant[])=>state.map(c=>c.id===wood.id?{...c,actionsRemaining:3}:c);
+ const later=turn(endOf(raised.state,1));
+ assert.deepEqual([standing(later),standing(endOf(later,2))],[true,false]);
+ const me=later.find(c=>c.id===wood.id)!;
+ assert.equal(play(raised.state,raised.of(wood.id),WOODEN_PALISADE+':sustain',{round:1}).ok,false,'not in the round it was raised');
+ const kept=play(later,me,WOODEN_PALISADE+':sustain',{round:2});assert.ok(kept.ok,kept.why);
+ assert.deepEqual([kept.of(wood.id).actionsRemaining,standing(endOf(kept.state,2)),play(kept.state,kept.of(wood.id),WOODEN_PALISADE+':sustain',{round:2}).ok],[2,true,false]);
+ assert.equal(play(later,me,WOODEN_PALISADE+':sustain',{round:11}).ok,false,'a minute at most');
+}
+{ // One broken section brings a Scrap Barricade down on everyone beside it.
+ const metal=kineticist('Metal',6,'Scrap Barricade'),fists={id:'fist',name:'Fist',attackBonus:20,damageDice:4,damageDie:12,damageBonus:20,damageType:'bludgeoning',traits:['unarmed'],isRanged:false,weaponCategory:'unarmed',group:'brawling',propertyRunes:[],reachFt:5,reload:0} as unknown as Combatant['weapons'][number];
+ const brute=other(metal,'brute',8,5,{weapons:[fists],actionsRemaining:3,attacksThisTurn:0}),bystander=other(metal,'far',12,5);
+ const raised=play([metal,brute,bystander],metal,SCRAP_BARRICADE,{mode:'7,5',picks:['South','30 feet','No junction']});assert.ok(raised.ok,raised.why);
+ const tiles=projectRaisedWalls(new Map(),raised.state),sent=dispatchCombatAction(initialCombatantSnapshot(raised.state),strikeWallRequest('smash','brute',7,5,'fist'),0,at('brute',tiles),{next:()=>.9}).snapshot;
+ assert.equal(sent.receipts.at(-1)?.status,'completed');
+ const by=(id:string)=>sent.state.find(c=>c.id===id)!;
+ assert.equal(raisedWall(by(metal.id),SCRAP_BARRICADE),undefined);
+ // 2d8 showing 8 each, on a failed Reflex save or worse.
+ assert.ok([84,68].includes(by('brute').currentHp),String(by('brute').currentHp));assert.equal(by('far').currentHp,100);
+ reload(sent,'brute');
+}
+console.log('Raised walls block, break, collapse and expire.');

@@ -1,3 +1,4 @@
+import {projectRaisedWalls} from './auraStanceTerrain';
 import {DEBRIS_CLEAR_CHANGE} from './temporaryBattlefieldTerrain';
 import {OBJECT_STRIKE_ACTIVITY,OBJECT_STRIKE_CHANGE,projectBattlefieldObjectStrike} from './battlefieldObjectStrike';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
@@ -65,6 +66,9 @@ export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionI
 /** Receipts are the single persistent terrain journal. Replay only committed,
  * source-owned changes against the authored map, not pending state or UI. */
 export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:readonly TransactionReceipt[],actors:readonly Combatant[],base?:Map<string,GridTile>):Map<string,GridTile>{
+ return projectRaisedWalls(projectReceiptTiles(encounter,receipts,actors,base),actors);
+}
+function projectReceiptTiles(encounter:CombatEncounterData,receipts:readonly TransactionReceipt[],actors:readonly Combatant[],base?:Map<string,GridTile>):Map<string,GridTile>{
  const hasChanges=receipts.some(battlefieldTerrainReceipt);
  if(!hasChanges)return base??buildTileMap(encounter.terrainTiles);
  let tiles=buildTileMap(encounter.terrainTiles);

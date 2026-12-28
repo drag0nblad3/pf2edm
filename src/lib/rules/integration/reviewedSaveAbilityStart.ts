@@ -5,7 +5,7 @@ import type {PreparedAction} from '../core/actionResolver';
 import type {MutationPort} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {createCastReactionStart} from './spellCastReaction';
-import {rootManipulateReactionIssue} from './manipulateReactionDriver';
+import {rootManipulateReactionIssue,rootReactionWindowsEnabled} from './manipulateReactionDriver';
 import {projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
@@ -31,7 +31,7 @@ export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeo
   const flat=resolveFlatCheck(requirement.dc,dieRollerFromRandom(random));
   return {status:flat.success?'continue':'disrupted',changes:flat.success?hostileExpiry?.(state)??[]:[],events:[event({success:flat.success})],trace:[]};
  };
- const cast=d.traits.includes('manipulate')?createCastReactionStart(ground(g),r,true,false,mutate,disruption):undefined;
+ const cast=d.traits.includes('manipulate')||d.traits.includes('concentrate')&&rootReactionWindowsEnabled(g)?createCastReactionStart(ground(g),r,d.traits.includes('manipulate')||'concentrate',false,mutate,disruption):undefined;
  return {
   onStart(state:readonly Combatant[],action:PreparedAction,random:RandomSource):EventResolution{
    const actor=state.find(a=>a.id===r.actorId)!,roll=dieRollerFromRandom(random),changes:StateChange[]=[];
