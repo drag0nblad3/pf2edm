@@ -19,9 +19,9 @@ import {settleCombatHpLoss} from './dyingState';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
 import {isEidolonBoost} from './eidolonFeatures';
-import {isLengthening,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import {isFocusSpellshape,graspingFeet,spellshapeAction,spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
 import type {StrikeGeometry} from './atomicStrike';
-import {lingerComposition} from './bardComposition';
+import {amplifyRallyingAnthem,lingerComposition} from './bardComposition';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {equalJson,isJson} from '../core/predicates';
 
@@ -96,7 +96,12 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
  if(!kind)return [];
  const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
- if(isLengthening(kind)){
+ if(kind==='harmonize')return [change(request.actorId,{kind})];
+ if(isFocusSpellshape(kind)){
+  if(kind==='fortissimo'){
+   const check=events.find(e=>e.id===request.id+':fortissimo');
+   return check?[change(request.actorId,{kind,bonus:check.data.bonus,refund:check.data.refund})]:[];
+  }
   const check=events.find(e=>e.id===request.id+':lingering');
   return check?[change(request.actorId,{kind,rounds:check.data.rounds,refund:check.data.refund})]:[];
  }
@@ -190,7 +195,24 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   const rawDamage=packets.reduce((s,p)=>s+p.amount,0);
   return applyCombatDamage([...state],{targetId:change.entityId,rawDamage,damageType:packets[0].type,isCrit:Boolean(data.isCrit),extra:{attackerId:request.actorId,spell:true,magical:true,packets}},g.turnOwnerId,()=>10,g.regeneration).state;
  }
- if(isLengthening(kind)){
+ if(kind==='harmonize'){
+  if(change.entityId!==request.actorId)throw Error('Invalid Harmonize owner');
+  const prefix=JSON.stringify([request.id]).slice(0,-1)+',';
+  return state.map(a=>{
+   const effects=a.compiledEffects;
+   const actor=a.id===request.actorId?{...a,compositionUsedThisTurn:false}:a;
+   if(!effects)return actor;
+   return {...actor,compiledEffects:{...effects,groups:effects.groups.map(g=>
+    g.ownerId===request.actorId&&g.id.startsWith(prefix)?{...g,harmonized:true as const}:g)}};
+  });
+ }
+ if(isFocusSpellshape(kind)){
+  if(kind==='fortissimo'){
+   const bonus=Number(data.bonus);
+   if(change.entityId!==request.actorId||![1,2,3].includes(bonus)||data.refund!==(bonus===1))throw Error('Invalid Fortissimo bonus');
+   const applied=amplifyRallyingAnthem(state,request.actorId,request.id,bonus);
+   return data.refund?applied.map(a=>a.id===request.actorId?{...a,focusPointsCurrent:Math.min(a.focusPointsMax??1,(a.focusPointsCurrent??0)+1)}:a):applied;
+  }
   if(change.entityId!==request.actorId||![1,3,4].includes(Number(data.rounds))||typeof data.refund!=='boolean')throw Error('Invalid '+kind+' duration');
   const rounds=Number(data.rounds),lasting=kind==='lingering'?lingerComposition(state,request.actorId,request.id,rounds):state.map(a=>request.targetIds.includes(a.id)?{...a,conditions:a.conditions.map(c=>isEidolonBoost(c.name)?{...c,durationRounds:rounds}:c)}:a);
   return data.refund?lasting.map(a=>a.id===request.actorId?{...a,focusPointsCurrent:Math.min(a.focusPointsMax??1,(a.focusPointsCurrent??0)+1)}:a):lasting;

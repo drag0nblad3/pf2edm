@@ -22,11 +22,11 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','extend-boost','grasping-spirits','split-shot','elaborate-flourish'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','harmonize','fortissimo','extend-boost','grasping-spirits','split-shot','elaborate-flourish'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',harmonize:'Harmonize',fortissimo:'Fortissimo Composition',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -45,9 +45,9 @@ export type ElementTrait=typeof ELEMENT_TRAITS[number];
 export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`|`${'snowdrift'|'in-tune'|'split-shot'}:${string}`|`${'reach'|'widen'}:known`|`grasping-spirits:${number}`;
 const isKnownShape=(choice:unknown)=>choice==='reach:known'||choice==='widen:known';
 /** Focus spells whose skill check decides how long the cantrip cast with them lasts. */
-export const isLengthening=(choice:unknown):choice is 'lingering'|'extend-boost'=>choice==='lingering'||choice==='extend-boost';
+export const isFocusSpellshape=(choice:unknown):choice is 'lingering'|'fortissimo'|'extend-boost'=>choice==='fortissimo'||choice==='lingering'||choice==='extend-boost';
 /** Actions the shape itself costs, on top of the spell's. */
-export const spellshapeCost=(choice:unknown):0|1=>choice===undefined||choice===null||choice==='restorative-strike'||isLengthening(choice)||isKnownShape(choice)?0:1;
+export const spellshapeCost=(choice:unknown):0|1=>choice===undefined||choice===null||choice==='restorative-strike'||isFocusSpellshape(choice)||isKnownShape(choice)?0:1;
 /** How far Grasping Spirits Spell pulls on a failed save. */
 export const GRASPING_SPIRITS_FT=30;
 export function graspingFeet(choice:unknown):number|undefined{
@@ -77,13 +77,13 @@ export function ablationEnergy(choice:unknown,spell:SpellEntry):AblationEnergy|u
 }
 export const spellshapeName=(kind:SpellshapeMode)=>names[spellshapeKind(kind)!];
 /** What casting a lengthening focus spell costs: its own Focus Point, as a free action. */
-function lengtheningResources(caster:Combatant,kind:'lingering'|'extend-boost'){
+function lengtheningResources(caster:Combatant,kind:'lingering'|'fortissimo'|'extend-boost'){
  const option=buildCastOptions(caster).find(o=>o.kind==='focus'&&o.spell.name===names[kind]&&o.usable);
  const plan=option&&planCastResources(caster,{actorId:caster.id,optionKey:option.key,rank:option.spell.rank});
  return plan?.ok?plan.resources:undefined;
 }
 /** Whether the caster can use this shape: their own feat, or Knowledge of Shapes. */
-export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&(isLengthening(kind)?!!lengtheningResources(caster,kind):isKnownShape(choice)?ownsSpellshape(caster,KNOWLEDGE_OF_SHAPES):ownsSpellshape(caster,names[kind])||!!SAME_SHAPE[kind]&&ownsSpellshape(caster,SAME_SHAPE[kind]!));};
+export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&(isFocusSpellshape(kind)?!!lengtheningResources(caster,kind):isKnownShape(choice)?ownsSpellshape(caster,KNOWLEDGE_OF_SHAPES):ownsSpellshape(caster,names[kind])||!!SAME_SHAPE[kind]&&ownsSpellshape(caster,SAME_SHAPE[kind]!));};
 export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
  if(typeof value==='string'&&value.startsWith('energy-ablation:'))return (ABLATION_ENERGY as readonly string[]).includes(value.slice(16))?'energy-ablation':undefined;
  if(value==='reach:known')return 'reach';
@@ -140,7 +140,8 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  if(kind==='tender-ministrations')return spell.rank>0&&!traitSet(spell).has('cantrip')&&['singleAlly','singleEnemy','utility'].includes(spell.targetType)?spell:undefined;
  if(kind==='snowdrift'){const t=traitSet(spell);return ['air','water','cold'].some(x=>t.has(x))&&!t.has('fire')?spell:undefined;}
  if(kind==='in-tune')return isBardComposition(spell)&&(spell.targetType==='emanation'||!!compiledAllyArea(spell))?spell:undefined;
- if(kind==='lingering')return supportsLingeringComposition(spell)&&!!compiledAllyArea(spell)?spell:undefined;
+ if(kind==='fortissimo')return spell.publishedSpellSourceId==='spells:bH0kPuf7UKxRvi2P'&&supportsLingeringComposition(spell)&&!!compiledAllyArea(spell)?spell:undefined;
+ if(kind==='lingering'||kind==='harmonize')return supportsLingeringComposition(spell)&&!!compiledAllyArea(spell)?spell:undefined;
  if(kind==='extend-boost')return extendsBoost(spell)?spell:undefined;
  if(kind==='grasping-spirits'&&!['singleEnemy','singleAlly'].includes(spell.targetType))return undefined;
  if(extendsRange(kind)){
@@ -187,7 +188,7 @@ export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
  * scoped resistances immediately until the applicable turn boundary. */
 export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number,g?:StrikeGeometry):Combatant[]{
  if(isKnownShape(choice))return state.map(a=>a.id===actorId?raiseCursebound(a):a);
- if(isLengthening(choice)){
+ if(isFocusSpellshape(choice)){
   const actor=state.find(a=>a.id===actorId),resources=actor&&lengtheningResources(actor,choice);
   if(!resources)throw Error(names[choice]+' is unavailable');
   return state.map(a=>a.id===actorId?{...a,...resources}:a);
