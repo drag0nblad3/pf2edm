@@ -322,24 +322,6 @@
    "rules": null
   },
   {
-   "root": "pathfinder-monster-core-2:DHzm2QFsaGTGgReI",
-   "item": "pathfinder-monster-core-2:DHzm2QFsaGTGgReI/rider:huntblade-brutality",
-   "name": "Huntblade Brutality",
-   "text": "The sumbreiva's huntblade deals an additional 2d8 precision damage to @UUID[Compendium.pf2e.conditionitems.Item.Drained], @UUID[Compendium.pf2e.conditionitems.Item.Frightened], or @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] creatures.",
-   "traits": [],
-   "slug": "huntblade-brutality",
-   "weaponIds": [
-    "hWM8J9YJMUURQXfY"
-   ],
-   "attachment": "huntblade-brutality",
-   "type": "piercing",
-   "category": "precision",
-   "hit": "2d8",
-   "crit": null,
-   "predicate": "weakened",
-   "rules": null
-  },
-  {
    "root": "pathfinder-monster-core:GNwLVbfFx8EPz7xO",
    "item": "pathfinder-monster-core:GNwLVbfFx8EPz7xO/rider:head-hunter",
    "name": "Head Hunter",
