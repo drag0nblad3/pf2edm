@@ -66,6 +66,8 @@ import {lockShots} from '../lib/campaigns/lockShots';
 import {checkPlace,spendComeback,type CheckPlace} from '../lib/rules/exploration/courteousComeback';
 import {sceneSettlement} from '../data/campaigns/sceneSettlements';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
+import {deliverLoot,expeditionLedger,restartedExpedition,withDelivered} from '../lib/campaigns/itemDelivery';
+import {tradableItems,tradeInSession,type SessionPacks,type SessionTrade} from '../lib/campaigns/sessionTrade';
 import {exactConsumableUse} from '../lib/campaigns/sessionConsumables';
 import { hotspotYieldsLoot, revealedScene, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveKnowledgeFollowUp, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
@@ -119,6 +121,8 @@ interface SessionRunnerProps {
   onRestoreRest: () => void;
   /** Saves prepared spells and daily choices back to the roster. */
   onUpdateCharacter?: (char: CharacterSheet) => void;
+  /** Hands items to heroes and between them, against the campaign as it is then. */
+  onUpdateCampaign?: (change: (campaign: CampaignState) => CampaignState) => void;
 }
 
 
@@ -168,6 +172,7 @@ function useSessionRunnerController({
   onExitToLodge,
   onRestoreRest,
   onUpdateCharacter,
+  onUpdateCampaign,
   initialProgress: savedProgress,
   initialCasters,settling,
 }: SessionRunnerReadyProps) {
@@ -202,7 +207,8 @@ function useSessionRunnerController({
     () => savedProgress?.consumablesUsedByPc ?? {}
   );
   const commerce=useSessionCommerce(()=>({gold:savedProgress?.goldPurseGp??campaign.treasuryGp??STARTING_STIPEND_GP,purchases:savedProgress?.purchasedConsumablesByPc??{},loot:savedProgress?.lootFound??[]}));
-  const {gold:goldPurseGp,purchases:purchasedConsumablesByPc,loot:lootFound}=commerce.state;
+  const {gold:goldPurseGp,purchases:purchasedConsumablesByPc,loot:foundLoot}=commerce.state;
+  const lootFound=useMemo(()=>withDelivered(foundLoot,campaign),[foundLoot,campaign.expedition,campaign.activeSessionId]);
   const setLootFound=(value:React.SetStateAction<SavedSessionProgress['lootFound']>)=>commerce.setField('loot',value);
   const setGoldPurseGp=(value:React.SetStateAction<number>)=>commerce.setField('gold',value);
   const setPurchasedConsumablesByPc=(value:React.SetStateAction<Record<string,ConsumableItem[]>>)=>commerce.setField('purchases',value);
@@ -406,7 +412,14 @@ function useSessionRunnerController({
   const afflictionBoundary=useSessionAfflictionBoundary(campaign,session.id,party,restClock,partyHp,partyConditions,setPartyHp,setPartyConditions,!!settling||hazard.hazardBusy||!restrictedAuthority.ok);
   const {reset:resetRestAutosave,warning:restAutosaveWarning}=useRestAutosave(campaign,session,party,savedProgress,autosavePayload,!!settling||hazard.hazardBusy||!restrictedAuthority.ok||afflictionBoundary.pending||!!afflictionBoundary.error);
 
+  // Finds and purchases go to the hero they are for as soon as there is one, whatever they came from.
+  useEffect(()=>{
+    if(!settling&&onUpdateCampaign&&deliverLoot(campaign,lootFound)!==campaign)onUpdateCampaign(prev=>deliverLoot(prev,lootFound));
+  },[lootFound,settling]);
+
   const handleRestartSession = () => {
+    const setOut=restartedExpedition(campaign),party=setOut.roster.filter(pc=>setOut.activePartyIds.includes(pc.id));
+    if(setOut!==campaign)onUpdateCampaign?.(restartedExpedition);
     clearSessionProgress(campaign.id, session.id);
     resetRestAutosave();
     resetTrialClock();
@@ -669,16 +682,42 @@ function useSessionRunnerController({
   };
   const [gearPcId,setGearPcId]=useState<string|null>(null);
   const canChangeGearHere=!!currentNode&&!!onUpdateCharacter&&canChangeGear(currentNode,showRecoveryBar);
+  /** A hero with the expedition's own daily uses and shield damage on the sheet. */
+  const packed=(pc:CharacterSheet):CharacterSheet=>({...pc,daily:partyDaily[pc.id]??pc.daily,
+    shield:pc.shield&&{...pc.shield,currentHp:partyShieldHp[pc.id]??pc.shield.currentHp,temporaryPatch:(partyShieldPatches[pc.id]??pc.shield.temporaryPatch)?true:undefined}});
+  /** Shield damage belongs to the shield, so it changes with the one in use. */
+  const adoptGear=(sheet:CharacterSheet)=>{
+    setPartyShieldHp(prev=>{const {[sheet.id]:_,...rest}=prev;return sheet.shield?{...rest,[sheet.id]:sheet.shield.currentHp}:rest;});
+    setPartyShieldPatches(prev=>({...prev,[sheet.id]:!!sheet.shield?.temporaryPatch}));
+    // Losing an item that raised maximum Hit Points cannot leave more than the new maximum.
+    setPartyHp(prev=>({...prev,[sheet.id]:Math.min(prev[sheet.id]??sheet.currentHp,sheet.maxHp)}));
+  };
+  const packs:SessionPacks={purchases:purchasedConsumablesByPc,loot:lootFound,used:consumablesUsedByPc};
+  const tradable=(pcId:string)=>{const pc=party.find(p=>p.id===pcId);return pc&&canChangeGearHere&&onUpdateCampaign?tradableItems(packed(pc),packs):[];};
+  const handleGiveItem=(fromId:string,toId:string,itemId:string,quantity:number):SessionTrade=>{
+    const from=party.find(p=>p.id===fromId),to=party.find(p=>p.id===toId);
+    if(!from||!to||!onUpdateCampaign||!canChangeGearHere||nodeNow.current!==currentNodeId||settling||hazard.hazardBusy)return {ok:false,reason:'There is no time to trade here.'};
+    const trade=tradeInSession(packed(from),packed(to),itemId,quantity,packs);
+    if(!trade.ok)return trade;
+    if(trade.purchases)setPurchasedConsumablesByPc(trade.purchases);
+    else{
+      const sheets=[{...trade.from,daily:from.daily},{...trade.to,daily:to.daily}];
+      onUpdateCampaign(prev=>({...prev,expedition:expeditionLedger(prev),roster:prev.roster.map(p=>sheets.find(s=>s.id===p.id)??p)}));
+      setPartyDaily(prev=>({...prev,...(trade.to.daily?{[toId]:trade.to.daily}:{})}));
+      adoptGear(trade.from);adoptGear(trade.to);
+    }
+    advanceExplorationTime(.1,trade.note);
+    return trade;
+  };
   const handleGearChange=(pcId:string,itemId:string,change:GearChange):GearPlan=>{
     const pc=party.find(p=>p.id===pcId);
     if(!pc||!onUpdateCharacter||!canChangeGearHere||nodeNow.current!==currentNodeId||settling||hazard.hazardBusy)return {ok:false,reason:'There is no time to change gear here.'};
-    const plan=planGearChange({...pc,daily:partyDaily[pcId]??pc.daily},itemId,change);
+    const plan=planGearChange(packed(pc),itemId,change);
     if(!plan.ok)return plan;
     const investmentsUsed=plan.sheet.daily?.investmentsUsed;
     onUpdateCharacter({...plan.sheet,daily:investmentsUsed===undefined?pc.daily:{...pc.daily,investmentsUsed}});
     if(investmentsUsed!==undefined)setPartyDaily(prev=>({...prev,[pcId]:{...(prev[pcId]??pc.daily),investmentsUsed}}));
-    // Taking off an item that raised maximum Hit Points cannot leave more than the new maximum.
-    setPartyHp(prev=>({...prev,[pcId]:Math.min(prev[pcId]??pc.currentHp,plan.sheet.maxHp)}));
+    adoptGear(plan.sheet);
     advanceExplorationTime(plan.minutes,plan.note);
     return plan;
   };
@@ -946,7 +985,7 @@ function useSessionRunnerController({
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
   const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
-  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, comebackPlace, recordComeback, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, openOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, setConvTranscript, convCompleted, askedOptionIds, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, shownCost, gearPcId, setGearPcId, canChangeGearHere, handleGearChange, handleKeepUp, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
+  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, comebackPlace, recordComeback, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, fightersByNode, setFightersByNode, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, trapRetryNotes, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, openOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, setConvTranscript, convCompleted, askedOptionIds, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,...recovery, freeExplorationInspection, advanceExplorationTime, handleSpiritBond, handleSpiritSeverance, shownCost, gearPcId, setGearPcId, canChangeGearHere, handleGearChange, handleGiveItem, tradable, handleKeepUp, previewTravel, waitInScene, handleInspectHotspot, lockShotChoices, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, giftNotices, setGiftNotices, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];

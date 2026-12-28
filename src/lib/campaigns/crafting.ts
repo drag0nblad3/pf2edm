@@ -109,13 +109,21 @@ const specialties:Readonly<Record<string,string>>={
 };
 /** Only a recorded choice on the same exact acquired feat qualifies. No
  * material guesses from names, and no bonus to Repair or Earn Income. */
+function projectSpecialty(pc:CharacterSheet,item:EquipmentRecord){
+ const specialty=reviewedCraftConsumable(item,'craft-preview')&&item.t.includes('alchemical')?'alchemy':specialties[item.id];
+ return specialty&&pc.feats?.some(feat=>ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty)?specialty:undefined;
+}
+export function craftProjectDegrees(pc:CharacterSheet,item:EquipmentRecord,skill:'crafting'|'medicine'):import('../rules/resolution/checks').DegreeAdjustment[]{
+ const source='feats:PiUe3tpv7UVtnfvS';
+ return skill==='crafting'&&craftable(item,pc)&&(pc.skills?.crafting?.profRank??0)>=6&&projectSpecialty(pc,item)&&ownsLowLevelSource(pc,source,7,'Skill')?[{source,from:'success',to:'criticalSuccess'}]:[];
+}
 function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const kit=ownedToolkit([pc],'craft');
  const ordinary=toolkitCheckModifier(pc,'crafting',kit);
- const rank=pc.skills?.crafting?.profRank??0,specialty=reviewedCraftConsumable(item,'craft-preview')&&item.t.includes('alchemical')?'alchemy':specialties[item.id];
+ const rank=pc.skills?.crafting?.profRank??0,specialty=projectSpecialty(pc,item);
  if(!craftable(item,pc))return ordinary;
  const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=acupunctureModifiers(pc);
- if(specialty&&rank>=2&&pc.feats?.some(feat=>ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty))
+ if(specialty&&rank>=2)
   extra.push({source:specialtySource,type:'circumstance',value:rank>=6?2:1});
  const dose=reviewedCraftConsumable(item,'craft-preview');
  if(dose&&(dose.category==='elixir'||dose.category==='potion')&&ownsActionSource(pc,'feats:1Eceqc6zbMj2x0q9')){
@@ -165,7 +173,7 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantit
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
  const statistic=craftProjectStatistic(pc,item);
  const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:statistic.rank,
-  modifier:statistic.modifier,dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item)};
+  modifier:statistic.modifier,dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item),degreeAdjustments:craftProjectDegrees(pc,item,statistic.skill)};
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance,statistic};
 }

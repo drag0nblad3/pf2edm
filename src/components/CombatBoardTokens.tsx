@@ -1,15 +1,15 @@
 import {motionFrames,type RouteMotion} from '../lib/rules/integration/movementPresentation';
 import {mapTokenDetail} from '../lib/rules/integration/battleMapPresentation';
 import {isAirborne} from '../lib/rules/combat/groundContact';
-import React, { useMemo,useLayoutEffect,useRef } from 'react';
+import React, { memo, useMemo,useLayoutEffect,useRef } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { hasCondition, footprintWidth } from '../lib/combatEngine';
 import { formatEnemyHpStatus, formatEnemyAcLabel, getEnemyWoundStatus } from '../lib/enemyIntel';
-import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
+import { getCharacterInitials, useTransparentTokenSrc, useWoodenTokenTextures } from '../lib/portraitRenderer';
 import { Skull } from 'lucide-react';
 import { tokenConditions, type TokenCondition } from './conditionGlyphs';
 import { buildCombatantInspect, useInspect } from './InspectOverlay';
-import { WOOD_STAIN_DISC_HUE, WOOD_STAIN_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
+import { WOOD_STAIN_DISC_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
 import type { TokenImpactCue } from '../lib/vfx/combatParticleEngine';
 
 interface CombatAvatarThumbProps {
@@ -58,10 +58,10 @@ interface CombatantStandeeTokenProps {
   impactCue?: (TokenImpactCue & { id: string }) | null;
   isCasting?: boolean;
   richVfx?: boolean;
-  onSelect: (at: { clientX: number; clientY: number }) => void;
+  onSelect: (combatant: Combatant, at: { clientX: number; clientY: number }) => void;
 }
 
-export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
+export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(({
   combatant: c,
   tilePx,
   tinySlot=0,
@@ -132,18 +132,12 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
     if(!el||!impactCue||playedImpact.current===impactCue.id)return;
     playedImpact.current=impactCue.id;
     if(typeof el.animate!=='function'||!richVfx||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const flashFilter=
-      impactCue.kind==='heal'
-        ?'brightness(1.38) drop-shadow(0 0 8px rgba(52,211,153,0.95))'
-        :impactCue.kind==='crit'
-        ?'brightness(1.7) drop-shadow(0 0 10px rgba(245,197,99,0.95))'
-        :'brightness(1.5) drop-shadow(0 0 8px rgba(248,113,113,0.9))';
     const anim=el.animate(
       [
-        { transform: 'translate3d(0,0,0) scale(1)', filter: 'none', offset: 0 },
-        { transform: `translate3d(${impactCue.dx}px,${impactCue.dy}px,0) scale(${impactCue.kind==='crit'?1.09:1.03})`, filter: flashFilter, offset: 0.28 },
-        { transform: `translate3d(${-impactCue.dx * 0.25}px,${-impactCue.dy * 0.25}px,0) scale(0.99)`, filter: 'brightness(1.12)', offset: 0.65 },
-        { transform: 'translate3d(0,0,0) scale(1)', filter: 'none', offset: 1 },
+        { transform: 'translate3d(0,0,0) scale(1)', opacity: 1, offset: 0 },
+        { transform: `translate3d(${impactCue.dx}px,${impactCue.dy}px,0) scale(${impactCue.kind==='crit'?1.1:1.04})`, opacity: impactCue.kind==='heal'?0.92:0.86, offset: 0.28 },
+        { transform: `translate3d(${-impactCue.dx * 0.25}px,${-impactCue.dy * 0.25}px,0) scale(0.99)`, opacity: 0.96, offset: 0.65 },
+        { transform: 'translate3d(0,0,0) scale(1)', opacity: 1, offset: 1 },
       ],
       { duration: impactCue.kind==='crit'?210:165, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     );
@@ -168,7 +162,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       {...tokenLongPress}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect(e);
+        onSelect(c, e);
       }}
       style={{
         left: leftPx,
@@ -193,6 +187,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         stain={woodStainFor(c.side, isCompanionUnit)}
         rim={tokenRimPx(tilePx)}
         thickness={thickness}
+        tiltDeg={tiltDeg}
         isActive={isActive}
         isTarget={isTarget}
         isDying={isDying}
@@ -221,7 +216,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       <TokenPlate combatant={c} tilePx={tilePx} tokenPx={tokenW} hpPct={hpPct} lift={thickness+1} tiltDeg={tiltDeg} conditions={conditions} limit={isActive||isTarget||highRules?4:Math.max(2,Math.floor(tokenW/16))} showBar={!isMountedRider&&(hpPct<100||detail.showFullHealth)} companion={isCompanionUnit}/>
     </button>
   );
-};
+});
 
 /** Marks on the ground under a piece: its side, whose turn it is, and the chosen target. */
 function TokenBase({tone,isActive,isTarget,isCasting,richVfx}:{tone:string;isActive:boolean;isTarget:boolean;isCasting:boolean;richVfx:boolean}){
@@ -262,58 +257,83 @@ function TokenPlate({combatant:c,tilePx,tokenPx,hpPct,lift,tiltDeg,conditions,li
 }
 
 /** Where a creature fell. Purely a marker: it does not occupy the square. */
-export function FallenMarker({combatant:c,tilePx,tiltDeg}:{combatant:Combatant;tilePx:number;tiltDeg:number}){
+export const FallenMarker = memo(function FallenMarker({combatant:c,tilePx,tiltDeg}:{combatant:Combatant;tilePx:number;tiltDeg:number}){
   const src=useTransparentTokenSrc(c.portraitUrl),w=tilePx*footprintWidth(c),mark=Math.max(14,Math.min(26,w*.42));
   return <span aria-label={c.name+' fell here'} role="img" className="absolute z-[12] pointer-events-none token-fallen" style={{left:c.x*tilePx,top:c.y*tilePx,width:w,height:w,transformStyle:'preserve-3d'}}>
     {src&&<img src={src} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-[10%] w-[80%] h-[80%] object-contain" style={{filter:'grayscale(1) brightness(.55)',opacity:.55,transform:'translateZ(.4px) rotate(72deg)'}}/>}
     <span className="absolute left-1/2 top-1/2 flex items-center justify-center rounded-full border border-white/50 bg-[#0B0E14]/85 text-[#E5E7EB]" style={{width:mark,height:mark,transform:`translate(-50%,-50%) translateZ(2px) rotateX(${-tiltDeg}deg)`}}><Skull style={{width:mark*.62,height:mark*.62}}/></span>
   </span>;
-}
-
-const dilate = (rim: number) => {
-  // Grow the black silhouette by `rim` px in steps small enough to leave no gaps.
-  const h = (rim / 2).toFixed(2);
-  const pass = `drop-shadow(${h}px 0 0 #000) drop-shadow(-${h}px 0 0 #000) drop-shadow(0 ${h}px 0 #000) drop-shadow(0 -${h}px 0 #000)`;
-  return pass + ' ' + pass;
-};
-/** Silhouette → stained wood: black, grown into a rim, then tinted brown and stained. */
-const WOOD_FILTER = (shade: number, stain: WoodStain, rim: number) =>
-  `brightness(0) ${dilate(rim)} invert(0.42) sepia(1) saturate(${stain === 'enemy' ? 4 : 1.9}) hue-rotate(${WOOD_STAIN_HUE[stain] - 6}deg) brightness(${(shade * (stain === 'enemy' ? 0.95 : 1.2)).toFixed(2)})`;
+});
 
 /**
- * A wooden playing piece: stacked silhouettes of the art (or a disc when the
- * unit has no art), grown by a rim and stained by side, form the wood; the art
- * sits on the top face inside the rim. Needs a preserve-3d parent; with no
- * perspective it reads as a flat token.
+ * A wooden playing piece: pre-baked stained-wood silhouettes (or a disc when
+ * the unit has no art) form the extruded wood; the art sits on the top face
+ * inside the rim. In flat 2D camera mode (tiltDeg === 0), side slices and
+ * contact shadow are omitted so only the top rim and art are composited.
  */
-export function WoodenTokenPiece({src,name,color,stain,rim,thickness,isActive,isTarget,isDying}:{
-  src?:string;name:string;color?:string;stain:WoodStain;rim:number;thickness:number;isActive:boolean;isTarget:boolean;isDying:boolean;
+export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,stain,thickness,tiltDeg=36,isActive,isTarget,isDying}:{
+  src?:string;name:string;color?:string;stain:WoodStain;rim?:number;thickness:number;tiltDeg?:number;isActive:boolean;isTarget:boolean;isDying:boolean;
 }) {
-  const layers = Math.max(3, Math.min(10, Math.round(thickness / 1.5)));
-  const step = thickness / layers;
+  const baked = useWoodenTokenTextures(src, stain);
+  const flat = tiltDeg === 0;
+  const layers = flat ? 0 : Math.max(2, Math.min(4, Math.round(thickness / 2.8)));
+  const step = layers > 0 ? thickness / layers : 0;
   const fit = 'absolute inset-[8%] w-[84%] h-[84%] object-contain pointer-events-none select-none';
+  const bakedFit = 'absolute inset-0 w-full h-full object-contain pointer-events-none select-none';
   const glow = isActive ? 'rgba(229,184,92,0.95)' : 'rgba(243,244,246,0.9)';
   const disc = (shade: number) => `hsl(${WOOD_STAIN_DISC_HUE[stain]} 40% ${Math.round(18 + 22 * shade)}%)`;
-  const wood = (z: number, shade: number, key: string|number) => src
-    ? <img key={key} src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:`translateZ(${z.toFixed(2)}px)`, filter: WOOD_FILTER(shade, stain, rim)}}/>
-    : <span key={key} aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none" style={{transform:`translateZ(${z.toFixed(2)}px)`, backgroundColor: disc(shade)}}/>;
-  const sides = Array.from({length: layers}, (_, i) => wood(i * step, 0.36 + 0.16 * (i / Math.max(1, layers - 1)), i));
+
+  const woodLayer = (z: number, isTop: boolean, shade: number, key: string|number) => {
+    if (src) {
+      if (!baked) return null;
+      return (
+        <img
+          key={key}
+          src={isTop ? baked.topUrl : baked.sideUrl}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className={bakedFit}
+          style={flat ? undefined : {transform:`translateZ(${z.toFixed(2)}px)`}}
+        />
+      );
+    }
+    return (
+      <span
+        key={key}
+        aria-hidden="true"
+        className="absolute inset-[4%] rounded-full pointer-events-none"
+        style={{transform: flat ? undefined : `translateZ(${z.toFixed(2)}px)`, backgroundColor: disc(shade)}}
+      />
+    );
+  };
+
+  const sides = layers > 0
+    ? Array.from({length: layers}, (_, i) => woodLayer(i * step, false, 0.36 + 0.16 * (i / Math.max(1, layers - 1)), i))
+    : null;
+
+  const topArtFilter = isDying
+    ? 'grayscale(1)'
+    : isActive || isTarget
+    ? `drop-shadow(0 0 1.5px ${glow})`
+    : undefined;
+
   return <>
-    {/* Contact shadow on the paper */}
-    {src
-      ? <img src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:'translate(6%,8%) translateZ(0.2px)',filter:`brightness(0) ${dilate(rim)} blur(2px)`,opacity:0.5}}/>
-      : <span aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none bg-black/50 blur-[2px]" style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>}
+    {/* Contact shadow on the paper (tilted tabletop only) */}
+    {!flat && (src
+      ? baked && <img src={baked.shadowUrl} alt="" aria-hidden="true" draggable={false} className={bakedFit} style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>
+      : <span aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none bg-black/45" style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>)}
     {sides}
     {/* Top face: the rim of stained wood around the art */}
-    {wood(thickness, 0.66, 'top')}
-    <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
+    {woodLayer(thickness, true, 0.66, 'top')}
+    <span className="absolute inset-0 pointer-events-none" style={{transform: flat ? undefined : `translateZ(${thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
       {src
         ? <img src={src} alt={name} draggable={false} referrerPolicy="no-referrer" className={fit}
-            style={{filter:`drop-shadow(0 0 .7px #0B0E14) drop-shadow(0 0 .7px #0B0E14) ${isActive||isTarget?`drop-shadow(0 0 1.5px ${glow}) `:''}${isDying?'grayscale(1)':'contrast(1.08) saturate(1.12)'}`}}/>
+            style={topArtFilter ? {filter: topArtFilter} : undefined}/>
         : <span style={{backgroundColor: color, boxShadow: isActive||isTarget?`0 0 6px ${glow}`:undefined, filter: isDying?'grayscale(1)':undefined}}
             className="absolute inset-[14%] rounded-full flex items-center justify-center text-[10px] font-bold text-[#11141B] pointer-events-none">
             {getCharacterInitials(name)}
           </span>}
     </span>
   </>;
-}
+});

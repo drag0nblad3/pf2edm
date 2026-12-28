@@ -532,3 +532,21 @@ import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/r
  const adjacent=initialCombatantSnapshot([{...actor,x:5},lure]);
  assert.ok(rejected(moveRequest('leave-adjacency',actor.id,'stride',4,0,['5,0','4,0']),adjacent));
 }
+
+// Skill alternatives select the lawful higher modifier on the same paid jump.
+{
+ const root={...classifyImportedFeat('Acrobat Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const feat={...classifyImportedFeat('Graceful Leaper','Skill',7),slot:'Skill 7'};
+ const actor={...mover,level:7,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:2,acrobatics:18},skillRanks:{athletics:2,acrobatics:6},feats:[root,feat],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false} as Combatant;
+ const g={...geometry,movementConsequences:{encounterLevel:7,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const request=longJumpRequest('graceful-long-jump',actor.id,7,0);
+ const run=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),request,0,g,{next:()=>.35}).snapshot;
+ const grace=run(actor),none=run({...actor,feats:[root]}),untrained=run({...actor,skillRanks:{athletics:2,acrobatics:4}}),noRoot=run({...actor,feats:[feat]});
+ assert.equal(grace.state[0].actionsRemaining,1);
+ assert.equal(grace.state[0].x,7);
+ assert.equal(grace.receipts[0].events.find(e=>e.data.kind==='movement-skill')?.data.skill,'acrobatics');
+ for(const plain of [none,untrained,noRoot]){
+  assert.equal(plain.state[0].x,4);
+  assert.equal(plain.receipts[0].events.find(e=>e.data.kind==='movement-skill')?.data.skill,'athletics');
+ }
+}

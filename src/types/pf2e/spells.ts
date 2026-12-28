@@ -331,6 +331,8 @@ export interface DailyResources {
   improviseAdmixtureUsed?: boolean;
   /** Oracle: use Oracular Warning automatically when rolling initiative. */
   oracularWarning?: boolean;
+  /** Oracle (Nudge the Scales): daily preparation alignment ('life' = vitality healing, 'death' = void healing). */
+  nudgeScalesAlignment?: 'life' | 'death';
   /** Commander: tactics in the folio. */
   folio?: string[];
   /** Commander: tactics prepared today. */

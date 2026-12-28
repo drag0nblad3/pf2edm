@@ -4,6 +4,7 @@ import {acquiredClassFeatureEdges} from '../../compendium/classFeatureIdentity';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
 import {weaponEquipmentSource,weaponUsageHands} from '../../weaponEquipmentFacts';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {deityFavoredWeapons} from './deityWeapons';
 import {ownedRecord} from './ownedChoiceGrants';
 import {originChoices,originIds,type OriginOwner} from './ownedOriginRules';
 import type {OwnedCheck,OwnedCheckOwner} from './ownedCheckRules';
@@ -37,8 +38,7 @@ const weaponBase=(w:CheckedWeapon)=>w.traits?.some(t=>slug(t)==='unarmed')?slug(
 /** Favored weapons of the deity that the sheet records: a champion's, or the
  * one whose divine font a cleric holds. */
 function favoredWeapons(owner:FactOwner):readonly string[]|undefined{
- const label=(owner.playerSpecials??owner.specials??[]).flatMap(s=>/^Deity: (.+)$/.exec(s)?.[1]??[])[0],font=owner.spellcasting?.fontAcquisition?.deityId;
- return inventory.deities.find(d=>d.id===font||label!==undefined&&(label===d.name||label.startsWith(d.name+' (')||label.startsWith(d.name+' · ')))?.weapons;
+ return deityFavoredWeapons(owner.playerSpecials??owner.specials,owner.spellcasting?.fontAcquisition?.deityId);
 }
 /** Whether this is a weapon the owner's deity favors; undefined when the sheet doesn't say. */
 export function isFavoredWeapon(owner:FactOwner,w:CheckedWeapon):Truth{

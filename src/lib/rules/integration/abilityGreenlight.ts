@@ -19,7 +19,10 @@ import {heldItemVulnerability} from './heldItemVulnerability';
 import {burrowRequest,undergroundFastHealing} from './burrowMovement';
 import {projectConditionRecurringHealing} from './conditionRecurringHealing';
 import {publishedSwallowWhole} from './publishedSwallowWhole';
-import {monsterGrabRequest,monsterHold,reviewedGrabWeapon} from './monsterGrab';
+import {chooseImprovedGrab,improvedGrabRequest,monsterGrabRequest,monsterHold,reviewedGrabWeapon} from './monsterGrab';
+import {footprintWidth} from '../combat/gridGeometry';
+import {publishedConditionImmunities} from './creatureImmunity';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {containmentRequest} from './internalContainmentActions';
 import {containedById} from '../effects/internalContainment';
 import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
@@ -82,7 +85,7 @@ import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import {effectiveAfflictionSource} from './afflictionConditions';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {castShadowStealthGreenlightIssues,senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues,earlyOrdinaryAbilityIssues} from './earlyEnemyAbilityGreenlight';
+import {castShadowStealthGreenlightIssues,senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues,earlyOrdinaryAbilityIssues,playedAbilityIssues} from './earlyEnemyAbilityGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -548,6 +551,13 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ability.name==='Faithful'&&publishedConditionImmunities(actor).length){
+  const grants=[{name:'Confused' as const},{name:'Controlled' as const},{name:'Off-Guard' as const}];
+  const settled=settleCombatConditionGrants([actor],actor.id,grants)[0];
+  const without={...actor,abilities:actor.abilities?.filter(a=>a!==ability)};
+  const comparison=settleCombatConditionGrants([without],without.id,grants)[0];
+  return !settled.conditions.some(c=>c.name==='Confused'||c.name==='Controlled')&&settled.conditions.some(c=>c.name==='Off-Guard')&&comparison.conditions.some(c=>c.name==='Confused')&&comparison.conditions.some(c=>c.name==='Controlled')?['Native campaign condition immunity verified; creator commands and the uncontrollable state are not modeled']:['Native conditional immunity did not settle or failed source ownership'];
+ }
  if(ability.name==='Change Shape'&&creatureForm(actor)){
   const geo=arena(encounter);geo.strike.turnOwnerId=actor.id;
   const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,conditions:[]};
@@ -763,17 +773,25 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  }
  if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){
   const a:Combatant={...actor,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
-  const t:Combatant={...probeTarget(a,3,false),size:'Small',ac:10,saves:{fortitude:0,reflex:0,will:0},aquaticBreathing:'air'};
-  const jaw=a.weapons.find(w=>w.name==='Jaws'),g=arena(encounter);g.strike.turnOwnerId=a.id;
-  if(!jaw)return ['No owned jaw attack'];
+  const t:Combatant={...probeTarget(a,2+footprintWidth(a),false),size:'Small',ac:10,saves:{fortitude:0,reflex:0,will:0},aquaticBreathing:'air'};
+  const weapon=a.weapons.find(w=>reviewedGrabWeapon(a,w)&&(!a.weapons.some(v=>v.name==='Jaws')||w.name==='Jaws'));
+  const g=arena(encounter);g.strike.turnOwnerId=a.id;
+  if(!weapon)return ['No owned swallowing hold attack'];
   try{
    let snapshot=initialCombatantSnapshot([a,t]);
-   for(const request of [strikeRequest('swallow-probe-strike',a.id,t.id,jaw.id),monsterGrabRequest('swallow-probe-hold',a.id,t.id),containmentRequest('swallow-probe',a.id,t.id)]){
-    const result=dispatchCombatAction(snapshot,request,snapshot.revision,g,maxRandom);
-    if(result.route.route!=='resolver'||result.route.result.status!=='completed')return ['Native Swallow Whole sequence rejected at '+request.actionId];
-    snapshot=result.snapshot;
-   }
-   if(containedById(snapshot.state[1])!==a.id||snapshot.state[0].actionsRemaining!==0||snapshot.state[1].currentHp>=t.currentHp)return ['Native containment did not settle'];
+   const strike=dispatchCombatAction(snapshot,strikeRequest('swallow-probe-strike',a.id,t.id,weapon.id),snapshot.revision,g,maxRandom);
+   if(strike.route.route!=='resolver'||strike.route.result.status!=='completed')return ['Native Swallow Whole sequence rejected at Strike'];
+   snapshot=strike.snapshot;
+   const free=chooseImprovedGrab(snapshot.state[0],snapshot.state,g.strike)===t.id;
+   const hold=dispatchCombatAction(snapshot,(free?improvedGrabRequest:monsterGrabRequest)('swallow-probe-hold',a.id,t.id),snapshot.revision,g,maxRandom);
+   if(hold.route.route!=='resolver'||hold.route.result.status!=='completed')return ['Native Swallow Whole sequence rejected at hold'];
+   snapshot=hold.snapshot;
+   const hp=snapshot.state[1].currentHp,policy=publishedSwallowWhole(a)!;
+   const result=dispatchCombatAction(snapshot,containmentRequest('swallow-probe',a.id,t.id),snapshot.revision,g,maxRandom);
+   if(result.route.route!=='resolver'||result.route.result.status!=='completed')return ['Native Swallow Whole sequence rejected at containment'];
+   snapshot=result.snapshot;
+   const damage=policy.damage.dice*policy.damage.die+policy.damage.bonus+(policy.damage.also?policy.damage.also.dice*policy.damage.also.die:0);
+   if(containedById(snapshot.state[1])!==a.id||snapshot.state[0].actionsRemaining!==(free?1:0)||hp-snapshot.state[1].currentHp!==damage)return ['Native containment or typed damage did not settle'];
    return ['Ordinary native swallow, Strike and single-settlement spell rupture, Escape, turn damage and paid corpse rescue implemented; multi-effect spell damage pooling and smaller-prey multiple capacity remain unsupported'];
   }catch(e){return ['Swallow Whole execution probe: '+String(e)];}
  }
@@ -796,6 +814,8 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  }
  const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);
  if(teleport!==undefined)return teleport;
+ const played=playedAbilityIssues(actor,ability,encounter);
+ if(played!==undefined)return played;
  const ordinary=earlyOrdinaryAbilityIssues(actor,ability,encounter);
  if(ordinary!==undefined)return ordinary;
  if(key==="bandit's-ambush")return openingDemoralizeIssues(actor,encounter);

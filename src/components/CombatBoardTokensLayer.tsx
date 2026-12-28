@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import {useReceiptMovement} from './useReceiptMovement';
 import {
   isFlankedBy,
@@ -6,15 +6,16 @@ import {
 } from '../lib/combatEngine';
 import { CombatantStandeeToken, FallenMarker } from './CombatBoardTokens';
 import { deriveTokenImpactCue, type TokenImpactCue } from '../lib/vfx/combatParticleEngine';
-import type { MapLightSource } from '../types/pf2e';
+import type { Combatant, MapLightSource } from '../types/pf2e';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[];richVfx?:boolean}) {
-  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
+  const { combatants, selectedTargetId, lightSources, tilePx, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds } = context;
+  const rawActors = context.combatantSnapshot.pending?.workingState ?? combatants;
   // A pending transaction owns its tentative position; no action input reads
   // this display projection. Keep the committed state untouched until receipt.
-  const displayedCombatants=(context.combatantSnapshot.pending?.workingState??combatants).filter(c=>!c.mergedFamiliar);
-  const motions=useReceiptMovement(context.combatantSnapshot);
+  const displayedCombatants = useMemo(() => rawActors.filter(c => !c.mergedFamiliar), [rawActors]);
+  const motions = useReceiptMovement(context.combatantSnapshot);
   // Latest transient impact cue (hit / crit / heal) per target combatant.
   const impactByUnit = useMemo(() => {
     const map = new Map<string, TokenImpactCue & { id: string }>();
@@ -31,6 +32,24 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
   }, [vfxEvents, displayedCombatants]);
   const pickable = context.mapFocus === 'ability' ? context.areaAim?.pickable : undefined;
   const activeCasting = context.mapFocus === 'spell' && Boolean(pendingSpellCast);
+
+  const selectCtxRef = useRef({ context, pickable });
+  selectCtxRef.current = { context, pickable };
+  const handleSelectToken = useCallback((c: Combatant, at: { clientX: number; clientY: number }) => {
+    const { context: ctx, pickable: curPickable } = selectCtxRef.current;
+    // The piece stands over the square behind it, so a tap may be meant for either.
+    if (ctx.mapChoice) { ctx.tapMapChoice(ctx.squareAt(at.clientX, at.clientY) ?? undefined, c.id); return; }
+    if (ctx.mapFocus === 'spell' && ctx.areaExclusionLimit > 0) { ctx.toggleAreaExclusion(c.id); return; }
+    if (ctx.mapFocus === 'spell' && ctx.spellTargetingInfo.mode !== 'tile' && ctx.spellTargetingInfo.mode !== 'fixed') { ctx.selectSpellTargetId(c.id); return; }
+    if (curPickable) { ctx.selectAbilityAim(c.x, c.y, c.id); return; }
+    ctx.handleTileClick(c.x, c.y);
+  }, []);
+
+  const activeActorInDisplay = useMemo(
+    () => (activeCombatant ? displayedCombatants.find(a => a.id === activeCombatant.id) ?? activeCombatant : undefined),
+    [activeCombatant, displayedCombatants],
+  );
+
   return (<>
               {/* Localized Warm Flickering Light Sources */}
               {(visualLights??lightSources).map((ls) => {
@@ -62,9 +81,9 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                   const isActive = activeCombatant?.id === c.id;
                   const isTarget = context.resolverPending?.targetSelection ? context.resolverPending.selectedTargetIds.includes(c.id) : context.mapFocus==='spell'&&context.areaExclusionLimit>0?context.areaExcludedIds.includes(c.id): context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : pickable ? context.areaAim!.targetIds.includes(c.id) : selectedTargetId === c.id;
                   const flanked = Boolean(
-                    activeCombatant &&
-                      c.side !== activeCombatant.side &&
-                      isFlankedBy(c, displayedCombatants.find(a=>a.id===activeCombatant.id)??activeCombatant, displayedCombatants)
+                    activeActorInDisplay &&
+                      c.side !== activeActorInDisplay.side &&
+                      isFlankedBy(c, activeActorInDisplay, displayedCombatants)
                   );
                   const isSpellTargetable = context.mapChoice ? context.mapChoice.options.some(o=>o.targetId===c.id) :
                     pickable ? pickable.includes(c.id) :
@@ -88,14 +107,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       impactCue={impactByUnit.get(c.id) ?? null}
                       isCasting={isActive && activeCasting}
                       richVfx={richVfx}
-                      onSelect={(at) => {
-                        // The piece stands over the square behind it, so a tap may be meant for either.
-                        if(context.mapChoice){context.tapMapChoice(context.squareAt(at.clientX,at.clientY)??undefined,c.id);return;}
-                        if(context.mapFocus==='spell'&&context.areaExclusionLimit>0){context.toggleAreaExclusion(c.id);return;}
-                        if(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='tile'&&context.spellTargetingInfo.mode!=='fixed'){context.selectSpellTargetId(c.id);return;}
-                        if(pickable){context.selectAbilityAim(c.x,c.y,c.id);return;}
-                        handleTileClick(c.x,c.y);
-                      }}
+                      onSelect={handleSelectToken}
                     />
                   );
                 })}

@@ -28,7 +28,7 @@ export function gearRows(pc:CharacterSheet):GearRow[]{
    for(const hands of grips)if(!held||(item.hands??1)!==hands)changes.push({label:held?(hands===2?'Use both hands':'Use one hand'):hands===2?'Hold in both hands':'Hold',change:{state:'held',hands}});
   }
   if(o.canWear&&!worn)changes.push({label:'Wear',change:{state:'worn'}});
-  if(o.canInvest&&worn&&!item.invested)changes.push({label:'Invest',change:{state:'invested'}});
+  if(o.canInvest&&(worn||!!item.linkedWeaponId)&&!item.invested)changes.push({label:'Invest',change:{state:'invested'}});
   if(held||worn)changes.push({label:worn?'Take off':'Put away',change:{state:'stowed'}});
   // Ropes and rations never leave the pack; only gear that does something in hand or worn is worth a row.
   if(!changes.length||item.category==='adventuring'&&!held&&!worn&&!item.wornRuleSourceId)return [];
@@ -48,6 +48,9 @@ export function planGearChange(pc:CharacterSheet,itemId:string,change:GearChange
   return result;
  };
  const others=computeInventorySummary(pc).items.filter(i=>i.id!==itemId);
+ // Only one shield is in use, so taking up another puts the first away.
+ const shield=change.state==='held'&&item.category==='shield'?others.find(i=>i.linkedShield&&i.carryState==='held'):undefined;
+ if(shield){const result=away(shield);if(!result.ok)return result;others.splice(others.indexOf(shield),1);}
  if(change.state==='held'){
   const held=others.filter(i=>i.carryState==='held'&&(i.hands??1)>0),used=held.reduce((n,i)=>n+(i.hands??1),0);
   if(used+change.hands>2){

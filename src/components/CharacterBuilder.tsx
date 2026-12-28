@@ -154,8 +154,11 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const splinter=chosenDeity&&ownsSplinterFaith(livePreview)?splinterChoice(draft.dedicationChoices?.['Splinter Faith']?.option):undefined;
   const believer=chosenDeity?withSplinterFaith(livePreview,chosenDeity,draft.dedicationChoices?.['Splinter Faith']?.option):livePreview;
   const domainOptions=domainDeity?clericDomainOptions(domainDeity,believer):[];
-  // Feats that take one more domain, offered once the deity is known.
+  // Feats that take one more domain, offered once the deity or mystery is known.
   const domainFeatPicks=(()=>{
+    if(livePreview.className==='Oracle'){
+      return createdDomainFeats(livePreview).map(({feat,record})=>({name:record.name,options:domainFeatOptions(livePreview,feat).map(o=>o.label)}));
+    }
     if(!chosenDeity||!deityBenefits)return [];
     const faithful={...believer,specials:[...livePreview.specials,'Deity: '+deityBenefits.name],sanctification:draft.clericSanctification?.choice};
     const sheet=bindNativeClericDomain(faithful,chosenDeity,draft.clericDomain)??faithful;

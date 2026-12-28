@@ -11,6 +11,8 @@ import {hasReviewedWispImmunity,wispRootId} from './wispSpellImmunity';
 import {abilityResourceIssue,abilitySpendEffect,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
+import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
+import {normalizeTraits} from '../traits/traitRegistry';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import type {StrikeGeometry} from './atomicStrike';
@@ -66,11 +68,18 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
  if(!ownsFeed(actor)||!hasReviewedWispGlow(actor))return 'Exact glowing Wisp source unavailable';
  if(combatActionRestrictions(actor,{id:WISP_FEED,traits:['concentrate'],relatedToFascination:false}).length||
   actor.conditions.some(c=>['Confused','Fleeing','Controlled','Raging'].includes(c.name)))return 'Cannot concentrate on feeding';
- // The condition list establishes Frightened or Dying, not arbitrary
- // ongoing fear-effect provenance. Other fear effects remain manual.
- if(!state.some(c=>c.side!==actor.side&&!c.defeated&&(hasCondition(c,'Dying')||!believesUnafraid(actor.id,c)&&c.conditions.some(k=>k.name==='Frightened'&&(k.value??1)>0))&&
+ // Fear can persist in an effect other than Frightened (for example,
+ // Fleeing from a fear spell). Only live conditions with authoritative
+ // effect traits or the originating save's traits establish that fact.
+ const underFear=(c:Combatant)=>c.conditions.some(k=>{
+  if((k.value??1)<=0)return false;
+  if(k.name==='Frightened')return true;
+  const traits=normalizeTraits([...new Set([...(k.effectTraits??[]),...(validEffectSaveOrigin(k.effectSave)?k.effectSave.traits:[])])],'effect');
+  return !traits.conflicts.length&&traits.active.some(t=>t.id==='fear');
+ });
+ if(!state.some(c=>c.side!==actor.side&&!c.defeated&&(hasCondition(c,'Dying')||!believesUnafraid(actor.id,c)&&underFear(c))&&
   creatureDistanceFt(actor,c)<=15&&
-  !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
+  !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed fear-affected or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);
 }
 export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(WISP_FEED+':effect',{operation:'remove',names:['Wisp Go Dark']}),{id:WISP_FEED+':heal',type:'primitive.native-healing',data:{recipient:'origin',formula:'2d4',magical:false}},abilitySpendEffect(WISP_FEED+':frequency',feedKey,frequency)]};

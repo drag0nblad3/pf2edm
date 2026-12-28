@@ -1,3 +1,5 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import {ownedAdventurersKit} from './adventurersKit';
 import {adrenalineRushBonus} from '../../playerBarbarianRules';
 import type {CharacterSheet} from '../../../types/pf2e';
@@ -36,7 +38,7 @@ export function canPryOpen(pc:CharacterSheet){
  !conditionRestrictions(projectCombatConditions({conditions}),{id:'force-open',traits:['attack','manipulate']}).length;
 }
 export function pryingCheckModifier(pc:CharacterSheet,base:number|undefined=undefined,extra:readonly NumericModifier[]=[]){
- const tool=ownedPryingTool(pc),value=tool?.bonus??-2;
+ const tool=ownedPryingTool(pc),value=tool?.bonus??(ownsForcedEntry(pc)?0:-2);
  const rageBonus=base===undefined?0:adrenalineRushBonus({...pc,side:'pc',conditions:pc.persistentConditions??[]},'athletics','force-open-pry');
  const candidates:NumericModifier[]=[...sessionSkillModifiers(pc,'athletics'),...extra,...(rageBonus?[{source:'feats:BBj6jrdyff7QOgjH',type:'status' as const,value:rageBonus}]:[]),{source:tool?.sourceId??'force-open:no-prying-tool',type:'item',value}];
  if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'){
@@ -50,3 +52,5 @@ export function pryingCheckModifier(pc:CharacterSheet,base:number|undefined=unde
  const decomposed=(pc.source==='builder'||pc.source==='iconic')&&rank!==undefined&&stat?.modifier===pc.attributes.str+(rank>0?pc.level+rank:0);
  return base===undefined?explorationSkillModifier(pc,'athletics','force-open-pry',{extra:candidates.filter(m=>m.source!==levered||decomposed)}):base+stackModifiers(candidates.filter(m=>m.source!==levered||decomposed)).total;
 }
+
+export const ownsForcedEntry=(pc:CharacterSheet)=>!!ownedArchetypeGrant({...pc,side:'pc'},'forcedEntry')&&(effectiveExplorationSkillRank(pc,'athletics')??0)>=4;

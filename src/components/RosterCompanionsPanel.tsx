@@ -1,7 +1,8 @@
 import {companionOptionLabel} from '../lib/companionPresets';
 import {supportMark} from '../lib/optionSupport';
 import {bardedProfile,bardingOptions,changeBarding} from "../lib/barding";
-import {stock,buyMount,canBuyMount} from '../lib/stable';
+import type {PartyStores} from './RosterInventoryExtras';
+import {stock,buyMount} from '../lib/stable';
 import React, { useMemo, useState } from 'react';
 import { Grid2x2, ImagePlus, Trash2, Wand2 } from 'lucide-react';
 import type { CharacterSheet, CompanionKind, CompanionProfile } from '../types/pf2e';
@@ -24,7 +25,7 @@ import {
 } from '../lib/pf2eCompanions';
 
 /** Draft state stays at roster scope so switching tabs does not reset it. */
-export function useRosterCompanions(selected: CharacterSheet | undefined, onUpdateCharacter: (character: CharacterSheet) => void, setPortraitNote: (note: { tone: 'ok' | 'err'; text: string } | null) => void) {
+export function useRosterCompanions(selected: CharacterSheet | undefined, stores: Pick<PartyStores,'goldGp'|'spend'> | undefined, onUpdateCharacter: (character: CharacterSheet) => void, setPortraitNote: (note: { tone: 'ok' | 'err'; text: string } | null) => void) {
   const [compKind, setCompKind] = useState<CompanionKind>('animal_companion');
   const [compSubtype, setCompSubtype] = useState<string>('Wolf');
   const [compName, setCompName] = useState<string>('');
@@ -110,8 +111,9 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
   };
 
   return {
-    armor:(pet:string,id:string)=>{const next=selected&&changeBarding(selected,pet,id);if(next)onUpdateCharacter(next);},
-    buy:(id:string)=>{const next=selected&&buyMount(selected,id,compName);if(next){onUpdateCharacter(next);setCompName('');}},
+    affords:(gp:number)=>!!stores&&stores.goldGp>=gp,
+    armor:(pet:string,id:string)=>{stores?.spend(pc=>changeBarding(pc,pet,id));},
+    buy:(id:string)=>{if(stores&&!stores.spend(pc=>buyMount(pc,id,compName)))setCompName('');},
     stable:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>c.id===id?{...c,stabled:!c.stabled}:c)}),
     toggleRiding:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>({...c,startMounted:c.id===id&&!c.startMounted||undefined}))}),
     compKind,
@@ -169,9 +171,9 @@ export function RosterCompanionsPanel({ selected, workflow }: {
   return (
     <div className="space-y-4">
       <details className="rounded border border-white/15 p-2 text-xs">
-        <summary>Stable · buy with personal funds</summary>
+        <summary>Stable · buy with the party’s gold</summary>
         <p className="my-2">Use the companion name below or leave it blank. Riding animals panic in battle. War mounts are trained for combat.</p>
-        <div className="flex flex-wrap gap-2">{stock.map(m=><button type="button" key={m.id} disabled={!canBuyMount(selected,m.gp)}
+        <div className="flex flex-wrap gap-2">{stock.map(m=><button type="button" key={m.id} disabled={!workflow.affords(m.gp)}
           onClick={()=>workflow.buy(m.id)} className="rounded border border-white/20 p-2 disabled:opacity-40">{m.name} · {m.gp} gp</button>)}</div>
       </details>
       {(selected.companions ?? []).length === 0 ? (
@@ -198,7 +200,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                     <div className="text-[#9CA3AF] tabular-nums mt-0.5">
                       Size {comp.size} · {comp.kind === 'eidolon' ? `Shared HP ${selected.maxHp}` : `HP ${comp.maxHp}`} · AC {comp.ac} · Speed {comp.speedFt} ft · {comp.vision} vision
                       {comp.isMature ? ' · Mature (Free Action)' : ''}
-                      <div className="flex flex-wrap gap-2">{bardingOptions(comp).map(g=><button type="button" key={g.id} disabled={!g.owned&&!canBuyMount(selected,g.gp)} className="py-1 underline disabled:opacity-40" onClick={()=>workflow.armor(comp.id,g.id)}>{g.equipped?"Remove":g.owned?"Equip":"Buy"} {g.name} barding {!g.owned&&g.gp+" gp"}</button>)}</div>
+                      <div className="flex flex-wrap gap-2">{bardingOptions(comp).map(g=><button type="button" key={g.id} disabled={!g.owned&&!workflow.affords(g.gp)} className="py-1 underline disabled:opacity-40" onClick={()=>workflow.armor(comp.id,g.id)}>{g.equipped?"Remove":g.owned?"Equip":"Buy"} {g.name} barding {!g.owned&&g.gp+" gp"}</button>)}</div>
                       {comp.purchasedMount&&<button type="button" className="ml-2 underline" onClick={()=>workflow.stable(comp.id)}>{comp.stabled?'Bring along':'Leave at stable'}</button>}
                       {comp.isMount ? ' · Mount' : ''}
                       {comp.kind==='animal_companion'&&<label className="block py-1 text-[#E5B85C]">

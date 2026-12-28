@@ -4,6 +4,7 @@ import {RIVER_BED,layRiverBed} from './riverBed';
 import {giftPaying,spendGift} from './sustainedGifts';
 import {VITALITY_RIDER} from './vitalityRiders';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
+import {RETRIEVE_ITEM} from './retrievalBelt';
 import {applyTerrainConsumable} from './terrainConsumables';
 import {TERRAIN_CONSUMABLE_EFFECT} from './terrainConsumableSources';
 import {diversionThenSneakSource,ownsDiversionThenSneak} from './diversionThenSneak';
@@ -304,7 +305,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='equipment.thoughtful-recall')return applyThoughtfulRecall(state,change,geometry);
   if(change.type==='equipment.covered-hide')return applyCoveredHide(state,change,geometry);
   if(change.type==='equipment.change'&&(change.data.actionId===PICKUP_ITEM||change.data.actionId===RELEASE_ITEM||change.data.actionId===CONSUME_LOOSE_ITEM)){if(!board||!tiles)throw Error('Unattended item requires battlefield authority');return state.map(a=>a.id===change.entityId?applyLooseItemChange(a,change,{encounter:board,tileMap:tiles},id=>getBasicCombatRegistry().action(id)):a);}
-  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){let after=applyEquipmentChange(state,change);if(change.type==='equipment.change'&&change.data.actionId==='basic:draw'&&change.data.kind==='item'&&state.some(a=>a.id===change.entityId&&npcPocketDraw(a,change.data.itemId))){if(!geometry)throw Error('Hidden Pockets requires round authority');after=after.map(a=>a.id===change.entityId?spendRoundUse(a,NPC_POCKET_ROUND,{encounterId:geometry.encounter.id,round:geometry.round}):a);}return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
+  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){let after=applyEquipmentChange(state,change);if(change.type==='equipment.change'&&(change.data.actionId==='basic:draw'||change.data.actionId===RETRIEVE_ITEM)&&change.data.kind==='item'&&state.some(a=>a.id===change.entityId&&npcPocketDraw(a,change.data.itemId))){if(!geometry)throw Error('Hidden Pockets requires round authority');after=after.map(a=>a.id===change.entityId?spendRoundUse(a,NPC_POCKET_ROUND,{encounterId:geometry.encounter.id,round:geometry.round}):a);}return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
   if(change.type==='combat.hostile-target-history'||change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT||change.type===VITALITY_RIDER)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);

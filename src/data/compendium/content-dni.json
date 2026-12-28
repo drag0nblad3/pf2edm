@@ -20321,6 +20321,20 @@
       "note": "User-directed 2026-12-25: shapes unworked wood into a rough form of the caster's choice. Its Session 6 use (bridging the Surge Pool) was removed; Water Walk, Safe Passage and Fly still do that. No replacement."
     },
     {
+      "id": "spells:WJOQryAODgYmrL6g",
+      "name": "Imprint Message",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Imprints a free-form message revealed only by Object Reading (already DNI)."
+    },
+    {
+      "id": "spells:Yv3AFIO55FONQYMH",
+      "name": "Sonata Span",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates a free-form musical bridge across arbitrary terrain gaps."
+    },
+    {
       "id": "feats:KCwXj3y7Nm4e3NbI",
       "name": "Demolition Charge",
       "status": "DNI",
@@ -21156,6 +21170,60 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Free-form Speak with Animals dialogue and Diplomacy with creatures of the familiar's animal family, with a 1-week cooldown on familiar change; no modeled campaign trigger."
+    },
+    {
+      "id": "pathfinder-monster-core:qRUezfNovWdrZtdt#B0SPjSFAOw4yPnrw",
+      "root": "pathfinder-monster-core:qRUezfNovWdrZtdt",
+      "ability": "Sea Speech",
+      "name": "Sedacthy Scout: Sea Speech",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The Session 6 scout placements have no animal negotiation or week-long enemy domestication activity. This communication and downtime ability has no combat consequence in the campaign as built."
+    },
+    {
+      "id": "pathfinder-monster-core:NAKHn3jzuaZTerir#PFfgCTnWRutUzMOD",
+      "root": "pathfinder-monster-core:NAKHn3jzuaZTerir",
+      "ability": "Sea Speech",
+      "name": "Sedacthy Speaker: Sea Speech",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The Session 6 speaker placement has no animal negotiation or week-long enemy domestication activity. Existing combat activities with an animal ally remain eligible."
+    },
+    {
+      "id": "pathfinder-monster-core:f15mNNhOT3aq66VQ#abEaFObv46UrcGMU",
+      "root": "pathfinder-monster-core:f15mNNhOT3aq66VQ",
+      "ability": "Aquatic Ambush",
+      "name": "Krooth: Aquatic Ambush",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The only linked campaign krooth placement is the visible Old Saltjaw boss; it does not start hidden in water. Retain ordinary Swim and Jaws Strikes, without creating an ambush or substitute."
+    },
+    {
+      "id": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4#ObnhQGl2SkcB7Saw",
+      "root": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "ability": "Rampage",
+      "name": "Golem: Rampage",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Requires the uncontrollable state from the existing DNI Day of Rest; no campaign encounter can put the golem into that state. No replacement attack."
+    },
+    {
+      "id": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4#9lRfEkKz8leil6QS",
+      "root": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "ability": "Hefty Helper",
+      "name": "Golem: Hefty Helper",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Carry Bulk thresholds are not exercised by the placed hostile golem or its authored encounter inventory."
+    },
+    {
+      "id": "pathfinder-monster-core:jTszZSs0K6vOqidM#axdkeSbnyjnpjO2h",
+      "root": "pathfinder-monster-core:jTszZSs0K6vOqidM",
+      "ability": "Speaker of the Oceans",
+      "name": "Azarketi Tide Tamer: Speaker of the Oceans",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Free-form speech with aquatic or amphibious animals has no modeled negotiation or other encounter trigger for this enemy; as with Sea Speech, ordinary cooperation remains eligible."
     }
   ],
   "clauseExclusions": [

@@ -20,7 +20,7 @@ export function CombatBoardMapNotes({context,effectAreas,feedback,replay,recapOp
                 const detail = inspectTileDetail(inspectedTile.x, inspectedTile.y);
                 const areas=effectAreas.filter(a=>a.cells.includes(tileKey(inspectedTile.x,inspectedTile.y)));
                 return (
-                  <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/92 backdrop-blur-md border border-[#D4A24C]/50 px-2 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] shadow-lg">
+                  <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/96 border border-[#D4A24C]/50 px-2 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] shadow-lg">
                     <button
                       type="button"
                       onClick={() => inspect(detail)}

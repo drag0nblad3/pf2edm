@@ -31,7 +31,7 @@ export function endHazardPcTurn(actors:Combatant[],id:string,roll:DieRoller,nowS
  let next=ticks.length?applyCombatDamage(actors,{targetId:id,rawDamage:ticks.reduce((sum,t)=>sum+t.rawDamage,0),damageType:ticks[0].type,
   extra:{nowSeconds,packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:ticks.map(t=>t.condition)}},id,roll).state:actors;
  next=next.map(a=>a.id===id?{...a,actionsRemaining:0,quickenedAction:false,reactionAvailable:false,
-  conditions:reduceLiveCondition(a.conditions,'Frightened',ancestryFrightenedReduction(a))}:a);
+  conditions:reduceLiveCondition(a.conditions,'Frightened',ancestryFrightenedReduction(a),a)}:a);
  return tickConditionDurations(next,[id],'end').combatants;
 }
 export function advanceHazardPcClock(actors:Combatant[],nowSeconds:number){

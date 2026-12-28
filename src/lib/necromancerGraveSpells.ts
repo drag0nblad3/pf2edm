@@ -54,4 +54,3 @@ export function refreshGraveSpell(spell:SpellEntry,level:number):SpellEntry|unde
  const fresh=grant&&resolveGrant(grant,level);
  return fresh?{...fresh,id:spell.id}:undefined;
 }
-export const necromancerFocusCapacity=(spells:readonly SpellEntry[])=>Math.min(3,new Set(spells.filter(s=>s.isFocus&&!s.isCantrip&&s.rank>0).map(s=>s.publishedSpellSourceId??s.id)).size);

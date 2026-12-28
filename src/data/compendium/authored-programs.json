@@ -1,0 +1,660 @@
+{
+ "schemaVersion": 1,
+ "programs": {
+  "feats:1muxLx8Vacn2SLHc": {
+   "name": "Kneecap",
+   "text": "You deliver a punishing blow to an enemy's knee, shin, or other vulnerable anatomy within your reach. Make a melee Strike with a melee weapon or melee unarmed attack. This attack doesn't deal damage. On a hit, the target takes a –10-foot status penalty to its Speed (or a –15-foot status penalty on a critical hit). The penalty lasts for 1 round. This penalty applies only if the target has a land Speed and depends on legs or other targetable appendages to use its land Speed. As with all penalties to Speed, this can't reduce a creature's Speed below 5 feet. Effect: Kneecap",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee",
+      "noDamage": true
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Kneecap",
+      "value": 10,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Kneecap",
+      "value": 15,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:2xk4jdwcCfmasYfT": {
+   "name": "Vicious Swing",
+   "text": "You unleash a particularly powerful attack that clobbers your foe but leaves you a bit unsteady. Make a melee Strike. This counts as two attacks when calculating your multiple attack penalty. If this Strike hits, you deal an extra die of weapon damage. If you're at least 10th level, increase this to two extra dice, and if you're at least 18th level, increase it to three extra dice.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee",
+      "attacks": 2
+     }
+    },
+    {
+     "type": "damage.weapon-dice",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "brackets": [
+       {
+        "start": 1,
+        "value": 1
+       },
+       {
+        "start": 10,
+        "value": 2
+       },
+       {
+        "start": 18,
+        "value": 3
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "feats:5FyvwI24mnROzh61": {
+   "name": "Combat Assessment",
+   "text": "You make a telegraphed attack to learn about your foe. Make a melee Strike. On a hit, you can immediately attempt a check to Recall Knowledge about the target. On a critical hit, you gain a +2 circumstance bonus to the check to Recall Knowledge. The target is temporarily immune to Combat Assessment for 1 day.",
+   "restates": [
+    "FlatModifier"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee"
+     }
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "success"
+     ],
+     "data": {}
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "bonus": 2
+     }
+    },
+    {
+     "type": "immunity.temporary",
+     "on": [
+      "success",
+      "criticalSuccess",
+      "failure",
+      "criticalFailure"
+     ],
+     "data": {}
+    }
+   ]
+  },
+  "feats:6TlBZSPr18Y8WiNk": {
+   "name": "Instructive Strike",
+   "text": "You attack your foe and analyze how it reacts. Make a Strike. On a hit, you can immediately attempt a check to Recall Knowledge about the target. On a critical hit, you gain a +2 circumstance bonus to the check to Recall Knowledge. Effect: Instructive Strike",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {}
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "success"
+     ],
+     "data": {}
+    },
+    {
+     "type": "knowledge.recall",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "bonus": 2
+     }
+    }
+   ]
+  },
+  "feats:7dRLt7NO4AxziQ8T": {
+   "name": "Draining Strike",
+   "text": "Frequency once per turn You draw the life out of your target using both your weapon and your thralls as a conduit. Make a Strike. This counts as two attacks when calculating your multiple attack penalty. On a success, you can destroy a thrall that is within 10 feet of you or your target to have your Strike deal an additional 1d6 spirit damage. You regain Hit Points equal to the spirit damage dealt. At 10th and 18th level, you can destroy up to one additional thrall as part of this action to deal an additional 1d6 damage for each additional thrall destroyed.",
+   "restates": [
+    "DamageDice"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "attacks": 2,
+      "oncePerTurn": true
+     }
+    },
+    {
+     "type": "thralls.spend",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "spirit",
+      "sides": 6,
+      "brackets": [
+       {
+        "start": 1,
+        "value": 1
+       },
+       {
+        "start": 10,
+        "value": 2
+       },
+       {
+        "start": 18,
+        "value": 3
+       }
+      ],
+      "rangeFt": 10,
+      "heals": true
+     }
+    }
+   ]
+  },
+  "feats:8tS5NzytLmgbq5hF": {
+   "name": "Exacting Strike",
+   "text": "You make a controlled follow-up attack, fully accounting for your momentum. Make a Strike. The Strike gains the following failure effect. Failure This attack doesn't count toward your multiple attack penalty.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {}
+    },
+    {
+     "type": "penalty.uncounted",
+     "on": [
+      "failure"
+     ],
+     "data": {}
+    }
+   ]
+  },
+  "feats:Bm8votckjbge54bl": {
+   "name": "Sleek Reposition",
+   "text": "Requirements You are wielding a finesse weapon or polearm. While your opponent is still recovering from your prior attack, you snag its armor, clothing, or flesh to move it as you please. Make a melee Strike with a finesse weapon or polearm. If you hit a target that is your size or smaller, you can automatically Reposition it, with the same benefits as the Reposition action (including the critical success effect, if your Strike was a critical hit). If you used a weapon with reach, use the weapon's reach for this Reposition. If you're wielding a polearm, you can ignore Reposition's requirement that you have a hand free. This Strike has the following failure effect. Failure The target becomes Off-Guard until the end of your current turn.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee finesse or polearm"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "failure"
+     ],
+     "data": {
+      "name": "Off-Guard",
+      "until": "end-of-turn"
+     }
+    },
+    {
+     "type": "target.move",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "how": "reposition"
+     }
+    }
+   ]
+  },
+  "feats:GFtNQvpzuqtsdOTG": {
+   "name": "Hunter's Aim",
+   "text": "When you focus on aiming, your attack becomes particularly accurate. Make a ranged weapon Strike against your hunted prey. On this Strike, you gain a +2 circumstance bonus to the attack roll and ignore your prey's Concealed condition and any lesser cover.",
+   "restates": [
+    "EphemeralEffect"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "ranged weapon",
+      "requires": [
+       "hunted-prey"
+      ],
+      "attackBonus": {
+       "type": "circumstance",
+       "value": 2
+      },
+      "ignores": [
+       "concealed",
+       "lesser-cover"
+      ]
+     }
+    }
+   ]
+  },
+  "feats:OZtoTusMmCJymObT": {
+   "name": "Leech-Clip",
+   "text": "You are trained to capture deserters, or \"leeches.\" Make a melee Strike with weapon from the flail group. On a hit, the target takes a –10-foot status penalty to its Speed (or a –15-foot status penalty on a critical hit). The penalty lasts for 1 round. It applies only if the target has a land Speed and depends on legs or other targetable appendages to use its land Speed. As with all penalties to Speed, this can't reduce a creature's Speed below 5 feet. Effect: Leech-Clip",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee flail"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Leech-Clip",
+      "value": 10,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Leech-Clip",
+      "value": 15,
+      "onLegs": true,
+      "until": "start-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:RCjMbLyRnG70R7cO": {
+   "name": "Frighten Undead",
+   "text": "Your very presence chills creatures of the night down to their core and you can use the spiritual power and faithful life force of religious verses to frighten even mindless undead. Attempt to [[/act demoralize skill=religion]] an undead target using your Religion modifier instead of your Intimidation modifier if it's higher. If you use your Religion modifier, the Demoralize action loses the emotion and mental traits, as your faith connects to the undead on an instinctual level.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "demoralize",
+      "skill": "religion",
+      "loses": [
+       "emotion",
+       "mental"
+      ],
+      "targetTrait": "undead"
+     }
+    }
+   ]
+  },
+  "feats:UiQbjeqBUFjUtgUR": {
+   "name": "Assisting Shot",
+   "text": "Requirements You are wielding a ranged weapon. Using your last shot to gauge your accuracy, you can fire off a quick shot to interfere with a foe in combat. Make a Strike with a ranged weapon. If the Strike hits, the next creature other than you to attack the same target before the start of your next turn gains a +1 circumstance bonus to their roll, or a +2 circumstance bonus if your Strike was a critical hit. Effect: Assisting Shot",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "ranged"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Assisting Shot",
+      "value": 1,
+      "nextAttackBonus": 1,
+      "until": "start-of-next-turn"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Assisting Shot",
+      "value": 2,
+      "nextAttackBonus": 2,
+      "until": "start-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:dF1HR6TqyMz03o6F": {
+   "name": "Combat Grab",
+   "text": "Requirements You have one hand free, and your target is within reach of that hand. Using your prior attack to shift your opponent's guard, you take another swing and grab them. Make a melee Strike while keeping one hand free. If the Strike hits, you grab the target using your free hand. The creature remains Grabbed until the end of your next turn or until it Escapes, whichever comes first.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee",
+      "requires": [
+       "free-hand",
+       "target-in-hand-reach"
+      ]
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Grabbed",
+      "heldBy": "free-hand",
+      "until": "end-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:dHQovShiOg8CsuhJ": {
+   "name": "Blessed Thorn Strike",
+   "text": "Requirements You witnessed an enemy harm an ally with a Strike or spell last round. When you see a foe hurt one of your allies, your righteous retribution causes your weapon to sprout holy thorns. Make a Strike against the triggering enemy. If you hit and deal damage, the target must also succeed at a @Check[fortitude|against:class-spell|options:inflicts:enfeebled] saving throw against your class DC or spell DC, whichever is higher, or become Enfeebled 1 (or Enfeebled 2 on a critical failure).",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "requires": [
+       "saw-it-harm-an-ally"
+      ]
+     }
+    },
+    {
+     "type": "save.condition",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "save": "fortitude",
+      "against": "class-or-spell-dc",
+      "ifDamaged": true,
+      "name": "Enfeebled",
+      "failure": 1,
+      "criticalFailure": 2
+     }
+    }
+   ]
+  },
+  "feats:gS9FYlD0Vt8yyZkP": {
+   "name": "Grovel",
+   "text": "You convince your foe you're less of a threat. You attempt to Feint against a creature. Unlike a normal Feint, the creature can be within 30 feet instead of in your melee reach, and you make your check against its Will DC instead of its Perception DC.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "feint",
+      "rangeFt": 30,
+      "against": "will"
+     }
+    }
+   ]
+  },
+  "feats:gt9pvIicabSOe6pB": {
+   "name": "Brutish Shove",
+   "text": "Requirements You are wielding a two-handed melee weapon. Using the momentum of your last attack to throw your weight into another, you make your opponent stumble back. Make a Strike with a two-handed melee weapon. If you hit a target that is your size or smaller, that creature is Off-Guard until the end of your current turn, and you can automatically Shove it, with the same benefits as the Shove action (including the critical success effect, if your Strike was a critical hit). If you move to follow the target, your movement doesn't trigger reactions. This Strike has the following failure effect. Failure The target becomes Off-Guard until the end of your current turn.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "two-handed melee"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success",
+      "criticalSuccess",
+      "failure"
+     ],
+     "data": {
+      "name": "Off-Guard",
+      "until": "end-of-turn"
+     }
+    },
+    {
+     "type": "target.move",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "how": "shove"
+     }
+    }
+   ]
+  },
+  "feats:lkcM4V3VDAtjlR9P": {
+   "name": "Intimidating Strike",
+   "text": "Your blow not only wounds creatures but also shatters their confidence. Make a melee Strike. If you hit and deal damage, the target is Frightened 1, or Frightened 2 on a critical hit.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success"
+     ],
+     "data": {
+      "name": "Frightened",
+      "value": 1,
+      "ifDamaged": true
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Frightened",
+      "value": 2,
+      "ifDamaged": true
+     }
+    }
+   ]
+  },
+  "feats:mWCiu9Hl1WxajSLa": {
+   "name": "Snagging Strike",
+   "text": "Requirements You have one hand free, and your target is within reach of that hand. You combine an attack with quick grappling moves to throw an enemy off balance as long as it stays in your reach. Make a Strike while keeping one hand free. If this Strike hits, the target is Off-Guard until the start of your next turn or until it's no longer within the reach of your hand, whichever comes first.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "requires": [
+       "free-hand",
+       "target-in-hand-reach"
+      ]
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "name": "Off-Guard",
+      "within": "hand-reach",
+      "until": "start-of-next-turn"
+     }
+    }
+   ]
+  },
+  "feats:mhfD080t3EpF7iAv": {
+   "name": "Stone Blows",
+   "text": "Frequency once per 10 minutes You harden your skin into a powerful weapon. Make a melee unarmed Strike. This counts as two attacks when calculating your multiple attack penalty. If the Strike hits, it deals an additional 1d6 bludgeoning damage. This additional damage increases to 2d6 at 10th level and to 3d6 at 18th level.",
+   "restates": [
+    "DamageDice"
+   ],
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee unarmed",
+      "attacks": 2,
+      "everySeconds": 600
+     }
+    },
+    {
+     "type": "damage.dice",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "bludgeoning",
+      "sides": 6,
+      "brackets": [
+       {
+        "start": 1,
+        "value": 1
+       },
+       {
+        "start": 10,
+        "value": 2
+       },
+       {
+        "start": 18,
+        "value": 3
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "feats:rTkr1EqpAN6YtnAh": {
+   "name": "Lunge",
+   "text": "Requirements You are wielding a melee weapon. You attack an enemy at the edge of your reach. Make a Strike with a melee weapon, increasing your reach by 5 feet for that Strike. If the weapon has the disarm, shove, or trip trait, you can use the corresponding action instead of a Strike.",
+   "elsewhere": {
+    "If the weapon has the disarm, shove, or trip trait, you can use the corresponding action instead of a Strike.": "src/lib/rules/integration/ordinaryAthleticsActions.ts"
+   },
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee weapon",
+      "extraReachFt": 5
+     }
+    }
+   ]
+  },
+  "feats:sQLgEcqoQ0SYtbTg": {
+   "name": "Tail Snatch",
+   "text": "You can whip your tail around to lash items from the unwary's grip. You attempt to Disarm a creature, ignoring the requirement that you must have at least one hand free. As normal, your tail can't hold the items it disarms.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "disarm",
+      "withoutHand": true
+     }
+    }
+   ]
+  },
+  "feats:y0Ru2hRmoRwkRsxZ": {
+   "name": "Tongue Disarm",
+   "text": "You lash out with your tongue to disarm your foe. You attempt to Disarm a creature within 10 feet, ignoring the requirement that you must have at least one hand free.",
+   "steps": [
+    {
+     "type": "check.skill-action",
+     "data": {
+      "action": "disarm",
+      "rangeFt": 10,
+      "withoutHand": true
+     }
+    }
+   ]
+  },
+  "feats:yAgFDUU8HfVK4KTy": {
+   "name": "Dragging Strike",
+   "text": "You aim your weapon to snag a foe's armor, clothing, or flesh to pull them closer. Make a melee Strike. If you hit a target that is your size or smaller, that creature is Off-Guard until the end of your current turn, and you can move it 5 feet toward you. When you move the creature, you can move the same distance in the same direction as it, even if you're adjacent to the target. This movement doesn't trigger reactions. This Strike has the following failure effect. Failure The target becomes off-guard until the end of your current turn.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {
+      "weapon": "melee"
+     }
+    },
+    {
+     "type": "condition.apply",
+     "on": [
+      "success",
+      "criticalSuccess",
+      "failure"
+     ],
+     "data": {
+      "name": "Off-Guard",
+      "until": "end-of-turn"
+     }
+    },
+    {
+     "type": "target.move",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "how": "pull"
+     }
+    }
+   ]
+  },
+  "feats:yYLVGhedXD7lFQMn": {
+   "name": "United Assault",
+   "text": "Through countless battles, you've learned you're stronger when working alongside your allies. Make a Strike. Your Strike gains a circumstance bonus to damage rolls equal to the number of other different creatures that damaged the target since the end of the target's last turn, to a maximum of a +4 circumstance bonus.",
+   "steps": [
+    {
+     "type": "strike.resolve",
+     "data": {}
+    },
+    {
+     "type": "damage.bonus",
+     "on": [
+      "success",
+      "criticalSuccess"
+     ],
+     "data": {
+      "type": "circumstance",
+      "per": "others-who-hurt-it-since-its-turn",
+      "max": 4
+     }
+    }
+   ]
+  }
+ }
+}

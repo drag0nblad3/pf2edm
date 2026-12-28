@@ -137,6 +137,18 @@ const GridTile = memo(function GridTile({ square, className, style, light, waypo
 export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContext}) {
   const { encounter, longPressProps, visibleTileMap:tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, activeCombatant, spellTargetingInfo, movementAim, movementPreview, drawnPath, abilityAimDraft, abilityAimPreview, abilityAimReady, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
   const completedObjectives = useMemo(() => new Set(completedObjectiveIds), [completedObjectiveIds]);
+  const activeObjectiveKeys = useMemo(() => {
+    const keys = new Set<string>();
+    if (!encounter.objectives) return keys;
+    for (const o of encounter.objectives) {
+      if (o.x !== undefined && o.y !== undefined && isActiveMapObjective(o, completedObjectives, context.round)) {
+        keys.add(tileKey(o.x, o.y));
+      }
+    }
+    return keys;
+  }, [encounter.objectives, completedObjectives, context.round]);
+  const pathList = context.mapPresentation.showMovement ? (drawnPath ?? movementPreview?.path) : undefined;
+  const pathKeys = useMemo(() => (pathList && pathList.length > 0 ? new Set(pathList) : null), [pathList]);
   // The party sees its own snares; an enemy's would stay hidden.
   const snares = useMemo(() => new Map(placedSnares(context.combatants, encounter.id).filter(s => s.owner.side !== 'enemy' || snareInOpen(s.snare)).flatMap(s => { const rule = compiledSnare(s.snare.sourceId); return (rule ? snareCells(s.snare, rule) : [s.snare]).map(c => [tileKey(c.x, c.y), rule?.name ?? 'Snare'] as const); })), [context.combatants, encounter.id]);
   const looks = useMemo(() => terrainLooks(encounter, tileMap, mapLayerMode, hazardsDisabled), [encounter, tileMap, mapLayerMode, hazardsDisabled]);
@@ -153,6 +165,11 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
     const at = squareOf(e);
     if (at) longPressProps(() => inspectTileDetail(at.x, at.y)).onContextMenu(e);
   };
+  const baseTileBorder = cleanArt
+    ? 'border-white/[0.03]'
+    : highRules
+    ? 'border-white/[0.14]'
+    : 'border-white/[0.08]';
   return (
     <div
       className="absolute inset-0 grid"
@@ -172,7 +189,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
         const chargeWaypoint=context.mapPresentation.showMovement&&moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant?.id
           ?chargeDraft?.second?.x===x&&chargeDraft.second.y===y?2:chargeDraft?.first?.x===x&&chargeDraft.first.y===y?1:0:0;
         const isSpellPreview = context.mapFocus==='spell'&&(spellTargetingInfo.previewCells.has(k)||(boardAim?.x===x&&boardAim?.y===y))||context.mapFocus==='ability'&&(!!abilityAimPreview?.area.cells.has(k)||!!abilityAimReady&&abilityAimDraft?.aim?.x===x&&abilityAimDraft.aim.y===y);
-        const isPath=context.mapPresentation.showMovement&&(drawnPath??movementPreview?.path)?.includes(k);
+        const isPath = pathKeys ? pathKeys.has(k) : false;
         const invalidRoute=!!drawnPath&&!movementPreview;
         const isChoice=context.mapChoice?.squares.has(k),isChosen=context.mapChoice?.aim?.x===x&&context.mapChoice.aim.y===y;
         const isDestination=context.mapPresentation.showMovement&&movementAim?.x===x&&movementAim?.y===y;
@@ -181,13 +198,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
             key={k}
             square={k}
             style={style}
-            className={`relative border ${
-                          cleanArt
-                            ? 'border-white/[0.03]'
-                            : highRules
-                            ? 'border-slate-950/[0.28] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.12)]'
-                            : 'border-slate-950/[0.18] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.07)]'
-                        } ${isChoice ? '' : bgClass} ${
+            className={`relative border ${baseTileBorder} ${isChoice ? '' : bgClass} ${
                           isChosen ? 'ring-2 ring-inset ring-[#F5C563] bg-[#F5C563]/60 z-[6] cursor-pointer' : isChoice ? 'ring-2 ring-inset ring-[#62C38E] bg-[#62C38E]/35 z-[6] cursor-pointer' : isSpellPreview
                             ? 'bg-[#F5C563]/18 cursor-crosshair z-[6]'
                             : isPath&&invalidRoute ? 'ring-2 ring-inset ring-red-400 bg-red-500/30 z-[6]' : isDestination ? 'ring-2 ring-inset ring-cyan-200 bg-cyan-500/60 z-[6]' : isPath ? 'bg-cyan-500/12 z-[6]' : reach
@@ -195,11 +206,11 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                             : pendingSpellCast && spellTargetingInfo.mode === 'tile'
                             ? 'cursor-crosshair'
                             : ''
-                        } ${isInspected&&context.mapPresentation.showSecondary ? 'ring-2 ring-inset ring-[#E5B85C] z-[5]' : ''}`}
+                        } ${showInspected ? 'ring-2 ring-inset ring-[#E5B85C] z-[5]' : ''}`}
             light={lightGrid.get(k)}
             waypoint={chargeWaypoint}
             snare={snares.get(k)}
-            objective={!!encounter.objectives?.some((o) => isActiveMapObjective(o, completedObjectives, context.round) && o.x === x && o.y === y)}
+            objective={activeObjectiveKeys.has(k)}
             elevation={!cleanArt && elev !== 0 && tilePx >= 20 && terrain !== 'wall' && (highRules && plateau || showInspected) ? {
               text: elev > 0 ? `+${elev}'` : `${elev}'`,
               className: isInspected ? 'px-0.5 rounded bg-[#11141B]/85 text-[#F5C563]' : 'text-[#F5C563]/90',

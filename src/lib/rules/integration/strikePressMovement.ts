@@ -1,11 +1,11 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionInstance,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
+import type {ActionInstance,Json,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {BRUTISH_SHOVE,DRAGGING_STRIKE,SLEEK_REPOSITION,shoveSizeAllowance} from './strikeFeatEligibility';
+import {withinManeuverSize,type StrikeMove} from './strikeFeatEligibility';
+import {strikeVariant} from './strikeVariants';
 import {rollStrikePush,replayStrikePush} from './criticalSpecializationFollowups';
 import {applyNonTraversalPlacement,forcedMovementPermission,settleForcedMovementPath,type ForcedMovementPoint,type ForcedMovementResult} from '../combat/legacyBoardMovement';
 import {repositionOptions} from '../combat/reposition';
-import {maneuverSizeRank} from '../combat/athleticsManeuvers';
 import {canPlaceFootprint,creatureDistanceFt,footprintStepFits,getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {isRecord} from '../core/predicates';
@@ -26,9 +26,8 @@ import {isRecord} from '../core/predicates';
  * Dragging Strike pulls and follows, and a Reposition does not move the target.
  */
 export const PRESS_MOVE='strike.press-move';
-export type PressMoveKind='shove'|'pull'|'reposition';
 export interface PressMoveChoice {readonly feet?:number;readonly follow?:boolean;readonly square?:{readonly x:number;readonly y:number}}
-export interface PressMovePlan {readonly kind:PressMoveKind;readonly weaponId:string;readonly critical:boolean;readonly choice?:PressMoveChoice}
+export interface PressMovePlan {readonly kind:StrikeMove;readonly weaponId:string;readonly critical:boolean;readonly choice?:PressMoveChoice}
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n);
 export function pressMoveChoice(v:unknown):PressMoveChoice|undefined{
  if(!isRecord(v)||Object.keys(v).some(k=>!['feet','follow','square'].includes(k)))return;
@@ -38,20 +37,12 @@ export function pressMoveChoice(v:unknown):PressMoveChoice|undefined{
  const sq=v.square as {x:number;y:number}|undefined;
  return {...(v.feet!==undefined?{feet:v.feet as number}:{}),...(v.follow!==undefined?{follow:v.follow as boolean}:{}),...(sq?{square:{x:sq.x,y:sq.y}}:{})};
 }
-export function pressMoveKind(actionId:string):PressMoveKind|undefined{
- return actionId===BRUTISH_SHOVE?'shove':actionId===DRAGGING_STRIKE?'pull':actionId===SLEEK_REPOSITION?'reposition':undefined;
-}
 /** The success rider needs a hit against a creature no larger than the attacker. */
 export function planPressMove(actionId:string,attacker:Combatant,target:Combatant,weaponId:string,degree:string,choice:PressMoveChoice|undefined):PressMovePlan|undefined{
- const kind=pressMoveKind(actionId);
- if(!kind||degree!=='success'&&degree!=='criticalSuccess'||maneuverSizeRank(target,kind==='pull'?'reposition':kind)>maneuverSizeRank(attacker,kind==='pull'?'reposition':kind)+(kind==='shove'?shoveSizeAllowance(attacker):0))return;
+ const kind=strikeVariant(actionId)?.moves;
+ if(!kind||degree!=='success'&&degree!=='criticalSuccess'||!withinManeuverSize(kind,attacker,target))return;
  return {kind,weaponId,critical:degree==='criticalSuccess',...(choice?{choice}:{})};
 }
-const sources:Record<PressMoveKind,RuleSource>={
- shove:{id:BRUTISH_SHOVE,kind:'feat',name:'Brutish Shove'},
- pull:{id:DRAGGING_STRIKE,kind:'feat',name:'Dragging Strike'},
- reposition:{id:SLEEK_REPOSITION,kind:'feat',name:'Sleek Reposition'}
-};
 type Pusher=(state:readonly Combatant[],p:{feet:number;vector?:readonly [number,number]})=>ForcedMovementResult&{hits:readonly unknown[];terrain?:Json};
 /** A short voluntary move that does not trigger reactions: every intermediate
  * square must be legal, level ground without hazards. */
@@ -110,22 +101,23 @@ function run(state:readonly Combatant[],a:Combatant,t:Combatant,p:PressMovePlan,
 export function settlePressMove(state:readonly Combatant[],instance:ActionInstance,targetId:string,p:PressMovePlan,g:StrikeGeometry,random:RandomSource){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId);
  const none={state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
- if(!a||!t||sources[p.kind].id!==instance.actionId)return none;
+ const mover=strikeVariant(instance.actionId);
+ if(!a||!t||mover?.moves!==p.kind)return none;
  // A failed follow attempt rolls no terrain dice, so only the accepted push records evidence.
  const out=run(state,a,t,p,g,(s,q)=>rollStrikePush(s,a.id,t.id,q,g,random));
  if(!out)return none;
- const change:StateChange={id:instance.id+':press-move',type:PRESS_MOVE,entityId:t.id,source:sources[p.kind],data:{actorId:a.id,instanceId:instance.id,weaponId:p.weaponId,kind:p.kind,...(p.choice?{choice:JSON.parse(JSON.stringify(p.choice)) as Json}:{}),...out.data}};
+ const change:StateChange={id:instance.id+':press-move',type:PRESS_MOVE,entityId:t.id,source:mover.source,data:{actorId:a.id,instanceId:instance.id,weaponId:p.weaponId,kind:p.kind,...(p.choice?{choice:JSON.parse(JSON.stringify(p.choice)) as Json}:{}),...out.data}};
  // Like other Strike pushes, the movement emits no rule event; the receipt carries it.
  const events:RuleEvent[]=[];
  return {state:out.state,changes:[change],events};
 }
 export function applyPressMoveChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry):Combatant[]{
  const d=change.data,a=state.find(c=>c.id===d.actorId),t=state.find(c=>c.id===change.entityId);
- const kind=d.kind as PressMoveKind;
+ const kind=d.kind as StrikeMove;
  const attempt=a?.weaponAttemptsThisTurn?.find(h=>h.id===d.instanceId+':strike.attempt'&&h.weaponId===d.weaponId&&h.targetId===change.entityId);
  const choice=d.choice===undefined?undefined:pressMoveChoice(d.choice);
- if(change.type!==PRESS_MOVE||!a||!t||!(kind in sources)||change.source.id!==sources[kind].id||typeof d.weaponId!=='string'||typeof d.instanceId!=='string'||change.id!==d.instanceId+':press-move'||
-  !attempt||!['success','criticalSuccess'].includes(attempt.outcome)||d.choice!==undefined&&!choice||maneuverSizeRank(t,kind==='pull'?'reposition':kind)>maneuverSizeRank(a,kind==='pull'?'reposition':kind)+(kind==='shove'?shoveSizeAllowance(a):0))throw Error('Invalid press movement receipt');
+ if(change.type!==PRESS_MOVE||!a||!t||strikeVariant(change.source.id)?.moves!==kind||typeof d.weaponId!=='string'||typeof d.instanceId!=='string'||change.id!==d.instanceId+':press-move'||
+  !attempt||!['success','criticalSuccess'].includes(attempt.outcome)||d.choice!==undefined&&!choice||!withinManeuverSize(kind,a,t))throw Error('Invalid press movement receipt');
  const plan:PressMovePlan={kind,weaponId:d.weaponId,critical:attempt.outcome==='criticalSuccess',...(choice?{choice}:{})};
  const out=run(state,a,t,plan,g,(s,q)=>replayStrikePush(s,a.id,t.id,q,g,d.terrain),kind==='reposition'?undefined:d.followed===true);
  const moved=out?.state.find(c=>c.id===t.id),me=out?.state.find(c=>c.id===a.id);

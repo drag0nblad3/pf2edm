@@ -199,7 +199,7 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
  }
  if(kind==='tender-ministrations'){
   if(!request.targetIds.includes(change.entityId))throw Error('Invalid Tender Ministrations');
-  return state.map(a=>a.id===change.entityId?{...a,conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:a);
+  return state.map(a=>a.id===change.entityId?{...a,conditions:reduceLiveCondition(a.conditions,'Frightened',1,a)}:a);
  }
  if(kind==='cast-down'){
   if(!request.targetIds.includes(change.entityId)||typeof data.critFail!=='boolean')throw Error('Invalid Cast Down');
