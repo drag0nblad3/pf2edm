@@ -111,11 +111,10 @@ export function bottleStockIssue(actor:Combatant,clock:AbilityClock):string|unde
  if(!reviewedDockhandBottle(actor))return 'Exact Dockhand bottle source unavailable';
  return abilityResourceIssue(actor.abilityResources,actor.id,stockKey(),stock,clock);
 }
-export function bottleDrawIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
+export function bottleDrawIssue(actor:Combatant,clock:AbilityClock):string|undefined{
  const weapon=reviewedCarriedThrow(actor);
  if(!weapon||isPublishedPhysicalThrowId(weapon.id)||weapon.loaded!==false)return 'No stowed reviewed thrown weapon';
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||actor.conditions.some(c=>['Grabbed','Confused','Fleeing','Controlled','Disarmed'].includes(c.name)))return 'Cannot safely draw Bottle';
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked).length)return 'Draw reaction not migrated';
  return carriedThrowStockIssue(actor,clock);
 }
 export function bottleRangedWindowUnsupported(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):boolean{

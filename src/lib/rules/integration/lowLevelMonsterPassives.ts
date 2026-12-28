@@ -1,3 +1,4 @@
+import {strikeRiderMode} from './strikeSaveRider';
 import {heldBy} from './conditionDependencies';
 import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -135,7 +136,9 @@ export function maulerDamageModifiers(actor:Combatant,target:Combatant):NumericM
 type EnemyStrikeRiderProfile={
  root:string;item:string;name:string;text:string;traits:readonly string[];slug:string|null;
  weaponIds:readonly string[];attachment:string|null;type:string;category:'persistent'|'packet'|'precision';
- hit:string|null;crit:string|null;predicate:'always'|'holy'|'lower';rules:unknown;
+ hit:string|null;crit:string|null;predicate:'always'|'holy'|'lower'|/** Drained, frightened or off-guard. */'weakened';/** Null when the source states no rule elements. */rules:unknown;
+ /** The DC of First Aid for bleeding that is hard to stanch. */
+ stanchDC?:number;
  magicalRanged?:true;
 };
 const enemyStrikeRiderProfiles=riderData.records as unknown as readonly EnemyStrikeRiderProfile[];
@@ -143,7 +146,7 @@ const activeEnemyStrikeRiders=new Map(enemyStrikeRiderProfiles.filter(row=>{
  const records=catalog.records.filter(r=>r.id===row.item&&r.parentId===row.root&&r.name===row.name&&r.actionType==='passive');
  const source=rawCreatures.find(c=>c.id===row.root);
  const abilities=source?.abilities.filter(a=>a.name===row.name&&a.action==='passive'&&a.actions===null&&a.text===row.text&&(a.slug??null)===row.slug&&JSON.stringify(a.traits)===JSON.stringify(row.traits))??[];
- return records.length===1&&JSON.stringify(records[0].rules)===JSON.stringify(row.rules)&&abilities.length===1;
+ return abilities.length===1&&(row.rules===null?!records.length:records.length===1&&JSON.stringify(records[0].rules)===JSON.stringify(row.rules));
 }).map(row=>[row.root,row]));
 export const isPublishedEnemyStrikeRiderRoot=(id:string)=>activeEnemyStrikeRiders.has(id);
 function ownedEnemyStrikeRider(a:Combatant,w:WeaponAttack):EnemyStrikeRiderProfile|undefined{
@@ -162,12 +165,15 @@ export function publishedEnemyStrikeAttachment(a:Combatant,w:WeaponAttack):boole
  const row=ownedEnemyStrikeRider(a,w);
  return !!row?.attachment&&w.attackEffects?.length===1&&w.attackEffects[0]===row.attachment;
 }
-export function publishedEnemyStrikeDamage(a:Combatant,w:WeaponAttack,t:Combatant,critical:boolean){
+export function publishedEnemyStrikeDamage(a:Combatant,w:WeaponAttack,t:Combatant,critical:boolean,offGuard=false){
+ const mode=strikeRiderMode(a,w,t);
+ if(mode)return {...mode.damage,category:'packet' as const};
  const row=ownedEnemyStrikeRider(a,w);
  if(!row||row.predicate==='holy'&&!t.traits?.some(v=>v.toLowerCase()==='holy')||
+ row.predicate==='weakened'&&!offGuard&&!t.conditions.some(c=>['Drained','Frightened','Off-Guard'].includes(c.name)&&(c.value??1)>0)||
  row.predicate==='lower'&&(typeof a.zFt!=='number'||typeof t.zFt!=='number'||!Number.isFinite(a.zFt)||!Number.isFinite(t.zFt)||a.zFt<=t.zFt))return;
  const formula=critical?(row.crit??row.hit):row.hit;
- return formula?{formula,type:row.type,category:row.category}:undefined;
+ return formula?{formula,type:row.type,category:row.category,...(row.stanchDC===undefined?{}:{stanchDC:row.stanchDC})}:undefined;
 }
 /** A source-owned ranged damage rider whose published selected Strike is
  * explicitly magical. Preserve unknown ammunition/material facts, and do

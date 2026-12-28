@@ -7,7 +7,6 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {npcRangedThreat} from './guardWeapons';
 import {getPf2eDistanceFt,getPf2eDistanceFt3D,getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {occupiedSquareKeys,sizeSquares} from '../combat/areaGeometry';
 import {checkLineAndCover,computeSquareLightLevel} from '../combat/visibility';
@@ -98,7 +97,6 @@ function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometr
  if(innate&&'turnOwnerId' in g){
   return rootManipulateReactionIssue(state,actor,{encounter,tileMap,strike:g as StrikeGeometry});
  }
- if(npcRangedThreat(actor,state,tileMap))return 'Manipulate reaction window not migrated';
 }
 export function innateTeleportStock(actor:Combatant):InnateCastStock|undefined{
  const owned=ownedInnateTeleport(actor);

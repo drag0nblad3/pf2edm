@@ -254,6 +254,14 @@ import {minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
  assert.equal(result.snapshot.state[1].weapons[0].loaded,true);
  assert.equal(result.snapshot.state[1].reactionAvailable,false);
  assert.equal(result.snapshot.state[1].actionsRemaining,ally.actionsRemaining);
+ // A foe beside the ally answers the Interact. The order stands, unless the answer is a critical hit or the ally falls.
+ const watcher={...enemy,id:'watcher',x:ally.x+1,y:ally.y,hasReactiveStrike:true,reactionAvailable:true} as Combatant;
+ for(const [face,loaded] of [[.5,true],[.99,false],[.01,true]] as const){
+  const met=dispatchCombatAction(initialCombatantSnapshot([commander,{...ally,ac:watcher.weapons[0].attackBonus+8,currentHp:200,maxHp:200},watcher]),req,0,g,{next:()=>face});
+  assert.ok(met.route.route==='resolver'&&met.route.result.status==='completed',JSON.stringify(met.route).slice(0,600));
+  const [,told,foe]=met.snapshot.state;
+  assert.deepEqual([told.weapons[0].loaded,told.reactionAvailable,foe.reactionAvailable,told.currentHp<200],[loaded,false,false,face>.1],String(face));
+ }
 }
 
 {
@@ -369,5 +377,21 @@ import {redirectDamageRecipient,rawGuardianRedirectPackets} from '../src/lib/rul
  assert.deepEqual([by('ally',after).x,by('ally',after).y,by('ally',after).reactionAvailable,by('ally',after).actionsRemaining],[to.x,to.y,false,2]);
  assert.deepEqual([by('marshal',after).actionsRemaining,by('marshal',after).flourishUsed],[2,true]);
  refused([marshal,ally],stride(99,99));
+ // Beside a foe who can answer the first step, the ally still goes; brought down, it has spent its reaction and stays.
+ const watcher={...enemy,x:ally.x+1,y:ally.y,hasReactiveStrike:true,reactionAvailable:true} as Combatant;
+ const away=orderedStrideOptions([marshal,ally,watcher],'ally',g.strike).find(p=>Math.abs(p.x-watcher.x)>1);assert.ok(away,'a foe beside it does not hold it there');
+ {
+  // A second foe farther on answers as well, where the ally passes it.
+  const second={...watcher,id:'second',x:ally.x-1,y:ally.y+1} as Combatant,roster=[marshal,{...ally,currentHp:300,maxHp:300,ac:12},watcher,second];
+  const far=orderedStrideOptions(roster,'ally',g.strike).filter(p=>p.path.length>3);assert.ok(far.length,'the way past both is open');
+  const met=play(roster,stride(far[0].x,far[0].y));assert.ok(met.route.route==='resolver'&&met.route.result.status==='completed',JSON.stringify(met.route).slice(0,600));
+  assert.deepEqual([by('ally',met.snapshot.state).x,by('ally',met.snapshot.state).y,by('second',met.snapshot.state).reactionAvailable,by('enemy',met.snapshot.state).reactionAvailable],[far[0].x,far[0].y,false,false]);
+ }
+ for(const [hp,goes] of [[200,true],[1,false]] as const){
+  const met=play([marshal,{...ally,currentHp:hp,maxHp:200},watcher],stride(away.x,away.y));
+  assert.ok(met.route.route==='resolver'&&met.route.result.status==='completed',JSON.stringify(met.route).slice(0,600));
+  const was=by('ally',met.snapshot.state);
+  assert.deepEqual([was.x===away.x&&was.y===away.y,was.currentHp<hp,was.reactionAvailable,by('enemy',met.snapshot.state).reactionAvailable,by('marshal',met.snapshot.state).flourishUsed],[goes,true,false,false,true]);
+ }
  console.log('To Battle!: an ally in the aura spends its reaction to Strike or Stride.');
 }

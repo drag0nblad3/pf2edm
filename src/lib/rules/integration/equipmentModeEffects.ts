@@ -60,7 +60,7 @@ export function createEquipmentModeHandler(lookup:Lookup,turnOwnerId:string|unde
    instance.mode!=='ordinary'||context.actionId!==definition.id||context.targetIds.length||i.targetId!==undefined||
    i.occurrenceId!==JSON.stringify([instance.id,i.effect.id])||!same(b.action,definition)||!same(b.effect,i.effect)||!same(context.source,b.action.source))
    throw Error('Unbound equipment mode occurrence');
-  if(turret&&(!geometry||actor.mountedOnId||actor.mountedRiderId||reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked).length))throw Error('Turret transformation requires supported manipulate reaction context');
+  if(turret&&(!geometry||actor.mountedOnId||actor.mountedRiderId))throw Error('Turret transformation needs its construct on the ground and unmounted');
   const fact=context.facts['equipment.modeWeaponId'];
   if(b.profile.selection==='weapon'&&!isNonemptyString(fact)||b.profile.selection==='self'&&fact!==undefined)
    throw Error('Invalid equipment mode choice');

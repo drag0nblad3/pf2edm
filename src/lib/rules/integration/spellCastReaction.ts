@@ -14,8 +14,8 @@ import {dieRollerFromRandom} from '../resolution/checks';
  * cast; a ranged-attack trigger never disrupts. The caster's disruption flat
  * check (`disruptionStart`) runs after the window settles. */
 export function createCastReactionStart(ground:GroundGeometry,request:ActionRequest,castingSpell:Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>|true|'concentrate',rangedAttack:boolean,
- mutate:MutationPort<Combatant[]>,disruptionStart:(state:readonly Combatant[],random:RandomSource)=>EventResolution,countercast?:Countercast){
- const driver=createManipulateReactionDriver(ground,mutate,(actor,random)=>reactionSpellRecovery(actor,dieRollerFromRandom(random)),countercast);
+ mutate:MutationPort<Combatant[]>,disruptionStart:(state:readonly Combatant[],random:RandomSource)=>EventResolution,countercast?:Countercast,recovers=true){
+ const driver=createManipulateReactionDriver(ground,mutate,recovers?(actor,random)=>reactionSpellRecovery(actor,dieRollerFromRandom(random)):undefined,countercast);
  const finish=(state:readonly Combatant[],resolution:EventResolution,random:RandomSource):EventResolution=>{
   if(resolution.status!=='continue')return resolution;
   const prior=resolution.changes??[],working=prior.reduce((s,c)=>mutate(s,c),[...state]);

@@ -253,6 +253,13 @@ import {braveEpithetRoutes} from '../src/lib/rules/integration/exemplarSpark';
   assert.equal(empoweredBodyIkon(result.state[0]),gaze);
   if(source===BRAVE){
    assert.equal(result.state[0].x,2);
+   // Two foes along the way each answer, and the Stride goes on.
+   const lurker=(id:string,x:number):Combatant=>({...target,id,name:id,x,y:1,hasReactiveStrike:true,sourceCharacterId:undefined,heldWeaponHands:undefined,weapons:[{id:'claw',name:'Claw',attackBonus:10,damageDice:1,damageDie:6,damageBonus:1,damageType:'slashing',traits:[],isRanged:false,reachFt:5,reload:0,propertyRunes:[],weaponCategory:'unarmed',group:'brawling'} as unknown as Combatant['weapons'][number]]});
+   const passed=dispatchCombatAction(initialCombatantSnapshot([{...owner,currentHp:300,maxHp:300},target,lurker('one',0),{...lurker('two',2)}]),request,0,{...geometry,strike:{...strike,defensiveWindows:true,outcomeWindows:true}},{next:()=>.6}).snapshot;
+   assert.equal(passed.receipts[0]?.status,'completed');
+   assert.deepEqual([passed.state[0].x,passed.state[2].reactionAvailable,passed.state[3].reactionAvailable],[2,false,false]);
+   const felled=dispatchCombatAction(initialCombatantSnapshot([{...owner,currentHp:1,maxHp:300},target,lurker('one',0),{...lurker('two',2)}]),request,0,{...geometry,strike:{...strike,defensiveWindows:true,outcomeWindows:true}},{next:()=>.6}).snapshot;
+   assert.equal(felled.receipts[0]?.status,'completed');
    assert.equal(braveEpithetRoutes(result.state,result.state[0],target.id,strike).length,0);
    assert.equal(dispatchCombatAction(initial,exemplarSparkRequest('too-far',owner.id,NO_SCAR,gaze,undefined,target.id,'3,0'),0,geometry,new SeededRandom(42)).snapshot.revision,0);
   }else{

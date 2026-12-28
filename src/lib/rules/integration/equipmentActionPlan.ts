@@ -133,7 +133,6 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(id===PICKUP_ITEM||id===RELEASE_ITEM){
   const loose=requested.kind==='ground-item'&&planLooseItem(actor,id,requested,geometry);
   if(!loose||!geometry)return {route:'rejected',reason:'Unattended item unavailable or hands full'};
-  if(id===PICKUP_ITEM&&manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>!geometry.strike||strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike,'reaction',0).length))return {route:'rejected',reason:'Unsupported Manipulate reaction'};
   return {route:'resolver',...loose};
  }
  if(id===RETRIEVE_ITEM)return canRetrieve(actor,requested as {kind:string})||requested.kind==='item'&&npcPocketDraw(actor,requested.itemId)?planEquipmentAction(state,actorId,'basic:draw',requested,geometry):{route:'rejected',reason:'Nothing in an invested retrieval belt or hidden pocket can be retrieved now'};
@@ -167,7 +166,6 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(requested.kind==='weapon'&&requested.coverMode!==undefined&&(id!==COVERED_RELOAD||!['cover','hide'].includes(requested.coverMode)))return {route:'rejected',reason:'Invalid Covered Reload option'};
  if(hide){
    if(!geometry?.strike||!Number.isFinite(actor.skills?.stealth)||combatActionRestrictions(actor,{id:'hide',traits:['secret','skill']}).length||!hideObservers(state,actor,encounterHideShelter(state,actor,geometry.strike)).length)return {route:'rejected',reason:'Hide requires cover or concealment from an observer'};
-   if(manipulateThreats(state,actor,geometry).length)return {route:'rejected',reason:'Hide + Reload currently requires a safe Interact'};
  }else if(isCoverReload(id)&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
  if(id===CROSSBOW_ACE_DIVERSION&&(!geometry||selection.kind!=='weapon'||!('diversionTargetId' in selection)||!spokenDiversionEligible(actor,state.find(c=>c.id===selection.diversionTargetId),geometry.tileMap)))return {route:'rejected',reason:'Select an opponent who can hear and understand your distracting words'};
  if(id===ENEMY_REGRIP){if(!weapon||enemyRegripWeapon(actor)?.id!==weapon.id||geometry?.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Unbound abstract enemy weapon recovery'};}
@@ -196,7 +194,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
  const threats=isRelease(id)?[]:manipulateThreats(state,actor,geometry);
- if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
+ if(threats.length&&!geometry.strike)
    return {route:selection.kind==='item'||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH||id===PICKUP_PHYSICAL||id===RELOADING_CASCADE||id===TWISTING_TREE_REGRIP||id===SHIFT_WEAPON||modularMode(id)?'rejected':'legacy',reason:'Unsupported Manipulate reaction'};
  return {route:'resolver',selection,name:hood?hood.name:selection.kind==='item'?actor.carriedItems!.find(i=>i.id===selection.itemId)!.name:selection.kind==='implement'?actor.thaumaturgeImplement+' implement':weapon?.name??actor.shield!.name};
 }

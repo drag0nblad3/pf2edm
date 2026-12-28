@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {beginCastRequest,CAST_WAITS} from '../src/lib/rules/integration/beginCast';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {executeReviewedAuraLifecycle} from '../src/lib/rules/integration/reviewedAuraTransactions';
 import {executeReviewedPaidAuraCast} from '../src/lib/rules/integration/reviewedAuraCast';
 import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from '../src/lib/rules/integration/reviewedAuraBoundary';
@@ -33,6 +34,24 @@ const g=(turnOwnerId:string,round:number,nowSeconds:number,extra={}):GroundGeome
 const cast=executeReviewedPaidAuraCast({snapshot:initialCombatantSnapshot([kyra,valeros,foe]),authority:{groups:[],applications:[],nowSeconds:6}},0,'board:paid-aura:1',{actorId:kyra.id,optionKey:option.key,rank:1,actionCost:2},review,g(kyra.id,1,6),new SeededRandom(3));
 assert.equal(cast.status,'completed',JSON.stringify(cast));
 let {snapshot,authority}=cast.value;
+// Beside a foe who can answer the casting, it begins first: the foe's answer is played, and then the spell goes ahead, or is lost with its slot.
+{
+ const near=[kyra,{...valeros,x:3,y:3},{...foe,x:0,y:1,hasReactiveStrike:true,reactionAvailable:true,heldWeaponHands:undefined,sourceCharacterId:undefined} as Combatant].map(c=>c.id===kyra.id?{...c,currentHp:300,maxHp:300,ac:20,heroPoints:0}:c);
+ const paid=(snap:typeof snapshot,n:string)=>executeReviewedPaidAuraCast({snapshot:snap,authority:{groups:[],applications:[],nowSeconds:6}},snap.revision,'board:paid-aura:'+n,{actorId:kyra.id,optionKey:option.key,rank:1,actionCost:2},review,g(kyra.id,1,6),new SeededRandom(3));
+ const early=paid(initialCombatantSnapshot(near),'early');assert.equal(early.status,'rejected');assert.ok(JSON.stringify(early).includes(CAST_WAITS));
+ for(const [take,face,status] of [[false,.5,'completed'],[true,.5,'completed'],[true,.99,'disrupted']] as const){
+  const rng={next:()=>face},begun=dispatchCombatAction(initialCombatantSnapshot(near),beginCastRequest('begin',kyra.id),0,g(kyra.id,1,6),rng),open=begun.snapshot.pending;
+  assert.ok(open,JSON.stringify(begun.route).slice(0,400));
+  let snap=resumeCombatAction(begun.snapshot,{id:'answer',transactionId:'begin',windowId:open.windowId,choiceId:take?open.choices[0].id:null},begun.snapshot.revision,g(kyra.id,1,6),rng).snapshot;
+  for(let i=0;snap.pending&&i<8;i++)snap=resumeCombatAction(snap,{id:'pass'+i,transactionId:'begin',windowId:snap.pending.windowId,choiceId:null},snap.revision,g(kyra.id,1,6),rng).snapshot;
+  const done=paid(snap,'after');
+  const status2=done.status==='rejected'?done.status:done.value.snapshot.receipts.at(-1)?.status;
+  assert.equal(status2,status,JSON.stringify(done).slice(0,300));
+  if(done.status==='rejected')continue;
+  const me=done.value.snapshot.state.find(c=>c.id===kyra.id)!;
+  assert.deepEqual([me.actionsRemaining,me.currentHp<300,done.value.authority.groups.length],[1,take,status==='completed'?1:0]);
+ }
+}
 const bonus=(id:string)=>stackModifiers(liveCompiledModifiers(snapshot.state.find(a=>a.id===id)!,'attack',undefined,reviewedAuraCheckClock(snapshot.state,arena,tileMap,authority))).total;
 assert.equal(bonus(kyra.id),1);assert.equal(bonus(valeros.id),1);assert.equal(bonus(foe.id),0);
 // The board checkpoint carries the aura: the census is rebuilt from the cast

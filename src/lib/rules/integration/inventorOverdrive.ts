@@ -37,7 +37,6 @@ function overdriveStateIssue(state:readonly Combatant[],actorId:string,turnOwner
  if(roundUseIssue(actor,OVERDRIVE,clock))return 'Overdrive already used this round';
  if(!activeOverdrive(actor)&&read(actor,cooldown))return 'Overdrive is cooling down';
  if(state.some(c=>c.regenerationState))return 'Overdrive requires native regeneration transaction support';
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(reactor,point)=>!checkCreatureLine(reactor,{...actor,...point},tiles).blocked).length)return 'Overdrive requires a manipulation reaction window';
 }
 export function overdriveIssue(state:readonly Combatant[],actorId:string,turnOwnerId:string|undefined,clock:AbilityClock,tiles:Map<string,GridTile>){
  return overdriveStateIssue(state,actorId,turnOwnerId,clock,tiles)??(!planCombatActionDebit(state,actorId,1)?'Insufficient actions':undefined);

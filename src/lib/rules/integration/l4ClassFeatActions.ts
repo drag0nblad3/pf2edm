@@ -112,7 +112,7 @@ import { HARDWOOD_ARMOR, canCreateShield, createdArmor, endCreatedArmor, freeFor
 import { actorVerifiedArmorClassBasis } from './stagedEquipmentModifiers';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
 import { danceSeason, MASQUERADE_STANCE, masqueradeResistances, SEASON_TRAITS } from './masqueradeOfSeasons';
-import { grantedMoveOptions, projectGrantedMove } from './delegatedTacticMovement';
+import { grantedMoveOptions, playGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
@@ -217,10 +217,11 @@ const settled = (next: Combatant[] | string): Combatant[] => {
 const moveModes = (r: Pick<Run, 'state' | 'target' | 'g'>) =>
   r.target ? grantedMoveOptions(r.state, r.target.id, r.g).map((p) => ({ key: `${p.x},${p.y}`, label: `${p.x},${p.y}` })) : [];
 const grantedMove = (r: Run, target: Combatant): Combatant[] => {
-  const [x, y] = (r.mode ?? '').split(',').map(Number), next = projectGrantedMove(r.state, target.id, x, y, r.g);
+  const [x, y] = (r.mode ?? '').split(',').map(Number), next = playGrantedMove(r.state, target.id, x, y, r.g, 'stride', r.roll, r.spec.id);
   need(next, `${target.name} cannot safely go there`);
   r.note({ detail: `${target.name} Strides as a reaction`, targetId: target.id });
-  return next!;
+  next!.told.forEach(r.note);
+  return next!.state;
 };
 /** Temporary immunity lasting `seconds` of game time, recorded on the feat's owner. */
 const immunity = (r: Run, seconds: number): EffectDuration =>
@@ -1114,7 +1115,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
     },
   },
   [DEFEND_SUMMONER]: { run: (r) => settled(defendSummoner(r.state, r.actor)) },
-  [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g)) },
+  [TANDEM_MOVEMENT]: { freeMode: true, run: (r) => settled(tandemMovement(r.state, r.actor, r.mode, r.g, r.roll, r.note)) },
   [SHRINK_DOWN]: { modes: (r) => shrinkSizes(r.actor), run: (r) => settled(shrinkDown(r.state, r.actor, r.mode)) },
   [SHRINK_DISMISS]: { run: (r) => settled(endShrink(r.state, r.actor, r.g)) },
   [GLIDER_FORM]: { freeMode: true, run: (r) => settled(gliderForm(r.state, r.actor, r.mode, r.g)) },

@@ -1,3 +1,4 @@
+import type {DieRoller} from '../resolution/checks';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -10,7 +11,7 @@ import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 import type {StrikeGeometry} from './atomicStrike';
 import {BRAVE,CUNNING,RADIANT,MOURNFUL,PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
-import {safeDelegatedMove} from './delegatedTacticMovement';
+import {answerEvents,recordedDice,replayedDice,safeDelegatedMove,strideAnswered,type AnsweredMove} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {movementAllowanceFt} from '../combat/reachability';
 import {spokenDiversionEligible,createDiversionBinding} from './createDiversion';
@@ -134,7 +135,7 @@ export function braveEpithetRoutes(state:readonly Combatant[],actor:Combatant,ta
    const x=actor.x+n*dx,y=actor.y+n*dy,distance=creatureDistanceFt({...actor,x,y},target);
    if(distance>=prior)break;
    path.push(x+','+y);prior=distance;
-   const route=safeDelegatedMove(state,actor.id,'stride',x,y,g,[...path]);
+   const route=safeDelegatedMove(state,actor.id,'stride',x,y,g,[...path],true);
    if(!route||route.cost>limit||route.zFt!==actor.zFt||route.path.some(key=>(g.tileMap.get(key)?.elevationFt??0)!==(actor.zFt??0)))break;
    routes.push(route);
   }
@@ -147,7 +148,9 @@ function epithetTargetIssue(state:readonly Combatant[],actor:Combatant,actionId:
  if(actionId===SHIFT_IMMANENCE||typeof target!=='string'||!exemplarEpithetTargets(state,actor,g,mode==='feint'?'feint':undefined).some(t=>t.id===target))return 'Choose an eligible root epithet recipient after transcendence';
  return ownedTranscendenceEpithet(actor)===BRAVE?typeof destination==='string'&&braveEpithetRoutes(state,actor,target,g).some(p=>p.x+','+p.y===destination)?undefined:'Choose a legal straight half-Speed Stride':destination===undefined?undefined:'Unexpected epithet destination';
 }
-function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string,destination?:string,mode?:'feint'):Combatant[]{
+/** Dice and log of a Stride that foes may answer. */
+interface StrideDice {roll:DieRoller;tell(told:AnsweredMove['told']):void}
+function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:string,g:StrikeGeometry,applicationId:string,destination?:string,mode?:'feint',live?:StrideDice):Combatant[]{
  const actor=state.find(c=>c.id===actorId)!;
  const target=state.find(c=>c.id===targetId)!;
  const source=ownedTranscendenceEpithet(actor);
@@ -156,7 +159,9 @@ function settleTranscendenceEpithet(state:Combatant[],actorId:string,targetId:st
  if(source===PROUD)return state.map(c=>c.id!==targetId?c:{...c,sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,sourceId:PROUD_EFFECT,targetId:actor.id,option:'target-relative-status'},{kind:'turns',actorId:actor.id,boundary:'start',remaining:1})});
  const move=source===BRAVE?braveEpithetRoutes(state,actor,targetId,g).find(p=>p.x+','+p.y===destination):undefined;
  if(source===BRAVE&&!move)throw Error('Unavailable Brave movement');
- let next=move?projectGroundMove(state,actor.id,move,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
+ const met=move&&live?strideAnswered(state,actor.id,move,g,live.roll,applicationId):undefined;
+ if(met)live!.tell(met.told);
+ let next=move?met?.state??projectGroundMove(state,actor.id,move,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):source===RADIANT?applyCombatHealing(state,targetId,2+2*actor.level,{magical:true}).state:
   settleCombatConditionGrants(state,targetId,[{name:'Dazzled',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],{sourceId:actor.id,applicationId});
  // Reuse the existing recipient-owned temporary immunity clock. The
  // Mournful's immunity extends ten minutes beyond its one-round effect.
@@ -182,7 +187,7 @@ export function exemplarSparkIssue(actor:Combatant,actionId:string,next:unknown,
  }else if(actionId!==NO_SCAR||current!==scarId||next==='soul'||actor.voidHealing||!ownsBodyTranscendence(actor,NO_SCAR,scarId))return 'Requires empowered Scar of the Survivor and a different owned ikon';
  return roundUseIssue(actor,transcendence,clock);
 }
-export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,previewFeint=false):Combatant[]{
+export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,previewFeint=false,live?:StrideDice):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),d=change.data,id=change.source.id;
  if(change.type!=='exemplar.spark'||!actor||(id!==SHIFT_IMMANENCE&&id!==NO_SCAR&&id!==MOMENT_UNENDING&&id!==CAPTIVATING_CHARM&&id!==CRASH_AGAINST_ME)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.nextIkon!=='string')throw Error('Invalid Exemplar spark receipt');
  const clock={encounterId:d.encounterId,round:d.round};
@@ -204,7 +209,9 @@ export function applyExemplarSparkChange(state:readonly Combatant[],change:State
  });
  if(typeof d.epithetTargetId!=='string'||!g)return next;
  const targetId=d.epithetTargetId;
- next=settleTranscendenceEpithet(next,actor.id,targetId,g,change.id,typeof d.epithetDestination==='string'?d.epithetDestination:undefined,d.epithetMode==='feint'?'feint':undefined);
+ const tape=live?undefined:replayedDice(d.strideDice);
+ next=settleTranscendenceEpithet(next,actor.id,targetId,g,change.id,typeof d.epithetDestination==='string'?d.epithetDestination:undefined,d.epithetMode==='feint'?'feint':undefined,live??{roll:tape!.roll,tell(){}});
+ tape?.done();
  if(d.epithetMode==='feint'&&typeof d.epithetFeintRoll==='number'){
   // Recompute the degree from the recorded die through the same check owner.
   // This projection has no debit or independent action transaction.
@@ -237,6 +244,11 @@ export function createExemplarSparkHandler(g:GroundGeometry|undefined):EffectHan
    if(feint&&(typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20))throw Error('Missing Feint check die');
    const receipt=feint&&typeof natural==='number'?{...change,data:{...change.data,epithetFeintRoll:natural}}:change;
    return {status:'continue',changes:[receipt,...child.changes??[]],events:child.events??[],trace:child.trace??[]};
+  }
+  if(typeof ctx.facts['exemplar.epithetDestination']==='string'&&ctx.instance){
+   const live=recordedDice(random),told:{detail:string;targetId:string}[]=[];
+   applyExemplarSparkChange(state,change,strike,false,{roll:live.roll,tell:rows=>told.push(...rows)});
+   return {status:'continue',changes:[live.dice.length?{...change,data:{...change.data,strideDice:live.dice}}:change],events:answerEvents(i.occurrenceId,ctx.instance.rootId,ctx.actionId,told),trace:[]};
   }
   return {status:'continue',changes:[change],events:[],trace:[]};
  }};

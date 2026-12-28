@@ -480,7 +480,7 @@ const shoveHook: EnemyThirdActionHook = {
           !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
       if (!legal) continue;
 
-      // Check whether a 5 ft or 10 ft Shove pushes the target into a known team hazard.
+      // Check whether a 5 ft or 10 ft Shove pushes the target into a known team hazard or off somewhere high.
       let landsInHazard = false;
       for (const feet of [5, 10] as const) {
         const sim = settleRadialForcedMovement(
@@ -494,7 +494,7 @@ const shoveHook: EnemyThirdActionHook = {
         );
         if (sim.status !== 'moved') continue;
         const pushed = sim.state.find((c) => c.id === pc.id);
-        if (pushed && footprintCells(pushed).some((cell) => knownHazards.has(tileKey(cell.x, cell.y)))) {
+        if (pushed && footprintCells(pushed).some((cell) => knownHazards.has(tileKey(cell.x, cell.y))) || pushed && pushed.lastFall !== pc.lastFall && pushed.lastFall!.damage > 0) {
           landsInHazard = true;
           break;
         }

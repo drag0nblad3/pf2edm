@@ -161,7 +161,10 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
    // Critical specialization can knock the mover prone, ending a Stride or
    // undoing a Stand.
    const felled=took&&(name==='departure'||name==='stationary')&&!stops&&m.conditions.some(c=>c.name==='Prone');
-   if(!felled&&finished===stops)throw Error(stops?'critical hit did not disrupt the trigger':'the triggering action did not finish');
+   // So can what the hit brings: a hold ends a Stride and may spoil a manipulate action,
+   // and a confused creature no longer does what it had in mind.
+   const hindered=took&&!stops&&m.conditions.some(c=>(({departure:['Grabbed','Immobilized','Confused'],manipulate:['Grabbed'],ranged:['Confused']} as Record<string,string[]>)[name]??[]).includes(c.name));
+   if(!felled&&!hindered&&finished===stops)throw Error(stops?'critical hit did not disrupt the trigger':'the triggering action did not finish');
    if(took){accepted++;reached.add(scenario.event);}
    if(stops)disrupted++;
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}

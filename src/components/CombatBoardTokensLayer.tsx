@@ -1,3 +1,4 @@
+import { perchOf } from '../lib/rules/combat/gridGeometry';
 import { useCallback, useMemo, useRef } from 'react';
 import {useReceiptMovement} from './useReceiptMovement';
 import {
@@ -51,7 +52,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
   const raisedAt = (c: Combatant) => {
     const px = (feet: number) => (feet ? wallPiecePx(feet, tilePx) : 0), below = occupiedSquareKeys({ ...c, y: c.y + 1 });
     return {
-      groundPx: px(Math.max(0, ...occupiedSquareKeys(c).map(k => context.visibleTileMap.get(k)?.mound?.heightFt ?? 0))),
+      groundPx: px(perchOf(c)?.feet ?? 0) || px(Math.max(0, ...occupiedSquareKeys(c).map(k => context.visibleTileMap.get(k)?.mound?.heightFt ?? 0))),
       frontPx: px(Math.max(0, ...below.map(k => context.visibleTileMap.get(k)?.raised?.north?.heightFt ?? 0))),
     };
   };

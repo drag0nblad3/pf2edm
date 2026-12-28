@@ -47,7 +47,7 @@ import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies
 import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, footprintFits, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
+import {perchOf,floorFt, tileKey, footprintFits, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
@@ -82,9 +82,11 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
  */
 export const usesFlightForSneak=(actor:Combatant)=>ownedFlyOnlySpeed(actor)!==undefined;
 export function horizontalFlightStepFits(actor:Combatant,x:number,y:number,tiles:Map<string,GridTile>){
- return getTileElevationFt(x,y,tiles)===actor.zFt&&occupiedSquareKeys({...actor,x,y}).every(k=>{
+ // It hovers above any mound, so only the ground under one counts.
+ const own=tiles.get(tileKey(actor.x,actor.y)),level=own?.mound&&actor.zFt===own.elevationFt?floorFt(own):actor.zFt;
+ return occupiedSquareKeys({...actor,x,y}).every(k=>{
   const tile=tiles.get(k);
-  return (tile?.elevationFt??0)===actor.zFt&&tile?.terrain!=='hazard';
+  return floorFt(tile)===level&&tile?.terrain!=='hazard';
  });
 }
 export function flightSneakAllowed(actor:Combatant,tiles:Map<string,GridTile>){
@@ -223,7 +225,7 @@ export function computeReachableCells(
     return merged;
   }
   // Use the same inherited movement permission as the transactional planner.
-  if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
+  if(actor.mountedOnId||perchOf(actor)||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   // A source-owned approach grant constrains the shared planner, not a monster-specific AI.
   const approach=actor.conditions.find(c=>c.compelledApproach&&c.sourceId);
@@ -339,8 +341,8 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    // A flight may pass over a mound, but only what stays in the air can stop over one.
-    if(!footprintFits({...actor,x,y},encounter,tileMap)||!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
+    // A route that ends on a mound climbed or flew there, or began on one.
+    if(!footprintFits({...actor,x,y,zFt:Math.max(actor.zFt,getTileElevationFt(x,y,tileMap))},encounter,tileMap)||!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });

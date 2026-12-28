@@ -84,7 +84,6 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkCreatureLine(actor,target,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,target.id,visibility))return 'Bomb targeting flat check not migrated';
- if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).some(({reactor})=>!long||reactor.id!==target.id)))return 'Bomb manipulate reaction not migrated';
  if(state.some(a=>a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
  // Preview the superset of possible damage recipients before the attack roll.
  const itemSource=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
@@ -117,7 +116,7 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
 }
 export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};
- return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:bombCost(c),strike:true,traits:['attack','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng),...(slam(c)?.step?{afterEffects:(s:readonly Combatant[])=>{
+ return routeNativePlannedAttack(snapshot,r,g,{source:sourceFor(c),cost:bombCost(c),strike:true,ranged:true,traits:['attack','manipulate'],damageWindows:!!g.defensiveWindows,issue:s=>issue(s,r,c,g),plan:(s,rng)=>run(s,r,c,g,rng),...(slam(c)?.step?{afterEffects:(s:readonly Combatant[])=>{
   const a=s.find(x=>x.id===actorId),t=s.find(x=>x.id===targetId),step=slam(c)!.step!;
   if(!a||!t||a.defeated||cannotAct(a))return [...s];
   const projected=projectPincerStep(s,actorId,step.x,step.y,g),landing=projected?.find(x=>x.id===actorId);

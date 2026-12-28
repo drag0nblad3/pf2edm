@@ -1,9 +1,7 @@
-import {markLanding} from '../lib/rules/integration/conditionResponses';
 import type {Combatant,DegreeOfSuccess} from '../types/pf2e';
 import {classFeatPunishingShoveDamage} from '../lib/rules/combat/classFeatPassives';
 import {settleRadialForcedMovement} from '../lib/rules/combat/legacyBoardMovement';
 import {enteredHazardTiles,tileHazardProfile} from '../lib/rules/integration/movementEntryConsequences';
-import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
 import {resolveRolledEffectSave} from '../lib/rules/combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../lib/rules/resolution/damage';
 import {rollDie,rollFormula} from '../lib/pf2eRules';
@@ -38,12 +36,6 @@ export function executeBoardShove(ports:ShovePorts,activeCombatant:Combatant,tar
    setCombatants(prev=>settleRadialForcedMovement(prev,activeCombatant.id,target.id,displacement,encounter,tileMap,options).state);
    appliedLabel='SHOVED '+preview.distanceFt+'FT';
    extraNote=' Pushed back to ('+dest.x+', '+dest.y+')!';
-   const dropFt=target.zFt-dest.zFt;
-   if(dropFt>=5){
-     const amount=ancestryFallingDamage(target,dropFt);
-     if(!amount)setCombatants(prev=>markLanding(prev,target.id,dropFt));
-     if(amount>0){applyDamageToCombatant(target.id,amount,'bludgeoning',false,'Shove Fall',{falling:true});extraNote+=' Dropped '+dropFt+' ft ('+amount+' raw falling damage).';}
-   }
    for(const {tile,profile} of entries){
      const {dc,saveType,damageType,formula}=profile!;
      const save=resolveRolledEffectSave(dest,saveType,roll(20),dc,tile.hazardKind==='trap'?['trap']:[],[],undefined,{damaging:true});

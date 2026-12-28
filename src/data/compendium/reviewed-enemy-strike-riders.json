@@ -278,6 +278,67 @@
      "selector": "shortbow-damage"
     }
    ]
+  },
+  {
+   "root": "pathfinder-monster-core:NxLQHUMs57TktiZa",
+   "item": "pathfinder-monster-core:NxLQHUMs57TktiZa/rider:bloodbird",
+   "name": "Bloodbird",
+   "text": "A creature hit by a vilderavn's melee attack becomes cursed. It takes @Damage[2d6[bleed]]{2d6 persistent bleed damage} that's difficult to stanch.\n\nThe DC to stop the bleeding using @UUID[Compendium.pf2e.actionspf2e.Item.Administer First Aid] is 35, and healing the creature to full HP doesn't automatically end the bleeding.\n\nRemoving the curse ends the bleeding.",
+   "traits": [
+    "curse",
+    "occult"
+   ],
+   "slug": "bloodbird",
+   "weaponIds": [
+    "4t6lOiLhCYAlFpnf",
+    "OK5mcs3GjpZRifx9",
+    "tpcpAmqxc53jhCQ7"
+   ],
+   "attachment": "bloodbird",
+   "type": "bleed",
+   "category": "persistent",
+   "hit": "2d6",
+   "crit": null,
+   "predicate": "always",
+   "rules": null,
+   "stanchDC": 35
+  },
+  {
+   "root": "strength-of-thousands-bestiary:BBY1kxjWhzLDtF8c",
+   "item": "strength-of-thousands-bestiary:BBY1kxjWhzLDtF8c/rider:huntblade-brutality",
+   "name": "Huntblade Brutality",
+   "text": "Shianshi's greatsword Strikes have the death trait and deal an additional 2d8 damage to @UUID[Compendium.pf2e.conditionitems.Item.Drained], @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard], or @UUID[Compendium.pf2e.conditionitems.Item.Frightened] creatures.",
+   "traits": [],
+   "slug": "huntblade-brutality",
+   "weaponIds": [
+    "679rb2dqvxyxdoaa"
+   ],
+   "attachment": "huntblade-brutality",
+   "type": "slashing",
+   "category": "packet",
+   "hit": "2d8",
+   "crit": null,
+   "predicate": "weakened",
+   "rules": null
+  },
+  {
+   "root": "pathfinder-monster-core:GNwLVbfFx8EPz7xO",
+   "item": "pathfinder-monster-core:GNwLVbfFx8EPz7xO/rider:head-hunter",
+   "name": "Head Hunter",
+   "text": "Any slashing weapon gains the @UUID[Compendium.pf2e.equipment-srd.Item.Keen] rune while a dullahan wields it, and any hatchet they wield gains the @UUID[Compendium.pf2e.equipment-srd.Item.Returning] rune as well. If the dullahan kills a creature with a critical hit using a slashing weapon, the target is decapitated as though the dullahan had used Reap on the target.",
+   "traits": [],
+   "slug": "head-hunter",
+   "weaponIds": [
+    "RMbB0Cy1iBEXCD5A",
+    "bo8qDCWaF4txPsi1"
+   ],
+   "attachment": "head-hunter",
+   "type": "untyped",
+   "category": "packet",
+   "hit": null,
+   "crit": null,
+   "predicate": "always",
+   "rules": null
   }
  ]
 }

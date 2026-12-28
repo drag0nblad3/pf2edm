@@ -25,7 +25,7 @@ import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {getLevelDC} from '../../pf2eRules';
 import {adjacentConditionAllies,spitTargets,takeConditionResponse} from './conditionResponses';
 import {projectGroundMove} from './groundMovement';
-import {safeDelegatedMove} from './delegatedTacticMovement';
+import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {getConditionValue,hasCondition,reduceLiveCondition,removeCondition} from '../combat/conditionState';
 import {ordinaryDemoralizeTarget,settleDemoralize,type DemoralizePolicy} from './combatDemoralize';
 import {validEffectSaveOrigin} from '../effects/effectSaveOrigin';
@@ -198,7 +198,7 @@ const comicalRecovery:SkillFeatAction={
 function landingRoutes(r:Before){
  const a=r.actor,rank=effectiveCombatSkillRank(a,'acrobatics')??0,steps=new Set<string>();
  const routes=(mode:'step'|'stride',most:number)=>[...computeReachableCells(a,r.g.encounter,r.g.tileMap,[...r.state],mode)].flatMap(([key,cell])=>{
-  const [x,y]=key.split(',').map(Number),route=cell.cost<=most&&!steps.has(key)?safeDelegatedMove(r.state,a.id,mode,x,y,r.g,cell.path):undefined;
+  const [x,y]=key.split(',').map(Number),route=cell.cost<=most&&!steps.has(key)?safeDelegatedMove(r.state,a.id,mode,x,y,r.g,cell.path,true):undefined;
   if(route&&mode==='step')steps.add(key);
   return route?[{key,mode,route}]:[];
  });
@@ -215,7 +215,9 @@ const rollingLanding:SkillFeatAction={
   const found=landingRoutes(r).find(p=>p.key===r.mode);
   if(!found)return 'You cannot roll there';
   r.note({detail:(found.mode==='step'?'Step':'Stride')+' to '+r.mode});
-  return projectGroundMove(state,r.actor.id,found.route,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
+  const met=strideAnswered(state,r.actor.id,found.route,r.g,r.roll,ROLLING_LANDING);
+  met.told.forEach(r.note);
+  return met.state;
  },
 };
 // ---- Absorb Magic (Living Nexus)
