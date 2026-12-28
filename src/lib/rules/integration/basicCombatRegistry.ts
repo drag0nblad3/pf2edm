@@ -1,6 +1,6 @@
 import {terrainConsumableDefinition} from './terrainConsumables';
 import {diversionThenSneakDefinition} from './diversionThenSneak';
-import {objectStrikeActivityDefinition} from './battlefieldObjectStrike';
+import {objectStrikeActivityDefinition,strikeWallDefinition} from './battlefieldObjectStrike';
 import {innateSelfSizeDefinition} from './reviewedInnateSizeSpell';
 import {clearDebrisDefinition} from './clearDebris';
 import {hideDefinition} from './combatHide';
@@ -202,6 +202,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(cleanPenaltyDefinition);
  registry.registerAction(conditionInteractDefinition);
  registry.registerAction(clearDebrisDefinition);
+ registry.registerAction(strikeWallDefinition);
  for(const action of combatRepairDefinitions)registry.registerAction(action);
  registry.registerAction(guardianTauntDefinition);
  registry.registerAction(battleMedicineDefinition);

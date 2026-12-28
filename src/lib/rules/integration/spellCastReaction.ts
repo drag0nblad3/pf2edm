@@ -3,7 +3,7 @@ import type {PreparedAction} from '../core/actionResolver';
 import type {ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent} from '../core/contracts';
 import type {MutationPort} from '../core/transactions';
 import type {GroundGeometry} from './groundMovement';
-import {createManipulateReactionDriver,manipulateThreats,rangedAttackThreats} from './manipulateReactionDriver';
+import {CONCENTRATE_WINDOW,concentrateThreats,createManipulateReactionDriver,manipulateThreats,rangedAttackThreats} from './manipulateReactionDriver';
 import {preparedCounteractChoices,type Countercast} from './preparedCounteractReaction';
 import {spellActionTraits,reactionSpellRecovery} from './spellDisruption';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -13,7 +13,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
  * Interact and ordinary ranged Strikes). A critical hit disrupts a Manipulate
  * cast; a ranged-attack trigger never disrupts. The caster's disruption flat
  * check (`disruptionStart`) runs after the window settles. */
-export function createCastReactionStart(ground:GroundGeometry,request:ActionRequest,castingSpell:Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>|true,rangedAttack:boolean,
+export function createCastReactionStart(ground:GroundGeometry,request:ActionRequest,castingSpell:Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>|true|'concentrate',rangedAttack:boolean,
  mutate:MutationPort<Combatant[]>,disruptionStart:(state:readonly Combatant[],random:RandomSource)=>EventResolution,countercast?:Countercast){
  const driver=createManipulateReactionDriver(ground,mutate,(actor,random)=>reactionSpellRecovery(actor,dieRollerFromRandom(random)),countercast);
  const finish=(state:readonly Combatant[],resolution:EventResolution,random:RandomSource):EventResolution=>{
@@ -25,7 +25,7 @@ export function createCastReactionStart(ground:GroundGeometry,request:ActionRequ
  return {
   open(state:readonly Combatant[],action:PreparedAction,random:RandomSource):EventResolution{
    const caster=state.find(c=>c.id===request.actorId),instance=action.context.instance;
-   const window=!caster||!instance?undefined:(castingSpell===true||spellActionTraits(castingSpell).includes('manipulate'))&&manipulateThreats(state,caster,ground).length?'equipment-manipulate':rangedAttack&&rangedAttackThreats(state,caster,ground).length?'ranged-attack':undefined;
+   const window=!caster||!instance?undefined:castingSpell==='concentrate'?concentrateThreats(state,caster,ground).length?CONCENTRATE_WINDOW:undefined:(castingSpell===true||spellActionTraits(castingSpell).includes('manipulate'))&&manipulateThreats(state,caster,ground).length?'equipment-manipulate':rangedAttack&&rangedAttackThreats(state,caster,ground).length?'ranged-attack':undefined;
    const started:RuleEvent={id:request.id+':cast-trigger',type:'action.started',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[request.actorId],instance,data:{window:window??'cast-counteract'}};
    if(!window&&(!countercast||!ground.strike||!caster||!instance||!preparedCounteractChoices(state,started,countercast,ground.strike).length))return disruptionStart(state,random);
    const result=driver.open([...state],action,started,random).resolution as EventResolution;

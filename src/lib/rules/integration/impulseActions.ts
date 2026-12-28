@@ -1,3 +1,4 @@
+import {WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setRaisedWall,wallName} from './auraStanceTerrain';
 import {VOLCANIC_ESCAPE,takeConditionResponse} from './conditionResponses';
 import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -631,17 +632,40 @@ function jaggedBerms(r:Run):Outcome|string{
  r.note({detail:`Jagged Berms raises earth mounds and ${stakesFormula} piercing wooden stakes at (${at.x}, ${at.y})`});
  return {state};
 }
+const compass=[['East',1,0],['West',-1,0],['South',0,1],['North',0,-1]] as const;
+/** A wall stands on open, level squares that nobody and nothing takes up. */
+function wallRun(r:Pick<Run,'state'|'actor'|'g'>,at:Square,dx:number,dy:number,sections:number):Square[]{
+ const floor=getTileElevationFt(at.x,at.y,r.g.tileMap),cells:Square[]=[];
+ for(let i=0;i<sections*2;i++){
+  const x=at.x+dx*i,y=at.y+dy*i,tile=r.g.tileMap.get(tileKey(x,y));
+  if(x<0||y<0||x>=r.g.encounter.gridWidth||y>=r.g.encounter.gridHeight||tile&&(!['open','difficult'].includes(tile.terrain)||tile.objectKind||tile.durableObject)||getTileElevationFt(x,y,r.g.tileMap)!==floor||
+   getPf2eDistanceFt(r.actor.x,r.actor.y,x,y)>120||r.state.some(c=>!c.defeated&&!c.mergedFamiliar&&occupiedSquareKeys(c).includes(tileKey(x,y))))break;
+  cells.push({x,y});
+ }
+ return cells.slice(0,cells.length-cells.length%2);
+}
 function wallImpulse(sourceId:string,label:string):ImpulseAction{
  return {square:true,run(r){
-  const at=squareOf(r.mode);if(!at)return 'Choose a starting square within 120 feet';
+  const at=squareOf(r.mode);if(!at)return 'Choose the square where the wall begins, within 120 feet';
   if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
-  const lengthFt=30+10*Math.max(0,Math.floor((r.actor.level-6)/2));
-  const cells=getLineCells(at.x,at.y,Math.min(r.g.encounter.gridWidth-1,at.x+Math.floor(lengthFt/5)-1),at.y,lengthFt,r.g.encounter,r.g.tileMap);
-  const state=storePlacedZone(r,sourceId,cells,{difficult:true,barriers:{clearedBy:'interact',fliers:true}});
-  r.note({detail:`${label} raises a ${lengthFt}-ft barrier at (${at.x}, ${at.y})`});
-  return {state};
+  const steps=Math.floor(Math.max(0,r.actor.level-6)/2),runs=compass.map(([name,dx,dy])=>({name,cells:wallRun(r,at,dx,dy,3+steps)})).filter(o=>o.cells.length);
+  if(!runs.length)return 'A wall needs at least 10 feet of open, level ground from that square';
+  const way=r.ask('direction',runs.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length*5+' feet',value:o.name as string}))),line=runs.find(o=>o.name===way)??runs[0];
+  const most=line.cells.length/2,size=most>1?Number(r.ask('length',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)*10+' feet long',value:String(most-i)})))):1;
+  const cells=line.cells.slice(0,size*2),maxHp=20+10*steps,round=r.g.round??1;
+  r.note({detail:`${label}: ${size*10} feet long, each 10-foot section with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points. Sustain it, or it ends with your next turn.`});
+  return {state:patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{cells:cells.map(p=>[p.x,p.y] as const),hp:Array.from({length:size},()=>maxHp),maxHp,raised:round,renewed:round},2))};
  }};
 }
+/** One action, once a round, keeps the wall until the end of the next turn, for up to a minute. */
+const sustainWall=(sourceId:string):ImpulseAction=>({follows:true,run(r){
+ const wall=raisedWall(r.actor,sourceId),round=r.g.round??1;
+ if(!wall)return 'You have no such wall to Sustain';
+ if(wall.renewed>=round)return 'You already kept it up this round';
+ if(round>=wall.raised+WALL_ROUNDS)return 'It lasts a minute at most';
+ r.note({detail:wallName(sourceId)+' stands until the end of your next turn'});
+ return {state:patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{...wall,renewed:round},2))};
+}});
 function fearsomeFamiliar(r:Run):Outcome|string{
  const maxElemLevel=Math.max(-1,r.actor.level-4);
  const used=exclusiveScopedEffect(r.actor.sourceScopedEffects??[],r.actor.id,FEARSOME_FAMILIAR+':daily');
@@ -674,6 +698,7 @@ export const impulseActions=():Readonly<Record<string,ImpulseAction>>=>table??={
  [SCRAP_BARRICADE]:wallImpulse(SCRAP_BARRICADE,'Scrap Barricade'),
  [STEAM_KNIGHT]:{run:enterImpulseStance(STEAM_KNIGHT,'Steam Knight stance active: +10-ft status Speed and steam burst aura')},
  [TREE_OF_DUALITY]:{run:treeOfDuality,square:true},[WOODEN_PALISADE]:wallImpulse(WOODEN_PALISADE,'Wooden Palisade'),
+ [SCRAP_BARRICADE+':sustain']:sustainWall(SCRAP_BARRICADE),[WOODEN_PALISADE+':sustain']:sustainWall(WOODEN_PALISADE),
  [CONDUCTIVE_SPHERE]:{run:conductiveSphere,square:true},[IMPENETRABLE_FOG]:{run:impenetrableFog,square:true},
  [KINDLE_INNER_FLAMES]:{run:enterImpulseStance(KINDLE_INNER_FLAMES,'Kindle Inner Flames stance active: +1 Reflex/Acrobatics, free Step, +2 fire after Move')},
  [VOLCANIC_ESCAPE]:{run:volcanicEscape,follows:true,modes:r=>[{key:'stay',label:'Burn them and stay here'},...escapeSquares(r).map(({x,y})=>({key:x+','+y,label:'Leap to '+x+','+y})),{key:'skip',label:'Do not use it'}]},

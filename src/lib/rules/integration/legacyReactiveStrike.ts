@@ -1,4 +1,4 @@
-import {IMPLEMENTS_INTERRUPTION,exploitsWith} from './implementAdept';
+import {IMPLEMENTS_INTERRUPTION,exploitsWith,takesUp} from './implementAdept';
 import {hasStoredReaction} from './sustainedGifts';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import {unseenStateFor} from '../combat/conditionState';
@@ -25,7 +25,8 @@ const SNAP_SHOT={source:'feats:0UdHPOv3DX8TY9yb',name:'Snap Shot',className:'ran
 const snapsShot=(a:Combatant,w:WeaponAttack)=>w.isRanged&&!w.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&ownsReviewedClassFeat(a,SNAP_SHOT,true);
 const SHIELDED_ATTRITION_SOURCE = 'feats:IQGx2nSNsyPGtzYt';
 
-export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
+/** 'concentrate' is for an action that has that trait without manipulate. */
+export type LegacyTriggerPhase = 'manipulate'|'concentrate'|'ranged'|'departure'|'stationary';
 type Point = Pick<Combatant,'x'|'y'|'zFt'>;
 /** Project the board's authoritative data into the compiled triggers.
  * This only discovers eligible reactions; the legacy Strike executor still
@@ -53,14 +54,14 @@ export function movementStrikeOutcome(actionId:string,degree?:DegreeOfSuccess){
  const profile=departureOutcomes.find(p=>p.actionId===actionId);
  return profile?{disrupt:degree==='criticalSuccess'&&profile.disruptOnCritical,penaltyFt:degree?profile.speedPenalty[degree]:0}:undefined;
 }
-const phaseEvents={manipulate:'action.started',ranged:'check.before',departure:'movement.leave',stationary:'action.completed'} as const satisfies Record<LegacyTriggerPhase,RuleEventType>;
+const phaseEvents={manipulate:'action.started',concentrate:'action.started',ranged:'check.before',departure:'movement.leave',stationary:'action.completed'} as const satisfies Record<LegacyTriggerPhase,RuleEventType>;
 const phaseOptions:Record<LegacyTriggerPhase,readonly string[]>={
- manipulate:[],ranged:[o.attack,o.ranged],departure:[o.voluntaryMove],stationary:[o.voluntaryMove,o.stationary],
+ manipulate:[],concentrate:[],ranged:[o.attack,o.ranged],departure:[o.voluntaryMove],stationary:[o.voluntaryMove,o.stationary],
 };
 export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants:readonly Combatant[], phase:LegacyTriggerPhase,
   clearLine:(reactor:Combatant,point:Point)=>boolean,clock?:{turnOwnerId:string|undefined;round:number|undefined;encounter?:{id:string}}):{reactor:Combatant;weapon:WeaponAttack;actionId:string}[]{
-  if(phase!=='manipulate'&&springTrapActive(actor,clock?.turnOwnerId,clock?.round))return [];
-  const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
+  if(phase!=='manipulate'&&phase!=='concentrate'&&springTrapActive(actor,clock?.turnOwnerId,clock?.round))return [];
+  const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='concentrate'?[{id:'concentrate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
   const offered=reactionStrikes.map(r=>({...r,bindings:r.bindings.filter(b=>b.trigger.event===phaseEvents[phase])})).filter(r=>r.bindings.length);
   const found:{reactor:Combatant;weapon:WeaponAttack;actionId:string}[]=[];
   for(const reactor of combatants){
@@ -75,7 +76,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
       }
     }
     // Implement's Interruption: the weapon implement alone, in its own reach or within 10 feet.
-    const implement=phase!=='ranged'&&exploitsWith(reactor,'weapon',actor.id)&&combatReactionEligible(reactor,{id:'strike',traits:['attack','magical']})?reactor.weapons.find(w=>w.id===reactor.thaumaturgeImplementWeaponId&&weaponReady(reactor,w)&&
+    const implement=phase!=='ranged'&&exploitsWith(reactor,'weapon',actor.id)&&combatReactionEligible(reactor,{id:'strike',traits:['attack','magical']})?reactor.weapons.find(w=>w.id===reactor.thaumaturgeImplementWeaponId&&weaponReady(takesUp(reactor,'weapon'),w)&&
       (w.isRanged?creatureDistanceFt(reactor,{...actor,...from})<=10:withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))):undefined;
     if(implement)found.push({reactor,weapon:implement,actionId:IMPLEMENTS_INTERRUPTION});
     // Reach is settled per weapon below, before any offer is returned.
