@@ -237,7 +237,7 @@ const ownsArchetypeSkill=(actor:Combatant,id:string,level:number,dedication:stri
 
 /** Transfer the actual condition value removed, not the number of source records.
  * The recipient condition owner handles independent grants and recovery locks. */
-function conditionTransfer(id:string,names:readonly ConditionName[]):SkillFeatAction{return {
+export function conditionTransfer(id:string,names:readonly ConditionName[]):SkillFeatAction{return {
  modes:useOrSkip,
  run(r){
   const taken=respond(r,id);
@@ -293,7 +293,7 @@ function remedyChoices(target:Combatant|undefined,names:readonly ConditionName[]
   return dc!==undefined&&dcs.size===1?[{name,dc}]:[];
  });
 }
-function conditionRemedy(id:string,dedication:string,names:readonly ConditionName[]):SkillFeatAction{return {
+export function conditionRemedy(id:string,dedication:string,names:readonly ConditionName[]):SkillFeatAction{return {
  nothing:'Choose an adjacent ally with a supported condition and a recorded source DC',
  modes:r=>remedyChoices(r.target,names).map(c=>({key:c.name,label:c.name+' (DC '+c.dc+')'})),
  run(r){
