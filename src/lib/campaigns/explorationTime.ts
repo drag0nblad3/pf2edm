@@ -1,6 +1,7 @@
+import {hazardPerceptionRank} from '../rules/exploration/hazardChecks';
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import {canParticipate} from './challengeChecks';
-import {scoutSpeedStatus} from '../rules/imports/archetypeGrants';
+import {ownedArchetypeGrant,scoutSpeedStatus} from '../rules/imports/archetypeGrants';
 import {nativeArmorSpeed} from '../armorCheckRules';
 import {ownsArmoredRegimentTraining} from '../inventoryArmor';
 import {inventoryEncumbrance} from '../inventoryEncumbrance';
@@ -31,8 +32,14 @@ type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:Explorat
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
 const actionDefaultMinutes=(context:TimedSkillAction['checkAction'],fallback:number)=>{
  const action=baseAuthoredSkillAction(context);
- return action==='survey-wildlife'||action==='recall-knowledge-forensic'?10:action==='recall-knowledge-creature'||action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+ return action==='survey-wildlife'||action==='recall-knowledge-forensic'?10:action==='recall-knowledge-creature'||action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:action==='decipher-writing'?1:fallback;
 };
+/** Only an active, extended Search activity earns the passive cadence. */
+export function searchActivityMinutes(actor:Parameters<typeof hazardPerceptionRank>[0]&Pick<CharacterSheet,'explorationActivity'>,minutes:number):number{
+ const rank=hazardPerceptionRank(actor)??0;
+ if(actor.explorationActivity!=='Search'||rank<6||!ownsLowLevelSource(actor,'feats:GdZLxDtFXaQI3Fop',7,'General'))return minutes;
+ return Math.ceil(gameTimeTicks(minutes)/(rank>=8?4:2))/10;
+}
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
  {action:'coerce',skill:'intimidation',source:'feats:ar2DUlvDK4LDcH9J',factor:.1}, // Quick Coercion
@@ -44,6 +51,10 @@ const rankTimeRules=[{
 }] as const;
 function skillActivityMinutes(context:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
  const action=baseAuthoredSkillAction(context);
+ if(action==='seek'&&actor&&minutes>=1)return searchActivityMinutes(actor,minutes);
+ if(action==='decipher-writing'&&actor&&actualSkill&&['arcana','occultism','religion','society'].includes(actualSkill)&&
+  (['arcana','occultism','religion','society'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=6)&&
+  ownedArchetypeGrant({...actor,side:'pc'},'unravelMysteries'))return Math.ceil(gameTimeTicks(minutes)/2)/10;
  if(context==='track-full-speed'&&actor&&actualSkill==='survival'&&(effectiveExplorationSkillRank(actor,'survival')??0)>=2&&ownsActionSource(actor,explorationTimeSources.trackFullSpeed))
   return Math.ceil(gameTimeTicks(minutes)/2)/10;
  if(action==='recall-knowledge-forensic'&&actor&&actualSkill==='medicine'&&(effectiveExplorationSkillRank(actor,'medicine')??0)>=2&&ownsActionSource(actor,explorationTimeSources.forensic))
@@ -94,14 +105,16 @@ export function remainingLeadMinutes(window:LeadTimeWindow,nowMinutes:number):nu
  return Math.max(0,gameTimeTicks(window.minimumMinutes)-Math.max(0,gameTimeTicks(nowMinutes)-gameTimeTicks(window.startedAtMinutes)))/10;
 }
 export const PICK_UP_THE_PACE_SOURCE='feats:38uOVS8fLZxraUrg';
+export const CARAVAN_LEADER_SOURCE='feats:5ZsmRm7HvFAw2XDZ';
 /** Player Core Hustle: double ordinary travel pace for CON × 10 minutes
  * (minimum 10). All travelers must be mobile; a missing or unsafe party
  * does not silently accelerate. The General feat changes only group duration. */
 export function groupHustleMinutes(party:readonly CharacterSheet[]):number{
  if(!party.length||party.some(p=>!canParticipate(p)||!Number.isSafeInteger(p.attributes?.con)||!Number.isFinite(p.speedFt)||p.speedFt<=0||p.persistentConditions?.some(c=>['Fatigued','Immobilized','Restrained','Grabbed'].includes(c.name))))return 0;
  const durations=party.map(p=>Math.max(10,p.attributes.con*10));
- const leader=party.some(p=>p.attributes.con>=2&&ownsLowLevelSource(p,PICK_UP_THE_PACE_SOURCE,3,'General'));
- return leader?Math.max(...durations):Math.min(...durations);
+ const leaders=party.filter(p=>p.attributes.con>=2&&ownsLowLevelSource(p,PICK_UP_THE_PACE_SOURCE,3,'General'));
+ const extended=leaders.some(p=>ownsLowLevelSource(p,CARAVAN_LEADER_SOURCE,11,'General'));
+ return leaders.length?Math.max(...durations)+(extended?20:0):Math.min(...durations);
 }
 /** Round up on the shared six-second clock. Hustle covers twice the distance
  * per tick, and cannot reduce travel below half the ordinary duration. */

@@ -10,8 +10,9 @@ import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {borrowFalseCreatureFact,publishedRecallSubject} from './rules/combat/falseRecall';
 import {buildTrueAnswer} from './rules/combat/recallAnswers';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
+import {withOwnedDegrees} from './rules/imports/ownedCheckRules';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
-import {tacticalAcumenLore,passiveConcealResult} from './rules/exploration/lowLevelSkillFeats';
+import {tacticalAcumenLore,passiveConcealResult,loreMatchesSubject} from './rules/exploration/lowLevelSkillFeats';
 import {ownedArchetypeGrant,archetypeCheckModifiers,archetypeRecallDegreeAdjustments} from './rules/imports/archetypeGrants';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownsBardicLore} from './rules/integration/bardFeatures';
@@ -23,7 +24,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
+import {emeraldBoughsEligible,ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredSkillDC,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
@@ -57,7 +58,7 @@ const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validEle
  ? h.skill===undefined&&(h.isSecret===true||h.checkAction==='seek')&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
-  (h.checkAction!=='recall-knowledge-creature'||h.isSecret===true&&!!h.targetTraits?.length)&&(h.checkAction!=='decipher-writing-numerical'||h.isSecret===true)&&(!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets','recall-knowledge-oddity','recall-knowledge-local-rumor','recall-knowledge-forensic'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell));
+  (h.checkAction!=='recall-knowledge-creature'||h.isSecret===true&&!!h.targetTraits?.length)&&(h.checkAction!=='decipher-writing-numerical'||h.isSecret===true)&&(!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&(!['lie','impersonate-simple','impersonate-noble-simple','recall-knowledge-ancient-history','recall-knowledge-faith-tenets','recall-knowledge-oddity','recall-knowledge-local-rumor','recall-knowledge-forensic','recall-knowledge-material-taste'].includes(baseAuthoredSkillAction(h.checkAction)!)||h.isSecret===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell));
 function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
  const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
  return kind?ownedToolkit(party,kind):undefined;
@@ -178,7 +179,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         :explorationSkillModifier(actor,skill,action,{...context,extra:modifiers});
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
-      const dc=ancestrySocialCheckDC(actor,skill,action,hotspot.dc);
+      const dc=authoredSkillDC(hotspot,actor,skill,ancestrySocialCheckDC(actor,skill,action,hotspot.dc));
       const socialSequence=socialCheckSequence(hotspot,actor,skill,dc,modifier,(value,source)=>explorationSkillModifier(actor,skill,action,{...context,extra:[...modifiers,{source,type:'circumstance',value}]}));
       checks.push({actor,label,modifier,dc,rolledSkill:skill,...(hotspot.checkAction?{actionSkill:skill}:{}),...(socialSequence?{socialSequence}:{})});
     }
@@ -188,22 +189,20 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
-      const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
-      if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank??0)&&Number.isSafeInteger(lores[0].modifier)){
-        const lore=lores[0];
+      const lores=explorationTemporaryLores(actor).filter(l=>loreMatchesSubject(actor,l,substitution.name));
+      for(const lore of lores.filter(l=>[2,4,6,8].includes(l.profRank??0)&&Number.isSafeInteger(l.modifier)&&lores.filter(x=>normalizeLore(x.name)===normalizeLore(l.name)).length===1)){
         const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...substitution.modifiers,...investigation]);
         checks.push({actor,label:lore.name,modifier,dc:hotspot.dc,actionLore:{name:lore.name,rank:lore.profRank??0}});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
-      if (typeof lore.profRank==='number' && lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
+      if (typeof lore.profRank==='number' && lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => loreMatchesSubject(actor,lore,name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
     }
     // The printed feat makes expert Warfare Lore applicable even when the author did not list it.
     if(hotspot.checkAction==='recall-knowledge-creature'&&validDc(hotspot.dc)&&hotspot.dc>2){
       const lores=explorationTemporaryLores(actor).filter(l=>tacticalAcumenLore(actor,l,hotspot.targetTraits));
-      if(lores.length===1){
-        const lore=lores[0];
-        if(typeof lore.profRank==='number'&&Number.isSafeInteger(lore.modifier)&&!hotspot.alternateLore?.names.some(n=>normalizeLore(n)===normalizeLore(lore.name))){
+      for(const lore of lores.filter(l=>lores.filter(o=>normalizeLore(o.name)===normalizeLore(l.name)).length===1)){
+        if(typeof lore.profRank==='number'&&Number.isSafeInteger(lore.modifier)&&!hotspot.alternateLore?.names.some(n=>loreMatchesSubject(actor,lore,n))){
           const modifier=selectedExplorationLoreModifier(actor,lore,'recall-knowledge',[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]);
           checks.push({actor,label:lore.name,modifier,dc:hotspot.dc-2,actionLore:{name:lore.name,rank:lore.profRank}});
         }
@@ -226,7 +225,7 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
      if((hotspot.undeadEmpathy||hotspot.elementalEmpathy)&&skill!=='diplomacy')continue;
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
-     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
+     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:authoredSkillDC(hotspot,actor,skill,ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc)),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
    if(validDc(hotspot.dc))for(const {lore} of campaignKnowledgeLores(hotspot,actor)){
      const fixedTotal=loreAssuranceResult(actor,lore.name);
@@ -234,21 +233,21 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
    }
    const substitution=authoredLoreSubstitution(hotspot,actor);
    if(substitution&&validDc(hotspot.dc)){
-     const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
-     if(lores.length===1){
-       const lore=lores[0],fixedTotal=loreAssuranceResult({...actor,lores},lore.name);
+     const lores=explorationTemporaryLores(actor).filter(l=>loreMatchesSubject(actor,l,substitution.name));
+     for(const lore of lores.filter(l=>lores.filter(x=>normalizeLore(x.name)===normalizeLore(l.name)).length===1)){
+       const fixedTotal=loreAssuranceResult({...actor,lores},lore.name);
        if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc:hotspot.dc,fixedTotal});
      }
    }
    if(hotspot.checkAction==='recall-knowledge-creature'&&validDc(hotspot.dc)&&hotspot.dc>2){
      const lores=explorationTemporaryLores(actor).filter(l=>tacticalAcumenLore(actor,l,hotspot.targetTraits));
-     if(lores.length===1&&!hotspot.alternateLore?.names.some(n=>normalizeLore(n)===normalizeLore(lores[0].name))){
-       const lore=lores[0],fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
+     for(const lore of lores.filter(l=>lores.filter(o=>normalizeLore(o.name)===normalizeLore(l.name)).length===1&&!hotspot.alternateLore?.names.some(n=>loreMatchesSubject(actor,l,n)))){
+       const fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
        if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc:hotspot.dc-2,fixedTotal});
      }
    }
    if(hotspot.alternateLore&&validDc(hotspot.alternateLore.dc))for(const lore of explorationTemporaryLores(actor)){
-     if(!hotspot.alternateLore.names.some(n=>normalizeLore(n)===normalizeLore(lore.name)))continue;
+     if(!hotspot.alternateLore.names.some(n=>loreMatchesSubject(actor,lore,n)))continue;
      const fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
      if(fixedTotal!==undefined)checks.push({actor,label:/ lore$/i.test(lore.name)?lore.name:lore.name+' Lore',modifier:0,dc:hotspot.alternateLore.dc,fixedTotal});
    }
@@ -284,7 +283,7 @@ function attemptOnce(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined
  const recall=ordinaryRecall(degreeContext)||degreeContext.checkAction==='recall-knowledge-local-rumor'||degreeContext.checkAction==='recall-knowledge-forensic';
  const loreDegrees=recall&&check.actionLore?skillOutcomeContributions(check.actor,'recall-knowledge','lore',check.actionLore.rank,{loreName:check.actionLore.name,rolled:true}).degreeAdjustments:[];
  const creatureDegrees=degreeContext.checkAction==='recall-knowledge-creature'?archetypeRecallDegreeAdjustments({...check.actor,side:'pc'},degreeContext.targetTraits):[];
- const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees,...creatureDegrees,...authoredInvestigationRecallAdjustments(check.actor,degreeContext),...(sequence?.adjustments??[])]).degree:result.degree;
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...(!check.actionSkill&&!check.actionLore&&perceptionAction(degreeContext.checkAction)?withOwnedDegrees({...check.actor,side:'pc'},{kind:'perception',statistic:'perception',action:degreeContext.checkAction,targetTraits:degreeContext.targetTraits,targetLevel:degreeContext.targetLevel},[]):[]),...loreDegrees,...creatureDegrees,...authoredInvestigationRecallAdjustments(check.actor,degreeContext),...(sequence?.adjustments??[])]).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
  const succeeded=degree==='criticalSuccess'||degree==='success'&&!requiresCritical;
  const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):
@@ -308,7 +307,9 @@ function attemptOnce(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined
  }
  const pair=dubious&&Array.isArray(facts)&&facts.length===2&&facts.every(f=>typeof f==='string'&&f.trim())&&facts[0].trim()!==facts[1].trim();
  const authoredAction=baseAuthoredSkillAction(hotspot.checkAction);
- const additional=authoredAction==='subsist'&&check.actionSkill==='survival'&&degree==='criticalSuccess'?Math.max(1,wornPassiveValue(check.actor,'subsistMultiplier')):undefined;
+ const additional=authoredAction==='subsist'&&degree==='criticalSuccess'?
+  check.actionSkill==='survival'?Math.max(1,wornPassiveValue(check.actor,'subsistMultiplier')):
+  check.actionSkill==='society'&&emeraldBoughsEligible(check.actor)?2:undefined:undefined;
  const retryMinutes=authoredAction==='track'&&degree==='failure'?(wornPassiveValue(check.actor,'trackRetryMinutes')||60):undefined;
  const resultNarrative=pair?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts!.join(' / '):degree==='criticalFailure'&&falseFact?falseFact.text:sequence?.note?`${sequence.note} ${outcome}`:outcome;
  return {succeeded,narrative:additional!==undefined&&additional>1?resultNarrative+' On this critical success you can also feed '+additional+' additional creatures.':resultNarrative,attemptMinutes:sequence?.minutes,trackRetryAfterMinutes:retryMinutes,subsistAdditionalCreatures:additional,check:{natural:result.natural,total:result.total,degree,modifier:sequence?.modifier??check.modifier,dc:check.dc}};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {wornStatistics as catalog} from './worn-catalog-view';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
-import {activeWornItems,setWornItemRule,reviewedInvestmentUsage,setEidolonInvestment} from '../src/lib/rules/imports/wornItemModifiers';
+import {activeWornItems,setWornItemRule,reviewedInvestmentUsage,setEidolonInvestment,investmentLimit,recordInvestmentSpend} from '../src/lib/rules/imports/wornItemModifiers';
 import {expectedEidolonWeaponLinks} from '../src/lib/rules/imports/eidolonWeaponLink';
 import type {CharacterSheet} from '../src/types/pf2e';
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',5),subclassName:'Dragon Eidolon',attachCompanion:true,companionKind:'eidolon'});
@@ -56,3 +56,18 @@ assert.equal(reviewedInvestmentUsage(uninvested).count,9);
 assert.equal(uninvested.daily?.investmentsUsed,10);
 assert.strictEqual(setEidolonInvestment(uninvested,'weapon',weapon.id),uninvested);
 assert.strictEqual(setWornItemRule(uninvested,generic[0].id,true),uninvested);
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const investFeat=classifyImportedFeat('Incredible Investiture','General',11);
+const invested={...spentTen,level:11,attributes:{...spentTen.attributes,cha:3},feats:[investFeat]};
+assert.equal(investFeat.publishedFeatSourceId,'feats:4vu6P3cYoOOeUbLK');
+assert.equal(investmentLimit(invested),12);
+assert.equal(investmentLimit({...invested,attributes:{...invested.attributes,cha:2}}),10);
+assert.equal(investmentLimit({...invested,level:10}),10);
+const eleven=setWornItemRule(invested,glove.id,true);
+assert.equal(reviewedInvestmentUsage(eleven).count,11);
+const twelve=setEidolonInvestment(eleven,'weapon',weapon.id);
+assert.equal(reviewedInvestmentUsage(twelve).count,12);
+assert.equal(twelve.daily?.investmentsUsed,12);
+assert.strictEqual(recordInvestmentSpend(twelve,{...twelve},1),twelve);
+assert.equal(reviewedInvestmentUsage({...twelve,feats:[]}).count,10);

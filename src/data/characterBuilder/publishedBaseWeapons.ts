@@ -12,7 +12,7 @@ import type {WeaponCatalogItem} from './types';
 // Reload 0 and no independent stock use the campaign unlimited-throw policy;
 // melee weapons with a parameterized Thrown trait project their ordinary melee
 // profile while preserving the published trait.
-const ordinaryTraits=/^(magical|agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|fatal-aim-d(?:10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield|free-hand|ranged-trip|tethered|concealable|hampering|modular|tearing)$/;
+const ordinaryTraits=/^(magical|agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|fatal-aim-d(?:10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|scatter-(?:5|10|15|20)|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield|free-hand|ranged-trip|tethered|concealable|hampering|modular|tearing)$/;
 const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
 /** A specific magic weapon has the trait of the energy its own damage deals. */
 const energyTraits=new Set(['acid','cold','electricity','fire','sonic']);

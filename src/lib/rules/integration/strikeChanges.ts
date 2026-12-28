@@ -98,7 +98,7 @@ import type {ReactionResistance} from './combatDamageInput';
 import {SACRIFICE_PAYMENT,applySacrificePayment} from './protectorsSacrifice';
 import {DELIBERATE_DEATH_PAYMENT,applyDeliberateDeath} from './deliberateDeath';
 import {consumeMagicShieldBlock} from './magicShieldBlock';
-import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity,COMBAT_ASSESSMENT_IMMUNITY,combatImmunityClock,sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
+import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -124,6 +124,9 @@ import {recordWeaponAttempt,weaponTurnId} from './weaponHistory';
 import {attackRetaliationModifiers,consumeAttackRetaliation} from './monsterDamageHistory';
 import {hasCondition,isShieldBroken,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
+import {liveThrallSnapshot,settleThrallDestruction,storeThrallSnapshot} from './thrallLifecycle';
+import {applyCombatHealing} from './combatHealing';
+import {spendAbsoluteAction} from './timedActionCooldown';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -166,6 +169,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===INTERPOSE_PAYMENT)return applyInterposePayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return change.data.key==='reactiveDismissal'?payReactiveDismissal(state,change.entityId,geometry?.turnOwnerId):applyL4DefensiveReactionPayment(state,change);
+ if(change.type==='strike.release-hold')return state.map(c=>c.id===change.data.targetId?{...c,conditions:c.conditions.filter(x=>!(['Grabbed','Restrained'].includes(x.name)&&x.sourceId===change.entityId))}:c);
  if(change.type==='strike.end-confusion')return state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,'Confused')}:c);
  if(change.type==='strike.lower-own-condition'){
   if(!state.some(c=>c.id===change.entityId&&c.conditions.some(k=>k.name===change.data.name&&(k.value??0)>0)))throw Error('Invalid condition reduction');
@@ -268,6 +272,14 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===WOUNDED_RAGE_CHANGE)return applyWoundedRage(state,change,geometry?.nowSeconds);
  if(change.type==='strike.instant-backup')return applyBackup(state,change);
  if(change.type===ATTACK_AID)return applyAttackAid(state,change);
+ if(change.type==='strike.spend-thralls'){
+  const spent=settleThrallDestruction(liveThrallSnapshot(state),change.data.thrallIds as string[],String(change.data.encounterId));
+  if(!spent||spent.destroyed.some(t=>t.ownerId!==change.entityId))throw Error('Thralls unavailable');
+  // Flesh terrain is optional; this route declines it.
+  return storeThrallSnapshot(spent);
+ }
+ if(change.type==='strike.drain-heal')return applyCombatHealing([...state],change.entityId,Number(change.data.amount),{magical:true}).state;
+ if(change.type==='strike.timed-use')return state.map(c=>c.id===change.entityId?{...c,daily:spendAbsoluteAction(c.daily,change.source.id,Number(change.data.nowSeconds),Number(change.data.seconds))}:c);
  if(change.type==='strike.turn-source-use'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
@@ -350,7 +362,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     return state.map(c=>c.id===change.entityId?recordSwordAndPistol(c,targetId,opening):c);
   }
   if(change.type==='strike.consume'){
-   return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
+   return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(d.clearEnemyHit===true&&c.side==='enemy'?{lastStrikeHit:undefined}:{}),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
      conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
@@ -457,15 +469,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    throw Error('Unsupported subordinate Strike action');
  }
  if(change.type==='strike.recall-offer'){
-    if(!state.some(c=>c.id===d.targetId)||![0,2].includes(Number(d.bonus)))throw Error('Invalid Recall Knowledge offer');
+    const actor=state.find(c=>c.id===change.entityId),bonus=Number(d.bonus);
+    if(!actor||!state.some(c=>c.id===d.targetId)||![0,2,4].includes(bonus)||bonus===4&&!observationalAssessmentBonus(actor,String(d.targetId)))throw Error('Invalid Recall Knowledge offer');
     return state.map(c=>c.id===change.entityId?{...c,combatAssessmentOffer:{id:change.id,targetId:String(d.targetId),bonus:Number(d.bonus)}}:c);
  }
- if(change.type==='strike.assessment'){
-    const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
-    if(!geometry||!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!actor||!target||target.combatAssessmentUsed||sourceImmunityBlocks(target,COMBAT_ASSESSMENT_IMMUNITY,actor.id,combatImmunityClock(geometry))||actor.combatAssessmentOffer||![-1,0,2,4].includes(Number(d.bonus))||Number(d.bonus)===4&&observationalAssessmentBonus(actor,target.id,true)!==4)throw Error('Invalid Combat Assessment occurrence');
-    const immune=applySourceImmunity(state,sourceImmunityChange(change.id+':immunity',{id:COMBAT_ASSESSMENT_IMMUNITY,kind:'feat',name:'Combat Assessment'},actor.id,target.id,combatImmunityClock(geometry)));
-    return immune.map(c=>c.id===actor.id&&Number(d.bonus)>=0?{...c,combatAssessmentOffer:{id:change.id,targetId:target.id,bonus:Number(d.bonus)}}:c);
-  }
   if(change.type==='strike.consume-draft-assist')return state.map(c=>c.id===change.entityId&&c.supportEffectKey==='draft_assist'?{...c,supportBenefitActive:false}:c);
   if(change.type==='strike.consume-defense')return state.map(c=>c.id===change.entityId?consumeArmedDefense(c,'magical-attack'):c);
   if(change.type==='strike.next-attack-spent'){

@@ -1,3 +1,4 @@
+import {timeShieldDose} from './timeShield';
 import {specialAmmunitionStock} from '../effects/compiledAmmunition';
 import {spellgunStock} from '../effects/compiledSpellguns';
 import {activityItemStock} from '../effects/compiledItemActivities';
@@ -36,7 +37,7 @@ export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item 
 }
 /** The same owned drink transaction can apply an effect without healing HP. */
 export function isNativeDrinkConsumable(item:ConsumableItem|undefined):boolean{
- return isOrdinaryHealingConsumable(item)||!!item&&!!(preventiveDoseEffect(item)||externalRemedy(item)||conditionCounteractDose(item))&&
+ return isOrdinaryHealingConsumable(item)||!!item&&!!(preventiveDoseEffect(item)||externalRemedy(item)||timeShieldDose(item)||conditionCounteractDose(item))&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
 }
@@ -156,5 +157,5 @@ export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:st
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:compiledUse({equipmentSourceId:source.id})?.formula;
  const dose:ConsumableItem={id,name:source.n,equipmentSourceId:source.id,category,quantity,usedThisSession:0,itemLevel:source.l,traits:source.t,
   ...(formula?{healFormula:formula}:{})};
- if(dose.healFormula?publishedHealingActivationBound(dose):(!damage||lentDamage(dose,damage))&&!!(preventiveDoseEffect(dose)||externalRemedy(dose)||conditionCounteractDose(dose)))return dose;
+ if(dose.healFormula?publishedHealingActivationBound(dose):(!damage||lentDamage(dose,damage))&&!!(preventiveDoseEffect(dose)||externalRemedy(dose)||timeShieldDose(dose)||conditionCounteractDose(dose)))return dose;
 }

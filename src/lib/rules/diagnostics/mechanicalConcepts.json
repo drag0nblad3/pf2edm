@@ -1237,6 +1237,18 @@
     ]
   },
   {
+    "id": "equipment.printed-magic-weapon",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/specificMagicWeapon.ts",
+      "symbol": "printedMagicWeapon"
+    },
+    "testCandidate": "tests/campaign-items.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryWeapon.ts: acquisition and advancement of specific magic weapons from their printed base weapon, runes and material"
+    ]
+  },
+  {
     "id": "equipment.weapon-property-runes",
     "stage": "integrated",
     "implementation": {
@@ -5383,6 +5395,78 @@
     ]
   },
   {
+    "id": "equipment.wielded-power",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/usedItems.ts",
+      "symbol": "wieldedForUse"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/wornUses.ts: a weapon or shield in hand offers its compiled saves, bonuses and spells"
+    ]
+  },
+  {
+    "id": "trait.scatter",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeSplashSource.ts",
+      "symbol": "strikeSplashRecipients"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeSplashSettlement.ts: a hit splashes everyone within the printed distance of the target"
+    ]
+  },
+  {
+    "id": "equipment.item-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reactionItems.ts",
+      "symbol": "ownsReactionItem"
+    },
+    "testCandidate": "tests/item-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedReactions.ts and src/lib/rules/integration/nativeSaveResponses.ts: worn, held and raised items join the shared reaction prompts"
+    ]
+  },
+  {
+    "id": "equipment.hood",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wornItemModifiers.ts",
+      "symbol": "withHood"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: an Interact action raises or lowers a worn hood"
+    ]
+  },
+  {
+    "id": "equipment.retrieval-belt",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/retrievalBelt.ts",
+      "symbol": "retrievableItems"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: a stored item is drawn as a free action"
+    ]
+  },
+  {
+    "id": "effect.out-of-time",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timeShield.ts",
+      "symbol": "leaveTime"
+    },
+    "testCandidate": "tests/campaign-item-powers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: rounds pass and the creature returns on its own turn"
+    ]
+  },
+  {
     "id": "equipment.wielded-bonus",
     "stage": "integrated",
     "implementation": {
@@ -5445,6 +5529,81 @@
       "src/lib/ancestryAcquisition.ts",
       "src/lib/advancementFeatParameters.ts",
       "src/lib/ancestryFeatEffects.ts"
+    ]
+  },
+  {
+    "id": "inventory.transfer-between-owners",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventoryTransfer.ts",
+      "symbol": "giveItem"
+    },
+    "testCandidate": "tests/campaign-item-delivery.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryTransfer.ts: receiveItem is the one path from a reward, purchase or craft into a hero's pack; giveItem and storeItem move owned items with runes, damage, form and uses",
+      "src/lib/campaigns/itemDelivery.ts: deliverLoot, deliverVaultItems, restart and rest rollback, the shared purse",
+      "src/lib/campaigns/sessionTrade.ts: trades on an expedition, counting supplies already used"
+    ]
+  },
+  {
+    "id": "strike.authored-program",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/strikePrograms.ts",
+      "symbol": "strikeProgram"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeVariants.ts"
+    ]
+  },
+  {
+    "id": "check.authored-skill-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/checkPrograms.ts",
+      "symbol": "checkPrograms"
+    },
+    "testCandidate": "tests/fuzz-compiled-mutations.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryAthleticsActions.ts",
+      "src/lib/rules/integration/socialStyles.ts"
+    ]
+  },
+  {
+    "id": "condition.adjacent-value-transfer",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/skillFeatActions.ts",
+      "symbol": "conditionTransfer"
+    },
+    "testCandidate": "tests/l4-class-feat-actions.test.ts",
+    "integrationEvidence": [
+      "Condition response marks the first gain, reduces actual adjacent ally values, then grants only the amount removed to the reacting owner; decline and stale target checks."
+    ]
+  },
+  {
+    "id": "check.origin-bound-condition-remedy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/skillFeatActions.ts",
+      "symbol": "conditionRemedy"
+    },
+    "testCandidate": "tests/l4-class-feat-actions.test.ts",
+    "integrationEvidence": [
+      "Source DC must be recorded and unambiguous; source-bound two-action Medicine check reduces or increases the selected condition, rejects unsupported duration/affliction grants."
+    ]
+  },
+  {
+    "id": "check.lore-subject-substitution",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/lowLevelSkillFeats.ts",
+      "symbol": "loreMatchesSubject"
+    },
+    "testCandidate": "tests/campaign-skill-substitutions.cases.ts",
+    "integrationEvidence": [
+      "Owned master Games Lore substitutes for Warfare in actual encounter recall and authored checks without changing sheet Lore entries."
     ]
   },
   {

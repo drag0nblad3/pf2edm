@@ -37,7 +37,7 @@ export const SKILL_DEFENSE_EFFECT='check.skill-vs-defense';
 type DefenseGrant={
   condition:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
   criticalCondition?:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
-  successRounds?:number; criticalSuccessRounds:number|null;
+  successRounds?:number|null; criticalSuccessRounds:number|null;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
 export type RankedHistoryAdjustment={sourceId:string;skill:SkillKey;minimumLevel:number;rankValues:readonly {rank:number;bonus:number}[]};
@@ -187,7 +187,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
         const checked=policy.totalThreshold?traitDegree:ownedSkillDegree(actor,policy.skill,definition.id,traitDegree,temporaryMutagenRolledDegree(actor.conditions,policy.skill,definition.id,traitDegree),target);
-        const squawk=policy.actorCriticalFailure!==undefined&&canSquawk(actor,target,policy.skill,checked,combatImmunityClock(geometry));
+        const squawk=c.targetIds.length===1&&policy.actorCriticalFailure!==undefined&&canSquawk(actor,target,policy.skill,checked,combatImmunityClock(geometry));
         if(squawk&&squawked===undefined&&geometry.outcomeWindows&&c.instance!.mode==='ordinary')return {status:'pending',windowId:i.occurrenceId+':squawk',
           choices:[{id:JSON.stringify([i.occurrenceId+':squawk-check',actor.id,SQUAWK]),eventId:i.occurrenceId+':squawk-check',reactorId:actor.id,actionId:SQUAWK_REACTION}],continuation:{dice},changes:[],trace:[],
           events:[{id:i.occurrenceId+':squawk-check',type:'check.after',transactionId:c.instance!.rootId,actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data:{kind:'skill',skill:policy.skill,natural,total,dc,degree:checked,window:'squawk'}}]};
@@ -221,7 +221,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           events.push({...event('observer-detection:'+tid,'condition.apply',{condition:'Hidden',observerId:tid,durationRounds:rounds}),targetIds:[recipient.id]});
         }
         for(const grant of policy.grants){
-          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds??(singleSuccess?grant.criticalSuccessRounds:undefined)):undefined;
+          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds!==undefined?grant.successRounds:singleSuccess?grant.criticalSuccessRounds:undefined):undefined;
           if(durationRounds===undefined)continue;
           const condition:ConditionInstance={...structuredClone(degree==='criticalSuccess'&&grant.criticalCondition?grant.criticalCondition:grant.condition),sourceId:actor.id,...(durationRounds===null?{}:{durationRounds,expiresOnId:actor.id,expiresAt:'start' as const})};
           if(condition.interactRecovery==='self'&&condition.name==='Clumsy'){
@@ -234,7 +234,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           events.push(event(suffix(grant.eventSuffix),'condition.apply',{condition:condition.name,...(grant.reportDuration&&durationRounds!==null?{durationRounds}:{})}));
         }
         const self=policy.actorCriticalFailure;
-        if(self&&degree==='criticalFailure'){
+        if(self&&degree==='criticalFailure'&&!changes.some(change=>change.id===i.occurrenceId+':self-failure')){
           const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,...(self.rounds===null?{}:{durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start' as const})};
           if(!explicitConditionImmunity(actor,condition)){
             changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition),...(condition.name==='Prone'?{checkDC:dc}:{})}});

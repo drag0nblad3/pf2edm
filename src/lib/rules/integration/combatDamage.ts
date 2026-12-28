@@ -1,7 +1,7 @@
 import {shatterCreatedArmor} from '../effects/createdArmor';
 import {closeVessels} from './emptyVessel';
 import {markFallenAllies} from './conditionResponses';
-import {noteDealtDamage} from '../combat/dealtDamage';
+import {noteDealtDamage,noteWitnessedHarm} from '../combat/dealtDamage';
 import {invokeVengeanceOaths} from '../combat/championOaths';
 import {isDismissing} from '../combat/eidolonTether';
 import {markSplit} from './creatureSplit';
@@ -448,7 +448,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
  if(source&&extra?.strikeWeaponId&&extra.strike===true)updatedList=updatedList.map(c=>c.id===source.id?consumeAttackRetaliation(c,extra.strikeWeaponId!,targetId):c);
  if(dmg>0&&source&&(extra?.strike===true||extra?.physicalAttack===true))updatedList=updatedList.map(c=>c.id===targetId?recordAttackRetaliation(c,source.id,turnOwnerId):c);
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?recordEncounterDamageSource({...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]},source.id,dmg):c);
- if(dmg>0&&source&&(extra?.strike===true||extra?.spell===true))updatedList=noteDealtDamage(updatedList,source.id,target,turnOwnerId);
+ if(dmg>0&&source&&(extra?.strike===true||extra?.spell===true))updatedList=noteWitnessedHarm(noteDealtDamage(updatedList,source.id,target,turnOwnerId),source,target,extra.auraTileMap);
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
    // Only the settled, source-matched tick can end a condition. A higher

@@ -84,7 +84,7 @@ export interface StrikeDamageOptions {
  /** Trusted action-local base weapon dice overrides; never mutate equipment. */
  diceOverrides?:readonly WeaponDiceOverride[];
  furiousFinish?:boolean;
- baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
  /** Damage a free activation adds to this hit, as its entry publishes it. */
@@ -102,9 +102,6 @@ export interface StrikeDamageOptions {
 /** Preserve the board's damage rules, returning a plan rather than mutating
  * combatants or applying damage. Critical specialization and defensive
  * reactions are separate execution phases. All rolls are injected. */
-export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Combatant,'damageSourceIdsSinceTurnEnd'>):number{
- return Math.min(4,new Set((target.damageSourceIdsSinceTurnEnd??[]).filter(id=>id!==attacker.id)).size);
-}
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
  const owner=attacker;
@@ -179,7 +176,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...rushingGoatDamage(attacker,weapon,options?.previousMovementEvidence),
       {source:'feats:nRjyyDulHnP5OewA',type:'circumstance',value:options?.gorillaPound?3*Math.max(0,...target.conditions.filter(c=>c.name==='Frightened').map(c=>c.value??1)):0},
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
-      {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
       /** A form keeps the bonuses of the creature's own feats that may adjust it. */...ownedStrikeDamageModifiers(owner,weapon,target.traits),...runningModifiers(owner,isUnarmedAttack(weapon)?'unarmed-damage':'weapon-damage'),
       ...(options?.damageModifiers??[]),

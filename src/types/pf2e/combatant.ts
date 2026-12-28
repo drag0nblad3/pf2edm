@@ -348,8 +348,6 @@ export interface Combatant {
   /** A Recall Knowledge check that is part of another action. `stratagem` is the
    * investigator's Known Weaknesses: Devise a Stratagem rolls its d20 afterwards. */
   combatAssessmentOffer?: {id:string;targetId:string;bonus:number;stratagem?:true;/** Diabolic Certitude: a success is critical and a critical failure is a failure. */certain?:true};
-  /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
-  combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
   /** The Strike that was this creature's most recent action; any later paid action clears it. */
@@ -360,6 +358,8 @@ export interface Combatant {
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
   damageSourceIdsSinceTurnEnd?: string[];
+  /** Enemies this creature has seen hurt an ally with a Strike or spell since its last turn ended. Kept only for a feat that asks. */
+  witnessedHarmBy?: string[];
   /** Encounter-local explicitly attributed damage history for reviewed retaliation rules. */
   damageSourceIdsThisEncounter?: string[];
   heldWeaponHands?:Record<string,number>;
@@ -394,9 +394,11 @@ export interface Combatant {
   /** Facts about this creature's most recent action, for "your most recent
    * action was..." requirements. Set by the action's settlement; cleared when
    * the next paid action starts and at turn boundaries. */
-  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly spellName?:string;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;/** The wand it was cast from. */readonly wandItemId?:string;readonly casterIndex:number;readonly cantrip:boolean;readonly spellName?:string;readonly grantedSelfBloodMagic:boolean;readonly composition?:true;/** Cast from a spell slot, not a focus or innate spell. */readonly fromSlot?:true;readonly damageTypes?:readonly string[]};
   /** What mostRecentAction was when the action now being taken was paid for, for feats that ask what came just before. */
   castBeforeThisAction?: Combatant['mostRecentAction'];
+  /** Out of the flow of time (Time Shield Potion): absent from the fight, with what affected them waiting. */
+  outOfTime?: {readonly turns:number;readonly conditions:ConditionInstance[];readonly compiledEffects?:Combatant['compiledEffects']};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;

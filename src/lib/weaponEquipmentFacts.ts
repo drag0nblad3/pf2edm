@@ -30,7 +30,7 @@ export function weaponAttachedToShield(w:EquipmentLinkedWeapon):boolean{
  * not a free-form trait added to an unrelated item. */
 export function publishedJoustingDie(w:WeaponAttack):number|undefined{
  const source=w.equipmentSourceId?lookupEquipment(w.equipmentSourceId):undefined;
- if(source?.type!=='weapon'||source.l!==0||source.usage!=='held-in-two-hands'||source.group!==w.group||source.category!==w.weaponCategory||w.isRanged||w.reload!==0||w.handsRequired!==2||w.attackHands!==2)return;
+ if(source?.type!=='weapon'||source.usage!=='held-in-two-hands'||source.group!==w.group||source.category!==w.weaponCategory||w.isRanged||w.reload!==0||w.handsRequired!==2||w.attackHands!==2)return;
  const dice=(traits:readonly string[])=>traits.flatMap(t=>{const m=/^jousting[- ]d(4|6|8|10|12)$/i.exec(t.trim());return m?[Number(m[1])]:[];});
  const expected=dice(source.t),actual=dice(w.traits);
  return expected.length===1&&actual.length===1&&expected[0]===actual[0]?actual[0]:undefined;
