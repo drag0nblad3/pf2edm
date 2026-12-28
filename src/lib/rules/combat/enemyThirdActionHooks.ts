@@ -15,7 +15,7 @@ import { availableHands } from '../../playerEquipmentRules';
 import { levelBasedDC } from '../resolution/levelBasedDC';
 import { resolveCombatSkillCheck } from './statistics';
 import { enemyUnlistedSkillBase } from './actorAttributes';
-import { hasCondition } from './conditionState';
+import { hasCondition, unseenStateFor } from './conditionState';
 import { chooseEnemyOption, type ScoredChoice } from './enemyCognition';
 import type { EnemyDecision } from './enemyAI';
 import { isOffGuardAgainst } from './defensiveGeometry';
@@ -787,7 +787,7 @@ const battleMedicineHook: EnemyThirdActionHook = {
 const ANIMAL_BLUFF_MARGIN = -5;
 
 /**
- * Threat displays, feints and grapples for animals, which do not use the sapient turn
+ * Threat displays, feints, grapples and hiding for animals, which do not use the sapient turn
  * planner. Returns nothing when the animal simply attacks or closes in, its likeliest
  * choice; better odds make a skill action more frequent. Demoralize counts the penalty
  * for sharing no language, and an unlisted skill is rolled untrained. A Strike always
@@ -802,13 +802,18 @@ export function chooseAnimalSkillAction(
   if (!traits.includes('animal') || traits.includes('swarm')) return undefined;
   const opening = actor.attacksThisTurn === 0 && actor.actionsRemaining >= 2;
   const lastBite = actor.attacksThisTurn >= 2;
-  if (!opening && !lastBite) return undefined;
+  const strike = ctx.nativeGeometry?.strike;
+  const reach = bestMeleeReachFt(actor);
+  const preyInReach = sortedByDist.some((pc) => withinCreatureReach(actor, pc, reach));
+  // Lie in wait with a last action, or strike from hiding at prey already in reach.
+  const hiding = preyInReach ? lastBite || (opening && actor.actionsRemaining >= 3) : actor.actionsRemaining === 1;
+  if (!opening && !lastBite && !hiding) return undefined;
 
   const choices: ScoredChoice<EnemyDecision | undefined>[] = [{ value: undefined, score: 3 }];
-  const offer = (kind: 'demoralize' | 'feint' | 'grapple', margin: number, minimum: number, targets: Combatant[]) => {
-    if (margin < minimum || !targets.length) return;
+  const offer = (kind: 'demoralize' | 'feint' | 'grapple' | 'hide', margin: number, minimum: number, targets?: Combatant[]) => {
+    if (margin < minimum || targets?.length === 0) return;
     choices.push({
-      value: { type: 'third-action', targetId: targets[0].id, thirdActionHookId: `builtin:${kind}`, thirdAction: { kind } },
+      value: { type: 'third-action', ...(targets ? { targetId: targets[0].id } : {}), thirdActionHookId: `builtin:${kind}`, thirdAction: { kind } },
       score: Math.min(3, 1 + margin * 0.4),
     });
   };
@@ -833,6 +838,10 @@ export function chooseAnimalSkillAction(
       !sortedByDist.some((pc) => (hasCondition(pc, 'Grabbed') || hasCondition(pc, 'Restrained')) && grappleLegal(ctx, pc))) {
       offer('grapple', skillMargin(actor, 'athletics')!, 0, sortedByDist.filter((pc) => grappleLegal(ctx, pc)));
     }
+  }
+  if (hiding && strike && competentAt(actor, 'stealth') && sortedByDist.some((pc) => !unseenStateFor(actor, pc)) &&
+    ordinaryHideAvailable(ctx.virtualCombatants, actor.id, strike)) {
+    offer('hide', skillMargin(actor, 'stealth')!, 0);
   }
   return choices.length > 1 ? chooseEnemyOption(choices, 4.5, random) : undefined;
 }

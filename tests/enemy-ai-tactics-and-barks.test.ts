@@ -1515,8 +1515,8 @@ const openEncounter = {
       name: 'Beast', level: 2, intelligenceMod: -4, traits: ['animal'], languages: [],
       skills: {} as Combatant['skills'], weapons: [makeWeapon({ id: 'jaws', attackBonus: 9 })], ...over,
     });
-    const kinds = (animal: Combatant, prey: Combatant) => {
-      const geom = makeGeometry(animal.id), seen = new Set<string>();
+    const kinds = (animal: Combatant, prey: Combatant, tiles?: Map<string, GridTile>) => {
+      const geom = makeGeometry(animal.id, tiles), seen = new Set<string>();
       for (let i = 0; i < 20; i++) {
         const d = decideEnemyAction(animal, [prey, animal], openEncounter, geom.tileMap, 1, [], [], geom, () => i / 20, createEnemyBattleMemory([prey, animal]));
         seen.add(d.thirdAction?.kind ?? d.type);
@@ -1535,6 +1535,15 @@ const openEncounter = {
     // Sharing a language removes the penalty, so the same animal tries.
     only(kinds(beast({ skills: skills({ intimidation: 3 }), languages: ['Common'] }), { ...far, languages: ['Common'] }), 'demoralize', 'move');
     only(kinds(beast({ skills: skills({ intimidation: 4 }), attacksThisTurn: 2, actionsRemaining: 1 }), near), 'demoralize', 'strike');
+    // Hide needs cover, and is for a last action or prey in reach, not for closing in.
+    const brush = new Map<string, GridTile>([['5,5', { x: 5, y: 5, terrain: 'cover' } as GridTile]]);
+    const stalker = { skills: skills({ stealth: 9 }), actionsRemaining: 1, conditions: [{ name: 'Taking Cover' as const }] };
+    const prowler = { ...far, x: 3 };
+    assert.ok(kinds(beast(stalker), prowler, brush).has('hide'), 'a stealthy animal in cover lies in wait with its last action');
+    assert.ok(!kinds(beast({ ...stalker, conditions: [] }), prowler).has('hide'), 'no hiding in the open');
+    assert.ok(!kinds(beast({ ...stalker, skills: skills({ stealth: 4 }) }), prowler, brush).has('hide'), 'worse than even odds');
+    assert.ok(!kinds(beast({ ...stalker, actionsRemaining: 3 }), prowler, brush).has('hide'), 'closes in while it has the actions');
+    assert.ok(!kinds(beast({ ...stalker, conditions: [...stalker.conditions, { name: 'Hidden', vsId: prowler.id }] }), prowler, brush).has('hide'), 'already hidden');
     const scared = beast({ skills: skills({ intimidation: 12 }) });
     const geom = makeGeometry(scared.id);
     const after = runAndReplay([near, scared], nativeEnemyDecisionRequest('req-growl', scared, { type: 'third-action', targetId: near.id, thirdAction: { kind: 'demoralize' } })!, geom, 0.95);
