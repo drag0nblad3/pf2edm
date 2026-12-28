@@ -14,7 +14,10 @@ import type { Combatant, SkillKey } from '../../../types/pf2e';
 import { availableHands } from '../../playerEquipmentRules';
 import { levelBasedDC } from '../resolution/levelBasedDC';
 import { resolveCombatSkillCheck } from './statistics';
+import { enemyUnlistedSkillBase } from './actorAttributes';
 import { hasCondition } from './conditionState';
+import { chooseEnemyOption, type ScoredChoice } from './enemyCognition';
+import type { EnemyDecision } from './enemyAI';
 import { isOffGuardAgainst } from './defensiveGeometry';
 import { athleticsTargetSizeAllowed, targetHasDisarmableWeapon } from './athleticsManeuvers';
 import {
@@ -37,10 +40,11 @@ import {
 import { settleRadialForcedMovement } from './legacyBoardMovement';
 import { meleeReachFt } from './sizeEffects';
 import { checkCreatureLine, checkLineAndCover } from './visibility';
-import { ordinaryDemoralizeTarget } from '../integration/combatDemoralize';
+import { demoralizeLanguagePenalty, ordinaryDemoralizeTarget } from '../integration/combatDemoralize';
 import { combatReactionEligible } from '../integration/combatReactionDebit';
 import { previewBattleMedicine } from '../integration/battleMedicinePlan';
 import { ownsNativeBattleMedicine } from '../integration/nativeBattleMedicine';
+import { isReviewedGrabWeapon } from '../integration/monsterGrab';
 import { ordinaryAthleticsAvailable } from '../integration/ordinaryAthleticsActions';
 import {
   bestKnowledgeSkillForActor,
@@ -61,18 +65,19 @@ function explicitSkillMod(actor: Combatant, skill: SkillKey): number | undefined
 }
 
 /**
- * How far a creature's Athletics exceeds even odds (an 11 on the die) against the
- * standard DC of its own level; negative means it is not good enough to try. A fixed
+ * How far a creature's skill exceeds even odds (an 11 on the die) against the standard
+ * DC of its own level; each point is 5%, and negative means worse than even. A fixed
  * "level + N" shut out nearly every low-level creature, since skills outgrow level.
  */
-function athleticsMargin(actor: Combatant): number | undefined {
-  const mod = explicitSkillMod(actor, 'athletics');
+function skillMargin(actor: Combatant, skill: SkillKey, untrained = false): number | undefined {
+  const mod = explicitSkillMod(actor, skill) ??
+    (untrained && enemyUnlistedSkillBase(actor, skill) !== undefined ? resolveCombatSkillCheck(actor, skill, [], 'rolled-skill').total : undefined);
   if (mod === undefined) return undefined;
   return mod + 11 - levelBasedDC(Math.max(0, Math.min(25, actor.level)));
 }
 
-function competentAthlete(actor: Combatant): boolean {
-  return (athleticsMargin(actor) ?? -1) >= 0;
+function competentAt(actor: Combatant, skill: SkillKey): boolean {
+  return (skillMargin(actor, skill) ?? -1) >= 0;
 }
 
 function bestMeleeReachFt(actor: Combatant): number {
@@ -89,6 +94,33 @@ function hasAnyObservedDefenseKnowledge(ctx: EnemyThirdActionHookContext, pc: Co
   );
 }
 
+type SkillActionContext = Pick<EnemyThirdActionHookContext, 'actor' | 'virtualCombatants' | 'nativeGeometry' | 'tileMap'>;
+
+function demoralizeLegal(ctx: SkillActionContext, pc: Combatant): boolean {
+  const strike = ctx.nativeGeometry?.strike;
+  return strike
+    ? ordinaryDemoralizeAvailable(ctx.virtualCombatants, ctx.actor.id, pc.id, strike)
+    : ordinaryDemoralizeTarget(ctx.actor, pc, ctx.tileMap);
+}
+
+function feintLegal(ctx: SkillActionContext, pc: Combatant): boolean {
+  const strike = ctx.nativeGeometry?.strike;
+  const reach = bestMeleeReachFt(ctx.actor);
+  return strike
+    ? ordinaryFeintAvailable(ctx.virtualCombatants, ctx.actor.id, pc.id, strike)
+    : withinCreatureReach(ctx.actor, pc, reach) && !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
+}
+
+function grappleLegal(ctx: SkillActionContext, pc: Combatant): boolean {
+  const strike = ctx.nativeGeometry?.strike;
+  const reach = bestMeleeReachFt(ctx.actor);
+  return strike
+    ? ordinaryAthleticsAvailable(ctx.virtualCombatants, ctx.actor.id, pc.id, 'grapple', false, strike)
+    : withinCreatureReach(ctx.actor, pc, reach) &&
+        athleticsTargetSizeAllowed(ctx.actor, pc, 'grapple') &&
+        !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
+}
+
 const demoralizeHook: EnemyThirdActionHook = {
   id: 'builtin:demoralize',
   kind: 'demoralize',
@@ -98,26 +130,16 @@ const demoralizeHook: EnemyThirdActionHook = {
   description: 'Universal native Intimidation Demoralize (Frightened setup before Strikes or 3rd-action debuff).',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1) return false;
-    const mod = explicitSkillMod(ctx.actor, 'intimidation');
-    if (mod === undefined) return false;
-    // Any moderately intimidating foe can Demoralize on a MAP -10 3rd action;
-    // opening with Demoralize ahead of Strikes requires genuinely high Intimidation.
-    const threshold =
-      ctx.attacksMade >= 2 ? Math.max(4, ctx.actor.level + 4) : Math.max(7, ctx.actor.level + 6);
-    return mod >= threshold;
+    return competentAt(ctx.actor, 'intimidation');
   },
   propose: (ctx) => {
-    const mod = explicitSkillMod(ctx.actor, 'intimidation')!;
-    const strike = ctx.nativeGeometry?.strike;
+    const margin = skillMargin(ctx.actor, 'intimidation')!;
     const candidates: EnemyThirdActionCandidate[] = [];
     for (const pc of ctx.sortedByDist) {
       if (hasCondition(pc, 'Frightened')) continue;
-      const legal = strike
-        ? ordinaryDemoralizeAvailable(ctx.virtualCombatants, ctx.actor.id, pc.id, strike)
-        : ordinaryDemoralizeTarget(ctx.actor, pc, ctx.tileMap);
-      if (!legal) continue;
+      if (!demoralizeLegal(ctx, pc)) continue;
 
-      const competenceBonus = Math.min(6, Math.max(0, (mod - (ctx.actor.level + 4)) * 1.1));
+      const competenceBonus = Math.min(6, Math.max(0, (margin + demoralizeLanguagePenalty(ctx.virtualCombatants, ctx.actor, pc)) * 1.1));
       const alliesInReach = ctx.allies.filter(
         (ally) => creatureDistanceFt(ally, pc) <= Math.max(10, meleeReachFt(ally)),
       ).length;
@@ -159,22 +181,16 @@ const feintHook: EnemyThirdActionHook = {
   description: 'Universal native Deception Feint (off-guard setup before melee Strikes).',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 2 || ctx.attacksMade > 0 || ctx.meleeWeapons.length === 0) return false;
-    const mod = explicitSkillMod(ctx.actor, 'deception');
-    return mod !== undefined && mod >= Math.max(5, ctx.actor.level + 5);
+    return competentAt(ctx.actor, 'deception');
   },
   propose: (ctx) => {
-    const mod = explicitSkillMod(ctx.actor, 'deception')!;
-    const strike = ctx.nativeGeometry?.strike;
-    const reach = bestMeleeReachFt(ctx.actor);
+    const margin = skillMargin(ctx.actor, 'deception')!;
     const candidates: EnemyThirdActionCandidate[] = [];
     for (const pc of ctx.sortedByDist) {
       if (isOffGuardAgainst(pc, ctx.actor, ctx.virtualCombatants, true).offGuard) continue;
-      const legal = strike
-        ? ordinaryFeintAvailable(ctx.virtualCombatants, ctx.actor.id, pc.id, strike)
-        : withinCreatureReach(ctx.actor, pc, reach) && !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
-      if (!legal) continue;
+      if (!feintLegal(ctx, pc)) continue;
 
-      const competenceBonus = Math.min(6, Math.max(0, (mod - (ctx.actor.level + 5)) * 1.1));
+      const competenceBonus = Math.min(6, margin * 1.1);
       const immediateScore = (13.5 + competenceBonus) * Math.max(0.85, ctx.weights.allyCoordination);
       candidates.push({
         hookId: 'builtin:feint',
@@ -261,8 +277,7 @@ const hideHook: EnemyThirdActionHook = {
   description: 'Universal native Stealth Hide after ranged Strike or while in cover/concealment.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1) return false;
-    const mod = explicitSkillMod(ctx.actor, 'stealth');
-    if (mod === undefined || mod < Math.max(5, ctx.actor.level + 5)) return false;
+    if (!competentAt(ctx.actor, 'stealth')) return false;
     // Prefer Hide on final action or after attacking (or opener for ranged skirmishers).
     if (ctx.actionsLeft > 1 && ctx.attacksMade < 1 && !ctx.rangedWeapon) return false;
     const strike = ctx.nativeGeometry?.strike;
@@ -273,8 +288,7 @@ const hideHook: EnemyThirdActionHook = {
     );
   },
   propose: (ctx) => {
-    const mod = explicitSkillMod(ctx.actor, 'stealth')!;
-    const competenceBonus = Math.min(5, Math.max(0, (mod - (ctx.actor.level + 5)) * 0.9));
+    const competenceBonus = Math.min(5, skillMargin(ctx.actor, 'stealth')! * 0.9);
     const skirmisherBonus = ctx.rangedWeapon || ctx.actor.tactics === 'ranged_skirmisher' || ctx.actor.tactics === 'melee_flanker' ? 3.2 : 0;
     const finisherBonus = ctx.attacksMade >= 1 || ctx.actionsLeft === 1 ? 2.5 : 0;
     const immediateScore =
@@ -416,11 +430,11 @@ const tripHook: EnemyThirdActionHook = {
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 0) return false;
     const hasTripWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'trip'));
-    if (!competentAthlete(ctx.actor)) return false;
+    if (!competentAt(ctx.actor, 'athletics')) return false;
     return hasTripWeapon || availableHands(ctx.actor) >= 1;
   },
   propose: (ctx) => {
-    const margin = athleticsMargin(ctx.actor)!;
+    const margin = skillMargin(ctx.actor, 'athletics')!;
     const strike = ctx.nativeGeometry?.strike;
     const reach = bestMeleeReachFt(ctx.actor);
     const hasTripWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'trip'));
@@ -477,7 +491,7 @@ const shoveHook: EnemyThirdActionHook = {
   description: 'Universal native Athletics Shove to push a hostile into a known team hazard or away from fragile allies.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 1) return false;
-    if (!competentAthlete(ctx.actor)) return false;
+    if (!competentAt(ctx.actor, 'athletics')) return false;
     const hasShoveWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'shove'));
     return hasShoveWeapon || availableHands(ctx.actor) >= 1;
   },
@@ -563,13 +577,11 @@ const grappleHook: EnemyThirdActionHook = {
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 0) return false;
     const hasGrappleWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'grapple'));
-    if (!competentAthlete(ctx.actor)) return false;
+    if (!competentAt(ctx.actor, 'athletics')) return false;
     return hasGrappleWeapon || availableHands(ctx.actor) >= 1;
   },
   propose: (ctx) => {
-    const margin = athleticsMargin(ctx.actor)!;
-    const strike = ctx.nativeGeometry?.strike;
-    const reach = bestMeleeReachFt(ctx.actor);
+    const margin = skillMargin(ctx.actor, 'athletics')!;
     const candidates: EnemyThirdActionCandidate[] = [];
 
     for (const pc of ctx.sortedByDist) {
@@ -579,12 +591,7 @@ const grappleHook: EnemyThirdActionHook = {
         facts.witnessedHealer || facts.assumedCaster || facts.observedRangedWeapon;
       if (!isPriorityLockdown) continue;
 
-      const legal = strike
-        ? ordinaryAthleticsAvailable(ctx.virtualCombatants, ctx.actor.id, pc.id, 'grapple', false, strike)
-        : withinCreatureReach(ctx.actor, pc, reach) &&
-          athleticsTargetSizeAllowed(ctx.actor, pc, 'grapple') &&
-          !checkCreatureLine(ctx.actor, pc, ctx.tileMap, reach, true).blocked;
-      if (!legal) continue;
+      if (!grappleLegal(ctx, pc)) continue;
 
       const competenceBonus = Math.min(4.5, margin);
       const immediateScore =
@@ -622,12 +629,12 @@ const disarmHook: EnemyThirdActionHook = {
   description: 'Universal native Athletics Disarm against a witnessed high-threat weapon user.',
   isEligible: (ctx) => {
     if (ctx.actionsLeft < 1 || ctx.attacksMade > 0) return false;
-    if (!competentAthlete(ctx.actor)) return false;
+    if (!competentAt(ctx.actor, 'athletics')) return false;
     const hasDisarmWeapon = ctx.meleeWeapons.some((w) => w.traits.some((t) => t.toLowerCase() === 'disarm'));
     return hasDisarmWeapon || availableHands(ctx.actor) >= 1;
   },
   propose: (ctx) => {
-    const margin = athleticsMargin(ctx.actor)!;
+    const margin = skillMargin(ctx.actor, 'athletics')!;
     const strike = ctx.nativeGeometry?.strike;
     const reach = bestMeleeReachFt(ctx.actor);
     const candidates: EnemyThirdActionCandidate[] = [];
@@ -775,6 +782,60 @@ const battleMedicineHook: EnemyThirdActionHook = {
     return candidates.slice(0, 1);
   },
 };
+
+/** An animal acts on instinct, not calculation: a one-in-four threat display or feint is worth a try. */
+const ANIMAL_BLUFF_MARGIN = -5;
+
+/**
+ * Threat displays, feints and grapples for animals, which do not use the sapient turn
+ * planner. Returns nothing when the animal simply attacks or closes in, its likeliest
+ * choice; better odds make a skill action more frequent. Demoralize counts the penalty
+ * for sharing no language, and an unlisted skill is rolled untrained. A Strike always
+ * remains affordable after a setup, and an animal whose Strikes Grab does not Grapple.
+ */
+export function chooseAnimalSkillAction(
+  ctx: SkillActionContext & Pick<EnemyThirdActionHookContext, 'sortedByDist' | 'meleeWeapons'>,
+  random?: () => number,
+): EnemyDecision | undefined {
+  const { actor, sortedByDist } = ctx;
+  const traits = actor.traits?.map((t) => t.toLowerCase()) ?? [];
+  if (!traits.includes('animal') || traits.includes('swarm')) return undefined;
+  const opening = actor.attacksThisTurn === 0 && actor.actionsRemaining >= 2;
+  const lastBite = actor.attacksThisTurn >= 2;
+  if (!opening && !lastBite) return undefined;
+
+  const choices: ScoredChoice<EnemyDecision | undefined>[] = [{ value: undefined, score: 3 }];
+  const offer = (kind: 'demoralize' | 'feint' | 'grapple', margin: number, minimum: number, targets: Combatant[]) => {
+    if (margin < minimum || !targets.length) return;
+    choices.push({
+      value: { type: 'third-action', targetId: targets[0].id, thirdActionHookId: `builtin:${kind}`, thirdAction: { kind } },
+      score: Math.min(3, 1 + margin * 0.4),
+    });
+  };
+
+  // Growl before closing in, or in place of the worst bite.
+  const fear = skillMargin(actor, 'intimidation', true);
+  const cowed = sortedByDist.some((pc) => actor.demoralizedTargetIds?.includes(pc.id) && hasCondition(pc, 'Frightened'));
+  if (fear !== undefined && !cowed && (lastBite || actor.actionsRemaining >= 3)) {
+    for (const pc of sortedByDist) {
+      if (hasCondition(pc, 'Frightened') || !demoralizeLegal(ctx, pc)) continue;
+      offer('demoralize', fear + demoralizeLanguagePenalty(ctx.virtualCombatants, actor, pc), ANIMAL_BLUFF_MARGIN, [pc]);
+      break;
+    }
+  }
+  if (opening && ctx.meleeWeapons.length > 0) {
+    const bluff = skillMargin(actor, 'deception', true);
+    if (bluff !== undefined && bluff >= ANIMAL_BLUFF_MARGIN) {
+      offer('feint', bluff, ANIMAL_BLUFF_MARGIN, sortedByDist.filter((pc) =>
+        !isOffGuardAgainst(pc, actor, ctx.virtualCombatants, true).offGuard && feintLegal(ctx, pc)));
+    }
+    if (competentAt(actor, 'athletics') && availableHands(actor) >= 1 && !ctx.meleeWeapons.some((w) => isReviewedGrabWeapon(w.id)) &&
+      !sortedByDist.some((pc) => (hasCondition(pc, 'Grabbed') || hasCondition(pc, 'Restrained')) && grappleLegal(ctx, pc))) {
+      offer('grapple', skillMargin(actor, 'athletics')!, 0, sortedByDist.filter((pc) => grappleLegal(ctx, pc)));
+    }
+  }
+  return choices.length > 1 ? chooseEnemyOption(choices, 4.5, random) : undefined;
+}
 
 export const BUILTIN_TACTICAL_THIRD_ACTION_HOOKS: readonly EnemyThirdActionHook[] = [
   demoralizeHook,

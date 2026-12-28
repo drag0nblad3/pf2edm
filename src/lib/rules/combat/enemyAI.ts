@@ -102,7 +102,7 @@ import {
   type TacticalInsight,
 } from './enemyTacticalAppraisal';
 import { byWorthInReach, planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
-import './enemyThirdActionHooks';
+import { chooseAnimalSkillAction } from './enemyThirdActionHooks';
 
 export interface EnemyDecision {
   burrowSurface?:boolean;
@@ -593,6 +593,10 @@ export function decideEnemyAction(
 
   const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
   if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,bleedingJaws))&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
+  if(nativeActivityAvailable&&profile.sentience==='instinctive'){
+    const instinct=chooseAnimalSkillAction({actor:enemy,virtualCombatants:allCombatants,nativeGeometry,tileMap,sortedByDist,meleeWeapons},random);
+    if(instinct)return instinct;
+  }
   if (canAttack && meleeWeapons.length > 0) {
     const pack=reviewedPackAttack(enemy);
     const inReachAny = sortedByDist.filter((pc) =>

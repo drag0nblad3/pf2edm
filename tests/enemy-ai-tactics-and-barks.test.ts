@@ -1488,7 +1488,7 @@ const openEncounter = {
       name: 'Pack Hunter',
       level,
       intelligenceMod: 1,
-      skills: { ...baseSkills, athletics },
+      skills: { ...baseSkills, athletics, intimidation: 0, deception: 0 },
       weapons: [makeWeapon({ id: 'club', attackBonus: 10 })],
     });
     const geom = makeGeometry(hunter.id);
@@ -1505,6 +1505,41 @@ const openEncounter = {
       createEnemyBattleMemory([pc, ally, hunter]),
     );
     assert.equal(decision.thirdAction?.kind === 'trip', trips, `Athletics +${athletics} at level ${level}: ${JSON.stringify(decision)}`);
+  }
+
+  // 14g-3. Animals growl, feint and grab on instinct, only with a real chance, and mostly just bite.
+  {
+    const near = makeRichActor('pc-prey', 5, 5, 'pc', { saves: { fortitude: 6, reflex: 5, will: 6 } });
+    const far = { ...near, id: 'pc-prey-far', x: 2 };
+    const beast = (over: Partial<Combatant>) => makeRichActor('e-beast', 6, 5, 'enemy', {
+      name: 'Beast', level: 2, intelligenceMod: -4, traits: ['animal'], languages: [],
+      skills: {} as Combatant['skills'], weapons: [makeWeapon({ id: 'jaws', attackBonus: 9 })], ...over,
+    });
+    const kinds = (animal: Combatant, prey: Combatant) => {
+      const geom = makeGeometry(animal.id), seen = new Set<string>();
+      for (let i = 0; i < 20; i++) {
+        const d = decideEnemyAction(animal, [prey, animal], openEncounter, geom.tileMap, 1, [], [], geom, () => i / 20, createEnemyBattleMemory([prey, animal]));
+        seen.add(d.thirdAction?.kind ?? d.type);
+        if (d.thirdAction) assert.ok(nativeEnemyDecisionRequest('req-beast', animal, d), 'animal skill action has a native request');
+      }
+      return seen;
+    };
+    const skills = (s: Partial<Combatant['skills']>) => s as Combatant['skills'];
+    const only = (seen: Set<string>, ...want: string[]) => assert.deepEqual([...seen].sort(), want.sort());
+    only(kinds(beast({ skills: skills({ athletics: 7 }) }), near), 'grapple', 'strike');
+    only(kinds(beast({ skills: skills({ athletics: 7 }), attacksThisTurn: 1, actionsRemaining: 2 }), near), 'strike');
+    only(kinds(beast({ skills: skills({ deception: 5 }) }), near), 'feint', 'strike');
+    // +4 is even odds less one: the missing language (-4) still leaves one in four; +3 does not.
+    only(kinds(beast({ skills: skills({ intimidation: 4 }) }), far), 'demoralize', 'move');
+    only(kinds(beast({ skills: skills({ intimidation: 3 }) }), far), 'move');
+    // Sharing a language removes the penalty, so the same animal tries.
+    only(kinds(beast({ skills: skills({ intimidation: 3 }), languages: ['Common'] }), { ...far, languages: ['Common'] }), 'demoralize', 'move');
+    only(kinds(beast({ skills: skills({ intimidation: 4 }), attacksThisTurn: 2, actionsRemaining: 1 }), near), 'demoralize', 'strike');
+    const scared = beast({ skills: skills({ intimidation: 12 }) });
+    const geom = makeGeometry(scared.id);
+    const after = runAndReplay([near, scared], nativeEnemyDecisionRequest('req-growl', scared, { type: 'third-action', targetId: near.id, thirdAction: { kind: 'demoralize' } })!, geom, 0.95);
+    assert.equal(hasCondition(after.state.find((c) => c.id === near.id)!, 'Frightened'), true, 'an animal can Demoralize without a language');
+    only(kinds(beast({ traits: ['animal', 'mindless'], skills: skills({ athletics: 12, intimidation: 12, deception: 12 }) }), near), 'strike');
   }
 
   // 14h. Shove into known team hazard (planner exploits trap + universal basic:shove pushes PC into hazard + replay)
