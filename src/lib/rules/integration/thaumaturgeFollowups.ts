@@ -17,14 +17,12 @@ export const THAUMATURGE_FEAT_IDS = {
   scrollThaumaturgy: 'feats:sf73K6f8xlfhHS1n',
   callImplement: 'feats:bPMYOiiqhrb098s6',
   esotericWarden: 'feats:P6cTyDMTXcC8HBDr',
-  talismanEsoterica: 'feats:ygCLN0brunmBYtJR',
   turnAwayMisfortune: 'feats:17jjQPpnBkHRkzPE',
   breachedDefenses: 'feats:5EzJVhiHQvr3v72n',
   instructiveStrike: 'feats:6TlBZSPr18Y8WiNk',
   thaumaturgicRitualist: 'feats:yMj9WfPctWQC7be2',
   sympatheticVulnerabilities: 'feats:d00Ip4YHVmk2tecD',
   cursedEffigy: 'feats:kPjBGlHMvBqFXNq2',
-  elaborateTalismanEsoterica: 'feats:VO8HbMQ79NULE4FQ',
 } as const;
 
 const ESOTERIC_WARDEN_AC = THAUMATURGE_FEAT_IDS.esotericWarden + ':ac';
@@ -93,17 +91,6 @@ export function consumeEsotericWardenBonus(actor: Combatant, attackerId: string,
     actor: { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, source) },
     bonus,
   };
-}
-
-// --- Talisman Esoterica (L2) + Elaborate Talisman Esoterica (L8) ---
-export function talismanEsotericaDailySpec(actor: Combatant): { count: number; maxItemLevel: number } | undefined {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.talismanEsoterica, 'Talisman Esoterica', 2)) return undefined;
-  const elaborate = ownsThaum(actor, THAUMATURGE_FEAT_IDS.elaborateTalismanEsoterica, 'Elaborate Talisman Esoterica', 8);
-  const elaborateCount = elaborate
-    ? (actor.feats ?? []).filter(f => f.publishedFeatSourceId === THAUMATURGE_FEAT_IDS.elaborateTalismanEsoterica || f.name.trim().toLowerCase() === 'elaborate talisman esoterica').length
-    : 0;
-  const count = elaborateCount >= 2 && actor.level >= 14 ? 6 : elaborate ? 4 : 2;
-  return { count, maxItemLevel: Math.floor(actor.level / 2) };
 }
 
 // --- Turn Away Misfortune (L2, reaction) ---

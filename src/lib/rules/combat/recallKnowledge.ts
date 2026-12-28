@@ -1,3 +1,4 @@
+import {lanternAdeptActive} from '../integration/implementAdept';
 import {serpentineAdvice} from '../integration/sustainedGifts';
 import {dedicatedLore,relinquishedLoreBonus} from '../../animistPractices';
 import {strategistOffGuard} from '../integration/marshalFollowups';
@@ -159,7 +160,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   if(actor.side==='pc'&&actor.className?.trim().toLowerCase()==='magus'&&actor.level>=1&&actor.conditions.some(c=>c.name==='Shield Raised')&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='raise a tome'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:JoxEspM0kbCop7og')))subjectModifiers.push({source:'Raise a Tome',type:'circumstance',value:1});
   const tomeBonus=heldImplementBonus(actor,'tome');
-  const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
+  const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&[actor,target].every(o=>creatureDistanceFt(c,o)<=(lanternAdeptActive(c)?30:20)))?1:0;
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
     const temporary=projectCombatTemporarySkill(actor,sk);

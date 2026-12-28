@@ -160,3 +160,29 @@ test('One More Activation allows a daily item spell again, once and not in the s
  assert.equal(option({...twice,turnSourceUses:[]} as typeof later).usable,false,'once a day');
  assert.equal(cast({...cast(enter([]))!,turnSourceUses:[]}),undefined,'needs the feat');
 });
+
+import {ARMOR_HOST,settleTemporaryTalismans,temporaryTalismanChoices,temporaryTalismanCount,temporaryTalismanHosts} from '../src/lib/rules/integration/talismanAffix';
+import {unspentAffixed} from '../src/lib/rules/integration/affixedDose';
+import {spendItemUse} from '../src/lib/rules/resolution/itemUses';
+test('Talisman Esoterica puts temporary talismans on the gear for a day',()=>{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',8),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const own=(names:string[],level=8)=>({...base,level,feats:[...base.feats.filter(f=>f.category!=='Class'),...names.map(n=>classifyImportedFeat(n,'Class',n==='Talisman Esoterica'?2:8))]});
+ const both=['Talisman Esoterica','Elaborate Talisman Esoterica'];
+ assert.deepEqual([temporaryTalismanCount(own([])),temporaryTalismanCount(own(['Talisman Esoterica'])),temporaryTalismanCount(own(both)),temporaryTalismanCount(own(both,7)),temporaryTalismanCount(own([...both,both[1]],14))],[0,2,4,2,6]);
+ const pc=own(both),choices=temporaryTalismanChoices(pc);
+ assert.ok(choices.length&&choices.every(r=>r.l<=4&&r.src==='Pathfinder GM Core'));
+ const picks:{sourceId:string;host:string}[]=[];
+ for(const kind of [true,false]){const found=choices.flatMap(r=>temporaryTalismanHosts(pc,r.id,picks).map(h=>({sourceId:r.id,host:h.id}))).find(h=>(h.host===ARMOR_HOST)===kind);if(found)picks.push(found);}
+ assert.equal(picks.length,2,'one on the armor and one on a weapon');
+ assert.deepEqual(temporaryTalismanHosts(pc,picks[0].sourceId,picks),[],'one talisman on each item');
+ const daily=ensureDailyResources({...pc,daily:{talismanEsoterica:[...picks,{sourceId:picks[1].sourceId,host:'nowhere'}]}});
+ assert.deepEqual(daily.talismanEsoterica,picks);
+ assert.equal(ensureDailyResources({...own([]),daily:{talismanEsoterica:picks}}).talismanEsoterica,undefined);
+ const enter=(d:typeof daily)=>initializeCombatants([{...pc,daily:d}],{id:'e',gridWidth:8,gridHeight:8,terrainTiles:[],enemies:[],pcSpawns:[{x:0,y:0}]} as never,[]).find(c=>c.side==='pc')!;
+ const hero=enter(daily),worn=(c:typeof hero)=>unspentAffixed(c,(c.carriedItems??[]).filter(i=>i.affixedToArmor)),armed=(c:typeof hero)=>unspentAffixed(c,(c.carriedItems??[]).filter(i=>i.affixedToWeaponId===picks[1].host));
+ assert.deepEqual([worn(hero)?.stock.equipmentSourceId,armed(hero)?.stock.equipmentSourceId],picks.map(p=>p.sourceId));
+ const settled=settleTemporaryTalismans(daily,spendItemUse(hero,worn(hero)!.stock.id).consumables)!;
+ assert.deepEqual(settled.talismanEsoterica?.map(p=>!!p.used),[true,false]);
+ assert.deepEqual([worn(enter(settled))===undefined,!!armed(enter(settled))],[true,true]);
+ assert.deepEqual(refreshDailyResources(pc,settled).talismanEsoterica,picks);
+});
