@@ -32,6 +32,7 @@ import { resolveCombatSkillCheck } from './statistics';
 import { bardicLoreModifier } from '../integration/bardFeatures';
 import { stackModifiers } from '../resolution/modifiers';
 import { combatConditionCandidates } from '../integration/combatConditionModifiers';
+import { tapIntoBloodTradition } from '../integration/sorcererTapIntoBlood';
 
 import {RECALL_QUESTIONS,PFS_RK_STAGE_ADJ} from './recallQuestions';
 export {RECALL_QUESTIONS,PFS_RK_STAGE_ADJ,type RecallQuestionSpec} from './recallQuestions';
@@ -169,6 +170,21 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       modifier: mod,
       dcAdjustment: 0,
       notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',investigation?'+'+(investigation+stratagemBonus)+' Investigation'+(stratagemBonus?' (Skill Stratagem)':''):stratagemBonus?'+1 Skill Stratagem':'',assessmentBonus>0?'+'+assessmentBonus+' Combat Assessment (circumstance)':'',tomeBonus>0?'+1 Tome implement':'',lanternBonus>0?'+1 Lantern implement':''].filter(Boolean).join(' · ')||undefined,
+    });
+  }
+  if (tapIntoBloodTradition(actor) === 'arcane') {
+    const sk: SkillKey = 'arcana';
+    const keen = keenRecollectionBonus(actor, sk);
+    const temporary = projectCombatTemporarySkill(actor, sk);
+    const improvised = actor.side === 'pc' && actor.skills[sk] !== undefined ? untrainedCheckBonus(actor, sk, temporary?.rank ?? actor.skillRanks?.[sk], temporary?.base ?? actor.skills[sk], actor.playerAttributes) : 0;
+    const aid = familiarAid(state, actor, sk, true);
+    const mod = resolveCombatSkillCheck(actor, sk, [...(aid ? [aid.modifier] : []), ...subjectModifiers, ...reportModifiers(actor, target, temporary?.rank ?? actor.skillRanks?.[sk]), { source: 'Outwit', type: 'circumstance', value: outwitBonus }, { source: keen >= improvised ? 'Keen Recollection' : 'Untrained Improvisation', type: 'untyped', value: Math.max(keen, improvised) }, ...investigationModifiers, { source: 'Combat Assessment', type: 'circumstance', value: assessmentBonus }, { source: 'Tome implement', type: 'circumstance', value: tomeBonus }, { source: 'Lantern implement', type: 'status', value: lanternBonus }], 'recall-knowledge').total;
+    options.push({
+      id: 'tap-into-blood:arcana',
+      label: 'Arcana (Tap into Blood)',
+      modifier: mod,
+      dcAdjustment: 0,
+      notes: 'Tap into Blood: Arcana for any subject; critical failure becomes failure',
     });
   }
 
@@ -346,14 +362,16 @@ function resolveRecallKnowledgeInner(
   gm.modifier=fixed===undefined?skillOption.modifier:getRecallSkillOptions(actor,target).find(o=>o.id===selectedId)?.modifier;
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
   const matchingLore=loreName===undefined?[]:recallLores(actor).filter(l=>l.name===loreName);
-  const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
+  const tapIntoBloodArcane=current.id==='tap-into-blood:arcana';
+  const selectedSkill=tapIntoBloodArcane?'arcana':selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
   const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
   const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank,{loreName,rolled:fixed===undefined});
   // The Agent proficiency is already included by untrainedCheckBonus.
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...(actor.combatAssessmentOffer?.certain&&actor.combatAssessmentOffer.targetId===target.id?CERTAIN:[])]).degree;
+  const tapAdjustment=tapIntoBloodArcane?[{source:'feats:nA1yG3NJFK6pFE0a',from:'criticalFailure' as const,to:'failure' as const}]:[];
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...tapAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...(actor.combatAssessmentOffer?.certain&&actor.combatAssessmentOffer.targetId===target.id?CERTAIN:[])]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

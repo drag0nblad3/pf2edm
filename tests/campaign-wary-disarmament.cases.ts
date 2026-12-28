@@ -1,3 +1,5 @@
+import {getEffectiveAC as hazardAC} from '../src/lib/rules/combat/armorClass';
+import {classFeatHazardSearch} from '../src/lib/rules/combat/classFeatPassives';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
@@ -106,4 +108,17 @@ assert.deepEqual(settleReservedBasicSaveHazard(protectedSave.snapshot,latch,prot
  asked.length=0;
  assert.equal(run({...cleric,reactionAvailable:false},true).receipt.events.find(e=>e.type==='check.degree')?.data.degree,'failure');
  assert.deepEqual(asked,[],'not asked without a reaction');
+}
+{
+ // Hazard Finder (ranger 8): +1 circumstance to find any hazard, and to saves and AC against it.
+ const finder={...actor,className:'Ranger',level:8,feats:[classifyImportedFeat('Hazard Finder','Class',8)]} as Combatant;
+ const passes=(recipient:Combatant)=>Array.from({length:20},(_,i)=>settleReservedBasicSaveHazard(snapshot(latchStates.entry,[recipient]),latch,0,{...area,triggeringActorId:recipient.id,recipients:[{actorId:recipient.id,coverBonus:0}]},{next:()=>i/20+.01})!)
+  .filter(r=>String(r.receipt.events.find(e=>e.type==='check.degree')!.data.degree).toLowerCase().includes('success')).length;
+ const slow={...finder,saves:{...finder.saves,reflex:5}};
+ assert.equal(passes(slow)-passes({...slow,feats:[]}),1,'one more face of the die passes');
+ const ac=(c:Combatant,trapAttack:boolean)=>hazardAC(c,null,[c],new Map(),{ranged:true,trapAttack}).ac;
+ assert.equal(ac(finder,true)-ac({...finder,feats:[]},true),1);
+ assert.equal(ac(finder,false),ac({...finder,feats:[]},false),'only against hazards');
+ for(const traits of [['trap'],['environmental']])assert.deepEqual(classFeatHazardSearch(finder,traits),{automatic:true,modifiers:[{source:'feats:16MOW7deoOoDwE9z',type:'circumstance',value:1}]});
+ assert.equal(classFeatHazardSearch({...finder,level:7},['trap']).automatic,false);
 }

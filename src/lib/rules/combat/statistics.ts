@@ -472,6 +472,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
    ...oracleCurseSaveModifiers(c,save,{effectTraits,forcedMovement:wornContext?.forcedMovement}),
+   ...((wornContext?.forcedMovement||wornContext?.inflictsProne)&&hasCondition(c,'Anchor')?[{source:'actions:xpsD4DsYHKXCB4ac',type:'circumstance' as const,value:getConditionValue(c,'Anchor')||2}]:[]),
    ...extra,
  ],adjustments);
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues,featIssues:owned.issues};
@@ -518,7 +519,7 @@ export function resolveRolledEffectSave(
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...investigationSaveModifiers(c,contributions.originId),...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...armorSaveCandidates(
+ const result=resolveEffectSave(c,save,normalized,[...extra,...investigationSaveModifiers(c,contributions.originId),...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...((contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true)&&hasCondition(c,'Anchor')?[{source:'actions:xpsD4DsYHKXCB4ac',type:'circumstance' as const,value:getConditionValue(c,'Anchor')||2}]:[]),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...armorSaveCandidates(
    coveringArmor(c),
    c.playerAttributes?.dex,
    save,

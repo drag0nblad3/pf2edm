@@ -1,7 +1,7 @@
 import {BILE_BURST} from './sustainedGifts';
 import {MIRRORS_REFLECTION} from '../effects/mirrorSelf';
 import {GLIDER_FORM,MANIFEST_EIDOLON,TANDEM_MOVEMENT,eidolonMoveIssue,eidolonOf} from './eidolonActions';
-import {BURNING_JET,LAVA_LEAP,LIGHTNING_DASH,TORRENT_IN_THE_BLOOD,impulsePreview,surroundsUser} from './impulseActions';
+import {ASH_STRIDER,BURNING_JET,CONDUCTIVE_SPHERE,CRAWLING_FIRE,ELEMENTAL_ARTILLERY,IMPENETRABLE_FOG,JAGGED_BERMS,LAVA_LEAP,LIGHTNING_DASH,SAND_SNATCHER,SCRAP_BARRICADE,TORRENT_IN_THE_BLOOD,TREE_OF_DUALITY,WOODEN_PALISADE,impulsePreview,surroundsUser} from './impulseActions';
 import {AIR_JUNCTION_FIRST,AIR_JUNCTION_MOVE,WATER_JUNCTION_MOVE} from './kineticistJunctions';
 import {l4ActionIssue,L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActions';
 import {areaCatches} from '../combat/areaGeometry';
@@ -107,11 +107,22 @@ const placedAction=(actionId:string)=>(({
  [LIGHTNING_DASH]:{label:'Lightning Dash',actions:2,summary:'Electricity damage in a line, basic Reflex; you appear at its end',ask:'Tap where the lightning goes',usesUp:'Ends your kinetic aura'},
  [LAVA_LEAP]:{label:'Lava Leap',actions:2,summary:'Leap up to your Speed; bludgeoning and fire damage within 10 ft, basic Reflex; +2 AC',ask:'Tap where you land',usesUp:'Ends your kinetic aura'},
  [TORRENT_IN_THE_BLOOD]:{label:'Torrent in the Blood',actions:2,summary:'Heals every living creature in a 30-ft cone',ask:'Tap where the wave goes',usesUp:'Ends your kinetic aura'},
+ [ASH_STRIDER]:{label:'Ash Strider',actions:2,summary:'Move up to your Speed without reactions; burns first foe passed through; leaves you Concealed',ask:'Tap where you land',usesUp:'Ends your kinetic aura'},
+ [CRAWLING_FIRE]:{label:'Crawling Fire',actions:2,summary:'Conjures a flaming beast within 30 ft; fire impulses can originate from its space',ask:'Tap an empty space within 30 ft'},
+ [ELEMENTAL_ARTILLERY]:{label:'Elemental Artillery',actions:3,summary:'Conjures a wooden ballista within 30 ft and shoots a 120-ft metal bolt',ask:'Tap an empty space within 30 ft'},
+ [JAGGED_BERMS]:{label:'Jagged Berms',actions:3,summary:'Raises earth mounds with piercing wooden stakes within 120 ft',ask:'Tap an empty space within 120 ft',usesUp:'Ends your kinetic aura'},
+ [SAND_SNATCHER]:{label:'Sand Snatcher',actions:2,summary:'Conjures a flanking sand figure within 30 ft that immediately Grapples an adjacent foe',ask:'Tap an empty space within 30 ft'},
+ [SCRAP_BARRICADE]:{label:'Scrap Barricade',actions:3,summary:'Raises a 30-ft metal barrier within 120 ft (explodes in slashing shards if destroyed)',ask:'Tap an empty space within 120 ft',usesUp:'Ends your kinetic aura'},
+ [TREE_OF_DUALITY]:{label:'Tree of Duality',actions:3,summary:'Conjures a tree within 60 ft: 10-ft emanation heals allies and Dazzles enemies',ask:'Tap an empty space within 60 ft'},
+ [WOODEN_PALISADE]:{label:'Wooden Palisade',actions:3,summary:'Raises a 30-ft wooden wall within 120 ft',ask:'Tap an empty space within 120 ft',usesUp:'Ends your kinetic aura'},
+ [CONDUCTIVE_SPHERE]:{label:'Conductive Sphere',actions:2,summary:'Floating metal sphere within 30 ft: grants adjacent allies electricity resistance & Shock, shocks adjacent foe',ask:'Tap a square within 30 ft'},
+ [IMPENETRABLE_FOG]:{label:'Impenetrable Fog',actions:3,summary:'10-ft burst within 120 ft of difficult terrain and concealment',ask:'Tap a point within 120 ft',usesUp:'Ends your kinetic aura'},
  [AIR_JUNCTION_FIRST]:{label:'Air junction, before an impulse',actions:0,summary:'Step, or Stride up to half your Speed. Your next action must then be an air impulse of two or more actions',ask:'Tap where you go'},
  [AIR_JUNCTION_MOVE]:{label:'Air junction',actions:0,summary:'Step, or Stride up to half your Speed',ask:'Tap where you go'},
  [MIRRORS_REFLECTION]:{label:"Mirror's Reflection",actions:1,summary:'You stand in both spaces until the start of your next turn',ask:'Tap an empty space within 15 ft'},
  [MANIFEST_EIDOLON]:{label:'Manifest Eidolon',actions:3,summary:'Your eidolon appears, then can take a single action',ask:'Tap an open space next to you'},
  [GLIDER_FORM]:{label:'Glider Form',actions:1,summary:'Glide 5 ft down and up to 25 ft forward through the air',ask:'Tap a square within 25 ft to glide to'},
+ 'feats:ShH7Wl7xfJL07DZC':{label:'Leshy Glide',actions:1,summary:'Glide 5 ft down and up to 25 ft forward through the air',ask:'Tap a square within 25 ft to glide to'},
 }) as Readonly<Record<string,{label:string;actions:number;summary:string;ask:string;usesUp?:string}>>)[actionId];
 const SURROUND_SUMMARIES:Readonly<Record<string,string>>={'feats:YUHSK1ivdT1nLJk3':'Bludgeoning damage within 20 ft (30 ft in water), basic Reflex; failure pushes 10 ft, critical failure 20 ft'};
 /** What an area ability would reach from here, read from the same definition and target planner its use runs. */

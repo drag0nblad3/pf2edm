@@ -31,7 +31,7 @@ export function nativePrimitiveSplash(lookup:(id:string)=>ActionDefinition|undef
  }
  function apply(state:readonly Combatant[],action:ActionDefinition,data:Splash,originId:string,id:string,roll:DieRoller){
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[])].map(t=>t.id),victim=state.find(a=>a.id===id)!;
-  return applyCombatDamage([...state],{targetId:id,rawDamage:data.amount,damageType:data.type,isCrit:false,extra:{nowSeconds:g.nowSeconds,aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets:[{amount:data.amount,type:data.type}],attackerId:originId,criticalAttack:false,magical:true,spell:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:[...new Set([...traits,'splash'])]}}},g.turnOwnerId,roll,g.regeneration);
+  return applyCombatDamage([...state],{targetId:id,rawDamage:data.amount,damageType:data.type,isCrit:false,extra:{nowSeconds:g.nowSeconds,aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets:[{amount:data.amount,type:data.type}],attackerId:originId,criticalAttack:false,magical:true,spell:true,damageSource:{magical:true,ghostTouch:false,splashDamage:true,directEffectTraits:[...new Set([...traits,'splash'])]}}},g.turnOwnerId,roll,g.regeneration);
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id),data=policy(v.effect.data);

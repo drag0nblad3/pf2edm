@@ -30,7 +30,7 @@ import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
- targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;alchemicalSplash?:true;magical?:boolean;spell?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:import('../../../types/pf2e').PersistentDamageComponent;additionalPersistent?:import('../../../types/pf2e').PersistentDamageComponent[];
+ targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;splashAmount?:number;alchemicalSplash?:true;magical?:boolean;spell?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:import('../../../types/pf2e').PersistentDamageComponent;additionalPersistent?:import('../../../types/pf2e').PersistentDamageComponent[];
 }
 export interface PlannedAttackSaveRider {
  targetId:string;save:'fortitude'|'reflex'|'will';dc:number;traits:readonly string[];
@@ -91,17 +91,20 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
    if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
+   const splashAmount=d.splash?d.amount:d.splashAmount??0;
+   if(!Number.isSafeInteger(splashAmount)||splashAmount<0||splashAmount>d.amount)throw Error('Invalid planned splash component');
+   const packets=[...(d.amount===0?[{type:d.type,amount:0}]:[]),...(d.amount>splashAmount?[{type:d.type,amount:d.amount-splashAmount}]:[]),...(splashAmount?[{type:d.type,amount:splashAmount,tags:['splash-damage']}]:[])];
    const castable=!!b.damageWindows&&d.amount>0&&mayCastReactionSpell(working),given=resisted.get(victim.id)??[];
-   const left=(now:readonly Combatant[],given:readonly ReactionResistance[])=>resolveCombatDamageMitigation(now,now.find(a=>a.id===d.targetId)!,{targetId:d.targetId,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,reactionResistances:given}});
+   const left=(now:readonly Combatant[],given:readonly ReactionResistance[])=>resolveCombatDamageMitigation(now,now.find(a=>a.id===d.targetId)!,{targetId:d.targetId,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,packets,reactionResistances:given}});
    const mitigated=(castable||victim.lifelink||mayChooseSurvival(victim)||mayRedirectDamage(working,victim.id))&&b.damageWindows?left(working,given).total:undefined;
-   const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll,mitigated,{critical:d.isCrit},castable?{left,given,...(b.strike&&!d.splash?{strike:true}:{}),ground:strikeSpellGround(g)}:undefined);
+   const protectedDamage=windows.protect(working,victim.id,!!d.magical,packets,plan.label,roll,mitigated,{critical:d.isCrit},castable?{left,given,...(b.strike&&!d.splash?{strike:true}:{}),ground:strikeSpellGround(g)}:undefined);
    // Resistance against this attack holds for all of its damage.
    if(protectedDamage.reactionResistances)resisted.set(victim.id,protectedDamage.reactionResistances);
    assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
    const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,...(resisted.has(d.targetId)?{reactionResistances:resisted.get(d.targetId)}:{}),...(protectedDamage.magicShieldHardness===undefined?{}:{magicShieldHardness:protectedDamage.magicShieldHardness}),attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,...(d.persistent||d.additionalPersistent?.length?{persistent:[...(d.persistent?[d.persistent]:[]),...(d.additionalPersistent??[])],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...('orcFerocity' in protectedDamage?{orcFerocity:protectedDamage.orcFerocity}:{}),...('sacrifice' in protectedDamage?{sacrifice:protectedDamage.sacrifice}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,...(resisted.has(d.targetId)?{reactionResistances:resisted.get(d.targetId)}:{}),...(protectedDamage.magicShieldHardness===undefined?{}:{magicShieldHardness:protectedDamage.magicShieldHardness}),attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,packets:protectedDamage.packets,...(d.persistent||d.additionalPersistent?.length?{persistent:[...(d.persistent?[d.persistent]:[]),...(d.additionalPersistent??[])],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...('orcFerocity' in protectedDamage?{orcFerocity:protectedDamage.orcFerocity}:{}),...('sacrifice' in protectedDamage?{sacrifice:protectedDamage.sacrifice}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    if(result.damage>0)damagedTargets.add(d.targetId);
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);

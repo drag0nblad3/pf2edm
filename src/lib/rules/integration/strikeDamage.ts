@@ -1,3 +1,4 @@
+import {ownedTearingBleed} from '../../weaponEquipmentFacts';
 import {runningModifiers} from '../imports/liveEffectRules';
 import {isUnarmedAttack} from '../combat/borrowedTraining';
 import {canReceiveVitalDamage} from '../../spellEffects';
@@ -8,7 +9,7 @@ import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../im
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
-import {emblazonedWeaponDamage} from './emblazonArmament';
+import {emblazonedEnergyDamage,emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRiders';
 import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
@@ -282,12 +283,16 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let weaponComponentPackets=0;
      const energy=energyWeaponDamage(attacker,weapon);
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
+     const emblazon=emblazonedEnergyDamage(attacker,weapon);
+     if(emblazon){baseDiceCount+=1;extraPackets.push({amount:formula(emblazon.formula).total*immediateMultiplier,type:emblazon.type});}
      const fiendBonus=fiendWorshipperBonusDamage(attacker,target);
      if(fiendBonus)extraPackets.push({amount:fiendBonus.amount*immediateMultiplier,type:fiendBonus.type});
      const elemAssault=elementalAssaultDamage(attacker);
      if(elemAssault){baseDiceCount+=1;extraPackets.push({amount:formula(elemAssault.formula).total*immediateMultiplier,type:elemAssault.type});}
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = propertyRunePersistent(weapon,target,isCrit);
+    const tearing=ownedTearingBleed(attacker,weapon);
+    if(tearing)persistentOnHit.push({formula:String(tearing*immediateMultiplier),type:'bleed',category:'persistent'});
     if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
       c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
       !c.defeated && creatureDistanceFt(c,target)<=5)){

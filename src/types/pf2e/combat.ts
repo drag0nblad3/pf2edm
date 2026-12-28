@@ -7,6 +7,14 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Anchor'
+  | 'Spell Survivor'
+  | 'Cooldown: Demonblood Frenzy'
+  | 'Cooldown: Shame the Sin'
+  | 'Immune: Alarming Disappearance'
+  | 'Briny Beverage'
+  | 'Eclectic Obsession'
+  | 'Intuitive Illusions Sustained'
   | 'Broken Construct Armor'
   | 'Lodged Projectile'
   /** A weapon that an ooze holds fast (stuckWeapon.ts). */
@@ -105,6 +113,7 @@ export type ConditionName =
   | 'Immobilized'
   | 'Boosted'
   | 'Staggering Fire'
+  | 'Strangled'
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'

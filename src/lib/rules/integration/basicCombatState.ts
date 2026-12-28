@@ -277,7 +277,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===JET_EFFECT)return applyJetChange(state,change,geometry);
   if(change.type===CREATURE_RESIZE)return applyInnateSelfSizeChange(state,change,geometry);
-  if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
+  if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===OBJECT_STRIKE_CHANGE)return applyBattlefieldObjectStrikeChange(state,change,geometry);
   if(change.type===DEBRIS_CLEAR_CHANGE)return applyClearDebrisChange(state,change,board&&tiles?{encounter:board,tileMap:tiles,strike:geometry}:undefined);

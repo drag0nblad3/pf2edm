@@ -27,10 +27,10 @@ function placeMover(combatants: Combatant[], activeCombatant: Combatant, x: numb
   const followers=new Set(clingingFollowers(activeCombatant,combatants).map(a=>a.id));
   if(followers.size&&(!attachmentGeometry||!clingingStepFits(activeCombatant,activeCombatant,{x,y,zFt:nextZ},combatants,attachmentGeometry.encounter,attachmentGeometry.tileMap)))throw Error('Attachment placement requires verified joint level-ground step');
   return dropLapsedCover(combatants.map((c) => {
-        if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(c.conditions,'Taking Cover')};
+        if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(removeCondition(c.conditions,'Taking Cover'),'Anchor')};
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
-          // Moving ends Take Cover.
-          return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
+          // Moving ends Take Cover and Anchor.
+          return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(removeCondition(c.conditions, 'Taking Cover'), 'Anchor') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => heldBy(k,activeCombatant.id))) {

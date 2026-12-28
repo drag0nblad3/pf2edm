@@ -192,7 +192,7 @@ assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership
 assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
 console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
 
-import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates,armorSaveCandidates} from '../src/lib/armorCheckRules';
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates,armorSaveCandidates,armorInitiativeCandidates} from '../src/lib/armorCheckRules';
 import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
 {
  const fighter=createStarterRoster(1).find(p=>p.id==='iconic-valeros')!;
@@ -749,7 +749,7 @@ for(const name of ['Composite Longbow','Composite Shortbow']){
 
 
 // Source acquisition, not a name-only or forged combat profile.
-for(const name of ['Bola','Gauntlet','Spiked Gauntlet','Blowgun','Capturing Spetum','Sword Cane','Thunder Sling','Tricky Pick','Whip Claw','Flying Talon']){
+for(const name of ['Bola','Gauntlet','Spiked Gauntlet','Blowgun','Capturing Spetum','Sword Cane','Thunder Sling','Tricky Pick','Whip Claw','Flying Talon','Heavy Crossbow','Dart Umbrella','Pantograph Gauntlet','Macuahuitl']){
  const record=lookupEquipmentByName(name)!;
  const profile=acquiredPublishedBaseWeapon(record);
  assert.ok(profile,name);
@@ -820,7 +820,20 @@ for(const name of ['Jezail','Sukgung']){
  assert.equal(weaponTraitProfile(w.traits,{...facts,grip:'two-hand'},[]).fatalDie,12,name);
  assert.ok(changeWeaponGrip({heldWeaponHands:{[w.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant,w,2),name);
 }
-for(const name of ['Switchscythe','Phalanx Piercer'])assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Switchscythe')!),undefined);
+for(const name of ['Phalanx Piercer','Frying Pan','Tekko-Kagi']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ const w=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-profile')!;
+ assert.ok(item&&w,name);
+ const a={id:'profile-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ if(name==='Phalanx Piercer'){
+  assert.equal(w.reload,1);assert.equal(w.rangeIncrementFt,80);assert.equal(razingObjectDamage(a,w),2);
+  assert.equal(razingShieldDamage(a,w,12,5),9);
+  assert.equal(razingObjectDamage(a,{...w,isRanged:false}),0);
+ }
+}
 
 import {projectOwnedLengthMode} from '../src/lib/weaponEquipmentFacts';
 {
@@ -870,4 +883,17 @@ import {combatCarrySettlement,applyCombatCarrySettlement} from '../src/lib/comba
  const sheet=applyCombatCarrySettlement(acquired.sheet,settlement);
  assert.equal(sheet.weapons.find(w=>w.id===pick.id)?.damageType,'slashing');
  assert.equal(applyCombatCarrySettlement(acquired.sheet,{...settlement,weaponDamageModes:{foreign:'slashing'}}),acquired.sheet);
+}
+
+
+{
+ const source=lookupEquipmentByName('Fortress Plate')!;
+ const fighter=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const inventory=[...ensureCharacterInventory(fighter).filter(i=>i.category!=='armor'),{id:'fortress-test',name:source.n,category:'armor' as const,quantity:1,carryState:'worn' as const,equipmentSourceId:source.id}];
+ const armored={...fighter,equipment:[source.n],equipmentSourceIds:{[source.n]:source.id},inventory};
+ const profile=nativeArmorCheckProfile(armored)!;
+ assert.equal(armorInitiativeCandidates(profile,4)[0]?.value,-1);
+ assert.equal(armorInitiativeCandidates(profile,3)[0]?.value,-3);
+ assert.deepEqual(armorInitiativeCandidates({...profile,sourceId:'equipment:forged'},3),[]);
+ assert.deepEqual(armorInitiativeCandidates(nativeArmorCheckProfile({...armored,inventory:inventory.map(i=>i.id==='fortress-test'?{...i,carryState:'stowed' as const}:i)}),3),[]);
 }

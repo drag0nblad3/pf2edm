@@ -15,7 +15,7 @@ export function setCombatWeaponLoaded(state:readonly Combatant[],actorId:string,
  const a=state.find(c=>c.id===actorId);
  if(!a||a.weapons.filter(w=>w.id===weaponId&&w.loaded===false&&!w.jammed).length!==1||
     a.weapons.filter(w=>w.id===weaponId).length!==1)throw Error('Unbound unloaded weapon');
- return state.map(c=>c.id===actorId?markCrackShot({...c,weapons:c.weapons.map(w=>w.id===weaponId?{...w,loaded:true}:w)},a.weapons.find(w=>w.id===weaponId)!):c);
+ return state.map(c=>c.id===actorId?markCrackShot({...c,weapons:c.weapons.map(w=>w.id===weaponId?{...w,loaded:true,reloadProgress:undefined}:w)},a.weapons.find(w=>w.id===weaponId)!):c);
 }
 type Lookup=(id:string)=>ActionDefinition|undefined;
 type OwnedWeapon=(actor:Combatant,actionId:string)=>WeaponAttack|undefined;

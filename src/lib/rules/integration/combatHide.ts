@@ -88,9 +88,41 @@ export function createHideHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
   return {status:'continue',changes:[{id:i.occurrenceId,entityId:p.a.id,type:'stealth.hide',source:hideSource,data:{natural}}],events:r.checks.map(c=>({id:i.occurrenceId+':'+c.observer.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:p.a.id,actionId:HIDE,targetIds:[c.observer.id],data:{degree:c.degree,secret:true}})),trace:[]};
  }};
 }
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+
+const ALARMING_DISAPPEARANCE='feats:oGUF5vdAsrt3tjq2';
+const ALARMING_REV='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+function ownsAlarmingDisappearance(actor:Combatant):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+  matchesAncestryFeat(['minotaur'],actor.playerAncestry,actor.playerHeritage)&&(actor.skillRanks?.stealth??0)>=4&&
+  (ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Alarming Disappearance',sourceId:ALARMING_DISAPPEARANCE},ALARMING_REV)?.level??0)>=5;
+}
+function alarmingImmune(target:Combatant,nowSeconds:number|undefined):boolean{
+ const traits=new Set((target.traits??[]).map(t=>t.trim().toLowerCase()));
+ const imm=new Set((target.immunities??[]).map(i=>i.trim().toLowerCase()));
+ if(traits.has('mindless')||imm.has('fear')||imm.has('emotion')||imm.has('mental'))return true;
+ return target.conditions.some(c=>c.name==='Immune: Alarming Disappearance'&&(c.expiresAtSeconds===undefined||nowSeconds===undefined||nowSeconds<c.expiresAtSeconds));
+}
+export function applyAlarmingDisappearance(state:readonly Combatant[],hider:Combatant,hiddenFromIds:readonly string[],nowSeconds?:number):Combatant[]{
+ if(!hiddenFromIds.length||!ownsAlarmingDisappearance(hider))return [...state];
+ let next=[...state];
+ for(const id of hiddenFromIds){
+  const target=next.find(c=>c.id===id);
+  if(!target||target.side===hider.side||target.defeated||alarmingImmune(target,nowSeconds))continue;
+  next=settleCombatConditionGrants(next,id,[
+   {name:'Frightened',value:1,sourceId:hider.id,applicationId:ALARMING_DISAPPEARANCE},
+   {name:'Immune: Alarming Disappearance',sourceId:hider.id,applicationId:ALARMING_DISAPPEARANCE,...(nowSeconds!==undefined?{expiresAtSeconds:nowSeconds+3600}:{durationRounds:600})},
+  ],{sourceId:hider.id,applicationId:ALARMING_DISAPPEARANCE});
+ }
+ return next;
+}
 export function applyNativeHideChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined):Combatant[]{
  const natural=change.data.natural,p=g&&hideActor(state,change.entityId,g);
  if(change.type!=='stealth.hide'||change.source.id!==HIDE||change.source.kind!=='basic'||!p||!g||typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid Hide receipt');
  const r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
- return state.map(a=>a.id===p.a.id?spendCheckMisfortune({...a,conditions:r.conditions}):a);
+ const next=state.map(a=>a.id===p.a.id?spendCheckMisfortune({...a,conditions:r.conditions}):a);
+ const newlyHidden=r.checks.filter(c=>c.degree==='success'||c.degree==='criticalSuccess').map(c=>c.observer.id);
+ return applyAlarmingDisappearance(next,p.a,newlyHidden,g.nowSeconds);
 }

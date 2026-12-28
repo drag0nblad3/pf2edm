@@ -100,6 +100,8 @@ const definitions: TraitDefinition[] = [
   m('spellshape',action,2,[['spellshape-sequence','E']]),
   m('metamagic',action,2,[['metamagic-sequence','E']]),
   m('impulse',action,2,[['impulse-permission','D']]),
+  // Composite identifies multi-element feats at acquisition; the owned impulse still uses its normal permission and elemental traits.
+  classification('composite',action),
   m('overflow',action,2,[['overflow-gate','D']]),
   m('subtle',action,2,[['subtle-casting','E']]),
   m('brandish',action,2,[['brandish-requirement','A']]),
@@ -107,7 +109,7 @@ const definitions: TraitDefinition[] = [
   m('tactic',action,2,[['tactic-permission','D']]),
   m('unstable',action,2,[['unstable-permission','D']]),
   m('cursebound',action,2,[['cursebound-raise','D']]),
-  ...['backstabber','backswing','propulsive','brutal','concussive','kickback','twin','splash','razing'].map(id=>m(id,weapon,2,[['weapon-'+id,'C']])),
+  ...['backstabber','backswing','propulsive','brutal','concussive','kickback','twin','splash','razing','tearing'].map(id=>m(id,weapon,2,[['weapon-'+id,'C']])),
   ...['parry','combination','modular','free-hand','tethered','concealable','hampering','attached'].map(id=>m(id,weapon,2,[['weapon-'+id,'A']])),
   ...['invested','focused','cursed','apex','mutagen','comfort','flexible','bulwark','noisy','expandable'].map(id=>m(id,all,2,[['item-'+id,'D']])),
   ...['amphibious','aquatic','troop','shade','soulbound'].map(id=>m(id,['creature'],2,[['creature-'+id,'D']])),

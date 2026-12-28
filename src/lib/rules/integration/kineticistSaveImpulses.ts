@@ -44,6 +44,7 @@ const specs=row({
  'shard-strike-shards':{name:'Shard Strike',level:1,elements:['metal'],shape:'cone',size:15,type:'slashing',die:6,base:1,adds:()=>({criticalFailure:{persistent:[{formula:'1d6',type:'bleed'}]}})},
  'shard-strike-spines':{name:'Shard Strike',level:1,elements:['metal'],shape:'line',size:30,type:'piercing',die:6,base:1,adds:()=>({criticalFailure:{conditions:[until('Clumsy',1)]}})},
  'driving-rain':{name:'Driving Rain',level:6,elements:['water'],overflow:true,shape:'burst',size:15,rangeFt:120,type:'bludgeoning',die:8,base:3,actions:3,leaves:{terrain:'concealment',rounds:1}},
+ 'rising-hurricane':{name:'Rising Hurricane',level:6,elements:['air','water'],overflow:true,shape:'burst',size:15,rangeFt:120,type:'bludgeoning',die:6,base:2,every:3,actions:3,save:'fortitude',traits:['composite']},
  'roiling-mudslide':{name:'Roiling Mudslide',level:6,elements:['earth','water'],shape:'cone',size:30,type:'bludgeoning',die:8,base:2,every:4,save:'fortitude',adds:()=>({failure:push(5),criticalFailure:push(10)})},
  'weight-of-stone':{name:'Weight of Stone',level:6,elements:['earth'],overflow:true,shape:'burst',size:10,rangeFt:120,type:'bludgeoning',die:8,base:4,actions:3},
  'retch-rust':{name:'Retch Rust',level:8,elements:['metal'],overflow:true,shape:'cone',size:30,type:'slashing',die:10,base:4,save:'fortitude'},
@@ -57,7 +58,7 @@ const specs=row({
 export type SaveImpulseKind=keyof typeof specs;
 export type SaveImpulseChoice={kind:SaveImpulseKind;aim:{x:number;y:number};metalType?:MetalJunctionType;aim2?:{x:number;y:number};path?:{x:number;y:number}[]};
 /** How tall the column of a burst is, when it is a column and not a sphere. */
-export const impulseColumnFt=(id:string):number|undefined=>({'kineticist:scorching-column':30,'kineticist:weight-of-stone':80} as Readonly<Record<string,number>>)[id];
+export const impulseColumnFt=(id:string):number|undefined=>({'kineticist:scorching-column':30,'kineticist:weight-of-stone':80,'kineticist:rising-hurricane':40} as Readonly<Record<string,number>>)[id];
 export const AERIAL_BOOMERANG='kineticist:aerial-boomerang';
 /** The boomerang still in the air. It can come back from its owner's next turn on. */
 export function flyingBoomerang(actor:Combatant){
@@ -88,8 +89,10 @@ export function saveImpulseActionChoice(id:string,aim:{x:number;y:number},aim2?:
 }
 export function saveImpulseDefinition(actor:Combatant,clock:AbilityClock,choice:Pick<SaveImpulseChoice,'kind'|'metalType'>):OwnedSaveAbility|undefined{
  const spec=specs[choice.kind],source=sourceFor(choice.kind),known=knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]);
+ const hasOverlap=actor.level>=8&&!!actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&(f.publishedFeatSourceId==='feats:mIL5Qw3mBgvNggZ0'||f.name.trim().toLowerCase()==='elemental overlap'));
+ const elementEligible=spec.elements.every(e=>known.includes(e))||(hasOverlap&&spec.elements.length>1&&spec.elements.some(e=>known.includes(e)));
  if(!source||actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||actor.level<spec.level||!actor.kineticAuraActive||
- !spec.elements.every(e=>known.includes(e))||
+ !elementEligible||
  actor.feats?.filter(f=>saveImpulseKinds(f).includes(choice.kind)&&f.level<=actor.level).length!==1||
  cannotAct(actor)||hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained')||!freeForImpulses(actor)||!Number.isSafeInteger(actor.classDC)||actor.classDC!<=0)return;
  if(spec.overflow&&roundUseIssue(actor,OVERFLOW_USE,clock))return;

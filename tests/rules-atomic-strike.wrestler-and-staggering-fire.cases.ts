@@ -1,3 +1,6 @@
+import {strikeVariantRequest} from '../src/lib/rules/integration/strikeVariants';
+import {spellDisruptionRequirement} from '../src/lib/rules/integration/spellDisruption';
+import {reconcileConditionDependencies} from '../src/lib/rules/integration/conditionDependencies';
 import {staggeringFireRequest,staggeringFireAvailable,staggeringFireCondition,staggeringFireSpeedModifiers} from '../src/lib/rules/integration/staggeringFire';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {elbowBreakerRequest,elbowBreakerAvailable,applyElbowBreakerSettlement,elbowBreakerSettlement} from '../src/lib/rules/integration/wrestlerElbowBreaker';
@@ -105,3 +108,32 @@ import {sword,hero,enemy,geometry} from './rules-atomic-strike.core-reactions-ch
 }
 
 
+
+{
+ // Strangle: a Strike against whoever you hold, with damage per weapon die and a hoarse voice while the hold lasts.
+ const STRANGLE='feats:lMA3F9SGzGV79P5C',root=wrestlerFeat('Wrestler Dedication','Archetype',2),feat=wrestlerFeat('Strangle','Archetype',8);
+ const fist={...sword,id:'strangle-fist',name:'Fist',damageDie:4,damageDice:2,damageType:'bludgeoning',group:'brawling' as const,weaponCategory:'unarmed' as const,traits:['agile','unarmed']};
+ const a={...hero,level:8,feats:[root,feat],weapons:[fist]} as WrestlerActor;
+ const hold={name:'Grabbed' as const,sourceId:a.id,holdingReachFt:5,expiresOnId:a.id,expiresAt:'end' as const,durationRounds:2,combatGrabHold:true};
+ const held={...enemy,conditions:[hold],currentHp:100,maxHp:100},request=strikeVariantRequest('strangle',a.id,STRANGLE,held.id,fist.id);
+ const allowed=(actor:WrestlerActor,target:WrestlerActor)=>{const p=previewBasicAction(initialCombatantSnapshot([actor,target]),request,geometry);return p.route==='resolver'&&p.result.allowed;};
+ assert.ok(allowed(a,held));
+ assert.ok(!allowed(a,{...held,conditions:[]}),'needs a hold');
+ assert.ok(!allowed(a,{...held,conditions:[{...hold,sourceId:'other'}]}),'its own hold');
+ assert.ok(!allowed({...a,feats:[root]},held),'needs the feat');
+ const snapshot=initialCombatantSnapshot([a,held]),roll={next:()=>.06};
+ const plain=dispatchCombatAction(snapshot,strikeRequest('strangle-control',a.id,held.id,fist.id),0,geometry,roll).snapshot;
+ const done=dispatchCombatAction(snapshot,request,0,geometry,roll).snapshot;
+ assert.equal(done.receipts[0]?.status,'completed');
+ assert.equal(plain.state[1].currentHp-done.state[1].currentHp,2,'+1 damage per weapon damage die');
+ const choked=done.state[1];
+ assert.ok(choked.conditions.some(c=>c.name==='Strangled'));
+ const casting={id:'x',traits:['concentrate','manipulate']};
+ assert.equal(spellDisruptionRequirement(choked,casting)?.dc,10,'one DC 10 flat check, not another for being grabbed');
+ assert.equal(spellDisruptionRequirement({...choked,conditions:choked.conditions.filter(c=>c.name!=='Strangled')},casting)?.dc,5);
+ assert.equal(spellDisruptionRequirement(choked,{id:'x',traits:['concentrate','subtle']}),null,'a subtle spell needs no voice');
+ assert.ok(!reconcileConditionDependencies(choked.conditions.filter(c=>c.name!=='Grabbed')).some(c=>c.name==='Strangled'),'escaping the hold ends it');
+ assert.ok(!tickConditionDurations(done.state,[a.id],'start').combatants[1].conditions.some(c=>c.name==='Strangled'),'and so does your next turn');
+ const missed=dispatchCombatAction(snapshot,request,0,geometry,{next:()=>0}).snapshot;
+ assert.ok(!missed.state[1].conditions.some(c=>c.name==='Strangled'));
+}

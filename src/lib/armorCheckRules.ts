@@ -36,6 +36,14 @@ export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|und
  const sanctification=pc.sanctification==='Holy'?'holy' as const:pc.sanctification==='Unholy'?'unholy' as const:undefined;
  return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(armoredStealthRank!==undefined?{armoredStealthRank}:{}),...(source.t.includes('bulwark')?{bulwark:true as const}:{}),...(source.t.includes('hindering')?{hindering:true as const}:{}),...(source.t.includes('aquadynamic')?{aquadynamic:true as const}:{})};
 }
+/** Ponderous is a typed initiative penalty even with sufficient Strength.
+ * Only a source-owned worn profile authorizes this independent armor rule. */
+export function armorInitiativeCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined):NumericModifier[]{
+ if(!profile||strength===undefined||!Number.isFinite(strength))return [];
+ const source=lookupEquipment(profile.sourceId);
+ if(source?.type!=='armor'||!source.t.includes('ponderous')||source.stats.strength!==profile.strength||source.stats.checkPenalty!==profile.checkPenalty)return [];
+ return [{source:source.id+':ponderous',type:'item',value:strength>=profile.strength?-1:Math.min(-1,profile.checkPenalty)}];
+}
 export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore',ignoreStrength=false,context?:{inWater?:boolean}):NumericModifier[]{
  if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
  if((profile.flexible||profile.aquadynamic&&context?.inWater===true)&&(skill==='acrobatics'||skill==='athletics'))return [];
