@@ -1,11 +1,12 @@
-import type {CharacterSheet,InventoryItemEntry} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,ConsumableItem,DailyResources,InventoryItemEntry} from '../../../types/pf2e';
 import {ensureCharacterInventory} from '../../inventorySynthesis';
 import {accessibleInventoryItem,ownedToolkit} from '../../equipmentToolkits';
 import {runicWeaponEligible} from '../../playerRules';
-import {lookupEquipment} from '../../equipmentCompendium';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {lookupEquipment,searchEquipment} from '../../equipmentCompendium';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {spellheartFitsArmor,spellheartItem} from '../effects/spellhearts';
-import {armorTalismanSource,isAffixed,talismanFits,weaponTalismanSource} from './talismanStock';
+import {affixedTalismanStock,armorTalismanSource,isAffixed,talismanFits,weaponTalismanSource} from './talismanStock';
 
 /** Shared exploration duration for an actual Affix a Talisman activity.
  * Removal remains its ordinary ten minutes; combat action payment is separate. */
@@ -86,3 +87,41 @@ export function recordCompletedTalismanAffix(sheet:CharacterSheet,itemId:string,
  }
  return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,carryState:'stowed',wornSlot:undefined,invested:false,containerId:undefined,affixedToWeaponId:armor?undefined:hostId,affixedToArmorId:armor?hostId:undefined}:i)}};
 }
+
+/** Talisman Esoterica (thaumaturge 2): two temporary talismans each day, four with Elaborate Talisman Esoterica (8), six when that is
+ * taken twice (14). They are common GM Core talismans of up to half the level, here already on the thaumaturge's own gear. */
+const esoterica={source:'feats:ygCLN0brunmBYtJR',name:'Talisman Esoterica',className:'thaumaturge',level:2},elaborate={source:'feats:VO8HbMQ79NULE4FQ',name:'Elaborate Talisman Esoterica',className:'thaumaturge',level:8};
+type EsotericaPick=NonNullable<DailyResources['talismanEsoterica']>[number];
+export const ARMOR_HOST='armor';
+export function temporaryTalismanCount(pc:Pick<CharacterSheet,'className'|'level'|'feats'>):number{
+ const owner={...pc,side:'pc'} as unknown as Combatant;
+ if(!ownsReviewedClassFeat(owner,esoterica,true))return 0;
+ if(!ownsReviewedClassFeat(owner,elaborate,true))return 2;
+ return pc.level>=14&&pc.feats.filter(f=>f.publishedFeatSourceId===elaborate.source||f.name.trim().toLowerCase()===elaborate.name.toLowerCase()).length>1?6:4;
+}
+export const temporaryTalismanChoices=(pc:Pick<CharacterSheet,'className'|'level'|'feats'>)=>!temporaryTalismanCount(pc)?[]:
+ searchEquipment({maxLevel:Math.floor(pc.level/2),commonOnly:true}).filter(r=>r.src==='Pathfinder GM Core'&&(weaponTalismanSource(r)||armorTalismanSource(r)));
+/** Where this talisman could go: worn armor, or a weapon it fits, with nothing affixed yet and no other of today's talismans. */
+export function temporaryTalismanHosts(pc:CharacterSheet,sourceId:string,taken:readonly EsotericaPick[]=[]):{id:string;name:string}[]{
+ const items=ensureCharacterInventory(pc),free=(id:string)=>!taken.some(t=>t.host===id);
+ if(armorTalismanSource(lookupEquipment(sourceId))){
+  const worn=ownedAffixableArmor(pc,items).filter(i=>i.carryState==='worn');
+  return worn.length===1&&free(ARMOR_HOST)&&!items.some(i=>i.affixedToArmorId===worn[0].id)?[{id:ARMOR_HOST,name:worn[0].name}]:[];
+ }
+ return ownedAffixableWeapons(pc,items).filter(w=>free(w.id)&&talismanFits(sourceId,w)&&!items.some(i=>i.affixedToWeaponId===w.id)).map(w=>({id:w.id,name:w.name}));
+}
+/** Today's talismans that still have their place. */
+export function temporaryTalismans(pc:CharacterSheet):EsotericaPick[]{
+ if(!pc.daily?.talismanEsoterica?.length)return [];
+ const known=new Set(temporaryTalismanChoices(pc).map(r=>r.id)),kept:EsotericaPick[]=[];
+ for(const pick of pc.daily.talismanEsoterica.slice(0,temporaryTalismanCount(pc)))if(known.has(pick.sourceId)&&temporaryTalismanHosts(pc,pick.sourceId,kept).some(h=>h.id===pick.host))kept.push(pick);
+ return kept;
+}
+const temporaryTalismanId=(host:string)=>'esoterica-talisman:'+host;
+/** Stock for an encounter, with the item each one is on. */
+export const temporaryTalismanStock=(pc:CharacterSheet)=>temporaryTalismans(pc).flatMap(p=>{
+ const stock=p.used?undefined:affixedTalismanStock(lookupEquipment(p.sourceId),temporaryTalismanId(p.host),1);
+ return stock?[{stock,host:p.host}]:[];
+});
+export const settleTemporaryTalismans=(daily:DailyResources|undefined,stock:readonly ConsumableItem[]|undefined):DailyResources|undefined=>
+ daily?.talismanEsoterica?{...daily,talismanEsoterica:daily.talismanEsoterica.map(p=>stock?.some(i=>i.id===temporaryTalismanId(p.host)&&i.usedThisSession>=i.quantity)?{...p,used:true as const}:p)}:daily;

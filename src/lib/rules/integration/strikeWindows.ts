@@ -1,3 +1,4 @@
+import {RING_BELL_CHANGE} from './implementAdept';
 import {WOUNDED_RAGE_WINDOW} from './rage';
 import {STRIKE_MISFIRE,MISFIRE_WINDOW} from './weaponMisfire';
 import {ATTACK_AID,ATTACK_AID_WINDOW} from './attackAid';
@@ -69,7 +70,7 @@ export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:
 interface TargetingAnswer {targetDc?:number;flatDc?:number}
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
 type ChoiceKind=keyof typeof choicePurpose;
-type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'reaction-spell';input:StrikeInput;plan:PendingStrikeDamage;skipFamiliar:boolean}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;answer?:TargetingAnswer}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'target-swap';input:StrikeInput;reactionPaid:boolean}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'reaction-spell';input:StrikeInput;plan:PendingStrikeDamage;skipFamiliar:boolean}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;answer?:TargetingAnswer}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'target-swap';input:StrikeInput;reactionPaid:boolean}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;targetReady?:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type StrikePhaseKind=Phase['kind'];
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
@@ -245,7 +246,7 @@ function targetingPhase(working:readonly Combatant[],input:StrikeInput,geometry:
  const options=defensiveCandidates(working,trigger,geometry);
  if(options.length){
    const changes=[...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,strikeReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
-   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction||alreadyPaidReaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
+   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,targetReady:working.find(a=>a.id===input.targetId)?.reactionAvailable===true,reactionPaid:reaction||alreadyPaidReaction,...(options[0].actionId==='reaction:defend-mount'?{defender:options[0].reactorId}:{})}),changes,events:[],trace:[]};
  }
  return rollPhase(working,input,geometry,random,false,alreadyPaidReaction);
 }
@@ -421,6 +422,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const rider=phase.defender?target(state,phase.defender):undefined;
    if(rider&&rider.mountedOnId===t.id&&t.mountedRiderId===rider.id&&!rider.reactionAvailable)
      return rollPhase(state,{...phase.input,targetId:rider.id},geometry,random,false,phase.reactionPaid);
+   // The target's own bell spends the reaction that a dodge would have.
+   const rang=reactionChanges.some(c=>c.type===RING_BELL_CHANGE&&c.entityId===t.id);
    const fan=reactionChanges.filter(c=>c.type===FAN_BLOCK_PAYMENT);
    const attacker=target(state,phase.input.instance.actorId);
    if(fan.length>1||fan.length&&(!accepted||!attacker||fan[0].entityId!==t.id||fan[0].data.attackerId!==attacker.id||fan[0].data.weaponId!==phase.input.weaponId||fan[0].data.eventId!==trigger.id||!sweepingFanBlockEligible(t,attacker,phase.input.weaponId,true)))throw Error('Invalid Sweeping Fan Block receipt');
@@ -433,7 +436,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    // The attacker pulls the blow: the action is spent and nothing is rolled.
    if(l4[0]?.data.strike==='wasted')return {status:'finished',changes:planHostileConditionExpiry(state,phase.input.instance.id,phase.input.instance.actorId,[phase.input.targetId],strikeSource,true),events:[],trace:[]};
    const l4AcBonus=l4.length?Number(l4[0].data.value??0):0;
-   return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&!fan.length&&!flashy.length&&!deflect.length&&!l4.length,phase.reactionPaid,false,fan.length===1,flashy.length===1,deflect.length===1,l4AcBonus,Object.fromEntries((['targetDc','flatDc'] as const).flatMap(k=>typeof l4[0]?.data[k]==='number'?[[k,l4[0].data[k]]]:[])));
+   return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&phase.targetReady!==false&&!rang&&!fan.length&&!flashy.length&&!deflect.length&&!l4.length,phase.reactionPaid,false,fan.length===1,flashy.length===1,deflect.length===1,l4AcBonus,Object.fromEntries((['targetDc','flatDc'] as const).flatMap(k=>typeof l4[0]?.data[k]==='number'?[[k,l4[0].data[k]]]:[])));
  }
  if(phase.kind==='champion'){
   if(trigger.data.window!==CHAMPION_WINDOW)throw Error('Invalid champion reaction continuation');

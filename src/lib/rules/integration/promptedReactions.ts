@@ -47,6 +47,10 @@ const WHEN:Record<string,string>={
  'feats:E6fkmjX6b8Nz5B0y':'you become frightened', // Creature Comforts
  'feats:d8lWzMTYq91wOgMN':'you become grabbed, immobilized, prone or restrained', // Polymorphic Escape
  'feats:jnXNqqRT5Qhw5Zau':'you frighten a creature', // Savor the Hunt
+ 'feats:7zFdE4RHd9QJTWig':'an enemy in your kinetic aura damages you', // Volcanic Escape
+ 'feats:2pJhI6FL9hvXhXUZ':'you are about to take acid, electricity, fire or sonic damage', // Consume Power
+ 'feats:6Jj9YWkGaNfzLheQ':'an enemy\'s effect of your one element calls for a save', // Counter Element
+ 'feats:iLFK11lcw5hViTBS':'an enemy beside you uses magic that calls for a save', // Divine Rebuttal
  'feats:VcnOEAM3UR7oS0D5':'you blind or dazzle a creature', // Razzle-Dazzle
  'feats:AFEZ3PYAYCdyD1i9':'an ally falls to 0 Hit Points', // Keep the Party Going
  'feats:gKDRnsBPBdhJB0FI':'an ally within 30 feet starts dying', // Avenge in Glory

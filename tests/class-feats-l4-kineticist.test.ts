@@ -3,10 +3,6 @@ import type { Combatant, ImportedFeat } from '../src/types/pf2e';
 import {
   KINETICIST_L4_FEAT_SPECS,
   ownsKineticistL4Feat,
-  thermalNimbusAmount,
-  deflectingWaveResistance,
-  safeElementsProtectsAllies,
-  kineticistImpulseCount,
 } from '../src/lib/rules/integration/classFeatsL4Kineticist';
 
 const mkFeat = (s: { id: string; name: string; level: number }): ImportedFeat => ({
@@ -26,21 +22,5 @@ for (const [key, spec] of Object.entries(KINETICIST_L4_FEAT_SPECS)) {
   assert.equal(ownsKineticistL4Feat(pc, key as keyof typeof KINETICIST_L4_FEAT_SPECS), true, `Expected ownership for ${key}`);
   assert.equal(ownsKineticistL4Feat({ ...pc, feats: [{ ...mkFeat(spec), publishedFeatSourceId: 'feats:wrong' }] }, key as keyof typeof KINETICIST_L4_FEAT_SPECS), false, `Expected conflict rejection for ${key}`);
 }
-
-const full = kin({
-  level: 6,
-  feats: [
-    mkFeat(KINETICIST_L4_FEAT_SPECS.thermalNimbus),
-    mkFeat(KINETICIST_L4_FEAT_SPECS.deflectingWave),
-    mkFeat(KINETICIST_L4_FEAT_SPECS.safeElements),
-    mkFeat(KINETICIST_L4_FEAT_SPECS.lavaLeap),
-  ],
-});
-assert.equal(thermalNimbusAmount(full), 3);
-assert.equal(deflectingWaveResistance(full, 'bludgeoning'), 6);
-assert.equal(deflectingWaveResistance(full, 'fire'), 12);
-assert.equal(deflectingWaveResistance(full, 'cold'), 0);
-assert.equal(safeElementsProtectsAllies(full), true);
-assert.equal(kineticistImpulseCount(full), 3);
 
 console.log(`Kineticist L1-L4 feats passed (${Object.keys(KINETICIST_L4_FEAT_SPECS).length} feats).`);

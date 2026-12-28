@@ -1,3 +1,5 @@
+import { attackMisfortune, spendAttackMisfortune } from '../combat/attackMisfortune';
+import { TOME_ADEPT, ownsTomeAdept } from './implementAdept';
 import { ZEALOUS_RUSH, zealousRushStrideFt } from './vitalityRiders';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import { COMMUNITY_KNOWLEDGE, NANITE_SURGE, skillSurgeIssue, spendSkillSurge, type SkillSurgeId } from './skillSurge';
@@ -456,6 +458,18 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         ...mark(c, MAGUS_FEAT_IDS.magusAnalysis, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }),
         spellstrikeSpent: false,
         combatAssessmentOffer: { id: `magus-analysis:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: hit ? 1 : 0 },
+      }));
+    },
+  },
+  [TOME_ADEPT]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsTomeAdept(r.actor) && turnStartTriggerOpen(r.actor, TOME_ADEPT, r.g.turnOwnerId), 'The tome gives this check only as your turn begins, while you hold it');
+      requireSight(r, target, Infinity);
+      r.note({ detail: `Recall Knowledge about ${target.name}`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => ({
+        ...consumeTurnStartTrigger(c, TOME_ADEPT),
+        combatAssessmentOffer: { id: `${TOME_ADEPT}:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: 0, grantedBy: 'Tome implement' },
       }));
     },
   },
@@ -1720,6 +1734,17 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
         r.actor.id,
         (c) => mark(c, r.spec.id, target.id, 'boon', turns(target.id, 'end', 1)),
       );
+    },
+  },
+  'feats:17jjQPpnBkHRkzPE': {
+    run(r) {
+      owned(r);
+      const action = { id: r.spec.id, traits: [...r.spec.traits] }, held = attackMisfortune(r.actor);
+      need(held, 'No misfortune hangs over your next roll');
+      need(spendAttackMisfortune(r.actor) !== r.actor, `${held!.name} spoils more than one roll`);
+      need(combatReactionEligible(r.actor, action), 'You need your reaction');
+      r.note({ detail: `${held!.name} no longer affects your next roll` });
+      return patch(r.state, r.actor.id, (c) => spendAttackMisfortune(spendCombatReaction(c, action)));
     },
   },
   // Cursed Effigy (L8 Thaumaturge, 1 action): after a physical Strike hits your Exploit Vulnerability target, it takes -2 status to saves.

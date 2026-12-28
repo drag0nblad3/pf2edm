@@ -213,7 +213,7 @@ export interface Combatant {
   lanternLit?: boolean;
   diverseLorePending?: {targetId:string;occurrenceId:string};
   exploitPending?: {targetId:string;creatureKey?:string;choices:import('../../lib/rules/integration/thaumaturge').VulnerabilitySelection[]};
-  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal';creatureKey?:string};
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal'|'breach';creatureKey?:string};
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;

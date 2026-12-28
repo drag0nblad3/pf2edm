@@ -1,3 +1,4 @@
+import {temporaryTalismans} from './rules/integration/talismanAffix';
 import { OUTLASTS_REST } from './rules/integration/timedActionCooldown';
 import {esotericaPicks} from './rules/spellcasting/scrollCasting';
 import {leshyFruitLimit} from './ancestryDailyFruit';
@@ -313,6 +314,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   if(d.inventorBoostWeaponId&&!offensiveBoostDailyWeapons(pc).some(w=>w.id===d.inventorBoostWeaponId))delete d.inventorBoostWeaponId;
   if(!ownsSkinIkon({...pc,side:'pc'})||!d.exemplarSkinDamageType||!skinAttunements.includes(d.exemplarSkinDamageType))delete d.exemplarSkinDamageType;
   if(d.scrollEsoterica){const scrolls=esotericaPicks({...pc,daily:d});if(scrolls.length)d.scrollEsoterica=scrolls;else delete d.scrollEsoterica;}
+  if(d.talismanEsoterica){const talismans=temporaryTalismans({...pc,daily:d});if(talismans.length)d.talismanEsoterica=talismans;else delete d.talismanEsoterica;}
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;
@@ -348,6 +350,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Scroll Esoterica: yesterday's scrolls are gone; make the same ones again until they are changed.
   if (d.scrollEsoterica) d.scrollEsoterica = d.scrollEsoterica.map(({ name, rank }) => ({ name, rank }));
+  if (d.talismanEsoterica) d.talismanEsoterica = d.talismanEsoterica.map(({ sourceId, host }) => ({ sourceId, host }));
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   // Only limits longer than a day outlast the night.

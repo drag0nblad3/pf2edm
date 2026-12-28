@@ -17,21 +17,18 @@ export const THAUMATURGE_FEAT_IDS = {
   scrollThaumaturgy: 'feats:sf73K6f8xlfhHS1n',
   callImplement: 'feats:bPMYOiiqhrb098s6',
   esotericWarden: 'feats:P6cTyDMTXcC8HBDr',
-  talismanEsoterica: 'feats:ygCLN0brunmBYtJR',
   turnAwayMisfortune: 'feats:17jjQPpnBkHRkzPE',
   breachedDefenses: 'feats:5EzJVhiHQvr3v72n',
   instructiveStrike: 'feats:6TlBZSPr18Y8WiNk',
   thaumaturgicRitualist: 'feats:yMj9WfPctWQC7be2',
   sympatheticVulnerabilities: 'feats:d00Ip4YHVmk2tecD',
   cursedEffigy: 'feats:kPjBGlHMvBqFXNq2',
-  elaborateTalismanEsoterica: 'feats:VO8HbMQ79NULE4FQ',
 } as const;
 
 const ESOTERIC_WARDEN_AC = THAUMATURGE_FEAT_IDS.esotericWarden + ':ac';
 const ESOTERIC_WARDEN_SAVE = THAUMATURGE_FEAT_IDS.esotericWarden + ':save';
 const ESOTERIC_WARDEN_USED = THAUMATURGE_FEAT_IDS.esotericWarden + ':used:';
 const CALL_IMPLEMENT_BLOCKED = THAUMATURGE_FEAT_IDS.callImplement + ':blocked:';
-const BREACHED_DEFENSE_SOURCE = THAUMATURGE_FEAT_IDS.breachedDefenses;
 
 function ownsThaum(actor: Combatant, source: string, name: string, level: number): boolean {
   return ownsReviewedClassFeat(actor, { source, name, className: 'thaumaturge', level }, true);
@@ -76,63 +73,3 @@ export function grantEsotericWarden(
   return { ...actor, sourceScopedEffects: effects };
 }
 
-export function esotericWardenBonus(actor: Combatant, attackerId: string | undefined, kind: 'ac' | 'save'): number {
-  if (!attackerId) return 0;
-  const source = kind === 'ac' ? ESOTERIC_WARDEN_AC : ESOTERIC_WARDEN_SAVE;
-  const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, source);
-  if (!mark || mark.targetId !== attackerId) return 0;
-  const bonus = Number(mark.option);
-  return bonus === 1 || bonus === 2 ? bonus : 0;
-}
-
-export function consumeEsotericWardenBonus(actor: Combatant, attackerId: string, kind: 'ac' | 'save'): { actor: Combatant; bonus: number } {
-  const bonus = esotericWardenBonus(actor, attackerId, kind);
-  if (!bonus) return { actor, bonus: 0 };
-  const source = kind === 'ac' ? ESOTERIC_WARDEN_AC : ESOTERIC_WARDEN_SAVE;
-  return {
-    actor: { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, source) },
-    bonus,
-  };
-}
-
-// --- Talisman Esoterica (L2) + Elaborate Talisman Esoterica (L8) ---
-export function talismanEsotericaDailySpec(actor: Combatant): { count: number; maxItemLevel: number } | undefined {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.talismanEsoterica, 'Talisman Esoterica', 2)) return undefined;
-  const elaborate = ownsThaum(actor, THAUMATURGE_FEAT_IDS.elaborateTalismanEsoterica, 'Elaborate Talisman Esoterica', 8);
-  const elaborateCount = elaborate
-    ? (actor.feats ?? []).filter(f => f.publishedFeatSourceId === THAUMATURGE_FEAT_IDS.elaborateTalismanEsoterica || f.name.trim().toLowerCase() === 'elaborate talisman esoterica').length
-    : 0;
-  const count = elaborateCount >= 2 && actor.level >= 14 ? 6 : elaborate ? 4 : 2;
-  return { count, maxItemLevel: Math.floor(actor.level / 2) };
-}
-
-// --- Turn Away Misfortune (L2, reaction) ---
-export function canTurnAwayMisfortune(actor: Combatant, hasMisfortune: boolean, hasOtherFortune: boolean): boolean {
-  return hasMisfortune && !hasOtherFortune && ownsThaum(actor, THAUMATURGE_FEAT_IDS.turnAwayMisfortune, 'Turn Away Misfortune', 2);
-}
-
-// --- Breached Defenses (L4, passive) ---
-export function recordBreachedDefense(actor: Combatant, targetId: string, resistanceType: string): Combatant {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.breachedDefenses, 'Breached Defenses', 4) || !resistanceType.trim()) return actor;
-  return {
-    ...actor,
-    sourceScopedEffects: replaceExclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, BREACHED_DEFENSE_SOURCE, {
-      targetId,
-      option: resistanceType.trim().toLowerCase(),
-      duration: { kind: 'until-removed' },
-    }),
-  };
-}
-
-export function breachedDefenseForTarget(actor: Combatant, targetId: string): string | undefined {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.breachedDefenses, 'Breached Defenses', 4)) return undefined;
-  const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, BREACHED_DEFENSE_SOURCE);
-  return mark?.targetId === targetId ? mark.option : undefined;
-}
-
-// --- Thaumaturgic Ritualist (L4, passive) ---
-export function thaumaturgicRitualistSpec(actor: Combatant): { primaryCheckCircumstanceBonus: 2; ritualCount: number; maxRitualRank: number } | undefined {
-  if (!ownsThaum(actor, THAUMATURGE_FEAT_IDS.thaumaturgicRitualist, 'Thaumaturgic Ritualist', 4)) return undefined;
-  const extra = Math.max(0, Math.floor((actor.level - 4) / 4));
-  return { primaryCheckCircumstanceBonus: 2, ritualCount: 2 + extra, maxRitualRank: Math.floor(actor.level / 2) };
-}

@@ -1,3 +1,4 @@
+import {TOME_ADEPT,tomeInsight} from './implementAdept';
 import {acumenForCheck,spendAcumen} from './theoreticalAcumen';
 import {failed} from './ampedGuidance';
 import {KNOW_YOUR_ENEMY_ID,knowYourEnemyAiders,recallOptionSkill} from './marshalFollowups';
@@ -148,6 +149,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     );
     if(offer?.stratagem)finishStratagem(offer.targetId,res.settledDegree,toldIds);
 
+    if(offer?.id.startsWith(TOME_ADEPT)&&(res.settledDegree==='success'||res.settledDegree==='criticalSuccess'))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?tomeInsight(c,target.id):c));
     // Additional Recollection: the free check is about another creature, and does not itself lead to a third.
     const others=setBoardChoice&&!offer?.id.startsWith(ADDITIONAL_RECOLLECTION)&&canSeeTarget?additionalRecollectionTargets(combatants,activeCombatant,target.id,res.settledDegree,canSeeTarget):[];
     if(others.length)setBoardChoice!({title:'Additional Recollection (free): Recall Knowledge about another creature',options:others.map(c=>({label:c.name,targetId:c.id})),

@@ -23,9 +23,3 @@ export function premonitionOfAvoidance(actor:Combatant):NumericModifier|undefine
 export const hazardFinderSource='feats:16MOW7deoOoDwE9z';
 /** Hazard Finder (L8 Ranger): +1 circumstance bonus to Perception to find hazards,
  * AC against hazard attacks, and saves against hazard effects; auto-searches for hazards. */
-export function ownsHazardFinder(actor:Combatant):boolean{
- return actor.side==='pc'&&actor.level>=8&&ownsLowLevelSource(actor,hazardFinderSource,8,'Class');
-}
-export function hazardFinderModifiers(actor:Combatant):NumericModifier[]{
- return ownsHazardFinder(actor)?[{source:hazardFinderSource,type:'circumstance',value:1}]:[];
-}

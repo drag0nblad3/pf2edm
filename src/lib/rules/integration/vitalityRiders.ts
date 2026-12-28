@@ -1,3 +1,6 @@
+import {combatReactionEligible} from './combatReactionDebit';
+import {isFavoredWeapon} from '../imports/ownedCheckFacts';
+import {weaponReady} from '../../playerRules';
 import type {Combatant,DegreeOfSuccess,SpellEntry} from '../../../types/pf2e';
 import type {RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
@@ -115,11 +118,19 @@ export function zealousRushStrideFt(actor:Combatant,cast:Combatant['mostRecentAc
  return !actions?0:actions>=2?Infinity:10;
 }
 
-/** Divine Rebuttal (L6 Cleric, feats:iLFK11lcw5hViTBS, reaction): Strike an adjacent foe whose magical
- * ability forces an ally's save using deity's favored weapon; +2 (+3 on crit) circumstance bonus to that save. This helper is not yet wired to a reaction. */
-export function divineRebuttalSaveBonus(strikeDegree:DegreeOfSuccess):0|2|3{
+/** Divine Rebuttal (L6 Cleric, reaction): an ally is about to save against a magical ability of a creature beside the cleric.
+ * A Strike with the deity's favored weapon that hits gives all the cleric's allies +2 circumstance to that save, +3 on a critical hit. */
+export const DIVINE_REBUTTAL='reaction:divine-rebuttal';
+export function divineRebuttalSaveBonus(strikeDegree:DegreeOfSuccess|undefined):0|2|3{
  return strikeDegree==='criticalSuccess'?3:strikeDegree==='success'?2:0;
 }
-export function canUseDivineRebuttal(actor:Combatant,enemy:Combatant):boolean{
- return owns(actor,'divine rebuttal',6)&&!!actor.reactionAvailable&&!actor.defeated&&!enemy.defeated&&enemy.side!==actor.side&&creatureDistanceFt(actor,enemy)<=5;
+/** Whoever may answer, with the weapon they would Strike with. */
+export function divineRebuttalOptions(state:readonly Combatant[],foeId:string,savers:readonly string[],mayStrike:(cleric:Combatant,weaponId:string)=>boolean):{reactorId:string;weaponId:string}[]{
+ const foe=state.find(c=>c.id===foeId);
+ return !foe||foe.defeated?[]:state.flatMap(c=>{
+  if(c.side===foe.side||c.defeated||!owns(c,'divine rebuttal',6)||!combatReactionEligible(c,{id:DIVINE_REBUTTAL,traits:['cleric','divine']})||creatureDistanceFt(c,foe)>5||
+   !savers.some(id=>id!==c.id&&state.some(t=>t.id===id&&t.side===c.side&&!t.defeated)))return [];
+  const weapon=c.weapons.find(w=>weaponReady(c,w)&&isFavoredWeapon({...c,spellcasting:c.spellcasters?.find(s=>s.fontAcquisition)},w)===true&&mayStrike(c,w.id));
+  return weapon?[{reactorId:c.id,weaponId:weapon.id}]:[];
+ });
 }

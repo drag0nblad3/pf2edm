@@ -1,3 +1,6 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {archivedResistances} from '../imports/archivedResistances';
+import {reviewedMonsterResistance} from '../imports/monsterDamageDefenses';
 import {adeptWandElement,wandDamageTypes,wandRangeFt,type WandElement} from './implementAdept';
 import {grantEsotericWarden} from './thaumaturgeFollowups';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from './combatConditionGrants';
@@ -54,6 +57,16 @@ function validateExploit(state:readonly Combatant[],actorId:string,targetId:stri
  if(vis.state==='hidden'||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'You must see the creature';
  if(manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actorId,weapon.id,geometry.strike!,'reaction',0).length))return 'Unsupported Manipulate reaction; manual adjudication required';
 }
+const BREACHED_DEFENSES={source:'feats:5EzJVhiHQvr3v72n',name:'Breached Defenses',className:'thaumaturge',level:4} as const;
+/** The highest resistance this creature's stat block says something gets past, for a thaumaturge who can breach it. */
+export function breachableResistance(actor:Combatant,target:Combatant):import('./thaumaturge').VulnerabilitySelection|undefined{
+ const root=target.monsterSaveRoot;
+ if(target.side!=='enemy'||!root||root.actorId!==target.id||root.resistanceSuppressed||!ownsReviewedClassFeat(actor,BREACHED_DEFENSES,true))return;
+ const reviewed=reviewedMonsterResistance(root.parentId);
+ const rows=reviewed?[reviewed]:archivedResistances(root.parentId).map(r=>({type:r.type,value:r.value,except:r.exceptMaterials}));
+ const best=[...rows].sort((a,b)=>b.value-a.value)[0];
+ return best&&{mode:'breach',type:best.type.replace('-',' ')+' (except '+best.except.map(e=>e.replace('-',' ')).join(', ')+')',amount:best.value};
+}
 export function applyExploitChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===change.data.targetId);
  const degree=change.data.degree as DegreeOfSuccess|undefined,round=change.data.round;
@@ -62,7 +75,7 @@ export function applyExploitChange(state:readonly Combatant[],change:StateChange
  let next=spendRoundUse(actor,EXPLOIT_VULNERABILITY,{encounterId:change.data.encounterId,round});
  // A disrupted attempt consumes the frequency but does not settle a new vulnerability.
  if(degree!==undefined){
-  const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);
+  const choices=exploitChoices(actor.level,degree,target.weaknesses??[],breachableResistance(actor,target));
   next={...next,exploitedVulnerability:undefined,diverseLorePending:diverseLoreQualified(actor,degree,Number(change.data.total),target.recallKnowledgeDC??getLevelDC(target.level))?{targetId:target.id,occurrenceId:change.id}:undefined,exploitPending:choices.length?{targetId:target.id,creatureKey:exploitCreatureKey(target),choices}:undefined,
     conditions:consumeSkillGuidance(actor.conditions)};
   if(degree==='criticalFailure')next=applyCombatConditionGrants(next,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id}]);
@@ -114,8 +127,8 @@ export function createExploitHandler(geometry:GroundGeometry|undefined,mutate:Mu
   const modifier=lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','cha'),{source:'Guidance',type:'status',value:skillGuidanceBonus(actor.conditions)}]).total;
   const natural=roll(20),total=natural+modifier,dc=getLevelDC(target.level),degree=evaluateCheckDegree(natural,total,dc);
   append(degree,total);
-  const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);
-  const discovery=degree==='criticalSuccess'?'Weaknesses: '+(target.weaknesses?.map(w=>w.type+' '+w.value).join(', ')||'none')+'; Resistances: '+(target.resistances?.map(w=>w.type+' '+w.value).join(', ')||'none')+'; Immunities: '+(target.immunities?.join(', ')||'none'):degree==='success'?'Highest weakness: '+(choices.find(c=>c.mode==='mortal')?.type??'none'):'';
+  const choices=exploitChoices(actor.level,degree,target.weaknesses??[],breachableResistance(actor,target));
+  const discovery=(degree==='criticalSuccess'?'Weaknesses: '+(target.weaknesses?.map(w=>w.type+' '+w.value).join(', ')||'none')+'; Resistances: '+(target.resistances?.map(w=>w.type+' '+w.value).join(', ')||'none')+'; Immunities: '+(target.immunities?.join(', ')||'none'):degree==='success'?'Highest weakness: '+(choices.find(c=>c.mode==='mortal')?.type??'none'):'')+(choices.some(c=>c.mode==='breach')?'; Resistance that can be bypassed: '+choices.find(c=>c.mode==='breach')!.type+' '+choices.find(c=>c.mode==='breach')!.amount:'');
   events.push({id:i.occurrenceId+':result',type:'check.after',transactionId:instance.rootId,actorId:actor.id,actionId:EXPLOIT_VULNERABILITY,targetIds:[target.id],instance,data:{kind:'skill',natural,total,dc,degree,discovery}});
   return {status:'continue',changes,events,trace};
  };

@@ -1,3 +1,5 @@
+import {shieldBlocks} from './emblazonArmament';
+import {markBloodshed} from './implementAdept';
 import {shatterCreatedArmor} from '../effects/createdArmor';
 import {closeVessels} from './emptyVessel';
 import {markFallenAllies,markHurt} from './conditionResponses';
@@ -114,7 +116,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  const hurt=settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer),first=opened?{...hurt,state:closeVessels(hurt.state,input.targetId) as Combatant[]}:hurt,water=doused(first.state.find(c=>c.id===input.targetId),input.extra?.damageSource?.directEffectTraits,input.rawDamage,roll);
  const more=water&&settleDamage(first.state,{targetId:input.targetId,rawDamage:water.amount,damageType:water.type,extra:{...(input.extra?.nowSeconds!==undefined?{nowSeconds:input.extra.nowSeconds}:{})}},turnOwnerId,roll,regeneration);
  const settled=more?{...first,state:more.state,target:more.target,damage:first.damage+more.damage,hpDamage:first.hpDamage+more.hpDamage}:first,blocked=nemesisBlocks(prev,settled.state,input.targetId,roll);
- if(!blocked){const state=markHurt([...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))],input.targetId,input.extra?.attackerId,settled.damage);return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
+ if(!blocked){const wounded=markHurt([...markFallenAllies(prev,settleBoundCreatures(prev,settled.state,input.targetId))],input.targetId,input.extra?.attackerId,settled.damage),bleeding=!!input.extra?.persistentRecovery?.some(c=>(c.damageType??'bleed')==='bleed');
+  const state=settled.damage>0&&(bleeding||input.isCrit)?markBloodshed(wounded,input.targetId,{critical:input.isCrit===true,attackerId:input.extra?.attackerId,types:input.extra?.packets?.filter(p=>p.amount>0).map(p=>p.type)??[input.damageType],bleeding},turnOwnerId):wounded;return state.every((c,i)=>c===settled.state[i])&&state.length===settled.state.length?settled:{...settled,state};}
  return blocked.saved?{state:blocked.state,damage:0,hpDamage:0,target:blocked.state.find(c=>c.id===input.targetId)}:{...settled,state:blocked.state};
 }
 /** Spells that lose time as their target is struck. A hit counts even when none of its damage gets through. */
@@ -161,7 +164,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const tree=!transferred&&!unmitigatedTransfer?timberInterception(prev,target,input):undefined;
   if(tree)prev=settleTimberInterception(prev,tree);
   // Trusted Strike Shield Block: IWR once, then eligible Hardness.
-  const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
+  const physical=result.mitigatedPackets.filter(p=>shieldBlocks(target,p.type)).reduce((n,p)=>n+p.amount,0);
   const magicHardness=extra?.magicShieldHardness;
   if(magicHardness!==undefined&&(!Number.isSafeInteger(magicHardness)||magicHardness<=0||extra?.blockHardness!==undefined||!(extra?.spell||extra?.magical||extra?.damageSource?.magical)))throw Error('Invalid magical Shield Block settlement');
   const blockable=magicHardness!==undefined?result.total:physical;
@@ -186,7 +189,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     if(target.isSummoned||target.companionKind||dynamicGrants.length&&sharedPartnerId)throw Error('Companion regeneration requires reviewed lifecycle authority');
     if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
     const packets=result.mitigatedPackets;
-    const eligible=(p:DamagePacket)=>magicHardness!==undefined||physicalDamage(p.type);
+    const eligible=(p:DamagePacket)=>magicHardness!==undefined||shieldBlocks(target,p.type);
     const eligiblePackets=packets.filter(p=>eligible(p)&&p.amount>0);
     if(blocked&&blocked.prevented>0&&blocked.prevented<blockable&&eligiblePackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
     const actual=blocked?packets.map(p=>eligible(p)?{...p,amount:blocked.prevented===blockable?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;

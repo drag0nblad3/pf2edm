@@ -109,7 +109,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
    extra:{auraTileMap:context.auraTileMap??context.tileMap,nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,...(context.spellSourceId?{spellSourceId:context.spellSourceId}:{}),packets:outcome.packets,attackerId,magical:context.magical,damageSource,...(given.length?{reactionResistances:given}:{})}
  });
  const mitigated=context.protectDamage&&(castable||context.magical||initialTarget.lifelink||mayChooseSurvival(initialTarget)||mayRedirectDamage(state,context.targetId))?left(state,[]).total:undefined;
- const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated,{critical:context.criticalDamage,nonlethal:context.nonlethal,death:context.damageSource?.directEffectTraits?.includes('death')===true},castable?{left,ground:{tileMap:context.tileMap??context.auraTileMap,turnOwnerId:context.turnOwnerId,nowSeconds:context.nowSeconds}}:undefined);
+ const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated,{critical:context.criticalDamage,nonlethal:context.nonlethal,death:context.damageSource?.directEffectTraits?.includes('death')===true},castable?{left,...(environmental?{}:{attackerId:context.originId}),ground:{tileMap:context.tileMap??context.auraTileMap,turnOwnerId:context.turnOwnerId,nowSeconds:context.nowSeconds}}:undefined);
  if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
  const packets=protection?.packets??outcome.packets;
  const amount=packets.reduce((sum,p)=>sum+p.amount,0);
