@@ -40,6 +40,28 @@ export function planeToScreen(px: number, py: number, vw: number, vh: number, ca
   return {x: X * k + vw / 2, y: Y * c * k + vh / 2};
 }
 
+/** How many quarter turns clockwise the map has been given. */
+export type MapTurn = 0 | 1 | 2 | 3;
+export const normalTurn = (turn: number): MapTurn => (((turn % 4) + 4) % 4) as MapTurn;
+
+/** A point of the map, in squares, to where it lies on the turned map, measured from the turned map's own top left. */
+export function turnPoint(x: number, y: number, gridWidth: number, gridHeight: number, turn: MapTurn): {x: number; y: number} {
+  return turn === 1 ? {x: gridHeight - y, y: x} : turn === 2 ? {x: gridWidth - x, y: gridHeight - y} : turn === 3 ? {x: y, y: gridWidth - x} : {x, y};
+}
+
+/** The inverse of turnPoint. */
+export function unturnPoint(u: number, v: number, gridWidth: number, gridHeight: number, turn: MapTurn): {x: number; y: number} {
+  return turn === 1 ? {x: v, y: gridHeight - u} : turn === 2 ? {x: gridWidth - u, y: gridHeight - v} : turn === 3 ? {x: gridWidth - v, y: u} : {x: u, y: v};
+}
+
+/** Which way on the map is up the screen. */
+export function screenUp(turn: MapTurn): {x: number; y: number} {
+  return turn === 1 ? {x: -1, y: 0} : turn === 2 ? {x: 0, y: 1} : turn === 3 ? {x: 1, y: 0} : {x: 0, y: -1};
+}
+
+/** CSS that keeps something on the map facing the viewer. The camera sets --face on the map as it turns. */
+export const FACE_VIEWER = 'rotateZ(var(--face,0deg))';
+
 /**
  * Height of a wooden token piece in pixels. Medium and smaller pieces share one
  * thickness; each size step above Medium is slightly thicker.
@@ -47,6 +69,12 @@ export function planeToScreen(px: number, py: number, vw: number, vh: number, ca
 export function tokenThicknessPx(size: CreatureSize | undefined, tilePx: number): number {
   const step = size === 'Large' ? 1 : size === 'Huge' ? 2 : size === 'Gargantuan' ? 3 : 0;
   return Math.max(3, tilePx * (0.28 + 0.05 * step));
+}
+
+/** Height of a standing creature in squares, true to each other: a square is 5 feet. */
+const STANDING_SQUARES: Record<CreatureSize, number> = {Tiny: 0.5, Small: 0.75, Medium: 1.15, Large: 2, Huge: 3, Gargantuan: 4};
+export function standingHeightPx(size: CreatureSize | undefined, tilePx: number): number {
+  return tilePx * STANDING_SQUARES[size ?? 'Medium'];
 }
 
 /** Height above the paper for effects drawn over the tokens (never hidden by a piece). `aloft`: over a flier's. */
