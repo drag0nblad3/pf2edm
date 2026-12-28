@@ -89,6 +89,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
   // The Mirror implement's initiate benefit; its buttons sit with the other implements.
   { id: 'actions:Mh4Vdg6gu8g8RAjh', name: "Mirror's Reflection", target: 'self', traits: ['illusion', 'magical', 'manipulate', 'thaumaturge'] },
+  { id: 'class-features:AEibGHmDzLiqGR0F', name: 'Shatter your mirror self', target: 'self', traits: [], cost: 0, triggered: true },
   { id: 'actions:Mh4Vdg6gu8g8RAjh:swap', feat: 'actions:Mh4Vdg6gu8g8RAjh', name: 'Act from the other image', target: 'self', traits: [], cost: 0, triggered: true },
   // Summoner and eidolon; their buttons sit with the eidolon.
   { id: 'actions:2KV87ponbWXgGIhZ', name: 'Act Together', target: 'self', traits: ['summoner', 'tandem'], cost: 0, triggered: true },
@@ -115,6 +116,7 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:cErltcAC7OVnIyO1', name: 'Predictable!', target: 'creature', traits: ['rogue'] },
   { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', target: 'creature', traits: ['bard', 'secret'] },
   // Used once the anthem has begun, so the ally who moves is one it already helps.
+  { id: 'feats:WRiJn6eLO76Gnuc3', name: 'Zealous Rush', target: 'self', traits: ['cleric'], cost: 0 },
   { id: 'feats:sv3ywEHaab9oZ3Nj', name: 'Courageous Advance', target: 'creature', ally: true, traits: ['auditory', 'bard', 'concentrate', 'spellshape'] },
   { id: 'feats:KMVXUgFArcftg1jQ', name: 'Masquerade of Seasons Stance', target: 'self', traits: ['bard', 'rogue', 'stance', 'swashbuckler'] },
   { id: 'feats:kYccIlNIDYFlJdSf', name: 'Thousand Visions', target: 'self', traits: ['cursebound', 'oracle', 'prediction'], cost: 0 },

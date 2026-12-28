@@ -18,7 +18,6 @@ import {
 import { TAUNT, guardianTauntContributions, settlePaidTaunt } from '../src/lib/rules/integration/guardianActions';
 import {
   THAUMATURGE_FEAT_IDS,
-  thaumaturgeScrollAuthority,
   grantEsotericWarden,
   consumeEsotericWardenBonus,
   talismanEsotericaDailySpec,
@@ -230,7 +229,6 @@ assert.equal(ammunitionThaumaturgy(thaum), true);
 assert.equal(ammunitionThaumaturgy({ ...thaum, feats: [feat('Ammunition Thaumaturgy', 'feats:wrong', 1)] }), false);
 
 // Scroll Thaumaturgy, Talisman Esoterica, Turn Away Misfortune, Thaumaturgic Ritualist
-assert.deepEqual(thaumaturgeScrollAuthority(thaum), { anyTradition: true, dc: 20, usesImplementHand: true });
 assert.deepEqual(talismanEsotericaDailySpec(thaum), { count: 2, maxItemLevel: 2 });
 assert.equal(canTurnAwayMisfortune(thaum, true, false), true);
 assert.equal(canTurnAwayMisfortune(thaum, true, true), false);

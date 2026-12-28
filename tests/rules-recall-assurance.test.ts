@@ -101,6 +101,30 @@ import {trainingAvailable,spendTraining} from '../src/lib/rules/combat/recallKno
  attempt(true);
  assert.equal(spent,1);
 }
+import {knowYourEnemyAiders} from '../src/lib/rules/integration/marshalFollowups';
+import {classifyImportedFeat as archetypeFeat} from '../src/lib/pf2eCompendium';
+{
+ // Know Your Enemy (marshal 8): in Strategist Stance an ally trained in the skill Aids the check as a reaction, unprepared.
+ const marshal={...actor,id:'marshal',side:'pc',level:8,x:0,y:0,currentHp:20,defeated:false,conditions:[],rangerEdge:undefined,actionsRemaining:3,
+  feats:[archetypeFeat('Marshal Dedication','Archetype',2),archetypeFeat('Know Your Enemy','Archetype',8)],stanceState:{active:{id:'feat:strategist-stance',effectIds:['feat:strategist-stance']}}} as Combatant;
+ const helper={...marshal,id:'helper',x:2,feats:[],stanceState:undefined,reactionAvailable:true,skills:{...marshal.skills,arcana:30},skillRanks:{...marshal.skillRanks,arcana:2}} as Combatant;
+ const foe={...target,side:'enemy',defeated:false,conditions:[],x:3,y:0} as Combatant,clear=()=>false;
+ const aiders=(m:Combatant,h:Combatant,id='skill:arcana')=>knowYourEnemyAiders([m,h,foe],m,id,clear).map(c=>c.id);
+ assert.deepEqual(aiders(marshal,helper),['helper']);
+ for(const [m,h,id] of [[{...marshal,stanceState:undefined},helper],[{...marshal,level:7},helper],[marshal,{...helper,reactionAvailable:false}],[marshal,{...helper,skillRanks:{...helper.skillRanks,arcana:0}}],[marshal,{...helper,x:12}],[marshal,helper,'lore:dragon']] as [Combatant,Combatant,string?][])
+  assert.deepEqual(aiders(m,h,id),[]);
+ const option=getRecallSkillOptions(marshal,foe).find(o=>o.id==='skill:arcana')!;
+ const run=(aiderId?:string,visible=true)=>{
+  let state:Combatant[]=[marshal,helper,foe],spent=0;const logs:string[]=[];
+  createBoardSecretChecks({activeCombatant:marshal,activeActionsRemaining:3,turnOwnerId:marshal.id,canSeeTarget:()=>visible,recallModalTargetId:foe.id,combatants:state,tileMap:new Map(),setRecallModalTargetId:()=>{},
+   spendActions:(_,cost)=>{spent+=cost;},setCombatants:update=>{state=update(state);},showResultBanner:()=>{},pushLog:e=>{logs.push(e.action);},pendingHeroReroll:null,selectedTarget:foe})
+   .handleConfirmRecallKnowledge('lowest_save',null,option,[],undefined,false,false,false,undefined,aiderId);
+  return {reaction:state.find(c=>c.id==='helper')!.reactionAvailable,spent,aided:logs.some(l=>l.startsWith('Know Your Enemy'))};
+ };
+ assert.deepEqual(run('helper'),{reaction:false,spent:1,aided:true});
+ assert.deepEqual(run(),{reaction:true,spent:1,aided:false},'an ordinary check asks nobody');
+ assert.deepEqual(run('helper',false),{reaction:true,spent:0,aided:false},'the enemy must be observed');
+}
 import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
 {
  const agent:Combatant={...actor,level:4,rangerEdge:undefined,huntedPreyId:undefined,
@@ -288,4 +312,47 @@ verifyBorrowedCreatureFacts();
  assert.equal(getRecallSkillOptions({...owner,feats:[gossip]},target).some(o=>o.id==='lore:Gossip Lore'),false);
  const legendary={...owner,level:15,skillRanks:{...owner.skillRanks,society:8 as const}};
  assert.equal(getRecallSkillOptions(legendary,target).find(o=>o.id==='lore:Gossip Lore')?.modifier,8);
+}
+
+{
+ // Know-It-All (8): one more question on a success and on a critical success.
+ const sage=(className:string,feats:string[],level=8)=>({...actor,id:'sage',side:'pc',className,level,skills:{...actor.skills,arcana:0},feats:feats.map(n=>archetypeFeat(n,'Class',8))}) as Combatant;
+ const facts=(who:Combatant,modifier:number)=>{
+  const able={...who,skills:{...who.skills,arcana:modifier}},option=getRecallSkillOptions(able,target).find(o=>o.id==='skill:arcana')!;
+  const r=resolveOrganizedPlayRecallKnowledge(able,target,'lowest_save','highest_save',option,false,{roll:()=>10,next:()=>.5,factId:i=>'k-'+i});
+  return [r.settledDegree,r.entriesAdded.length];
+ };
+ const dc=target.recallKnowledgeDC??16;
+ for(const className of ['Thaumaturge','Bard']){
+  assert.deepEqual(facts(sage(className,['Know-It-All']),dc-8),['success',2]);
+  assert.deepEqual(facts(sage(className,['Know-It-All']),dc+2),['criticalSuccess',3]);
+ }
+ assert.deepEqual(facts(sage('Thaumaturge',[]),dc-8),['success',1]);
+ assert.deepEqual(facts(sage('Thaumaturge',['Know-It-All'],7),dc-8),['success',1]);
+ assert.deepEqual(facts(sage('Thaumaturge',['Know-It-All']),dc-14),['failure',0]);
+}
+{
+ // Additional Recollection (ranger 6): success on the hunted prey gives a free check about another creature in sight.
+ const prey={...target,id:'prey',side:'enemy',defeated:false,conditions:[],x:2,y:0,recallKnowledgeDC:1} as Combatant,other={...prey,id:'other',x:3},unseen={...prey,id:'unseen',x:4};
+ const hunter=(feats:string[],extra:Partial<Combatant>={})=>({...actor,id:'hunter',side:'pc',className:'Ranger',level:6,x:0,y:0,currentHp:20,defeated:false,conditions:[],rangerEdge:undefined,huntedPreyId:'prey',actionsRemaining:3,skills:{...actor.skills,arcana:40},feats:feats.map(n=>archetypeFeat(n,'Class',6)),...extra}) as Combatant;
+ const play=(who:Combatant,on:Combatant=prey)=>{
+  let state:Combatant[]=[who,prey,other,unseen],spent=0;const asked:string[][]=[];let pick:((i:number)=>void)|undefined;
+  const step=(targetId:string|null,at:Combatant)=>{
+   const now=state.find(c=>c.id===who.id)!,option=getRecallSkillOptions(now,at).find(o=>o.id==='skill:arcana')!;
+   createBoardSecretChecks({activeCombatant:now,activeActionsRemaining:3,turnOwnerId:who.id,canSeeTarget:(_,t)=>t.id!=='unseen',recallModalTargetId:targetId,combatants:state,tileMap:new Map(),setRecallModalTargetId:()=>{},
+    spendActions:(_,cost)=>{spent+=cost;},setCombatants:update=>{state=update(state);},showResultBanner:()=>{},pushLog:()=>{},pendingHeroReroll:null,selectedTarget:at,
+    setBoardChoice:c=>{asked.push(c.options.map(o=>o.targetId!));pick=c.onPick;}}).handleConfirmRecallKnowledge('lowest_save',null,option);
+  };
+  step(on.id,on);
+  if(pick){const choose=pick;pick=undefined;choose(0);assert.equal(state.find(c=>c.id===who.id)!.combatAssessmentOffer?.targetId,'other');step(null,other);}
+  return {asked,spent,offer:state.find(c=>c.id===who.id)!.combatAssessmentOffer};
+ };
+ const used=play(hunter(['Additional Recollection']));
+ assert.deepEqual(used.asked,[['other']],'only a creature it perceives, and only once');
+ assert.equal(used.spent,1,'the second check is free');
+ assert.equal(used.offer,undefined,'the free check is used up');
+ assert.deepEqual(play(hunter([])).asked,[]);
+ assert.deepEqual(play(hunter(['Additional Recollection'],{huntedPreyId:'other'})).asked,[],'the first check must be about the prey');
+ assert.deepEqual(play(hunter(['Additional Recollection'],{level:5})).asked,[]);
+ console.log('Know-It-All and Additional Recollection passed.');
 }

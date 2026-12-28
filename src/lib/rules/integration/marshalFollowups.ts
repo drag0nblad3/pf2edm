@@ -1,9 +1,10 @@
 import { hasScopedEffect, refreshScopedEffect } from '../effects/sourceScopedEffects';
-import type { Combatant, ConditionInstance, DegreeOfSuccess } from '../../../types/pf2e';
+import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { DieRoller } from '../resolution/checks';
 import { evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { enterStance } from '../effects/stances';
-import { hasCondition } from '../combat/conditionState';
+import { combatReactionEligible } from './combatReactionDebit';
+import { cannotAct, hasCondition } from '../combat/conditionState';
 import { resolveCombatSkillCheck, resolveRolledEffectSave } from '../combat/statistics';
 import { levelBasedDC } from '../resolution/levelBasedDC';
 
@@ -97,6 +98,17 @@ export function strategistOffGuard(state: Combatant[], actorId: string, targetId
     : c.id === target.id
       ? { ...c, conditions: [...c.conditions.filter((k) => k.name !== 'Strategist Stance'), { name: 'Strategist Stance', sourceId: actor.id, nextAttack: { offGuard: true, alliesOf: actor.side, withinFt: marshalAuraRadiusFt(actor) } }] }
       : c);
+}
+
+/** Know Your Enemy (marshal 8): in Strategist Stance, allies in the aura who are trained in the skill of the marshal's
+ * Recall Knowledge check can Aid it as a reaction without preparing. */
+export const hasStrategistStance = (c: Pick<Combatant, 'stanceState'>) => [STRATEGIST_STANCE_ACTION_ID, STRATEGIST_STANCE_EXPANDED_ACTION_ID].includes(c.stanceState?.active?.id ?? '');
+export const KNOW_YOUR_ENEMY_ID = 'feats:tlqz29fgp45bjSg6';
+export const recallOptionSkill = (optionId: string) => /^skill:([a-z]+)$/.exec(optionId)?.[1] as SkillKey | undefined;
+export function knowYourEnemyAiders(state: readonly Combatant[], marshal: Combatant, optionId: string, blocked: (a: Combatant, b: Combatant) => boolean): Combatant[] {
+  const skill = recallOptionSkill(optionId);
+  if (!skill || marshal.level < 8 || !hasStrategistStance(marshal) || !ownsMarshalFollowup(marshal, KNOW_YOUR_ENEMY_ID, 'Know Your Enemy')) return [];
+  return state.filter((c) => c.side === 'pc' && allyInMarshalAura(marshal, c, blocked(marshal, c)) && (c.skillRanks?.[skill] ?? 0) >= 2 && combatReactionEligible(c) && !cannotAct(c) && !hasCondition(c, 'Confused'));
 }
 
 /** Active Marshal stance aura condition projected onto the Marshal and allies in range. */

@@ -1,5 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {EffectDuration} from './durations';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 
 /** Mirror's Reflection: its user stands in two spaces at once. The user's own
  * position is the space it acts from; the other is kept here. Both trade places
@@ -64,6 +65,12 @@ export function ownsMirrorAdept(c:Pick<Combatant,'level'|'feats'>):boolean{
 export function mirrorShatterDamage(level:number,incomingDamage:number):number{
  return Math.min(2+Math.floor(Math.max(1,level)/2),Math.max(0,Math.floor(incomingDamage)));
 }
+const standingAt=(c:Combatant,at:Spot):Combatant=>({...c,...at,sourceScopedEffects:undefined});
+/** Which of the two selves this enemy is next to. */
+export function mirrorSelvesBeside(actor:Combatant,foe:Combatant):('self'|'reflection')[]{
+ const at=mirrorSpace(actor);
+ return !at?[]:([['self',{x:actor.x,y:actor.y,zFt:actor.zFt??0}],['reflection',at]] as const).filter(([,p])=>creatureDistanceFt(standingAt(actor,p),foe)<=5).map(([k])=>k);
+}
 /** Shatter the chosen mirror space ('self' = current position, 'reflection' = mirrorSpace).
  * Returns the updated combatants with Mirror's Reflection ended, the real position established,
  * and the list of creature IDs caught in the 5-foot emanation around the shattered space. */
@@ -78,7 +85,7 @@ export function planMirrorShatter(state:readonly Combatant[],actorId:string,shat
  if(damage<=0)return {ok:false,reason:'Triggering attack dealt no damage'};
  const origin:Spot=shattered==='self'?{x:actor.x,y:actor.y,zFt:actor.zFt??0}:other;
  const survivor:Spot=shattered==='self'?other:{x:actor.x,y:actor.y,zFt:actor.zFt??0};
- const targetIds=state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&Math.max(Math.abs(c.x-origin.x),Math.abs(c.y-origin.y))<=1&&Math.abs((c.zFt??0)-origin.zFt)<=5).map(c=>c.id);
+ const targetIds=state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(standingAt(actor,origin),c)<=5).map(c=>c.id);
  const updatedActor=endReflection({...actor,x:survivor.x,y:survivor.y,zFt:survivor.zFt});
  return {ok:true,damage,origin,targetIds,updatedActor};
 }

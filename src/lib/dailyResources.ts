@@ -1,4 +1,5 @@
 import { OUTLASTS_REST } from './rules/integration/timedActionCooldown';
+import {esotericaPicks} from './rules/spellcasting/scrollCasting';
 import {leshyFruitLimit} from './ancestryDailyFruit';
 import {ownsVersatileFont} from './rules/integration/fontChoice';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
@@ -311,6 +312,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   if(d.emblazonedItemId&&!emblazonArmamentOptions(pc).some(o=>o.value===d.emblazonedItemId))delete d.emblazonedItemId;
   if(d.inventorBoostWeaponId&&!offensiveBoostDailyWeapons(pc).some(w=>w.id===d.inventorBoostWeaponId))delete d.inventorBoostWeaponId;
   if(!ownsSkinIkon({...pc,side:'pc'})||!d.exemplarSkinDamageType||!skinAttunements.includes(d.exemplarSkinDamageType))delete d.exemplarSkinDamageType;
+  if(d.scrollEsoterica){const scrolls=esotericaPicks({...pc,daily:d});if(scrolls.length)d.scrollEsoterica=scrolls;else delete d.scrollEsoterica;}
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;
@@ -344,6 +346,8 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   // Continuing to wear an invested item consumes a slot in the new day.
   d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
+  // Scroll Esoterica: yesterday's scrolls are gone; make the same ones again until they are changed.
+  if (d.scrollEsoterica) d.scrollEsoterica = d.scrollEsoterica.map(({ name, rank }) => ({ name, rank }));
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
   if (isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   // Only limits longer than a day outlast the night.

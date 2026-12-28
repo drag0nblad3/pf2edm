@@ -55,7 +55,7 @@ import {TAUNT} from './guardianActions';
 import {createTauntHandler,applyTauntChange,TAUNT_EFFECT} from './guardianTauntAction';
 import {createOverdriveHandler} from './inventorOverdriveAction';
 import {CIRCLE_OF_SPIRITS,createCircleHandler} from './animistCircle';
-import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction,applyGatherTactic,applyCommanderTraining,applyPassageOfLines} from './commanderTactics';
+import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction,applyGatherTactic,applyTacticFlourish,TACTIC_FLOURISH,applyCommanderTraining,applyPassageOfLines} from './commanderTactics';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {RECOVER_CONDITION_INTERACT,conditionInteractEligible,createConditionInteractHandler} from './conditionInteractRecovery';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
@@ -178,6 +178,7 @@ export function createResolver(geometry?:GroundGeometry){
   :c.type===L4_CLASS_FEAT_EFFECT?applyL4ClassFeatChange(s,c,geometry?.strike)
   :c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike)
   :c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike)
+  :c.type===TACTIC_FLOURISH?applyTacticFlourish(s,c)
   :c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike)
   :(c.type==='tactic.drilled-reaction'||c.type==='tactic.restricted-reaction')?applyDrilledReaction(s,c,geometry?.strike)
   :c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(

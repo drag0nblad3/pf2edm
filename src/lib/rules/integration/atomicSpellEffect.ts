@@ -1,3 +1,4 @@
+import {recordSelfCast} from './vitalityRiders';
 import {planHostileTargetHistory,applyHostileTargetHistory,OBSERVED_TARGET_CHANGE} from './classFeatsL4NonCoreMartial';
 import {vengeanceOath} from '../combat/championOaths';
 import {isLiving} from '../../spellEffects';
@@ -422,7 +423,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(!result.ok)throw Error(result.reason);
     // Casting gives a hidden creature away. An attack still catches its target off-guard first.
     const shown=primitive&&!spell?.isSpellAttack?result.state.map(a=>a.id===selection.actorId?revealed(a):a):result.state;
-    return shown.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
+    return shown.map(a=>a.id===selection.actorId?recordSelfCast(a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a,spell,request.targetIds,selection.actionCost):a);
    }
    if(change.type===SPELLSHAPE_RIDER)return applySpellshapeRider(state,change,request,g);
    if(change.type===VAMPIRIC_SPELL_TEMP_HP){

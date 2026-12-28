@@ -1,3 +1,4 @@
+import {oneMoreActivationReady} from '../resolution/itemUses';
 import type {SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import programs from '../../../data/compendium/primitive-spell-actions.json';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -94,6 +95,10 @@ const inHand=(pc:CasterLike,itemId:string,use:ItemSpellActivation)=>{
 };
 /** The first use keeps the item's own key; another use of the same item adds its name. */
 export const itemSpellKey=(itemId:string,index:number,use:ItemSpellActivation)=>'item:'+itemId+(index?':'+use.useId.split('/use:')[1]:'');
+/** One More Activation (thaumaturge 6) allows a daily spell of an invested item a second time. */
+export const oneMoreItemSpell=(pc:CasterLike&{turnSourceUses?:string[]},use:ItemSpellActivation|undefined,key:string):boolean=>
+ use?.frequency==='daily'&&use.invested&&oneMoreActivationReady({...pc,turnSourceUses:pc.turnSourceUses} as Parameters<typeof oneMoreActivationReady>[0],lookupEquipment(use.equipmentId)?.l,key);
+export const oneMoreForSpell=(pc:CasterLike,a:SpellEntry['itemActivation'],key:string)=>oneMoreItemSpell(pc,activationOf(a),key);
 /** One option per spell of each worn item. The spell keeps its published
  * identity and traits; exact source, cost, rank policy and recipient scope
  * travel on `itemActivation`. */
@@ -121,7 +126,7 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
    // The published program owns these spells, so its recipient and duration rules apply.
    const spell:SpellEntry={...base,...(targets.has(use.spellSourceId)?{compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined}:timedSpell(base,use,rank)),id:base.id+'-item-'+link.id,...(use.mode==='spellheart'&&use.heightens||use.card?{}:{rank}),actions:use.cost,
     itemActivation:{equipmentId:use.equipmentId,useId:use.useId,carriedItemId:link.id,activationName:use.activationName,rank,cost:use.cost,traits:[...use.traits],recipient:use.recipient,...(use.mode?{mode:use.mode}:{}),...(use.seconds?{seconds:use.seconds}:{})}};
-   const used=pc.daily?.innateUsed?.[key]??0,remaining=use.card?cardsLeft(pc.daily,link.id,use.equipmentId,use.spellName):use.frequency==='daily'?(Number.isSafeInteger(used)&&used===0?1:0):Infinity;
+   const used=pc.daily?.innateUsed?.[key]??0,remaining=use.card?cardsLeft(pc.daily,link.id,use.equipmentId,use.spellName):use.frequency==='daily'?(Number.isSafeInteger(used)&&(used===0||used===1&&oneMoreItemSpell(pc,use,key))?1:0):Infinity;
    out.push({key,kind:'item',casterIndex:-1,spell,ranks:[],defaultRank:rank,remaining,usable:remaining>0&&(use.mode!=='spellheart'||heartReady(pc,link.id))&&(link.utility||inHand(pc,link.id,use)),activationItemId:link.id});
   });
  }

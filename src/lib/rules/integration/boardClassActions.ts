@@ -1,3 +1,5 @@
+import {TO_BATTLE} from './commanderTacticIds';
+import {KNOW_YOUR_ENEMY_ID,hasStrategistStance} from './marshalFollowups';
 import {thrallsNear} from './thrallLifecycle';
 import {relinquishedActionIssue} from '../../animistPractices';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
@@ -140,8 +142,9 @@ export interface BoardClassContext {
   nowSeconds?:number;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
   setSpellQuery: (query: ActionListQuery) => void;
-  setActionTab: (tab: 'spells'|'strikes') => void;
+  setActionTab:(tab:'spells'|'strikes'|'tactics') => void;
   openHuntRecall: (actorId:string,targetId:string)=>void;
+  openRecall: (targetId:string)=>void;
   spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
   /** Player choice dialog (several eligible weapons, squares, ...). */
   startAreaAim:(ability:import('./playerSaveAbilities').AreaAbility)=>void;
@@ -150,7 +153,7 @@ export interface BoardClassContext {
 
 /** Existing active class features; prefer resolver transactions when supported. */
 const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',heroic_recovery:'heroic-recovery',defensive_recovery:'defensive-recovery',martyr:'martyr',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations',split_shot:'split-shot',elaborate_flourish:'elaborate-flourish'};
-export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, openRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round,boardStrikeGeometry});
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
     if(pendingHeroReroll)return;
@@ -521,6 +524,12 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       return;
     }
 
+    if(feat.publishedFeatSourceId===TO_BATTLE){setActionTab('tactics');return;}
+    if(feat.publishedFeatSourceId===KNOW_YOUR_ENEMY_ID){
+      if(!target||target.side!=='enemy'){refuse('Know Your Enemy','Tap an enemy first.');return;}
+      if(!hasStrategistStance(activeCombatant)){refuse('Know Your Enemy','Enter Strategist Stance first.');return;}
+      openRecall(target.id);return;
+    }
     if (key === 'custom_active' && feat.customRule?.rollType === 'none' && !feat.customRule.damageFormula && !feat.customRule.conditionName) {
       const cost = feat.customRule.actions;
       if (typeof cost === 'number') { if (!canPay(activeCombatant,cost)) return; spendActions(activeCombatant.id,cost); }

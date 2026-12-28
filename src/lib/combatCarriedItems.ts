@@ -1,3 +1,4 @@
+import {esotericaScrolls} from './rules/spellcasting/scrollCasting';
 import {reviewedInfusedFood} from './rules/integration/timedConsumableEffects';
 import {publishedFreeHandWeapon,publishedHandFan,publishedModularWeapon,ownedModularWeapon,modularPhysicalDamageTypes,type ModularDamageType} from './weaponEquipmentFacts';
 import {heldProduceLinks} from './rules/integration/freshProduceStock';
@@ -38,7 +39,7 @@ import {wandInscription} from './rules/spellcasting/scrollCasting';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import {footprintCells} from './rules/combat/gridGeometry';
 import { availableHands, occupiedItemHands, scrollSharesImplementHand, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {/** The weapon itself, when wielding it is how its spell is cast. */wieldedWeaponId?:string;wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;/** Stored in an invested retrieval belt. */inRetrievalBelt?:true;/** A worn item whose reaction is offered when its trigger happens. */reactionSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string;/** The cantrip on every card of this deck. */madeFor?:string};/** Its activation needs it in hand, so it is drawn and stowed like any held item. */usedInHand?:true;staffSourceId?:string;fanSourceId?:string;/** A wand and the spell in it. */wand?:{equipmentSourceId:string;sourceId:string;name:string;rank:number}}
+export interface CombatCarriedItem {/** The weapon itself, when wielding it is how its spell is cast. */wieldedWeaponId?:string;wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;/** Stored in an invested retrieval belt. */inRetrievalBelt?:true;/** A worn item whose reaction is offered when its trigger happens. */reactionSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;/** A temporary scroll from Scroll Esoterica: never a possession to settle. */dailyScroll?:true;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string;/** The cantrip on every card of this deck. */madeFor?:string};/** Its activation needs it in hand, so it is drawn and stowed like any held item. */usedInHand?:true;staffSourceId?:string;fanSourceId?:string;/** A wand and the spell in it. */wand?:{equipmentSourceId:string;sourceId:string;name:string;rank:number}}
 /** Worn, inked or strapped on: never in a hand, so never drawn, stowed or dropped. */
 const onTheBody=(i:CombatCarriedItem):boolean=>!!(i.toolkit?.worn||i.wornFreeHandWeaponId||i.wornPassiveSourceId||i.reactionSourceId||i.wornLoreSourceId||i.handwrapsRunes||!i.usedInHand&&(i.spellActivation||i.wornUseSourceId));
 /** Temporary healing doses are created in combat, never acquired from inventory.
@@ -148,6 +149,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
      prepared.filter(x=>x.id===item.id).length!==1||pc.consumables.some(x=>x.id===item.id)||physical.some(x=>x.id===id||x.consumableId===item.id))continue;
   physical.push({id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,preparedDoseQuantity:item.quantity});
  }
+ for(const item of esotericaScrolls(pc))physical.push({id:'prepared-scroll:'+item.id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,dailyScroll:true});
  return physical;
 }
 import {publishedNpcDoses,publishedNpcDoseStockValid} from './rules/integration/publishedNpcDoses';
@@ -231,7 +233,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.filter(i=>!i.affixedSourceId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.freshProduce&&!onTheBody(i)).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>!i.affixedSourceId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.dailyScroll&&!i.quickHealingDose&&!i.freshProduce&&!onTheBody(i)).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */

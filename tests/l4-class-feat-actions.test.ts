@@ -1,3 +1,5 @@
+import { classifyImportedFeat as acquired } from '../src/lib/pf2eCompendium';
+import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat } from '../src/types/pf2e';
 import { dispatchCombatAction, initialCombatantSnapshot, previewBasicAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
@@ -32,7 +34,7 @@ import { activeThermalNimbusMode } from '../src/lib/rules/integration/kineticist
 import { INSPIRING_STANCE_ACTION_ID, marshalAuraRadiusFt } from '../src/lib/rules/integration/marshalFollowups';
 import { renewPlantedBannerTempHp } from '../src/lib/rules/integration/classFeatsL4NonCoreMartial';
 import { IMPLEMENT_HAND_ID, implementHeld } from '../src/lib/rules/integration/thaumaturge';
-import { MIRRORS_REFLECTION, mirrorSettleSpace, mirrorSpace, settleReflection } from '../src/lib/rules/effects/mirrorSelf';
+import { MIRROR_ADEPT_ID, MIRRORS_REFLECTION, mirrorSettleSpace, mirrorSpace, settleReflection } from '../src/lib/rules/effects/mirrorSelf';
 import { canPlaceFootprint } from '../src/lib/rules/combat/gridGeometry';
 import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration/spellTargeting';
 import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
@@ -328,6 +330,22 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(area(10, 10).length, 0);
   const swap = dispatchCombatAction(initialCombatantSnapshot(both.state), l4ClassFeatRequest('swap', 'actor', MIRRORS_REFLECTION + ':swap'), 0, geometry('actor'), rolls(1)).snapshot.state;
   assert.deepEqual([swap[0].x, mirrorSpace(swap[0])!.x, swap[0].actionsRemaining], [7, 5, 2]);
+  // Mirror adept (7): an enemy beside a self that damages its user lets that self shatter; the other one was real.
+  {
+    const adept = { ...both.me, level: 8, feats: [...both.me.feats!, acquired('Adept Benefit (Mirror)', 'Feature', 7)].map((f) => (f.name === 'Adept Benefit (Mirror)' ? { ...f, publishedFeatSourceId: MIRROR_ADEPT_ID } : f)) } as Combatant;
+    const near = { ...ally, x: 8, y: 6 }, state = [adept, { ...threatened, x: 8, y: 5 }, near];
+    const hurt = (list: Combatant[], attackerId = 'foe', amount = 9) => applyCombatDamage(list, { targetId: 'actor', rawDamage: amount, damageType: 'slashing', isCrit: false, extra: { attackerId } }, 'foe', () => 1).state;
+    const asked = (list: Combatant[]) => openConditionResponses(list).filter((x) => x.actionId === MIRROR_ADEPT_ID).flatMap((x) => x.uses.map((u) => u.mode));
+    assert.deepEqual(asked(hurt(state)), ['reflection'], 'only the self the enemy is beside');
+    assert.deepEqual([asked(hurt([both.me, ...state.slice(1)])), asked(hurt(state.map((c) => (c.id === 'foe' ? { ...c, x: 11 } : c)))), asked(hurt(state, near.id)), asked(hurt([{ ...adept, level: 6 } as Combatant, ...state.slice(1)]))], [[], [], [], []]);
+    const shatter = (list: Combatant[], mode: string) => dispatchCombatAction(initialCombatantSnapshot(list), l4ClassFeatRequest('shatter', 'actor', MIRROR_ADEPT_ID, [], { mode }), 0, geometry('foe'), rolls(1)).snapshot.state;
+    const was = hurt(state), now = shatter(was, 'reflection'), lost = (id: string) => was.find((c) => c.id === id)!.currentHp - now.find((c) => c.id === id)!.currentHp;
+    assert.deepEqual([lost('foe'), lost(near.id), lost('actor')], [6, 6, 0], '2 + half level to everyone else beside it');
+    assert.deepEqual([now[0].x, mirrorSpace(now[0]), asked(now)], [5, undefined, []]);
+    const small = hurt(state, 'foe', 3);
+    assert.equal(small[1].currentHp - shatter(small, 'reflection')[1].currentHp, 3, 'never more than the damage taken');
+    assert.deepEqual([shatter(was, 'self')[1].currentHp, mirrorSpace(shatter(was, 'skip')[0])], [was[1].currentHp, { x: 7, y: 5, zFt: 0 }]);
+  }
   // Walking away ends it; the choice of which image was real survives its end until an action is paid for.
   assert.equal(mirrorSpace(applyLegacyMovementPlacement(swap, swap[0], 8, 5, 0, ['7,5', '8,5'])[0]), undefined);
   const auraGeometry = { encounter, tileMap, lightSources: [], darknessZones: [], reviewedAuras: [] } as never;
