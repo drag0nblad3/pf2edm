@@ -15,21 +15,21 @@ import tokenSkeletonGuardFullbody from '../assets/images/token_skeleton_guard_17
 import tokenSewerOozeFullbody from '../assets/images/token_sewer_ooze_1796210400983.jpg';
 import tokenGiantRatFullbody from '../assets/images/token_giant_rat_1796210403461.jpg';
 import tokenAspisAssassinFullbody from '../assets/images/token_aspis_assassin_1796210402799.jpg';
-import tokenFacelessStalkerFullbody from '../assets/images/token_faceless_stalker_1796262651030.jpg';
-import tokenCairnlandsRaiderFullbody from '../assets/images/token_cairnlands_raider_1796262936455.jpg';
-import tokenWastesMutantFullbody from '../assets/images/token_wastes_mutant_1796262941773.jpg';
-import tokenGoblinRaiderFullbody from '../assets/images/token_goblin_raider_1796266461989.jpg';
-import tokenOrcBruteFullbody from '../assets/images/token_orc_brute_1796266462310.jpg';
-import tokenGiantSpiderFullbody from '../assets/images/token_giant_spider_1796266464191.jpg';
-import tokenArcaneElementalFullbody from '../assets/images/token_arcane_elemental_1796266465035.jpg';
-import tokenFeyStalkerFullbody from '../assets/images/token_fey_stalker_1796266467227.jpg';
-import tokenKoboldScoutFullbody from '../assets/images/token_kobold_scout_1796308503657.jpg';
-import tokenDireWolfFullbody from '../assets/images/token_dire_wolf_1796308506503.jpg';
-import tokenZombieShamblerFullbody from '../assets/images/token_zombie_shambler_1796308505434.jpg';
-import tokenTideArcanistFullbody from '../assets/images/token_tide_arcanist_1796328884273.jpg';
-import tokenHalflingSmugglerFullbody from '../assets/images/token_halfling_smuggler_1796436634736.jpg';
-import tokenSeaDevilSpeakerFullbody from '../assets/images/token_sea_devil_speaker_1796436637597.jpg';
-import tokenKholoScavengerFullbody from '../assets/images/token_kholo_scavenger_1796436636651.jpg';
+import tokenFacelessStalkerFullbody from '../assets/images/token_faceless_stalker_1796262651030.webp';
+import tokenCairnlandsRaiderFullbody from '../assets/images/token_cairnlands_raider_1796262936455.webp';
+import tokenWastesMutantFullbody from '../assets/images/token_wastes_mutant_1796262941773.webp';
+import tokenGoblinRaiderFullbody from '../assets/images/token_goblin_raider_1796266461989.webp';
+import tokenOrcBruteFullbody from '../assets/images/token_orc_brute_1796266462310.webp';
+import tokenGiantSpiderFullbody from '../assets/images/token_giant_spider_1796266464191.webp';
+import tokenArcaneElementalFullbody from '../assets/images/token_arcane_elemental_1796266465035.webp';
+import tokenFeyStalkerFullbody from '../assets/images/token_fey_stalker_1796266467227.webp';
+import tokenKoboldScoutFullbody from '../assets/images/token_kobold_scout_1796308503657.webp';
+import tokenDireWolfFullbody from '../assets/images/token_dire_wolf_1796308506503.webp';
+import tokenZombieShamblerFullbody from '../assets/images/token_zombie_shambler_1796308505434.webp';
+import tokenTideArcanistFullbody from '../assets/images/token_tide_arcanist_1796328884273.webp';
+import tokenHalflingSmugglerFullbody from '../assets/images/token_halfling_smuggler_1796436634736.webp';
+import tokenSeaDevilSpeakerFullbody from '../assets/images/token_sea_devil_speaker_1796436637597.webp';
+import tokenKholoScavengerFullbody from '../assets/images/token_kholo_scavenger_1796436636651.webp';
 
 export function resolveEncounterTokenLate(hay:string):string|undefined {
   if (
