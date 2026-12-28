@@ -1,3 +1,5 @@
+import {knowYourEnemyAiders} from '../lib/rules/integration/marshalFollowups';
+import {checkCreatureLine} from '../lib/rules/combat/visibility';
 import {giftPaying} from '../lib/rules/integration/sustainedGifts';
 import {clueInOptions} from '../lib/rules/integration/investigatorLead';
 import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
@@ -30,6 +32,7 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             automaticOptionIds={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id?automaticRecallOptions(activeCombatant,rkTarget,{encounterId:encounter.id,round}).map(o=>o.id):[]}
             tellableAllies={activeCombatant.combatAssessmentOffer?.stratagem?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)):activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
             clueOptions={clueInOptions(combatants,activeCombatant,rkTarget,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds},tileMap)}
+            aidersFor={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&context.canSeeTarget(activeCombatant,rkTarget)?skill=>knowYourEnemyAiders(combatants,activeCombatant,skill,(a,b)=>checkCreatureLine(a,b,tileMap).blocked):undefined}
             stratagem={activeCombatant.combatAssessmentOffer?.stratagem}
             etudeOptions={loremasterEtudeOptions(activeCombatant,combatants,tileMap)}
             onCancel={() => {setRecallModalTargetId(null);if(activeCombatant.combatAssessmentOffer?.stratagem)finishStratagem(rkTarget.id);else if(activeCombatant.combatAssessmentOffer)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,combatAssessmentOffer:undefined}:c));}}

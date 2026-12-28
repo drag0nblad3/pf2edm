@@ -1,5 +1,8 @@
 import {acumenForCheck,spendAcumen} from './theoreticalAcumen';
 import {failed} from './ampedGuidance';
+import {KNOW_YOUR_ENEMY_ID,knowYourEnemyAiders,recallOptionSkill} from './marshalFollowups';
+import {planSkillAid} from './preparedAid';
+import {spendCombatReaction} from './combatReactionDebit';
 import type {OfferGuidance} from './boardCheckActions';
 import type {NumericModifier} from '../resolution/modifiers';
 import {giftPaying} from './sustainedGifts';
@@ -66,7 +69,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     skillOption: RecallSkillOption,
     toldIds:readonly string[]=[],
     etudeCasterId?:string,
-    automatic=false,training=false,inspection=false,clueHelperId?:string
+    automatic=false,training=false,inspection=false,clueHelperId?:string,aiderId?:string
   ) => {
     const offer=activeCombatant?.combatAssessmentOffer;
     if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant)||pendingHeroReroll) {
@@ -84,7 +87,11 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     const clueHelper=clueHelperId&&combatants.find(c=>c.id===clueHelperId);
     const clueBonus=clueHelper&&encounterClock?clueInBonus(clueHelper,activeCombatant,target,encounterClock,tileMap):0;
     if(clueHelperId&&(!clueBonus||automatic))return;
-    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,clueBonus).find(option=>option.id===skillOption.id);
+    // Know Your Enemy: the ally's Aid is rolled first, and its result is part of the check.
+    const recallAider=aiderId&&skillOption.fixedTotal===undefined&&canSeeTarget?.(activeCombatant,target)?knowYourEnemyAiders(combatants,activeCombatant,skillOption.id,(a,b)=>checkCreatureLine(a,b,tileMap).blocked).find(c=>c.id===aiderId):undefined;
+    if(aiderId&&(!recallAider||clueHelperId||automatic||training||inspection||offer||free||activeActionsRemaining<1||turnOwnerId!==activeCombatant.id))return;
+    const aid=recallAider?planSkillAid(combatants,recallAider,activeCombatant,recallOptionSkill(skillOption.id)!,rollD20):undefined;
+    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,aid?.value??clueBonus).find(option=>option.id===skillOption.id);
     if(clueHelperId&&currentSkill?.fixedTotal!==undefined)return;
     if(!currentSkill)return;
     if(automatic&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||!automaticRecallOption(activeCombatant,currentSkill,encounterClock)))return;
@@ -95,7 +102,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
 
     const intel=getEnemyKnowledge(target);
     const willRoll=!intel.rkSecretFailedPcIds.includes(activeCombatant.id)&&!getRecallEscalationInfo(intel).exhausted;
-    if((automatic||training||inspection||clueHelperId)&&!willRoll)return;
+    if((automatic||training||inspection||clueHelperId||aiderId)&&!willRoll)return;
     let fortune=false;
     if(etudeCasterId&&willRoll&&currentSkill.fixedTotal===undefined){
       const caster=combatants.find(c=>c.id===etudeCasterId);
@@ -109,11 +116,15 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
       });
       pushLog({actorName:caster.name,side:'pc',action:"Loremaster's Etude",detail:fortune?'Triggered free action and 1 Focus Point spent; the secret Recall Knowledge check uses fortune.':'Focus Point spent; the composition was disrupted.'});
     }
+    if(recallAider&&aid){
+      setCombatants(prev=>prev.map(c=>c.id===recallAider.id?spendCombatReaction(c):c));
+      pushLog({actorName:recallAider.name,side:'pc',action:'Know Your Enemy · Aid ↺',detail:aid.detail});
+    }
     if(clueHelper&&clueBonus&&encounterClock){
       setCombatants(prev=>prev.map(c=>c.id===clueHelper.id?spendClueIn(c,activeCombatant,target,encounterClock,tileMap):c));
       pushLog({actorName:clueHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' gains a +'+clueBonus+' circumstance bonus to this investigation check.'});
     }
-    if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1,0,'recall-knowledge');
+    if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1,0,aid?KNOW_YOUR_ENEMY_ID:'recall-knowledge');
     playSfx('click');
 
     // The same dice settle the check again when an ally's Guidance is added.
@@ -123,7 +134,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
       return resolveOrganizedPlayRecallKnowledge(activeCombatant,target,primaryQuestion,bonusQuestion,option,fortune,
         {roll:()=>dice[index++]??=rollD20(),next:Math.random,factId:n=>`rk-${Date.now()}-${n}-${Math.random().toString(36).slice(2,6)}`},training);
     };
-    const guidedSkill=(bonus:NumericModifier)=>getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,clueBonus,bonus).find(option=>option.id===skillOption.id)??currentSkill;
+    const guidedSkill=(bonus:NumericModifier)=>getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,aid?.value??clueBonus,bonus).find(option=>option.id===skillOption.id)??currentSkill;
     const first=recall(currentSkill);
     offerGuidance(activeCombatant,{label:`Recall Knowledge: ${currentSkill.label}`,secret:true},
       bonus=>!!first.settledDegree&&failed(first.settledDegree)&&recall(guidedSkill(bonus)).settledDegree!==first.settledDegree,

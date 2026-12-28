@@ -335,3 +335,39 @@ import {redirectDamageRecipient,rawGuardianRedirectPackets} from '../src/lib/rul
  tileMap.set('2,2',{x:2,y:2,terrain:'difficult'});
  assert.equal(projectAdjacentSwap([a,b],a.id,b.id,g),undefined);
 }
+
+{
+ // To Battle! (marshal 8): an ally in the aura spends its reaction to Strike (two actions) or Stride (one).
+ const {TO_BATTLE_STRIKE,TO_BATTLE_STRIDE,orderedStrideOptions}=await import('../src/lib/rules/integration/commanderTactics');
+ const {classifyImportedFeat}=await import('../src/lib/pf2eCompendium');
+ const feats=[classifyImportedFeat('Marshal Dedication','Archetype',2),classifyImportedFeat('To Battle!','Archetype',8)];
+ const marshal={...hero,id:'marshal',level:8,className:'Thaumaturge',feats,x:0,y:1} as Combatant,ally={...hero,id:'ally',actionsRemaining:2,attacksThisTurn:2} as Combatant;
+ const encounter={...defensiveGeometry.encounter,id:'orders'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:marshal.id,defensiveWindows:false,outcomeWindows:false}};
+ const strike=(recipientId='ally')=>commanderTacticRequest('order-strike',{commanderId:marshal.id,actionId:TO_BATTLE_STRIKE,bannerConfirmed:true,recipients:[{recipientId,weaponId:sword.id}],targetId:enemy.id});
+ const play=(state:Combatant[],request:ReturnType<typeof strike>)=>dispatchCombatAction(initialCombatantSnapshot(state),request,0,g,rng);
+ const struck=play([marshal,ally,enemy],strike());
+ assert.ok(struck.route.route==='resolver'&&struck.route.result.status==='completed',JSON.stringify((struck.route as {result?:{receipt?:unknown;issues?:unknown}}).result,(k,v)=>k==='state'?undefined:v).slice(0,1200));
+ const by=(id:string,s=struck.snapshot.state)=>s.find(c=>c.id===id)!;
+ assert.deepEqual([by('marshal').actionsRemaining,by('marshal').flourishUsed,by('ally').reactionAvailable,by('ally').actionsRemaining,by('ally').attacksThisTurn],[1,true,false,2,2]);
+ assert.ok(by('enemy').currentHp<enemy.currentHp,'the ally hits');
+ const refused=(state:Combatant[],request=strike())=>assert.equal(play(state,request).snapshot.revision,0);
+ refused([{...marshal,feats:[feats[0]]},ally,enemy]);
+ refused([{...marshal,level:7},ally,enemy]);
+ refused([{...marshal,flourishUsed:true},ally,enemy]);
+ refused([{...marshal,actionsRemaining:1},ally,enemy]);
+ refused([marshal,{...ally,reactionAvailable:false},enemy]);
+ refused([marshal,{...ally,conditions:[{name:'Deafened'}]},enemy]);
+ refused([{...marshal,x:0,y:6},ally,enemy]);
+ refused([marshal,ally,enemy],strike('marshal'));
+ const options=orderedStrideOptions([marshal,ally],'ally',g.strike),to=options[0];
+ assert.ok(to,'the ally has somewhere to go');
+ const stride=(x:number,y:number)=>commanderTacticRequest('order-stride',{commanderId:marshal.id,actionId:TO_BATTLE_STRIDE,bannerConfirmed:true,recipients:[{recipientId:'ally',x,y}]});
+ const moved=play([marshal,ally],stride(to.x,to.y));
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route).slice(0,600));
+ const after=moved.snapshot.state;
+ assert.deepEqual([by('ally',after).x,by('ally',after).y,by('ally',after).reactionAvailable,by('ally',after).actionsRemaining],[to.x,to.y,false,2]);
+ assert.deepEqual([by('marshal',after).actionsRemaining,by('marshal',after).flourishUsed],[2,true]);
+ refused([marshal,ally],stride(99,99));
+ console.log('To Battle!: an ally in the aura spends its reaction to Strike or Stride.');
+}
