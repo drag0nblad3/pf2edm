@@ -75,6 +75,7 @@ type Phase={kind:'spell-defense-recharge';input:StrikeInput}|{kind:ChoiceKind;in
 export type StrikePhaseKind=Phase['kind'];
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
+export const settleStrikeChange=(s:readonly Combatant[],c:StateChange,g:StrikeGeometry):Combatant[]=>[...mutateStrike(s,c,g)];
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
  if(c.type===INTERCEPT_CHANGE||c.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(s,c,geometry);}
  if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
@@ -172,7 +173,7 @@ function blastOptions(check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOp
  const [nw,ne,sw,se]=footprintCorners(check.target),o=(name:string,p:{x:number;y:number}):ActionOption=>({key:p.x+','+p.y,label:'Blast from the '+name+' corner of the target',value:{x:p.x,y:p.y}});
  return [o('upper left',nw),o('upper right',ne),o('lower left',sw),o('lower right',se)];
 }
-function hitDamageOptions(input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
+export function hitDamageOptions(input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
  const choice=strikeVariant(input.instance.actionId)?.hitDamageChoice,degree=settlePendingStrikeRoll(check).degree;
  if(!choice||check.hitDamageChoice||!geometry.outcomeWindows||input.activity||input.instance.mode!=='ordinary'||check.attacker.side!=='pc'||degree!=='success'&&degree!=='criticalSuccess')return [];
  return [{key:'convert',label:'Deal all damage as '+choice.type,value:'convert'},{key:'protect',label:'Deal normal damage and gain '+choice.temporaryHp(check.attacker)+' temporary HP',value:'protect'}];

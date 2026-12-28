@@ -4,7 +4,7 @@ import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {bindPublishedStrideStrike} from './publishedStrikeSeries';
-import {BLADE_BRAKE} from './bladeBrake';
+import {BLADE_BRAKE,anchorAgainstPush} from './bladeBrake';
 import {hitPushBrakeable,hitPushChange} from './strikeHitPush';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {isShieldBroken} from '../../combatEngine';
@@ -190,7 +190,8 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
        if(index===strikeIndex&&s.strike&&(continuation as {kind?:unknown}|null)?.kind==='hit-push-brake'){
         const windowId=id+':blade-brake',braked=decision.choiceId!==null;
         if(decision.windowId!==windowId||braked&&decision.choiceId!==JSON.stringify([windowId,s.strike.targetId,BLADE_BRAKE]))throw Error('Invalid Blade Brake choice');
-        return {status:'continue',changes:[hitPushChange(id,s.actorId,s.strike.targetId,Number((continuation as {feet?:unknown}).feet),definition.source,braked)],events:[],trace:[]};
+        const met=braked?anchorAgainstPush(working,s.strike.targetId,{id,rootId:parent.rootId},geometry!.strike!,rng):undefined;
+        return {status:'continue',changes:[...(met?.changes??[]),...(met&&!met.anchored&&met.down?[]:[hitPushChange(id,s.actorId,s.strike.targetId,Number((continuation as {feet?:unknown}).feet),definition.source,!!met?.anchored)])],events:met?.events??[],trace:[]};
        }
        if(index<strikeIndex&&!saved.move)throw Error('Missing active Stride plan');
        return index<strikeIndex?movement.resume!(working,childInvocation(id),continuation,decision,rng):withRider(working,id,windows.resume(working,i.action,continuation,decision,rng));

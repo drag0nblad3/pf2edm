@@ -1480,6 +1480,77 @@ const openEncounter = {
     assert.equal(brawlerAfter.attacksThisTurn, 1, 'Trip advances MAP');
   }
 
+  // 14g-2. Even odds against the standard DC of its own level is enough to Trip for an adjacent ally.
+  for (const [level, athletics, trips] of [[0, 4, true], [2, 8, true], [2, 5, true], [2, 4, false], [5, 9, true], [5, 8, false]] as const) {
+    const pc = makeRichActor('pc-trip-ordinary', 5, 5, 'pc', { saves: { fortitude: 6, reflex: 5, will: 6 } });
+    const ally = makeRichActor('e-pack-ally', 5, 6, 'enemy', { name: 'Pack Ally', level: 2, intelligenceMod: 0 });
+    const hunter = makeRichActor('e-pack-hunter', 6, 5, 'enemy', {
+      name: 'Pack Hunter',
+      level,
+      intelligenceMod: 1,
+      skills: { ...baseSkills, athletics, intimidation: 0, deception: 0 },
+      weapons: [makeWeapon({ id: 'club', attackBonus: 10 })],
+    });
+    const geom = makeGeometry(hunter.id);
+    const decision = decideEnemyAction(
+      hunter,
+      [pc, ally, hunter],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, ally, hunter]),
+    );
+    assert.equal(decision.thirdAction?.kind === 'trip', trips, `Athletics +${athletics} at level ${level}: ${JSON.stringify(decision)}`);
+  }
+
+  // 14g-3. Animals growl, feint and grab on instinct, only with a real chance, and mostly just bite.
+  {
+    const near = makeRichActor('pc-prey', 5, 5, 'pc', { saves: { fortitude: 6, reflex: 5, will: 6 } });
+    const far = { ...near, id: 'pc-prey-far', x: 2 };
+    const beast = (over: Partial<Combatant>) => makeRichActor('e-beast', 6, 5, 'enemy', {
+      name: 'Beast', level: 2, intelligenceMod: -4, traits: ['animal'], languages: [],
+      skills: {} as Combatant['skills'], weapons: [makeWeapon({ id: 'jaws', attackBonus: 9 })], ...over,
+    });
+    const kinds = (animal: Combatant, prey: Combatant, tiles?: Map<string, GridTile>) => {
+      const geom = makeGeometry(animal.id, tiles), seen = new Set<string>();
+      for (let i = 0; i < 20; i++) {
+        const d = decideEnemyAction(animal, [prey, animal], openEncounter, geom.tileMap, 1, [], [], geom, () => i / 20, createEnemyBattleMemory([prey, animal]));
+        seen.add(d.thirdAction?.kind ?? d.type);
+        if (d.thirdAction) assert.ok(nativeEnemyDecisionRequest('req-beast', animal, d), 'animal skill action has a native request');
+      }
+      return seen;
+    };
+    const skills = (s: Partial<Combatant['skills']>) => s as Combatant['skills'];
+    const only = (seen: Set<string>, ...want: string[]) => assert.deepEqual([...seen].sort(), want.sort());
+    only(kinds(beast({ skills: skills({ athletics: 7 }) }), near), 'grapple', 'strike');
+    only(kinds(beast({ skills: skills({ athletics: 7 }), attacksThisTurn: 1, actionsRemaining: 2 }), near), 'strike');
+    only(kinds(beast({ skills: skills({ deception: 5 }) }), near), 'feint', 'strike');
+    // +4 is even odds less one: the missing language (-4) still leaves one in four; +3 does not.
+    only(kinds(beast({ skills: skills({ intimidation: 4 }) }), far), 'demoralize', 'move');
+    only(kinds(beast({ skills: skills({ intimidation: 3 }) }), far), 'move');
+    // Sharing a language removes the penalty, so the same animal tries.
+    only(kinds(beast({ skills: skills({ intimidation: 3 }), languages: ['Common'] }), { ...far, languages: ['Common'] }), 'demoralize', 'move');
+    only(kinds(beast({ skills: skills({ intimidation: 4 }), attacksThisTurn: 2, actionsRemaining: 1 }), near), 'demoralize', 'strike');
+    // Hide needs cover, and is for a last action or prey in reach, not for closing in.
+    const brush = new Map<string, GridTile>([['5,5', { x: 5, y: 5, terrain: 'cover' } as GridTile]]);
+    const stalker = { skills: skills({ stealth: 9 }), actionsRemaining: 1, conditions: [{ name: 'Taking Cover' as const }] };
+    const prowler = { ...far, x: 3 };
+    assert.ok(kinds(beast(stalker), prowler, brush).has('hide'), 'a stealthy animal in cover lies in wait with its last action');
+    assert.ok(!kinds(beast({ ...stalker, conditions: [] }), prowler).has('hide'), 'no hiding in the open');
+    assert.ok(!kinds(beast({ ...stalker, skills: skills({ stealth: 4 }) }), prowler, brush).has('hide'), 'worse than even odds');
+    assert.ok(!kinds(beast({ ...stalker, actionsRemaining: 3 }), prowler, brush).has('hide'), 'closes in while it has the actions');
+    assert.ok(!kinds(beast({ ...stalker, conditions: [...stalker.conditions, { name: 'Hidden', vsId: prowler.id }] }), prowler, brush).has('hide'), 'already hidden');
+    const scared = beast({ skills: skills({ intimidation: 12 }) });
+    const geom = makeGeometry(scared.id);
+    const after = runAndReplay([near, scared], nativeEnemyDecisionRequest('req-growl', scared, { type: 'third-action', targetId: near.id, thirdAction: { kind: 'demoralize' } })!, geom, 0.95);
+    assert.equal(hasCondition(after.state.find((c) => c.id === near.id)!, 'Frightened'), true, 'an animal can Demoralize without a language');
+    only(kinds(beast({ traits: ['animal', 'mindless'], skills: skills({ athletics: 12, intimidation: 12, deception: 12 }) }), near), 'strike');
+  }
+
   // 14h. Shove into known team hazard (planner exploits trap + universal basic:shove pushes PC into hazard + replay)
   {
     const trapMap = new Map<string, GridTile>([

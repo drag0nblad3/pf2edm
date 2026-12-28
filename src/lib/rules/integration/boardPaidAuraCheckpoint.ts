@@ -22,7 +22,7 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&
 function reviewFor(state:readonly Combatant[],actorId:string,optionKey:string,dedicated:unknown){
  const caster=state.find(a=>a.id===actorId);
  if(caster?.side==='enemy'){const owned=ownedInnateAura(caster);return owned?.key===optionKey?owned.review:undefined;}
- const spell=caster&&buildCastOptions(caster).find(o=>o.key===optionKey)?.spell as SpellEntry|undefined;
+ const spell=caster&&buildCastOptions({...caster,castScene:state}).find(o=>o.key===optionKey)?.spell as SpellEntry|undefined;
  if(dedicated!==undefined&&(typeof dedicated!=='string'||!caster||!canDedicate(caster,dedicated)))return;
  return spell?paidAuraReview(spell,dedicated):undefined;
 }

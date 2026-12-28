@@ -334,6 +334,7 @@ export interface CompanionProfile {
   subtype: string;
   size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   isMature?: boolean;
+  animalAdvancement?: 'Nimble'|'Savage';
   isMount?: boolean;
   supportBenefit?: string;
   supportEffectKey?: SupportEffectKey;

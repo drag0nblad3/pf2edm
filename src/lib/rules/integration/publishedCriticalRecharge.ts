@@ -1,3 +1,6 @@
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAuthority';
+import {characterSourceRevision} from '../../characterSourceFacts';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -58,8 +61,21 @@ function boundCriticalRecharge(actor:Combatant,g:StrikeGeometry){
  if(!projection||!profile(rootId,projection.effective.abilities))return;
  return {rootId,...p};
 }
+const momentum={feat:'Kobold Momentum',sourceId:'feats:pXwOIzZhfgJrhQxS'};
+const breath={feat:'Kobold Breath',sourceId:'feats:PPUNMjRLQYnmwQvF'};
+function playerRecharge(a:Combatant){
+ if(a.side!=='pc'||a.masterCombatantId||a.playerAncestry?.toLowerCase()!=='kobold')return;
+ const owns=(row:typeof breath)=>ownedFixedAncestrySource(a.feats??[],a.level,row,characterSourceRevision);
+ if((owns(momentum)?.level??0)>=5&&owns(breath))return {rootId:momentum.sourceId,sourceId:breath.sourceId};
+}
 /** Called only after the final native Strike degree is critical success. */
 export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
+ const player=playerRecharge(actor);
+ if(player){
+  const clock={encounterId:g.encounter.id,round:g.round};
+  if(resetCoolingAbilityResource(actor.abilityResources,actor.id,player.sourceId,DRAGONBLOOD_BREATH_FREQUENCY,clock))return {...player,...clock};
+  return;
+ }
  const p=boundCriticalRecharge(actor,g);
  if(!p)return;
  const clock={encounterId:g.encounter.id,round:g.round};
@@ -72,8 +88,15 @@ export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
 export function applyPublishedCriticalRecharge(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,actor=state.find(a=>a.id===change.entityId);
  if(change.type!==STRIKE_CRITICAL_RECHARGE||change.source.id!=='basic:strike'||!change.id.endsWith(':'+STRIKE_CRITICAL_RECHARGE)||
-  Object.keys(d).length!==(d.regained===undefined?4:5)||typeof d.rootId!=='string'||typeof d.sourceId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number'||!actor||actor.side!=='enemy'||!actor.sourceEnemyId)
+  Object.keys(d).length!==(d.regained===undefined?4:5)||typeof d.rootId!=='string'||typeof d.sourceId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number'||!actor)
   throw Error('Invalid critical recharge receipt');
+ const player=playerRecharge(actor);
+ if(player&&d.rootId===player.rootId&&d.sourceId===player.sourceId&&d.regained===undefined){
+  const abilityResources=resetCoolingAbilityResource(actor.abilityResources,actor.id,player.sourceId,DRAGONBLOOD_BREATH_FREQUENCY,{encounterId:d.encounterId,round:d.round});
+  if(!abilityResources)throw Error('No matching active recharge');
+  return state.map(a=>a.id===actor.id?{...a,abilityResources}:a);
+ }
+ if(actor.side!=='enemy'||!actor.sourceEnemyId)throw Error('Invalid critical recharge receipt');
  const p=profile(d.rootId,actor.abilities);
  if(!p||p.sourceId!==d.sourceId||(actor.effectiveCreatureTemplate===undefined?Math.abs(actor.level-p.level)>1:!validCreatureTemplate(actor.effectiveCreatureTemplate)||actor.level!==creatureTemplateAdjustment(actor.effectiveCreatureTemplate,p.level).level)||actor.monsterSaveRoot&&actor.monsterSaveRoot.parentId!==d.rootId)throw Error('Unbound critical recharge source');
  if(d.regained!==undefined&&d.regained!==p.slot?.spell)throw Error('Unbound regained spell slot');

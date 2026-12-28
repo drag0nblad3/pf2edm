@@ -1,3 +1,4 @@
+import {getEffectiveSave} from '../combat/statistics';
 import type { Combatant, ConditionInstance, SpellEntry, SkillKey, DegreeOfSuccess } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
 import { ownsBardFeat } from './bardFeatures';
@@ -18,13 +19,14 @@ export function isBardComposition(spell:Pick<SpellEntry,'name'|'traits'>):boolea
 }
 const anthem=(c:ConditionInstance)=>c.name==='Courageous'||c.name==='Song of Strength';
 const managed=(c:ConditionInstance,sourceId:string)=>(anthem(c)||c.name==='Uplifting Overture'||c.name==='Hymn of Healing')&&c.sourceId===sourceId;
-export function clearBardComposition(units:Combatant[],sourceId:string):Combatant[]{
+export function clearBardComposition(units:Combatant[],sourceId:string,harmonized=false):Combatant[]{
+  const replace=(c:ConditionInstance)=>managed(c,sourceId)&&!!c.harmonized===harmonized;
   return units.map(c=>{
-    const ownsTemp=c.hymnTempHpSourceId===sourceId;
-    let next=c.conditions.some(k=>managed(k,sourceId))||ownsTemp?reconcileCombatTemporaryHp({...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!managed(k,sourceId))}):c;
+    const ownsTemp=!harmonized&&c.hymnTempHpSourceId===sourceId;
+    let next=c.conditions.some(replace)||ownsTemp?reconcileCombatTemporaryHp({...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!replace(k))}):c;
     let compiled=next.compiledEffects;
     if(compiled){
-      for(const group of compiled.groups.filter(g=>g.ownerId===sourceId&&(isCompositionSource(g.sourceId)||compiled!.recurringHealing?.some(r=>r.groupId===g.id&&r.member.composition===true))))
+      for(const group of compiled.groups.filter(g=>g.ownerId===sourceId&&!!g.harmonized===harmonized&&(isCompositionSource(g.sourceId)||compiled!.recurringHealing?.some(r=>r.groupId===g.id&&r.member.composition===true))))
         compiled=removeCompiledEffect(compiled,group.id,sourceId).state;
       if(compiled!==next.compiledEffects)next=reconcileCompiledSustainTemporaryHp({...next,compiledEffects:compiled.groups.length?compiled:undefined});
     }
@@ -32,7 +34,7 @@ export function clearBardComposition(units:Combatant[],sourceId:string):Combatan
   });
 }
 export function applyBardCompositionCondition(conditions:ConditionInstance[],sourceId:string,effect:ConditionInstance):ConditionInstance[]{
-  return [...conditions.filter(c=>c.name!==effect.name||c.sourceId!==sourceId),
+  return [...conditions.filter(c=>c.name!==effect.name||c.sourceId!==sourceId||c.harmonized!==effect.harmonized),
     {...effect,sourceId,expiresOnId:sourceId,expiresAt:'start'}];
 }
 
@@ -43,6 +45,27 @@ export function lingeringCompositionOutcome(natural:number,modifier:number,level
   const degree=evaluateDegreeOfSuccess(natural,natural+modifier,dc);
   return {dc,degree,rounds:degree==='criticalSuccess'?4:degree==='success'?3:1,
     refund:degree==='failure'||degree==='criticalFailure'};
+}
+export function fortissimoOutcome(natural:number,modifier:number,willModifiers:readonly number[]){
+ const dc=10+(willModifiers.length?Math.max(...willModifiers):0);
+ const degree=evaluateDegreeOfSuccess(natural,natural+modifier,dc);
+ const bonus=!willModifiers.length?1:degree==='criticalSuccess'?3:degree==='success'?2:1;
+ return {dc,degree,bonus,refund:bonus===1};
+}
+export function fortissimoCheck(natural:number,modifier:number,targets:readonly Combatant[]){
+ return fortissimoOutcome(natural,modifier,targets.map(t=>getEffectiveSave(t,'will')));
+}
+export function supportsFortissimo(spell:SpellEntry){
+ return supportsLingeringComposition(spell)&&(spell.conditionApplied?.name==='Courageous'||spell.conditionApplied?.name==='Song of Strength'||spell.publishedSpellSourceId===RALLYING_ANTHEM);
+}
+export function amplifyRallyingAnthem(state:readonly Combatant[],ownerId:string,castId:string,bonus:number){
+ return state.map(actor=>{
+  const effects=actor.compiledEffects;
+  const group=effects?.groups.find(g=>g.ownerId===ownerId&&g.sourceId===RALLYING_ANTHEM&&g.id.startsWith(JSON.stringify([castId]).slice(0,-1)));
+  if(!effects||!group||bonus===1)return actor;
+  return {...actor,compiledEffects:{...effects,modifiers:effects.modifiers.map(m=>
+   m.groupId===group.id&&m.member.type==='status'&&m.member.value===1?{...m,member:{...m.member,value:bonus}}:m)}};
+ });
 }
 export function supportsLingeringComposition(spell:SpellEntry):boolean {
   return spell.isCantrip===true&&isBardComposition(spell)&&!spell.manualOnly&&

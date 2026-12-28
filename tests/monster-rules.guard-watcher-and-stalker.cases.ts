@@ -43,7 +43,9 @@ assert.equal(guardBow.loaded,true);
 assert.equal(reviewedGuardCrossbow({...guardActor,monsterSaveRoot:undefined}),undefined);
 assert.ok(guardActor.hasReactiveStrike);
 assert.equal(decideEnemyAction(guardActor,[guardActor,guardTarget],guardEncounter,guardGeometry.tileMap,1).weapon?.id,guardBow.id);
-assert.equal(decideEnemyAction(guardActor,[guardActor,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1).weapon?.name,'Sap');
+// A fresh Guard may open by grabbing a caster beside it; once it has attacked, its likeliest choice is the sap, not the crossbow.
+const guardFollowing={...guardActor,actionsRemaining:2,attacksThisTurn:1};
+assert.equal(decideEnemyAction(guardFollowing,[guardFollowing,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1,[],[],undefined,()=>0).weapon?.name,'Sap');
 let guardSnapshot=initialCombatantSnapshot([guardActor,guardTarget]);
 for(let n=0;n<12;n++){
  const round=n+1,g={...guardGeometry,strike:{...guardGeometry.strike,round}};
@@ -68,7 +70,7 @@ for(let n=0;n<12;n++){
 }
 const spentGuard=guardSnapshot.state[0],guardClock={encounterId:guardEncounter.id,round:13};
 assert.equal(guardBoltIssue(spentGuard,guardClock),undefined);
-assert.equal(guardReloadIssue(spentGuard,guardSnapshot.state,guardClock,guardGeometry.tileMap),undefined);
+assert.equal(guardReloadIssue(spentGuard,guardClock),undefined);
 assert.equal(decideEnemyAction({...spentGuard,actionsRemaining:3,attacksThisTurn:0},guardSnapshot.state,guardEncounter,guardGeometry.tileMap,13).type,'reload');
 console.log('Guard native crossbow, stronger melee choice, unlimited ammunition, paid reload and restore passed.');
 

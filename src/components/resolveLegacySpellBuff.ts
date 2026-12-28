@@ -6,12 +6,12 @@ import { resolveCombatSkillCheck, getConeCells, getEmanationCells, getTargetVisi
 import { degreeLabel, rollD20 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { spellEffectImmunity } from '../lib/rules/integration/spellDisruption';
-import { applyBardCompositionCondition, lingeringCompositionOutcome } from '../lib/rules/integration/bardComposition';
+import { applyBardCompositionCondition, fortissimoCheck, lingeringCompositionOutcome } from '../lib/rules/integration/bardComposition';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports=Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"lightSources"|"darknessZones"|"pushLog"|"setCombatants"|"combatants"|"spawnVfx"|"spawnFloat"|"showResultBanner">;
 /** Called only after the parent cast commits costs and disruption checks. True means handled. */
-export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean;directedCone?:{aim:{x:number;y:number};lengthFt:number};origin?:Combatant}):boolean {
+export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean;fortissimo?:boolean;harmonize?:boolean;directedCone?:{aim:{x:number;y:number};lengthFt:number};origin?:Combatant}):boolean {
   const {encounter,tileMap,lightSources,darknessZones,pushLog,setCombatants,combatants,spawnVfx,spawnFloat,showResultBanner}=ports;
   const {lowerSpellName,composition,lingeringReady,directedCone}=details;
   // In Tune: a composition spreads from an ally instead of the bard.
@@ -43,15 +43,22 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
         let appliedCondition=spell.conditionApplied;
         if(lingeringReady){
           const natural=rollD20(),modifier=resolveCombatSkillCheck(activeCombatant,'performance',accompanist(combatants,activeCombatant,'performance')).total;
+          if(details.fortissimo){
+            const result=fortissimoCheck(natural,modifier,targets);
+            appliedCondition={...appliedCondition,value:result.bonus};
+            if(result.refund)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.min(c.focusPointsMax??1,(c.focusPointsCurrent??0)+1)}:c));
+            pushLog({actorName:activeCombatant.name,side:'pc',action:'Fortissimo Composition',detail:'Performance '+(natural+modifier)+' vs DC '+result.dc+' — '+degreeLabel(result.degree)+', +'+result.bonus+(result.refund?' (focus point refunded)':''),degree:result.degree});
+          }else{
           const result=lingeringCompositionOutcome(natural,modifier,targets.map(t=>t.level),activeCombatant.level);
           appliedCondition={...appliedCondition,durationRounds:result.rounds};
           if(result.refund)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.min(c.focusPointsMax??1,(c.focusPointsCurrent??0)+1)}:c));
           pushLog({actorName:activeCombatant.name,side:'pc',action:'Lingering Composition',detail:'Performance '+(natural+modifier)+' vs DC '+result.dc+' — '+degreeLabel(result.degree)+', '+result.rounds+' round(s)'+(result.refund?'; focus point refunded.':'; focus point spent.'),degree:result.degree});
+          }
         }
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? composition?{...c,conditions:applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition)}:applyCombatConditionGrants(c,[{...spell.conditionApplied!,sourceId:activeCombatant.id,...(lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{})}])
+              ? composition?{...c,conditions:applyBardCompositionCondition(c.conditions,activeCombatant.id,details.harmonize?{...appliedCondition,harmonized:true}:appliedCondition)}:applyCombatConditionGrants(c,[{...spell.conditionApplied!,sourceId:activeCombatant.id,...(lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{})}])
               : c
           )
         );

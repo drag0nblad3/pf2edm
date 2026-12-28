@@ -4,7 +4,7 @@ import {isDniFeat} from '../../compendium/contentDni';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
-import {explorationSkillModifier} from './untrainedImprovisation';
+import {explorationSkillModifier,ownsEclecticSkill} from './untrainedImprovisation';
 import {ownedUntrainedProficiency} from '../imports/ownedGrantRuntime';
 
 /** Text-only acquisition permissions from the pinned source archive
@@ -17,7 +17,7 @@ const trainedActionPermissionSources:ReadonlySet<string>=new Set([
  'feats:KcbSxOPYC5CUqbZQ', // Clever Improviser
  'feats:73JyUrJnH3nOQJM5', // Ceremony of Knowledge
 ]);
-export type SkillActionOwner={id?:string;level?:number;feats?:readonly ImportedFeat[];side?:string;ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;masterCombatantId?:string};
+export type SkillActionOwner={className?:string;skillRanks?:Partial<Record<SkillKey,number>>;skills?:Partial<Record<SkillKey,number|{profRank:number}>>;id?:string;level?:number;feats?:readonly ImportedFeat[];side?:string;ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;masterCombatantId?:string};
 const ingenuity={feat:'Halfling Ingenuity',sourceId:'feats:jNrpvEqfncdGZPak'};
 const halflingLuck={feat:'Halfling Luck',sourceId:'feats:ZbRVqf14RTJJIZXG'};
 function ownsHalflingIngenuity(owner:SkillActionOwner):boolean{
@@ -40,14 +40,17 @@ export function trainedActionAccessModifiers(owner:SkillActionOwner,actualRank:n
 }
 export function hasTrainedActionPermission(owner:SkillActionOwner):boolean{
  if(!owner.id||owner.side==='enemy'||!Number.isSafeInteger(owner.level)||owner.level!<1||owner.level!>20)return false;
- return ownsInnateUnderstanding(owner)||ownsHalflingIngenuity(owner)||ownedUntrainedProficiency({...owner,id:owner.id}).grants.some(g=>
+ return ownsEclecticSkill(owner)||ownsInnateUnderstanding(owner)||ownsHalflingIngenuity(owner)||ownedUntrainedProficiency({...owner,id:owner.id}).grants.some(g=>
   trainedActionPermissionSources.has(g.sourceId)&&g.rootIds.includes(g.sourceId));
 }
 /** Only use at an action's minimum-rank gate, not feat prerequisites,
- * rank-dependent outcomes, Assurance, or expert/master/legendary gates. */
+ * rank-dependent outcomes or Assurance. */
 export function canAttemptSkillAction(owner:SkillActionOwner,actualRank:number|undefined,requiredRank:0|2|4|6|8):boolean{
  if(actualRank===undefined||![0,2,4,6,8].includes(actualRank))return false;
+ const occult=owner.skills?.occultism;
+ const legendary=(owner.skillRanks?.occultism??(typeof occult==='object'?occult.profRank:undefined))===8;
  return actualRank>=requiredRank||
+  (requiredRank===4&&legendary&&ownsEclecticSkill(owner))||
   (actualRank===0&&requiredRank===2&&hasTrainedActionPermission(owner));
 }
 

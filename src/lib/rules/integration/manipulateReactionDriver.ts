@@ -1,15 +1,16 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {PreparedAction} from '../core/actionResolver';
-import type {Json,RandomSource,ReactionChoice,RuleEvent} from '../core/contracts';
+import type {ActionInstance,Json,RandomSource,StateChange,ReactionChoice,RuleEvent} from '../core/contracts';
 import type {MutationPort} from '../core/transactions';
 import {createReactionDriver} from '../resolution/reactions.mjs';
-import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction,settleStrikeChange} from './strikeWindows';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
 import {beginPreparedCounteract,preparedCounteractChoices,PREPARED_COUNTERACT,type Countercast} from './preparedCounteractReaction';
 import type {GroundGeometry} from './groundMovement';
+import type {StrikeGeometry} from './atomicStrike';
 
 export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  if(actor.mergedFamiliar)return [];
@@ -29,21 +30,47 @@ export function stationaryMoveThreats(state:readonly Combatant[],actor:Combatant
  return reactiveStrikeCandidates(actor,actor,state,'stationary',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
 }
 export const STATIONARY_MOVE_WINDOW='stationary-move';
-/** Root Manipulate actions opt in only after binding their complete effect.
- * The shared driver must be able to execute every offered response, or the
- * root stays unavailable rather than silently suppressing a reaction. */
+/** A move action that leaves its place at once and has no path of its own, such as up a ladder. */
+export const LEAVING_WINDOW='leaving-move';
+export function departureThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
+ return actor.mergedFamiliar?[]:reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
+}
+/** Whether this board can stop for reactions to an action's start. */
 export function rootReactionWindowsEnabled(g:GroundGeometry['strike']):boolean{
- return !!g&&!g.reviewedAuras&&!g.reviewedStrikeRiders&&g.defensiveWindows===true;
+ return !!g&&!g.reviewedStrikeRiders&&g.defensiveWindows===true;
 }
 export function rootManipulateReactionIssue(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry):string|undefined{
  const threats=manipulateThreats(state,actor,geometry);
  if(!threats.length)return;
- const g=geometry.strike;
- if(!g||!rootReactionWindowsEnabled(g)||g.regeneration?.grants.length||
-    threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,g,'reaction',0).length))
-  return 'Unsupported root Manipulate response';
+ // With windows, whoever can answer does. A foe who can is never a reason to refuse the action.
+ if(!rootReactionWindowsEnabled(geometry.strike))return 'Unsupported root Manipulate response';
 }
-const attackWindow=(e:RuleEvent)=>e.data.window==='equipment-manipulate'||e.data.window===CONCENTRATE_WINDOW||e.data.window==='ranged-attack'||e.data.window===STATIONARY_MOVE_WINDOW;
+/** Foes who answer something done inside another action: a backup weapon drawn as a Strike misfires, an ally's Stride on a commander's word.
+ * No window opens that deep, so each of them answers at once, and nobody is asked about a shield. `stopped` when the doing was disrupted or its doer is down. */
+export function answerAtOnce(state:readonly Combatant[],actorId:string,what:'manipulate'|'departure',parent:Pick<ActionInstance,'id'|'rootId'>,g:StrikeGeometry,random:RandomSource){
+ const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g},answered=new Set<string>(),changes:StateChange[]=[],events:RuleEvent[]=[],told:string[]=[];
+ const doer=()=>working.find(c=>c.id===actorId),down=()=>{const c=doer();return !c||c.defeated||c.currentHp<=0;};
+ let working=[...state],disrupted=false;
+ while(!down()&&!disrupted){
+  const next=(what==='manipulate'?manipulateThreats:departureThreats)(working,doer()!,ground).find(({reactor,weapon})=>!answered.has(reactor.id)&&!strikePilotIssues(working,reactor.id,actorId,weapon.id,g,'reaction',0).length);
+  if(!next)break;
+  answered.add(next.reactor.id);
+  const id=JSON.stringify([parent.id+':answered',next.reactor.id,next.weapon.id]),hp=doer()!.currentHp,before=changes.length;
+  let phase=beginStrikePhase(working,{instance:{id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:next.reactor.id,mode:'reaction'},targetId:actorId,weaponId:next.weapon.id,parentEventId:parent.id,...(what==='departure'?{movementReaction:true}:{})},g,random);
+  for(;;){
+   for(const change of phase.changes)working=settleStrikeChange(working,change,g);
+   changes.push(...phase.changes);events.push(...phase.events);
+   if(phase.status==='finished')break;
+   events.push(phase.event);
+   phase=resumeStrikePhase(working,phase.continuation,phase.event,g,random);
+  }
+  disrupted=reactionStrikeDisrupts(next.actionId,what==='manipulate'?'manipulate':'move')&&changes.slice(before).some(c=>c.type==='strike.check'&&c.data.degree==='criticalSuccess');
+  const lost=hp-(doer()?.currentHp??0);
+  told.push(next.reactor.name+' answers with '+next.weapon.name+(lost>0?' for '+lost+' damage':' and does no harm')+(disrupted?', which stops it':'')+'.');
+ }
+ return {state:working,changes,events,told,stopped:disrupted||down()};
+}
+const attackWindow=(e:RuleEvent)=>e.data.window==='equipment-manipulate'||e.data.window===CONCENTRATE_WINDOW||e.data.window==='ranged-attack'||e.data.window===STATIONARY_MOVE_WINDOW||e.data.window===LEAVING_WINDOW;
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 type ReactionPhase=ReturnType<typeof beginStrikePhase>;
 /** Preserve critical disruption across nested Shield Block windows. */
@@ -72,7 +99,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
  const choices=(state:readonly Combatant[],event:RuleEvent)=>{
    const actor=state.find(c=>c.id===event.actorId);
    if(!geometry?.strike||!actor||event.data.window==='equipment-manipulate'&&combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
-   return (event.data.window==='ranged-attack'?rangedAttackThreats:event.data.window===STATIONARY_MOVE_WINDOW?stationaryMoveThreats:event.data.window===CONCENTRATE_WINDOW?concentrateThreats:manipulateThreats)(state,actor,geometry).filter(({reactor,weapon})=>!strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)
+   return (event.data.window==='ranged-attack'?rangedAttackThreats:event.data.window===STATIONARY_MOVE_WINDOW?stationaryMoveThreats:event.data.window===LEAVING_WINDOW?departureThreats:event.data.window===CONCENTRATE_WINDOW?concentrateThreats:manipulateThreats)(state,actor,geometry).filter(({reactor,weapon})=>!strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)
      .map(({reactor,weapon,actionId})=>({weapon,choice:{id:JSON.stringify(actionId==='reaction:reactive-strike'?[event.id,reactor.id,weapon.id]:[event.id,reactor.id,weapon.id,actor.id,actionId]),eventId:event.id,reactorId:reactor.id,actionId} as ReactionChoice}));
  };
  const driver=createReactionDriver({
@@ -84,7 +111,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
      const selected=choices(state,event).find(x=>x.choice.id===choice.id);
      if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');
      const instance={id:choice.id,rootId:event.instance.rootId,parentId:event.instance.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-     return recoverTrigger(state,_action,choice,markDisruptingReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id,...(event.data.window===STATIONARY_MOVE_WINDOW?{movementReaction:true}:{})},geometry.strike,random),false,(event.data.window==='equipment-manipulate'||event.data.window===CONCENTRATE_WINDOW)&&reactionStrikeDisrupts(choice.actionId,'manipulate')),random);
+     return recoverTrigger(state,_action,choice,markDisruptingReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id,...(event.data.window===STATIONARY_MOVE_WINDOW||event.data.window===LEAVING_WINDOW?{movementReaction:true}:{})},geometry.strike,random),false,event.data.window===LEAVING_WINDOW?reactionStrikeDisrupts(choice.actionId,'move'):(event.data.window==='equipment-manipulate'||event.data.window===CONCENTRATE_WINDOW)&&reactionStrikeDisrupts(choice.actionId,'manipulate')),random);
    },
    resumeReaction:(state:Combatant[],_action:PreparedAction,_choice:ReactionChoice,value:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource)=>{
      const saved=value as unknown as {kind:string;critical:boolean;inner:Json;ranged?:true};

@@ -149,8 +149,10 @@ assert.equal(reactors[0].weapon.id,'long');
  assert.deepEqual(unsettledStationaryReactors(struck.receipts[0].events),[],'the board must not Strike again');
  const alone=dispatchCombatAction(initialCombatantSnapshot([riser]),request,0,g,top).snapshot.receipts[0];
  assert.ok(!alone.events.some(e=>e.data.window),'an uneventful Stand keeps its old receipt');
+ // An effect on a hit that has no rules here yet does not cost the foe its reaction.
+ assert.ok(dispatchCombatAction(initialCombatantSnapshot([riser,{...watcher,weapons:[{...claw,attackEffects:['unmigrated-effect']}]} as Combatant]),request,0,g,top).snapshot.pending);
  // A Strike the resolver cannot run is named for the board, never dropped.
- const unknown={...watcher,weapons:[{...claw,attackEffects:['unmigrated-effect']}]} as Combatant;
+ const unknown={...watcher,weapons:[{...claw,traits:['unmigrated-trait']}]} as Combatant;
  const left=dispatchCombatAction(initialCombatantSnapshot([riser,unknown]),request,0,g,top).snapshot;
  assert.ok(!left.pending);
  assert.deepEqual(unsettledStationaryReactors(left.receipts[0].events),[watcher.id]);

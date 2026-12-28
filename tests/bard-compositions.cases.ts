@@ -73,3 +73,59 @@ const ally = hero('Fighter', 4, {}, { id: 'ally', x: 7, y: 5 }), foe = creature(
   assert.deepEqual(masqueradeResistances(fire), [{ type: 'fire', value: 5 }]);
 }
 console.log('Bard compositions in play');
+
+import {fortissimoOutcome,supportsFortissimo} from '../src/lib/rules/integration/bardComposition';
+{
+ const me=hero('Bard',8,{subclassName:'Maestro Muse',selectedFeats:['Rallying Anthem','Fortissimo Composition']});
+ assert.ok(buildCastOptions(me).some(o=>o.spell.name==='Fortissimo Composition'&&o.usable));
+ assert.ok(buildCastOptions(me).some(o=>o.spell.name==='Courageous Anthem'&&supportsFortissimo(o.spell)));
+ for(const [roll,bonus] of [[1,1],[10,2],[20,3]]){
+  const outcome=fortissimoOutcome(roll,12,[5,12,7]);
+  assert.deepEqual([outcome.dc,outcome.bonus,outcome.refund],[22,bonus,bonus===1]);
+ }
+ for(const [d20,bonus] of [[1,1],[20,3]]){
+  const units=sing([me,ally,foe],'Rallying Anthem',{shape:'fortissimo',d20});
+  assert.equal(getEffectiveAC(units[1],foe,units,tileMap).ac-getEffectiveAC(ally,foe,[me,ally,foe],tileMap).ac,bonus);
+  assert.equal(units[0].focusPointsCurrent,me.focusPointsCurrent!-(bonus===1?0:1));
+  assert.equal(remaining(units[1]),1);
+ }
+}
+import {canAttemptSkillAction} from '../src/lib/rules/exploration/skillActionAccess';
+import {untrainedCheckBonus} from '../src/lib/rules/exploration/untrainedImprovisation';
+{
+ const me=hero('Bard',8,{subclassName:'Polymath Muse',selectedFeats:['Eclectic Skill']});
+ assert.equal(untrainedCheckBonus(me,'athletics',0,1,{str:1}),8);
+ assert.equal(untrainedCheckBonus(me,'athletics',2,1,{str:1}),0);
+ assert.ok(canAttemptSkillAction(me,0,2));
+ assert.ok(!canAttemptSkillAction(me,0,4));
+ assert.ok(!canAttemptSkillAction({...me,level:7},0,2));
+ assert.ok(canAttemptSkillAction({...me,level:15,skillRanks:{occultism:8}},0,4));
+}
+{
+ const me=hero('Bard',8,{subclassName:'Maestro Muse',selectedFeats:['Harmonize','Rallying Anthem','Triple Time']});
+ const first=sing([me,ally,foe],'Rallying Anthem',{id:'first',shape:'harmonize'});
+ assert.equal(first[0].actionsRemaining,1);
+ assert.equal(first[0].compositionUsedThisTurn,false);
+ assert.ok(first[1].compiledEffects?.groups.some(g=>g.harmonized));
+ const second=sing(first,'Triple Time',{id:'second'});
+ assert.equal(second[0].actionsRemaining,0);
+ assert.equal(second[0].compositionUsedThisTurn,true);
+ assert.equal(second[1].compiledEffects?.groups.length,2);
+ const next=sing([{...second[0],actionsRemaining:3,compositionUsedThisTurn:false},...second.slice(1)],'Rallying Anthem',{id:'third',shape:'harmonize'});
+ assert.equal(next[1].compiledEffects?.groups.filter(g=>g.harmonized).length,1);
+ assert.ok(!next[1].compiledEffects?.groups.some(g=>g.id.includes('first')));
+}
+import {combatStatusCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
+import {songOfStrengthModifiers} from '../src/lib/rules/combat/statistics';
+import {clearBardComposition} from '../src/lib/rules/integration/bardComposition';
+{
+ const recipient:Combatant={...ally,conditions:[
+  {name:'Courageous',sourceId:'one',value:3,durationRounds:1,harmonized:true},
+  {name:'Song of Strength',sourceId:'one',value:2,durationRounds:1}
+ ]};
+ for(const check of ['attack','damage','save-fear'] as const)
+  assert.equal(combatStatusCandidates(recipient,check).find(m=>m.source==='courageous')?.value,3);
+ assert.equal(songOfStrengthModifiers(recipient)[0].value,2);
+ assert.deepEqual(clearBardComposition([recipient],'one')[0].conditions.map(c=>c.name),['Courageous']);
+ assert.deepEqual(clearBardComposition([recipient],'one',true)[0].conditions.map(c=>c.name),['Song of Strength']);
+}

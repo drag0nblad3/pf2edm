@@ -1,8 +1,10 @@
+import { LEDGE_FT } from '../lib/rules/combat/gridGeometry';
 import { memo, useMemo } from 'react';
 import { useBattleMapSprite } from '../data/battleMapSpriteAtlas';
 import {
   collectBattleMapSpritePlacements,
   raisedPieces,
+  turnRaisedPiece,
   type BattleMapSpritePlacement,
 } from '../lib/battleMapSpriteResolver';
 import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
@@ -15,7 +17,7 @@ import { JAGGED_BERMS, SCRAP_BARRICADE } from '../lib/rules/integration/auraStan
 import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import { WoodenTokenPiece } from './CombatBoardTokens';
-import { spritePieceStain, tokenRimPx, tokenThicknessPx, wallDepthPx, wallPiecePx } from '../lib/tabletopView';
+import { FACE_VIEWER, turnPoint, type MapTurn, spritePieceStain, tokenRimPx, tokenThicknessPx, wallDepthPx, wallPiecePx } from '../lib/tabletopView';
 
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   placement,
@@ -47,7 +49,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
     const items = pieceStain === 'natural';
     return (
       <div aria-hidden="true" className="absolute pointer-events-none select-none" title={placement.label}
-        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
+        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transform: FACE_VIEWER, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
         <WoodenTokenPiece src={src} name={placement.label ?? ''} stain={pieceStain} rim={tokenRimPx(tilePx) * (items ? 0.7 : 1)}
           thickness={tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} tiltDeg={tiltDeg} isActive={false} isTarget={false} isDying={false}/>
       </div>
@@ -203,9 +205,14 @@ const plates = [[0, 0.32], [0.2, 0.32], [0.2, 0.04], [0.46, 0.1], [0.46, 0.42], 
 const outline = (shape: readonly (readonly [number, number])[], squares: number) =>
   `polygon(${Array.from({ length: squares }, (_, n) => shape.map(([x, y]) => `${((n + x) / squares * 100).toFixed(2)}% ${(y * 100).toFixed(0)}%`)).flat().join(',')},100% 100%,0 100%)`;
 
+/** A ledge along one long side of a wall. */
+const ledgeBox = (east: boolean, near: boolean, width: number, height: number, deep: number) => east
+  ? { left: 0, width, height: deep, top: near ? height : -deep }
+  : { top: 0, height, width: deep, left: near ? width : -deep };
+
 /** A board stood on its edge along the line between squares, or a low block of earth. Plain boxes: no images and no filters. */
-const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sourceId, heightFt, label, tilePx, tiltDeg }: {
-  x: number; y: number; lies: 'east' | 'south' | 'square'; squares: number; sourceId: string; heightFt: number; label: string; tilePx: number; tiltDeg: number;
+const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sourceId, heightFt, label, ledge, tilePx, tiltDeg }: {
+  x: number; y: number; lies: 'east' | 'south' | 'square'; squares: number; sourceId: string; heightFt: number; label: string; ledge?: 'near' | 'far'; tilePx: number; tiltDeg: number;
 }) {
   const scrap = sourceId === SCRAP_BARRICADE, mound = sourceId === JAGGED_BERMS, flat = tiltDeg === 0;
   const depth = mound ? tilePx * 0.88 : wallDepthPx(tilePx), tall = wallPiecePx(heightFt, tilePx), run = mound ? depth : squares * tilePx - Math.max(1, tilePx * 0.03);
@@ -231,16 +238,23 @@ const RaisedPieceNode = memo(function RaisedPieceNode({ x, y, lies, squares, sou
         clipPath: outline(scrap ? plates : pickets, squares),
         backgroundImage: back ? undefined : `repeating-linear-gradient(90deg,transparent 0 ${(tilePx / 5 - 1).toFixed(1)}px,rgba(0,0,0,.4) 0 ${(tilePx / 5).toFixed(1)}px),linear-gradient(${wood(60)},${wood(30)})`,
         backgroundColor: back ? wood(20) : undefined }}/>)}
+      {ledge && <span className="absolute pointer-events-none" style={{ ...ledgeBox(east, ledge === 'near', width, height, tilePx * 0.32),
+        backgroundImage: `repeating-linear-gradient(${east ? 90 : 180}deg,transparent 0 ${(tilePx / 3 - 1).toFixed(1)}px,rgba(0,0,0,.45) 0 ${(tilePx / 3).toFixed(1)}px)`, backgroundColor: wood(48), boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.45)',
+        transform: flat ? undefined : `translateZ(${wallPiecePx(LEDGE_FT, tilePx).toFixed(1)}px)` }}/>}
+      {ledge === 'near' && upright && <span className="absolute pointer-events-none" style={{ left: tilePx * 0.36, bottom: -tilePx * 0.32, width: tilePx * 0.28, height: wallPiecePx(LEDGE_FT, tilePx), transformOrigin: 'bottom', transform: 'rotateX(-90deg)',
+        border: `solid ${wood(24)}`, borderWidth: '0 2px', backgroundImage: `repeating-linear-gradient(transparent 0 ${(tilePx * 0.1).toFixed(1)}px,${wood(24)} 0 ${(tilePx * 0.14).toFixed(1)}px)` }}/>}
     </div>
   );
 });
 
 /** Every raised wall and mound in sight. */
-export const RaisedPieceBand = memo(function RaisedPieceBand({ tiles, tilePx, tiltDeg = 36 }: { tiles: ReadonlyMap<string, GridTile>; tilePx: number; tiltDeg?: number }) {
-  const pieces = useMemo(() => raisedPieces(tiles.values()), [tiles]);
+export const RaisedPieceBand = memo(function RaisedPieceBand({ tiles, tilePx, tiltDeg = 36, turn = 0, gridWidth, gridHeight }: { tiles: ReadonlyMap<string, GridTile>; tilePx: number; tiltDeg?: number; turn?: MapTurn; gridWidth: number; gridHeight: number }) {
+  // Laid out as the viewer sees them, so the walls across the view are the ones that show their face, whichever way the map is turned.
+  const pieces = useMemo(() => raisedPieces(tiles.values()).map(piece => turnRaisedPiece(piece, gridWidth, gridHeight, turn)), [tiles, turn, gridWidth, gridHeight]);
+  const corner = turnPoint(0, 0, gridWidth, gridHeight, turn);
   if (!pieces.length) return null;
   return (
-    <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
+    <div aria-hidden="true" className="absolute left-0 top-0 pointer-events-none" style={{ transformOrigin: '0 0', transform: turn ? `rotate(${-90 * turn}deg) translate(${-corner.x * tilePx}px, ${-corner.y * tilePx}px)` : undefined, transformStyle: tiltDeg > 0 ? 'preserve-3d' : undefined }}>
       {pieces.map(({ key, ...piece }) => <RaisedPieceNode key={key} {...piece} tilePx={tilePx} tiltDeg={tiltDeg}/>)}
     </div>
   );

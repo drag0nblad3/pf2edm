@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { isCompanionSpriteUri, parseCompanionSpriteUri } from '../data/companionSpriteMetadata';
+import { currentArtUrl } from './savedArt';
 import { WOOD_STAIN_DISC_HUE, type WoodStain } from './tabletopView';
 
 const transparentCache = new Map<string, string>();
 const inflightCache = new Map<string, Promise<string>>();
 
 export interface BakedWoodenTokenTextures {
+  /** Where the cut wood sits in the square picture, as fractions, so a standing piece can rest on its feet. */
+  bounds: { left: number; top: number; right: number; bottom: number };
   readonly sideUrl: string;
   readonly topUrl: string;
   readonly shadowUrl: string;
@@ -299,7 +302,8 @@ export function removeBackdropToTransparentPng(
  * React hook returning a transparent-background PNG URL for full-body combat standees.
  * Caches cutout results globally across re-renders and encounters.
  */
-export function useTransparentTokenSrc(src?: string): string | undefined {
+export function useTransparentTokenSrc(savedSrc?: string): string | undefined {
+  const src = currentArtUrl(savedSrc);
   const [resolved, setResolved] = useState<string | undefined>(() => {
     if (!src || src.startsWith('data:image/svg+xml')) return undefined;
     const cached = transparentCache.get(src);
@@ -454,6 +458,14 @@ export function bakeWoodenTokenTextures(
           }
         }
 
+        const px = mctx.getImageData(0, 0, WOOD_BAKE_SIZE, WOOD_BAKE_SIZE).data;
+        let l = WOOD_BAKE_SIZE, t = WOOD_BAKE_SIZE, r = 0, b = 0;
+        for (let y = 0; y < WOOD_BAKE_SIZE; y++) for (let x = 0; x < WOOD_BAKE_SIZE; x++) {
+          if (px[(y * WOOD_BAKE_SIZE + x) * 4 + 3] < 96) continue;
+          l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1);
+        }
+        if (r <= l) { l = t = 0; r = b = WOOD_BAKE_SIZE; }
+
         const tint = (fillStyle: string, blurPx = 0, alpha = 1): string => {
           const out = document.createElement('canvas');
           out.width = WOOD_BAKE_SIZE;
@@ -472,6 +484,7 @@ export function bakeWoodenTokenTextures(
         };
 
         const baked: BakedWoodenTokenTextures = {
+          bounds: { left: l / WOOD_BAKE_SIZE, top: t / WOOD_BAKE_SIZE, right: r / WOOD_BAKE_SIZE, bottom: b / WOOD_BAKE_SIZE },
           sideUrl: tint(stainColor(stain, 26)),
           topUrl: tint(stainColor(stain, 37)),
           shadowUrl: tint('rgba(0, 0, 0, 0.52)', 3, 1),

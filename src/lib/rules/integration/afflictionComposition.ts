@@ -229,8 +229,10 @@ export function planAfflictionStageOperations(review:ReviewedAfflictionOperation
  * ordinary IWR; damage never becomes a persistent stage group member. */
 export function rollAfflictionStageDamage(operations:readonly AfflictionStageOperation[],roll:DieRoller,template:CreatureTemplate='none'){
  const damages=operations.filter((o):o is Extract<AfflictionStageOperation,{kind:'damage'}>=>o.kind==='damage');
- if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!==damages[0].damageType||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
- const base=damages.reduce((n,o)=>n+rollReviewedFormula(o.formula,roll),0);
- const amount=template==='none'?base:Math.max(1,base+templateDamageBonus(template,false));
- return damages.length?[{type:damages[0].damageType,amount}]:[];
+ if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
+ // One packet for each type; a template changes the first.
+ return [...new Set(damages.map(o=>o.damageType))].map((type,i)=>{
+  const base=damages.reduce((n,o)=>o.damageType===type?n+rollReviewedFormula(o.formula,roll):n,0);
+  return {type,amount:template==='none'||i?base:Math.max(1,base+templateDamageBonus(template,false))};
+ });
 }

@@ -1,4 +1,5 @@
 import {deliverySpellEligible} from '../lib/rules/integration/weaponDeliveredSave';
+import {ownsSpellshape} from '../lib/rules/spellcasting/wizardSpellshape';
 import {energyShiftLabel} from '../lib/rules/spellcasting/spellEnergy';
 import {SupportDot} from './SupportMark';
 import {changeOrdinaryHeldItem} from '../lib/combatCarriedItems';
@@ -18,7 +19,7 @@ import {battleFormChoices} from '../lib/rules/integration/battleFormState';
 import {effectChoices} from '../lib/rules/effects/compiledEffects';
 import {primitiveCastChoices,namesPrimitiveFoe,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
 import { extendsBoost } from '../lib/rules/integration/spellshapes';
-import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
+import { supportsFortissimo, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
 import {reactionSpellOf} from '../lib/compendium/reactionSpells';
 import { heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -156,6 +157,12 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     )}
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
+                                    )}
+                                    {!spellstrikeTarget&&supportsLingeringComposition(sp)&&ownsSpellshape(activeCombatant,'Harmonize')&&(
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,2)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{harmonize:true});}}>Harmonize + Cast</button>
+                                    )}
+                                    {!spellstrikeTarget&&supportsFortissimo(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='fortissimo composition'&&o.usable)&&(
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{fortissimo:true});}}>Fortissimo + Cast</button>
                                     )}
                                     {extendsBoost(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name==='Extend Boost'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{extendBoost:true});}}>Extend Boost + Cast</button>

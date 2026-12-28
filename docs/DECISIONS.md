@@ -137,3 +137,11 @@ User-directed: offer characters the relevant kits when they gain a skill that us
 - `src/lib/skillKits.ts` is the one table of skills and kits. The builder's skills step and the level-up editor offer a kit for each newly trained skill. Kits the game asks for (Healer's, Repair and Thieves' Toolkits) start ticked and are free; the Artisan's Toolkit and Disguise Kit are offered unticked because nothing in play needs them. A 15 gp starting budget ticks nothing and charges the printed price.
 - **Existing saves:** `campaigns/skillKitUpdate.ts` hands out the missing kits once, recorded by `CampaignState.skillKitsAdded`. It waits while a fight is saved, because a combat checkpoint compares what its characters carry. A kit sold later stays gone.
 - A kit that would leave its owner Encumbered goes into the backpack.
+
+## 2026-12-28 — Enemies try the skill actions they are good enough for
+
+User-directed: enemies should use skill actions, and fixed "level + N" Athletics cutoffs were far too tight at low levels.
+
+- `enemyThirdActionHooks.ts` lets a creature Trip, Grapple, Shove, Disarm, Demoralize, Feint or Hide with at least even odds against the standard DC of its own level (`levelBasedDC`). Do not bring back fixed offsets: skills outgrow level, so an offset that suits level 6 shuts out nearly everything below level 3.
+- Trip is worth more for each ally beside the target. Take Cover keeps its full worth only for a shooter ending its turn.
+- Animals Demoralize, Feint, Grapple and Hide too (`chooseAnimalSkillAction`), as an occasional choice beside biting. Demoralize counts the -4 for sharing no language; Demoralize and Feint need one chance in four, Grapple and Hide even odds. An unlisted skill is rolled untrained, so most animals without Intimidation or Deception do not qualify. Mindless creatures and swarms never do this.

@@ -45,9 +45,9 @@ export function CombatBoardPlanningLayer({context,showSight,threat}:{context:Tac
    {context.mapLayerMode==='rules_high'&&points.slice(1).map((p,i)=><circle key={path[i+1]} cx={p.x} cy={p.y} r={Math.max(2,tilePx*.09)} fill={color}/>)}
    {showMovement&&movementAim&&movementPreview&&<g>
      <rect x={movementAim.x*tilePx+2} y={movementAim.y*tilePx+2} width={width*tilePx-4} height={width*tilePx-4} rx="4" fill="#67E8F9" fillOpacity=".16" stroke="#67E8F9" strokeWidth="2" strokeDasharray="5 3"/>
-     <text x={(movementAim.x+width/2)*tilePx} y={(movementAim.y+width/2)*tilePx+4} textAnchor="middle" fill="#ECFEFF" fontSize={Math.max(9,tilePx*.29)} fontWeight="700" stroke="#083344" strokeWidth="2" paintOrder="stroke">{movementPreview.cost}'</text>
+     <text style={{transform:'rotate(var(--face,0deg))',transformBox:'fill-box',transformOrigin:'center'}} x={(movementAim.x+width/2)*tilePx} y={(movementAim.y+width/2)*tilePx+4} textAnchor="middle" fill="#ECFEFF" fontSize={Math.max(9,tilePx*.29)} fontWeight="700" stroke="#083344" strokeWidth="2" paintOrder="stroke">{movementPreview.cost}'</text>
    </g>}
-   {showMovement&&routeDetails?.warnings.map((w,i)=>{const [x,y]=w.key.split(',').map(Number);return <g key={w.kind+w.key+i}><circle cx={(x+.8)*tilePx} cy={(y+.2)*tilePx} r={Math.max(5,tilePx*.17)} fill={w.kind==='reaction'?'#B45309':'#991B1B'} stroke="#FEF3C7"/><text x={(x+.8)*tilePx} y={(y+.2)*tilePx+3} fontSize="9" fontWeight="bold" textAnchor="middle" fill="white">!</text></g>;})}
+   {showMovement&&routeDetails?.warnings.map((w,i)=>{const [x,y]=w.key.split(',').map(Number);return <g key={w.kind+w.key+i}><circle cx={(x+.8)*tilePx} cy={(y+.2)*tilePx} r={Math.max(5,tilePx*.17)} fill={w.kind==='reaction'?'#B45309':'#991B1B'} stroke="#FEF3C7"/><text style={{transform:'rotate(var(--face,0deg))',transformBox:'fill-box',transformOrigin:'center'}} x={(x+.8)*tilePx} y={(y+.2)*tilePx+3} fontSize="9" fontWeight="bold" textAnchor="middle" fill="white">!</text></g>;})}
    {combatants.filter(c=>targets.has(c.id)).map(c=>{const ally=(c.side==='enemy')===(activeCombatant.side==='enemy'),n=footprintWidth(c);return <rect key={c.id} x={c.x*tilePx+2} y={c.y*tilePx+2} width={n*tilePx-4} height={n*tilePx-4} rx="5" fill="none" stroke={ally?'#FBBF24':'#FB7185'} strokeWidth="2.5" strokeDasharray={ally?'5 3':undefined}/>;})}
  </svg>;
 }

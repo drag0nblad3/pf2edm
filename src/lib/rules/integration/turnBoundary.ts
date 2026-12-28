@@ -7,7 +7,7 @@ import {actFromReflection,mirrorSpace} from '../effects/mirrorSelf';
 import {reconcileCreatedShield} from '../effects/createdArmor';
 import {reconcileApproachGrants} from './approachCompulsionLifecycle';
 import { renewPlantedBannerTempHp } from './classFeatsL4NonCoreMartial';
-import {growStanceTerrain,hinderInStanceTerrain} from './auraStanceTerrain';
+import {dropFromLedges,growStanceTerrain,hinderInStanceTerrain} from './auraStanceTerrain';
 import { grantKineticAuraTurnStart, thermalNimbusTurnStartDamage } from './kineticistAuraJunctions';
 import {applyCombatDamage} from './combatDamage';
 import {expireRestrictedFocus} from './desperatePrayer';
@@ -205,7 +205,9 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
        return advanceLiveThralls(terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end'),id,auraGeometry?.encounter.id??encounterId);
       },regrown(terrainBoundary(settleRottingRage(endTick.combatants,endingUnitIds),[...endingUnitIds],'end')));
       const now=wrapped?encounterRoundSeconds(encounterStartSeconds,round+1):undefined;
-      const timedState=now===undefined?crossedState:crossedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
+      // A palisade that ends with this turn lets go of whoever is on its ledges.
+      const landedState=dropFromLedges(crossedState,auraGeometry?.encounter.id??encounterId??'',turnOwner.id,()=>1,(c,feet,damage)=>pushLog({actorName:c.name,side:c.side,action:'Falls',detail:'The ledge is gone: falls '+feet+' ft'+(damage?' and takes '+damage+' damage':'')+'.'}),encounterRoundSeconds(encounterStartSeconds,round));
+      const timedState=now===undefined?landedState:landedState.map(c=>advanceCombatOwnedEffects(c,{kind:'time',nowSeconds:now}));
       // A recipient's start occurs after the previous owner's end and any
       // crossed inactive slots. Regeneration therefore sees the HP cap after
       // those expirations, but before its own start-duration expiration.

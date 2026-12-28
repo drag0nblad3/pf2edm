@@ -1,3 +1,4 @@
+import {beginCastHandler} from './beginCast';
 import { createManeuverFlurryHandler } from './maneuverFlurry';
 import { createStrikeIntoManeuverHandler } from './strikeIntoManeuver';
 import {terrainConsumableHandler,terrainConsumableReady} from './terrainConsumables';
@@ -5,7 +6,7 @@ import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {createDiversionThenSneakHandler} from './diversionThenSneak';
 import { createPartingShotHandler } from './partingShot';
 import { MOVE_RIDER,applyMoveRider,BARREL_CHANGE,applyBarrelChange,createMoveActivityHandler } from './moveActivities';
-import {createBattlefieldObjectStrikeHandler,createStrikeWallHandler} from './battlefieldObjectStrike';
+import {createBattlefieldObjectStrikeHandler,LADDER,STRIKE_WALL,wallThrowWindow,createLadderHandler,createStrikeWallHandler} from './battlefieldObjectStrike';
 import {createInnateSelfSizeHandler,INNATE_SELF_SIZE,innateSizeCast,innateSizeStock} from './reviewedInnateSizeSpell';
 import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
 import {createHideHandler} from './combatHide';
@@ -116,7 +117,7 @@ import { ASTRAL_BLINK, INNATE_TRANSLOCATE, createTeleportHandler,innateTeleportC
 import { HEFT_CRATE,CLEAR_DEBRIS } from './battlefieldObjects';
 import { createHeftCrateHandler,readHeftCratePlan } from './dockhandHeftCrate';
 import { ACTIVATE_OBJECT_ITEM,createObjectItemHandler,objectItemReady,objectItemFacts } from './transformedObjectItems';
-import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
+import { GUARD_RELOAD, guardReloadIssue } from './guardWeapons';
 import {publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG,DOCKHAND_SWIG_LOOSE,ownsSwig,dockhandSwigIssue } from './dockhandSwig';
@@ -273,6 +274,8 @@ localEffects.register(createPenaltyRecoveryHandler(geometry));
 localEffects.register(createConditionInteractHandler(geometry));
 localEffects.register(createClearDebrisHandler(geometry));
 localEffects.register(createStrikeWallHandler(geometry?.strike));
+localEffects.register(createLadderHandler(geometry?.strike));
+localEffects.register(beginCastHandler);
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
@@ -290,7 +293,10 @@ localEffects.register(composedClass.damage.contract.handler);
 localEffects.register(createUnstableHandler(geometry?.strike));
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
-const rangedStart=createRangedStrikeStart(geometry,mutate,{...Object.fromEntries(snareDefinitions.map(d=>[d.id,(state:readonly Combatant[],action:PreparedAction)=>!snareActionIssue(state,d.id,action.context.actorId,action.context.facts,geometry?.strike)])),[TERRAIN_CONSUMABLE]:(state,action)=>terrainConsumableReady(state,action,geometry?.strike),[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
+const rangedStart=createRangedStrikeStart(geometry,mutate,{...Object.fromEntries(snareDefinitions.map(d=>[d.id,(state:readonly Combatant[],action:PreparedAction)=>!snareActionIssue(state,d.id,action.context.actorId,action.context.facts,geometry?.strike)])),[TERRAIN_CONSUMABLE]:(state,action)=>terrainConsumableReady(state,action,geometry?.strike),[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)},{
+ provokes:(state,action)=>action.context.actionId===LADDER?'leaving':action.context.actionId===STRIKE_WALL?wallThrowWindow(state,action.context):undefined,
+ possible:(state,action)=>!localEffects.ports(mutate).effectSupport!(state,action).length,
+});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
@@ -341,10 +347,10 @@ if(geometry?.strike){
  localEffects.register(createPairedActivityHandler(geometry.strike));
  localEffects.register(createBosunCommandHandler(geometry.strike));
  localEffects.register(createWeaponReadyHandler(id=>registry.action(id),reviewedReadinessWeapon,
-  (state,actor,id,clock)=>id===GUARD_RELOAD?guardReloadIssue(actor,state,clock,geometry.strike!.tileMap):
-   id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,state,clock,geometry.strike!.tileMap):
-   id===REFILL_RESERVOIR?(npcRangedThreat(actor,state,geometry.strike!.tileMap)?'Interact reaction not migrated':reservoirRefillIssue(actor)):
-    npcRangedThreat(actor,state,geometry.strike!.tileMap)?'Reload reaction not migrated':publishedReloadIssue(actor,id,clock,geometry.strike!.encounter),
+  (state,actor,id,clock)=>id===GUARD_RELOAD?guardReloadIssue(actor,clock):
+   id===DOCKHAND_DRAW_BOTTLE?bottleDrawIssue(actor,clock):
+   id===REFILL_RESERVOIR?reservoirRefillIssue(actor):
+    publishedReloadIssue(actor,id,clock,geometry.strike!.encounter),
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createBattlefieldObjectStrikeHandler(geometry.strike));
@@ -377,7 +383,6 @@ localEffects.register({
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
      strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):1,false,a.actionId);
-   if(rootStrike(a.actionId)&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId,a.targetIds[0],a.actionId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    const variant=strikeVariant(a.actionId),actor=actorFor(state,a.actorId);
    if(actor&&variant?.traits.includes('concentrate')&&combatActionRestrictions(actor,{id:variant.id,traits:variant.traits}).length)issues.push(variant.source.name+' needs an actor that can concentrate and Strike');

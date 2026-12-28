@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {FLAT_CAMERA,TABLETOP_CAMERA,hoverLiftPx,overTokenLiftPx,wallDepthPx,wallPiecePx,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor} from '../src/lib/tabletopView';
+import {FLAT_CAMERA,TABLETOP_CAMERA,hoverLiftPx,overTokenLiftPx,wallDepthPx,wallPiecePx,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor,turnPoint,unturnPoint,screenUp} from '../src/lib/tabletopView';
 import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
-  collectBattleMapSpritePlacements,raisedPieces,
+  collectBattleMapSpritePlacements,raisedPieces,turnRaisedPiece,
   resolveDroppedItemSpriteId,
   resolveLightSourceSpriteId,
   resolveEffectAreaSpritePlacement,
@@ -13,6 +13,7 @@ import {
   resolveTerrainPatchSpriteId,
   resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
+import {currentArtUrl,setPublishedArt} from '../src/lib/savedArt';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
 import { projectBoardClassEntitySprites } from '../src/lib/rules/integration/boardVisualState';
 import { COMMANDER_BANNER_ITEM } from '../src/lib/rules/integration/commanderBanner';
@@ -326,6 +327,41 @@ test('tilted board picking inverts the CSS projection',()=>{
   assert.ok(planeToScreen(0,0,800,600,TABLETOP_CAMERA).x>0);
   assert.ok(planeToScreen(0,600,800,600,TABLETOP_CAMERA).x<0);
   assert.deepEqual(screenToPlane(123,456,800,600,FLAT_CAMERA),{x:123,y:456});
+});
+
+test('a turned map finds the same square again, and up the screen stays up',()=>{
+  for(const turn of [0,1,2,3] as const){
+    const at=turnPoint(3.5,7.5,24,32,turn),back=unturnPoint(at.x,at.y,24,32,turn);
+    assert.deepEqual(back,{x:3.5,y:7.5});
+    const w=turn%2?32:24,h=turn%2?24:32;
+    assert.ok(at.x>0&&at.x<w&&at.y>0&&at.y<h);
+    const up=screenUp(turn),above=turnPoint(3.5+up.x,7.5+up.y,24,32,turn);
+    assert.deepEqual(above,{x:at.x,y:at.y-1});
+  }
+});
+
+test('a wall and its ledge stay on the same squares when the map is turned',()=>{
+  const wall=(lies:'east'|'south')=>({key:'w',x:4,y:9,lies,squares:3,sourceId:'s',heightFt:10,label:'Wall',ledge:'near' as const});
+  for(const lies of ['east','south'] as const)for(const turn of [0,1,2,3] as const){
+    const piece=turnRaisedPiece(wall(lies),24,32,turn);
+    // A square on the ledge side, found through the same turn as the squares themselves.
+    const beside=turnPoint(lies==='east'?5.5:4.5,lies==='east'?9.5:10.5,24,32,turn);
+    const across=piece.lies==='east',along=across?beside.x-piece.x:beside.y-piece.y,off=across?beside.y-piece.y:beside.x-piece.x;
+    assert.ok(along>0&&along<3);
+    assert.equal(off,piece.ledge==='near'?.5:-.5);
+    assert.equal(piece.lies===lies,turn%2===0);
+  }
+});
+
+test('a picture address kept in a saved game finds the redone picture',()=>{
+  const now='/pf2edm/assets/token_orc_brute_1796266462310-Zz-9_xYw.webp';
+  setPublishedArt([now]);
+  assert.equal(currentArtUrl('/pf2edm/assets/token_orc_brute_1796266462310-Ab12Cd34.jpg'),now);
+  assert.equal(currentArtUrl('/src/assets/images/token_orc_brute_1796266462310.jpg'),now);
+  assert.equal(currentArtUrl(now),now);
+  assert.equal(currentArtUrl('/pf2edm/assets/token_other_1-Ab12Cd34.jpg'),'/pf2edm/assets/token_other_1-Ab12Cd34.jpg');
+  assert.equal(currentArtUrl('data:image/png;base64,AAAA'),'data:image/png;base64,AAAA');
+  setPublishedArt([]);
 });
 
 test('larger creatures get slightly thicker pieces',()=>{

@@ -1,4 +1,4 @@
-import {WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setBerms,setRaisedWall,wallName,type WallEdge} from './auraStanceTerrain';
+import {dropFromLedges,offMounds,raisedBerms,edgeSquares,WALL_AC,WALL_HARDNESS,WALL_ROUNDS,raisedWall,setBerms,setRaisedWall,wallName,type WallEdge} from './auraStanceTerrain';
 import {VOLCANIC_ESCAPE,takeConditionResponse} from './conditionResponses';
 import {consumedPower,releaseConsumedPower} from './classFeatsL4Kineticist';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -32,7 +32,7 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatDamage} from './combatDamage';
 import {applyCombatHealing} from './combatHealing';
 import {impulseAttackModifier} from './dedicationCombatEffects';
-import {safeDelegatedMove} from './delegatedTacticMovement';
+import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {projectGroundMove} from './groundMovement';
 import {metalClad} from './kineticistAuraJunctions';
 import {extractedImpulseDefense,reconcileExtractElement} from './kineticistExtractElement';
@@ -151,7 +151,7 @@ function burningJet(r:Run):Outcome|string{
 function windMoves(state:readonly Combatant[],id:string,level:number,g:StrikeGeometry){
  const a=state.find(c=>c.id===id)!,speed=movementAllowanceFt(a,state,'stride'),limit=level>=10?speed:Math.floor(speed/2);
  return [...computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride')].filter(([,cell])=>cell.cost>0&&cell.cost<=limit).sort((p,q)=>q[1].cost-p[1].cost)
-  .flatMap(([key,cell])=>{const {x,y}=cellOf(key);return safeDelegatedMove(state,id,'stride',x,y,g,cell.path)??[];}).slice(0,120);
+  .flatMap(([key,cell])=>{const {x,y}=cellOf(key);return safeDelegatedMove(state,id,'stride',x,y,g,cell.path,true)??[];}).slice(0,120);
 }
 function fourWinds(r:Run):Outcome|string{
  const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||isNear(r.actor,c,30)&&inLine(r.actor,c,r.g)));
@@ -165,8 +165,10 @@ function fourWinds(r:Run):Outcome|string{
   if(!pick)break;
   const to=r.ask('where:'+n,pick.moves.map(m=>({key:m.x+','+m.y,label:`Stride to ${m.x+1}, ${m.y+1}`,value:m.x+','+m.y})));
   const move=pick.moves.find(m=>m.x+','+m.y===to)!;
-  state=projectGroundMove(state,who,move,{encounter:r.g.encounter,tileMap:r.g.tileMap,strike:r.g});
   moved.add(who);
+  const met=strideAnswered(state,who,move,r.g,r.roll,r.spec.id+':'+who);
+  state=met.state;met.told.forEach(r.note);
+  if(met.stopped)continue;
   r.note({detail:`${pick.c.name} Strides ${move.cost} feet on the wind`,targetId:who});
  }
  return moved.size?{state}:'Nobody within 30 feet can move without risk';
@@ -343,7 +345,7 @@ function airStep(r:Run):Outcome|string{
  if(!at)return 'Choose where you go';
  // A Step where one will do, because it triggers nothing.
  const choice=(['step','stride'] as const).map((mode):Extract<MovementJunctionChoice,{kind:'air'}>=>({kind:'air',mode,timing:'after',destination:at})).find(c=>airJunctionPlan(r.state,r.actor,c,r.g));
- const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g);
+ const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g,{roll:r.roll,tell:rows=>rows.forEach(r.note)});
  if(!state)return 'You cannot safely Step or Stride half your Speed there';
  r.note({detail:choice.mode==='step'?'Steps':'Strides up to half its Speed'});
  return {state:patch(state,r.actor.id,c=>spendMovementJunction(c,clock))};
@@ -361,7 +363,7 @@ function airStepFirst(r:Run):Outcome|string{
  if(!canMoveBeforeAirImpulse(r.actor,r.g))return 'You need the air junction and an air impulse of two or more actions to follow it';
  if(!at)return 'Choose where you go';
  const choice=(['step','stride'] as const).map((mode):Extract<MovementJunctionChoice,{kind:'air'}>=>({kind:'air',mode,timing:'before',destination:at})).find(c=>airJunctionPlan(r.state,r.actor,c,r.g));
- const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g);
+ const state=choice&&applyAirJunction(r.state,r.actor,choice,r.g,{roll:r.roll,tell:rows=>rows.forEach(r.note)});
  if(!state)return 'You cannot safely Step or Stride half your Speed there';
  r.note({detail:(choice.mode==='step'?'Steps':'Strides up to half its Speed')+' before an air impulse'});
  return {state:patch(state,r.actor.id,c=>pledgeAirImpulse(c,clockOf(r.g)))};
@@ -625,33 +627,56 @@ function impenetrableFog(r:Run):Outcome|string{
 }
 const compass=[['East',1,0],['West',-1,0],['South',0,1],['North',0,-1],['Southeast',1,1],['Southwest',-1,1],['Northeast',1,-1],['Northwest',-1,-1]] as const;
 const onBoard=(g:StrikeGeometry,x:number,y:number)=>x>=0&&y>=0&&x<g.encounter.gridWidth&&y<g.encounter.gridHeight;
-/** Up to six mounds in a row, each in an empty square, with stakes on the same sides of each. */
 const stakeSides:readonly (readonly [label:string,sides:readonly (readonly [number,number])[]])[]=[
- ['All sides',[[0,-1],[1,0],[0,1],[-1,0]]],['North and south',[[0,-1],[0,1]]],['East and west',[[1,0],[-1,0]]],['North',[[0,-1]]],['East',[[1,0]]],['South',[[0,1]]],['West',[[-1,0]]],['No stakes',[]]];
+ ['All sides',[[0,-1],[1,0],[0,1],[-1,0]]],['North and south',[[0,-1],[0,1]]],['East and west',[[1,0],[-1,0]]],['North',[[0,-1]]],['East',[[1,0]]],['South',[[0,1]]],['West',[[-1,0]]],['No stakes',[]],
+ ['North and east',[[0,-1],[1,0]]],['South and east',[[0,1],[1,0]]],['South and west',[[0,1],[-1,0]]],['North and west',[[0,-1],[-1,0]]],
+ ['All but north',[[1,0],[0,1],[-1,0]]],['All but east',[[0,-1],[0,1],[-1,0]]],['All but south',[[0,-1],[1,0],[-1,0]]],['All but west',[[0,-1],[1,0],[0,1]]]];
+/** Whether a mound can rise here: an empty, open square within 120 feet. */
+const moundSpot=(r:Pick<Run,'state'|'actor'|'g'>,x:number,y:number)=>{const tile=r.g.tileMap.get(tileKey(x,y));
+ return onBoard(r.g,x,y)&&!(tile&&(!['open','difficult'].includes(tile.terrain)||tile.objectKind))&&getPf2eDistanceFt(r.actor.x,r.actor.y,x,y)<=120&&!r.state.some(c=>!c.defeated&&!c.mergedFamiliar&&occupiedSquareKeys(c).includes(tileKey(x,y)));};
 export function moundRow(r:Pick<Run,'state'|'actor'|'g'>,at:Square,dx:number,dy:number):Square[]{
  const cells:Square[]=[];
  for(let i=0;i<6;i++){
-  const x=at.x+dx*i,y=at.y+dy*i,tile=r.g.tileMap.get(tileKey(x,y));
-  if(!onBoard(r.g,x,y)||tile&&(!['open','difficult'].includes(tile.terrain)||tile.objectKind)||getPf2eDistanceFt(r.actor.x,r.actor.y,x,y)>120||
-   r.state.some(c=>!c.defeated&&!c.mergedFamiliar&&occupiedSquareKeys(c).includes(tileKey(x,y))))break;
+  const x=at.x+dx*i,y=at.y+dy*i;
+  if(!moundSpot(r,x,y))break;
   cells.push({x,y});
  }
  return cells;
 }
+/** Up to six mounds, in a row or square by square, each with stakes on any of its sides. */
 function jaggedBerms(r:Run):Outcome|string{
  const at=squareOf(r.mode);if(!at)return 'Choose an unoccupied square within 120 feet';
  if(!validateSpellPoint(r.actor,{...at,zFt:getTileElevationFt(at.x,at.y,r.g.tileMap)},120,r.g.encounter,r.g.tileMap).ok||isOccupied(r,at))return 'Choose an unoccupied square within 120 feet';
  const rows=compass.map(([name,dx,dy])=>({name,cells:moundRow(r,at,dx,dy)})).filter(o=>o.cells.length);
  if(!rows.length)return 'A mound needs an empty, open square';
- const long=rows.filter(o=>o.cells.length>1);
- const way=long.length?r.ask('direction',long.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length+' mounds',value:o.name as string}))):undefined,row=rows.find(o=>o.name===way)??long[0]??rows[0];
- const most=row.cells.length,count=most>1?Number(r.ask('mounds',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)+(most-i===1?' mound':' mounds'),value:String(most-i)})))):1;
- const picked=r.ask('stakes',stakeSides.map(([label])=>({key:label,label:'Stakes: '+label.toLowerCase(),value:label}))),sides=(stakeSides.find(([label])=>label===picked)??stakeSides[0])[1];
- const cells=row.cells.slice(0,count),filled=new Set(cells.map(p=>tileKey(p.x,p.y))),height=(p:Square)=>getTileElevationFt(p.x,p.y,r.g.tileMap);
- const stakes=cells.map(p=>sides.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy})).filter(q=>onBoard(r.g,q.x,q.y)&&!filled.has(tileKey(q.x,q.y))&&r.g.tileMap.get(tileKey(q.x,q.y))?.terrain!=='wall'&&height(q)===height(p)).map(q=>[q.x,q.y,height(q)] as const));
+ const long=rows.filter(o=>o.cells.length>1),height=(p:Square)=>getTileElevationFt(p.x,p.y,r.g.tileMap);
+ const way=r.ask('direction',[...long.map(o=>({key:o.name,label:o.name+', up to '+o.cells.length+' mounds',value:o.name as string})),{key:'one',label:'Place mounds one at a time',value:'one'}]);
+ let cells:Square[];
+ if(way==='one'){
+  const open:Square[]=[];
+  for(let y=0;y<r.g.encounter.gridHeight;y++)for(let x=0;x<r.g.encounter.gridWidth;x++)
+   if(moundSpot(r,x,y)&&validateSpellPoint(r.actor,{x,y,zFt:height({x,y})},120,r.g.encounter,r.g.tileMap).ok)open.push({x,y});
+  cells=[at];
+  while(cells.length<6){
+   // A question holds 128 answers, so the squares nearest to the mounds so far are offered. The next mound reaches further.
+   const near=(p:Square)=>Math.min(...cells.map(c=>Math.hypot(c.x-p.x,c.y-p.y))),left=open.filter(p=>!cells.some(c=>c.x===p.x&&c.y===p.y)).sort((a,b)=>near(a)-near(b)).slice(0,120);
+   if(!left.length)break;
+   const pick=squareOf(r.ask('mound:'+cells.length,[{key:'done',label:'No more mounds ('+cells.length+' placed)',value:'done'},...left.map(p=>({key:p.x+','+p.y,label:`Add a mound to ${p.x+1}, ${p.y+1}`,value:p.x+','+p.y}))]));
+   if(!pick)break;
+   cells.push(pick);
+  }
+ }else{
+  const row=rows.find(o=>o.name===way)??long[0],most=row.cells.length;
+  cells=row.cells.slice(0,Number(r.ask('mounds',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)+(most-i===1?' mound':' mounds'),value:String(most-i)})))));
+ }
+ const count=cells.length,named=(label:unknown)=>(stakeSides.find(([l])=>l===label)??stakeSides[0])[1];
+ const same=r.ask('stakes',[...stakeSides.map(([label])=>({key:label,label:'Stakes: '+label.toLowerCase(),value:label})),...(count>1?[{key:'each',label:'Stakes: choose for each mound',value:'each'}]:[])]);
+ const sides=cells.map((p,i)=>named(same!=='each'?same:r.ask('stakes:'+i,stakeSides.map(([label])=>({key:label,label:`Mound ${i+1} (${p.x+1}, ${p.y+1}): ${label.toLowerCase()}`,value:label})))));
+ const old=raisedBerms(r.actor),filled=new Set(cells.map(p=>tileKey(p.x,p.y)));
+ const stakes=cells.map((p,i)=>sides[i].map(([dx,dy])=>({x:p.x+dx,y:p.y+dy})).filter(q=>onBoard(r.g,q.x,q.y)&&!filled.has(tileKey(q.x,q.y))&&r.g.tileMap.get(tileKey(q.x,q.y))?.terrain!=='wall'&&height(q)===height(p)).map(q=>[q.x,q.y,height(q)] as const));
  const formula=`${grown(r,2,6,2)}d6`,maxHp=20+10*Math.floor(Math.max(0,r.actor.level-6)/2);
- r.note({detail:`Jagged Berms: ${count} ${count===1?'mound':'mounds'} with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points each. ${sides.length?`Each square of stakes deals ${formula} piercing damage to whoever enters it.`:'No stakes.'}`});
- return {state:patch(r.state,r.actor.id,c=>setBerms(c,{cells:cells.map(p=>[p.x,p.y,height(p)] as const),hp:cells.map(()=>maxHp),maxHp,stakes,formula,traits:r.spec.traits},99))};
+ r.note({detail:`Jagged Berms: ${count} ${count===1?'mound':'mounds'} with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points each. ${stakes.some(c=>c.length)?`Each square of stakes deals ${formula} piercing damage to whoever enters it.`:'No stakes.'}`});
+ return {state:patch(old?offMounds(r.state,old.cells):r.state,r.actor.id,c=>setBerms(c,{cells:cells.map(p=>[p.x,p.y,height(p)] as const),hp:cells.map(()=>maxHp),maxHp,stakes,formula,traits:r.spec.traits},99))};
 }
 /** Where a wall can go from a square: along one of its sides, or on a diagonal in steps around it and the squares after it. */
 const wallCourses:readonly {readonly name:string;readonly each:10|15;readonly step:readonly [number,number];readonly edges:readonly WallEdge[]}[]=[
@@ -684,9 +709,15 @@ function wallImpulse(sourceId:string,label:string):ImpulseAction{
   if(!runs.length)return 'A wall needs at least 10 feet of open, level ground beside that square';
   const way=r.ask('direction',runs.map(({course:c,edges})=>({key:c.name,label:c.name+', up to '+edges.length/per(c)*c.each+' feet',value:c.name}))),line=runs.find(o=>o.course.name===way)??runs[0];
   const {each}=line.course,most=line.edges.length/per(line.course),size=most>1?Number(r.ask('length',Array.from({length:most},(_,i)=>({key:String(most-i),label:(most-i)*each+' feet long',value:String(most-i)})))):1;
-  const maxHp=20+10*steps,round=r.g.round??1;
+  const maxHp=20+10*steps,round=r.g.round??1,edges=line.edges.slice(0,size*per(line.course));
+  // Ledges run along one side of a palisade, 4 feet below its top, with ladders up to them.
+  const [dx,dy]=line.course.step,lower=edges.map((e,i)=>dx&&dy?[at.x+dx*Math.floor(i/line.course.edges.length),at.y+dy*Math.floor(i/line.course.edges.length)] as const:edgeSquares(e)[0]);
+  const upper=edges.map((e,i)=>edgeSquares(e).find(([x,y])=>x!==lower[i][0]||y!==lower[i][1])!),names=dx&&dy?dx===dy?['southwest','northeast']:['southeast','northwest']:dx?['south','north']:['east','west'];
+  const ledge=sourceId!==WOODEN_PALISADE?undefined:r.ask('ledges',[{key:'none',label:'No ledges',value:'none'},...names.map((name,i)=>({key:name,label:'Ledges and ladders on the '+name+' side',value:String(i)}))]);
+  const ledges=ledge==='0'?lower:ledge==='1'?upper:undefined;
   r.note({detail:`${label}: ${size*each} feet long, each ${each}-foot section with AC ${WALL_AC}, Hardness ${WALL_HARDNESS} and ${maxHp} Hit Points. Sustain it, or it ends with your next turn.`});
-  return {state:patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{edges:line.edges.slice(0,size*per(line.course)),hp:Array.from({length:size},()=>maxHp),maxHp,raised:round,renewed:round},2))};
+  const raised=patch(r.state,r.actor.id,c=>setRaisedWall(c,sourceId,{edges,hp:Array.from({length:size},()=>maxHp),maxHp,raised:round,renewed:round,...(ledges?{ledges}:{})},2));
+  return {state:dropFromLedges(raised,r.g.encounter.id,r.g.turnOwnerId,r.roll,(c,feet,damage)=>r.note({detail:c.name+' falls '+feet+' feet as the old ledge goes'+(damage?' and takes '+damage+' damage':''),targetId:c.id}),r.g.nowSeconds)};
  }};
 }
 /** One action, once a round, keeps the wall until the end of the next turn, for up to a minute. */

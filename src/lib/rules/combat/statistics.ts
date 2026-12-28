@@ -412,7 +412,7 @@ export function getEffectiveAttackBonus(
 
 /** Song of Strength applies only to Athletics checks and defenses against Athletics actions. */
 export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericModifier[]{
- return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:1}]:[];
+ return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:Math.max(1,...c.conditions.filter(e=>e.name==='Song of Strength').map(e=>e.value??1))}]:[];
 }
 const maneuverPenalties=(c:Combatant,action:'disarm'|'grapple'|'reposition'|'shove'|'trip'):NumericModifier[]=>c.conditions.flatMap(k=>{
  const value=k.maneuverPenalties?.[action];

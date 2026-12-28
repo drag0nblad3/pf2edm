@@ -15,8 +15,8 @@ import {detectionFor} from './stealthDetection';
 import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '../integration/timedConsumableEffects';
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
-import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import {verticalDistanceFt, wallBetween, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, spacesWithinReach, setWallsApart, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
+import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel, RaisedSection } from '../../../types/pf2e';
+import {perchOf, LEDGE_FT, verticalDistanceFt, wallBetween, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, spacesWithinReach, setWallsApart, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals,visualFidelity} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
@@ -356,11 +356,15 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
   const height=verticalDistanceFt(a,b);
   // Whoever is in the square of a wall one can fly over is above it.
   const closed=(c:Footprint,s:{x:number;y:number})=>isWall(s.x,s.y,tileMap)&&!('conditions' in c&&openAbove(s.x,s.y,tileMap));
-  const from=topFt(a),to=topFt(b),floor=Math.min(a.zFt??0,b.zFt??0);
+  const pa=perchOf(a),pb=perchOf(b),from=topFt(a),to=topFt(b),floor=Math.min((a.zFt??0)-(pa?.feet??0),(b.zFt??0)-(pb?.feet??0));
+  // From a ledge one looks over the wall's own top, 4 feet up, with cover.
+  let leans=false;
+  const over=(wall:{heightFt:number}&Partial<RaisedSection>)=>[pa,pb].some(p=>p?.feet===LEDGE_FT&&wall.ledge!==undefined&&wall.ownerId===p.ownerId)&&(leans=true);
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
     if((melee?!spacesWithinReach({...p,zFt:0},{...q,zFt:height},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,0,q.x,q.y,height)>maxRangeFt)||closed(a,p)||closed(b,q))continue;
-    const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap,false,(wall,along)=>from+(to-from)*along>=floor+wall.heightFt);
-    if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
+    leans=false;
+    const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap,false,(wall,along)=>from+(to-from)*along>=floor+wall.heightFt||over(wall));
+    if(!result.blocked){best=Math.min(best,Math.max(result.coverBonus,leans?2:0));if(best===0)return {blocked:false,coverBonus:0};}
   }
   return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
 }

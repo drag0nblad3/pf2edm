@@ -17,7 +17,7 @@ export interface MapChoiceSource {
  decline?:{label:string;run():void};
  prompt?:Prompt;
 }
-interface Ports extends Pick<ReturnType<typeof useTacticalCamera>,'viewportRef'|'getCameraView'|'centerCameraOn'>{
+interface Ports extends Pick<ReturnType<typeof useTacticalCamera>,'viewportRef'|'getCameraView'|'toMapPlane'|'centerCameraOn'>{
  blocked:boolean;resolverPending:Prompt|null;respondToPilot(id:string|null):void;
  boardChoice:BoardChoice|null;setBoardChoice(choice:BoardChoice|null):void;
  scoundrel?:{draft:object;actorId:string;state:Combatant[];geometry:Parameters<typeof scoundrelStepOptions>[2];step(at:MapPoint):void;stay():void};
@@ -41,15 +41,15 @@ function currentQuestion({blocked,resolverPending:p,respondToPilot,boardChoice:b
 export function useBoardMapChoice(ports:Ports){
  const question=currentQuestion(ports);
  const [state,setState]=useState<{id:unknown;group?:string;aim?:MapPoint}>({id:undefined});
- const {viewportRef,getCameraView,centerCameraOn,shown}=ports;
+ const {viewportRef,getCameraView,toMapPlane,centerCameraOn,shown}=ports;
  // Bring the options into view once, when the question is asked.
  useEffect(()=>{
   const view=viewportRef.current;
   if(!question||!view)return;
   const points=question.options.flatMap(o=>{const at=o.square??shown.find(c=>c.id===o.targetId);return at?[{x:at.x,y:at.y}]:[];});
   if(!points.length)return;
-  const {pan,tilePx}=getCameraView(),w=view.clientWidth,h=view.clientHeight;
-  if(points.every(p=>{const x=pan.x+(p.x+.5)*tilePx,y=pan.y+(p.y+.5)*tilePx;return x>tilePx&&x<w-tilePx&&y>tilePx&&y<h-tilePx;}))return;
+  const {tilePx}=getCameraView(),w=view.clientWidth,h=view.clientHeight;
+  if(points.every(p=>{const {x,y}=toMapPlane(p.x+.5,p.y+.5);return x>tilePx&&x<w-tilePx&&y>tilePx&&y<h-tilePx;}))return;
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y),left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
   centerCameraOn((left+right)/2,(top+bottom)/2,Math.min(tilePx,w/(right-left+3),h/(bottom-top+3)));
  },[question?.id]);

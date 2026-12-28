@@ -1,5 +1,6 @@
 import {variantRangedWeapon} from './strikeVariants';
 import {SPELL_RETALIATION,SPELL_RETALIATION_WINDOW,spellRetaliationReady,CAPTURE_MAGIC,captureMagicAmplificationReady} from './magusFollowups';
+import {answerAtOnce} from './manipulateReactionDriver';
 import {emblazonedShieldResistance,shieldBlocks} from './emblazonArmament';
 import {RING_BELL,bellRingers,ringBellChange,ringBellResult,type BellCondition} from './implementAdept';
 import {projectAdjacentSwap} from './delegatedTacticMovement';
@@ -115,7 +116,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  if(trigger.data.window===RAPID_RESPONSE_WINDOW)return rapidResponseCandidates(state,trigger,geometry);
  if(trigger.data.window===CLEVER_GAMBIT_WINDOW)return cleverGambitCandidates(state,trigger,geometry);
  if(trigger.data.window===WOUNDED_RAGE_WINDOW)return woundedRageChoices(state,trigger);
- if(trigger.data.window===MISFIRE_WINDOW)return misfireChoices(state,trigger,geometry);
+ if(trigger.data.window===MISFIRE_WINDOW)return misfireChoices(state,trigger);
  if(trigger.data.window===ATTACK_AID_WINDOW)return attackAidChoices(state,trigger);
  if(trigger.data.window===EXPLOIT_BLUNDER_WINDOW)return exploitBlunderCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
@@ -203,9 +204,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  }
  if(regular&&trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.degree==='success'&&trigger.data.rangedWeapon===true&&trigger.data.offGuard===false&&missileDeflectionReady(t,geometry.nowSeconds)){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
-   // Until nested Manipulate reactions are supported here, admit only contexts
-   // without a live interruptor. Never silently bypass an eligible interrupt.
-   if(['observed','concealed'].includes(vis.state)&&!reactiveStrikeCandidates(t,t,state,'manipulate',(reactor,point)=>!checkCreatureLine(reactor,{...t,...point},geometry.tileMap).blocked,{turnOwnerId:geometry.turnOwnerId,round:geometry.round,encounter:geometry.encounter}).length)
+   if(['observed','concealed'].includes(vis.state))
      choices.push({id:JSON.stringify([trigger.id,t.id,MISSILE_DEFLECTION_ACTION]),eventId:trigger.id,reactorId:t.id,actionId:MISSILE_DEFLECTION_ACTION});
  }
  if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length){
@@ -271,7 +270,14 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   return {status:'finished',changes:[ringBellChange(choice.id+':ring',t,foe.id,condition,natural,geometry.turnOwnerId)],trace:[],
    events:[{id:choice.id+':save',type:'check.degree',transactionId:trigger.transactionId,actorId:foe.id,actionId:RING_BELL,targetIds:[foe.id],...(trigger.instance?{instance:trigger.instance}:{}),data:{subjectId:foe.id,saveType:'will',natural,dc:t.classDC!,degree}}]};
  }
- if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id,geometry.nowSeconds)],events:[],trace:[]};
+ if(choice.actionId===MISSILE_DEFLECTION_ACTION||choice.actionId===INSTANT_BACKUP){
+  // Both are manipulate reactions, so whoever can answer them does. Stopped, the reaction is spent for nothing.
+  if(!random||!trigger.instance)throw Error('Missing reaction RNG');
+  const met=answerAtOnce(state,t.id,'manipulate',{id:choice.id,rootId:trigger.instance.rootId},geometry,random);
+  if(met.stopped)return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{}),...met.changes],events:met.events,trace:[]};
+  const done=choice.actionId===INSTANT_BACKUP?backupChange(choice,trigger):missileDeflectionPayment(t,trigger.id,geometry.nowSeconds);
+  return {status:'finished',changes:[...met.changes,done],events:met.events,trace:[]};
+ }
  if(choice.actionId===retaliationAction(trigger))return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===RAPID_RESPONSE)return {status:'finished',changes:[rapidResponseChange(choice,trigger)],events:[],trace:[]};
@@ -285,7 +291,6 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   return {status:'finished',changes:[championReactionChange(state,choice,trigger,geometry,random)],events:[],trace:[]};
  }
  if(choice.actionId===WOUNDED_RAGE)return {status:'finished',changes:[woundedRageChange(choice)],events:[],trace:[]};
- if(choice.actionId===INSTANT_BACKUP)return {status:'finished',changes:[backupChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===FAKE_OUT){
   if(!random)throw Error('Missing Aid RNG');
   const aid=settleAttackAid(state,choice,trigger,random);

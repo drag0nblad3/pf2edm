@@ -25,7 +25,7 @@ export function readRuntimeCatalogBindings(read,{allowMissing=false}={}){
    if(typeof id==='string'&&id.includes(':')){
     ids.add(id);add(id,'catalog:'+name);
     for(const rank of ranks)add(id,'catalog:'+name+':rank:'+rank);
-    for(const grant of r.grants??[])if(typeof grant.targetId==='string')add(id,'catalog:'+name+':grant:'+grant.targetId);
+    for(const grant of Array.isArray(r.grants)?r.grants:Object.values(r.grants??{}).flat())if(typeof grant?.targetId==='string')add(id,'catalog:'+name+':grant:'+grant.targetId);
    }else if(typeof parent==='string'&&parent.includes(':')){
     const embedded=r.weaponId??r.itemId;
     if(typeof embedded==='string')add(parent,'catalog:'+name+':embedded:'+embedded);

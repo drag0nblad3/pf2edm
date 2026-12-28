@@ -1,3 +1,4 @@
+import { turnPoint, type MapTurn } from './tabletopView';
 import type {
   CombatEncounterData,
   CombatObjective,
@@ -535,6 +536,20 @@ export function collectBattleMapSpritePlacements(
   return placements;
 }
 
+/** A raised piece as it lies on the turned map, so whichever walls run across the view are the ones lying 'east'. */
+export function turnRaisedPiece<T extends RaisedPiece>(piece: T, gridWidth: number, gridHeight: number, turn: MapTurn): T {
+  if (!turn) return piece;
+  const { lies, squares } = piece, wide = lies === 'south' ? 0 : squares, deep = lies === 'east' ? 0 : squares;
+  const a = turnPoint(piece.x, piece.y, gridWidth, gridHeight, turn), b = turnPoint(piece.x + wide, piece.y + deep, gridWidth, gridHeight, turn);
+  // South and east are the near sides, so some turns swap which side a ledge is on.
+  const swap = turn === 2 || (turn === 1 ? lies === 'east' : lies === 'south');
+  return {
+    ...piece, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+    lies: lies === 'square' || turn === 2 ? lies : lies === 'east' ? 'south' : 'east',
+    ...(piece.ledge && swap ? { ledge: piece.ledge === 'near' ? 'far' : 'near' } : {}),
+  };
+}
+
 /** One wooden piece for something raised: a stretch of wall along the lines between squares, or a mound in its square. */
 export interface RaisedPiece {
   key: string;
@@ -546,6 +561,8 @@ export interface RaisedPiece {
   sourceId: string;
   heightFt: number;
   label: string;
+  /** The side its ledges run along: south or east of it, or the other. */
+  ledge?: 'near' | 'far';
 }
 /** A straight stretch of one section is one piece, so a wall takes few draws. */
 export function raisedPieces(tiles: Iterable<GridTile>): RaisedPiece[] {
@@ -555,7 +572,7 @@ export function raisedPieces(tiles: Iterable<GridTile>): RaisedPiece[] {
     if (tile.mound) pieces.push({ key: `mound:${tile.x},${tile.y}`, x: tile.x, y: tile.y, lies: 'square', squares: 1, sourceId: tile.mound.sourceId, heightFt: tile.mound.heightFt, label: label(tile.mound) });
     for (const [lies, wall, line, along] of [['east', tile.raised?.north, tile.y, tile.x], ['south', tile.raised?.west, tile.x, tile.y]] as const) {
       if (!wall) continue;
-      const run = JSON.stringify([lies, line, wall.ownerId, wall.sourceId, wall.section]);
+      const run = JSON.stringify([lies, line, wall.ownerId, wall.sourceId, wall.section, wall.ledge ?? '']);
       about.set(run, wall);
       runs.set(run, [...(runs.get(run) ?? []), along]);
     }
@@ -567,7 +584,7 @@ export function raisedPieces(tiles: Iterable<GridTile>): RaisedPiece[] {
       let end = i + 1;
       while (end < places.length && places[end] === places[end - 1] + 1) end++;
       const [x, y] = lies === 'east' ? [places[i], line] : [line, places[i]];
-      pieces.push({ key: `wall:${lies}:${x},${y}`, x, y, lies, squares: end - i, sourceId: wall.sourceId, heightFt: wall.heightFt, label: label(wall) });
+      pieces.push({ key: `wall:${lies}:${x},${y}`, x, y, lies, squares: end - i, sourceId: wall.sourceId, heightFt: wall.heightFt, label: label(wall), ...(wall.ledge ? { ledge: wall.ledge } : {}) });
       i = end;
     }
   }

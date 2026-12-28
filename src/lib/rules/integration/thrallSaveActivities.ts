@@ -47,8 +47,7 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
  if(!thrallProfile(owner)||recipe.fascination&&selectedFascination(owner)!==recipe.fascination)return;
  const spells=owner.focusSpells?.filter(s=>s.publishedSpellSourceId===actionId&&s.isFocus&&!s.isCantrip);
  const spell=spells?.[0],caster=owner.spellcasters?.filter(c=>c.castingSource==='class'&&c.tradition==='occult'&&c.ability==='int');
- if(!spell||spells?.length!==1||caster?.length!==1||!Number.isSafeInteger(caster[0].spellDC)||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell)||
- reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
+ if(!spell||spells?.length!==1||caster?.length!==1||!Number.isSafeInteger(caster[0].spellDC)||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell))return;
  const snapshot=liveThrallSnapshot(state),sacrifice=planThrallSacrifice(snapshot,actorId,choice.sacrificeThrallId,g.encounter.id,g.tileMap);
  if(!sacrifice)return;
  const origin=sacrifice.destroyed;

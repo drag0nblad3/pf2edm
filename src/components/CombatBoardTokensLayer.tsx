@@ -1,3 +1,4 @@
+import { perchOf } from '../lib/rules/combat/gridGeometry';
 import { useCallback, useMemo, useRef } from 'react';
 import {useReceiptMovement} from './useReceiptMovement';
 import {
@@ -11,7 +12,7 @@ import { deriveTokenImpactCue, type TokenImpactCue } from '../lib/vfx/combatPart
 import type { Combatant, MapLightSource } from '../types/pf2e';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[];richVfx?:boolean}) {
+export function CombatBoardTokensLayer({context,visualLights,richVfx=true,standing=false}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[];richVfx?:boolean;standing?:boolean}) {
   const { combatants, selectedTargetId, lightSources, tilePx, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds } = context;
   const rawActors = context.combatantSnapshot.pending?.workingState ?? combatants;
   // A pending transaction owns its tentative position; no action input reads
@@ -49,10 +50,12 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
 
   /** Height in pixels of the mound a creature is over and of the wall just in front of it, or 0. */
   const raisedAt = (c: Combatant) => {
-    const px = (feet: number) => (feet ? wallPiecePx(feet, tilePx) : 0), below = occupiedSquareKeys({ ...c, y: c.y + 1 });
+    const px = (feet: number) => (feet ? wallPiecePx(feet, tilePx) : 0), turn = context.mapTurn;
+    // The wall between it and the viewer is on another side of its squares once the map is turned.
+    const side = turn % 2 ? 'west' : 'north', below = occupiedSquareKeys({ ...c, x: c.x + (turn === 1 ? 1 : 0), y: c.y + (turn === 0 ? 1 : 0) });
     return {
-      groundPx: px(Math.max(0, ...occupiedSquareKeys(c).map(k => context.visibleTileMap.get(k)?.mound?.heightFt ?? 0))),
-      frontPx: px(Math.max(0, ...below.map(k => context.visibleTileMap.get(k)?.raised?.north?.heightFt ?? 0))),
+      groundPx: px(perchOf(c)?.feet ?? 0) || px(Math.max(0, ...occupiedSquareKeys(c).map(k => context.visibleTileMap.get(k)?.mound?.heightFt ?? 0))),
+      frontPx: px(Math.max(0, ...below.map(k => context.visibleTileMap.get(k)?.raised?.[side]?.heightFt ?? 0))),
     };
   };
   const activeActorInDisplay = useMemo(
@@ -109,6 +112,8 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       isTarget={isTarget}
                       flanked={flanked}
                       tiltDeg={context.camera.tiltDeg}
+                      standing={standing}
+                      mapTurn={context.mapTurn}
                       {...raisedAt(c)}
                       moveTransitionMs={movingUnits[c.id]}
                       routeMotion={motions[c.id]}

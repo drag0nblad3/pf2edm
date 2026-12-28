@@ -219,6 +219,16 @@ for(const element of ['air','water'] as const){
   const after={kind:'air' as const,timing:'after' as const,mode:'stride' as const,destination:{x:1,y:3}};
   assert.ok(airJunctionPlan(state,actor,before,g));
   assert.equal(airJunctionPlan(state,actor,{...after,destination:{x:1,y:4}},g),undefined);
+  // Foes on the way answer the Stride; it goes on, and the blast with it, unless the mover goes down.
+  const lurker=(id:string,x:number,y:number)=>({...target,id,x,y,name:id,reactionAvailable:true,hasReactiveStrike:true,sourceCharacterId:undefined,heldWeaponHands:undefined,attacksThisTurn:0,weapons:[{id:'claw',name:'Claw',attackBonus:10,damageDice:1,damageDie:6,damageBonus:1,damageType:'slashing',traits:[],isRanged:false,reachFt:5,reload:0,propertyRunes:[],weaponCategory:'unarmed',group:'brawling'}]}) as unknown as typeof target;
+  for(const hp of [200,1])for(const timing of ['before','after'] as const){
+   const passing=routeNativeBlast(initialCombatantSnapshot([{...actor,ac:12,currentHp:hp,maxHp:200},target,lurker('near',0,1),lurker('far',0,3)]),'air-past-'+timing+hp,actor.id,target.id,{element,damageType:type,mode:'ranged',cost:2,channel:false,movementJunction:{...after,timing}},g,{next:()=>.6});
+   if(passing.kind!=='native')throw Error(passing.reason);
+   assert.equal(passing.result.status,'completed');
+   const [mover,,near,far]=passing.result.snapshot.state;
+   assert.deepEqual([mover.x,mover.y,mover.currentHp<hp,near.reactionAvailable,far.reactionAvailable,mover.actionsRemaining<3],hp>1?[1,3,true,false,false,true]:[1,1,true,false,true,true],timing+hp);
+   assert.ok(passing.result.snapshot.receipts[0].events.some(e=>String(e.data.detail).startsWith('near answers')));
+  }
   for(const choice of [before,after]){
    const result=routeNativeBlast(initialCombatantSnapshot(state),'air-'+choice.timing,actor.id,target.id,{element,damageType:type,mode:choice.timing==='before'?'melee':'ranged',cost:2,channel:false,movementJunction:choice},g,{next:()=>0.5});
    if(result.kind!=='native')throw Error(result.reason);

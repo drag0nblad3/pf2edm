@@ -3,7 +3,7 @@ import type {Combatant,ConditionInstance,GridTile} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadEquipmentOwner} from './publishedReloadStock';
-import {GUARD_CROSSBOW_ID,guardReloadRequest,npcRangedThreat} from './guardWeapons';
+import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
 import {isReviewedThrownWeaponId} from './dockhandBottle';
 import {combatActionRestrictions} from './combatConditionProjection';
 
@@ -56,7 +56,7 @@ export function applyEnemyRegrip(a:Combatant,weaponId:string):Combatant{
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 /** Prefer refill when time remains for an in-reach bite. */
-export function chooseRefill(enemy:Combatant,state:Combatant[],targets:Combatant[],tileMap:Map<string,GridTile>){
+export function chooseRefill(enemy:Combatant,targets:Combatant[]){
  const w=reservoirWeapon(enemy);
- return w?.loaded===false&&enemy.actionsRemaining>=2&&!reservoirRefillIssue(enemy)&&!npcRangedThreat(enemy,state,tileMap)&&targets.some(t=>withinCreatureReach(enemy,t,meleeReachFt(enemy,w)))?w:undefined;
+ return w?.loaded===false&&enemy.actionsRemaining>=2&&!reservoirRefillIssue(enemy)&&targets.some(t=>withinCreatureReach(enemy,t,meleeReachFt(enemy,w)))?w:undefined;
 }

@@ -240,11 +240,27 @@ export function featKind(f: CompendiumFeat): FeatKind {
 
 /** The archetype a feat belongs to: its own name for dedications, else the dedication its prerequisites name. */
 export function featArchetype(f: CompendiumFeat): string | null {
-  if (!f.t.includes('archetype')) return null;
-  const own = /^(.*?) dedication$/i.exec(f.n);
-  if (own) return own[1];
-  const pre = /([a-z][\w' -]*?) Dedication/i.exec(f.pre ?? '');
-  return pre ? pre[1].trim() : null;
+  // A follow-up can name another archetype feat, rather than the dedication
+  // itself (e.g. Advanced Shooting -> Basic Shooting). Traverse exact
+  // prerequisite names, rejecting ambiguous or cyclic chains.
+  const visit = (feat: CompendiumFeat, seen: ReadonlySet<string>): string | null => {
+    if (!feat.t.includes('archetype')) return null;
+    const key = feat.sourceId ?? normalizeRulesName(feat.n);
+    if (seen.has(key)) return null;
+    const own = /^(.*?) dedication$/i.exec(feat.n);
+    if (own) return own[1];
+    const explicit = /([a-z][\w' -]*?) Dedication/i.exec(feat.pre ?? '');
+    if (explicit) return explicit[1].trim();
+    const next = new Set([...seen, key]);
+    const roots = new Set((feat.pre ?? '').split(/;|,|\band\b/i).flatMap(clause => {
+      const match = lookupCompendiumFeat(clause.trim());
+      if (!match || normalizeRulesName(match.n) !== normalizeRulesName(clause.trim())) return [];
+      const root = visit(match, next);
+      return root ? [root] : [];
+    }));
+    return roots.size === 1 ? [...roots][0] : null;
+  };
+  return visit(f, new Set());
 }
 
 /** Mechanical identity for the two renamed feats already supported by the engine. */
