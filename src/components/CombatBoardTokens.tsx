@@ -54,8 +54,10 @@ interface CombatantStandeeTokenProps {
   isSpellTargetable?: boolean;
   highRules?:boolean;
   tiltDeg?:number;
-  /** Height of what stands on its square (a raised wall): its shadow and ring lie on top of that. */
+  /** Height of what stands on its square (a mound): its shadow and ring lie on top of that. */
   groundPx?:number;
+  /** Height of the raised wall just in front of it, which its health bar has to clear. */
+  frontPx?:number;
   spellTargetTone?: 'enemy' | 'ally';
   impactCue?: (TokenImpactCue & { id: string }) | null;
   isCasting?: boolean;
@@ -76,6 +78,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
   highRules=false,
   tiltDeg=0,
   groundPx=0,
+  frontPx=0,
   spellTargetTone,
   impactCue,
   isCasting=false,
@@ -220,7 +223,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
         </span>
       )}
       </span>
-      <TokenPlate combatant={c} tilePx={tilePx} tokenPx={tokenW} hpPct={hpPct} lift={top+1} tiltDeg={tiltDeg} conditions={conditions} limit={isActive||isTarget||highRules?4:Math.max(2,Math.floor(tokenW/16))} showBar={!isMountedRider&&(hpPct<100||detail.showFullHealth)} companion={isCompanionUnit}/>
+      <TokenPlate combatant={c} tilePx={tilePx} tokenPx={tokenW} hpPct={hpPct} lift={Math.max(top,frontPx)+1} tiltDeg={tiltDeg} conditions={conditions} limit={isActive||isTarget||highRules?4:Math.max(2,Math.floor(tokenW/16))} showBar={!isMountedRider&&(hpPct<100||detail.showFullHealth)} companion={isCompanionUnit}/>
     </button>
   );
 });

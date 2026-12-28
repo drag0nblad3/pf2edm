@@ -4,7 +4,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {hasCondition,removeCondition} from '../combat/conditionState';
 import {isAirborne} from '../combat/groundContact';
-import {getTileElevationFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
+import {footprintFits,getTileElevationFt,nearestLegalAnchor,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
 import {applyForcedMovementPlacement,forcedDescentPoint} from '../combat/legacyBoardMovement';
 import {WINTER_SLEET,stanceTerrain} from './auraStanceTerrain';
 import {settleCombatConditionGrants} from './combatConditionGrants';
@@ -56,8 +56,11 @@ function pressDown(state:readonly Combatant[],ownerId:string,targetId:string,fee
  if(high&&!point)return [...state];
  const next=point?applyForcedMovementPlacement(state,targetId,point):[...state];
  if(next.find(c=>c.id===targetId)!.zFt>ground)return next;
- return settleCombatConditionGrants(patch(next,targetId,c=>({...c,conditions:removeCondition(c.conditions,'Flying')})),targetId,
+ const landed=settleCombatConditionGrants(patch(next,targetId,c=>({...c,conditions:removeCondition(c.conditions,'Flying')})),targetId,
   [{name:'Grounded',sourceId:ownerId,durationRounds:1,expiresOnId:ownerId,expiresAt:'start'}],undefined,false,g.nowSeconds);
+ // Over a raised wall or a mound there is no room to stand, so it comes down beside it.
+ const down=landed.find(c=>c.id===targetId)!,beside=footprintFits(down,g.encounter,g.tileMap)?undefined:nearestLegalAnchor(down,g.encounter,g.tileMap,landed);
+ return beside?applyForcedMovementPlacement(landed,targetId,{...beside,zFt:getTileElevationFt(beside.x,beside.y,g.tileMap)}):landed;
 }
 /** After a creature's save has settled. `before` is where everyone stood when the impulse came. */
 export function settleImpulseAftermath(before:readonly Combatant[],state:Combatant[],d:SaveAbility,ownerId:string,targetId:string,degree:DegreeOfSuccess,g:StrikeGeometry):Combatant[]{

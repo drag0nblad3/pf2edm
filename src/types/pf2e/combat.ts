@@ -557,6 +557,8 @@ export interface ConditionInstance {
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
 
+/** One section of something raised on the battlefield, with Hit Points kept by its owner. */
+export interface RaisedSection {ownerId:string;sourceId:string;section:number;name:string;heightFt:number;hp:number;maxHp:number}
 export interface GridTile {
   x: number;
   y: number;
@@ -575,8 +577,10 @@ export interface GridTile {
   objectKind?: 'crate' | 'ladder';
   /** Explicit targetable unattended cover; HP is projected from committed battlefield receipts. */
   durableObject?: {sourceId:string;ac:number;hp:number;maxHp:number;hardness:number;brokenThreshold:number};
-  /** A section of a wall somebody raised, and the ground under it. */
-  raisedWall?: {ownerId:string;sourceId:string;section:number;heightFt:number;angleDeg:number;over?:GridTile};
+  /** Thin walls somebody raised along this square's north and west sides. They take up no square. `bare`: the tile exists only for them. */
+  raised?: {north?:RaisedSection;west?:RaisedSection;bare?:true};
+  /** An earthen block somebody raised that fills this square, and the ground under it. Creatures on foot go around; sight passes over with cover. */
+  mound?: RaisedSection&{over?:GridTile};
   /** Runtime terrain overlay; replay restores the previous floor, not arbitrary open ground. */
   clearableDebris?: {terrain:'open'|'difficult';label?:string;spriteId?:import('../../data/battleMapSpriteAtlas').BattleMapSpriteId};
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)

@@ -5,7 +5,7 @@ import {smokeBallRadius} from '../integration/terrainConsumableSources';
 import {weaponHeld,weaponHands} from '../../playerEquipmentRules';
 import {creatureForm,planCreatureForm} from '../integration/creatureForms';
 import {chooseDiversionThenSneak,type DiversionSneakSelection} from '../integration/diversionThenSneak';
-import {chooseBattlefieldObjectStrike,strikeWallChoices} from '../integration/battlefieldObjectStrike';
+import {chooseBattlefieldObjectStrike,strikeWallChoices,type StruckSide} from '../integration/battlefieldObjectStrike';
 import {chooseBurrow} from '../integration/burrowMovement';
 import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
 import {containedById,interiorLine} from '../effects/internalContainment';
@@ -115,6 +115,8 @@ export interface EnemyDecision {
   moveMode?:'stride'|'step'|'crawl'|'swim'|'sneak';
   targetId?: string;
   destX?: number;
+  /** A raised wall's side of that square, or the mound in it. */
+  wallSide?: StruckSide;
   destY?: number;
   weapon?: WeaponAttack;
   groundItemId?:string;
@@ -721,8 +723,8 @@ export function decideEnemyAction(
   // Shut in or shut out by a raised wall: break the section nearest to a foe.
   if (canAttack && nativeActivityAvailable) {
     const gap=(c:{x:number;y:number})=>getPf2eDistanceFt(c.x,c.y,nearestPc.x,nearestPc.y);
-    const breach=strikeWallChoices(enemy,allCombatants,{tileMap,encounter}).sort((a,b)=>gap(a)-gap(b)||a.hp-b.hp)[0],weapon=breach&&meleeWeapons.find(w=>w.id===breach.weaponId);
-    if(breach&&weapon)return {type:'strike-wall',destX:breach.x,destY:breach.y,weapon};
+    const breach=strikeWallChoices(enemy,allCombatants,{tileMap,encounter}).sort((a,b)=>Number(a.ranged)-Number(b.ranged)||gap(a)-gap(b)||a.hp-b.hp)[0],weapon=breach&&enemy.weapons.find(w=>w.id===breach.weaponId);
+    if(breach&&weapon)return {type:'strike-wall',destX:breach.x,destY:breach.y,wallSide:breach.side,weapon};
   }
   return { type: 'end' };
 }

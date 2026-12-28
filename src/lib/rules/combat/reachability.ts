@@ -339,7 +339,7 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    // A flight may cross a raised wall, but only what stays in the air can stop over one.
+    // A flight may pass over a mound, but only what stays in the air can stop over one.
     if(!footprintFits({...actor,x,y},encounter,tileMap)||!canShareFootprint({...actor,x,y},occupants)||!withinTether(actor,{x,y},allCombatants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
