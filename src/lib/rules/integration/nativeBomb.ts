@@ -17,7 +17,7 @@ import {footprintCorners,creatureDistanceFt,footprintWidth} from '../combat/grid
 import {getBurstCells} from '../combat/areaGeometry';
 import {bindTemporaryTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {splashRecipients} from '../combat/splashTargets';
-import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
+import {checkCreatureLine,checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import {burnItSpellBonus} from '../../spellEffects';
@@ -81,7 +81,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(item.additive!==undefined&&![SMOKE_BOMB_ADDITIVE,CHEMICAL_PURIFICATION_ADDITIVE].includes(item.additive)||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
  if(c.kind==='draw'&&!quickBombDraw(actor,item))return 'Quick Bomber requires an accessible carried bomb and a free hand';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
- if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
+ if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkCreatureLine(actor,target,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC&&!shootingStarIgnoresConcealment(state,target.id,visibility))return 'Bomb targeting flat check not migrated';
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).some(({reactor})=>!long||reactor.id!==target.id)))return 'Bomb manipulate reaction not migrated';

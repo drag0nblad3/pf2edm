@@ -1146,6 +1146,8 @@ function useTacticalBoardController({
       if (tile?.blocksLight !== false) rulesList.push('Blocks light sources and casts shadow.');
     } else if (terrain === 'water') {
       rulesList.push('Aquatic difficult terrain (10 ft per square; Swim or Wade).');
+    } else if (tile?.mound) {
+      rulesList.push('An earthen mound that fills the square and gives cover. Creatures on foot go around it; fliers pass over.');
     } else if (terrain === 'cover') {
       rulesList.push('Low Cover (+2 circumstance bonus to AC against ranged/reach attacks).');
     } else if (terrain === 'difficult') {
@@ -1157,6 +1159,8 @@ function useTacticalBoardController({
     } else {
       rulesList.push('Open floor (5 ft movement per square).');
     }
+    const sides = ([['north', tile?.raised?.north], ['west', tile?.raised?.west], ['south', visibleTileMap.get(tileKey(x, y + 1))?.raised?.north], ['east', visibleTileMap.get(tileKey(x + 1, y))?.raised?.west]] as const).filter(([, wall]) => wall);
+    for (const [side, wall] of sides) rulesList.push(`${wall!.name} on the ${side} side (${wall!.hp}/${wall!.maxHp} HP, ${wall!.heightFt} ft high) — blocks movement and Line of Sight for anyone on the ground. Fliers pass over it.`);
     if (elev > 0) rulesList.push(`Elevated +${elev} ft (+2.5 ft counts as difficult step-up; +7.5 ft requires Climb).`);
     else if (elev < 0) rulesList.push(`Sunken ${elev} ft below baseline.`);
     return {

@@ -9,7 +9,7 @@ import { getCharacterInitials, useTransparentTokenSrc, useWoodenTokenTextures } 
 import { Skull } from 'lucide-react';
 import { tokenConditions, type TokenCondition } from './conditionGlyphs';
 import { buildCombatantInspect, useInspect } from './InspectOverlay';
-import { WOOD_STAIN_DISC_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
+import { WOOD_STAIN_DISC_HUE, hoverLiftPx, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
 import type { TokenImpactCue } from '../lib/vfx/combatParticleEngine';
 
 interface CombatAvatarThumbProps {
@@ -54,6 +54,10 @@ interface CombatantStandeeTokenProps {
   isSpellTargetable?: boolean;
   highRules?:boolean;
   tiltDeg?:number;
+  /** Height of what stands on its square (a mound): its shadow and ring lie on top of that. */
+  groundPx?:number;
+  /** Height of the raised wall just in front of it, which its health bar has to clear. */
+  frontPx?:number;
   spellTargetTone?: 'enemy' | 'ally';
   impactCue?: (TokenImpactCue & { id: string }) | null;
   isCasting?: boolean;
@@ -73,6 +77,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
   isSpellTargetable,
   highRules=false,
   tiltDeg=0,
+  groundPx=0,
+  frontPx=0,
   spellTargetTone,
   impactCue,
   isCasting=false,
@@ -97,6 +103,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
   const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tiny?tilePx*.46:tilePx * footprintWidth(c);
   const tokenH = tokenW;
   const thickness = tokenThicknessPx(tiny ? 'Tiny' : c.size, tilePx);
+  // A flier floats just clear of the tallest raised wall, over a shadow on whatever is below it.
+  const hover=airborne&&!isMountedRider?hoverLiftPx(tilePx):groundPx,top=hover+thickness;
   const leftPx = isMountedRider ? c.x * tilePx + 8 : c.x * tilePx+(tiny?(tinySlot%2)*tilePx*.5:0);
   const topPx = isMountedRider ? c.y * tilePx - 4 : c.y * tilePx+(tiny?Math.floor(tinySlot/2)*tilePx*.5:0);
 
@@ -178,7 +186,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
         isSpellTargetable ? 'z-35 cursor-crosshair' : isActive ? 'z-30 scale-[1.06]' : isTarget ? 'z-25' : isMountedRider || tiny ? 'z-20' : 'z-15'
       }`}
     >
-      <TokenBase tone={isSpellTargetable?(spellTargetTone==='ally'?'#5FD394':'#F5C563'):isCompanionUnit?'#60A5FA':c.side==='enemy'?'#F0716C':'#5FD394'} isActive={isActive} isTarget={isTarget} isCasting={isCasting} richVfx={richVfx}/>
+      <TokenBase tone={isSpellTargetable?(spellTargetTone==='ally'?'#5FD394':'#F5C563'):isCompanionUnit?'#60A5FA':c.side==='enemy'?'#F0716C':'#5FD394'} isActive={isActive} isTarget={isTarget} isCasting={isCasting} richVfx={richVfx} groundPx={groundPx}/>
       {/* Thick wooden piece cut to the token's shape, with the art on top. */}
       <WoodenTokenPiece
         src={transparentSrc}
@@ -187,13 +195,15 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
         stain={woodStainFor(c.side, isCompanionUnit)}
         rim={tokenRimPx(tilePx)}
         thickness={thickness}
+        lift={hover}
+        shadowPx={groundPx}
         tiltDeg={tiltDeg}
         isActive={isActive}
         isTarget={isTarget}
         isDying={isDying}
       />
       {/* Everything below sits on the top face of the piece. */}
-      <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness+0.5}px)`,transformStyle:'preserve-3d'}}>
+      <span className="absolute inset-0 pointer-events-none" style={{transform:flatHover(tiltDeg,hover-groundPx)??`translateZ(${top+0.5}px)`,transformStyle:'preserve-3d'}}>
       {isSpellTargetable && (
         <span
           className={`absolute -inset-1.5 rounded-full border border-dashed pointer-events-none ${
@@ -213,15 +223,18 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = memo(
         </span>
       )}
       </span>
-      <TokenPlate combatant={c} tilePx={tilePx} tokenPx={tokenW} hpPct={hpPct} lift={thickness+1} tiltDeg={tiltDeg} conditions={conditions} limit={isActive||isTarget||highRules?4:Math.max(2,Math.floor(tokenW/16))} showBar={!isMountedRider&&(hpPct<100||detail.showFullHealth)} companion={isCompanionUnit}/>
+      <TokenPlate combatant={c} tilePx={tilePx} tokenPx={tokenW} hpPct={hpPct} lift={Math.max(top,frontPx)+1} tiltDeg={tiltDeg} conditions={conditions} limit={isActive||isTarget||highRules?4:Math.max(2,Math.floor(tokenW/16))} showBar={!isMountedRider&&(hpPct<100||detail.showFullHealth)} companion={isCompanionUnit}/>
     </button>
   );
 });
 
+/** From straight overhead height shows as a small shift up the map, off the shadow. */
+const flatHover=(tiltDeg:number,px:number)=>tiltDeg===0&&px>0?`translateY(${(-px*.3).toFixed(1)}px)`:undefined;
+
 /** Marks on the ground under a piece: its side, whose turn it is, and the chosen target. */
-function TokenBase({tone,isActive,isTarget,isCasting,richVfx}:{tone:string;isActive:boolean;isTarget:boolean;isCasting:boolean;richVfx:boolean}){
+function TokenBase({tone,isActive,isTarget,isCasting,richVfx,groundPx}:{tone:string;isActive:boolean;isTarget:boolean;isCasting:boolean;richVfx:boolean;groundPx:number}){
   const turn=isCasting?'#C4B5FD':'#FFD166';
-  return <span aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{transform:'translateZ(.1px)'}}>
+  return <span aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${groundPx+.1}px)`}}>
     <span className="absolute inset-[1%] rounded-full border-2" style={{borderColor:tone,backgroundColor:tone+'2E',boxShadow:'0 0 0 1px rgba(11,14,20,.75), inset 0 0 0 1px rgba(11,14,20,.5)'}}/>
     {isActive&&<span className={'absolute -inset-[14%] rounded-full border-[3px] '+(richVfx?'token-turn-ring':'')} style={{borderColor:turn,boxShadow:`0 0 14px 3px ${turn}99, inset 0 0 12px ${turn}66`}}/>}
     {isTarget&&<svg viewBox="0 0 40 40" className="absolute -inset-[16%] w-[132%] h-[132%]" fill="none" strokeLinecap="round">
@@ -271,11 +284,12 @@ export const FallenMarker = memo(function FallenMarker({combatant:c,tilePx,tiltD
  * inside the rim. In flat 2D camera mode (tiltDeg === 0), side slices and
  * contact shadow are omitted so only the top rim and art are composited.
  */
-export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,stain,thickness,tiltDeg=36,isActive,isTarget,isDying}:{
-  src?:string;name:string;color?:string;stain:WoodStain;rim?:number;thickness:number;tiltDeg?:number;isActive:boolean;isTarget:boolean;isDying:boolean;
+export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,stain,thickness,lift=0,shadowPx=0,tiltDeg=36,isActive,isTarget,isDying}:{
+  src?:string;name:string;color?:string;stain:WoodStain;rim?:number;thickness:number;/** Height of its underside. */lift?:number;/** Height of the surface its shadow falls on. */shadowPx?:number;tiltDeg?:number;isActive:boolean;isTarget:boolean;isDying:boolean;
 }) {
   const baked = useWoodenTokenTextures(src, stain);
   const flat = tiltDeg === 0;
+  const raised = flatHover(tiltDeg, lift - shadowPx), floats = lift > shadowPx;
   const layers = flat ? 0 : Math.max(2, Math.min(4, Math.round(thickness / 2.8)));
   const step = layers > 0 ? thickness / layers : 0;
   const fit = 'absolute inset-[8%] w-[84%] h-[84%] object-contain pointer-events-none select-none';
@@ -294,7 +308,7 @@ export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,s
           aria-hidden="true"
           draggable={false}
           className={bakedFit}
-          style={flat ? undefined : {transform:`translateZ(${z.toFixed(2)}px)`}}
+          style={flat ? raised ? {transform: raised} : undefined : {transform:`translateZ(${(lift+z).toFixed(2)}px)`}}
         />
       );
     }
@@ -303,7 +317,7 @@ export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,s
         key={key}
         aria-hidden="true"
         className="absolute inset-[4%] rounded-full pointer-events-none"
-        style={{transform: flat ? undefined : `translateZ(${z.toFixed(2)}px)`, backgroundColor: disc(shade)}}
+        style={{transform: flat ? raised : `translateZ(${(lift+z).toFixed(2)}px)`, backgroundColor: disc(shade)}}
       />
     );
   };
@@ -312,6 +326,7 @@ export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,s
     ? Array.from({length: layers}, (_, i) => woodLayer(i * step, false, 0.36 + 0.16 * (i / Math.max(1, layers - 1)), i))
     : null;
 
+  const shadow = flat ? 'translate(3%,5%) scale(.9)' : `${floats ? 'scale(.86)' : 'translate(6%,8%)'} translateZ(${shadowPx + 0.2}px)`;
   const topArtFilter = isDying
     ? 'grayscale(1)'
     : isActive || isTarget
@@ -319,14 +334,14 @@ export const WoodenTokenPiece = memo(function WoodenTokenPiece({src,name,color,s
     : undefined;
 
   return <>
-    {/* Contact shadow on the paper (tilted tabletop only) */}
-    {!flat && (src
-      ? baked && <img src={baked.shadowUrl} alt="" aria-hidden="true" draggable={false} className={bakedFit} style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>
-      : <span aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none bg-black/45" style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>)}
+    {/* Shadow on whatever is below: beside a standing piece (tilted tabletop only), straight under a floating one. */}
+    {(!flat || floats) && (src
+      ? baked && <img src={baked.shadowUrl} alt="" aria-hidden="true" draggable={false} className={bakedFit} style={{transform:shadow}}/>
+      : <span aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none bg-black/45" style={{transform:shadow}}/>)}
     {sides}
     {/* Top face: the rim of stained wood around the art */}
     {woodLayer(thickness, true, 0.66, 'top')}
-    <span className="absolute inset-0 pointer-events-none" style={{transform: flat ? undefined : `translateZ(${thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
+    <span className="absolute inset-0 pointer-events-none" style={{transform: flat ? raised : `translateZ(${lift + thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
       {src
         ? <img src={src} alt={name} draggable={false} referrerPolicy="no-referrer" className={fit}
             style={topArtFilter ? {filter: topArtFilter} : undefined}/>

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {FLAT_CAMERA,TABLETOP_CAMERA,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor} from '../src/lib/tabletopView';
+import {FLAT_CAMERA,TABLETOP_CAMERA,hoverLiftPx,overTokenLiftPx,wallDepthPx,wallPiecePx,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor} from '../src/lib/tabletopView';
 import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
-  collectBattleMapSpritePlacements,
+  collectBattleMapSpritePlacements,raisedPieces,
   resolveDroppedItemSpriteId,
   resolveLightSourceSpriteId,
   resolveEffectAreaSpritePlacement,
@@ -336,4 +336,13 @@ test('larger creatures get slightly thicker pieces',()=>{
   assert.ok(t('Gargantuan')>t('Huge'));
   assert.ok(t('Gargantuan')<40*0.5);
   assert.equal(woodStainFor('enemy',false),'enemy');assert.equal(woodStainFor('pc',true),'companion');assert.equal(woodStainFor('pc',false),'party');assert.equal(woodStainFor('ally',false),'ally');
+});
+
+test('a raised wall is one narrow piece for each straight stretch of a section, and fliers float just above the tallest',()=>{
+  const part=(section:number,over={})=>({ownerId:'k',sourceId:'s',section,name:'Wooden Palisade',heightFt:20,hp:20,maxHp:20,...over});
+  const tiles:GridTile[]=[{x:4,y:4,terrain:'open',raised:{north:part(0)}},{x:3,y:4,terrain:'open',raised:{north:part(0),west:part(1)}},{x:5,y:4,terrain:'open',raised:{north:part(1)}},
+    {x:8,y:8,terrain:'cover',mound:part(0,{name:'Jagged Berm',heightFt:5})}];
+  assert.deepEqual(raisedPieces(tiles).map(p=>[p.key,p.lies,p.squares,p.heightFt]).sort(),[['mound:8,8','square',1,5],['wall:east:3,4','east',2,20],['wall:east:5,4','east',1,20],['wall:south:3,4','south',1,20]]);
+  assert.equal(raisedPieces(tiles)[0].label,'Jagged Berm (20/20 HP)');
+  for(const px of [16,40,72])assert.ok(hoverLiftPx(px)>wallPiecePx(20,px)&&hoverLiftPx(px)<wallPiecePx(20,px)*1.4&&wallDepthPx(px)<wallPiecePx(15,px)&&overTokenLiftPx(px,true)>hoverLiftPx(px)+overTokenLiftPx(px)-1);
 });

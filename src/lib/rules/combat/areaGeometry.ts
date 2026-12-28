@@ -133,6 +133,7 @@ export function getLineCells(
   // The direction and origin must use the same octant, even for off-axis aims.
   const maxSteps = Math.ceil(maxRangeFt / 5);
   const roll = (ox: number, oy: number) => {
+    let last: { x: number; y: number } | undefined;
     for (let i = 0; i < maxSteps; i++) {
       const x = Math.floor(px + sx * (i+0.5)) + ox;
       const y = Math.floor(py + sy * (i+0.5)) + oy;
@@ -140,6 +141,9 @@ export function getLineCells(
       if (x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight) break;
       if (stepsFromPointFt(px, py, x, y) > maxRangeFt) break;
       if (tileMap && isWall(x, y, tileMap)) break; // Line stops at solid wall (LoE)!
+      const before = last ?? { x: Math.min(Math.max(x, ax), ax + n - 1), y: Math.min(Math.max(y, ay), ay + n - 1) };
+      if (tileMap && checkLineAndCover(before.x, before.y, x, y, tileMap).blocked) break;
+      last = { x, y };
       cells.add(tileKey(x, y));
     }
   };
