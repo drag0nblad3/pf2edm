@@ -20,7 +20,7 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {cannotAct} from '../combat/conditionState';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {getConeCells,getEmanationCells,getLineCells} from '../combat/areaGeometry';
-import {creatureDistanceFt,creatureSizeRank,footprintCells,getTileElevationFt,tileKey,type Footprint} from '../combat/gridGeometry';
+import {creatureSizeRank,footprintCells,getTileElevationFt,tileKey,type Footprint,isNear} from '../combat/gridGeometry';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {movementSaveContext} from './deadweightMutagenRules';
@@ -98,7 +98,7 @@ export function setSnareIssue(state:readonly Combatant[],actorId:string|undefine
  if(actionId!==undefined&&actionId!==action)return 'This is not how you set snares';
  if(typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<0||x>=g.encounter.gridWidth||y>=g.encounter.gridHeight)return 'Choose a square on the map';
  const at=square(x,y,g.tileMap),shape=formIssue(rule,x,y,form,g);
- if(creatureDistanceFt(a,at)>5)return rule.scattered?'Choose a square next to you':'Choose your own square or one next to you';
+ if(!isNear(a,at,5))return rule.scattered?'Choose a square next to you':'Choose your own square or one next to you';
  // Its form comes last on screen, but decides which squares have to be clear.
  for(const c of rule.wide&&!shape?corner({x,y,toward:[Number(form.dx),Number(form.dy)]}):[{x,y}]){
   const tile=g.tileMap.get(tileKey(c.x,c.y));
@@ -113,7 +113,7 @@ export function disarmSnareIssue(state:readonly Combatant[],actorId:string|undef
  if(!a||acting)return acting;
  const snare=a.snares?.find(s=>s.id===snareId&&s.encounterId===g.encounter.id);
  if(!snare||compiledSnare(snare.sourceId)?.mine)return 'You can only disarm a snare you set this way';
- return creatureDistanceFt(a,square(snare.x,snare.y,g.tileMap))>5?'Move next to the snare first':undefined;
+ return !isNear(a,square(snare.x,snare.y,g.tileMap),5)?'Move next to the snare first':undefined;
 }
 export const setSnareRequest=(id:string,actor:Combatant,itemId:string,x:number,y:number,form:{choice?:string;dx?:number;dy?:number}={}):ActionRequest=>{
  const rule=compiledSnare(actor.consumables?.find(i=>i.id===itemId)?.equipmentSourceId);
@@ -174,7 +174,7 @@ export function snaresSprung(state:readonly Combatant[],board:Board,tiles:Map<st
   if(!rule)throw Error('Unknown snare: '+snare.sourceId);
   if(!grounded&&rule.needs!=='incorporeal'||!catches(rule,actor)||!working(snare,nowSeconds))return [];
   const at={...square(snare.x,snare.y,tiles),zFt:snare.elevationFt};
-  const touches=(p:Footprint)=>rule.trigger==='adjacent'?creatureDistanceFt({...actor,...p},at)<=5:stands(actor,p,snare,rule);
+  const touches=(p:Footprint)=>rule.trigger==='adjacent'?isNear({...actor,...p},at,5):stands(actor,p,snare,rule);
   return touches(to)&&!touches(from)?[{owner,snare,rule,from}]:[];
  });
 }

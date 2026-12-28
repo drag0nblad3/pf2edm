@@ -15,7 +15,7 @@ import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json,
 import type { EffectHandler, EffectInvocation, RegisteredEffectResolution } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
 import { hasCondition, removeCondition, reduceLiveCondition, unseenStateFor } from '../combat/conditionState';
-import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
+import { creatureDistanceFt, getTileElevationFt,isNear} from '../combat/gridGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -599,7 +599,7 @@ function goblinSongIssues(state: readonly Combatant[], actorId: string, targetId
   for (const tid of unique) {
     const target = find(state, tid);
     if (!target || target.id === actor.id || target.defeated) return 'Invalid Goblin Song target';
-    if (creatureDistanceFt(actor, target) > 30) return 'Goblin Song target must be within 30 feet';
+    if (!isNear(actor, target,30)) return 'Goblin Song target must be within 30 feet';
     if (checkCreatureLine(actor, target, geometry.tileMap).blocked) return 'Goblin Song requires clear line of effect';
     if (sourceImmunityBlocks(target,GOBLIN_SONG_IMMUNITY,actor.id,combatImmunityClock(geometry))) return `${target.name} is temporarily immune to your Goblin Song`;
   }
@@ -646,7 +646,7 @@ export function scamperReachableCells(
   const out = new Map<string, ReachableCell>();
   if (!ownsScamper(actor,monster)) return out;
   const enemies = state.filter((c) => isEnemyOf(actor, c));
-  if (!enemies.some((e) => creatureDistanceFt(actor, e) <= 5)) return out;
+  if (!enemies.some((e) => isNear(actor, e,5))) return out;
   const boosted: Combatant = applyCombatConditionGrants(actor,[{ name: 'Scamper', value: 5 }]);
   const cells = computeReachableCells(boosted, encounter, tileMap, [...state], 'stride');
   for (const [key, cell] of cells.entries()) {
@@ -654,7 +654,7 @@ export function scamperReachableCells(
     if (x === actor.x && y === actor.y) continue;
     const zFt = getTileElevationFt(x, y, tileMap);
     const dest = { ...actor, x, y, zFt };
-    if (enemies.some((e) => creatureDistanceFt(dest, e) <= 5)) continue;
+    if (enemies.some((e) => isNear(dest, e,5))) continue;
     out.set(key, cell);
   }
   return out;
@@ -667,9 +667,9 @@ export function planScamperMove(state: readonly Combatant[], actorId: string, x:
     return { issue: 'Scamper requires an eligible Kobold actor on their own turn' };
   if (!Number.isInteger(x) || !Number.isInteger(y)) return { issue: 'Invalid Scamper destination' };
   const enemies = state.filter((c) => isEnemyOf(actor, c));
-  if (!enemies.some((e) => creatureDistanceFt(actor, e) <= 5)) return { issue: 'Scamper requires starting adjacent to an enemy' };
+  if (!enemies.some((e) => isNear(actor, e,5))) return { issue: 'Scamper requires starting adjacent to an enemy' };
   const dest = { ...actor, x, y, zFt: getTileElevationFt(x, y, geometry.tileMap) };
-  if (enemies.some((e) => creatureDistanceFt(dest, e) <= 5)) return { issue: 'Scamper must end in a space not adjacent to any enemy' };
+  if (enemies.some((e) => isNear(dest, e,5))) return { issue: 'Scamper must end in a space not adjacent to any enemy' };
   const boostedState = state.map((c) => (c.id === actor.id ? applyCombatConditionGrants(c,[{ name: 'Scamper', value: 5 }]) : c));
   const plan = planGroundMovement(boostedState, actor.id, 'stride', x, y, geometry);
   if (plan.route !== 'resolver' || plan.path.length < 2) return { issue: plan.route === 'resolver' ? 'Scamper must move to another square' : plan.reason };
@@ -1021,7 +1021,7 @@ export function createWarpedReflectionHandler(geometry: StrikeGeometry | undefin
     const target = find(state, targetIds[0]);
     if (!target || target.id === actor.id || target.defeated || target.currentHp <= 0)
       return 'Invalid Warped Reflection target';
-    if (creatureDistanceFt(actor, target) > 30)
+    if (!isNear(actor, target,30))
       return 'Warped Reflection target must be within 30 feet';
     if (checkCreatureLine(actor, target, geometry.tileMap).blocked)
       return 'Warped Reflection requires clear line of effect';
@@ -1548,7 +1548,7 @@ export function createDecomposeHandler(geometry: StrikeGeometry | undefined): Ef
       const traits = ['primal', 'void'];
       const targets = state.filter(
         (c) => c.id !== actor.id && !c.defeated && c.currentHp > 0 &&
-          creatureDistanceFt(actor, c) <= 5 &&
+          isNear(actor, c,5) &&
           !checkCreatureLine(actor, c, geometry.tileMap).blocked &&
           !!c.traits?.some((t) => ['plant', 'wood'].includes(t.trim().toLowerCase())),
       );

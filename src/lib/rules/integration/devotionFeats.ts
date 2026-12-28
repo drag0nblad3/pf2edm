@@ -4,11 +4,11 @@ import {isLiving} from '../../spellEffects';
 import {MERCY_OPTIONS} from '../../mercyOptions';
 import {isRecord} from '../core/predicates';
 import {SHIELDS_OF_THE_SPIRIT} from '../combat/spiritShields';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {championAuraActive} from '../progression/champion';
 /** Allies in the champion's aura who can receive Security's companion shield. */
 export function securityAllies(state:readonly Combatant[],caster:Combatant):Combatant[]{
- return championAuraActive(caster)?state.filter(a=>a.id!==caster.id&&a.side===caster.side&&!a.defeated&&creatureDistanceFt(caster,a)<=15):[];
+ return championAuraActive(caster)?state.filter(a=>a.id!==caster.id&&a.side===caster.side&&!a.defeated&&isNear(caster,a,15)):[];
 }
 
 /** Champion L4 feats that cast a devotion spell with 2 actions instead of 1.

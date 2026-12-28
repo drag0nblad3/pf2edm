@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {applyCombatDamage} from './combatDamage';
@@ -32,7 +32,7 @@ function contactPlans(state:readonly Combatant[],eventId:string,attackerId:strin
  });
  const event={eventId,originId:attackerId,recipientId,nowSeconds:now};
  return planRetaliationDamage(grants,weapons[0].traits.some(t=>t.trim().toLowerCase()==='unarmed')
-  ?{...event,kind:'unarmed-hit'}:{...event,kind:'melee-weapon-hit',adjacent:creatureDistanceFt(attacker,recipient)<=5});
+  ?{...event,kind:'unarmed-hit'}:{...event,kind:'melee-weapon-hit',adjacent:isNear(attacker,recipient,5)});
 }
 function deal(state:readonly Combatant[],plan:RetaliationPacketPlan,g:StrikeGeometry,roll:DieRoller){
  const amount=rollReviewedFormula(plan.formula,roll);

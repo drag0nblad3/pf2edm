@@ -4,7 +4,7 @@ import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../..
 import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, RegisteredEffectResolution } from '../core/effectRegistry';
 import { hasCondition } from '../combat/conditionState';
-import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
+import { getTileElevationFt,isNear} from '../combat/gridGeometry';
 import { maneuverDefenseDC, resolveAthleticsDefenseDC, resolveCombatSkillCheck, resolveRolledEffectSave } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { explicitEffectTraitImmunities } from './creatureImmunity';
@@ -398,7 +398,7 @@ export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined
     for (const tid of targetIds) {
       const t = find(state, tid);
       if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0) return 'Invalid Dragonet Breath target';
-      if (creatureDistanceFt(actor, t) > 15) return 'Dragonet Breath target is out of range';
+      if (!isNear(actor, t,15)) return 'Dragonet Breath target is out of range';
     }
     return undefined;
   };
@@ -429,7 +429,7 @@ export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined
       const traits = ['arcane', 'curse'];
       for (const tid of i.action.context.targetIds) {
         const target = find(state, tid)!;
-        if (creatureDistanceFt(actor, target) > 15 || sourceImmunityBlocks(target, PEARL_DRAGONET_BREATH_IMMUNITY, actor.id, clock)) continue;
+        if (!isNear(actor, target,15) || sourceImmunityBlocks(target, PEARL_DRAGONET_BREATH_IMMUNITY, actor.id, clock)) continue;
         if (mode === 'good') {
           const cond: ConditionInstance = { name: 'Dragonet Luck', value: 1, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'start', sourceId: actor.id };
           changes.push({ id: `${i.occurrenceId}:luck:${tid}`, type: 'ancestry.condition', entityId: tid, source: dragonetBreathSource, data: { condition: JSON.parse(JSON.stringify(cond)) as Json } });
@@ -668,7 +668,7 @@ export function createDigQuicklyHandler(geometry: StrikeGeometry | undefined): E
       }];
       for (const tid of i.action.context.targetIds) {
         const target = find(state, tid);
-        if (!target || target.defeated || creatureDistanceFt(actor, target) > 15) continue;
+        if (!target || target.defeated || !isNear(actor, target,15)) continue;
         const hasFire = target.conditions.some((c) => c.name === 'Persistent Damage' && (c.damageType ?? '').toLowerCase() === 'fire');
         if (!hasFire) continue;
         const natural = checkedDie(roll, 20);
@@ -888,7 +888,7 @@ export function createScamperingSabotageHandler(geometry: StrikeGeometry | undef
     const actor = find(state, actorId);
     if (!actor || !geometry || geometry.turnOwnerId !== actor.id || !ownsAncestryBatchFeat(actor, 'gremlin', 'Scampering Sabotage', SCAMPERING_SABOTAGE))
       return 'Scampering Sabotage requires an eligible Gremlin on their own turn';
-    if (!state.some((c) => !c.defeated && c.currentHp > 0 && isEnemyOf(actor, c) && creatureDistanceFt(actor, c) <= 5))
+    if (!state.some((c) => !c.defeated && c.currentHp > 0 && isEnemyOf(actor, c) && isNear(actor, c,5)))
       return 'Scampering Sabotage requires starting adjacent to an enemy';
     if (abilityResourceIssue(actor.abilityResources, actor.id, SCAMPERING_SABOTAGE, ONCE_PER_ROUND_POLICY, { encounterId: geometry.encounter.id, round: geometry.round }))
       return 'Scampering Sabotage is once per round';
@@ -1045,7 +1045,7 @@ export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined)
     if ((effectiveCombatSkillRank(actor, 'athletics') ?? 0) < 2) return 'Friendly Nudge requires trained Athletics';
     if (targetIds.length !== 1) return 'Friendly Nudge requires one ally target';
     const ally = find(state, targetIds[0]);
-    if (!ally || ally.id === actor.id || ally.defeated || isEnemyOf(actor, ally) || creatureDistanceFt(actor, ally) > 5)
+    if (!ally || ally.id === actor.id || ally.defeated || isEnemyOf(actor, ally) || !isNear(actor, ally,5))
       return 'Friendly Nudge requires an adjacent ally';
     if (typeof destX !== 'number' || typeof destY !== 'number') return 'Friendly Nudge requires destination coordinates';
     if (tileDistFt(ally.x, ally.y, destX, destY) > 10) return 'Friendly Nudge destination exceeds Shove distance';

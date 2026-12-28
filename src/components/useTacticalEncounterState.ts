@@ -1,3 +1,4 @@
+import {showBoard} from '../lib/rules/combat/visibility';
 import {constructCheckpointIssue} from '../lib/campaigns/companionVitality';
 import { expectedCarriedItems } from '../lib/combatCarriedItems';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
@@ -16,7 +17,7 @@ import { loadEncounterCheckpoint, encounterCheckpointIdentity } from '../lib/rul
 import {savedPaidAuraCensus,restoredBoardPaidAuras} from '../lib/rules/integration/boardPaidAuraCheckpoint';
 import {SeededRandom,type EncounterStartEvidence} from '../lib/rules/core/transactionSupport';
 import { pendingCombatPrompt } from '../lib/rules/integration/combatPrompt';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect,useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants } from '../lib/rules/integration/basicCombatActions';
 import { Combatant } from '../types/pf2e';
 import { startEncounter } from '../lib/rules/integration/encounterStart';
@@ -83,6 +84,9 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   },[nativeRegeneration,nativeStart,regenerationIssue]);
   const storedCombatants = combatantSnapshot.state;
   const tileMap=useMemo(()=>projectBattlefieldTiles(encounter,combatantSnapshot.receipts,storedCombatants),[encounter,combatantSnapshot.receipts,storedCombatants]);
+  // Before anything below asks who is beside whom.
+  useMemo(()=>showBoard(tileMap),[tileMap]);
+  useEffect(()=>{showBoard(tileMap);return ()=>showBoard(undefined);},[tileMap]);
   const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
     if(nativeRegeneration){setPilotError('This action requires an unimplemented legacy mutation; no combatant changes were made.');return;}
     setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));

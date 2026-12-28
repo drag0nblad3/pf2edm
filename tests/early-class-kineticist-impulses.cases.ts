@@ -3,7 +3,9 @@ import {footprintFits,footprintStepFits} from '../src/lib/rules/combat/gridGeome
 /** Impulses that move someone, attack, heal, grow armor or change the aura, and what each element's gate adds to them. */
 import assert from 'node:assert/strict';
 import {projectRaisedWalls,raisedWall} from '../src/lib/rules/integration/auraStanceTerrain';
-import {strikeWallChoices,strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
+import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
+import {mapWall,mapWallChoices,strikeWallChoices,strikeWallRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {getBurstCells} from '../src/lib/rules/combat/areaGeometry';
@@ -573,5 +575,36 @@ console.log('All 20 L6–8 Kineticist board impulses play end-to-end.');
  const after=projectRaisedWalls(map,sent.state);
  assert.deepEqual([[...after.keys()],zone(sent.state,false),zone(sent.state,true)],[['6,4','6,6'],['5,4','5,6','7,4','7,6'],['6,5']],'its stakes go with it, and it leaves difficult ground');
  reload(sent,'foe');
+}
+{ // The map's own walls: what they are made of, what they let through, and how they come down.
+ const kin=kineticist('Wood',6),maul=(over:object={})=>({id:'maul',name:'Maul',attackBonus:20,damageDice:3,damageDie:12,damageBonus:10,damageType:'bludgeoning',traits:[],isRanged:false,weaponCategory:'martial',group:'hammer',propertyRunes:[],reachFt:5,reload:0,...over}) as unknown as Combatant['weapons'][number];
+ const column=(label:string,rows=6):GridTile[]=>Array.from({length:rows},(_,y)=>({x:7,y,terrain:'wall',blocksLight:true,label})),room=(tiles:GridTile[]):CombatEncounterData=>({...field,gridHeight:6,terrainTiles:tiles});
+ const geometry=(enc:CombatEncounterData,s:ReturnType<typeof initialCombatantSnapshot>)=>{const tileMap=projectBattlefieldTiles(enc,s.receipts,s.state),base=at('brute',tileMap);return {...base,encounter:enc,strike:{...base.strike!,encounter:enc}} as GroundGeometry;};
+ const brute=other(kin,'brute',8,3,{weapons:[maul()],heldWeaponHands:{maul:2},actionsRemaining:3,attacksThisTurn:0,speedFt:25}),hero={...kin,x:3,y:3};
+ const map=(tiles:GridTile[])=>new Map(tiles.map(t=>[t.x+','+t.y,t])),bird={...brute,conditions:[{name:'Flying'}]} as Combatant;
+ const sees=(label:string,a:Combatant,b:Combatant)=>{const r=checkCreatureLine(a,b,map(column(label)));return r.blocked?'blocked':r.coverBonus;};
+ // A fence hides nobody and gives cover; a courtyard wall hides whoever stands low; indoors nobody sees over.
+ assert.deepEqual([sees('Wrought-Iron Estate Fence',hero,brute),sees('Lodge Courtyard Wall',hero,brute),sees('Lodge Courtyard Wall',{...hero,x:1},{...bird,x:8}),sees('Vault Stone Wall',hero,bird)],[2,'blocked',0,'blocked']);
+ const over=(label:string,who:Combatant)=>{const enc=room(column(label)),cells=computeReachableCells(who,enc,map(enc.terrainTiles!),[hero,who],'stride');return [cells.has('7,3'),cells.has('6,3')];};
+ assert.deepEqual([over('Lodge Courtyard Wall',bird),over('Vault Stone Wall',bird),over('Wrought-Iron Estate Fence',brute)],[[true,true],[false,false],[false,false]]);
+ // Two walls that touch at a corner leave no gap to look through.
+ assert.equal(checkCreatureLine({...hero,x:6,y:2},{...brute,x:7,y:3},map([{x:7,y:2,terrain:'wall',label:'Vault Stone Wall'},{x:6,y:3,terrain:'wall',label:'Vault Stone Wall'}])).blocked,true);
+ // Shut out, the enemy breaks a timber partition: Hardness 10, 40 Hit Points. Then it walks through the rubble.
+ const enc=room(column('Interior Timber Partition'));let s=initialCombatantSnapshot([hero,brute]);
+ const decide=()=>{const g=geometry(enc,s);return decideEnemyAction(s.state.find(c=>c.id==='brute')!,s.state as Combatant[],enc,g.tileMap,1,[],[],g,()=>.5);};
+ const blow=()=>{const d=decide();assert.deepEqual([d.type,d.wallSide,d.destX,d.destY],['strike-wall',3,7,3]);const g=geometry(enc,s);s=dispatchCombatAction(s,nativeEnemyDecisionRequest('blow:'+(++n),s.state.find(c=>c.id==='brute')!,d)!,s.revision,g,{next:()=>.6}).snapshot;assert.equal(s.receipts.at(-1)?.status,'completed');return geometry(enc,s).tileMap.get('7,3')!;};
+ // Three 12-sided dice showing 8, and 10: 34, doubled on a critical hit, 58 past the Hardness.
+ const down=blow();assert.deepEqual([down.terrain,down.label,down.blocksLight],['difficult','Rubble',false]);
+ assert.equal(decide().type,'move');
+ assert.ok(decodeEncounterCheckpoint(JSON.stringify({version:1,identity:'impulses',snapshot:s,ownerId:'brute',round:2,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'}),'impulses',undefined,undefined,undefined,undefined,undefined,undefined,enc));
+ // A weaker blow leaves it standing with what is left.
+ const chip=dispatchCombatAction(initialCombatantSnapshot([hero,{...brute,weapons:[maul({attackBonus:2,damageDice:1})]}]),strikeWallRequest('chip','brute',7,3,3,'maul'),0,geometry(enc,initialCombatantSnapshot([hero,brute])),{next:()=>.6}).snapshot;
+ assert.deepEqual([geometry(enc,chip).tileMap.get('7,3')?.wallHp,mapWall(geometry(enc,chip).tileMap.get('7,3'))?.maxHp],[32,40]);
+ // Not with a way around, not through rock, not with blows the stone shrugs off, and not with an attack that spares lives.
+ const act=(tiles:GridTile[],w=maul())=>{const e=room(tiles),state=[hero,{...brute,weapons:[w]}],g=geometry(e,initialCombatantSnapshot(state));return decideEnemyAction(state[1],state,e,g.tileMap,1,[],[],g,()=>.5).type;};
+ assert.notEqual(act(column('Interior Timber Partition',5)),'strike-wall');
+ assert.deepEqual([act(column('Cavern Back Wall')),act(column('Vault Stone Wall'),maul({damageDice:1,damageBonus:0})),act(column('Vault Stone Wall'),maul({traits:['nonlethal']})),act(column('Vault Stone Wall'))].map(t=>t==='strike-wall'),[false,false,false,true]);
+ const listed=mapWallChoices({...brute,side:'pc'},[hero,brute],geometry(enc,initialCombatantSnapshot([hero,brute])).strike!);
+ assert.deepEqual(listed.map(p=>p.x+','+p.y).sort(),['7,2','7,3','7,4'],'in reach of a maul');
 }
 console.log('Raised walls block, break, collapse and expire.');

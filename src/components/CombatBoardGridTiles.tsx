@@ -1,3 +1,4 @@
+import { mapWall } from '../lib/rules/integration/battlefieldObjectStrike';
 import React, { memo, useMemo } from 'react';
 import { isActiveMapObjective } from '../lib/battleMapSpriteResolver';
 import { tileKey } from '../lib/combatEngine';
@@ -40,6 +41,13 @@ function terrainLooks(encounter: TacticalBoardViewContext['encounter'], tileMap:
           if (highRules) {
             extraStyle.backgroundImage =
               'repeating-linear-gradient(135deg, rgba(148,163,184,0.22) 0px, rgba(148,163,184,0.22) 3px, transparent 3px, transparent 8px)';
+          }
+          // Cracks spread as a damaged wall loses Hit Points.
+          const left = tile?.wallHp === undefined ? undefined : mapWall(tile);
+          if (left) {
+            const width = left.hp * 2 <= left.maxHp ? 2.5 : 1.5;
+            extraStyle.backgroundImage = [[62, 30], [118, 55], [20, 74]].map(([turn, place]) =>
+              `linear-gradient(${turn}deg, transparent ${place}%, rgba(8,10,16,0.85) ${place}%, rgba(8,10,16,0.85) calc(${place}% + ${width}px), transparent calc(${place}% + ${width}px))`).join(',');
           }
           const wallEdge = highRules ? '1.5px solid rgba(148,163,184,0.65)' : '1px solid rgba(203,213,225,0.28)';
           if (y > 0 && nTerrain !== 'wall') extraStyle.borderTop = wallEdge;

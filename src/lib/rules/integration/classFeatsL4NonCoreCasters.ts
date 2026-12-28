@@ -5,7 +5,7 @@ import { isDniFeat } from '../../compendium/contentDni';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 
 interface ClassFeatSpec {
   id: string;
@@ -121,7 +121,7 @@ export function resolveDefendSummoner(state: readonly Combatant[], eidolonId: st
   if (!summoner || summoner.defeated || summoner.side !== eidolon.side) return undefined;
   if (!ownsNonCoreCasterFeat(summoner, 'defendSummoner')) return undefined;
   const reachFt = Math.max(5, ...(eidolon.weapons ?? []).filter((w) => !w.isRanged).map((w) => w.reachFt ?? 5));
-  if (creatureDistanceFt(eidolon, summoner) > reachFt) return undefined;
+  if (!isNear(eidolon, summoner,reachFt)) return undefined;
   const debit = planCombatActionDebit(state, eidolonId, 1);
   if (!debit) return undefined;
   return applyCombatActionDebit(state, debit).map((c) =>

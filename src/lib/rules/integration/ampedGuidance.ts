@@ -2,7 +2,7 @@ import {noteCast} from './recentCasts';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import type {ReactionChoice,StateChange} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {isPsychicMainCaster,ownsPsiCantrip} from '../spellcasting/psychicCantrips';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -19,7 +19,7 @@ const action={id:AMPED_GUIDANCE,traits:['cantrip','concentrate'],reaction:true};
 const focusLeft=(a:Combatant)=>(a.focusPointsCurrent??0)-(a.daily?.graveFocusRestricted?1:0)-(a.daily?.restrictedFocus?1:0);
 const ready=(a:Combatant,ally:Combatant)=>a.side==='pc'&&ally.side===a.side&&a.id!==ally.id&&!a.masterCombatantId&&!a.defeated&&a.currentHp>0&&focusLeft(a)>0&&
  !!a.spellcasters?.some(sc=>isPsychicMainCaster(a,sc)&&sc.spells.some(s=>s.name==='Guidance'&&ownsPsiCantrip(a,sc,s)))&&
- combatReactionEligible(a,action)&&creatureDistanceFt(a,ally)<=120;
+ combatReactionEligible(a,action)&&isNear(a,ally,120);
 /** Every psychic who could still save this ally's roll. */
 export const ampedGuidanceCasters=(state:readonly Combatant[],allyId:string,tileMap:ReadonlyMap<string,GridTile>):Combatant[]=>{
  const ally=state.find(a=>a.id===allyId);

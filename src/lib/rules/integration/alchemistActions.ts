@@ -38,7 +38,7 @@ import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, Gri
 import type { RandomSource } from '../core/contracts';
 import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
 import { cannotAct } from '../combat/conditionState';
-import { footprintsOverlap, creatureDistanceFt } from '../combat/gridGeometry';
+import { footprintsOverlap, creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import { splashRecipients } from '../combat/splashTargets';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveCombatSkillCheck } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -77,7 +77,7 @@ export function ownsCalculatedSplash(a:Combatant):boolean{
  !!a.feats?.some(f=>f.category==='Class'&&f.level===4&&f.publishedFeatSourceId==='feats:UjWLK86BgHxz3Itd'&&norm(f.name)==='calculated splash');
 }
 export function eligibleLongshanksTarget(a:Combatant,t:Combatant){
- return ownsCoreRestFeat(a,'longshanksSlam')&&!t.defeated&&a.side!==t.side&&creatureSizeRank(t.size)>creatureSizeRank(a.size)&&creatureDistanceFt(a,t)===5;
+ return ownsCoreRestFeat(a,'longshanksSlam')&&!t.defeated&&a.side!==t.side&&creatureSizeRank(t.size)>creatureSizeRank(a.size)&&(creatureDistanceFt(a,t)===5&&isNear(a,t,5));
 }
 export function alchemistBombSplash(a:Combatant,item:ConsumableItem):number{
  const normal=item.splashDamage??0;
@@ -412,7 +412,7 @@ export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: s
   if (combatResearchField(a) !== 'Chirurgeon') return { ok: false, reason: 'Only chirurgeon field vials heal' };
   const item = a.consumables?.find(i => i.id === itemId && i.versatileVial && i.quantity > i.usedThisSession);
   if (!item) return { ok: false, reason: 'No versatile vial in hand' };
-  if (!t || t.defeated || t.side !== a.side || (t.id !== a.id && creatureDistanceFt(a, t) > 20)) return { ok: false, reason: 'Choose a willing creature within 20 feet' };
+  if (!t || t.defeated || t.side !== a.side || (t.id !== a.id && !isNear(a, t,20))) return { ok: false, reason: 'Choose a willing creature within 20 feet' };
   if (t.voidHealing || t.traits?.some(x => ['undead', 'construct'].includes(norm(x)))) return { ok: false, reason: 'Vials heal only living creatures' };
   const debit = planCombatActionDebit(state, actorId, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };

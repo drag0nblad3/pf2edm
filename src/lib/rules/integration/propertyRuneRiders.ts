@@ -6,7 +6,7 @@ import {damageTypeImmunity} from '../../damagePackets';
 import {lookupWeaponPropertyRune,weaponRuneGrants,type WeaponPropertyRuneSpec} from './propertyRuneCatalog';
 import {ownedSenseSource} from './publishedSenseSource';
 import {ruinousAcidStrike} from '../../bestiary';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {hasCondition} from '../combat/conditionState';
 import {getEffectiveSave} from '../../combatEngine';
 import {resolveObjectDamage} from '../resolution/objectDurability';
@@ -119,7 +119,7 @@ export function propertyRuneCriticalConditions(
 export const SHOCK_ARCS=2;
 /** Creatures an arc can reach, enemies first and the nearest of them first. */
 export function shockArcCandidates(state:readonly Combatant[],attacker:Combatant,target:Combatant):{creature:Combatant;hostile:boolean}[]{
- return state.filter(c=>c.id!==target.id&&c.id!==attacker.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(target,c)<=10)
+ return state.filter(c=>c.id!==target.id&&c.id!==attacker.id&&!c.defeated&&!c.mergedFamiliar&&isNear(target,c,10))
   .map(creature=>({creature,hostile:(creature.side==='enemy')!==(attacker.side==='enemy')}))
   .sort((a,b)=>Number(b.hostile)-Number(a.hostile)||creatureDistanceFt(target,a.creature)-creatureDistanceFt(target,b.creature)||a.creature.id.localeCompare(b.creature.id));
 }

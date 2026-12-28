@@ -1,6 +1,6 @@
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant} from '../../../types/pf2e';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {activeIllumination,illuminationGrant,TORCH_SOURCE} from './illumination';
 import {explicitConditionImmunity} from './creatureImmunity';
 
@@ -24,7 +24,7 @@ export function triggerPyrophobia(actor:Combatant,nowSeconds?:number):Combatant{
  * Unknown illumination (including the Light spell) is not evidence of fire. */
 export function applyPyrophobiaTurnStart(actor:Combatant,state:readonly Combatant[],nowSeconds:number|undefined):Combatant{
  if(!ownedPyrophobia(actor)||nowSeconds===undefined)return actor;
- const nearby=state.some(b=>!b.defeated&&!b.mergedFamiliar&&b.currentHp>0&&!b.conditions.some(c=>c.name==='Unconscious')&&creatureDistanceFt(actor,b)<=30&&
+ const nearby=state.some(b=>!b.defeated&&!b.mergedFamiliar&&b.currentHp>0&&!b.conditions.some(c=>c.name==='Unconscious')&&isNear(actor,b,30)&&
   activeIllumination(b.conditions,nowSeconds).some(c=>{const g=illuminationGrant(c);return g?.sourceId===TORCH_SOURCE&&g.ownerId===b.id&&c.sourceId===TORCH_SOURCE;}));
  return nearby?triggerPyrophobia(actor,nowSeconds):actor;
 }

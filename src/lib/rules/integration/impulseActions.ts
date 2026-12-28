@@ -18,7 +18,7 @@ import {getBurstCells,getConeCells,getEmanationCells,getLineCells} from '../comb
 import {getEffectiveAC} from '../combat/armorClass';
 import {hasCondition} from '../combat/conditionState';
 import {contactsGroundDuringMove,isAirborne} from '../combat/groundContact';
-import {canPlaceFootprint,creatureDistanceFt,footprintStepFits,getPf2eDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey,wallBetween} from '../combat/gridGeometry';
+import {canPlaceFootprint,creatureDistanceFt,footprintStepFits,getPf2eDistanceFt,getTileElevationFt,occupiedSquareKeys,tileKey,wallBetween,isNear} from '../combat/gridGeometry';
 import {applyNonTraversalPlacement,settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {computeReachableCells,movementAllowanceFt} from '../combat/reachability';
 import {resolveRolledEffectSave,statusBonus,statusPenalty} from '../combat/statistics';
@@ -154,7 +154,7 @@ function windMoves(state:readonly Combatant[],id:string,level:number,g:StrikeGeo
   .flatMap(([key,cell])=>{const {x,y}=cellOf(key);return safeDelegatedMove(state,id,'stride',x,y,g,cell.path)??[];}).slice(0,120);
 }
 function fourWinds(r:Run):Outcome|string{
- const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||creatureDistanceFt(r.actor,c)<=30&&inLine(r.actor,c,r.g)));
+ const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||isNear(r.actor,c,30)&&inLine(r.actor,c,r.g)));
  const moved=new Set<string>();
  let state=[...r.state];
  for(let n=0;n<4;n++){
@@ -194,7 +194,7 @@ function lightningDash(r:Run):Outcome|string{
 /** Whom the lava reaches from a landing square. */
 export function lavaReaches(actor:Combatant,at:Square,state:readonly Combatant[],g:StrikeGeometry):Combatant[]{
  const there={...actor,...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)};
- return state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(there,c)<=10&&inLine(there,c,g));
+ return state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&isNear(there,c,10)&&inLine(there,c,g));
 }
 function lavaLeap(r:Run):Outcome|string{
  const issue=groundedIssue(r.actor,r.g),at=squareOf(r.mode),speed=movementAllowanceFt(r.actor,r.state,'stride');
@@ -238,7 +238,7 @@ function volcanicEscape(r:Run):Outcome|string{
 }
 
 // ---- attacks, waves and healing
-const pinionTargets=(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry)=>state.filter(t=>t.side!==actor.side&&!t.defeated&&!t.mergedFamiliar&&creatureDistanceFt(actor,t)<=60&&inLine(actor,t,g)&&getTargetVisibilityState(actor,t,g.encounter,g.tileMap,[...g.lightSources],[...g.darknessZones]).state!=='hidden');
+const pinionTargets=(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry)=>state.filter(t=>t.side!==actor.side&&!t.defeated&&!t.mergedFamiliar&&isNear(actor,t,60)&&inLine(actor,t,g)&&getTargetVisibilityState(actor,t,g.encounter,g.tileMap,[...g.lightSources],[...g.darknessZones]).state!=='hidden');
 /** Up to three attacks at one penalty; the penalty for later attacks counts them all. */
 function magneticPinions(r:Run):Outcome|string{
  const open=pinionTargets(r.state,r.actor,r.g),chosen:Combatant[]=[];
@@ -281,7 +281,7 @@ function boomerangReturn(r:Run):Outcome|string{
  const hit=impulseBlast(r,withoutBoomerang(r.state,r.actor.id),caughtIn(r.state,r.actor,path.cells,path.from.zFt),{save:'reflex',traits:['air','impulse','kineticist','primal'],area:path.from,packets:[{type:'slashing',amount:dice(r,grown(r,2,1,2),4)}]});
  return {state:hit.state};
 }
-const hurricaneReaches=(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(actor,c)<=hurricaneFeet(actor,g)&&inLine(actor,c,g));
+const hurricaneReaches=(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>state.filter(c=>c.id!==actor.id&&!c.defeated&&!c.mergedFamiliar&&isNear(actor,c,hurricaneFeet(actor,g))&&inLine(actor,c,g));
 function callTheHurricane(r:Run):Outcome{
  const caught=hurricaneReaches(r.actor,r.state,r.g);
  const hit=impulseBlast(r,[...r.state],caught,{save:'reflex',packets:[{type:'bludgeoning',amount:dice(r,grown(r,6,8,2),8)}]});
@@ -372,7 +372,7 @@ const torchesOf=(state:readonly Combatant[],ownerId:string)=>state.flatMap(c=>c.
 function eternalTorch(r:Run):Outcome|string{
  const t=r.target,most=Math.max(1,r.actor.conMod??0),lit=torchesOf(r.state,r.actor.id);
  if(!t||t.side!==r.actor.side||t.defeated)return 'Choose yourself or a willing ally';
- if(t.id!==r.actor.id&&(creatureDistanceFt(r.actor,t)>120||!inLine(r.actor,t,r.g)))return 'The flame must appear within 120 feet';
+ if(t.id!==r.actor.id&&(!isNear(r.actor,t,120)||!inLine(r.actor,t,r.g)))return 'The flame must appear within 120 feet';
  if(lit.some(l=>l.bearerId===t.id))return t.name+' already has one of your torches';
  if(lit.length>=most)return `You can have ${most} Eternal Torch${most===1?'':'es'} at once: Dismiss one first`;
  const bright=torchLight(r.actor);
@@ -388,12 +388,12 @@ function whisper(r:Run):Outcome|string{
  const t=r.target,reach=r.actor.level>=4?5280:500;
  if(!t||t.id===r.actor.id||t.side!==r.actor.side||t.defeated)return 'Choose an ally';
  if(hasCondition(t,'Deafened')||hasCondition(t,'Unconscious'))return t.name+' cannot hear you';
- if(waterFootprint(t,r.g.tileMap)||t.burrowDepthFt||creatureDistanceFt(r.actor,t)>reach)return t.name+' is out of reach of your words';
+ if(waterFootprint(t,r.g.tileMap)||t.burrowDepthFt||!isNear(r.actor,t,reach))return t.name+' is out of reach of your words';
  r.note({detail:`${t.name} alone hears the whisper, even out of sight, and can whisper an answer back as a reaction`,targetId:t.id});
  return {state:[...r.state]};
 }
 function flashforge(r:Run):Outcome|string{
- const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||creatureDistanceFt(r.actor,c)<=30&&inLine(r.actor,c,r.g))&&forgeableWeapons(c).length>0);
+ const near=r.state.filter(c=>c.side===r.actor.side&&!c.defeated&&!c.mergedFamiliar&&(c.id===r.actor.id||isNear(r.actor,c,30)&&inLine(r.actor,c,r.g))&&forgeableWeapons(c).length>0);
  if(!near.length)return 'Nobody within 30 feet has the free hands and training for a forged weapon';
  const who=near.length===1?near[0].id:r.ask('hands',near.map(c=>({key:c.id,label:c.name,value:c.id,targetId:c.id}))),holder=near.find(c=>c.id===who)!;
  const pick=r.ask('weapon',forgeableWeapons(holder).slice(0,60).map(w=>({key:w.id,label:`${w.name} (1d${w.die} ${w.damageType}${w.hands===2?', two hands':''})`,value:w.id})));
@@ -468,7 +468,7 @@ function clearAsAir(r:Run):Outcome{
 function spikeSkin(r:Run):Outcome|string{
  const t=r.target;
  if(!t||t.side!==r.actor.side||t.defeated)return 'Choose yourself or a willing ally';
- if(t.id!==r.actor.id&&creatureDistanceFt(r.actor,t)>5)return 'Spike Skin has a range of touch';
+ if(t.id!==r.actor.id&&!isNear(r.actor,t,5))return 'Spike Skin has a range of touch';
  if(exclusiveScopedEffect(r.actor.sourceScopedEffects??[],r.actor.id,SPIKE_SKIN+':immune:'+t.id))return `${t.name} is temporarily immune to Spike Skin`;
  const steps=Math.max(0,Math.floor((r.actor.level-8)/2)),res=4+steps*2,ret=2+steps*2,now=r.g.nowSeconds;
  const dur=now===undefined?{kind:'encounter' as const,encounterId:r.g.encounter.id}:{kind:'elapsed' as const,expiresAtSeconds:now+600};
@@ -489,7 +489,7 @@ function swimThroughEarth(r:Run):Outcome{
 }
 function flingingUpdraft(r:Run):Outcome|string{
  const t=r.target;
- if(!t||t.defeated||creatureDistanceFt(r.actor,t)>60)return 'Choose a creature within 60 feet';
+ if(!t||t.defeated||!isNear(r.actor,t,60))return 'Choose a creature within 60 feet';
  const maxFt=30+15*Math.max(0,Math.floor((r.actor.level-6)/2));
  if(t.side!==r.actor.side){
   const save=resolveRolledEffectSave(t,'reflex',r.roll(20),r.actor.classDC!,r.spec.traits);
@@ -505,7 +505,7 @@ function flingingUpdraft(r:Run):Outcome|string{
 }
 function moltenWire(r:Run):Outcome|string{
  const t=r.target;
- if(!t||t.side===r.actor.side||t.defeated||creatureDistanceFt(r.actor,t)>15)return 'Choose an enemy within 15 feet';
+ if(!t||t.side===r.actor.side||t.defeated||!isNear(r.actor,t,15))return 'Choose an enemy within 15 feet';
  const atk=impulseAttack(r,t,computeMAP(r.actor.attacksThisTurn??0,[]));
  let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
  if(atk.degree==='failure'||atk.degree==='criticalFailure'){r.note({detail:`Molten Wire misses ${t.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:t.id});return {state};}
@@ -521,7 +521,7 @@ function moltenWire(r:Run):Outcome|string{
 }
 function lightningRod(r:Run):Outcome|string{
  const t=r.target;
- if(!t||t.side===r.actor.side||t.defeated||creatureDistanceFt(r.actor,t)>60)return 'Choose an enemy within 60 feet';
+ if(!t||t.side===r.actor.side||t.defeated||!isNear(r.actor,t,60))return 'Choose an enemy within 60 feet';
  const atk=impulseAttack(r,t,computeMAP(r.actor.attacksThisTurn??0,[]));
  let state=patch(r.state,r.actor.id,c=>({...c,attacksThisTurn:(c.attacksThisTurn??0)+1}));
  if(atk.degree==='failure'||atk.degree==='criticalFailure'){r.note({detail:`Lightning Rod misses ${t.name} (${atk.total} vs AC ${atk.ac})`,degree:atk.degree,targetId:t.id});return {state};}

@@ -9,7 +9,7 @@ import {equalJson} from '../core/predicates';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateDC} from '../core/creatureTemplate';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,isNear} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
@@ -70,7 +70,7 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
  const valid=(state:readonly Combatant[],cost:boolean)=>{
   const a=actorFor(state,actor.id),t=actorFor(state,targetId);
   if(!a||!t||!bindStrikeSave(a,b.source.id,g)||t.defeated||t.currentHp<=0||a.defeated||g.turnOwnerId!==a.id||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(a,{id:b.source.id,traits:[]}).length||cost&&!planCombatActionDebit(state,a.id,2))return 'Unavailable activity owner or cost';
-  if(creatureDistanceFt(a,t)>b.weapon.rangeIncrementFt!||!Number.isFinite(t.saves?.[b.save]))return 'Invalid first-increment target';
+  if(!isNear(a,t,b.weapon.rangeIncrementFt!)||!Number.isFinite(t.saves?.[b.save]))return 'Invalid first-increment target';
   if(saveResponsePossible(t,saveContext)&&!g.outcomeWindows)return 'Save response window unavailable';
   return strikePilotIssues(state,a.id,t.id,b.weapon.id,g,'subordinate',0,false,STRIKE,true).join('; ')||undefined;
  };

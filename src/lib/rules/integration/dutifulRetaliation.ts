@@ -1,6 +1,6 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {combatReactionEligible} from './combatReactionDebit';
 export const DEVOTION_PHANTOM='class-features:XEaO0VrYNaQepXow';
 export const DUTIFUL_RETALIATION='actions:KyKXp599tK9BgodC';
@@ -11,7 +11,7 @@ export function dutifulRetaliationEligible(state:readonly Combatant[],phantom:Co
  !isDniFeat('Dutiful Retaliation',DEVOTION_PHANTOM)&&!isDniFeat('Dutiful Retaliation',DUTIFUL_RETALIATION)&&
  !!owner&&owner.side==='pc'&&owner.className==='Summoner'&&!owner.masterCombatantId&&!owner.defeated&&owner.currentHp>0&&
  !phantom.defeated&&phantom.currentHp>0&&!enemy.defeated&&enemy.side==='enemy'&&
- creatureDistanceFt(owner,enemy)<=15&&creatureDistanceFt(owner,phantom)<=15&&
+ isNear(owner,enemy,15)&&isNear(owner,phantom,15)&&
  !weapon.isRanged&&attackIds.has(weapon.id)&&phantom.weapons.filter(w=>w.id===weapon.id&&!w.isRanged).length===1&&
  combatReactionEligible(phantom,{id:DUTIFUL_RETALIATION,traits:['attack']},paid);
 }
@@ -19,6 +19,6 @@ export const SURPRISING_ANATOMY='actions:iwB73FV58uphEdtt',ABERRANT_EIDOLON='cla
 /** Surprising Anatomy (Aberrant Eidolon): an adjacent enemy damaged the eidolon, which Strikes it back. */
 export function surprisingAnatomyEligible(eidolon:Combatant,damaged:Combatant,enemy:Combatant,weapon:WeaponAttack,paid=false):boolean{
  return damaged.id===eidolon.id&&eidolon.side==='pc'&&eidolon.companionKind==='eidolon'&&eidolon.eidolonFeatureSourceId===ABERRANT_EIDOLON&&
- !eidolon.defeated&&eidolon.currentHp>0&&!enemy.defeated&&enemy.side==='enemy'&&creatureDistanceFt(eidolon,enemy)<=5&&
+ !eidolon.defeated&&eidolon.currentHp>0&&!enemy.defeated&&enemy.side==='enemy'&&isNear(eidolon,enemy,5)&&
  !weapon.isRanged&&eidolon.weapons.some(w=>w.id===weapon.id)&&combatReactionEligible(eidolon,{id:SURPRISING_ANATOMY,traits:['attack']},paid);
 }

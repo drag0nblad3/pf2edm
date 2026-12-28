@@ -1,7 +1,7 @@
 import type { Combatant } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
-import { creatureDistanceFt, occupiedSquareKeys } from '../combat/gridGeometry';
+import { occupiedSquareKeys,isNear} from '../combat/gridGeometry';
 
 /** Leaf-only aura readers for L1–L4 class feat save bonuses so statistics.ts
  * never imports action/debit modules (avoiding ESM circular initialization). */
@@ -61,7 +61,7 @@ export function undyingConvictionSaveBonus(
       !c.defeated &&
       c.side === target.side &&
       ownsLeafFeat(c, UNDYING_CONVICTION_ID, 'Undying Conviction', 4, UNDYING_CONVICTION_CLASSES) &&
-      creatureDistanceFt(c, target) <= 30,
+      isNear(c, target,30),
   )
     ? 2
     : 0;

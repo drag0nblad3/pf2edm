@@ -8,7 +8,7 @@ import {cannotAct} from '../combat/conditionState';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {evilEyeSickenedFloor} from './witchHexEffects';
 import {GAPING_FLESH} from './publishedReactions';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {isNear} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 
 export const ENEMY_RETCH='basic:enemy-retch';
@@ -22,7 +22,7 @@ function ordinaryRetch(a:Combatant){
   !a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))&&!combatActionRestrictions(a,{id:'retch',traits:[]}).length;
 }
 /** Gaping Flesh: no recovery beside the wound that caused it. */
-const gapingFloor=(state:readonly Combatant[],a:Combatant)=>Math.max(0,...a.conditions.filter(c=>c.name==='Sickened'&&c.note===GAPING_FLESH&&state.some(s=>s.id===c.sourceId&&!s.defeated&&creatureDistanceFt(s,a)<=5)).map(c=>c.value??1));
+const gapingFloor=(state:readonly Combatant[],a:Combatant)=>Math.max(0,...a.conditions.filter(c=>c.name==='Sickened'&&c.note===GAPING_FLESH&&state.some(s=>s.id===c.sourceId&&!s.defeated&&isNear(s,a,5))).map(c=>c.value??1));
 function recoveryFloor(state:readonly Combatant[],a:Combatant,g?:StrikeGeometry):number|undefined{
  const gaping=gapingFloor(state,a);
  if(!a.conditions.some(c=>c.name==='Evil Eye'))return gaping;

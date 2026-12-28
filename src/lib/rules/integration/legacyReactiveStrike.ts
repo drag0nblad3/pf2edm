@@ -7,7 +7,7 @@ import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {reactionWeaponAllowed} from './reactionStrikeWeapon';
 import { meleeReachFt } from '../combat/sizeEffects';
-import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
+import { withinCreatureReach,isNear} from '../combat/gridGeometry';
 import { combatReactionEligible } from './combatReactionDebit';
 import { compiledReactions, hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
@@ -77,7 +77,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
     }
     // Implement's Interruption: the weapon implement alone, in its own reach or within 10 feet.
     const implement=phase!=='ranged'&&exploitsWith(reactor,'weapon',actor.id)&&combatReactionEligible(reactor,{id:'strike',traits:['attack','magical']})?reactor.weapons.find(w=>w.id===reactor.thaumaturgeImplementWeaponId&&weaponReady(takesUp(reactor,'weapon'),w)&&
-      (w.isRanged?creatureDistanceFt(reactor,{...actor,...from})<=10:withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))):undefined;
+      (w.isRanged?isNear(reactor,{...actor,...from},10):withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))):undefined;
     if(implement)found.push({reactor,weapon:implement,actionId:IMPLEMENTS_INTERRUPTION});
     // Reach is settled per weapon below, before any offer is returned.
     const options=[o.inReach,...phaseOptions[phase],...(reactor.huntedPreyId===actor.id?[o.prey]:[])];

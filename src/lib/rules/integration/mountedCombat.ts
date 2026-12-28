@@ -1,5 +1,5 @@
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
-import {canPlaceFootprint,creatureDistanceFt,footprintWidth,footprintsOverlap,getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {canPlaceFootprint,footprintWidth,footprintsOverlap,getTileElevationFt,occupiedSquareKeys,isNear} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {changeWeaponGrip} from '../../playerEquipmentRules';
 import {publishedJoustingDie} from '../../weaponEquipmentFacts';
@@ -20,7 +20,7 @@ export function landingSquare(a:Combatant,m:Combatant,state:readonly Combatant[]
  const options:Combatant[]=[];
  for(let y=m.y-r;y<=m.y+w;y++)for(let x=m.x-r;x<=m.x+w;x++){
   const pos={...free,x,y,zFt:getTileElevationFt(x,y,tiles)};
-  if(footprintsOverlap(pos,m)||!canPlaceFootprint(pos,board,tiles,state)||creatureDistanceFt(pos,m)>5||
+  if(footprintsOverlap(pos,m)||!canPlaceFootprint(pos,board,tiles,state)||!isNear(pos,m,5)||
    Math.abs(pos.zFt-m.zFt)>(forced?0:5)||checkCreatureLine(m,pos,tiles,5,true).blocked)continue;
   if(occupiedSquareKeys(pos).some(k=>tiles.get(k)?.terrain==='hazard'||(tiles.get(k)?.elevationFt??0)!==pos.zFt))continue;
   options.push(pos);
