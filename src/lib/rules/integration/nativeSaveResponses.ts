@@ -24,7 +24,7 @@ import {counteract} from '../effects/counteract';
 import {ownsReactionItem} from './reactionItems';
 import {applyCombatDamage} from './combatDamage';
 import {resolveRolledEffectSave} from '../combat/statistics';
-import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
+import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,applySpellSurvivor,hasSpentAncestryDailyUse,ownsAncestryAbility,bolsterUnwaveringResilience,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -383,7 +383,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
  return {...charmed,...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
-  ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{})}:{}),
+  ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{}),...(receipt.ancestrySaveReaction==='Orc Superstition'&&receipt.degree==='criticalSuccess'?{spellSurvivor:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
 /** Shared mutation used for both private settlement and receipt replay. No
@@ -483,6 +483,7 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
   actor=applyAncestryMagicSaveReaction(actor,selected,context.traits,context.magical,context.save,context.originId).actor;
   if(selected==='Empty Vessel')actor=openVessel(actor,context.turnOwnerId);
   if(data.ancestrySaveTempHp===true)actor=bolsterUnwaveringResilience(actor);
+  if(data.spellSurvivor===true)actor=applySpellSurvivor(actor,context.originId);
  }
  if(luck!==undefined){
   const degree=degrees.find(d=>d===first);

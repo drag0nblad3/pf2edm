@@ -3,6 +3,7 @@ import {everstandGrip,isShieldAttachment} from '../../playerRules';
 import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {animistApparitions} from '../../animistApparitions';
+import {heldByGrappler} from '../combat/athleticsManeuvers';
 import {rangerPreyActive} from '../../playerRules';
 import {receivesVoidHealing} from '../../spellEffects';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
@@ -110,6 +111,12 @@ const rows:readonly PublishedStrike[]=[
  {id:'feats:o5q9FBrPsAYqEl5w',name:'Channel Smite',cost:2,traits:['cleric','divine'],needs:(a,_t,w)=>w.isRanged?'Channel Smite is a melee Strike':!channelSmiteSlots(a).length?'You need a Heal or Harm spell to expend':undefined},
  {id:'feats:0VOzclP73W0txuvF',name:'Ivy Playhouse Strike',cost:1,traits:['archetype','flourish'],needs:(_a,_t,w)=>w.isRanged?'Ivy Playhouse Strike is a melee Strike':undefined,
   rest:{weapon:w=>has(w,'nonlethal')?w:{...w,traits:[...w.traits,'Nonlethal']},onHit:(a,_critical,turn)=>[{name:'Clumsy',value:1,sourceId:a.id,durationRounds:turn===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}]}},
+ // Wrestler. The damage bonus is the feat's own rule; the hoarse voice ends with the hold.
+ {id:'feats:lMA3F9SGzGV79P5C',name:'Strangle',cost:1,traits:['archetype'],needs:(a,t,w)=>w.isRanged||!unarmed(w)?'Strangle is a melee unarmed Strike':heldByGrappler(t,a.id).length?undefined:'You must have the target Grabbed or Restrained',
+  rest:{outcomeConditions:(a,t,degree)=>{
+   const hold=heldByGrappler(t,a.id)[0];
+   return hold&&(degree==='success'||degree==='criticalSuccess')?[{recipient:'target',condition:{name:'Strangled',sourceId:a.id,expiresWhileCondition:hold.name,...untilYourNextTurn(a)}}]:[];
+  }}},
  {id:SLAYERS_STRIKE,name:"Slayer's Strike",cost:2,traits:['archetype','flourish','occult','vitality'],needs:(_a,t)=>targetIs(t,'undead')?undefined:'The target must be undead',
   rest:{attacks:2,damage:(a,w)=>({activatedDamage:[{category:'ordinary',damageType:'vitality',formula:(a.level>=18?3:a.level>=10?2:1)+'d'+w.damageDie}]}),
    onHit:(a,_critical,_turn,w)=>[{name:"Slayer's Strike",sourceId:a.id,...(w?{weaponId:w.id}:{}),...untilYourNextTurn(a)}]}},

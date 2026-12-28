@@ -20,7 +20,7 @@ export const STRIKE_SPLASH='strike.splash';
 export type StrikeSplashFollowup={weaponId:string;primaryId:string;recipientIds:string[]};
 const hit=(degree:DegreeOfSuccess)=>degree==='success'||degree==='criticalSuccess';
 /** Splash of alchemical ammunition is no more magical than a bomb's. */
-const splashSource=(actor:Combatant,w:WeaponAttack)=>actor.side==='pc'?{magical:false,ghostTouch:false}:alchemicalBombDamageSource(actor,w);
+const splashSource=(actor:Combatant,w:WeaponAttack)=>({...((actor.side==='pc'?{magical:false,ghostTouch:false}:alchemicalBombDamageSource(actor,w))??{}),splashDamage:true as const});
 function binding(actor:Combatant,w:WeaponAttack,g:StrikeGeometry){
  const b=ownedStrikeSplash(actor,w,g.encounter);
  if('issue' in b)throw Error(b.issue);
@@ -47,7 +47,7 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
 export function strikeSplashProjection(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack,degree:DegreeOfSuccess,g:StrikeGeometry){
  if(!hasStrikeSplash(w))return undefined;
  const packets=binding(a,w,g),ids=strikeSplashRecipients(state,a,t,w,degree,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).map(v=>v.id);
- return {primary:hit(degree)&&!weaponParrySplashImmune(t)?packets:[],recipients:ids.filter(id=>!hit(degree)||id!==t.id)};
+ return {primary:hit(degree)&&!weaponParrySplashImmune(t)?packets.map(p=>({...p,tags:[...p.tags??[],'splash-damage']})):[],recipients:ids.filter(id=>!hit(degree)||id!==t.id)};
 }
 /** A secondary splash shares typed damage, not direct Strike hit context.
  * Do not silently use the unconditional IWR fallback for a reviewed source

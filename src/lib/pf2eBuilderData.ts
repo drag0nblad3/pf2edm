@@ -118,7 +118,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const subconscious = draft.className === 'Psychic' ? psychicSubconscious(draft.psychicSubconscious,draft.keyAbility) : undefined;
   if(subconscious) draft={...draft,keyAbility:PSYCHIC_SUBCONSCIOUS[subconscious].ability};
   const lvl = Math.max(1, Math.min(20, draft.level));
-  const prog = getClassProgressionProfile(draft.className);
+  const prog = getClassProgressionProfile(draft.className, draft.subclassName);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
   const rankAt = (start: ProficiencyRank, bumps: number[]): ProficiencyRank =>
     Math.min(8, start + 2 * bumps.filter((b) => b <= lvl).length) as ProficiencyRank;

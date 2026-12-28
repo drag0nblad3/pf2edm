@@ -22,7 +22,7 @@ const geometry=(encounter:CombatEncounterData,actor:Combatant)=>{
 
 /** Execute the ordinary, carried-stock branch on the exact projected actor.
  * The loose consumable branch is verified separately by the sequence regression. */
-function swigIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
+export function swigIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
  const a=fresh(actor);
  if(!ownsSwig(a))return ['Exact carried Swig source unavailable'];
  const g=geometry(encounter,a);

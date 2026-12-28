@@ -38,7 +38,7 @@ const expected: [SupportKind, string, SupportStatus][] = [
   ['feat', 'Toughness', 'complete'],
   ['feat', 'Fleet', 'complete'],
   ['feat', 'Double Slice', 'partial'],
-  ['feat', 'Split Shot', 'none'], // its helper is reached only by tests
+  ['feat', 'Split Shot', 'partial'], // native spellshape is reachable, remaining clauses are not fully certified
   ['feat', 'Siege Ritualist', 'none'], // only adds a line to the sheet
   ['spell', 'Heal', 'complete'],
   ['spell', 'Water Breathing', 'none'],

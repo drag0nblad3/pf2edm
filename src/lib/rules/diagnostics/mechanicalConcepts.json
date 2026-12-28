@@ -5605,5 +5605,30 @@
     "integrationEvidence": [
       "Owned master Games Lore substitutes for Warfare in actual encounter recall and authored checks without changing sheet Lore entries."
     ]
+  },
+  {
+    "id": "strike.published-tearing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "ownedTearingBleed"
+    },
+    "testCandidate": "tests/rules-atomic-strike.party-equipment.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWeaponCapability.ts admits only an owned pinned Tearing weapon",
+      "src/lib/rules/integration/strikeDamage.ts adds persistent bleed scaled by striking rune tier and critical damage multiplier"
+    ]
+  },
+  {
+    "id": "equipment.ponderous-initiative",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/armorCheckRules.ts",
+      "symbol": "armorInitiativeCandidates"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "encounterInitialization.ts adds a source-owned item penalty to every initiative statistic, using the printed Strength requirement and check penalty"
+    ]
   }
 ]

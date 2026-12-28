@@ -4,17 +4,20 @@ import {initializeCombatants} from '../src/lib/combatEngine';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {SPELL_POOL_BY_TRADITION} from '../src/lib/pf2eBuilderData';
 import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftName, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
+import { hasArcaneEvolution, recordArcaneEvolutionLearned, arcaneEvolutionChoices, prepareArcaneEvolutionSpell, hasOccultEvolution, occultEvolutionChoices, selectOccultEvolutionSpell, clearOccultEvolutionSpell } from '../src/lib/rules/spellcasting/extraSlotCasting';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
-import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier,bloodMoveOptions} from '../src/lib/rules/integration/sorcererBloodMagic';
+import {bloodMagicChoices,bloodMagicEligible,bloodRisingChoices,settleBloodMagicModifier,bloodMoveOptions} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {initialCombatantSnapshot,resumeCombatAction,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
-import {withBloodMagic} from '../src/lib/rules/integration/compiledSpellRequests';
+import {withBloodMagic,withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
 import {TAP_INTO_BLOOD,tapIntoBloodStepFt,tapIntoBloodTradition} from '../src/lib/rules/integration/sorcererTapIntoBlood';
 import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
 import {BLEED_OUT,featSpellProgramRequest} from '../src/lib/rules/integration/featSpellProgram';
+import {settleCounterspell,elaborateFlourishPenalty} from '../src/lib/rules/integration/counterspell';
+import {getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge,RECALL_QUESTIONS} from '../src/lib/rules/combat/recallKnowledge';
 import { speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Bloodline grants occupy a real repertoire entry, not an additional slot.
@@ -318,4 +321,151 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  assert.equal(rerolled.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(rerolled.route).slice(0,400));
  assert.ok(rerolled.snapshot.state.find(c=>c.id===foe.id)!.conditions.some(c=>c.damageType==='bleed'),'the reroll hits');
  console.log('Bleed Out: feat primitive program, most recent action record, spell attack and persistent bleed by spell rank.');
+}
+
+// Aesir & Undead Blood Magic (Battlecry! & PC2): Reflex bonus, temporary HP,
+// damage per rank, Blood Rising filtering, and Ancestral Blood Magic (L1).
+{
+  const mkFeat = (id: string, name: string, level: number, category: 'Class' | 'Ancestry', publishedFeatSourceId?: string) =>
+    ({ id, name, level, category, summary: '', ruleStatus: 'automated' as const, ...(publishedFeatSourceId ? { publishedFeatSourceId } : {}) });
+  const aesirSheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 3), subclassName: 'Aesir (Divine)', selectedFeats: [] });
+  const aesir = initializeCombatants([aesirSheet], speedEncounter, []).find(c => c.side === 'pc')!;
+  const foe = { ...aesir, id: 'aesir-foe', name: 'Foe', side: 'enemy' as const, x: aesir.x + 2, currentHp: 50, maxHp: 50, tempHp: 0, compiledEffects: undefined, feats: [], spellcasters: [], focusSpells: [] };
+  const giftSpell = aesir.spellcasters![0].spells.find(s => s.name === 'Spiritual Armament')!;
+  const aesirCast = { spell: giftSpell, castKind: 'spontaneous' as const, casterIndex: 0 };
+  const clock = { encounterId: 'aesir-bm', turnOwnerId: aesir.id, applicationId: 'aesir-bm-1' };
+  const aesirChoices = bloodMagicChoices(aesir, aesirCast);
+  assert.deepEqual(aesirChoices.map(c => c.id), ['aesir-self', 'aesir-target']);
+  const reflexed = settleBloodMagicModifier([aesir, foe], aesir.id, foe.id, aesirCast, 'aesir-self', { kind: 'no-check', completed: true }, clock);
+  assert.equal(liveCompiledModifiers(reflexed[0], 'reflex')[0]?.value, 2, 'Aesir self blood magic: +2 status Reflex');
+  const zapped = settleBloodMagicModifier([aesir, foe], aesir.id, foe.id, aesirCast, 'aesir-target', { kind: 'save', degree: 'failure', completed: true }, clock);
+  assert.equal(zapped[1].currentHp, 48, 'Aesir target blood magic: 1 electricity damage per spell rank (rank 2)');
+  const resisted = settleBloodMagicModifier([aesir, foe], aesir.id, foe.id, aesirCast, 'aesir-target', { kind: 'save', degree: 'success', completed: true }, clock);
+  assert.equal(resisted[1].currentHp, 50, 'Aesir target blood magic: no damage on successful save');
+  const risingAesir = { ...aesir, feats: [...(aesir.feats ?? []), mkFeat('blood-rising', 'Blood Rising', 1, 'Class')] };
+  assert.deepEqual(bloodRisingChoices(risingAesir, 'divine').map(c => c.id), ['aesir-self'], 'Blood Rising filters to numeric modifier choices');
+
+  const undeadSheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 3), subclassName: 'Undead (Divine)', selectedFeats: [] });
+  const undead = initializeCombatants([undeadSheet], speedEncounter, []).find(c => c.side === 'pc')!;
+  const harm = undead.spellcasters![0].spells.find(s => s.name === 'Harm')!;
+  const undeadCast = { spell: { ...harm, rank: 2 }, castKind: 'spontaneous' as const, casterIndex: 0 };
+  const undeadClock = { encounterId: 'undead-bm', turnOwnerId: undead.id, applicationId: 'undead-bm-1' };
+  const temped = settleBloodMagicModifier([undead, foe], undead.id, foe.id, undeadCast, 'undead-self', { kind: 'no-check', completed: true }, undeadClock);
+  assert.equal(temped[0].tempHp, 2, 'Undead self blood magic: temp HP equal to spell rank');
+  assert.deepEqual(temped[0].temporaryHpTurnDuration, { kind: 'turns', actorId: undead.id, boundary: 'start', remaining: 1 }, 'Undead temp HP expires at start of next turn');
+  const voided = settleBloodMagicModifier([undead, foe], undead.id, foe.id, undeadCast, 'undead-target', { kind: 'save', degree: 'failure', completed: true }, undeadClock);
+  assert.equal(voided[1].currentHp, 48, 'Undead target blood magic: 1 void damage per spell rank');
+
+  // Ancestral Blood Magic: non-cantrip innate spell from owned ancestry feat triggers blood magic.
+  const innateSpell = { ...harm, id: 'innate-harm', name: 'Harm', rank: 1, isInnate: true, isCantrip: false, isFocus: false };
+  const innatePool = { ...undead.spellcasters![0], name: 'Fey Influence (Innate)', castingType: 'innate' as const, castingSource: 'innate' as const, spells: [innateSpell] };
+  const ancestralFeat = mkFeat('anc-fey', 'Fey Influence', 1, 'Ancestry');
+  const abmFeat = mkFeat('abm', 'Ancestral Blood Magic', 1, 'Class', 'feats:avCmIwmwJH7d7gri');
+  const withInnate = { ...undead, spellcasters: [...undead.spellcasters!, innatePool], feats: [...(undead.feats ?? []), ancestralFeat] };
+  assert.equal(bloodMagicEligible(withInnate, { spell: innateSpell, castKind: 'innate', casterIndex: 1 }), false, 'without Ancestral Blood Magic, innate spell does not trigger blood magic');
+  const withAbm = { ...withInnate, feats: [...withInnate.feats!, abmFeat] };
+  assert.equal(bloodMagicEligible(withAbm, { spell: innateSpell, castKind: 'innate', casterIndex: 1 }), true, 'with Ancestral Blood Magic, non-cantrip ancestry innate spell triggers blood magic');
+  assert.equal(bloodMagicEligible(withAbm, { spell: { ...innateSpell, isCantrip: true, rank: 0 }, castKind: 'innate', casterIndex: 1 }), false, 'cantrip innate spell never triggers Ancestral Blood Magic');
+  console.log('Aesir & Undead blood magic + Ancestral Blood Magic passed.');
+}
+
+// Split Shot (L4, PC2) & Elaborate Flourish (L4, APG)
+{
+  const mkFeat = (id: string, name: string, level: number, publishedFeatSourceId?: string) =>
+    ({ id, name, level, category: 'Class' as const, summary: '', ruleStatus: 'automated' as const, ...(publishedFeatSourceId ? { publishedFeatSourceId } : {}) });
+  const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 4), subclassName: 'Imperial (Arcane)', selectedFeats: [], selectedCantrips: ['Detect Magic', 'Phase Bolt', 'Electric Arc', 'Shield', 'Light'] });
+  const base = initializeCombatants([sheet], speedEncounter, []).find(c => c.side === 'pc')!;
+  const splitFeat = mkFeat('split-shot', 'Split Shot', 4, 'feats:DS0XlHfi3ztb3ET7');
+  const flourishFeat = mkFeat('elaborate-flourish', 'Elaborate Flourish', 4, 'feats:pCVegyXxNibF4ulp');
+  const origin = { ...base, x: 2, y: 3, heroPoints: 0, feats: [...(base.feats ?? []), splitFeat, flourishFeat] };
+  const foe1 = { ...origin, id: 'split-foe-1', name: 'Foe 1', side: 'enemy' as const, x: 5, y: 3, ac: 25, currentHp: 100, maxHp: 100, feats: [], spellcasters: [], focusSpells: [], compiledEffects: undefined, traits: ['humanoid'] };
+  const foe2 = { ...foe1, id: 'split-foe-2', name: 'Foe 2', x: 5, y: 4, ac: 10 };
+  const farFoe = { ...foe1, id: 'split-foe-far', name: 'Far Foe', x: 20, y: 3, ac: 10 };
+  const strike = { encounter: { ...speedEncounter, gridWidth: 25, gridHeight: 12 }, tileMap: new Map(), lightSources: [], darknessZones: [], round: 1, turnOwnerId: origin.id };
+  const bolt = buildCastOptions(origin).find(o => o.spell.name === 'Phase Bolt')!;
+  assert.ok(bolt, 'Phase Bolt option');
+  const snap = initialCombatantSnapshot([origin, foe1, foe2, farFoe]);
+  const sel = { actorId: origin.id, optionKey: bolt.key, rank: 0, actionCost: 2 as const };
+  assert.equal(previewCompiledEffectSpell(snap, withSpellshape(compiledEffectSpellRequest('split-same', sel, foe1.id), `split-shot:${foe1.id}`), strike).allowed, false, 'Split Shot refuses same target');
+  assert.equal(previewCompiledEffectSpell(snap, withSpellshape(compiledEffectSpellRequest('split-far', sel, foe1.id), `split-shot:${farFoe.id}`), strike).allowed, false, 'Split Shot refuses out-of-range second target');
+  const req = withSpellshape(compiledEffectSpellRequest('split-ok', sel, foe1.id), `split-shot:${foe2.id}`);
+  const preview = previewCompiledEffectSpell(snap, req, strike);
+  assert.ok(preview.allowed, JSON.stringify(preview));
+  const done = executeCompiledEffectSpell(snap, req, 0, strike, { next: () => 0.45 });
+  assert.equal(done.status, 'completed', JSON.stringify(done).slice(0, 300));
+  const afterCaster = done.snapshot.state.find(c => c.id === origin.id)!;
+  const afterFoe1 = done.snapshot.state.find(c => c.id === foe1.id)!;
+  const afterFoe2 = done.snapshot.state.find(c => c.id === foe2.id)!;
+  assert.equal(afterCaster.actionsRemaining, 0, 'Split Shot + 2-action spell spends 3 actions');
+  assert.equal(afterCaster.attacksThisTurn, 1, 'Split Shot counts as one attack for MAP');
+  assert.equal(afterFoe1.currentHp, 100, 'Primary foe (AC 25) missed by mid roll');
+  assert.ok(afterFoe2.currentHp < 100, 'Second foe (AC 10) hit by same roll for half initial damage');
+
+  assert.equal(elaborateFlourishPenalty(true), -2);
+  assert.equal(elaborateFlourishPenalty(false), 0);
+  const counterSheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 4), subclassName: 'Imperial (Arcane)', selectedFeats: [], selectedRank1Spells: ['Fear', 'Grease', 'Breathe Fire'] });
+  const reactorBase = initializeCombatants([counterSheet], speedEncounter, []).find(c => c.side === 'pc')!;
+  const reactor = { ...reactorBase, id: 'counter-sorc', feats: [...(reactorBase.feats ?? []), mkFeat('cs', 'Counterspell (Spontaneous)', 1)] };
+  const fbOpt = buildCastOptions(reactor).find(o => o.kind === 'spontaneous' && o.spell.name === 'Force Barrage')!;
+  const plainCounter = settleCounterspell([reactor], { reactorId: reactor.id, optionKey: fbOpt.key, rank: 1 }, { name: 'Force Barrage', rank: 1 }, 20, () => 10, false);
+  const flourishCounter = settleCounterspell([reactor], { reactorId: reactor.id, optionKey: fbOpt.key, rank: 1 }, { name: 'Force Barrage', rank: 1 }, 20, () => 10, true);
+  assert.equal(flourishCounter.outcome.total, plainCounter.outcome.total - 2, 'Elaborate Flourish applies -2 circumstance penalty to Counterspell');
+  console.log('Split Shot & Elaborate Flourish passed.');
+}
+
+// Arcane Evolution (L4, PC2) & Occult Evolution (L4, PC2)
+{
+  const mkFeat = (id: string, name: string, level: number, publishedFeatSourceId: string) =>
+    ({ id, name, level, category: 'Class' as const, summary: '', ruleStatus: 'automated' as const, publishedFeatSourceId });
+  const arcBase = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 4), subclassName: 'Imperial (Arcane)', selectedFeats: [], selectedRank1Spells: ['Fear', 'Grease', 'Breathe Fire'], selectedRank2Spells: ['Darkness', 'Acid Grip', 'Blur'] });
+  const arcFeat = mkFeat('arc-evo', 'Arcane Evolution', 4, 'feats:qxh4evekG28Gt1vj');
+  const arcSheet = { ...arcBase, feats: [...arcBase.feats, arcFeat] };
+  assert.equal(hasArcaneEvolution(arcBase, arcBase.spellcasters[0]), false);
+  assert.equal(hasArcaneEvolution(arcSheet, arcSheet.spellcasters[0]), true);
+  const sigPrepared = prepareArcaneEvolutionSpell(arcSheet, arcSheet.spellcasters[0], 'Fear', 1);
+  const sigSheet = { ...arcSheet, spellcasters: [sigPrepared] };
+  const fearOpt = buildCastOptions(sigSheet).find(o => o.spell.name === 'Fear')!;
+  assert.deepEqual(fearOpt.ranks.map(r => r.rank), [1, 2], 'Arcane Evolution grants daily signature spell heightening');
+  assert.equal(fearOpt.isSignature, true);
+  assert.equal(sigPrepared.signatureSpells?.includes('Fear') ?? false, false, 'permanent signatureSpells unchanged');
+  const learned = recordArcaneEvolutionLearned(arcSheet, arcSheet.spellcasters[0], 'Gust of Wind');
+  assert.ok(learned.arcaneEvolutionBook?.includes('Gust of Wind'));
+  assert.ok(arcaneEvolutionChoices(arcSheet, learned).some(c => c.name === 'Gust of Wind' && c.rank === 1 && !c.signature));
+  const tempPrepared = prepareArcaneEvolutionSpell(arcSheet, learned, 'Gust of Wind', 1);
+  const tempSheet = { ...arcSheet, spellcasters: [tempPrepared] };
+  assert.ok(buildCastOptions(tempSheet).some(o => o.kind === 'spontaneous' && o.spell.name === 'Gust of Wind' && o.defaultRank === 1), 'Arcane Evolution temporarily adds learned spell to repertoire');
+
+  const occBase = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 4), subclassName: 'Aberrant (Occult)', selectedFeats: [], selectedRank1Spells: ['Fear', 'Soothe', 'Bless'], selectedRank2Spells: ['Blur', 'Laughing Fit', 'See the Unseen'] });
+  const occFeat = mkFeat('occ-evo', 'Occult Evolution', 4, 'feats:lL2fQJ2oRyBgga8Q');
+  const occSheet = { ...occBase, feats: [...occBase.feats, occFeat] };
+  assert.equal(hasOccultEvolution(occBase, occBase.spellcasters[0]), false);
+  assert.equal(hasOccultEvolution(occSheet, occSheet.spellcasters[0]), true);
+  const occChoices = occultEvolutionChoices(occSheet, occSheet.spellcasters[0]);
+  assert.ok(occChoices.some(c => c.name === 'Command' && c.rank === 1), 'mental occult spell offered');
+  assert.equal(occChoices.some(c => c.name === 'Fear'), false, 'already-known spell excluded');
+  const picked = selectOccultEvolutionSpell(occSheet, occSheet.spellcasters[0], 'Command', 1);
+  assert.deepEqual(picked.occultEvolutionSpell, { name: 'Command', rank: 1 });
+  assert.ok(buildCastOptions({ ...occSheet, spellcasters: [picked] }).some(o => o.kind === 'spontaneous' && o.spell.name === 'Command' && o.defaultRank === 1), 'Occult Evolution adds temporary mental occult spell');
+  assert.deepEqual(selectOccultEvolutionSpell(occSheet, picked, 'Paranoia', 2).occultEvolutionSpell, { name: 'Command', rank: 1 }, 'once per day');
+  assert.equal(clearOccultEvolutionSpell(picked).occultEvolutionSpell, undefined, 'clears on daily preparations');
+  console.log('Arcane Evolution & Occult Evolution passed.');
+}
+
+// Tap into Blood — Arcane Recall Knowledge (Arcana for any subject, crit fail -> fail)
+{
+  const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Sorcerer', 1), subclassName: 'Imperial (Arcane)', selectedFeats: [] });
+  const base = initializeCombatants([sheet], speedEncounter, []).find(c => c.side === 'pc')!;
+  const tapFeat = { id: 'tap-arc', name: 'Tap into Blood', level: 1, category: 'Class' as const, summary: '', ruleStatus: 'automated' as const };
+  const bloodedArc = {
+    ...base,
+    feats: [...(base.feats ?? []), tapFeat],
+    compiledEffects: { groups: [{ id: 'bm', ownerId: base.id, sourceId: 'sorcerer:blood-magic:' + base.id, duration: { kind: 'turns' as const, actorId: base.id, boundary: 'start' as const, remaining: 1 }, members: [] }], modifiers: [], conditions: [] },
+  } as unknown as typeof base;
+  const beast = { ...base, id: 'rk-beast', name: 'Wolf', side: 'enemy' as const, recallKnowledgeSkills: ['nature' as const], recallKnowledgeDC: 30, traits: ['animal', 'beast'], feats: [], spellcasters: [], focusSpells: [], compiledEffects: undefined };
+  assert.equal(getRecallSkillOptions(base, beast).some(o => o.id === 'tap-into-blood:arcana'), false, 'requires Tap into Blood + active blood magic');
+  const tapOpt = getRecallSkillOptions(bloodedArc, beast).find(o => o.id === 'tap-into-blood:arcana');
+  assert.ok(tapOpt, 'Arcane Tap into Blood offers Arcana on a Nature-only beast');
+  const res = resolveOrganizedPlayRecallKnowledge(bloodedArc, beast, RECALL_QUESTIONS[0].key, null, tapOpt, false, { roll: () => 1, next: () => 0.5, factId: () => 'tap-fact' });
+  assert.equal(res.settledDegree, 'failure', 'Tap into Blood Arcane upgrades critical failure to failure');
+  console.log('Tap into Blood Arcane Recall Knowledge passed.');
 }

@@ -1,4 +1,5 @@
 import {noteCast} from './recentCasts';
+import {containedById} from '../effects/internalContainment';
 import {heldBy} from './conditionDependencies';
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
@@ -7,7 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {npcRangedThreat} from './guardWeapons';
-import {getPf2eDistanceFt,getTileElevationFt,tileKey} from '../combat/gridGeometry';
+import {getPf2eDistanceFt,getPf2eDistanceFt3D,getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {occupiedSquareKeys,sizeSquares} from '../combat/areaGeometry';
 import {checkLineAndCover,computeSquareLightLevel} from '../combat/visibility';
 import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
@@ -45,7 +46,7 @@ export function preservesActivityHidden(actor:Combatant,i:EffectInvocation):bool
  return ctx.parentActionId===ASTRAL_POUNCE&&ctx.instance?.mode==='subordinate'&&!!ctx.instance.parentId&&ctx.instance.actorId===actor.id&&ctx.facts['movement.preserveHidden']===true&&ownsAstralPounce(actor);
 }
 const innateSource={id:'spells:VlNcjmYyu95vOUe8',kind:'spell' as const,name:'Translocate'};
-const innatePolicy={rangeFt:120,visible:true,sameElevation:true,frequency:'owned-innate'} as const;
+const innatePolicy={rangeFt:120,visible:true,sameElevation:false,frequency:'owned-innate'} as const;
 const teleportSpell={id:INNATE_TRANSLOCATE,traits,isSpellAttack:false};
 export function ownedInnateTeleport(actor:Combatant){
  const root=actor.monsterSaveRoot;
@@ -61,14 +62,14 @@ export function ownedInnateTeleport(actor:Combatant){
 type BlinkGeometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;lightSources:readonly MapLightSource[];darknessZones:readonly DarknessZone[];round:number;nowSeconds?:number};
 export function astralBlinkActorIssue(actor:Combatant,clock:AbilityClock,preserveHidden=false):string|undefined{
  if(!ownsAstralBlink(actor))return 'Exact Stalker Astral Blink source unavailable';
- if(actor.defeated||actor.currentHp<=0||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Raging','Undetected','Invisible'].includes(c.name)||c.name==='Hidden'&&!preserveHidden)||combatActionRestrictions(actor,{id:ASTRAL_BLINK,traits,relatedToFascination:false}).length)return 'Unsupported teleport actor state';
+ if(actor.defeated||actor.currentHp<=0||actor.burrowDepthFt||containedById(actor)||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Raging','Undetected','Invisible'].includes(c.name)||c.name==='Hidden'&&!preserveHidden)||combatActionRestrictions(actor,{id:ASTRAL_BLINK,traits,relatedToFascination:false}).length)return 'Unsupported teleport actor state';
  return abilityResourceIssue(actor.abilityResources,actor.id,ASTRAL_BLINK,policy,clock);
 }
 function teleportActorIssue(actor:Combatant,clock:AbilityClock,innate:boolean,preserveHidden=false):string|undefined{
  if(!innate)return astralBlinkActorIssue(actor,clock,preserveHidden);
  const owned=ownedInnateTeleport(actor);
  if(!owned)return 'Exact rank-four innate spell source unavailable';
- if(actor.defeated||actor.currentHp<=0||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Hidden','Undetected','Invisible'].includes(c.name))||spellCastingIssue(actor,teleportSpell))return 'Unsupported teleport casting state';
+ if(actor.defeated||actor.currentHp<=0||actor.burrowDepthFt||containedById(actor)||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Hidden','Undetected','Invisible'].includes(c.name))||spellCastingIssue(actor,teleportSpell))return 'Unsupported teleport casting state';
  return abilityResourceIssue(actor.abilityResources,actor.id,owned.key,owned.frequency,clock);
 }
 function destinationClear(actor:Combatant,state:readonly Combatant[],x:number,y:number){
@@ -83,10 +84,11 @@ function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometr
   if(!placed||placed.compendiumId!==actor.monsterSaveRoot?.parentId||!owned||placed.abilities.filter(a=>a.name===owned.row.name&&equal(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(owned.row)))).length!==1)return 'Innate spell differs from encounter acquisition';
  }
  const range=innate?innatePolicy.rangeFt:teleportPolicy.rangeFt;
- if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||getPf2eDistanceFt(actor.x,actor.y,x,y)>range||(x===actor.x&&y===actor.y))return 'Destination outside teleport range';
+ const destinationZ=innate?getTileElevationFt(x,y,tileMap):actor.zFt;
+ if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||!Number.isFinite(destinationZ)||getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,x,y,destinationZ)>range||(x===actor.x&&y===actor.y))return 'Destination outside teleport range';
  for(const key of occupiedSquareKeys({...actor,x,y})){
   const [cx,cy]=key.split(',').map(Number),tile=tileMap.get(key);
-  if(cx<0||cy<0||cx>=encounter.gridWidth||cy>=encounter.gridHeight||(tile&&!['open','difficult','greater_difficult'].includes(tile.terrain))||tile?.objectKind||getTileElevationFt(cx,cy,tileMap)!==actor.zFt)return 'Destination is not a supported unoccupied space';
+  if(cx<0||cy<0||cx>=encounter.gridWidth||cy>=encounter.gridHeight||(tile&&!['open','difficult','greater_difficult'].includes(tile.terrain))||tile?.objectKind||getTileElevationFt(cx,cy,tileMap)!==destinationZ)return 'Destination is not a supported unoccupied space';
  }
  if(!destinationClear(actor,state,x,y)||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap))return 'Destination is not a supported unoccupied space';
  if(state.some(c=>c.conditions.some(k=>heldBy(k,actor.id))))return 'Teleporting a grappler requires separate release handling';
@@ -116,11 +118,12 @@ export const innateTeleportSpell=teleportSpell;
 export const innateTeleportIssue=(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry,x:number,y:number)=>teleportIssue(actor,state,g,x,y,true);
 export function chooseInnateTeleport(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,target:Combatant){
  if(actor.actionsRemaining<2||teleportActorIssue(actor,{encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},true))return;
- const current=getPf2eDistanceFt(actor.x,actor.y,target.x,target.y);
+ const current=getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt);
  // Two actions must improve on two ordinary strides; do not burn a daily cast for a small gain.
  let bestGain=actor.speedFt*2,best:{x:number;y:number}|undefined;
  for(let y=Math.max(0,actor.y-24);y<Math.min(g.encounter.gridHeight,actor.y+25);y++)for(let x=Math.max(0,actor.x-24);x<Math.min(g.encounter.gridWidth,actor.x+25);x++){
-  const gain=current-getPf2eDistanceFt(x,y,target.x,target.y);
+  const floor=getTileElevationFt(x,y,g.tileMap);
+  const gain=current-getPf2eDistanceFt3D(x,y,floor,target.x,target.y,target.zFt)+(actor.zFt!==target.zFt&&floor===target.zFt?actor.speedFt*2:0);
   if(gain<=bestGain||teleportIssue(actor,state,g,x,y,true))continue;
   bestGain=gain;best={x,y};
  }
@@ -155,14 +158,17 @@ export function createTeleportHandler(g:StrikeGeometry):EffectHandler<Combatant[
  begin(state,i){
   const {actor,x,y,issue,definition,innate,preserveHidden}=read(state,i);
   if(!actor||x===undefined||y===undefined||issue)throw Error(issue??'Invalid teleport');
-  return {status:'continue',changes:[{id:i.occurrenceId,type:TELEPORT_EFFECT,entityId:actor.id,source:definition.source,data:{x,y,fromX:actor.x,fromY:actor.y,zFt:actor.zFt,encounterId:g.encounter.id,round:g.round,...(innate?{nowSeconds:g.nowSeconds??null}:preserveHidden?{preserveHidden:true}:{})}}],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail:'Teleported without traversing intervening squares',source:definition.source}]};
+  const toZFt=innate?getTileElevationFt(x,y,g.tileMap):actor.zFt;
+  return {status:'continue',changes:[{id:i.occurrenceId,type:TELEPORT_EFFECT,entityId:actor.id,source:definition.source,data:{x,y,fromX:actor.x,fromY:actor.y,zFt:actor.zFt,...(toZFt!==actor.zFt?{toZFt}:{}),encounterId:g.encounter.id,round:g.round,...(innate?{nowSeconds:g.nowSeconds??null}:preserveHidden?{preserveHidden:true}:{})}}],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail:'Teleported without traversing intervening squares',source:definition.source}]};
  }};
 }
-export function applyTeleportChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applyTeleportChange(state:readonly Combatant[],change:StateChange,geometry?:BlinkGeometry):Combatant[]{
  const d=change.data,actor=state.find(c=>c.id===change.entityId),innate=equal(change.source,innateSource);
  const preserveHidden=d.preserveHidden===true&&!innate&&!!actor&&ownsAstralPounce(actor)&&actor.conditions.some(c=>c.name==='Hidden');
  const owned=actor&&innate?ownedInnateTeleport(actor):undefined;
- if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate||preserveHidden?8:7)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate,preserveHidden)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>heldBy(k,actor.id))))throw Error('Invalid teleport delta');
+ const elevated=d.toZFt!==undefined,toZFt=elevated?d.toZFt:d.zFt;
+ if(elevated&&(!innate||!geometry||typeof toZFt!=='number'||!Number.isFinite(toZFt)||toZFt===d.zFt||typeof d.x!=='number'||typeof d.y!=='number'||getTileElevationFt(d.x,d.y,geometry.tileMap)!==toZFt||!actor||teleportIssue(actor,state,geometry,d.x,d.y,true)))throw Error('Invalid elevated teleport delta');
+ if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate||preserveHidden?8:7)+(elevated?1:0)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||typeof toZFt!=='number'||getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,d.x,d.y,toZFt)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate,preserveHidden)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>heldBy(k,actor.id))))throw Error('Invalid teleport delta');
  const resources=spendAbilityResource(actor.abilityResources,actor.id,owned?.key??ASTRAL_BLINK,owned?.frequency??policy,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined});
- return applyNonTraversalPlacement(innate?noteCast(state,actor.id):state,actor.id,{x:d.x,y:d.y,zFt:actor.zFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
+ return applyNonTraversalPlacement(innate?noteCast(state,actor.id):state,actor.id,{x:d.x,y:d.y,zFt:toZFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
 }

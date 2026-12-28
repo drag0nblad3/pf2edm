@@ -29,18 +29,35 @@ function growthOf(c:Combatant,ground:AuraGround):Growth|undefined{
 /** 2 piercing damage at 4th level and 1 more every 4 levels, doubled if any thorns grow on water or soil. */
 export const ravelDamage=(level:number,wet:boolean)=>(2+Math.floor((level-4)/4))*(wet?2:1);
 
-/** The thorns or ice around this creature right now, as the same kind of ground a spell leaves. */
+const PLACED_IMPULSE_ZONES=new Set(['feats:9L6c9sxweM4IdOse','feats:KdKkLGcUYOpI0deP','feats:f01ieQOcJFY7Ta7m','feats:zwxRIi0qqmyWlaTd']);
+interface PlacedZone{readonly cells:readonly (readonly [number,number,number])[];readonly difficult:boolean;readonly concealment?:true;readonly damage?:{readonly formula:string;readonly type:string;readonly trigger:'enter-square'};readonly barriers?:{readonly clearedBy:'interact';readonly fliers:boolean};readonly traits:readonly string[]}
+function placedImpulseZones(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
+ const out:TemporaryTerrainGrant[]=[];
+ for(const e of owner.sourceScopedEffects??[]){
+  if(e.ownerId!==owner.id||!PLACED_IMPULSE_ZONES.has(e.sourceId))continue;
+  try{
+   const z=JSON.parse(e.option) as PlacedZone;
+   if(!Array.isArray(z.cells)||!z.cells.length)continue;
+   out.push({id:'placed:'+owner.id+':'+e.sourceId,sourceId:e.sourceId,originId:owner.id,encounterId,difficult:z.difficult,
+    ...(z.concealment?{concealment:true as const}:{}),...(z.damage?{damage:z.damage}:{}),...(z.barriers?{barriers:z.barriers}:{}),
+    cells:z.cells.map(([x,y,elevationFt])=>({x,y,elevationFt})),sourceTraits:z.traits,duration:{kind:'turns',actorId:owner.id,boundary:'end',remaining:1}});
+  }catch{continue;}
+ }
+ return out;
+}
+/** The thorns, ice, or placed impulse terrain owned by this creature right now, as the same kind of ground a spell leaves. */
 export function stanceTerrain(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
+ const placed=placedImpulseZones(owner,encounterId);
  const ground=keptGround(owner),g=ground&&growthOf(owner,ground);
- if(!g||!g.cells.length||owner.x!==g.x||owner.y!==g.y)return [];
+ if(!g||!g.cells.length||owner.x!==g.x||owner.y!==g.y)return placed;
  const zone={id:'stance:'+owner.id+':'+ground,sourceId:ground,originId:owner.id,encounterId,difficult:false,cells:g.cells.map(([x,y])=>({x,y,elevationFt:g.zFt}))};
  // Whoever walks onto the ice falls unless it Balances, against the impulse DC - 2.
- if(ground===WINTER_SLEET)return owner.classDC&&owner.classDC>2?[{...zone,balance:{statistic:'reflex',alternativeSkill:'acrobatics'},saveDC:owner.classDC-2,
-  sourceTraits:['cold','impulse','kineticist','primal','stance','water'],duration:{kind:'turns',actorId:owner.id,boundary:'end',remaining:1}}]:[];
- return [{...zone,damage:{formula:String(ravelDamage(owner.level,g.wet)),type:'piercing',trigger:'enter-square'},
+ if(ground===WINTER_SLEET)return [...placed,...(owner.classDC&&owner.classDC>2?[{...zone,balance:{statistic:'reflex' as const,alternativeSkill:'acrobatics' as const},saveDC:owner.classDC-2,
+  sourceTraits:['cold','impulse','kineticist','primal','stance','water'],duration:{kind:'turns' as const,actorId:owner.id,boundary:'end' as const,remaining:1}}]:[])];
+ return [...placed,{...zone,damage:{formula:String(ravelDamage(owner.level,g.wet)),type:'piercing',trigger:'enter-square'},
   sourceTraits:['impulse','kineticist','plant','primal','stance','wood'],duration:{kind:'turns',actorId:owner.id,boundary:'end',remaining:1}}];
 }
-export const hasStanceTerrain=(c:Combatant)=>!!c.sourceScopedEffects?.some(e=>isGround(e.sourceId))&&stanceTerrain(c,'').length>0;
+export const hasStanceTerrain=(c:Combatant)=>!!c.sourceScopedEffects?.some(e=>isGround(e.sourceId)||PLACED_IMPULSE_ZONES.has(e.sourceId))&&stanceTerrain(c,'').length>0;
 
 /** Unspecified open ground is earth, the board's default. */
 const soil=(tile:GridTile|undefined)=>tile?.terrain==='water'||tile?.floorMaterial==='earth'||tile?.floorMaterial===undefined&&(!tile||tile.terrain==='open');

@@ -1,3 +1,4 @@
+import {ownsBeastOfBurden} from './ancestryCombatPassives';
 import {weightlessItems} from './rules/effects/compiledUtilityOils';
 import {regimentArmorBulk} from './inventoryArmor';
 import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules';
@@ -29,7 +30,9 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  });
  const rageOwner={...pc,side:'pc' as const,conditions:pc.persistentConditions??[]};
  const rageCapacity=adrenalineRushCapacity(rageOwner);
- const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,(owned?2:0)+rageCapacity,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));
+ const beastBonus=ownsBeastOfBurden(pc)?4:0;
+ const baseCapacity=(owned?2:0)+beastBonus;
+ const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,baseCapacity+rageCapacity,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
  else if(pc.size&&!normalizeCreatureSize(pc.size))issue='Creature size is invalid.';
@@ -44,7 +47,7 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
   const rec=i.equipmentSourceId?lookupEquipment(i.equipmentSourceId):undefined;
   return !!rec&&normItemName(rec.n)===normItemName(i.name)&&i.bulk===recordedCompendiumBulk(rec.bulk);
  }))issue='One or more carried items lack verified Bulk.';
- return {bulk,issue,bulkItems,capacityBonus:owned?2:0};
+ return {bulk,issue,bulkItems,capacityBonus:baseCapacity};
 }
 export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefined {
  const {bulk,issue}=characterBulkProjection(pc);

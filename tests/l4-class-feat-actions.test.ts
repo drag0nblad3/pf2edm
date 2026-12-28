@@ -499,6 +499,7 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const speaker = owner('Fabricate Truth', { languages: ['Common'] });
   for (const [d20, value] of [[20, 2], [10, 1], [3, 0]]) assert.equal(getConditionValue(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20 }).other('foe'), 'Stupefied'), value);
   denied(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20: 3 }).state, 'Fabricate Truth', ['foe']);
+  denied([speaker,{...foe,immunities:['swarm-mind']}],'Fabricate Truth',['foe']);
 
   const gun = blade({ id: 'g', name: 'Flintlock Pistol', group: 'firearm', isRanged: true, reload: 1, loaded: true, rangeIncrementFt: 40, handsRequired: 1 });
   const phenom = owner('Gunpowder Gauntlet', { weapons: [gun], heldWeaponHands: { g: 1 }, freeHands: 1 });
