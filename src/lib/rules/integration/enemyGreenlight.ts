@@ -149,7 +149,20 @@ function probeEnemyTurn(snapshot:CombatantSnapshot,ownerId:string,encounter:Comb
      const {route,snapshot:next}=dispatchCombatAction(snapshot,request,snapshot.revision,geometry as never,rng);
      if(route.route!=='resolver'){ai.add(decision.type+' routed to '+route.route);break;}
      const status=(route.result as {status:string}).status;
-     if(status!=='completed'){ai.add(decision.type+' '+status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message!.slice(0,80):''));break;}
+     // Match the live board: a paid, committed movement interrupted by an
+     // actual failed check is a resolved game outcome, not an unavailable
+     // native route. Preserve its partial path, changed conditions and
+     // resource payment, then decide again from that state. Empty or unpaid
+     // disruptions must still fail the probe.
+     const receipt=next.receipts.at(-1),movedActor=next.state.find(c=>c.id===ownerId);
+     const paidInterruption=status==='disrupted'&&['move','fly'].includes(decision.type)&&!next.pending&&
+       next.revision===before+1&&receipt?.status==='disrupted'&&receipt.revision===next.revision&&
+       receipt.request.id===request.id&&receipt.request.actorId===ownerId&&
+       !!movedActor&&movedActor.actionsRemaining<actor.actionsRemaining&&
+       receipt.changes.some(c=>c.type==='action.spent'&&c.entityId===ownerId&&c.data.paid===true)&&
+       receipt.events.some(e=>e.type==='action.disrupted'&&e.actorId===ownerId)&&
+       receipt.events.some(e=>e.type==='check.degree'&&['failure','criticalFailure'].includes(String(e.data.degree)));
+     if(status!=='completed'&&!paidInterruption){ai.add(decision.type+' '+status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message!.slice(0,80):''));break;}
      snapshot=next;
     }catch(e){ai.add(decision.type+' threw: '+(e instanceof Error?e.message:String(e)).slice(0,100));break;}
     const after=snapshot.state.find(c=>c.id===ownerId)!;

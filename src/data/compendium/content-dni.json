@@ -21224,6 +21224,60 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Free-form speech with aquatic or amphibious animals has no modeled negotiation or other encounter trigger for this enemy; as with Sea Speech, ordinary cooperation remains eligible."
+    },
+    {
+      "id": "pathfinder-monster-core-2:ANptV6ltBi9C3P1l#pKpXpiLPYdr4VX46",
+      "root": "pathfinder-monster-core-2:ANptV6ltBi9C3P1l",
+      "ability": "Skip Between",
+      "name": "Nucol: Skip Between",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Unbounded Ethereal Plane travel and interaction are not present in the campaign encounter; no local teleport replacement."
+    },
+    {
+      "id": "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV#DrGbBNaXvcBQvYSR",
+      "root": "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV",
+      "ability": "Reef Meld",
+      "name": "Coral Dragon (Young): Reef Meld",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Requires the bound living reef; indefinite extradimensional disappearance and mile-scale travel have no encounter model or authored exit trigger."
+    },
+    {
+      "id": "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV#P4udhPlUFL1dXZ9A",
+      "root": "pathfinder-monster-core-2:wjcBIL5AuLGaYYXV",
+      "ability": "Reef Bond",
+      "name": "Coral Dragon (Young): Reef Bond",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The placed hostile dragon is not tracked three miles from its bound reef or through hours of off-map separation; its reef is not a destructible campaign objective."
+    },
+    {
+      "id": "pathfinder-npc-core:fadWrz7SnifBx4yz#oCtz8yhPSdjymz3m",
+      "root": "pathfinder-npc-core:fadWrz7SnifBx4yz",
+      "ability": "Craft Specialist",
+      "name": "Guildmaster: Craft Specialist",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Kest has an authored level-8 combat sheet; fixed scene check DCs are not guildmaster crafting or architecture encounters. No replacement level scaling."
+    },
+    {
+      "id": "pathfinder-monster-core:fRjJkktWp7s8NBN7#K2pwGyKWkDm1x4Xh",
+      "root": "pathfinder-monster-core:fRjJkktWp7s8NBN7",
+      "ability": "Assume Form",
+      "name": "Ugothol: Assume Form",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Ten-minute free-form impersonation is narrative for the placed true-form courier guards; no modeled combat trigger."
+    },
+    {
+      "id": "pathfinder-monster-core:fRjJkktWp7s8NBN7#yxQPTCjmsUlWSm7n",
+      "root": "pathfinder-monster-core:fRjJkktWp7s8NBN7",
+      "ability": "Revert Form",
+      "name": "Ugothol: Revert Form",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Requires an assumed form. The placed guards spawn in their true form, and the only acquisition activity is DNI; no substitute combat bonus."
     }
   ],
   "clauseExclusions": [

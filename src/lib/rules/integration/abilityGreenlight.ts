@@ -112,7 +112,7 @@ const maxRandom:RandomSource={next:()=>0.999999};
 const probeTarget=(actor:Combatant,x:number,offGuard:boolean):Combatant=>({
  id:'greenlight-probe',name:'Greenlight probe',side:'pc',x,y:actor.y,zFt:actor.zFt??0,level:actor.level,
  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:offGuard?[{name:'Off-Guard'}]:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
- reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1,
+ reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1,skills:{},
 } as unknown as Combatant);
 
 function arena(encounter:CombatEncounterData){
@@ -592,7 +592,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     if(request){
      const routed=routeNativeDamageRequest(initial,request,geo,midRandom)?.route;
      if(routed?.kind==='native'&&routed.result.status==='completed')return ['Native ordinary compiled cast verified; matching prepared Counterspell window remains partial'];
-     return ['Native compiled cast did not complete'];
+     return ['Native compiled cast did not complete: '+ability.name+' ('+(!routed?'unbound':routed.kind==='native'?routed.result.status+(routed.result.status==='rejected'?': '+routed.result.issues[0]?.message:''):routed.reason)+')'];
     }
    }catch(e){return ['Compiled cast probe failed: '+String(e).slice(0,120)];}
   }
