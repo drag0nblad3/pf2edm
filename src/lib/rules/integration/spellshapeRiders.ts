@@ -11,6 +11,8 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {membersOf} from '../../compendium/compiledSpells';
+import {applyCombatHealing} from './combatHealing';
+import {settleCombatHpLoss} from './dyingState';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
 import {isEidolonBoost} from './eidolonFeatures';
@@ -53,6 +55,10 @@ export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionR
  if(kind==='cast-down')return damaged(state,request.actorId,spell,request.targetIds)?undefined:'Cast Down needs a Heal or Harm that damages a single creature';
  if(kind==='heroic-recovery')return healed(state,request.actorId,spell,request.targetIds)?.polarity==='vitality'?undefined:'Heroic Recovery needs a Heal that restores Hit Points to a single living creature';
  if(kind==='defensive-recovery')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Defensive Recovery needs a Heal or Harm that restores Hit Points to a single creature';
+ if(kind==='martyr'){
+  const done=healed(state,request.actorId,spell,request.targetIds);
+  return done&&caster&&done.target.id!==caster.id&&done.target.side===caster.side?undefined:'Martyr needs a Heal or Harm that restores Hit Points to a single ally';
+ }
  if(kind==='restorative-strike'){
   if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
   return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
@@ -76,7 +82,7 @@ const affected=(events:readonly RuleEvent[],id:string)=>{
   !mine.some(e=>e.data.immune===true||e.id.includes(':target-flat')&&e.data.success===false);
 };
 /** `before` is the state the spell was cast in, so a creature the spell dropped still counts as affected. */
-export function planSpellshapeRiders(before:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,events:readonly RuleEvent[],g:StrikeGeometry,changes:readonly StateChange[]=[]):StateChange[]{
+export function planSpellshapeRiders(before:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,events:readonly RuleEvent[],g:StrikeGeometry,changes:readonly StateChange[]=[],random?:RandomSource):StateChange[]{
  const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
  if(!kind)return [];
  const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
@@ -101,6 +107,12 @@ export function planSpellshapeRiders(before:readonly Combatant[],request:ActionR
   if(!done||(kind==='heroic-recovery'&&done.polarity!=='vitality'))return [];
   const amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===done.target.id)?.data.amount;
   return typeof amount==='number'&&amount>0?[change(done.target.id,{kind})]:[];
+ }
+ if(kind==='martyr'){
+  const done=healed(before,request.actorId,spell,request.targetIds);
+  if(!done||done.target.id===request.actorId||!random)return [];
+  const roll=dieRollerFromRandom(random),amount=Array.from({length:rank},()=>roll(8)).reduce((sum,n)=>sum+n,0);
+  return [change(done.target.id,{kind,amount,damageType:done.polarity})];
  }
  if(kind==='restorative-strike'){
   const done=healed(before,request.actorId,spell,request.targetIds),amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===request.actorId)?.data.amount;
@@ -160,6 +172,13 @@ export function applySpellshapeRider(state:readonly Combatant[],change:StateChan
   if(change.entityId!==request.actorId||typeof data.amount!=='number'||!['vitality','void'].includes(String(data.damageType)))throw Error('Invalid Restorative Strike');
   const ready:ConditionInstance={name:'Restorative Strike',value:data.amount,damageType:String(data.damageType),sourceId:request.actorId,applicationId:change.id,firstActionWindow:{phase:'active',condition:'Restorative Strike'}};
   return state.map(a=>a.id!==request.actorId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Restorative Strike'),ready]});
+ }
+ if(kind==='martyr'){
+  const amount=Number(data.amount),polarity=data.damageType;
+  if(!request.targetIds.includes(change.entityId)||change.entityId===request.actorId||!Number.isSafeInteger(amount)||amount<1||polarity!=='vitality'&&polarity!=='void')throw Error('Invalid Martyr');
+  // Lost Hit Points, not damage: nothing reduces them, and temporary Hit Points do not take them.
+  const paid=settleCombatHpLoss(state,request.actorId,amount,g.turnOwnerId);
+  return applyCombatHealing([...paid.state],change.entityId,paid.hpLost,{magical:true,healingPolarity:polarity,nowSeconds:g.nowSeconds}).state;
  }
  if(kind==='tender-ministrations'){
   if(!request.targetIds.includes(change.entityId))throw Error('Invalid Tender Ministrations');

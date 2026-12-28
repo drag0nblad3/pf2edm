@@ -101,6 +101,13 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 ## Active Handoff Block
 
+**4.4 party feats, levels 6–8** · `rules/party-feats-l8` (user, 2026-12-27: "level 8 and under feats for the party"), base `ef474c8`.
+- **Played now:** Cremate Undead, Void Siphon and Martyr (`vitalityRiders.ts`, `spellshapeRiders.ts`), Emblazon Energy on a weapon, Strangle (a published Strike row, and `strangled` in `conditionChecks.ts` for anything that needs speech), Hazard Finder (search, AC and saves). Heroic Recovery and Defensive Recovery ran but had no board button; they have one now.
+- **Not played:** Emblazon Energy on a shield; Hazard Finder in searches that are not authored.
+- **[#1392](https://github.com/drag0nblad3/pf2edm/pull/1392) covers the same feats but should not merge as it is.** About 40 of its functions have no caller (Martyr, Snap Shot, Nature Prowler, Divine Rebuttal, Scroll Esoterica, Hazard Finder's bonus), so the option marks would call them played. Divine Rebuttal's numbers (+1/+2, printed +2/+3) and Emblazon Energy's 1d6 with a matching domain spell are wrong there. Its class progression fixes still need their own check.
+- **Next:** To Battle!, Nature Prowler, Snap Shot, Divine Rebuttal, Zealous Rush, Restorative Channel, Masterful Warden, Wooden Palisade, Scroll Esoterica, the talisman esoterica feats, Know Your Enemy.
+
+
 **4.4 general-feat-focused consolidation** · [#1413](https://github.com/drag0nblad3/pf2edm/pull/1413) incorporates [#1409](https://github.com/drag0nblad3/pf2edm/pull/1409) by ancestry, base main `a377a973b`.
 - Pinned general-only audit (category general, general trait, no skill trait, all rarities): 38 rows across levels 1 (15), 3 (12), 7 (4), 11 (6), 19 (1). All four L5–10 candidates now have some native mechanics in the combined branch: Numb to Death and Prescient Consumable from #1409; Expeditious Search extends hazard cadence to explicit extended authored Seek during Search; Supertaster applies the taste-context circumstance bonus to the authored Sunbough mineral sample. Do not claim that food/drink ingestion detection or the Search-before-entering movement boundary is implemented.
 - New L11 support: Caravan Leader extends group Hustle by 20 minutes, once; Incredible Scout gives actual allies +2 initiative while Scouting; Incredible Investiture raises the shared physical/reviewed/eidolon investment and daily spend budget to 12. L3 Robust Health validates explicit source identity while retaining legacy name-only ownership and the existing healing/immunity behavior. Six distinct improvements in this slice; 21 prior + 5 from #1409 + 6 = 32 distinct improvements in consolidated PR. No new per-content executor, registry or test file; deletion delta 0.

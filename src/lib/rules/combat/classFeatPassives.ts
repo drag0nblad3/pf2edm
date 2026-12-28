@@ -19,6 +19,7 @@ const rows={
  officerMedicine:{id:'feats:YgVl3kHqhavaqcEw',name:"Officer's Medical Training",classes:['commander'],level:1},
  undeadSpotter:{id:'feats:49eBpqKw5Qod3XRY',name:'Undead Spotter',classes:['investigator'],level:1},
  trapFinder:{id:'feats:oA866uVEFu1OrAX0',name:'Trap Finder',classes:['investigator','rogue'],level:1},
+ hazardFinder:{id:'feats:16MOW7deoOoDwE9z',name:'Hazard Finder',classes:['ranger'],level:8},
  hiddenGlyphs:{id:'feats:9PlSJSFVDP0RajZC',name:'Seek the Hidden Glyphs',classes:['runesmith'],level:1},
  resilientMind:{id:'feats:0Bm4WMi9u0EOHbkp',name:'Resilient Mind',classes:['champion','cleric'],level:2},
  phalanx:{id:'feats:4jaCuX2JSjTSJ3wp',name:'Phalanx Formation',classes:['guardian'],level:2},
@@ -190,6 +191,8 @@ export function classFeatRecallModifiers(actor:FeatOwner,targetTraits?:readonly 
 /** An authored trap search is distinct from generic Perception and other hazards. */
 export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],thieveryRank=0):{automatic:boolean;modifiers:NumericModifier[]}{
  const tags=new Set(traits?.map(norm)??[]),modifiers:NumericModifier[]=[];
+ // Every hazard an authored search can find, not only traps.
+ if(owns(actor,rows.hazardFinder))modifiers.push({source:rows.hazardFinder.id,type:'circumstance',value:1});
  if(tags.has('trap')){
   if(owns(actor,rows.trapFinder))modifiers.push({source:rows.trapFinder.id,type:'circumstance',value:thieveryRank>=6?2:1});
   if(['magical','arcane','divine','occult','primal'].some(t=>tags.has(t))&&owns(actor,rows.hiddenGlyphs))modifiers.push({source:rows.hiddenGlyphs.id,type:'circumstance',value:1});
@@ -199,7 +202,12 @@ export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],
 
 /** Actual source hazard traits, not the action's damage or spell traits. */
 export function classFeatTrapDefense(actor:FeatOwner,sourceTraits?:readonly string[],thieveryRank=0):NumericModifier[]{
- return sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?[{source:'Trap Finder',type:'circumstance',value:thieveryRank>=6?2:1}]:[];
+ if(!sourceTraits?.some(t=>norm(t)==='trap'))return [];
+ return [...classFeatHazardDefense(actor),...(owns(actor,rows.trapFinder)?[{source:'Trap Finder',type:'circumstance' as const,value:thieveryRank>=6?2:1}]:[])];
+}
+/** Hazard Finder: +1 to AC and saves against any hazard. */
+export function classFeatHazardDefense(actor:FeatOwner):NumericModifier[]{
+ return owns(actor,rows.hazardFinder)?[{source:rows.hazardFinder.id,type:'circumstance',value:1}]:[];
 }
 /** Master Trap Finder meets a legendary trap's disable requirement without
  * increasing the actual Thievery statistic or granting legendary skill rank. */

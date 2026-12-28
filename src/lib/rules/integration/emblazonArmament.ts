@@ -1,5 +1,6 @@
-import type {CharacterSheet,Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {SpellEntry,CharacterSheet,Combatant,WeaponAttack} from '../../../types/pf2e';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {DOMAIN_ADVANCED_SPELLS,DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
 
 /** Emblazon Armament (PC1 cleric L2): 10 minutes to emblazon your deity's
  * symbol on a weapon or shield, lasting a year; a new emblazon replaces the
@@ -11,9 +12,18 @@ type Owner={className?:string;level:number;feats?:CharacterSheet['feats']|Combat
 const owns=(a:Owner)=>acquiredClassFeat({...a,side:a.side??'pc'} as Combatant,'cleric','emblazon armament',2)&&!a.masterCombatantId;
 export const emblazonWeaponKey=(w:Pick<WeaponAttack,'id'>)=>'weapon:'+w.id;
 export const emblazonShieldKey=(name:string)=>'shield:'+name;
-export function emblazonArmamentOptions(pc:Pick<CharacterSheet,'className'|'level'|'feats'|'weapons'|'shield'>):{value:string;label:string}[]{
+/** Emblazon Energy (level 8): the emblazoned weapon deals energy damage instead of the status bonus. */
+export const EMBLAZON_ENERGIES=['acid','cold','electricity','fire','sonic'] as const;
+export const emblazonEnergyKey=(w:Pick<WeaponAttack,'id'>,energy:typeof EMBLAZON_ENERGIES[number])=>'weapon-energy:'+energy+':'+w.id;
+const domainSpellIds=new Set([DOMAIN_INITIAL_SPELLS,DOMAIN_ADVANCED_SPELLS].flatMap(table=>Object.values(table).map(s=>s.sourceId)));
+const energyDie=(a:Owner&{focusSpells?:readonly SpellEntry[]},energy:string)=>
+ a.focusSpells?.some(s=>domainSpellIds.has(s.publishedSpellSourceId??'')&&s.traits?.some(t=>t.trim().toLowerCase()===energy))?'1d6':'1d4';
+const ownsEnergy=(a:Owner)=>owns(a)&&acquiredClassFeat({...a,side:a.side??'pc'} as Combatant,'cleric','emblazon energy',8);
+export function emblazonArmamentOptions(pc:Pick<CharacterSheet,'className'|'level'|'feats'|'weapons'|'shield'>&Partial<Pick<CharacterSheet,'focusSpells'>>):{value:string;label:string}[]{
  if(!owns(pc))return [];
- return [...pc.weapons.filter(w=>w.weaponCategory!=='unarmed'&&!w.traits.some(t=>/^unarmed$/i.test(t.trim()))).map(w=>({value:emblazonWeaponKey(w),label:w.name+' (+1 status damage)'})),
+ const weapons=pc.weapons.filter(w=>w.weaponCategory!=='unarmed'&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())));
+ return [...weapons.map(w=>({value:emblazonWeaponKey(w),label:w.name+' (+1 status damage)'})),
+  ...(ownsEnergy(pc)?weapons.flatMap(w=>EMBLAZON_ENERGIES.map(e=>({value:emblazonEnergyKey(w,e),label:w.name+' (+'+energyDie(pc,e)+' '+e+' damage)'}))):[]),
   ...(pc.shield?[{value:emblazonShieldKey(pc.shield.name),label:pc.shield.name+' (+1 status Hardness)'}]:[])];
 }
 export function emblazonedWeaponDamage(actor:Combatant,weapon:Pick<WeaponAttack,'id'>):number{
@@ -21,4 +31,8 @@ export function emblazonedWeaponDamage(actor:Combatant,weapon:Pick<WeaponAttack,
 }
 export function emblazonedShieldHardness(actor:Pick<Combatant,'shield'>&Partial<Combatant>):number{
  return actor.side==='pc'&&actor.shield&&actor.className&&actor.level!==undefined&&owns(actor as Owner)&&actor.daily?.emblazonedItemId===emblazonShieldKey(actor.shield.name)?1:0;
+}
+export function emblazonedEnergyDamage(actor:Combatant,weapon:Pick<WeaponAttack,'id'>):{formula:string;type:string}|undefined{
+ const energy=actor.side==='pc'&&ownsEnergy(actor)?EMBLAZON_ENERGIES.find(e=>actor.daily?.emblazonedItemId===emblazonEnergyKey(weapon,e)):undefined;
+ return energy?{formula:energyDie(actor,energy),type:energy}:undefined;
 }

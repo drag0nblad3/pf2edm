@@ -8,7 +8,7 @@ import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../im
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
-import {emblazonedWeaponDamage} from './emblazonArmament';
+import {emblazonedEnergyDamage,emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRiders';
 import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
@@ -282,6 +282,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let weaponComponentPackets=0;
      const energy=energyWeaponDamage(attacker,weapon);
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
+     const emblazon=emblazonedEnergyDamage(attacker,weapon);
+     if(emblazon){baseDiceCount+=1;extraPackets.push({amount:formula(emblazon.formula).total*immediateMultiplier,type:emblazon.type});}
      const fiendBonus=fiendWorshipperBonusDamage(attacker,target);
      if(fiendBonus)extraPackets.push({amount:fiendBonus.amount*immediateMultiplier,type:fiendBonus.type});
      const elemAssault=elementalAssaultDamage(attacker);

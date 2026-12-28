@@ -4,7 +4,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
-import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 
 // Cleric Heal/Harm riders settle in the same native cast transaction.
 {
@@ -65,4 +65,39 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
  assert.equal(castAt({...holy,feats:[]},fiend,{castigation:true}).preview.allowed,false,'requires the feat');
  assert.equal(castAt({...holy,traits:['human','humanoid']},fiend,{castigation:true}).preview.allowed,false,'requires a sanctification');
  console.log('Divine Castigation: sanctified Heal damages the opposing trait with spirit damage.');
+
+ // Level 8: Cremate Undead, Void Siphon and Martyr.
+ const eighth=(...names:string[])=>({...cleric,level:8,feats:names.map(n=>({...feat(n),level:8}))});
+ const run=(c:typeof cleric,name:string,target:Combatant,natural:number,extra:Record<string,string>={},actionCost:1|2=2)=>{
+  const start=initialCombatantSnapshot([c,target]),option=buildCastOptions(c).find(o=>o.spell.name===name)!;
+  const base=compiledEffectSpellRequest('eighth-'+name+':'+natural+JSON.stringify(extra),{actorId:c.id,optionKey:option.key,rank:1,actionCost},target.id);
+  const request={...base,choices:{...base.choices,...extra}},preview=previewCompiledEffectSpell(start,request,g);
+  if(!preview.allowed)return undefined;
+  const result=executeCompiledEffectSpell(start,request,0,g,{next:()=>natural});
+  assert.equal(result.status,'completed',JSON.stringify(result).slice(0,400));
+  return result.snapshot.state;
+ };
+ const zombie={...living('cremated',2,'enemy'),traits:['undead','zombie'],voidHealing:true} as Combatant;
+ const burning=(state:readonly Combatant[]|undefined)=>state!.find(c=>c.id===zombie.id)!.conditions.find(c=>c.name==='Persistent Damage');
+ const cremated=run(eighth('Cremate Undead'),'Heal',zombie,.3);
+ assert.ok(cremated!.find(c=>c.id===zombie.id)!.currentHp<20,'Heal damages the undead');
+ assert.equal(burning(cremated)?.damageType,'fire');
+ assert.equal(burning(cremated)?.damageFormula,'1','persistent fire equal to the rank');
+ assert.equal(burning(run(eighth(),'Heal',zombie,.3)),undefined,'needs the feat');
+ assert.equal(burning(run({...eighth('Cremate Undead'),level:7},'Heal',zombie,.3)),undefined,'needs level 8');
+ const drained=(state:readonly Combatant[]|undefined)=>state!.find(c=>c.id===foe.id)!.conditions.find(c=>c.name==='Drained')?.value;
+ assert.equal(drained(run(eighth('Void Siphon'),'Harm',foe as Combatant,0)),1,'a critical failure drains');
+ assert.equal(drained(run(eighth('Void Siphon'),'Harm',{...foe,saves:{fortitude:12,reflex:12,will:12}} as Combatant,.3)),undefined,'an ordinary failure does not');
+ assert.equal(drained(run(eighth(),'Harm',foe as Combatant,0)),undefined,'needs the feat');
+ const martyr={...eighth(),feats:[classifyImportedFeat('Martyr','Class',8)]} as unknown as typeof cleric,hp=(state:readonly Combatant[]|undefined,id:string)=>state!.find(c=>c.id===id)!.currentHp;
+ const offered=run(martyr,'Heal',ally as Combatant,.3,{spellshape:'martyr'}),usual=run(martyr,'Heal',ally as Combatant,.3);
+ const lost=cleric.currentHp-hp(offered,cleric.id);
+ assert.ok(lost>=1&&lost<=8,'1d8 per rank');
+ assert.equal(hp(offered,ally.id)-hp(usual,ally.id),lost,'the ally regains what the cleric lost');
+ assert.equal(offered!.find(c=>c.id===cleric.id)!.actionsRemaining,usual!.find(c=>c.id===cleric.id)!.actionsRemaining-1,'the shape costs its own action');
+ const shielded={...martyr,tempHp:50} as typeof cleric;
+ assert.equal(hp(run(shielded,'Heal',ally as Combatant,.3,{spellshape:'martyr'}),cleric.id),cleric.currentHp-lost,'temporary Hit Points do not take the loss');
+ assert.equal(run(martyr,'Harm',foe as Combatant,.3,{spellshape:'martyr'}),undefined,'not on a spell that harms');
+ assert.equal(run(eighth(),'Heal',ally as Combatant,.3,{spellshape:'martyr'}),undefined,'needs the feat');
+ console.log('Level 8 cleric: Cremate Undead, Void Siphon and Martyr settle with their Heal or Harm.');
 }

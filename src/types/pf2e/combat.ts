@@ -115,6 +115,7 @@ export type ConditionName =
   | 'Fake Out'
   | 'Set-Up Strike'
   | 'Shoulder Check'
+  | 'Strangled'
   | 'Jinxed Attack'
   | "Slayer's Strike"
   | 'Distracting Pratfall'
