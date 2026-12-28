@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isCompanionSpriteUri, parseCompanionSpriteUri } from '../data/companionSpriteMetadata';
+import { currentArtUrl } from './savedArt';
 import { WOOD_STAIN_DISC_HUE, type WoodStain } from './tabletopView';
 
 const transparentCache = new Map<string, string>();
@@ -301,7 +302,8 @@ export function removeBackdropToTransparentPng(
  * React hook returning a transparent-background PNG URL for full-body combat standees.
  * Caches cutout results globally across re-renders and encounters.
  */
-export function useTransparentTokenSrc(src?: string): string | undefined {
+export function useTransparentTokenSrc(savedSrc?: string): string | undefined {
+  const src = currentArtUrl(savedSrc);
   const [resolved, setResolved] = useState<string | undefined>(() => {
     if (!src || src.startsWith('data:image/svg+xml')) return undefined;
     const cached = transparentCache.get(src);

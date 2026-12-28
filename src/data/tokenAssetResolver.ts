@@ -35,9 +35,9 @@ import npcWatchClerkSela from '../assets/images/npc_watch_clerk_sela_17963229551
 import npcFreightClerkMarek from '../assets/images/npc_freight_clerk_marek_1796322955478.jpg';
 import npcReliefNera from '../assets/images/npc_relief_nera_1796322958814.jpg';
 import npcWardenTorren from '../assets/images/npc_warden_torren_1796322957318.jpg';
-import npcEscadarCommander from '../assets/images/npc_escadar_commander_1796328885029.jpg';
+import npcEscadarCommander from '../assets/images/npc_escadar_commander_1796328885029.webp';
 import npcDwarvenArtificer from '../assets/images/npc_dwarven_artificer_1796331120471.jpg';
-import npcNexianEnvoy from '../assets/images/npc_nexian_envoy_1796331119910.jpg';
+import npcNexianEnvoy from '../assets/images/npc_nexian_envoy_1796331119910.webp';
 import npcQuartermasterBreena from '../assets/images/npc_quartermaster_breena_1796333236298.jpg';
 import npcBargePilotOren from '../assets/images/npc_barge_pilot_oren_1796333239431.jpg';
 import npcCaravanHalrik from '../assets/images/npc_caravan_halrik_1796333239677.jpg';

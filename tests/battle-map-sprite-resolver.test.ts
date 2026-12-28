@@ -13,6 +13,7 @@ import {
   resolveTerrainPatchSpriteId,
   resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
+import {currentArtUrl,setPublishedArt} from '../src/lib/savedArt';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
 import { projectBoardClassEntitySprites } from '../src/lib/rules/integration/boardVisualState';
 import { COMMANDER_BANNER_ITEM } from '../src/lib/rules/integration/commanderBanner';
@@ -350,6 +351,17 @@ test('a wall and its ledge stay on the same squares when the map is turned',()=>
     assert.equal(off,piece.ledge==='near'?.5:-.5);
     assert.equal(piece.lies===lies,turn%2===0);
   }
+});
+
+test('a picture address kept in a saved game finds the redone picture',()=>{
+  const now='/pf2edm/assets/token_orc_brute_1796266462310-Zz-9_xYw.webp';
+  setPublishedArt([now]);
+  assert.equal(currentArtUrl('/pf2edm/assets/token_orc_brute_1796266462310-Ab12Cd34.jpg'),now);
+  assert.equal(currentArtUrl('/src/assets/images/token_orc_brute_1796266462310.jpg'),now);
+  assert.equal(currentArtUrl(now),now);
+  assert.equal(currentArtUrl('/pf2edm/assets/token_other_1-Ab12Cd34.jpg'),'/pf2edm/assets/token_other_1-Ab12Cd34.jpg');
+  assert.equal(currentArtUrl('data:image/png;base64,AAAA'),'data:image/png;base64,AAAA');
+  setPublishedArt([]);
 });
 
 test('larger creatures get slightly thicker pieces',()=>{
