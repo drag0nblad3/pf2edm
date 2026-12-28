@@ -1,4 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey, SpellEntry, SpellcasterProfile } from '../types/pf2e';
+import {atRank} from './skillRank';
 import type { RuleElement } from './rules/core/contracts';
 import type { FeatOwner } from './rules/imports/runtimeModifiers';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
@@ -137,7 +138,7 @@ function elementalFamiliarAbilityText(element: string, level: number): string {
 function trainSkill(pc: CharacterSheet, skill: SkillKey): CharacterSheet['skills'] {
   const cur = pc.skills[skill];
   if (!cur || cur.profRank >= 2) return pc.skills;
-  return { ...pc.skills, [skill]: { ...cur, profRank: 2, modifier: cur.modifier + pc.level + 2 } };
+  return { ...pc.skills, [skill]: atRank(cur,2,pc.level) };
 }
 
 function untrainedSkills(pc: CharacterSheet): SkillKey[] {

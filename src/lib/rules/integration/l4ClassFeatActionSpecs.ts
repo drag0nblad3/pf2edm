@@ -58,6 +58,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:d8SK0BQmTZiJ0VT7', name: 'Community Knowledge', target: 'self', traits: ['concentrate', 'kashrishi', 'occult'], cost: 0 },
   { id: 'feats:WxL8NMW9JQ5igu0C', name: 'Diabolic Certitude', target: 'creature', traits: ['archetype'], cost: 0 },
   // Skill feats (skillFeatActions.ts)
+  { id: 'feats:MMaUL7r99DY7nvds', name: 'Comforting Presence', target: 'self', traits: ['concentrate', 'emotion', 'general', 'mental', 'skill'], cost: 0, triggered: true },
+  { id: 'feats:WQtt44keeBP8t25P', name: 'Voice Cold as Death', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'fear', 'mental', 'skill'] },
+  { id: 'feats:n3vpCWPjXAInRTyR', name: 'Snap Out of It! (Pathfinder Agent)', target: 'creature', ally: true, traits: ['archetype', 'skill'], cost: 2 },
   { id: 'feats:RlFZ648UR0Q0YECL', name: 'Chromotherapy', target: 'creature', ally: true, self: true, traits: ['general', 'healing', 'manipulate', 'skill'], cost: 2 },
   { id: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'creature', traits: ['general', 'manipulate', 'skill'] },
   { id: 'feats:ZKNQfZkJAKTrrbnp:drink', feat: 'feats:ZKNQfZkJAKTrrbnp', name: 'Spit-Take', target: 'self', traits: ['general', 'manipulate', 'skill'], cost: 0, triggered: true },

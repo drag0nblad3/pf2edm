@@ -29,6 +29,7 @@ import {checkFlightEntry} from '../scripts/fuzz-flight-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkStrikeProgram} from '../scripts/fuzz-strike-programs';
+import {checkSkillProgram} from '../scripts/fuzz-check-programs';
 import {authoredProgram} from '../scripts/entry-authored-program';
 import programFile from '../src/data/compendium/authored-programs.json';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
@@ -38,7 +39,7 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkItemActivity} from '../scripts/fuzz-item-activities';
-import {checkAfterCastEntry,checkSeriesEntry,publishedSeries} from '../scripts/fuzz-creature-strikes';
+import {checkAfterCastEntry,checkHeldStrikeEntry,checkSeriesEntry,publishedHeldStrike,publishedSeries} from '../scripts/fuzz-creature-strikes';
 import {checkSpellgunEntry} from '../scripts/fuzz-spellgun-entries';
 import {checkDeckEntry,checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
 import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
@@ -655,14 +656,23 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(run({},{...item,system:{...item.system,description:{value:String(item.system.description.value).replace('acid, cold','poison, cold')}}}).failures.length,item.name+' types');
  }
 }
+// Death Roll: the bonus, what a hit adds, what a miss costs and which holds count.
+{
+ const roll='pathfinder-monster-core:2rMLYkUR47ZCQMUg/item:WLCM7iPJWfoRusL5',item=docs.flatMap(d=>d.items??[]).find(i=>i.id===roll)!,said=publishedHeldStrike(item);
+ const run=(over:Partial<typeof said>={})=>checkHeldStrikeEntry(entry(roll),item,rng(),60,{...said,...over});
+ assert.deepEqual([run().failures,run().gaps],[[],[]]);
+ for(const over of [{bonus:1},{prone:false},{releases:false},{restrained:true}])assert.ok(run(over).failures.length,JSON.stringify(over));
+}
 // Hand-written Strike programs are held to the published text. Each edit makes
 // the text say something the program does not, so the play-through must notice.
 {
  const playable=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='strike.resolve');
- assert.deepEqual(playable.map(e=>e.sourceId).sort(),Object.keys(programFile.programs).sort(),'every program plays, and nothing else');
+ const skilled=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='check.skill-action');
+ assert.deepEqual([...playable,...skilled].map(e=>e.sourceId).sort(),Object.keys(programFile.programs).sort(),'every program plays, and nothing else');
  const [grab,snag,fear,instruct]=['feats:dF1HR6TqyMz03o6F','feats:mWCiu9Hl1WxajSLa','feats:lkcM4V3VDAtjlR9P','feats:6TlBZSPr18Y8WiNk'];
  const [swing,exact,assist,shove,drag,sleek,lunge]=['feats:2xk4jdwcCfmasYfT','feats:8tS5NzytLmgbq5hF','feats:UiQbjeqBUFjUtgUR','feats:gt9pvIicabSOe6pB','feats:yAgFDUU8HfVK4KTy','feats:Bm8votckjbge54bl','feats:rTkr1EqpAN6YtnAh'],source=(id:string)=>docs.find(d=>d.id===id)!;
  const [assess,aim,clip,unite]=['feats:5FyvwI24mnROzh61','feats:GFtNQvpzuqtsdOTG','feats:OZtoTusMmCJymObT','feats:yYLVGhedXD7lFQMn'];
+ const [knee,blows,thorn,drain]=['feats:1muxLx8Vacn2SLHc','feats:mhfD080t3EpF7iAv','feats:dHQovShiOg8CsuhJ','feats:7dRLt7NO4AxziQ8T'];
  for(const e of playable)assert.deepEqual(checkStrikeProgram(e,source(e.sourceId)).failures,[]);
  for(const [id,from,to,message] of [
   [grab,'conditionitems.Item.Grabbed','conditionitems.Item.Prone',/left Grabbed/],
@@ -698,11 +708,42 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   [clip,'and depends on legs','and wants legs',/left nothing/],
   [unite,'maximum of a +4','maximum of a +5',/dealt/],
   [unite,'Make a Strike','Make a melee Strike',/allowed with a bow/],
+  [knee,"doesn't deal damage",'hurts',/dealt 0/],
+  [knee,'(or a –15-foot','(or a –20-foot',/on a criticalSuccess/],
+  [blows,'additional 1d6','additional 1d8',/dealt/],
+  [blows,'to 2d6 at 10th','to 2d6 at 9th',/dealt/],
+  [blows,'counts as two attacks','counts as one attack',/2 attacks/],
+  [blows,'melee unarmed Strike','melee Strike',/refused with a plain weapon/],
+  [thorn,'You witnessed an enemy','An enemy',/refused against an enemy that hurt nobody it saw|was refused/],
+  [thorn,'{Enfeebled 2}','{Enfeebled 3}',/left Enfeebled 2/],
+  [thorn,'fortitude|','will|',/left /],
+  [drain,'additional 1d6 spirit','additional 1d8 spirit',/dealt/],
+  [drain,'within 10 feet','within 15 feet',/thralls were refused/],
+  [drain,'You regain Hit Points equal','You feel better, equal',/healed/],
+  [drain,'At 10th and','At 9th and',/2 thralls were refused/],
+  [drain,'counts as two attacks','counts as one attack',/2 attacks/],
  ] as const){
   const doc=structuredClone(source(id)),html=String(doc.system.description.value);
   assert.ok(html.includes(from),id+' '+from);
   doc.system.description.value=html.replaceAll(from,to);
   const {failures}=checkStrikeProgram(entry(id),doc);
+  assert.ok(failures.some(f=>message.test(f)),id+' '+to+': '+failures.slice(0,3).join('; '));
+ }
+ for(const e of skilled)assert.deepEqual(checkSkillProgram(e,source(e.sourceId)),{...checkSkillProgram(e,source(e.sourceId)),failures:[],gaps:[]},e.sourceId);
+ for(const [id,from,to,message] of [
+  ['feats:y0Ru2hRmoRwkRsxZ','within 10 feet','within 15 feet',/refused at 15 feet/],
+  ['feats:y0Ru2hRmoRwkRsxZ','within 10 feet','within reach',/allowed past 5 feet/],
+  ['feats:sQLgEcqoQ0SYtbTg','ignoring the requirement','minding the requirement',/allowed with no hand free/],
+  ['feats:gS9FYlD0Vt8yyZkP','against its Will DC instead','as usual, not instead',/against 26 was a/],
+  ['feats:gS9FYlD0Vt8yyZkP','within 30 feet','within 60 feet',/refused at 60 feet/],
+  ['feats:RCjMbLyRnG70R7cO','using your Religion modifier instead','as loudly as',/by the text 13/],
+  ['feats:RCjMbLyRnG70R7cO','loses the emotion and mental traits','keeps its traits',/allowed on a mindless creature/],
+  ['feats:RCjMbLyRnG70R7cO','an undead target','a target',/refused on a living creature/],
+ ] as const){
+  const doc=structuredClone(source(id)),html=String(doc.system.description.value);
+  assert.ok(html.includes(from),id+' '+from);
+  doc.system.description.value=html.replaceAll(from,to);
+  const {failures}=checkSkillProgram(entry(id),doc);
   assert.ok(failures.some(f=>message.test(f)),id+' '+to+': '+failures.slice(0,3).join('; '));
  }
  // The compiler refuses changed text, and any step or value it does not know.
@@ -715,6 +756,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  assert.throws(compile({steps:[program.steps[0],{type:'target.move',on:['success'],data:{}}]}),/does not say what/);
  assert.throws(compile({restates:['FlatModifier']}),/rules of its own/);
  {const {restates:_,...bare}=programFile.programs[aim as 'feats:GFtNQvpzuqtsdOTG'];assert.throws(()=>authoredProgram(source(aim),bare as never,{id:aim,kind:'feat',name:bare.name},bare.text),/rules of its own/);}
+ assert.throws(compile({steps:[{type:'strike.resolve',data:{...program.steps[0].data,everySeconds:600}},...program.steps.slice(1)]}),/frequency is not the printed one/);
  assert.throws(compile({elsewhere:{'It also explodes.':'package.json'}}),/nothing plays/);
 }
 battleFormCases(runtime,docs,rng);

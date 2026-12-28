@@ -358,6 +358,8 @@ export interface Combatant {
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
   damageSourceIdsSinceTurnEnd?: string[];
+  /** Enemies this creature has seen hurt an ally with a Strike or spell since its last turn ended. Kept only for a feat that asks. */
+  witnessedHarmBy?: string[];
   /** Encounter-local explicitly attributed damage history for reviewed retaliation rules. */
   damageSourceIdsThisEncounter?: string[];
   heldWeaponHands?:Record<string,number>;

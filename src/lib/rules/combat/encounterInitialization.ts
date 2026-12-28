@@ -584,7 +584,7 @@ export function initializeEncounterWithExploration(
   combatants=applyQuickTempered(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   combatants=applyFavoredPrey(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
-  combatants=settleOpeningInitiativeActions(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],d20,()=>random?.next()??Math.random(),explorationLogs);
+  combatants=settleOpeningInitiativeActions(combatants,mobileParty,initiativeActions,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],d20,()=>random?.next()??Math.random(),explorationLogs,afterYouIds);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

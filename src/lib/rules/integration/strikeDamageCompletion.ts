@@ -20,6 +20,8 @@ import {settleStrikeSaveRider,type StrikeSaveRiderPlan} from './strikeSaveRider'
 import {crashHitChange} from './exemplarCrash';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
+import {classOrSpellDC,resolveRolledEffectSave} from '../combat/statistics';
+import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
@@ -35,10 +37,15 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { sacrificeOffered?:true; strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; shockArcTargetIds?:readonly string[]; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; ammunition?:StrikeAmmunitionPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number;reactionResistances?:readonly import('./combatDamageInput').ReactionResistance[];/** Spells cast as a reaction to this hit were asked about. */reactionSpellsOffered?:true; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+/** What one hit does besides its damage, under the id of the Strike that hit. */
+export type HitRiders=Pick<PendingStrikeDamage,'strikeId'|'critical'|'criticalEquipmentWeaponId'|'shockArcDamage'|'shockArcTargetIds'|'damageSource'|'criticalFollowup'|'saveRider'|'affliction'|'ammunition'>;
+export const hitRiders=({strikeId,critical,criticalEquipmentWeaponId,shockArcDamage,shockArcTargetIds,damageSource,criticalFollowup,saveRider,affliction,ammunition}:PendingStrikeDamage):HitRiders=>
+ Object.fromEntries(Object.entries({strikeId,critical,criticalEquipmentWeaponId,shockArcDamage,shockArcTargetIds,damageSource,criticalFollowup,saveRider,affliction,ammunition}).filter(([,v])=>v!==undefined)) as unknown as HitRiders;
+export interface PendingStrikeDamage { /** The Strike of an activity whose damage is combined. */strikeId?:string; /** Hits combined into this damage: their riders settle one by one, in order, after it. */eachHit?:readonly HitRiders[]; sacrificeOffered?:true; /** Damage of this type heals the attacker. */drains?:string; strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; shockArcTargetIds?:readonly string[]; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; ammunition?:StrikeAmmunitionPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number;reactionResistances?:readonly import('./combatDamageInput').ReactionResistance[];/** Spells cast as a reaction to this hit were asked about. */reactionSpellsOffered?:true; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
+ const hits:readonly HitRiders[]=plan.eachHit??[plan],struck=(hit:HitRiders):ActionInstance=>hit.strikeId?{...instance,id:hit.strikeId}:instance;
  const input=strikeDamageInput(plan,geometry?.nowSeconds,geometry?.tileMap);
  const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
  const interception=prepareAutomaticShieldBlock(state,input,geometry);
@@ -63,36 +70,39 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  // Only a direct, ordinary Strike carries the hit-history authority used by this port.
  const complete=(changes:StateChange[],events:RuleEvent[],settled:Combatant[])=>{
-   if(plan.critical&&plan.criticalEquipmentWeaponId){
-     const attacker=state.find(c=>c.id===plan.attackerId),w=attacker?.weapons.find(w=>w.id===plan.criticalEquipmentWeaponId);
-     const before=state.find(c=>c.id===plan.targetId),after=settled.find(c=>c.id===plan.targetId);
-     const damage=attacker&&w&&before&&after?corrosiveCriticalShieldDamage(attacker,w,before,after,roll):undefined;
-     if(damage){
-       const delta:StateChange={id:instance.id+':corrosive:shield',type:'strike.shield',entityId:plan.targetId,source:strikeSource,data:{...damage,attackerId:plan.attackerId,weaponId:plan.criticalEquipmentWeaponId}};
-       settled=applyStrikeChange(settled,delta,undefined,undefined,geometry);
-       changes=[...changes,delta];
-     }
-   }
-   if(plan.critical&&plan.shockArcDamage&&plan.shockArcDamage>0){
-     const primaryTarget=settled.find(c=>c.id===plan.targetId)??state.find(c=>c.id===plan.targetId);
-     const attacker=settled.find(c=>c.id===plan.attackerId)??state.find(c=>c.id===plan.attackerId);
-     if(primaryTarget&&attacker){
-       const arcIgnores=(plan.damageSource?.resistanceIgnores??[]).filter(i=>i.defenseType==='electricity');
-       const arcTargets=shockArcTargets(settled,attacker,primaryTarget,plan.shockArcTargetIds);
-       for(const [idx,arcTarget] of arcTargets.entries()){
-         const hpBefore=arcTarget.currentHp;
-         const arcDice:number[]=[];
-         const arc=applyCombatDamage(settled,shockArcDamageInput(arcTarget.id,plan.shockArcDamage,plan.attackerId,arcIgnores),plan.turnOwnerId,sides=>{const n=roll(sides);arcDice.push(n);return n;},directRegenerationDamageAuthority(regeneration,arcTarget.id,false));
-         const delta:StateChange={id:instance.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:plan.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice:arcDice,...(arcIgnores.length?{resistanceIgnores:arcIgnores.map(i=>({...i}))}:{})}};
-         settled=arc.state;
-         const hpAfter=settled.find(c=>c.id===arcTarget.id)?.currentHp??hpBefore;
-         changes=[...changes,delta];
-         events=[...events,{...event(instance,'damage.after',arcTarget.id,{amount:plan.shockArcDamage,hpLost:Math.max(0,hpBefore-hpAfter),damageType:'electricity'}),id:delta.id,actionId:'property-rune:shock'}];
-       }
-     }
+   for(const hit of hits){
+    const strike=struck(hit);
+    if(hit.critical&&hit.criticalEquipmentWeaponId){
+      const attacker=state.find(c=>c.id===plan.attackerId),w=attacker?.weapons.find(w=>w.id===hit.criticalEquipmentWeaponId);
+      const before=state.find(c=>c.id===plan.targetId),after=settled.find(c=>c.id===plan.targetId);
+      const damage=attacker&&w&&before&&after?corrosiveCriticalShieldDamage(attacker,w,before,after,roll):undefined;
+      if(damage){
+        const delta:StateChange={id:strike.id+':corrosive:shield',type:'strike.shield',entityId:plan.targetId,source:strikeSource,data:{...damage,attackerId:plan.attackerId,weaponId:hit.criticalEquipmentWeaponId}};
+        settled=applyStrikeChange(settled,delta,undefined,undefined,geometry);
+        changes=[...changes,delta];
+      }
+    }
+    if(hit.critical&&hit.shockArcDamage&&hit.shockArcDamage>0){
+      const primaryTarget=settled.find(c=>c.id===plan.targetId)??state.find(c=>c.id===plan.targetId);
+      const attacker=settled.find(c=>c.id===plan.attackerId)??state.find(c=>c.id===plan.attackerId);
+      if(primaryTarget&&attacker){
+        const arcIgnores=(hit.damageSource?.resistanceIgnores??[]).filter(i=>i.defenseType==='electricity');
+        const arcTargets=shockArcTargets(settled,attacker,primaryTarget,hit.shockArcTargetIds);
+        for(const [idx,arcTarget] of arcTargets.entries()){
+          const hpBefore=arcTarget.currentHp;
+          const arcDice:number[]=[];
+          const arc=applyCombatDamage(settled,shockArcDamageInput(arcTarget.id,hit.shockArcDamage,plan.attackerId,arcIgnores),plan.turnOwnerId,sides=>{const n=roll(sides);arcDice.push(n);return n;},directRegenerationDamageAuthority(regeneration,arcTarget.id,false));
+          const delta:StateChange={id:strike.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:hit.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice:arcDice,...(arcIgnores.length?{resistanceIgnores:arcIgnores.map(i=>({...i}))}:{})}};
+          settled=arc.state;
+          const hpAfter=settled.find(c=>c.id===arcTarget.id)?.currentHp??hpBefore;
+          changes=[...changes,delta];
+          events=[...events,{...event(strike,'damage.after',arcTarget.id,{amount:hit.shockArcDamage,hpLost:Math.max(0,hpBefore-hpAfter),damageType:'electricity'}),id:delta.id,actionId:'property-rune:shock'}];
+        }
+      }
+    }
    }
    if(plan.tigerPushWeaponId&&geometry){const pushed=settleTigerPush(settled,instance,plan.targetId,plan.tigerPushWeaponId,geometry);changes=[...changes,...pushed.changes];events=[...events,...pushed.events];settled=pushed.state;}
-   if(plan.criticalFollowup&&geometry){const follow=settleCriticalFollowup(settled,instance,plan.targetId,plan.criticalFollowup,geometry,random);changes=[...changes,...follow.changes];events=[...events,...follow.events];settled=follow.state;}
+   for(const hit of hits)if(hit.criticalFollowup&&geometry){const follow=settleCriticalFollowup(settled,struck(hit),plan.targetId,hit.criticalFollowup,geometry,random);changes=[...changes,...follow.changes];events=[...events,...follow.events];settled=follow.state;}
    if(plan.pressMove&&geometry){const moved=settlePressMove(settled,instance,plan.targetId,plan.pressMove,geometry,random);changes=[...changes,...moved.changes];events=[...events,...moved.events];settled=moved.state;}
    if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
      const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
@@ -110,20 +120,24 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  };
  const defender=preview.state.find(c=>c.id===plan.targetId);
  const variant=strikeVariant(instance.actionId),emotional=!!variant?.traits.includes('emotion')&&!!defender?.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
- const riders=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?
-  (variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]).filter(c=>!explicitConditionImmunity(defender,c)):[];
- if(riders.length){
-   let settled=preview.state;
-   const changes=riders.map((condition,index):StateChange=>({id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}}));
-   for(const [index,rider] of changes.entries()){
-     settled=applyStrikeChange(settled,rider,undefined,undefined,geometry);
-     events.push({...event(instance,'condition.apply',plan.targetId,{condition:riders[index].name,value:riders[index].value??1}),id:rider.id,actionId:instance.actionId});
-   }
-   return complete([change,...changes],events,settled);
+ const hurt=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?defender:undefined;
+ const riders=[...hurt?variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]:[]];
+ if(hurt&&variant?.saveOnDamage){
+   const attacker=preview.state.find(c=>c.id===plan.attackerId)!,{save,...outcomes}=variant.saveOnDamage,natural=roll(20),dc=classOrSpellDC(attacker);
+   const check=resolveRolledEffectSave(hurt,save,natural,dc,variant.traits,ancestryRecallSaveModifiers(hurt,attacker),attacker.traits,{magical:variant.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t)),effectClock:{nowSeconds:geometry?.nowSeconds}});
+   events.push({...event(instance,'check.degree',plan.targetId,{natural,dc,total:check.rollTotal,degree:check.degree,saveType:save,label:variant.source.name}),id:instance.id+':variant:save',actorId:plan.targetId,actionId:instance.actionId});
+   if(check.degree==='failure'||check.degree==='criticalFailure')riders.push({...outcomes[check.degree],sourceId:attacker.id});
+ }
+ const riderChanges:StateChange[]=[];
+ let ridden=preview.state;
+ for(const [index,condition] of riders.filter(c=>!explicitConditionImmunity(hurt!,c)).entries()){
+   const rider:StateChange={id:instance.id+':variant:damage-condition:'+index,type:'strike.condition',entityId:plan.targetId,source:variant!.source,data:{condition:json(condition)}};
+   ridden=applyStrikeChange(ridden,rider,undefined,undefined,geometry);riderChanges.push(rider);
+   events.push({...event(instance,'condition.apply',plan.targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:instance.actionId});
  }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
- const changes:StateChange[]=crash?[change,crash]:[change];
- let settled=crash?applyStrikeChange(preview.state,crash):preview.state;
+ const changes:StateChange[]=[change,...riderChanges,...(crash?[crash]:[])];
+ let settled=crash?applyStrikeChange(ridden,crash):ridden;
  const attackerBefore=state.find(c=>c.id===plan.attackerId);
  const hitWeaponId=plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const hitWeapon=hitWeaponId?attackerBefore?.weapons.find(w=>w.id===hitWeaponId):undefined;
@@ -135,12 +149,24 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    changes.push(sapChange);
    events.push({...event(instance,'condition.apply',plan.attackerId,{condition:'Ambersoul Sap',value:1}),id:sapChange.id,actionId:'feats:4fK5Ydicz76coNkj'});
  }
- if(plan.ammunition&&geometry){
-  const vitality=!!preview.mitigation?.mitigatedPackets?.some(p=>p.type==='vitality'&&p.amount>0);
-  const shot=settleStrikeAmmunition(settled,instance,plan.ammunition,{vitality,damage:preview.damage>0},geometry,random);
-  changes.push(...shot.changes);events.push(...shot.events);settled=shot.state;
+ for(const hit of hits){
+  const strike=struck(hit);
+  if(hit.ammunition&&geometry){
+   const vitality=!!preview.mitigation?.mitigatedPackets?.some(p=>p.type==='vitality'&&p.amount>0);
+   const shot=settleStrikeAmmunition(settled,strike,hit.ammunition,{vitality,damage:preview.damage>0},geometry,random);
+   changes.push(...shot.changes);events.push(...shot.events);settled=shot.state;
+  }
+  const rider=hit.saveRider?settleStrikeSaveRider(settled,strike,plan.targetId,hit.saveRider,random,plan.turnOwnerId,preview.damage):
+   hit.affliction?settleStrikeAffliction(settled,strike,plan.targetId,hit.affliction,random,preview.damage):undefined;
+  if(rider){changes.push(...rider.changes);events.push(...rider.events);settled=rider.state;}
  }
- if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId,preview.damage);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}
- if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return complete([...changes,...affliction.changes],[...events,...affliction.events],affliction.state);}
+ if(plan.drains){
+  const drained=Math.min(preview.damage,(preview.mitigation?.mitigatedPackets??[]).reduce((n,p)=>p.type===plan.drains?n+p.amount:n,0)),before=settled.find(c=>c.id===plan.attackerId)?.currentHp??0;
+  if(drained>0){
+   const heal:StateChange={id:instance.id+':drain-heal',type:'strike.drain-heal',entityId:plan.attackerId,source:variant!.source,data:{amount:drained}};
+   settled=applyStrikeChange(settled,heal,undefined,undefined,geometry);changes.push(heal);
+   events.push({...event(instance,'check.after',plan.attackerId,{kind:'class-feat',label:variant!.source.name,detail:'Regains '+((settled.find(c=>c.id===plan.attackerId)?.currentHp??0)-before)+' Hit Points.'}),id:heal.id,actionId:instance.actionId});
+  }
+ }
  return complete(changes,events,settled);
 }

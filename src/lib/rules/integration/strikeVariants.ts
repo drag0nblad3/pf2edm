@@ -1,11 +1,12 @@
 import {ownsEidolonFeature} from './eidolonFeatures';
 import {actsOnOwnerTurn} from './constructCompanion';
-import {compiledFocusedStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
+import {compiledFocusedStrikes,compiledHeldStrikes,compiledLongStrikes} from '../imports/compiledCreatureStrikes';
 import {UNSTABLE_EFFECT} from './inventorInnovation';
 import {unstableReady} from './inventorUnstable';
-import type {Combatant,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {StrikeMove} from './strikeFeatEligibility';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
@@ -17,6 +18,7 @@ import {farThrowPenalty} from '../combat/levelSixClassFeats';
 import {normalizeTraits} from '../traits/traitRegistry';
 import type {DurationClockContext} from '../effects/durations';
 import {sourceImmunityBlocks} from './combatSourceImmunity';
+import {absoluteActionReady} from './timedActionCooldown';
 
 export const FURIOUS_STRIKE='actions:06frwOOuo4HJtivl',TENDRIL_STRIKE='actions:YpuEmI1fJBZD3kMc';
 /** Single-target Strike variants declared as data: a feat that is "make a
@@ -78,6 +80,16 @@ export interface StrikeVariant {
  recalls?(attacker:Combatant,targetId:string,critical:boolean):number;
  /** Hit or miss, the target is then temporarily immune to it (combatSourceImmunity). */
  immunizes?:true;
+ /** A hit does everything but damage. */
+ noDamage?:true;
+ /** Usable once in this many seconds of campaign time. */
+ everySeconds?:number;
+ /** On a hit, the attacker's thralls chosen for it are destroyed, each for a die of damage; that damage type's total heals the attacker. */
+ spendsThralls?:{rangeFt:number;type:string;sides:number;heals?:true;most(attacker:Combatant):number};
+ /** Once a hit has dealt damage, the target saves against a condition; the DC is the higher of class and spell DC. */
+ saveOnDamage?:{save:SaveKey;failure:ConditionInstance;criticalFailure:ConditionInstance};
+ /** A miss lets go of a target the attacker holds. */
+ releasesOnMiss?:true;
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */
  snapsAllyOut?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
@@ -89,6 +101,8 @@ export interface StrikeVariant {
 }
 export const FOCUSED_STRIKE='creature:focused-strike';
 const focusedRule=(a:Combatant)=>a.side==='enemy'?compiledFocusedStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
+export const HELD_STRIKE='creature:held-strike';
+export const heldStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledHeldStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 export const LONG_STRIKE='creature:long-strike';
 export const longStrikeRule=(a:Combatant)=>a.side==='enemy'?compiledLongStrikes.get(a.monsterSaveRoot?.parentId??''):undefined;
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
@@ -160,6 +174,10 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  {id:FOCUSED_STRIKE,source:{id:FOCUSED_STRIKE,kind:'creature',name:'Focused Strike'},cost:2,traits:[],attacks:2,damagesOnFailure:true,
   issue:(a,_t,w)=>{const rule=focusedRule(a);return !rule||w.name!==rule.weapon||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;},
   hitDamage:(a,w)=>{const rule=focusedRule(a);return rule?[{category:'ordinary',damageType:rule.type??w.damageType,formula:rule.formula}]:[];}},
+ // Death Roll: only at a creature it already holds.
+ {id:HELD_STRIKE,source:{id:HELD_STRIKE,kind:'creature',name:'Held Strike'},cost:1,traits:['attack'],releasesOnMiss:true,
+  issue:(a,t,w)=>{const rule=heldStrikeRule(a);return !rule||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':t.conditions.some(c=>rule.holds.includes(c.name)&&c.sourceId===a.id)?undefined:'It must hold the creature';},
+  attackModifiers:a=>{const rule=heldStrikeRule(a);return rule?[{source:rule.name,type:'circumstance',value:rule.bonus}]:[];},onHit:()=>[{name:'Prone'}]},
  {id:LONG_STRIKE,source:{id:LONG_STRIKE,kind:'creature',name:'Long Strike'},cost:1,traits:[],reachFt:10,
   issue:(a,_t,w)=>{const rule=longStrikeRule(a);return !rule||rule.reachFt!==10||w.name!==rule.weapon||w.isRanged||a.abilities?.filter(x=>x.name===rule.name).length!==1?'Published activity and its own Strike required':undefined;}},
  // Overflowing Blade (Living Nexus Dedication): the magic stored by Absorb Magic goes into one melee Strike, hit or miss.
@@ -203,6 +221,7 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
  if(mode!=='ordinary'||!actsOnOwnerTurn(attacker,turnOwnerId))return v.source.name+' is an action on your own turn';
  if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
  if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';
+ if(v.everySeconds&&!absoluteActionReady(attacker.daily,v.source.id,clock?.nowSeconds,v.everySeconds))return v.source.name+' was already used in the last '+v.everySeconds/60+' minutes';
  if(v.unstable&&!unstableReady(attacker))return 'Your innovation cannot take an unstable action now';
  if(v.oncePerTurn&&attacker.turnSourceUses?.includes(v.source.id))return v.source.name+' was already used this round';
  // Paying for this Strike moved the record of the action before it.
@@ -211,8 +230,15 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}},...(v.unstable?[{id:v.id+':unstable',type:UNSTABLE_EFFECT,data:{}}]:[])]}));
-export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string):ActionRequest{
- return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{})}};
+export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string,thrallIds?:readonly string[]):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{}),...(thrallIds?.length?{thrallIds:[...thrallIds]}:{})}};
+}
+const magicTraits=['magical','arcane','divine','occult','primal'];
+/** What the Strike's own traits make of its damage: magical, and holy or unholy with a sanctified wielder. */
+export function actionTraitSource(source:DamageSourceContext|undefined,attacker:Combatant,traits:readonly string[]=[]):DamageSourceContext|undefined{
+ const own=attacker.traits?.map(t=>t.toLowerCase())??[],kinds=(['holy','unholy'] as const).filter(k=>traits.includes(k)||traits.includes('sanctified')&&own.includes(k));
+ const magical=traits.some(t=>magicTraits.includes(t)),sanctification=kinds.length===1&&!source?.sanctification?kinds[0]:undefined;
+ return magical||sanctification?{...source,...(magical?{magical:true}:{}),...(sanctification?{sanctification}:{})}:source;
 }
 /** Merge a variant's damage contributions into the activity's. */
 /** Extra damage from what was activated for this Strike, on top of any before it. */

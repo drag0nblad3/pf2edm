@@ -3,7 +3,7 @@ import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats'
 import {sturdyShieldTier} from './rules/progression/champion';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, ShieldProfile, WeaponGroup } from '../types/pf2e';
 import type { WeaponCatalogItem } from '../data/characterBuilder/types';
-import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
+import { WEAPON_CATALOG, SHIELD_CATALOG, startingWeaponItem } from '../data/characterBuilder/equipment';
 import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBaseWeapons';
 import {printedMagicWeapon,withPrintedRunes} from './specificMagicWeapon';
 import { getClassWeaponRank, getWeaponSpecializationBonus } from './pf2eClassProgression';
@@ -171,6 +171,16 @@ export function withCombinationForm(pc:CharacterSheet,w:WeaponAttack):WeaponAtta
  const shared=pc.className==='Gunslinger'&&['firearm','crossbow'].includes(item.group);
  const profile=(i:WeaponCatalogItem,r:ProficiencyRank)=>mundaneWeaponProfile(i,w.id,pc.className,pc.level,pc.attributes,r,thief);
  return withMeleeForm(w,profile(item,ranged),profile(blade,shared?ranged:rank(blade)));
+}
+
+/** Attack and damage bonus worked out from the wielder's level, attributes and
+ * training and the weapon's potency rune. Undefined for weapons without a catalogue row. */
+export function calculatedWeapon(pc:CharacterSheet,w:WeaponAttack):{attackBonus:number;damageBonus:number}|undefined{
+ const item=(pc.source==='builder'?startingWeaponItem(w.id):undefined)??acquiredCatalogWeapon(pc,w);
+ if(!item)return;
+ const rank=weaponTraining(pc,{...item,...(w.equipmentSourceId?{equipmentSourceId:w.equipmentSourceId}:{})},pc.level,pc.fighterWeaponGroup);
+ const base=mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank,isThief(pc));
+ return {attackBonus:base.attackBonus-(item.potency??0)+(w.potency??0),damageBonus:base.damageBonus};
 }
 
 /** Recompute only the mundane base delta, retaining owned potency, dice, runes and identity. */

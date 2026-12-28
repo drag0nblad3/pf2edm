@@ -7,7 +7,7 @@ import {NANITE_SURGE} from './skillSurge';
 import {absoluteActionReady,spendAbsoluteAction} from './timedActionCooldown';
 import {cannotAct} from '../combat/conditionState';
 import {canConcentrateWhileRaging} from '../../playerBarbarianRules';
-import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
+import {canRecognizeSpell,quickRecognitionAvailable,paySpellRecognition,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -45,6 +45,7 @@ export interface SaveResponseReceipt {
  bitOfLuckSpent?:true;
  stalwartSong?:true;
  recognizeSpellSpent?:true;
+ recognizeSpellQuick?:true;
  divineGrace?:true;
  charmedLife?:true;
  divineAegis?:true;
@@ -284,7 +285,9 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
   }
   if(selected===RECOGNITION&&context.recognition){
    const degree=resolveSpellRecognition(actor,context.recognition,roll);
-   actor=spendCombatReaction(actor);receipt.recognizeSpellSpent=true;
+   const quick=quickRecognitionAvailable(actor,context.recognition);
+   actor=paySpellRecognition(actor,context.recognition,quick);receipt.recognizeSpellSpent=true;
+   if(quick)receipt.recognizeSpellQuick=true;
    if(degree==='criticalSuccess')extra.push({source:RECOGNIZE_SPELL,type:'circumstance',value:1});
   }
   if(selected===SONG){
@@ -379,7 +382,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.savePrepared?{savePrepared:receipt.savePrepared}:{}),...(receipt.saveAnswer?{saveAnswer:{...receipt.saveAnswer},saveAnswerDegree:receipt.degree!}:{}),...(receipt.counteractNatural?{counteractNatural:receipt.counteractNatural}:{}),...(receipt.putOff?{putOff:{castId:receipt.putOff.castId,...(receipt.putOff.rangeFt===undefined?{}:{rangeFt:receipt.putOff.rangeFt})}}:{}),...(receipt.ampedGuidance?{ampedGuidance:receipt.ampedGuidance}:{}),...(receipt.saveReroll?{saveReroll:{...receipt.saveReroll}}:{}),...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.recognizeSpellQuick?{recognizeSpellQuick:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction,...(receipt.ancestrySaveReaction==='Unwavering Resilience'&&receipt.degree==='criticalSuccess'?{ancestrySaveTempHp:true}:{})}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -396,6 +399,7 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
 }
 function applySaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
+ if(data.recognizeSpellQuick!==undefined&&(data.recognizeSpellQuick!==true||data.recognizeSpellSpent!==true))throw Error('Invalid quick recognition receipt');
  const bit=data.bitOfLuckSpent,hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
  const spent=data.nextSaveSpentAgainst;
  if(spent!==undefined){
@@ -413,7 +417,7 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
  if(again!==undefined){
   const degree=degrees.find(d=>d===again?.first),target=state.find(a=>a.id===targetId);
   // A reaction of the target's own before the roll is still unpaid here.
-  const spentBefore=!!target&&again.reactorId===targetId&&[data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction==='Theoretical Acumen'?undefined:reaction].some(x=>x!==undefined);
+  const spentBefore=!!target&&again.reactorId===targetId&&[data.recognizeSpellQuick===true?undefined:data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction==='Theoretical Acumen'?undefined:reaction].some(x=>x!==undefined);
   const chosen=degree&&saveRerolls(state,targetId,context,degree).find(r=>r.reactor.id===again.reactorId&&r.feat.id===again.feat);
   if(!enabled||!chosen||spentBefore||bit!==undefined||hero!==undefined||luck!==undefined)throw Error('Invalid save reroll receipt');
   state=paySaveReroll(state,targetId,chosen.reactor.id,chosen.feat,context.nowSeconds);
@@ -429,7 +433,7 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
   const target=state.find(a=>a.id===targetId);
   // A reaction of the target's own before the roll would have used up this one.
   if(!enabled||!target||typeof waits.castId!=='string'||waits.rangeFt!==undefined&&!Number.isSafeInteger(waits.rangeFt)||!canPutOffSave(target,context.traits)||
-   [data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction].some(x=>x!==undefined))throw Error('Invalid put-off save receipt');
+   [data.recognizeSpellQuick===true?undefined:data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction].some(x=>x!==undefined))throw Error('Invalid put-off save receipt');
   state=state.map(a=>a.id===targetId?putOffSave(a,waits):a);
  }
  const root=data.rootMagicSpent;
@@ -444,7 +448,7 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
  if(!actor||actor.side!=='pc'||actor.defeated)throw Error('Save response owner unavailable');
  if(data.recognizeSpellSpent!==undefined){
   if(data.recognizeSpellSpent!==true||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||data.divineAegis!==undefined||data.inspiringResilience!==undefined||data.bloodRising!==undefined||reaction!==undefined||!canRecognizeSpell(actor,context.recognition))throw Error('Invalid Recognize Spell reaction');
-  actor=spendCombatReaction(actor);
+  actor=paySpellRecognition(actor,context.recognition,data.recognizeSpellQuick===true);
  }
  if(data.stalwartSong!==undefined){
   if(data.stalwartSong!==true||reaction!==undefined||!canSing(actor,context))throw Error('Invalid Stalwart Song reaction');

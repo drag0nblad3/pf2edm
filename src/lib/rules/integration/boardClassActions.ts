@@ -1,3 +1,4 @@
+import {thrallsNear} from './thrallLifecycle';
 import {relinquishedActionIssue} from '../../animistPractices';
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
@@ -52,7 +53,6 @@ import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {buildCastOptions,type CastOption} from '../../spellcasting';
 import {hasActionGrant} from '../imports/actionGrants';
 import {shortBattleMedicineImmunity} from '../exploration/medicineFeats';
-import {resolveScopedModifier} from '../imports/scopedModifiers';
 import {SUDDEN_CHARGE} from './suddenCharge';
 import {hasMomentOfClarity,hasBarbarianFeat,applyRageFatigue,shakeItOffReduction,lowerFrightened } from '../../playerRules';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
@@ -63,7 +63,7 @@ import {directlyBehind} from './pairedActivities';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,pointBlankStanceRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
-import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
+import {disturbingKnowledgeRequest,bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -100,7 +100,7 @@ type StrikeOptions = {
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
     };
-type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};
+type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat;remedy?:string};
 type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
@@ -214,13 +214,24 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(variants.length){const playVariant=(variant:(typeof variants)[number])=>{
       const geometry=boardStrikeGeometry().strike,turnOwnerId=geometry?.turnOwnerId,clock=geometry&&combatImmunityClock(geometry);
       const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId,false,clock)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false,variantExtraReachFt(variant.id,activeCombatant,w)).allowed):[];
-      const go=(w:WeaponAttack,ally?:string,slot?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot),boardStrikeGeometry());};
+      const go=(w:WeaponAttack,ally?:string,slot?:string,thrallIds?:readonly string[])=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:strike-variant:'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally,slot,thrallIds),boardStrikeGeometry());};
       const strike=(w:WeaponAttack)=>{
         if(variant.id===CHANNEL_SMITE){
           const slots=channelSmiteSlots(activeCombatant);
           if(slots.length===1||!setBoardChoice)go(w,undefined,slots[0].key);
           else setBoardChoice({title:variant.source.name,text:'Which spell do you expend? It is spent even if the Strike misses.',options:slots.map(s=>({label:(s.spell==='heal'?'Heal':'Harm')+', rank '+s.rank+(selectedTarget&&!channelSmiteDamage(activeCombatant,selectedTarget,s.key).length?' (does not hurt '+selectedTarget.name+')':'')})),onPick:i=>go(w,undefined,slots[i].key)});
           return;
+        }
+        const spends=variant.spendsThralls;
+        if(spends&&selectedTarget&&setBoardChoice){
+          const foe=selectedTarget,most=spends.most(activeCombatant);
+          const ask=(picked:readonly string[])=>{
+            const left=thrallsNear(activeCombatant,foe,spends.rangeFt).filter(t=>!picked.includes(t.id));
+            if(!left.length||picked.length>=most){go(w,undefined,undefined,picked);return;}
+            setBoardChoice({title:variant.source.name,text:picked.length?'Destroy another thrall too?':'If the Strike hits, which thrall do you destroy for 1d'+spends.sides+' more '+spends.type+' damage?',
+              options:[...left.map((t,i)=>({label:'Thrall '+(i+1)+', '+Math.min(creatureDistanceFt(activeCombatant,t),creatureDistanceFt(foe,t))+' ft away',square:{x:t.x,y:t.y,group:'Thrall'}})),{label:picked.length?'No more':'None'}],onPick:i=>left[i]?ask([...picked,left[i].id]):go(w,undefined,undefined,picked)});
+          };
+          ask([]);return;
         }
         const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
         if(!allies.length||!setBoardChoice){go(w);return;}
@@ -373,6 +384,11 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Dirty Trick',detail:'Choose an opponent within hand reach.'});
       return;
     }
+    if(key==='disturbing_knowledge'){
+      if(target&&canPay(activeCombatant,2))dispatchBoardTransaction(disturbingKnowledgeRequest('board:disturbing-knowledge:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Disturbing Knowledge',detail:'Select an enemy within 30 feet and have two actions available.'});
+      return;
+    }
     if(key==='bon_mot'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(bonMotRequest('board:bon-mot:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Bon Mot',detail:'Select an enemy within 30 feet.'});
@@ -481,9 +497,10 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       // An admitted native action owns its entire check, reaction, debit and
       // receipt. Never retry a rejected/disrupted transaction via legacy.
       if(geometry.strike&&nativeActor&&ownsNativeBattleMedicine(nativeActor)){
-        if(dispatchBoardTransaction(battleMedicineRequest('board:battle-medicine:'+(++pilotSequence.current),activeCombatant.id,ally.id,chosenMedicineDC,useMedicineAssurance),geometry))setMedicineChoice(null);
+        if(dispatchBoardTransaction(battleMedicineRequest('board:battle-medicine:'+(++pilotSequence.current),activeCombatant.id,ally.id,chosenMedicineDC,useMedicineAssurance,medicineChoice.remedy),geometry))setMedicineChoice(null);
         return;
       }
+      if(medicineChoice.remedy){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Condition remedies require the native Battle Medicine transaction.'});return;}
       const plan=planBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds,chosenMedicineDC,useMedicineAssurance,sides=>sides===20?rollD20():rollFormula('1d'+sides).total);
       if(!plan.ok)return;
       const {check,tier,heal,hurt,medicIncrease,medicOverride}=plan;
@@ -521,28 +538,29 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
     if(activeCombatant.finisherUsed&&['double_slice','slam_down','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
-    const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
+    const combined=(label:string,weapons:WeaponAttack[],cost:number)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
       const activity=label.toLowerCase().replace(/ /g,'-') as PairedActivityId;
       const geometry=boardStrikeGeometry();
-      if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
+      const issue=geometry.strike?pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike)[0]:'Missing Strike geometry';
+      if(!issue){
         const stun=activity==='flurry-of-blows'&&stunningBlowsAvailable(activeCombatant)&&window.confirm('Attempt Stunning Blows if either Strike deals damage?');
         const feint=activity==='flurry-of-blows'&&stumblingFeintAvailable(activeCombatant)&&window.confirm('Use Stumbling Feint before the first Strike?');
         return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id),stun,feint),geometry);
       }
+      // Only the engine plays melee pairs. A bow that pins its target to a surface still needs the older shot.
+      if(activity!=='hunted-shot'){pushLog({actorName:activeCombatant.name,side:'pc',action:label+' unavailable',detail:issue+'.'});return false;}
       const dist=creatureDistanceFt(activeCombatant,target);
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(strikeRangeIncrement(activeCombatant,w)??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;
-      const scoped=sameMAP?resolveScopedModifier(activeCombatant,'double-slice-second',weapons[1]):undefined;
-      if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false,allCrit=true;
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;allCrit&&=c;};
       let firstAttempt:TurnWeaponAttempt|undefined,firstRolled=false;
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},onAttackRoll:()=>{firstRolled=true;},labelOverride:label+' (1st)'});
       if(!first)return false;
       const secondActor={...consumeFeintAttackEffects(activeCombatant,target.id,!weapons[0].isRanged),lastWeaponStrikeRound:countsAsWeaponStrike(weapons[0])?round:activeCombatant.lastWeaponStrikeRound,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:firstRolled?consumeMonsterHunterReward(consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),'Monster Hunter',target.id):removeCondition(activeCombatant.conditions,'Sure Strike'),devisedRoll:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?null:activeCombatant.devisedRoll,devisedTargetId:devisedForStrike(activeCombatant,target.id,weapons[0])!==undefined?undefined:activeCombatant.devisedTargetId,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      executeStrike(secondActor,firstRolled?{...target,conditions:consumeMonsterHunterReward(target.conditions,'Monster Warden',activeCombatant.id)}:target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
-      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,strike:true,criticalAttack:allCrit});}
-      if(label!=='Double Slice')markFlourish();
+      executeStrike(secondActor,firstRolled?{...target,conditions:consumeMonsterHunterReward(target.conditions,'Monster Warden',activeCombatant.id)}:target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+1,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
+      if(hits.length){const packets=combineStrikePackets(hits);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,strike:true,criticalAttack:allCrit});}
+      markFlourish();
       return true;
     };
     if (key === 'twin_feint') {
@@ -558,7 +576,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Double Slice', detail: 'Requires a qualifying weapon in each hand.' });
         return;
       }
-      combined('Double Slice',melee.slice(0,2),2,true,true);
+      combined('Double Slice',melee.slice(0,2),2);
     } else if (key === 'slam_down') {
       const geometry=boardStrikeGeometry(),why=(w:WeaponAttack)=>strikeIntoManeuverIssue(storedCombatants,activeCombatant.id,SLAM_DOWN,target.id,w.id,geometry.strike);
       const weapons=canPay(activeCombatant,2)?activeCombatant.weapons.filter(w=>!why(w)):[];

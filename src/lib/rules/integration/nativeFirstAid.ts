@@ -10,13 +10,15 @@ import {combatEffectClock} from './reviewedAuraBoundary';
 import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {getConditionValue,hasCondition} from '../combat/conditionState';
+import {getConditionValue,hasCondition,reduceLiveCondition} from '../combat/conditionState';
 import {ownedRecoveryCheckDC,settleOrdinaryStabilization,settleDyingRecovery,sharedHpPartner} from './dyingState';
 import {strongestPersistentConditions,persistentDamageType,persistentRecoveryDC,removePersistentDamageType,planPersistentDamageBatch} from './persistentDamage';
 import {settleCombatConditionList} from './combatConditionGrants';
 import {applyCombatDamage} from './combatDamage';
 import {skillGuidanceBonus,consumeSkillGuidance} from '../../playerRules';
 import {assuranceResult,performerTreatmentDegree} from '../exploration/medicineFeats';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {persistentAfflictionCondition} from './afflictionConditions';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
@@ -24,7 +26,14 @@ import type {StrikeGeometry} from './atomicStrike';
 import type {GroundGeometry} from './groundMovement';
 
 export const FIRST_AID='basic:administer-first-aid',FIRST_AID_TREATMENT='medicine.first-aid';
-export type AidMode='stabilize'|'stop-bleeding'|'remove-tooth';
+const conditionAidRules=[
+ {source:'feats:17FAYfreumeKbSGr',level:7,rank:6,condition:'Frightened',mode:'assuage-fear',amount:2},
+ {source:'feats:17FAYfreumeKbSGr',level:7,rank:6,condition:'Sickened',mode:'ameliorate-sickness',amount:2},
+] as const;
+type ConditionAidRule=typeof conditionAidRules[number];
+export type AidMode='stabilize'|'stop-bleeding'|'remove-tooth'|ConditionAidRule['mode'];
+export const isAidMode=(mode:unknown):mode is AidMode=>mode==='stabilize'||mode==='stop-bleeding'||mode==='remove-tooth'||conditionAidRules.some(r=>r.mode===mode);
+export const aidModeLabel=(mode:AidMode)=>mode==='stabilize'?'Stabilize':mode==='remove-tooth'?'Remove embedded tooth':mode==='stop-bleeding'?'Stop Bleeding':mode==='assuage-fear'?'Assuage Fear':'Ameliorate Sickness';
 const source={id:'actions:MHLuKy4nQO2Z4Am1',kind:'skill' as const,name:'Administer First Aid'};
 const traits=['manipulate'];
 export const firstAidDefinition:ActionDefinition={
@@ -35,10 +44,10 @@ export const firstAidDefinition:ActionDefinition={
 export function firstAidRequest(id:string,actorId:string,targetId:string,mode:AidMode,assured=false):ActionRequest{
  return {id,actorId,actionId:FIRST_AID,targetIds:[targetId],choices:{mode,assured}};
 }
-type Choice={mode:AidMode;dc:number;bleed?:ConditionInstance};
+type Choice={mode:AidMode;dc:number;bleed?:ConditionInstance;reduction?:ConditionAidRule};
 /** Stop Bleeding requires original source DC evidence; no default level DC.
  * Critical failure damage uses the same selected persistent packet as a tick. */
-export function firstAidChoices(target:Combatant):Choice[]{
+export function firstAidChoices(target:Combatant,actor?:Combatant):Choice[]{
  if(target.defeated||hasCondition(target,'Dead'))return [];
  const out:Choice[]=[];
  const dying=getConditionValue(target,'Dying');
@@ -48,6 +57,16 @@ export function firstAidChoices(target:Combatant):Choice[]{
  if(toothDC!==undefined)out.push({mode:'remove-tooth',dc:toothDC});
  const dc=bleed?.counteractTarget?.dc??bleed?.spellDC;
  if(bleed&&!embeddedBleedLocked(bleed)&&!bleed.afflictionGrant&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0)out.push({mode:'stop-bleeding',dc,bleed});
+ if(actor)for(const r of conditionAidRules){
+  if((effectiveCombatSkillRank(actor,'medicine')??0)<r.rank||!ownsLowLevelSource(actor,r.source,r.level,'Skill'))continue;
+  const grants=target.conditions.filter(c=>c.name===r.condition);
+  // An ordinary valued condition must have a real originating DC; do not invent
+  // one or remove conditions held by a stage, sustained effect, or floor.
+  if(!grants.length||grants.some(c=>persistentAfflictionCondition(c)||c.conditionFloor||c.recoveryLocked||c.sustainClock))continue;
+  const dcs=grants.map(c=>c.counteractTarget?.dc??c.effectSave?.dc??c.spellDC);
+  if(dcs.some(d=>!Number.isSafeInteger(d)||d!<=0))continue;
+  out.push({mode:r.mode,dc:Math.max(...dcs as number[]),reduction:r});
+ }
  return out;
 }
 /** Stop Bleeding changes only the actual patient's condition list; its critical
@@ -68,7 +87,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
    combatActionRestrictions(actor,{id:FIRST_AID,traits}).length||
    !withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked||
    typeof assured!=='boolean'||!Number.isSafeInteger(actor.skills?.medicine))return;
- const kit=battleMedicineToolkit(actor),choice=firstAidChoices(target).find(c=>c.mode===mode);
+ const kit=battleMedicineToolkit(actor),choice=firstAidChoices(target,actor).find(c=>c.mode===mode);
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
  if(!kit||!choice||assured&&fixed===undefined)return;
  return {actor,target,kit,choice,fixed,assured,effectClock:combatEffectClock(state,g)};
@@ -88,6 +107,12 @@ function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoll
  }else if(p.choice.mode==='remove-tooth'){
    if(success)next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,removeEmbeddedTooth(c.conditions)):c);
    recovery=success;
+ }else if(p.choice.reduction){
+   if(success){
+    const r=p.choice.reduction,amount=degree==='criticalSuccess'?getConditionValue(p.target,r.condition):r.amount;
+    next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,reduceLiveCondition(c.conditions,r.condition,amount)):c);
+    recovery=true;
+   }
  }else if(success){
    const check=resolveFlatCheck(Math.min(heritageAssistedPersistentRecoveryDC(p.target,'bleed'),persistentRecoveryDC(p.target,'bleed',true)),roll);
    recovery=check.success;

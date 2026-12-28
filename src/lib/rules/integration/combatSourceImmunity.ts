@@ -33,12 +33,14 @@ const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;s
  [DANCE_OF_THE_MOUSEDEER_IMMUNITY,{seconds:86400,ancestry:'wayang',name:'Dance of the Mousedeer'}],
  [PEARL_DRAGONET_BREATH_IMMUNITY,{seconds:3600,ancestry:'dragonet',name:'Dragonet Breath'}],
  [THINK_TWICE_IMMUNITY,{seconds:86400,name:'Think Twice'}],
+ ['feats:hkSuxXOc9qBleJbd',{seconds:86400,name:'Disturbing Knowledge',scope:'all-casters'}],
  [ALARM_IMMUNITY,{seconds:3600,name:'No Cause for Alarm',scope:'all-casters'}],
 ]);
 /** Preserve acquisition prerequisites; use pinned identity rather than names. */
 export function ownsSourceImmunity(actor:Combatant,sourceId:string):boolean{
  const policy=policies.get(sourceId);
  if(sourceId===COMBAT_ASSESSMENT_IMMUNITY)return ownsPublishedFeat(actor,sourceId)||['fighter','commander'].some(className=>ownsReviewedClassFeat(actor,{source:sourceId,name:'Combat Assessment',className,level:1},true));
+ if(sourceId==='feats:hkSuxXOc9qBleJbd')return actor.side==='pc'&&ownsLowLevelSource(actor,sourceId,7,'Skill')&&(effectiveCombatSkillRank(actor,'occultism')??0)>=6;
  if(sourceId===ALARM_IMMUNITY)return actor.side==='pc'&&ownsLowLevelSource(actor,sourceId,1,'Skill')&&(effectiveCombatSkillRank(actor,'diplomacy')??0)>=2;
  if(sourceId===THINK_TWICE_IMMUNITY)return actor.side==='pc'&&!!actor.feats?.some(f=>{const found=verifiedOwnedRecord(actor,f);return !!found&&!('code' in found)&&found.id===sourceId;});
  return !!policy?.ancestry&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
