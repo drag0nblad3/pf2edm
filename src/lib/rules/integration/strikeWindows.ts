@@ -1,4 +1,4 @@
-import {RING_BELL_CHANGE} from './implementAdept';
+import {IMPLEMENT_SWAP_CHANGE,RING_BELL_CHANGE,implementSwapFor} from './implementAdept';
 import {WOUNDED_RAGE_WINDOW} from './rage';
 import {STRIKE_MISFIRE,MISFIRE_WINDOW} from './weaponMisfire';
 import {ATTACK_AID,ATTACK_AID_WINDOW} from './attackAid';
@@ -215,7 +215,8 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0,alreadyPaidReaction,input.instance.actionId,!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true));
  if(issues.length)throw Error(issues.join('; '));
  // Every admitted Strike is a hostile action, even when its check misses.
- const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource);
+ const swap=reaction&&implementSwapFor(state,input.instance.actorId,input.weaponId)?[change(input.instance.id+':implement-swap',IMPLEMENT_SWAP_CHANGE,input.instance.actorId,{weaponId:input.weaponId})]:[];
+ const expiry=[...swap,...planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource)];
  let working=expiry.length?apply(state,expiry,geometry):state;
  // A spell ward makes the attacker save before attacking; failure wastes the Strike.
  const ward=planAttackWardSave(working,input.instance.id,input.instance.actorId,input.targetId,attackWardTurnId(geometry.round,geometry.turnOwnerId),dieRollerFromRandom(random),strikeSource);

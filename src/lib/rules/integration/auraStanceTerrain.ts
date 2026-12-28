@@ -29,7 +29,7 @@ function growthOf(c:Combatant,ground:AuraGround):Growth|undefined{
 /** 2 piercing damage at 4th level and 1 more every 4 levels, doubled if any thorns grow on water or soil. */
 export const ravelDamage=(level:number,wet:boolean)=>(2+Math.floor((level-4)/4))*(wet?2:1);
 
-const PLACED_IMPULSE_ZONES=new Set(['feats:9L6c9sxweM4IdOse','feats:KdKkLGcUYOpI0deP','feats:f01ieQOcJFY7Ta7m','feats:zwxRIi0qqmyWlaTd']);
+const PLACED_IMPULSE_ZONES=new Set(['feats:9L6c9sxweM4IdOse','feats:KdKkLGcUYOpI0deP']);
 interface PlacedZone{readonly cells:readonly (readonly [number,number,number])[];readonly difficult:boolean;readonly concealment?:true;readonly damage?:{readonly formula:string;readonly type:string;readonly trigger:'enter-square'};readonly barriers?:{readonly clearedBy:'interact';readonly fliers:boolean};readonly traits:readonly string[]}
 function placedImpulseZones(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{
  const out:TemporaryTerrainGrant[]=[];
@@ -44,6 +44,47 @@ function placedImpulseZones(owner:Combatant,encounterId:string):TemporaryTerrain
   }catch{continue;}
  }
  return out;
+}
+/** Walls an impulse raises: solid sections, each two squares long, with Hit Points of their own. */
+export const SCRAP_BARRICADE='feats:f01ieQOcJFY7Ta7m',WOODEN_PALISADE='feats:zwxRIi0qqmyWlaTd';
+export const WALL_AC=10,WALL_HARDNESS=10,WALL_ROUNDS=10;
+export interface RaisedWall {readonly cells:readonly (readonly [number,number])[];readonly hp:readonly number[];readonly maxHp:number;readonly raised:number;readonly renewed:number}
+const wallNames:Readonly<Record<string,{name:string;spriteId:NonNullable<GridTile['spriteId']>;floorMaterial:'wood'|'metal'}>>={
+ [SCRAP_BARRICADE]:{name:'Scrap Barricade',spriteId:'prop_steel_baffle',floorMaterial:'metal'},[WOODEN_PALISADE]:{name:'Wooden Palisade',spriteId:'prop_timber_barricade',floorMaterial:'wood'},
+};
+export const wallName=(sourceId:string)=>wallNames[sourceId]?.name??'Wall';
+const whole=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+export function raisedWall(owner:Combatant,sourceId:string):RaisedWall|undefined{
+ const mark=Object.hasOwn(wallNames,sourceId)?own(owner,sourceId):undefined;
+ if(!mark)return;
+ try{
+  const w=(JSON.parse(mark.option) as {wall?:RaisedWall}).wall;
+  return w&&Array.isArray(w.cells)&&Array.isArray(w.hp)&&w.cells.length===w.hp.length*2&&w.cells.every(c=>Array.isArray(c)&&whole(c[0])&&whole(c[1]))&&w.hp.every(whole)&&whole(w.maxHp)&&whole(w.raised)&&whole(w.renewed)?w:undefined;
+ }catch{return;}
+}
+/** Keeps, mends or, without one, removes the wall. The effect's own duration ends it when nobody Sustains it. */
+export function setRaisedWall(owner:Combatant,sourceId:string,wall:RaisedWall|undefined,remaining?:number):Combatant{
+ const mark=own(owner,sourceId);
+ if(!wall||!wall.hp.some(n=>n>0))return {...owner,sourceScopedEffects:removeScopedSource(owner.sourceScopedEffects??[],owner.id,sourceId)};
+ const duration=remaining!==undefined?{kind:'turns' as const,actorId:owner.id,boundary:'end' as const,remaining}:mark?.duration;
+ if(!duration)throw Error('A raised wall needs a duration');
+ return {...owner,sourceScopedEffects:replaceExclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,sourceId,{targetId:owner.id,option:JSON.stringify({wall}),duration})};
+}
+/** The map with every standing wall on it. Walls are read from their owners, so the ground comes back when one goes. */
+export function projectRaisedWalls(tiles:Map<string,GridTile>,state:readonly Combatant[]):Map<string,GridTile>{
+ const walls=state.flatMap(owner=>!owner.sourceScopedEffects?.length?[]:Object.keys(wallNames).flatMap(sourceId=>{const wall=raisedWall(owner,sourceId);return wall?[{owner,sourceId,wall}]:[];}));
+ const old=[...tiles].filter(([,t])=>t.raisedWall);
+ if(!walls.length&&!old.length)return tiles;
+ const next=new Map(tiles);
+ for(const [key,t] of old)if(t.raisedWall!.over)next.set(key,t.raisedWall!.over);else next.delete(key);
+ for(const {owner,sourceId,wall} of walls)wall.cells.forEach(([x,y],i)=>{
+  const section=Math.floor(i/2),hp=wall.hp[section],key=tileKey(x,y),over=next.get(key);
+  if(hp<=0||over?.terrain==='wall')return;
+  const {name,spriteId,floorMaterial}=wallNames[sourceId];
+  next.set(key,{x,y,terrain:'wall',blocksLight:true,floorMaterial,spriteId,label:name+' ('+hp+'/'+wall.maxHp+' HP)',...(over?.elevationFt!==undefined?{elevationFt:over.elevationFt}:{}),
+   durableObject:{sourceId,ac:WALL_AC,hp,maxHp:wall.maxHp,hardness:WALL_HARDNESS,brokenThreshold:0},raisedWall:{ownerId:owner.id,sourceId,section,...(over?{over}:{})}});
+ });
+ return next;
 }
 /** The thorns, ice, or placed impulse terrain owned by this creature right now, as the same kind of ground a spell leaves. */
 export function stanceTerrain(owner:Combatant,encounterId:string):TemporaryTerrainGrant[]{

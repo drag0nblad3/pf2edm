@@ -233,7 +233,8 @@ function sensedVisibilityState(
   // Piercing invisibility does not reveal independent Hide/Sneak state.
   // Use existing source-owned invisibility rather than treating every
   // hidden target as invisible.
-  const seeWisp=compiledSeeUnseen(attacker,{nowSeconds})&&!!invisibleState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
+  const revealing=lightSources.some(l=>l.revealsInvisible&&footprintCells(target).some(p=>getPf2eDistanceFt(l.x,l.y,p.x,p.y)<=l.brightRadiusFt));
+  const seeWisp=(revealing||compiledSeeUnseen(attacker,{nowSeconds}))&&!!invisibleState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
   const independent=detectionFor(target.conditions,attacker.id);
   const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
@@ -265,7 +266,7 @@ function sensedVisibilityState(
     };
   }
   if(!seeWisp&&clingingPowder(target)===2&&invisibleState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Powder clings to the invisible creature'};
-  if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
+  if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:revealing?'The lantern shows the invisible creature as a rippling distortion':'See the Unseen reveals invisible creature as concealed'};
   if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&(elementalRageConceals(target)||hasCondition(target,'Banner Twirl'))) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }

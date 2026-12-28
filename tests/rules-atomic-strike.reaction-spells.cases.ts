@@ -1,3 +1,6 @@
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {thaumaturgeLanternLights} from '../src/lib/rules/integration/thaumaturge';
+import {canLeadExpert,followerCircumstance} from '../src/lib/rules/exploration/lowLevelSkillFeats';
 import {TOME_ADEPT,chaliceAmounts,tomeInsight} from '../src/lib/rules/integration/implementAdept';
 import {resolveCombatSkillCheck,statusBonus} from '../src/lib/rules/combat/statistics';
 import {auraSaveModifiers} from '../src/lib/rules/integration/commanderBannerAura';
@@ -242,5 +245,21 @@ const hidebound=(rank=2)=>resolveSpellEntry('Hidebound',rank,'primal',7);
  const g={...geometry,strike:{...geometry.strike,turnOwnerId:'holder'}},look=dispatchCombatAction(initialCombatantSnapshot([reader,foeOf]),l4ClassFeatRequest('tome','holder',TOME_ADEPT,[foeOf.id]),0,g,{next:()=>.5}).snapshot.state[0];
  assert.deepEqual([look.combatAssessmentOffer?.targetId,look.actionsRemaining,turnStartTriggerOpen(look,TOME_ADEPT,'holder')],[foeOf.id,reader.actionsRemaining,false]);
  assert.deepEqual(monsterHunterCandidates(tomeInsight(look,foeOf.id),'Monster Hunter',foeOf.id).map(m=>[m.type,m.value]),[['circumstance',1]]);
+ // A worn implement comes to hand in place of the held one for its own reaction, for whoever owns both.
+ const ownsBoth=(held:'amulet'|'bell',worn:'amulet'|'bell',ids:string[],over:Partial<Combatant>={})=>holder(held,{thaumaturgeFirstImplement:held,secondImplement:{kind:worn},classDC:40,feats:ids.map(id=>({...feature(id,id),level:5})),...over} as Partial<Combatant>);
+ const amuletIds=['class-features:Z8WpDAdAXyefLB7Q','class-features:PoclGJ7BCEyIuqJe','class-features:ALcWRnRjvuPKu4nV'],bellIds=['class-features:Z8WpDAdAXyefLB7Q','class-features:DK1LCE5pd0YCY11c','class-features:M0UnQTqofeg1npcl'];
+ const shifted=strike([victim,ownsBoth('bell','amulet',amuletIds)],mixed).play(say(amulet));
+ assert.deepEqual([shifted.get('holder').thaumaturgeImplement,shifted.get('holder').reactionAvailable,lost(bare.get(victim.id))-lost(shifted.get(victim.id))],['amulet',false,8]);
+ const pealed=hit([victim,ownsBoth('amulet','bell',bellIds)],say(/^Ring Bell — clumsy/));
+ assert.deepEqual([pealed.get('holder').thaumaturgeImplement,pealed.get(enemy.id).conditions.some(c=>c.name==='Clumsy')],['bell',true]);
+ assert.equal(asks([victim,ownsBoth('bell','amulet',[])],amulet),false);
+ // An adept's lantern shows the invisible within 30 feet to everyone, still concealed.
+ const lamp=(feats:boolean,over:Partial<Combatant>={})=>implement('lantern','Lantern',feats,{lanternLit:true,...over} as Partial<Combatant>),ghost={...foeOf,x:4,y:1,conditions:[{name:'Invisible' as const,value:1,sourceId:foeOf.id,applicationId:'veil'}]} as Combatant;
+ const sight=(bearer:Combatant,who:Combatant=victim)=>getTargetVisibilityState(who,ghost,{...encounter,ambientLight:'bright'},geometry.tileMap,thaumaturgeLanternLights([bearer]),[]).state;
+ assert.deepEqual([sight(lamp(true)),sight(lamp(false)),sight(lamp(true,{lanternLit:false})),sight(lamp(true),{...victim,conditions:[{name:'Blinded'}]}),sight(lamp(true,{x:14,y:1}))],['concealed','hidden','hidden','hidden','hidden']);
+ // Follow the Expert behind a regalia: training is enough, and an adept leads better at every rank.
+ const lead=(feats:boolean,rank:number)=>followerCircumstance(victim,rank,implement('regalia','Regalia',feats));
+ assert.deepEqual([[2,4,6,8].map(r=>lead(false,r)),[2,4,6,8].map(r=>lead(true,r)),[2,4].map(r=>followerCircumstance(victim,r,victim))],[[1,2,3,4],[2,3,4,4],[0,2]]);
+ assert.deepEqual([canLeadExpert(implement('regalia','Regalia',false),2),canLeadExpert(implement('regalia','Regalia',false),0),canLeadExpert(victim,2)],[true,false,false]);
  console.log("Implements: Amulet's Abeyance, Ring Bell and Implement's Interruption, chalice, regalia and tome, with their adept benefits.");
 }

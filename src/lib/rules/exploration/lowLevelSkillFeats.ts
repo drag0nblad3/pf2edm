@@ -1,3 +1,5 @@
+import {isThaumaturge,selectedImplement} from '../integration/thaumaturge';
+import {ownsImplementAdept} from '../integration/implementAdept';
 import type {ImportedFeat,SkillKey,CharacterSheet,ExplorationHotspot,Combatant} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -61,17 +63,26 @@ export function lowHpSkillModifiers(owner:LoreOwner&{currentHp:number;maxHp:numb
 export function freshIngredientsBonus(owner:Owner,wilderness:boolean):number{
  return ownsLowLevelSource(owner,lowLevelSkillSources.fresh,2,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.herbalist,2,'Archetype')?(wilderness?4:2):0;
 }
-type ExpertLeader=Owner&{ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;sourceCharacterId?:string;masterCombatantId?:string};
+type ExpertLeader=Owner&{ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;sourceCharacterId?:string;masterCombatantId?:string}&Partial<Pick<Combatant,'thaumaturgeImplement'|'secondImplement'|'className'>>&{specials?:readonly string[]};
 const expertDrillSergeant={feat:'Expert Drill Sergeant',sourceId:'feats:Fj3ufCawOM6fZB24'};
+/** A thaumaturge with a regalia leads with training alone, and an adept leads better. It stays in hand while exploring. */
+function regaliaLead(leader:ExpertLeader|undefined,rank:number):number{
+ const carries=leader&&(leader.thaumaturgeImplement==='regalia'||leader.secondImplement?.kind==='regalia'||!!leader.specials&&selectedImplement(leader.specials)==='regalia');
+ if(!carries||!isThaumaturge({...leader,side:'pc'})||![2,4,6,8].includes(rank))return 0;
+ return ownsImplementAdept({...leader,side:'pc'} as Partial<Combatant>,'regalia')?Math.min(4,rank/2+1):rank===2?1:0;
+}
+/** Whether others can Follow the Expert behind this creature. */
+export const canLeadExpert=(leader:ExpertLeader,rank:number):boolean=>rank>=4||regaliaLead(leader,rank)>0;
 export function followerCircumstance(owner:Owner,rank:number,leader?:ExpertLeader):number{
- if(rank!==4&&rank!==6&&rank!==8)return 0;
+ const regalia=regaliaLead(leader,rank);
+ if(rank!==4&&rank!==6&&rank!==8)return regalia;
  const keen=rank<8&&ownsLowLevelSource(owner,lowLevelSkillSources.keenFollower,3,'General')?rank/2+1:rank/2;
  // The actual leading expert owns this grant, not the follower. Both
  // benefits replace the same circumstance bonus rather than stacking.
  const drilling=leader&&(!leader.side||leader.side==='pc'&&!!leader.sourceCharacterId)&&!leader.masterCombatantId&&
   matchesAncestryFeat(['hobgoblin'],leader.playerAncestry??leader.ancestry??'',leader.playerHeritage??leader.heritage??'')&&
   (ownedFixedAncestrySource(leader.feats??[],leader.level,expertDrillSergeant,links.revision)?.level??0)>=5;
- return Math.max(keen,drilling&&rank<8?rank/2+1:rank/2);
+ return Math.max(regalia,keen,drilling&&rank<8?rank/2+1:rank/2);
 }
 /** Exact authored target/action context, not a global skill bonus. */
 export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:ExplorationHotspot,skill:SkillKey):NumericModifier[]{

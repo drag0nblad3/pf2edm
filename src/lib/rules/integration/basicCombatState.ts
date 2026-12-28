@@ -9,7 +9,7 @@ import {applyTerrainConsumable} from './terrainConsumables';
 import {TERRAIN_CONSUMABLE_EFFECT} from './terrainConsumableSources';
 import {diversionThenSneakSource,ownsDiversionThenSneak} from './diversionThenSneak';
 import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,DISCOVER_LOOSE_ITEM,applyLooseDiscovery,applyLooseItemChange} from './unattendedItems';
-import {OBJECT_STRIKE_CHANGE,applyBattlefieldObjectStrikeChange} from './battlefieldObjectStrike';
+import {OBJECT_STRIKE_CHANGE,STRIKE_WALL_CHANGE,applyBattlefieldObjectStrikeChange,applyStrikeWallChange} from './battlefieldObjectStrike';
 import {settleItemInteractionVulnerabilities} from './heldItemVulnerability';
 import {CREATURE_RESIZE,applyInnateSelfSizeChange} from './reviewedInnateSizeSpell';
 import {PERSON_OF_INTEREST,personOfInterestReady} from './personOfInterest';
@@ -280,6 +280,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===OBJECT_STRIKE_CHANGE)return applyBattlefieldObjectStrikeChange(state,change,geometry);
+  if(change.type===STRIKE_WALL_CHANGE)return applyStrikeWallChange(state,change,geometry);
   if(change.type===DEBRIS_CLEAR_CHANGE)return applyClearDebrisChange(state,change,board&&tiles?{encounter:board,tileMap:tiles,strike:geometry}:undefined);
  if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===OBJECT_TERRAIN_CHANGE)return applyObjectItemChange(state,change);

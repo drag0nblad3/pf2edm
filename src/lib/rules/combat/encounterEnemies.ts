@@ -10,7 +10,7 @@ import {buildTileMap,creatureDistanceFt} from './gridGeometry';
 import {impreciseArchetypeSense,preciseSightPossible} from './visibility';
 import {detectionFor,seekOutcome,setDetectionFor} from './stealthDetection';
 import {getEffectiveSkill,resolveRolledPerceptionCheck,resolveCombatSkillCheck} from './statistics';
-import {followerCircumstance,quietAlliesGroupModifier} from '../exploration/lowLevelSkillFeats';
+import {canLeadExpert,followerCircumstance,quietAlliesGroupModifier} from '../exploration/lowLevelSkillFeats';
 import {applyRecallResult} from './recallKnowledge';
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile, ShieldProfile } from '../../../types/pf2e';
 import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
@@ -212,7 +212,7 @@ export function applyPostSpawnExploration(
   // Quiet Allies uses an independent detection check, never the individual
   // initiative rolls. The same leader selection as encounterScoutFacts
   // determines which Follow the Expert participants are eligible.
-  const leader=[...party].filter(p=>p.explorationActivity==='Avoid Notice'&&(p.skills?.stealth?.profRank??0)>=4)
+  const leader=[...party].filter(p=>p.explorationActivity==='Avoid Notice'&&canLeadExpert(p,p.skills?.stealth?.profRank??0))
     .sort((a,b)=>(b.skills?.stealth?.modifier??0)-(a.skills?.stealth?.modifier??0))[0];
   const leaderActor=leader&&combatants.find(c=>c.id==='comb-pc-'+leader.id&&!c.defeated);
   const groupTotals=new Map<string,number>();

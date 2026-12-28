@@ -150,6 +150,6 @@ export function lanternActive(actor:Partial<Combatant>):boolean{
 export function thaumaturgeLanternLights(state:readonly Combatant[]):MapLightSource[]{
  return state.filter(lanternActive).map(c=>{
   const adept=(c.level??0)>=7&&!!c.feats?.some(f=>f.publishedFeatSourceId==='class-features:QK5ojonup9AQBg4O'&&f.category==='Feature'&&f.level===7);
-  return {id:'thaumaturge-lantern:'+c.id,x:c.x,y:c.y,brightRadiusFt:adept?30:20,dimRadiusFt:adept?60:40,magical:true,unoccludedBright:true,label:'Lantern implement',attachedToCombatantId:c.id};
+  return {id:'thaumaturge-lantern:'+c.id,x:c.x,y:c.y,brightRadiusFt:adept?30:20,dimRadiusFt:adept?60:40,magical:true,unoccludedBright:true,...(adept?{revealsInvisible:true as const}:{}),label:'Lantern implement',attachedToCombatantId:c.id};
  });
 }

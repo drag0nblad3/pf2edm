@@ -116,3 +116,26 @@ console.log('Drown and Expel Water, Burning Hoofprints, Larval Spit, and Blade B
  assert.deepEqual(breathe(kin(),[1],false),{asked:1,hurt:[true,true],ready:true});
  for(const over of [{playerSubclass:'Single Gate (Fire)'},{playerSubclass:'Dual Gate (Earth, Fire)'},{kineticAuraActive:false},{reactionAvailable:false},{feats:[]}] as Partial<Combatant>[])assert.equal(breathe(kin(over),[1]).asked,0,JSON.stringify(over));
 }
+{ // Implement's Interruption also answers an action that only has the concentrate trait, and a critical hit disrupts it.
+ const root='pathfinder-monster-core:Ro49rEZwBLkkoEKE',b=board(root),key='monster-save:'+root+'/sandstorm-wrath';
+ const second=(id:string)=>({id,publishedFeatSourceId:id,name:id,category:'Feature' as const,level:5,summary:'',ruleStatus:'resolved' as const});
+ const blade={id:'blade',name:'Shortsword',attackBonus:20,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',traits:['agile','finesse'],isRanged:false,weaponCategory:'martial',group:'sword',propertyRunes:[],reachFt:5,reload:0};
+ const thaum=(over:Partial<Combatant>={})=>({...b.foe('thaum',11,10,{level:7,className:'Thaumaturge',classDC:25,reactionAvailable:true,weapons:[blade] as never,thaumaturgeImplement:'weapon',thaumaturgeFirstImplement:'weapon',thaumaturgeImplementWeaponId:'blade',heldWeaponHands:{blade:1},exploitedVulnerability:{targetId:b.me.id,mode:'personal',type:'personal antithesis',amount:5}} as never),...over}) as Combatant;
+ const use=(t:Combatant,face:number)=>{
+  const start=initialCombatantSnapshot([b.me,t]),request=[...publishedMonsterSaveCandidates(start,b.me.id,'wrath',b.strike())].find(r=>r.actionId===key)!;assert.ok(request);
+  const seen:string[]=[],rng={next:()=>face};let r=routePublishedMonsterSave(start,request,b.strike(),rng);
+  for(let i=0;i<6&&r.kind==='native'&&r.result.status==='pending';i++){const ui=pendingCombatPrompt(r.result.snapshot)!,mine=ui.choices.find(c=>c.actionId==='reaction:implements-interruption');seen.push(...ui.choices.map(c=>c.actionId));r=routePublishedMonsterSave(r.result.snapshot,request,b.strike(),rng,combatPromptDecision(ui,mine?.id??null));}
+  assert.ok(r.kind==='native',JSON.stringify(r).slice(0,400));
+  const state=r.result.snapshot.state;return {seen,status:r.result.status,thaum:state.find(c=>c.id==='thaum')!,foe:state.find(c=>c.id===b.me.id)!};
+ };
+ const critical=use(thaum(),.99);
+ assert.deepEqual([critical.seen,critical.status,critical.thaum.currentHp],[['reaction:implements-interruption'],'disrupted',900]);
+ assert.ok(critical.foe.currentHp<b.me.currentHp&&!critical.thaum.reactionAvailable);
+ assert.deepEqual(use(thaum({exploitedVulnerability:undefined}),.5).seen,[]);
+ assert.deepEqual(use(thaum({x:14}),.5).seen,[]);
+ // With the bell in hand and the sword worn, a free Interact swaps them just before the Strike.
+ const both=thaum({thaumaturgeImplement:'bell',thaumaturgeFirstImplement:'bell',secondImplement:{kind:'weapon'} as never,heldWeaponHands:{'thaumaturge:implement':1},feats:['class-features:Z8WpDAdAXyefLB7Q','class-features:YiDkrwaxiF7Gao7y','class-features:MZajaYrn6c1A1XcO'].map(second) as never});
+ const drawn=use(both,.99);
+ assert.deepEqual([drawn.seen,drawn.thaum.thaumaturgeImplement,drawn.thaum.heldWeaponHands],[['reaction:implements-interruption'],'weapon',{blade:1}]);
+ assert.deepEqual(use({...both,feats:[]},.5).seen,[],'only an implement they own');
+}

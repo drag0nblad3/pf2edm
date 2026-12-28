@@ -1,4 +1,4 @@
-import {IMPLEMENTS_INTERRUPTION,weaponAdeptMissDamage} from './implementAdept';
+import {IMPLEMENTS_INTERRUPTION,weaponAdeptMissDamage,withImplementSwap} from './implementAdept';
 import {planHostileTargetHistory} from './classFeatsL4NonCoreMartial';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {ampedGuidanceBonus,ampedGuidanceCasters} from './ampedGuidance';
@@ -186,6 +186,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  // Reaction and outcome windows share validated aura timing.
  if(geometry.reviewedAuras&&(mode!=='ordinary'&&mode!=='reaction'||actionId!==STRIKE))return ['Aura Strike requires an ordinary or reaction Strike'];
  try{combatEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
+ if(mode==='reaction')state=withImplementSwap(state,actorId,weaponId);
  state=projectStrikeState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||((a.side==='enemy')===(t.side==='enemy'))!==(strikeVariant(actionId)?.snapsAllyOut===true))return ['Invalid hostile target or weapon'];

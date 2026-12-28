@@ -1,3 +1,4 @@
+import {implementForActivity} from './implementActivitySwap';
 import type {Combatant,DegreeOfSuccess,ImportedFeat} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {applyCombatConditionGrants} from './combatConditionGrants';
@@ -46,9 +47,11 @@ export function wandDamageTypes(actor:Combatant):WandElement[]{
  return second?[initial,second]:[initial];
 }
 export function wandRangeFt(actor:Combatant):number{return adeptWandElement(actor)?120:60;}
-/** Implements whose reaction answers the target of Exploit Vulnerability. A reaction needs the implement already in hand. */
+/** The thaumaturge with this implement in hand. One who carries two swaps them with a free Interact just before the implement's own action. */
+export const takesUp=(actor:Combatant,kind:ImplementKind):Combatant=>implementForActivity(actor,kind)??actor;
+/** Implements whose reaction answers the target of Exploit Vulnerability. */
 export const exploitsWith=(actor:Combatant,kind:ImplementKind,foeId:string|undefined):boolean=>
- actor.thaumaturgeImplement===kind&&implementHeld(actor)&&!actor.defeated&&!cannotAct(actor)&&foeId!==undefined&&actor.exploitedVulnerability?.targetId===foeId;
+ !!actor.thaumaturgeImplement&&!!implementForActivity(actor,kind)&&!actor.defeated&&!cannotAct(actor)&&foeId!==undefined&&actor.exploitedVulnerability?.targetId===foeId;
 /** Amulet's Abeyance: resistance to all of the triggering damage. */
 export const AMULETS_ABEYANCE='actions:Or6RLXeoZkN8CLdi';
 export const ABEYANCE_TRAITS=['magical','manipulate','thaumaturge'];
@@ -84,8 +87,8 @@ export const ringBellChange=(id:string,ringer:Combatant,foeId:string,condition:B
 export function applyRingBell(state:readonly Combatant[],change:StateChange):Combatant[]{
  const {foeId,condition,natural,ownTurn}=change.data,ringer=state.find(c=>c.id===change.entityId),foe=state.find(c=>c.id===foeId),name=bellConditions.find(n=>n===condition);
  if(!ringer||!foe||!name||change.source.id!==RING_BELL_ID||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20||!exploitsWith(ringer,'bell',foe.id)||!combatReactionEligible(ringer,{id:RING_BELL_ID,traits:BELL_TRAITS}))throw Error('Invalid Ring Bell receipt');
- const {value}=ringBellResult(ringer,foe,name,natural),durationRounds=(ownTurn===true?2:1)+(bellAdeptDurationRounds(ringer)-1);
- return state.map(c=>c.id===ringer.id?spendCombatReaction(c,{id:RING_BELL_ID,traits:BELL_TRAITS}):c.id===foe.id&&value?applyCombatConditionGrants(c,[{name,value,durationRounds,expiresOnId:ringer.id,expiresAt:'end',sourceId:ringer.id}]):c);
+ const {value}=ringBellResult(ringer,foe,name,natural),durationRounds=(ownTurn===true?2:1)+(bellAdeptDurationRounds(takesUp(ringer,'bell'))-1);
+ return state.map(c=>c.id===ringer.id?spendCombatReaction(takesUp(c,'bell'),{id:RING_BELL_ID,traits:BELL_TRAITS}):c.id===foe.id&&value?applyCombatConditionGrants(c,[{name,value,durationRounds,expiresOnId:ringer.id,expiresAt:'end',sourceId:ringer.id}]):c);
 }
 /** Bell Adept (L7): Ring Bell conditions last 3 rounds instead of 1 round. */
 export function bellAdeptDurationRounds(actor:Partial<Combatant>):1|3{
@@ -126,6 +129,23 @@ export const tomeInsight=(actor:Combatant,targetId:string):Combatant=>({...actor
 /** Tome Adept (L7): start-of-turn free Recall Knowledge grants +1 circumstance bonus to next attack on success. */
 export function ownsTomeAdept(actor:Partial<Combatant>):boolean{
  return actor.thaumaturgeImplement==='tome'&&implementHeld(actor)&&ownsImplementAdept(actor,'tome');
+}
+/** Before Implement's Interruption, a weapon implement that is worn comes to hand in place of the other one. */
+export const IMPLEMENT_SWAP_CHANGE='strike.implement-swap';
+export function implementSwapFor(state:readonly Combatant[],actorId:string,weaponId:string):Combatant|undefined{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!actor.thaumaturgeImplement||actor.thaumaturgeImplement==='weapon'||actor.thaumaturgeImplementWeaponId!==weaponId)return;
+ const next=implementForActivity(actor,'weapon');
+ return next&&next!==actor?next:undefined;
+}
+export const withImplementSwap=(state:readonly Combatant[],actorId:string,weaponId:string):readonly Combatant[]=>{
+ const next=implementSwapFor(state,actorId,weaponId);
+ return next?state.map(c=>c.id===actorId?next:c):state;
+};
+export function applyImplementSwap(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const next=implementSwapFor(state,change.entityId,String(change.data.weaponId));
+ if(!next)throw Error('Invalid implement swap');
+ return state.map(c=>c.id===next.id?next:c);
 }
 /** Implement's Interruption: a reaction Strike with the weapon implement; a critical hit disrupts the action. */
 export const IMPLEMENTS_INTERRUPTION='reaction:implements-interruption';
