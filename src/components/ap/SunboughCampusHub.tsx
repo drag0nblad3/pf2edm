@@ -49,6 +49,8 @@ import { ensureBook5State } from '../../data/campaigns/sunbough/book5RedHorizon'
 import { ensureBook6State } from '../../data/campaigns/sunbough/book6Ancients';
 import { SunboughBook5HorizonPanel } from './SunboughBook5HorizonPanel';
 import { SunboughBook6AncientsPanel } from './SunboughBook6AncientsPanel';
+import { SunboughCampusExperiencePanel } from './SunboughCampusExperiencePanel';
+import { deriveSunboughCampaignPhase } from '../../data/campaigns/sunbough/campusRuntime';
 import { QUARTERMASTER_OFFERS } from '../../data/campaigns/sunbough/quartermaster';
 import { SUNBOUGH_AP_MODULE } from '../../data/campaigns/sunbough/module';
 import {
@@ -223,6 +225,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
   const [canalMapImgFailed, setCanalMapImgFailed] = useState<boolean>(false);
   const [osiburaSecretGamble, setOsiburaSecretGamble] = useState<boolean>(false);
   const [mentionRebelsToTemba, setMentionRebelsToTemba] = useState<boolean>(false);
+  const [showAllBookTabs, setShowAllBookTabs] = useState<boolean>(false);
 
   const partyList = activeParty.length > 0 ? activeParty : campaign.roster;
   const selectedPc =
@@ -435,40 +438,64 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
           </span>
         </div>
 
-        {/* Functional Workspace Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#141A17] border border-[#314239]/80 w-fit">
-          {(
-            [
-              { id: 'overview', label: 'Campus & Term', icon: Compass },
-              { id: 'kafira', label: 'Kafira Civic Board', icon: Landmark },
-              { id: 'expedition', label: 'Expedition & Julara', icon: Flag },
-              { id: 'sun-temple', label: 'Sun-Temple & Siege', icon: Sun },
-              { id: 'red-horizon', label: 'Red Horizon', icon: Flame },
-              { id: 'ancients', label: 'Sun-Warrior Finale', icon: Crown },
-              { id: 'academia', label: 'Academia Ledger', icon: BookOpen },
-              { id: 'peers', label: 'Dormitory Peers', icon: Users },
-              { id: 'masks', label: 'Mask Workshop', icon: Sparkles },
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[#1E7F5C] text-[#F8FAF8]'
-                    : 'text-[#A8B5AD] hover:text-[#F4F1E8]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Functional Workspace Navigation Tabs (progressively unlocked by Book/Rank) */}
+        {(() => {
+          const phase = deriveSunboughCampaignPhase(
+            campaign.worldFlags ?? [],
+            campaign.completedSessions.length,
+            apState,
+          );
+          const allTabs = [
+            { id: 'overview' as const, label: 'Campus & Term', icon: Compass, minBook: 1 },
+            { id: 'academia' as const, label: 'Academia Ledger', icon: BookOpen, minBook: 1 },
+            { id: 'peers' as const, label: 'Dormitory Peers', icon: Users, minBook: 1 },
+            { id: 'masks' as const, label: 'Mask Workshop', icon: Sparkles, minBook: 1 },
+            { id: 'kafira' as const, label: 'Kafira Civic Board', icon: Landmark, minBook: 2 },
+            { id: 'expedition' as const, label: 'Expedition & Julara', icon: Flag, minBook: 3 },
+            { id: 'sun-temple' as const, label: 'Sun-Temple & Siege', icon: Sun, minBook: 4 },
+            { id: 'red-horizon' as const, label: 'Red Horizon', icon: Flame, minBook: 5 },
+            { id: 'ancients' as const, label: 'Sun-Warrior Finale', icon: Crown, minBook: 6 },
+          ];
+          const visibleTabs = showAllBookTabs
+            ? allTabs
+            : allTabs.filter((item) => item.minBook <= phase.bookNumber || tab === item.id);
+          const hiddenCount = allTabs.length - visibleTabs.length;
+
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#141A17] border border-[#314239]/80 w-fit">
+                {visibleTabs.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#1E7F5C] text-[#F8FAF8]'
+                          : 'text-[#A8B5AD] hover:text-[#F4F1E8]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {(hiddenCount > 0 || showAllBookTabs) && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBookTabs((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-md border border-[#314239] bg-[#141A17] hover:border-[#D49226] text-[11px] text-[#A8B5AD] hover:text-[#F4F1E8] cursor-pointer"
+                >
+                  {showAllBookTabs ? 'Focus Current Book' : `Show All Books (+${hiddenCount})`}
+                </button>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Feedback Banner */}
@@ -477,7 +504,15 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
       {/* Active Workspace Body */}
       <div className="p-5 md:p-6 space-y-6">
         {tab === 'overview' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="space-y-6">
+            <SunboughCampusExperiencePanel
+              campaign={campaign}
+              apState={apState}
+              partyList={partyList}
+              selectedPc={selectedPc}
+              onDispatchAction={runAction}
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Playable Book 1 & Book 2 Chapters, Roadmap & Quartermaster */}
             <div className="lg:col-span-7 space-y-6">
               {(
@@ -686,6 +721,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                 </div>
               </div>
             </div>
+          </div>
           </div>
         )}
 
