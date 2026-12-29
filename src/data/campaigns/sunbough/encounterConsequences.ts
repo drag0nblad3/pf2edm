@@ -6,6 +6,7 @@ import { book5Hazard } from './book5Hazards';
 import { computeCombatRuseTier, ensureBook4State } from './book4TempleCity';
 import { SUNBOUGH_BOOK3_ENCOUNTER_MAP } from './encountersBook3';
 import { SILVER_CHIMING_BELL } from './quartermaster';
+import { projectSunboughCombatState } from './campusRuntime';
 import type { SunboughApState } from './types';
 
 const ALEHOUSE = SUNBOUGH_BOOK3_ENCOUNTER_MAP.jularaAlehouseBattle;
@@ -79,72 +80,115 @@ function sacrificeEmpowerment(hoursElapsed: number): ConditionInstance[] {
   }];
 }
 
+function applySunboughCampusProjection(
+  campaign: CampaignState,
+  state: SunboughApState | null,
+  encounter: CombatEncounterData,
+): CombatEncounterData {
+  const proj = projectSunboughCombatState(campaign, state, encounter);
+  const objectives =
+    proj.nonlethalDcReduction > 0 && encounter.objectives?.length
+      ? encounter.objectives.map((obj) =>
+          typeof obj.dc === 'number'
+            ? { ...obj, dc: Math.max(10, obj.dc - proj.nonlethalDcReduction) }
+            : obj,
+        )
+      : encounter.objectives;
+
+  return {
+    ...encounter,
+    ...(objectives ? { objectives } : {}),
+    ...(Object.keys(proj.partyStartingConditions).length > 0
+      ? { partyStartingConditions: proj.partyStartingConditions }
+      : {}),
+    ...(Object.keys(proj.partyStartingResistances).length > 0
+      ? { partyStartingResistances: proj.partyStartingResistances }
+      : {}),
+    ...(Object.keys(proj.partyRelicPowers).length > 0
+      ? { partyRelicPowers: proj.partyRelicPowers }
+      : {}),
+  };
+}
+
 /** Let what the party did on campus and in earlier chapters change a fight.
  * Pure: the authored encounter is never edited. */
 export function adjustSunboughEncounter(
   campaign: CampaignState, state: SunboughApState | null, encounter: CombatEncounterData, flags: ReadonlySet<string>,
 ): CombatEncounterData {
+  let adjusted = encounter;
   switch (encounter.id) {
     case 'sunbough-b1-storage-barn': {
       const ownsBell = (campaign.vaultItems ?? []).some((item) => item.name === SILVER_CHIMING_BELL && !item.sold);
-      return ownsBell
+      adjusted = ownsBell
         ? { ...encounter, objectives: encounter.objectives?.map((o) => (o.id === 'rattle-gremlins' ? { ...o, dc: (o.dc ?? 16) - 2 } : o)) }
         : encounter;
+      break;
     }
     case 'sunbough-b3-julara-alehouse': {
       const garrison = computeJularaGarrisonCount(countJularaAllies(state, flags));
       const { severity, xpReward } = compileEncounterSpec({
         ...ALEHOUSE, creatures: ALEHOUSE.creatures.slice(0, garrison), expectedSeverity: undefined,
       });
-      return { ...withEnemies(encounter, (enemy, index) => (index < garrison ? enemy : undefined)), severity, xpReward };
+      adjusted = { ...withEnemies(encounter, (enemy, index) => (index < garrison ? enemy : undefined)), severity, xpReward };
+      break;
     }
     case 'sunbough-b2-boss-salathar': {
-      return flags.has('s7_archive_strongbox_solved')
+      adjusted = flags.has('s7_archive_strongbox_solved')
         ? withEnemies(encounter, (enemy, index) => (index === 0
           ? startsWith(enemy, [{ name: 'Frightened', value: 1 }, { name: 'Off-Guard' }])
           : enemy))
         : encounter;
+      break;
     }
     case 'sunbough-b3-ajban-climax': {
       const baseHours = state ? ensureBook3State(state).sacrificeClockHours : 0;
       const adjustedHours = flags.has('s11_koride_route_triangulated') ? Math.max(0, baseHours - 2) : baseHours;
       const boons = state ? sacrificeEmpowerment(adjustedHours) : [];
-      return boons.length ? withEnemies(encounter, (enemy) => startsWith(enemy, boons)) : encounter;
+      adjusted = boons.length ? withEnemies(encounter, (enemy) => startsWith(enemy, boons)) : encounter;
+      break;
     }
     case 'sunbough-b4-siege-wave4': {
       const banked = state ? computeCombatRuseTier(ensureBook4State(state).combatRusePoints).debuffValue : 0;
       const baseValue = Math.max(banked, flags.has('s12_workana_ruse_set') ? 1 : 0);
       const value = Math.min(4, baseValue + (flags.has('s14_ixama_chime_solved') ? 1 : 0));
-      return value
+      adjusted = value
         ? withEnemies(encounter, (enemy) => (enemy.id === 'b4-workana-siege'
           ? startsWith(enemy, [{ name: 'Clumsy', value }, { name: 'Enfeebled', value }]) : enemy))
         : encounter;
+      break;
     }
     case 'sunbough-b1-welcome-griffons':
-      return { ...encounter, guests: welcomeWalkAllies() };
+      adjusted = { ...encounter, guests: welcomeWalkAllies() };
+      break;
     case 'sunbough-b4-azure-worms': {
       const mate = encounter.enemies.find((enemy) => enemy.id === 'b4-azure-worm-beta');
       const drivenOff = flags.has('s13_dajerma_ascended') && mate;
       const watched = flags.has('s13_gambula_allied') ? withEnemies(encounter, (enemy) => ({ ...enemy, turnEndVolley: FEY_VOLLEY })) : encounter;
-      return drivenOff
+      adjusted = drivenOff
         ? { ...withEnemies(watched, (enemy) => (enemy.id === mate.id ? undefined : enemy)), severity: 'Moderate', drivenOffLevels: [mate.level] }
         : watched;
+      break;
     }
     case 'sunbough-b5-archlich-dwandor': {
-      return flags.has('s17_mirror_conduit_balanced')
+      adjusted = flags.has('s17_mirror_conduit_balanced')
         ? withEnemies(encounter, (enemy, index) => (index === 0
           ? startsWith(enemy, [{ name: 'Stupefied', value: 1 }, { name: 'Clumsy', value: 1 }])
           : enemy))
         : encounter;
+      break;
     }
     case 'sunbough-b5-bridge-sovereign':
-      return bridgeFight(encounter);
+      adjusted = bridgeFight(encounter);
+      break;
     case 'b6-mind-of-the-sovereign': {
-      return flags.has('s23_five_branches_chord_solved')
+      adjusted = flags.has('s23_five_branches_chord_solved')
         ? withEnemies(encounter, (enemy) => startsWith(enemy, [{ name: 'Enfeebled', value: 1 }, { name: 'Stupefied', value: 1 }]))
         : encounter;
+      break;
     }
     default:
-      return encounter;
+      adjusted = encounter;
+      break;
   }
+  return applySunboughCampusProjection(campaign, state, adjusted);
 }

@@ -21,6 +21,13 @@ import type {
   SunboughApState,
 } from './types';
 import { QUARTERMASTER_OFFERS } from './quartermaster';
+import {
+  COURTYARD_NOTICES,
+  DEFAULT_TERM_BEATS,
+  HOUSE_APPROACH_SPECS,
+  buildYearbookSnapshot,
+  ensureEthos,
+} from './campusRuntime';
 
 /** Next chronicle entry number. The log is newest-first and trimmed, so its length can't number entries. */
 export function nextLogSerial(state: SunboughApState): number {
@@ -955,6 +962,28 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
     if (action.type === 'CRAFT_SPIRIT_MASK' && !action.motif.trim()) {
       return { ok: false, reason: 'Choose an animal or spirit motif for your academy mask.' };
     }
+    if (action.type === 'SET_FIELD_PARTNER' && action.peerId) {
+      const peer = state.peers[action.peerId];
+      if (!peer || !peer.advantageUnlocked) {
+        return { ok: false, reason: 'Reach Friendly or higher attitude with a Spire peer before inviting them as Field Partner.' };
+      }
+    }
+    if (action.type === 'RESOLVE_COURTYARD_NOTICE') {
+      const notice = COURTYARD_NOTICES.find((n) => n.id === action.noticeId);
+      if (!notice) return { ok: false, reason: 'Unknown Courtyard Notice.' };
+      if ((state.resolvedNoticeIds ?? []).includes(action.noticeId)) {
+        return { ok: false, reason: 'That seasonal Courtyard Notice has already been resolved.' };
+      }
+      if (!notice.choices.some((c) => c.id === action.choiceId)) {
+        return { ok: false, reason: 'Unknown notice choice.' };
+      }
+      if ((state.termBeatsRemaining ?? DEFAULT_TERM_BEATS) <= 0) {
+        return { ok: false, reason: 'No Term Beats remaining this season — advance the Campus Calendar to open a new term.' };
+      }
+    }
+    if (action.type === 'INSCRIBE_SPIRIT_MASK' && !action.inscription.trim()) {
+      return { ok: false, reason: 'Enter a story inscription for your Spirit Mask.' };
+    }
     return { ok: true };
   },
   applyAction(state, action): SubsystemActionResult<SunboughApState> {
@@ -969,13 +998,17 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
           ...(rec.spiritMask ? { spiritMask: { ...rec.spiritMask, dailyUsed: false } } : {}),
         };
       }
-      const summary = `Advanced to Year ${wrappedYear}, Month ${normalizedMonth} — disbursed ${stipendTotal} gp student stipend (${state.monthlyStipendGp} gp × ${Math.max(1, action.partySize)} scholars).`;
+      const yearbookCard = buildYearbookSnapshot(state, wrappedYear, normalizedMonth);
+      const nextYearbook = [yearbookCard, ...(state.yearbookEntries ?? [])].slice(0, 12);
+      const summary = `Advanced to Year ${wrappedYear}, Month ${normalizedMonth} — disbursed ${stipendTotal} gp student stipend (${state.monthlyStipendGp} gp × ${Math.max(1, action.partySize)} scholars) and refreshed ${DEFAULT_TERM_BEATS} Term Beats.`;
       return {
         ok: true,
         state: {
           ...state,
           academicYear: wrappedYear,
           academicMonth: normalizedMonth,
+          termBeatsRemaining: DEFAULT_TERM_BEATS,
+          yearbookEntries: nextYearbook,
           characters: nextCharacters,
           log: withLogEntry(state, { id: `month-${nextLogSerial(state)}`, month: normalizedMonth, category: 'campus', summary }, 40),
         },
@@ -1021,6 +1054,146 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
           log: withLogEntry(state, { id: `mask-${nextLogSerial(state)}`, month: state.academicMonth, category: 'mask', summary }, 40),
         },
         worldFlagsAdded: ['sunbough_mask_crafted'],
+        logEntry: summary,
+      };
+    }
+
+    if (action.type === 'SET_FIELD_PARTNER') {
+      const peerSpec = action.peerId ? PEER_STUDENTS.find((p) => p.id === action.peerId) : undefined;
+      const summary = peerSpec
+        ? `Invited ${peerSpec.name} to accompany the cohort as Field Partner.`
+        : 'Cleared active Field Partner slot.';
+      return {
+        ok: true,
+        state: {
+          ...state,
+          activeFieldPartnerId: peerSpec?.id,
+          log: withLogEntry(state, { id: `partner-${nextLogSerial(state)}`, month: state.academicMonth, category: 'peer', summary }, 40),
+        },
+        logEntry: summary,
+      };
+    }
+
+    if (action.type === 'SET_HOUSE_APPROACH') {
+      const spec = action.branch ? HOUSE_APPROACH_SPECS.find((h) => h.branch === action.branch) : undefined;
+      const summary = spec
+        ? `Adopted ${spec.name} (${spec.virtue}) as the cohort’s opening House Approach.`
+        : 'Cleared active House Approach.';
+      return {
+        ok: true,
+        state: {
+          ...state,
+          activeHouseApproach: spec?.branch,
+          log: withLogEntry(state, { id: `approach-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
+        },
+        logEntry: summary,
+      };
+    }
+
+    if (action.type === 'RESOLVE_COURTYARD_NOTICE') {
+      const notice = COURTYARD_NOTICES.find((n) => n.id === action.noticeId)!;
+      const choice = notice.choices.find((c) => c.id === action.choiceId)!;
+      const prevEthos = ensureEthos(state);
+      const nextEthos = { ...prevEthos, [choice.ethos]: prevEthos[choice.ethos] + 1 };
+      const beatsLeft = Math.max(0, (state.termBeatsRemaining ?? DEFAULT_TERM_BEATS) - 1);
+
+      let nextPeers = state.peers;
+      const flagsAdded: string[] = [];
+      if (choice.worldFlag) flagsAdded.push(choice.worldFlag);
+      if (choice.peerId && state.peers[choice.peerId]) {
+        const curPeer = state.peers[choice.peerId];
+        const nextAttitude = nextAttitudeTier(curPeer.attitude);
+        const unlocked = nextAttitude !== 'Indifferent';
+        nextPeers = {
+          ...state.peers,
+          [choice.peerId]: {
+            ...curPeer,
+            attitude: nextAttitude,
+            advantageUnlocked: curPeer.advantageUnlocked || unlocked,
+            specialtyUnlocked: curPeer.specialtyUnlocked || unlocked,
+          },
+        };
+        if (unlocked) flagsAdded.push(`peer_friend_${choice.peerId}`);
+      }
+
+      const summary = `${notice.title}: ${choice.outcome}` + (choice.keepsakeNote ? ` (Keepsake: ${choice.keepsakeNote})` : '');
+      return {
+        ok: true,
+        state: {
+          ...state,
+          termBeatsRemaining: beatsLeft,
+          ethos: nextEthos,
+          peers: nextPeers,
+          resolvedNoticeIds: [...(state.resolvedNoticeIds ?? []), notice.id],
+          log: withLogEntry(state, { id: `notice-${nextLogSerial(state)}`, month: state.academicMonth, category: 'campus', summary }, 40),
+        },
+        ...(flagsAdded.length > 0 ? { worldFlagsAdded: flagsAdded } : {}),
+        logEntry: summary,
+      };
+    }
+
+    if (action.type === 'INSCRIBE_SPIRIT_MASK') {
+      const current = ensureCharacterAcademia(state, action.characterId);
+      if (!current.spiritMask) {
+        return { ok: false, state, reason: 'Craft a personal academy mask before inscribing memories onto it.' };
+      }
+      const text = action.inscription.trim();
+      const existing = state.maskInscriptions?.[action.characterId] ?? [];
+      const nextMap = {
+        ...(state.maskInscriptions ?? {}),
+        [action.characterId]: [...existing, text].slice(-6),
+      };
+      const summary = `Inscribed "${text}" onto ${current.spiritMask.motif} Spirit Mask.`;
+      return {
+        ok: true,
+        state: {
+          ...state,
+          maskInscriptions: nextMap,
+          log: withLogEntry(state, { id: `inscribe-${nextLogSerial(state)}`, month: state.academicMonth, category: 'mask', summary }, 40),
+        },
+        logEntry: summary,
+      };
+    }
+
+    if (action.type === 'RECORD_TALL_TALE') {
+      const prevEthos = ensureEthos(state);
+      const nextEthos = { ...prevEthos, trickster: prevEthos.trickster + 1, peacemaker: prevEthos.peacemaker + 1 };
+      const record = {
+        id: `tale-${nextLogSerial(state)}`,
+        title: action.title.trim() || 'Tall Tale of the Story-Singers Pavilion',
+        enthusiasm: action.enthusiasm,
+        storyLines: [...action.storyLines],
+      };
+      const summary = `Performed "${record.title}" at the Tall Tails Contest (Audience Enthusiasm ${record.enthusiasm}).`;
+      return {
+        ok: true,
+        state: {
+          ...state,
+          ethos: nextEthos,
+          tallTalesChronicle: [record, ...(state.tallTalesChronicle ?? [])].slice(0, 8),
+          log: withLogEntry(state, { id: `tale-log-${nextLogSerial(state)}`, month: state.academicMonth, category: 'campus', summary }, 40),
+        },
+        worldFlagsAdded: ['s5_tall_tails_complete'],
+        logEntry: summary,
+      };
+    }
+
+    if (action.type === 'SET_MENTORSHIP_STYLE') {
+      const nextStyles = {
+        ...(state.studentMentorshipStyle ?? {}),
+        [action.arcId]: action.style,
+      };
+      const prevEthos = ensureEthos(state);
+      const ethosKey = action.style === 'structured' ? 'archivist' : action.style === 'creative' ? 'peacemaker' : 'protector';
+      const summary = `Set Book 3 Faculty mentorship style for "${action.arcId}" to ${action.style}.`;
+      return {
+        ok: true,
+        state: {
+          ...state,
+          studentMentorshipStyle: nextStyles,
+          ethos: { ...prevEthos, [ethosKey]: prevEthos[ethosKey] + 1 },
+          log: withLogEntry(state, { id: `mentor-${nextLogSerial(state)}`, month: state.academicMonth, category: 'academia', summary }, 40),
+        },
         logEntry: summary,
       };
     }
