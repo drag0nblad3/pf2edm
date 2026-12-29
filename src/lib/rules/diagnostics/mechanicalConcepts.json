@@ -5871,5 +5871,29 @@
     "integrationEvidence": [
       "Source-derived duration; optional pre-roll Strike and single-target native spell attack cancellation; immunity on acceptance, not cast; declined and expired cases verified."
     ]
+  },
+  {
+    "id": "spell-attack-response",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/attackResponseSpells.ts",
+      "symbol": "attackResponseChoices"
+    },
+    "testCandidate": "scripts/fuzz-reaction-spells.ts",
+    "integrationEvidence": [
+      "Ordinary ranged Strike before-roll and positive physical damage after-hit windows"
+    ]
+  },
+  {
+    "id": "held-weapon-area-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/weaponStrikeProgram.ts",
+      "symbol": "lowerWeaponAreaSteps"
+    },
+    "testCandidate": "scripts/fuzz-reaction-spells.ts",
+    "integrationEvidence": [
+      "Source-bound area save shared roll from held weapon die, grip, type and rank"
+    ]
   }
 ]

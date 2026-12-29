@@ -1,3 +1,4 @@
+import {ATTACK_RESPONSE_CAST,applyAttackResponseChange} from './attackResponseSpells';
 import {CANCEL_MISFORTUNE_CHANGE,consumeMisfortuneCancellation} from './nativePrimitiveNextAttackFortune';
 import {TAIL_TOXIN_READY} from './ancestryActionIds';
 import {DELIVERY_DEBIT,DELIVERY_SAVE,applyDeliveredSpellDebit,applyWeaponDeliveredSave} from './weaponDeliveredSave';
@@ -186,6 +187,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===DEFLECT_PROJECTILE_PAYMENT)return applyDeflectProjectilePayment(state,change);
  if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);
  if(change.type===EXTRAVAGANT_PARRY_PANACHE)return applyExtravagantParryPanache(state,change);
+ if(change.type===ATTACK_RESPONSE_CAST){if(!geometry)throw Error('Missing attack response geometry');return applyAttackResponseChange(state,change,geometry);}
  if(change.type===CANCEL_MISFORTUNE_CHANGE)return consumeMisfortuneCancellation(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
  if(change.type===STRIKE_HIT_PUSH)return applyHitPush(state,change,geometry);
@@ -384,7 +386,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(d.clearEnemyHit===true&&c.side==='enemy'?{lastStrikeHit:undefined}:{}),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
-     conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId),c.weapons.find(w=>w.id===d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)&&k.name!=='Misfortune Cancellation Active'),String(d.targetId)),
+     conditions:consumeWhispersOfWeakness(spendWeaponInfusions((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.weaponId),c.weapons.find(w=>w.id===d.weaponId)).filter(k=>(k.name!==CRACK_SHOT||k.weaponId!==d.weaponId)&&!usedByAttackRoll(k)&&k.name!=='Misfortune Cancellation Active'&&!(k.name==='Reactive Attack Penalty'&&k.weaponId===d.weaponId&&k.value===1&&d.ranged===true)),String(d.targetId)),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:c.weapons.map(w=>{if(w.id!==d.weaponId||d.reload!==true&&!w.bombMix)return w;const {bombMix:_fired,...rest}=w;return d.reload===true?{...rest,loaded:false}:rest;}),

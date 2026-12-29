@@ -123276,6 +123276,507 @@
    ]
   },
   {
+   "sourceId": "spells:8M03UxGXjYyDFAoy",
+   "sourceFingerprint": "aa2bcf970cd28c8e3106433a979c217e2c08e8e153284619ffc33040cd6435f8",
+   "name": "Weapon Storm",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "",
+   "area": {
+    "type": "cone",
+    "value": 30
+   },
+   "weaponChoice": "origin-held-weapon",
+   "weaponArea": true,
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "4d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "5d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "6d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "7d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "8d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "9d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "10d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "manualFollowups": [
+    "Critical specialization on a critical failure is not automated."
+   ]
+  },
+  {
    "sourceId": "spells:mrDi3v933gsmnw25",
    "sourceFingerprint": "33fd3ced21f300d195bc5246ad665791ec4e31cc127645e9b8b1293d64326fd1",
    "name": "Telekinetic Maneuver",

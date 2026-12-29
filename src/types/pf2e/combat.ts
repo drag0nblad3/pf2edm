@@ -75,6 +75,8 @@ export type ConditionName =
   | 'Song of Strength'
   | 'Uplifting Overture'
   | 'Hymn of Healing'
+  | 'Reactive Attack Penalty'
+  | 'Persistent Damage Weakness'
   | 'Misfortune Cancellation'
   | 'Misfortune Cancellation Active'
   | 'Misfortune Cancellation Immunity'

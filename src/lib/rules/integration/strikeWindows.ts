@@ -1,3 +1,4 @@
+import {BEFORE_ATTACK_RESPONSE,AFTER_ATTACK_RESPONSE} from './attackResponseSpells';
 import {CANCEL_MISFORTUNE_WINDOW} from './nativePrimitiveNextAttackFortune';
 import {IMPLEMENT_SWAP_CHANGE,RING_BELL_CHANGE,implementSwapFor} from './implementAdept';
 import {WOUNDED_RAGE_WINDOW} from './rage';
@@ -72,7 +73,7 @@ export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:
 interface TargetingAnswer {targetDc?:number;flatDc?:number}
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
 type ChoiceKind=keyof typeof choicePurpose;
-type Phase={kind:'spell-defense-recharge';input:StrikeInput}|{kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'reaction-spell';input:StrikeInput;plan:PendingStrikeDamage;skipFamiliar:boolean}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation'|'cancel-misfortune';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;answer?:TargetingAnswer}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'target-swap';input:StrikeInput;reactionPaid:boolean}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;targetReady?:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'after-attack-spell';input:StrikeInput}|{kind:'spell-defense-recharge';input:StrikeInput}|{kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'reaction-spell';input:StrikeInput;plan:PendingStrikeDamage;skipFamiliar:boolean}|{kind:'amped-guidance';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation'|'cancel-misfortune'|'before-attack-spell';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;answer?:TargetingAnswer}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder'|'misfire';input:StrikeInput}|{kind:'wounded-rage';input:StrikeInput;dutiful:boolean}|{kind:'attack-aid';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'target-swap';input:StrikeInput;reactionPaid:boolean}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;targetReady?:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type StrikePhaseKind=Phase['kind'];
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
@@ -86,8 +87,12 @@ const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometr
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
 import {finishDamageAndSplash,sacrificeWindow,strikeDamageLeft,settleDamageWindows,finishAllyAttackResponse,youreNextWindow,dutifulRetaliationWindow} from './strikeDamageWindows';
-function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean,skipAffixed=false,fanBlock=false,flashyDodge=false,deflectProjectile=false,l4AcBonus=0,answer:TargetingAnswer={},skipCancellation=false):PhaseResult{
+function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean,skipAffixed=false,fanBlock=false,flashyDodge=false,deflectProjectile=false,l4AcBonus=0,answer:TargetingAnswer={},skipCancellation=false,skipAttackResponse=false):PhaseResult{
  if(!skipAffixed&&!input.activity){const trigger=event(input,'check.before',{window:AFFIXED_WEAPON_WINDOW,weaponId:input.weaponId});if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'affixed-weapon-activation',input,dodge,reactionPaid,fanBlock,...(flashyDodge?{flashyDodge}:{}),...(deflectProjectile?{deflectProjectile}:{}),...(l4AcBonus?{l4AcBonus}:{}),...(Object.keys(answer).length?{answer}:{})}),changes:[],events:[],trace:[]};}
+ if(!skipAttackResponse&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE){
+  const trigger=event(input,'check.before',{window:BEFORE_ATTACK_RESPONSE,weaponId:input.weaponId,responsePolicy:'first-accepted'});
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'before-attack-spell',input,dodge,reactionPaid,fanBlock,flashyDodge,deflectProjectile,l4AcBonus,answer}),changes:[],events:[],trace:[]};
+ }
  if(!skipCancellation&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE){
   const trigger=event(input,'check.before',{window:CANCEL_MISFORTUNE_WINDOW,weaponId:input.weaponId});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'cancel-misfortune',input,dodge,reactionPaid,fanBlock,flashyDodge,deflectProjectile,l4AcBonus,answer}),changes:[],events:[],trace:[]};
@@ -270,9 +275,17 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(!phase||!phase.input||trigger.instance?.id!==phase.input.instance.id||trigger.targetIds[0]!==((phase.kind==='splash-familiar'||phase.kind==='splash-ferocity')?phase.followup.recipientIds[0]:phase.input.targetId))throw Error('Invalid Strike continuation');
  const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(issue)throw Error(issue);
+ if(phase.kind==='after-attack-spell'){
+  if(trigger.data.window!==AFTER_ATTACK_RESPONSE||trigger.type!=='damage.after')throw Error('Invalid post-attack spell continuation');
+  return finishAllyAttackResponse(state,phase.input,geometry,[],[],undefined,true);
+ }
+ if(phase.kind==='before-attack-spell'){
+  if(trigger.data.window!==BEFORE_ATTACK_RESPONSE||trigger.type!=='check.before'||trigger.data.weaponId!==phase.input.weaponId)throw Error('Invalid pre-attack spell continuation');
+  return rollPhase(state,phase.input,geometry,random,phase.dodge,phase.reactionPaid,true,phase.fanBlock===true,phase.flashyDodge===true,phase.deflectProjectile===true,phase.l4AcBonus??0,phase.answer,false,true);
+ }
  if(phase.kind==='cancel-misfortune'){
   if(trigger.data.window!==CANCEL_MISFORTUNE_WINDOW||trigger.data.weaponId!==phase.input.weaponId||trigger.type!=='check.before')throw Error('Invalid misfortune cancellation continuation');
-  return rollPhase(state,phase.input,geometry,random,phase.dodge,phase.reactionPaid,true,phase.fanBlock===true,phase.flashyDodge===true,phase.deflectProjectile===true,phase.l4AcBonus??0,phase.answer,true);
+  return rollPhase(state,phase.input,geometry,random,phase.dodge,phase.reactionPaid,true,phase.fanBlock===true,phase.flashyDodge===true,phase.deflectProjectile===true,phase.l4AcBonus??0,phase.answer,true,true);
  }
  if(phase.kind==='affixed-weapon-activation'){
   if(trigger.data.window!==AFFIXED_WEAPON_WINDOW||trigger.data.weaponId!==phase.input.weaponId||trigger.type!=='check.before')throw Error('Invalid affixed activation continuation');

@@ -206,6 +206,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   return shown===as?spell:{...shown,name:spell.name,publishedSpellSourceId:spell.publishedSpellSourceId};
  }
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
+ const weaponArea=programs.records.find(r=>'weaponArea' in r&&r.weaponArea===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
+ if(weaponArea&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.sv==='reflex'&&!hit.ar&&hit.a===String(weaponArea.cost)&&(weaponArea.traditions as readonly string[]).includes(spell.tradition)&&Object.hasOwn(weaponArea.profiles,String(rank)))return {...spell,manualOnly:false,targetType:'aoeCone',rangeFt:0,areaRadiusFt:30,saveType:'reflex',description:spell.description+'\nManual adjudication: '+weaponArea.manualFollowups?.join(' ')};
+
  const diversion=programs.records.find(r=>'skillDiversion' in r&&r.skillDiversion===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
  if(diversion&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.a===String(diversion.cost)&&hit.t.includes('cantrip')&&(diversion.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:diversion.rangeFt};
  const counteract=programs.records.find(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
@@ -374,4 +377,15 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  }
  if(row.allDegreeImmunity&&!saveImmunity)return spell;
  return {...spell,manualOnly:false,saveOutcomes:table,...(saveImmunity?{saveImmunity}:{}),...(row.areaConditionOnly&&area?{rangeFt:primitiveAreaSize({...row,area},rank).rangeFt,areaRadiusFt:primitiveAreaSize({...row,area},rank).value}:{}),...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+}
+
+export function requiresHeldWeaponAreaChoice(spell:ChoiceSpell):boolean{return programs.records.some(r=>'weaponArea' in r&&r.weaponArea===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);}
+
+export function heldWeaponAreaSelection(choice:string|undefined):{weaponId:string;shape:'cone'|'emanation'}|undefined{
+ if(!choice)return;
+ try{const [weaponId,shape]=JSON.parse(choice);if(typeof weaponId==='string'&&weaponId&&(shape==='cone'||shape==='emanation'))return {weaponId,shape};}catch{}
+}
+export function projectHeldWeaponAreaChoice(spell:SpellEntry,choice:string|undefined):SpellEntry{
+ const area=requiresHeldWeaponAreaChoice(spell)&&heldWeaponAreaSelection(choice);
+ return area?{...spell,targetType:area.shape==='cone'?'aoeCone':'emanation',areaRadiusFt:area.shape==='cone'?30:10}:spell;
 }

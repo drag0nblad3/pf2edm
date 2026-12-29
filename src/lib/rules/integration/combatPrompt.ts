@@ -1,3 +1,4 @@
+import {attackResponseLabel} from './attackResponseSpells';
 import {championChoiceVariant} from './championStrikeReaction';
 import {squareGroup,type MapChoiceSquare} from './boardMapChoice';
 import type { Combatant } from '../../../types/pf2e';
@@ -200,7 +201,7 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
    selectedTargetIds:trigger?.type==='action.choice'&&first.actionId==='choice:target-select'?trigger.targetIds:[],
    targetSelection:first.decisionLabel!==undefined&&pending.choices.some(c=>c.decisionTargetId!==undefined),
    position:rootActor?{x:rootActor.x,y:rootActor.y}:undefined,
-   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionSpellLabel(pending.workingState,c,trigger)??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId,...choiceSquare(c.decisionLabel??reactionLabel(c,pending.workingState),c.decisionLabel?undefined:reactionSpellSquare(pending.workingState,c,trigger))}))};
+   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionSpellLabel(pending.workingState,c,trigger)??attackResponseLabel(c.actionId)??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId,...choiceSquare(c.decisionLabel??reactionLabel(c,pending.workingState),c.decisionLabel?undefined:reactionSpellSquare(pending.workingState,c,trigger))}))};
 }
 /** IDs are bound to the observed window, not to any mutable selected unit. */
 export function combatPromptDecision(prompt:NonNullable<ReturnType<typeof pendingCombatPrompt>>,choiceId:string|null):ReactionDecision{

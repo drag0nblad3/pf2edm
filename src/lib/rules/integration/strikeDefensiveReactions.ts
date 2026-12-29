@@ -1,3 +1,4 @@
+import {attackResponseChoices,attackResponseChange,BEFORE_ATTACK_RESPONSE,AFTER_ATTACK_RESPONSE} from './attackResponseSpells';
 import {cancellationGrant,CANCEL_MISFORTUNE_WINDOW,CANCEL_MISFORTUNE_ACTION,CANCEL_MISFORTUNE_CHANGE} from './nativePrimitiveNextAttackFortune';
 import {variantRangedWeapon} from './strikeVariants';
 import {SPELL_RETALIATION,SPELL_RETALIATION_WINDOW,spellRetaliationReady,CAPTURE_MAGIC,captureMagicAmplificationReady} from './magusFollowups';
@@ -103,6 +104,7 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  if(!geometry.defensiveWindows)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
+ if(trigger.data.window===BEFORE_ATTACK_RESPONSE||trigger.data.window===AFTER_ATTACK_RESPONSE)return attackResponseChoices(state,trigger,geometry);
  if(trigger.data.window===CANCEL_MISFORTUNE_WINDOW){
   const grant=cancellationGrant(a),w=a.weapons.find(w=>w.id===trigger.data.weaponId);
   if(!grant||!w||trigger.type!=='check.before'||trigger.instance?.mode!=='ordinary'||trigger.instance.actionId!==STRIKE||devisedForStrike(a,t.id,w)!==undefined||getStrikeVisibilityState(a,t,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,w.isRanged,false,geometry.nowSeconds).flatCheckDC>0)return [];
@@ -262,6 +264,10 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
 const reactionClock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round??1,...(g.nowSeconds!==undefined?{nowSeconds:g.nowSeconds}:{})});
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
+ if(trigger.data.window===BEFORE_ATTACK_RESPONSE||trigger.data.window===AFTER_ATTACK_RESPONSE){
+  if(!random)throw Error('Missing reaction spell RNG');
+  return {status:'finished',changes:[attackResponseChange(state,choice,trigger,dieRollerFromRandom(random),geometry)],events:[],trace:[]};
+ }
  if(choice.actionId===CANCEL_MISFORTUNE_ACTION){
   const grant=cancellationGrant(target(state,choice.reactorId)!)!;
   return {status:'finished',changes:[{id:choice.id+':cancel',type:CANCEL_MISFORTUNE_CHANGE,entityId:choice.reactorId,source:{id:grant.sourceId!,kind:'spell',name:'Misfortune Cancellation'},data:{sourceId:grant.sourceId!,eventId:trigger.id}}],events:[],trace:[]};

@@ -272,6 +272,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
    d.wears&&(d.wears.on==='hit'?'Each hit by a '+list(d.wears.damageTypes,'or')+' attack':'Each time it takes damage it resists or is weak to because of the spell, that')+' takes '+spanText(d.wears.seconds)+' off its time',
    ...(r.choices?.length?['Choose one',...r.choices.map((c:Data)=>'• '+(c.label??c.key)+': '+grantLines(c.grants).join('; '))]:[])];
  },
+ 'spell.attack-response':d=>[d.kind==='before-ranged-attack'?'Before ranged attack':'After piercing/slashing damage','Will save; '+d.rangeFt+' ft',...(d.kind==='before-ranged-attack'?['Off-Guard on success or worse; status penalty '+d.failurePenalty+'/'+d.criticalPenalty+'; critical failure repeats for same weapon']:['Persistent bleed; failure or worse: weakness '+d.weakness+' to piercing and slashing',d.ranks.map((r:{rank:number;formula:string})=>'R'+r.rank+' '+r.formula).join(', ')]),d.kind==='before-ranged-attack'?'Ranks '+d.ranks.map((r:{rank:number})=>r.rank).join(', '):''],
  'spell.reaction':(d,rank)=>{
   const r=atRank(d.ranks,rank);
   return ['Rank '+r.rank+' · '+(d.target==='self'?'yourself':(d.target==='ally'?'':'yourself or ')+'1 ally within '+d.rangeFt+' ft'),'When '+(d.strike?'a Strike':d.attackOrSpell?'an attack or spell':'an attack or effect')+' would deal '+(d.damageTypes?list(d.damageTypes,'or')+' ':'')+'damage to '+(d.target==='self'?'you':'the target'),
