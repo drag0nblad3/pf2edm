@@ -1,3 +1,4 @@
+import {ownsGrantedMulticlassFeat} from './archetypeClassFeatSources';
 import {ownsReviewedClassFeat,type ReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownsSpiritFamiliar} from './animistPractices';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
@@ -18,6 +19,14 @@ const specializedFamiliarRows:readonly SpecializedFamiliarRow[]=[
  * daily choices or the familiar's editable display name. */
 export function specializedFamiliarGrant(owner:Pick<CharacterSheet,'level'>&Partial<Pick<CharacterSheet,'className'|'feats'>>){
  const subject={...owner,side:'pc' as const};
+ const leshy={source:'feats:7y1BCJLrdk9mKXlc',name:'Leshy Familiar',className:'druid',level:1};
+ if(ownsGrantedMulticlassFeat(owner,leshy.source,leshy.name,leshy.className,leshy.level)){
+  const child=owner.feats?.find(f=>f.publishedFeatSourceId===leshy.source);
+  if(child?.extra==='Plant'||child?.extra==='Fungus'){
+   const enhanced=['druid','wizard'].some(className=>ownsReviewedClassFeat(subject,{source:'feats:N7dTFxpjXGn4ddq8',name:'Enhanced Familiar',className,level:2},true));
+   return {base:leshy,subtype:'Leshy',choices:2,permanent:[child.extra],selectable:enhanced?4:2};
+  }
+ }
  const row=specializedFamiliarRows.find(r=>ownsReviewedClassFeat(subject,r.base,true));
  if(!row)return;
  return {...row,selectable:row.enhanced&&ownsReviewedClassFeat(subject,row.enhanced,true)?row.enhancedChoices!:row.choices};

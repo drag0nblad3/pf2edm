@@ -25,7 +25,7 @@ import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/p
 import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 import {hasQuickAlchemy} from '../lib/rules/integration/alchemistActions';
-import { canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
+import { specializedFamiliarGrant, canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities().flatMap(a =>
   a.n === 'Fast Movement' ? speedChoices.map(n=>({...a,n})) :
@@ -94,6 +94,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
         const chosen = fam.dailyAbilities ?? [];
+        const permanent = specializedFamiliarGrant({...pc,feats:draft.feats})?.permanent ?? [];
         const fixedPatron=pc.className.toLowerCase()==='witch'?witchPatron(pc.subclass):undefined;
         const q = famSearch.toLowerCase();
         return (
@@ -111,6 +112,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               />
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
+              {permanent.length>0&&<span className="block mb-1">Always granted: {permanent.join(', ')} (not a daily pick).</span>}
               {fixedPatron&&<span className="block mb-1">Always granted: {fixedPatron.familiarAbility} (not a daily pick).</span>}
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
@@ -129,7 +131,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     type="button"
                     title={a.d}
                     disabled={!on && ((a.n==='Mask Freeze'&&!canPrepareMaskFreeze({...pc,feats:draft.feats}))||(a.n==='Medic'&&highestSlotRank(pc)<3)||(a.n==='Lab Assistant'&&!hasQuickAlchemy({...pc,feats:draft.feats}))||(a.n==='Extra Alchemy'&&pc.className.toLowerCase()!=='alchemist')||
-                      (a.n==='Extra Vial'&&!daily.vials)||(a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
+                      (a.n==='Extra Vial'&&!daily.vials)||(a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || permanent.includes(a.n) || !familiarAbilityAvailable(a.n,[...chosen,...permanent],pc.level))}
                     onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
                     className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
