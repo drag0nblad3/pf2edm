@@ -54,6 +54,7 @@ import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
 import {applyCircleChange} from './animistCircle';
+import {TORCH_CONTACT,applyTorchContact} from './innerFireContact';
 import {RADIAL_FOLLOWUP,isRadialFollowup,applyRadialFollowup} from './radialStrikeFollowup';
 import {settleActionStart} from './combatActionDebit';
 import {openingMoveProfile,openingMoveReady} from './gunslingerOpeningMove';
@@ -262,6 +263,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds,geometry);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
+  if(change.type===TORCH_CONTACT)return applyTorchContact(state,change);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration,geometry);
   if(change.type==='condition.cumulative-elapsed')return applyStealShadowChange(state,change,geometry);
   if(change.type===REVIVAL_TREATMENT)return applyResuscitateChange(state,change,geometry);

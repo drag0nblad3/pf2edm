@@ -85,7 +85,6 @@ const roots={
  arcaneCommunication:{feat:'Arcane Communication',sourceId:'feats:Lb8mrOF3W2VGSOpA',trait:'automaton',minimumLevel:1},
  catNap:{feat:'Cat Nap',sourceId:'feats:zvtYsz9jk8tPvlpS',trait:'catfolk',minimumLevel:1},
  forgeDaysRest:{feat:"Forge-Day's Rest",sourceId:'feats:ZxiAMposVPDNPwxI',trait:'dwarf',minimumLevel:1},
- junkTinker:{feat:'Junk Tinker',sourceId:'feats:YMKtEoNwHKA713Cx',trait:'goblin',minimumLevel:1},
  mentalSustenance:{feat:'Mental Sustenance',sourceId:'feats:bLSd0y06QRjDYYMw',trait:'kashrishi',minimumLevel:1},
  sunlitVitality:{feat:'Sunlit Vitality',sourceId:'feats:aBCvQ1x4W9bsrYPJ',trait:'ardande',minimumLevel:1},
  shapechangersIntuition:{feat:"Shapechanger's Intuition",sourceId:'feats:nbWkPLiUxagX8dCw',trait:'kitsune',minimumLevel:1},
@@ -561,11 +560,6 @@ export function ancestryRestBenefits(actor:Owner,opts:{restHours?:number;waterBo
   bonusHpRecovered:nativeMatch?Math.max(1,actor.level??1):0,
   doomedFatiguedReduction:nativeMatch?2:1,
  };
-}
-/** Junk Tinker (feats:YMKtEoNwHKA713Cx): junk saves as much as 1 more day of work would, on any item.
- * Shoddy level 0 items at a quarter of the Price are not played: no item records that it is shoddy. */
-export function junkTinkerDays(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):number{
- return owns(sheetOwner(pc),roots.junkTinker)?1:0;
 }
 /** Mental Sustenance (feats:bLSd0y06QRjDYYMw) & Sunlit Vitality (feats:aBCvQ1x4W9bsrYPJ). */
 export function ancestrySustenanceProfile(actor:Owner):{

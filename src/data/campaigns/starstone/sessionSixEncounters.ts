@@ -191,10 +191,10 @@ function buildOtariReefCaveFlipMatTiles(): GridTile[] {
   // Elevated dry limestone sanctuary shelves where the crew & gear huddle (west x=3..6, y=16..24; east x=17..20, y=16..24)
   for (let y = 16; y <= 24; y++) {
     for (let x = 3; x <= 5; x++) {
-      add({ x, y, terrain: 'open', elevationFt: 5, label: 'Dry Limestone Cavern Shelf (+5 ft)' });
+      add({ x, y, terrain: 'open', elevationFt: 5, naturalStone: true, label: 'Dry Limestone Cavern Shelf (+5 ft)' });
     }
     for (let x = 18; x <= 20; x++) {
-      add({ x, y, terrain: 'open', elevationFt: 5, label: 'Dry Limestone Cavern Shelf (+5 ft)' });
+      add({ x, y, terrain: 'open', elevationFt: 5, naturalStone: true, label: 'Dry Limestone Cavern Shelf (+5 ft)' });
     }
   }
 

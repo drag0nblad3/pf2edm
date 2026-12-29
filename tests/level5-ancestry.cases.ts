@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type {CombatEncounterData,Combatant,WeaponAttack} from '../src/types/pf2e';
+import type {CombatEncounterData,Combatant,GridTile,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -16,6 +16,12 @@ import {l4ActionModes,l4ClassFeatRequest} from '../src/lib/rules/integration/l4C
 import {settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
 import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
+import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
+import {monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
+import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals';
+import {radialFollowupRequest} from '../src/lib/rules/integration/radialStrikeFollowup';
+import {ancestryRecallSaveModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {canNativeEnemyRetch} from '../src/lib/rules/integration/enemyRetch';
 import {ancestryWeaponAttackModifiers,agelessPatienceDegree,agelessPatienceModifiers,defensiveNeedlesDamage} from '../src/lib/ancestryCombatPassives';
 import {borrowedMartialTraining} from '../src/lib/rules/combat/borrowedTraining';
@@ -482,5 +488,50 @@ const CRIT=[d20(20),.5];
   const can=(a:Combatant,kind:'trip'|'shove')=>ordinaryAthleticsAvailable([a,brute],a.id,brute.id,kind,false,geo(a.id).strike);
   assert.deepEqual([can(busy('Tailed Goblin'),'trip'),can(busy('Tailed Goblin'),'shove'),can(busy('Snow Goblin'),'trip')],[true,false,false]);
  }
+
+ // Torch Goblin: a creature's own Grab, Knockdown and Push burn it, a failed one or a goblin that is not burning does not.
+ {
+  const fire={name:'Persistent Damage',damageFormula:'1d6',damageType:'fire',sourceId:'comb-pc-a'} as never;
+  const contact=(beast:string,request:(id:string,a:string,t:string)=>ActionRequest,roll:number,burning=true)=>{
+   const encounter=defenseEncounter(beast),a={...defenseActor(beast),x:3,y:0,zFt:0,actionsRemaining:3,currentHp:200,maxHp:200,resistances:[],weaknesses:[],immunities:[]} as Combatant,w=a.weapons.find(v=>v.attackEffects?.length)??a.weapons[0];
+   const torch=hero('Goblin','Charhide Goblin',['Torch Goblin'],{x:4+(a.size==='Large'?1:0),y:0,size:'Small',ac:10,reactionAvailable:false,conditions:burning?[fire]:[]} as never);
+   const g={encounter,tileMap:new Map(),strike:{...geo(a.id).strike,encounter,defensiveWindows:false,outcomeWindows:false}};
+   const hit=dispatchCombatAction(initialCombatantSnapshot([a,torch]),strikeRequest('bite',a.id,torch.id,w.id),0,g,dice([.8,.5]));
+   assert.ok(hit.snapshot.revision>0&&!hit.snapshot.pending,beast+JSON.stringify(hit.route).slice(0,400));
+   const done=dispatchCombatAction(hit.snapshot,request('hold',a.id,torch.id),hit.snapshot.revision,g,dice([roll,.5]));
+   assert.ok(done.snapshot.revision>hit.snapshot.revision,beast+JSON.stringify(done.route).slice(0,400));
+   return of(hit.snapshot.state,a.id).currentHp-of(done.snapshot.state,a.id).currentHp;
+  };
+  const push=(id:string,a:string,t:string)=>radialFollowupRequest(id,a,t,'away'),pull=(id:string,a:string,t:string)=>radialFollowupRequest(id,a,t,'toward');
+  for(const [beast,request] of [['Crocodile',monsterGrabRequest],['Wolf',wolfKnockdownRequest],['Living Waterfall',push]] as const)
+   assert.deepEqual([contact(beast,request,.93),contact(beast,request,.01),contact(beast,request,.93,false)],[4,0,0],beast);
+  assert.equal(contact('Living Waterfall',pull,.93),0,'a Pull is not a Shove');
+ }
+ // Unexpected Shift: +2 to the saves of the Strike it answered, and none to what the same foe does next.
+ {
+  const encounter=defenseEncounter('Envyspawn'),spawn={...defenseActor('Envyspawn'),x:4,y:3,zFt:0,actionsRemaining:3} as Combatant,jaws=spawn.weapons.find(w=>w.name==='Jaws')!;
+  const gnome=hero('Gnome','Umbral Gnome',['Unexpected Shift'],{ac:10,currentHp:200,maxHp:200} as never),g={...geo(spawn.id),encounter,strike:{...geo(spawn.id).strike,encounter}};
+  const bitten=(flat:number)=>{
+   let run=dispatchCombatAction(initialCombatantSnapshot([gnome,spawn]),strikeRequest('bite',spawn.id,gnome.id,jaws.id),0,g,dice([.7,.5]));
+   while(run.snapshot.pending){const prompt=pendingCombatPrompt(run.snapshot)!,choice=prompt.choices.find(c=>c.label.startsWith('Unexpected Shift'));run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,choice?.id??null),run.snapshot.revision,g,dice([flat,.4])) as typeof run;}
+   const total=Number(/"total":(\d+)/.exec(JSON.stringify(run.route).split(':save-rider:').find(p=>p.includes('"dc":'))??'')?.[1]);
+   return {total,state:run.snapshot.state};
+  };
+  const shifted=bitten(.99),missed=bitten(.3),after=(st:readonly Combatant[],patch:Partial<Combatant>={})=>ancestryRecallSaveModifiers(of(st,gnome.id),{...of(st,spawn.id),...patch}).map(m=>m.value);
+  assert.ok(missed.total>0,'the rider asks for a save');
+  assert.equal(shifted.total-missed.total,2);
+  assert.deepEqual([after(shifted.state),after(shifted.state,{actionsRemaining:1}),after(missed.state)],[[2],[],[]]);
+ }
+ // Cavernstalker Kobold: natural stone at half Speed on a success, full on a critical success.
+ {
+  const climber=(heritage:string,patch:Partial<Combatant>={})=>hero('Kobold',heritage,[],{speedFt:40,weapons:[],skills:{athletics:10},skillRanks:{athletics:2},...patch} as never),stalker=climber('Cavernstalker Kobold');
+  const cliff=(naturalStone:boolean)=>new Map<string,GridTile>(Array.from({length:12*8},(_,i)=>({x:4+i%8,y:Math.floor(i/8),terrain:'open' as const,elevationFt:10,...(naturalStone?{naturalStone:true as const}:{})})).map(t=>[t.x+','+t.y,t]));
+  const farthest=(a:Combatant,stone:boolean)=>Math.max(...[...computeReachableCells(a,field,cliff(stone),[a],'climb').keys()].map(k=>Number(k.split(',')[0])));
+  const foot=farthest(stalker,false);
+  assert.deepEqual([farthest(stalker,true),farthest(climber('Dragonscaled Kobold'),true)],[11,foot]);
+  const climb=(a:Combatant,n:number)=>{const tileMap=cliff(true),g={...geo(a.id),tileMap,strike:{...geo(a.id).strike,tileMap},movementConsequences:{encounterLevel:4,hazardsDisabled:true,turnOwnerId:a.id}},run=dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('climb',a.id,'climb',11,3),0,g,dice([d20(n)]));assert.ok(run.snapshot.revision>0,JSON.stringify((run.route as {result?:{issues?:unknown}}).result?.issues));return of(run.snapshot.state,a.id).x;};
+  assert.deepEqual([climb(stalker,20),climb(stalker,8)],[11,7],'40 feet, then 20');
+ }
+ for(const [name,id] of [['Junk Tinker','feats:YMKtEoNwHKA713Cx'],['Easily Dismissed','feats:ZRI1OXaaa4ZC6EK1'],['Phantom Resemblance','feats:4IXptGOASHZAptH8']])assert.ok(isDniFeat(name,id),name);
 }
 console.log('Level 5 ancestry reactions, rerolls and answers passed');

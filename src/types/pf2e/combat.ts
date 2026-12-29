@@ -583,6 +583,8 @@ export interface GridTile {
   floorMaterial?: 'earth'|'stone'|'wood'|'metal'|'ice'|'other';
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
+  /** Explicitly authored natural rock to climb: a cliff, cavern shelf or stalagmite; never inferred from labels. */
+  naturalStone?: true;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
   ancestryTerrainCause?: 'stone' | 'foliage' | 'bog' | 'snow';
   /** Explicit ordinary difficult terrain cause, never inferred from labels. */
