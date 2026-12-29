@@ -1,3 +1,4 @@
+import {wardenBenefit} from './heritageChoices';
 import {ownsBeastOfBurden} from './ancestryCombatPassives';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -191,6 +192,10 @@ export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
 function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,sourceProjection=false):ProficiencyRank|undefined {
+ const rank=classArmorRank(pc,category,level,sourceProjection);
+ return category==='medium'&&wardenBenefit(pc.ancestry,pc.heritage,pc.versatileChoices?.heritage)==='armor'?Math.max(rank??0,2) as ProficiencyRank:rank;
+}
+function classArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,sourceProjection=false):ProficiencyRank|undefined {
  const archetype=pc.source==='builder'?archetypeArmorRanks(pc.className,pc.subclass,level,pc.feats)?.[category]:undefined;
  if(archetype!==undefined)return archetype;
  const trained=classArmorCategories(pc.className);

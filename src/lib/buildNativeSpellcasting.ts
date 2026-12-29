@@ -12,7 +12,7 @@ import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapac
 import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
 import { lookupCompendiumFeat, lookupCompendiumSpell } from './pf2eRulesCompendium';
-import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
+import { resolveVersatileChoices, borrowedHeritage } from './versatileHeritageChoices';
 import { mainClassPreparationAccess } from './rules/spellcasting/preparationAccess';
 import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { witchPatron, witchBasicLesson } from './rules/integration/witchPatrons';
@@ -24,7 +24,7 @@ import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } fr
 import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName } from './rulesFilter';
-import { ancestryFeatInnateCasters, adaptedCantripSpell, withAdaptedCantrip, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
+import { ancestryFeatInnateCasters, adaptedCantripSpell, adaptiveAdeptSpell, withAdaptedCantrip, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
 import { heritageInnateCaster } from './ancestryHeritageRules';
 import { palatineInnateCasters } from './palatineDetective';
 import { type DedicationResult } from './archetypeDedications';
@@ -155,6 +155,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     }
     const adapted=adaptedCantripSpell(feats,lvl,tradition,versatile.choices.adaptedCantrip);
     spells.splice(0,spells.length,...withAdaptedCantrip(spells,cls.castingType,adapted,versatile.choices.adaptedCantrip?.replaces));
+    const adept=adaptiveAdeptSpell(feats,lvl,tradition,versatile.choices.adaptedCantrip?.tradition,versatile.choices.adaptiveAdept?{spell:versatile.choices.adaptiveAdept}:undefined);
+    if(adept&&!spells.some(s=>s.name.toLowerCase()===adept.name.toLowerCase()))spells.push(adept);
     const tupilaq=tupilaqCarverSpellGrant(feats,lvl,tradition);
     if(tupilaq&&!spells.some(s=>s.name.toLowerCase()===tupilaq.name.toLowerCase()))spells.push(tupilaq);
     spellcasters.push({
@@ -186,8 +188,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
 
   const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
   if(innate)spellcasters.push(innate);
-  const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
-  if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
+  const borrowed=borrowedHeritage(heritage.name,feats,versatile.choices);
+  if(borrowed){const inherited=heritageInnateCaster(borrowed.ancestry,borrowed.heritage,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
   spellcasters.push(...palatineInnateCasters(cls.name,draft.subclassName,draft.palatineCantrips,lvl,mods.int));
   spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2,versatile.choices));
 
@@ -289,5 +291,5 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.
   const sharedRank=spellcasters.reduce<number>((rank,sc)=>Math.max(rank,sc.proficiencyRank??(sc.castingType==='innate'?(lvl>=12?4:2):0)),0) as ProficiencyRank;
-  return {spellcasters:spellcasters.map(sc=>({...sc,...(sc.castingType==='innate'?{castingSource:'innate' as const}:{}),proficiencyRank:sharedRank,attackBonus:mods[sc.ability]+(sharedRank?lvl+sharedRank:0),spellDC:10+mods[sc.ability]+(sharedRank?lvl+sharedRank:0)})),focusSpells,focusPool,atavism};
+  return {spellcasters:spellcasters.map(sc=>({...sc,...(sc.castingType==='innate'?{castingSource:'innate' as const}:{}),proficiencyRank:sharedRank,attackBonus:mods[sc.ability]+(sharedRank?lvl+sharedRank:0),spellDC:10+mods[sc.ability]+(sharedRank?lvl+sharedRank:0)})),focusSpells,focusPool,atavism:borrowed?.ancestry==='Elf'?borrowed.heritage:undefined};
 }

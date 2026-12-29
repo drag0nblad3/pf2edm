@@ -121,6 +121,7 @@ import { grantedMoveOptions, playGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
+import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -418,7 +419,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries(SKILL_FEAT_ACTIONS).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);
@@ -426,6 +427,13 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return settled;
     },
   }])),
+  [CHAMELEON.id]: {
+    run(r) {
+      need(ownsChameleon(r.actor), 'This needs the chameleon gnome heritage');
+      r.note({ detail: '+2 circumstance bonus to Stealth checks while your surroundings stay as they are' });
+      return timed(r, r.state, r.actor.id, [chameleonGrant], 600);
+    },
+  },
   [GUARDIAN_FEAT_IDS.coveringStance]: {
     run(r) {
       guardianFeat(r, 'covering stance', 2);

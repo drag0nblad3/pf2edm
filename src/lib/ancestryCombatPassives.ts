@@ -58,6 +58,8 @@ const roots={
  pyrophilicRecovery:{feat:'Pyrophilic Recovery',sourceId:'feats:BF5B2kDrSruQpqgS',trait:'leshy',minimumLevel:1},
  vigorousHealth:{feat:'Vigorous Health',sourceId:'feats:D2tyUKQiDSq3JO1Z',trait:'hobgoblin',minimumLevel:1},
  serpentsTongue:{feat:"Serpent's Tongue",sourceId:'feats:roC6o0xJ8hDzHIWY',trait:'nagaji',minimumLevel:1},
+ benefactorsStrike:{feat:"Benefactor's Strike",sourceId:'feats:9tO7Kovo3Ugy0175',trait:'kobold',minimumLevel:5},
+ torchGoblin:{feat:'Torch Goblin',sourceId:'feats:U5FcfRvveTKtgebq',trait:'goblin',minimumLevel:5},
  benefactorsResistance:{feat:"Benefactor's Resistance",sourceId:'feats:DFSeNLLmFyUzprIx',trait:'kobold',minimumLevel:1},
  proximityAlert:{feat:'Proximity Alert',sourceId:'feats:enRKfPyCLU5FMUOX',trait:'android',minimumLevel:1},
  cynical:{feat:'Cynical',sourceId:'feats:Vxs9btOk61C7KpP2',trait:'azarketi',minimumLevel:1},
@@ -225,10 +227,17 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
  if(!weapon.traits.some(t=>t.toLowerCase()==='unarmed'))return [];
  const results:DamageComponent[]=[];
  if(owns(actor,roots.bloody)&&lethal)results.push({type:'bleed',formula:'1d4',category:'persistent'});
+ const breath=actor.versatileChoices?.koboldBreathBenefactor?.damageType;
+ if(breath&&owns(actor,roots.benefactorsStrike))results.push({type:breath,formula:'1',category:'persistent'});
  const heritage=actor.playerHeritage?.trim().toLowerCase();
  if(owns(actor,roots.fang)&&((heritage==='razortooth goblin'&&weapon.id==='ancestry-heritage-razortooth-jaws')||(heritage==='irongut goblin'&&weapon.id==='ancestry-feat-fang-sharpener-jaws'))&&Number.isSafeInteger(weaponDice)&&weaponDice>0)
  results.push({type:'bleed',formula:String(weaponDice),category:'persistent'});
  return results;
+}
+
+/** Torch Goblin, while its owner burns with persistent fire damage. */
+export function burningTorchGoblin(actor:Owner&Pick<Combatant,'conditions'>):boolean{
+ return actor.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType?.trim().toLowerCase()==='fire')&&owns(actor,roots.torchGoblin);
 }
 
 /** Only rolled Hide and Sneak; neither Stealth initiative nor a fixed check. */

@@ -1,7 +1,8 @@
 import {DRAGON_RESISTANCES} from '../data/archetypes/dedications';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
-import { draconicResistance } from './versatileHeritageChoices';
-import {elfAtavismHeritage} from './versatileHeritageChoices';
+import { draconicResistance, type VersatileChoices } from './versatileHeritageChoices';
+import {wardenBenefit} from './heritageChoices';
+import {borrowedHeritage} from './versatileHeritageChoices';
 import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
@@ -15,7 +16,7 @@ import {preparedAncestryResistances} from './ancestryPreparedChoices';
 import {fireSavvyRecovery,coralSymbiotesPoisonRecovery,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
 import { resistanceValue } from './rules/imports/ownedDefenseTranslation';
-import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
+import type { CharacterSheet, Combatant, ImportedFeat, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
  * heritage has a null ancestry restriction. These rows are source facts, not
@@ -29,16 +30,21 @@ export function heritageMatches(ancestry:string,heritage:string,row:{ancestry:st
 export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>&Partial<Pick<CharacterSheet,'feats'|'versatileChoices'>>):NonNullable<Combatant['resistances']>{
   if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return [];
   const byType=new Map<string,number>();
-  const atavism=elfAtavismHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
-  for(const row of [...(heritageSourceFacts(pc.ancestry,pc.heritage)?.resistances??[]),...(atavism?heritageSourceFacts('Elf',atavism)?.resistances??[]:[])]){
+  const borrowed=borrowedHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
+  for(const row of [...(heritageSourceFacts(pc.ancestry,pc.heritage)?.resistances??[]),...(borrowed?heritageSourceFacts(borrowed.ancestry,borrowed.heritage)?.resistances??[]:[])]){
     const value=resistanceValue(row.value,pc.level);
     if(value!==undefined&&value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
   }
   return [...byType].map(([type,value])=>({type,value}));
 }
-export function heritageAncestryHp(ancestry:string,heritage:string,fallback:number):number{
- const hp=heritagePassive(ancestry,heritage)?.hp;
- return hp?.mode==='override'?hp.value:hp?.mode==='upgrade'?Math.max(fallback,hp.value):fallback;
+export function heritageAncestryHp(ancestry:string,heritage:string,fallback:number,owner?:{feats?:readonly ImportedFeat[];versatileChoices?:VersatileChoices}):number{
+ const from=(a:string,h:string,base:number)=>{
+  const hp=heritagePassive(a,h)?.hp;
+  return hp?.mode==='override'?hp.value:hp?.mode==='upgrade'?Math.max(base,hp.value):base;
+ };
+ const own=from(ancestry,heritage,fallback)+(wardenBenefit(ancestry,heritage,owner?.versatileChoices?.heritage)==='hp'?4:0);
+ const borrowed=owner?borrowedHeritage(heritage,owner.feats??[],owner.versatileChoices):undefined;
+ return borrowed?Math.max(own,from(borrowed.ancestry,borrowed.heritage,own)):own;
 }
 export function fixedHeritageFeats(ancestry:string,heritage:string):string[]{
  return [...new Set(heritagePassive(ancestry,heritage)?.feats??[])];
@@ -117,8 +123,10 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
  * initialization. No creature's name, damage type or feat text implies it. */
 type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>&Partial<Pick<Combatant,'masterCombatantId'|'feats'|'versatileChoices'|'level'>>;
 export function hasActorHeritage(actor:HeritageActor,ancestry:string,heritage:string):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
-  (heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage})||ancestryIdentity(ancestry)==='elf'&&elfAtavismHeritage(actor.playerHeritage,actor.feats??[],actor.versatileChoices)===heritage);
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return false;
+ if(heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage}))return true;
+ const borrowed=['elf','goblin'].includes(ancestryIdentity(ancestry))?borrowedHeritage(actor.playerHeritage,actor.feats??[],actor.versatileChoices):undefined;
+ return !!borrowed&&heritageMatches(borrowed.ancestry,borrowed.heritage,{ancestry,heritage});
 }
 function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,sourceId:string,minimumLevel=5):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()===ancestry&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=minimumLevel;

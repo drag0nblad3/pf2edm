@@ -45,6 +45,18 @@ export function rootManipulateReactionIssue(state:readonly Combatant[],actor:Com
  // With windows, whoever can answer does. A foe who can is never a reason to refuse the action.
  if(!rootReactionWindowsEnabled(geometry.strike))return 'Unsupported root Manipulate response';
 }
+/** One whole reaction Strike with no window for anyone to answer it. */
+export function strikeAtOnce(state:readonly Combatant[],s:{attackerId:string;targetId:string;weaponId:string;departure?:boolean},parent:Pick<ActionInstance,'id'|'rootId'>,g:StrikeGeometry,random:RandomSource){
+ const changes:StateChange[]=[],events:RuleEvent[]=[],id=JSON.stringify([parent.id+':answered',s.attackerId,s.weaponId]);
+ let working=[...state],phase=beginStrikePhase(working,{instance:{id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:s.attackerId,mode:'reaction'},targetId:s.targetId,weaponId:s.weaponId,parentEventId:parent.id,...(s.departure?{movementReaction:true}:{})},g,random);
+ for(;;){
+  for(const change of phase.changes)working=settleStrikeChange(working,change,g);
+  changes.push(...phase.changes);events.push(...phase.events);
+  if(phase.status==='finished')return {state:working,changes,events};
+  events.push(phase.event);
+  phase=resumeStrikePhase(working,phase.continuation,phase.event,g,random);
+ }
+}
 /** Foes who answer something done inside another action: a backup weapon drawn as a Strike misfires, an ally's Stride on a commander's word.
  * No window opens that deep, so each of them answers at once, and nobody is asked about a shield. `stopped` when the doing was disrupted or its doer is down. */
 export function answerAtOnce(state:readonly Combatant[],actorId:string,what:'manipulate'|'departure',parent:Pick<ActionInstance,'id'|'rootId'>,g:StrikeGeometry,random:RandomSource){
@@ -55,16 +67,9 @@ export function answerAtOnce(state:readonly Combatant[],actorId:string,what:'man
   const next=(what==='manipulate'?manipulateThreats:departureThreats)(working,doer()!,ground).find(({reactor,weapon})=>!answered.has(reactor.id)&&!strikePilotIssues(working,reactor.id,actorId,weapon.id,g,'reaction',0).length);
   if(!next)break;
   answered.add(next.reactor.id);
-  const id=JSON.stringify([parent.id+':answered',next.reactor.id,next.weapon.id]),hp=doer()!.currentHp,before=changes.length;
-  let phase=beginStrikePhase(working,{instance:{id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:next.reactor.id,mode:'reaction'},targetId:actorId,weaponId:next.weapon.id,parentEventId:parent.id,...(what==='departure'?{movementReaction:true}:{})},g,random);
-  for(;;){
-   for(const change of phase.changes)working=settleStrikeChange(working,change,g);
-   changes.push(...phase.changes);events.push(...phase.events);
-   if(phase.status==='finished')break;
-   events.push(phase.event);
-   phase=resumeStrikePhase(working,phase.continuation,phase.event,g,random);
-  }
-  disrupted=reactionStrikeDisrupts(next.actionId,what==='manipulate'?'manipulate':'move')&&changes.slice(before).some(c=>c.type==='strike.check'&&c.data.degree==='criticalSuccess');
+  const hp=doer()!.currentHp,answer=strikeAtOnce(working,{attackerId:next.reactor.id,targetId:actorId,weaponId:next.weapon.id,departure:what==='departure'},parent,g,random);
+  working=answer.state;changes.push(...answer.changes);events.push(...answer.events);
+  disrupted=reactionStrikeDisrupts(next.actionId,what==='manipulate'?'manipulate':'move')&&answer.changes.some(c=>c.type==='strike.check'&&c.data.degree==='criticalSuccess');
   const lost=hp-(doer()?.currentHp??0);
   told.push(next.reactor.name+' answers with '+next.weapon.name+(lost>0?' for '+lost+' damage':' and does no harm')+(disrupted?', which stops it':'')+'.');
  }

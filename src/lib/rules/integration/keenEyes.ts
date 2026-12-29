@@ -2,6 +2,7 @@ import {supernaturalSensesActive} from '../combat/classFeatPassives';
 import type {Combatant} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {whisperElfHears} from '../../ancestryHeritageRules';
+import {ancestryIdentity} from '../../characterSourceFacts';
 
 import rawCreatures from '../../../data/compendium/creatures.json';
 
@@ -27,9 +28,11 @@ export function hasReviewedKeenEyes(actor:Combatant):boolean{
  const owned=actor.abilities?.filter(a=>a.name==='Keen Eyes')??[];
  return owned.length===1&&owned[0].actions==='free'&&owned[0].type==='passive'&&owned[0].description===text&&owned[0].traits?.length===0;
 }
+/** The halfling ancestry feature (ancestry-features:y1EmCv2cEb5hXBwx). Its Seek bonus plays from its own published rule. */
+const halflingKeenEyes=(actor:Combatant):boolean=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='halfling';
 export type TargetingFlatDC=0|3|5|9|11;
 export function keenEyesTargetDC(actor:Combatant,dc:0|5|11):TargetingFlatDC{
- return hasReviewedKeenEyes(actor)||whisperElfHears(actor)||supernaturalSensesActive(actor)?dc===5?3:dc===11?9:0:dc;
+ return hasReviewedKeenEyes(actor)||halflingKeenEyes(actor)||whisperElfHears(actor)||supernaturalSensesActive(actor)?dc===5?3:dc===11?9:0:dc;
 }
 /** Seek consumes this typed candidate only for a target
  * which is actually Hidden/Undetected and within the printed distance. */

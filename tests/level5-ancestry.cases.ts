@@ -2,21 +2,22 @@ import assert from 'node:assert/strict';
 import type {CombatEncounterData,Combatant,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {authoredMonsterSaveId,publishedMonsterSaveCandidates,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {openConditionResponses} from '../src/lib/rules/integration/conditionResponses';
 import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {keenEyesTargetDC} from '../src/lib/rules/integration/keenEyes';
 import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
 import {canNativeEnemyRetch} from '../src/lib/rules/integration/enemyRetch';
 import {ancestryWeaponAttackModifiers,agelessPatienceDegree,agelessPatienceModifiers,defensiveNeedlesDamage} from '../src/lib/ancestryCombatPassives';
 import {borrowedMartialTraining} from '../src/lib/rules/combat/borrowedTraining';
-import {maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+import {maneuverDefenseDC,resolveCombatSkillCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 import {applyAlarmingDisappearance} from '../src/lib/rules/integration/combatHide';
 import {applyNobleBloom,applyVictoriousVigor,applyDemonbloodFrenzy,applyShameTheSin,demonbloodFrenzyEligible,nobleBloomEligible,shameTheSinDice,shameTheSinEligible,victoriousVigorEligible} from '../src/lib/rules/integration/ancestryDamageReactions';
 import {applySpellSurvivor,defianceUntoDeathEligible,elvenPersistenceReady,elvenPersistenceTotal,maskOfRejectionReady,payElvenPersistence,payMaskOfRejection,resolveDefianceUntoDeath,spellSurvivorResistance} from '../src/lib/ancestryReactions';
-import {adaptiveAdeptSpell,maskOfPowerSpell,ornateTattooSpell} from '../src/lib/ancestryFeatMagic';
+import {adaptiveAdeptSpell,ancestryFeatCantripOptions,maskOfPowerSpell} from '../src/lib/ancestryFeatMagic';
 import {characterBulkProjection} from '../src/lib/inventoryEncumbrance';
 import {nightlyArmorOption} from '../src/lib/inventoryArmor';
 import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
@@ -278,7 +279,7 @@ const CRIT=[d20(20),.5];
   const humanFeats=[feat('Adapted Cantrip'),feat('Adaptive Adept'),feat('Arcane Tattoos'),feat('Ornate Tattoo')];
   assert.equal(adaptiveAdeptSpell(humanFeats,5,'divine','arcane',{spell:'Force Barrage'},true)?.tradition,'divine');
   assert.equal(adaptiveAdeptSpell(humanFeats,5,'divine','arcane',{spell:'Fireball'},true),undefined,'Adaptive Adept rejects 3rd-rank spells');
-  assert.equal(ornateTattooSpell(humanFeats,5,'Force Barrage')?.isInnate,true);
+  assert.ok(ancestryFeatCantripOptions('Ornate Tattoo','Human','Skilled Human').some(o=>o.n==='Force Barrage'));
  }
 
  // Gnome: Briny Beverage, Eclectic Obsession, Intuitive Illusions
@@ -293,5 +294,132 @@ const CRIT=[d20(20),.5];
   const ill=runL4([kiji,brute],kiji.id,'feats:MwjnRpVn3br88Caj');
   assert.ok(ill.snapshot.revision>0&&of(ill.snapshot.state,kiji.id).conditions.some(c=>c.name==='Intuitive Illusions Sustained'));
  }
+}
+
+// Gnome, goblin, kobold, halfling and human: what had no rule before.
+{
+ const act=(party:readonly Combatant[],actionId:string,o:{targets?:string[];mode?:string;rolls?:readonly number[];lights?:unknown[]}={})=>{
+  const g=geo('comb-pc-a'),strikeGeo={...g.strike,lightSources:(o.lights??[]) as never[]};
+  return dispatchCombatAction(initialCombatantSnapshot([...party]),l4ClassFeatRequest('five',party[0].id,actionId,o.targets??[],o.mode?{mode:o.mode}:undefined),0,{...g,strike:strikeGeo},dice(o.rolls??[.5]));
+ };
+ const after=(r:ReturnType<typeof act>)=>r.snapshot.state,done=(r:ReturnType<typeof act>)=>r.snapshot.revision>0;
+ const condition=(c:Combatant,name:string)=>c.conditions.find(k=>k.name===name);
+ const swing=(party:readonly Combatant[],weaponId='own',rolls:readonly number[]=[d20(4),.5])=>{
+  const g=geo(party[0].id),random=dice(rolls);
+  let run=dispatchCombatAction(initialCombatantSnapshot([...party]),strikeRequest('swing',party[0].id,brute.id,weaponId),0,g,random);
+  while(run.snapshot.pending)run=resumeCombatAction(run.snapshot,combatPromptDecision(pendingCombatPrompt(run.snapshot)!,null),run.snapshot.revision,g,random) as typeof run;
+  assert.ok(run.snapshot.revision>0,JSON.stringify(run.route).slice(0,400));
+  return run.snapshot.state;
+ };
+ const persistent=(c:Combatant)=>c.conditions.filter(k=>k.name==='Persistent Damage').map(k=>[k.damageType,k.damageFormula]);
+
+ // Jinx: only its heritage, once a day, clumsy by degree.
+ const jinxed=hero('Halfling','Jinxed Halfling',[]),JINX='actions:hFRHPBj6wjAayNtW';
+ const cursed=act([jinxed,brute],JINX,{targets:[brute.id],rolls:[d20(1)]});
+ assert.equal(condition(of(after(cursed),brute.id),'Clumsy')?.value,2);
+ assert.equal(of(after(cursed),jinxed.id).actionsRemaining,1);
+ assert.ok(!done(act([{...of(after(cursed),jinxed.id),actionsRemaining:3},brute],JINX,{targets:[brute.id]})),'once a day');
+ assert.ok(!done(act([hero('Halfling','Gutsy Halfling',[]),brute],JINX,{targets:[brute.id]})),'jinxed halflings only');
+ assert.equal(condition(of(after(act([jinxed,brute],JINX,{targets:[brute.id],rolls:[d20(20)]})),brute.id),'Clumsy'),undefined);
+ // Keen Eyes.
+ assert.deepEqual([keenEyesTargetDC(jinxed,5),keenEyesTargetDC(jinxed,11),keenEyesTargetDC(hero('Human','Skilled Human',[]),5)],[3,9,5]);
+
+ // Tail Toxin: the next Strike with that weapon, and only that one.
+ const blade={...maul,id:'own',name:'Shortsword',damageType:'piercing',attackBonus:15} as WeaponAttack;
+ const tail=hero('Kobold','Venomtail Kobold',[],{weapons:[blade]}),coated=of(after(act([tail,brute],'actions:ev8OHpBO3xq3Zt08',{mode:'own'})),tail.id);
+ assert.equal(condition(coated,'Tail Toxin')?.value,5);
+ const stung=swing([coated,brute]);
+ assert.deepEqual([persistent(of(stung,brute.id)),persistent(of(swing([coated,brute],'own',[d20(19),.5]),brute.id))],[[['poison','5']],[['poison','10']]]);
+ assert.equal(condition(of(stung,tail.id),'Tail Toxin'),undefined);
+ const missed=swing([coated,brute],'own',[d20(1)]);
+ assert.deepEqual([persistent(of(missed,brute.id)),condition(of(missed,tail.id),'Tail Toxin')],[[],undefined],'a miss wastes it');
+ assert.ok(!done(act([hero('Kobold','Venomtail Kobold',[]),brute],'actions:ev8OHpBO3xq3Zt08',{mode:'own'})),'not on a bludgeoning weapon');
+
+ // Chameleon Gnome.
+ const gnome=hero('Gnome','Chameleon Gnome',[],{skills:{stealth:8} as never}),hues=of(after(act([gnome,brute],'heritages:XeXWsvcWU3Zaj5WC')),gnome.id);
+ assert.equal(resolveCombatSkillCheck(hues,'stealth',[],'rolled-skill','hide').total-resolveCombatSkillCheck(gnome,'stealth',[],'rolled-skill','hide').total,2);
+
+ // Tail Spin: one check, two foes, a success counts as a critical success.
+ const second={...brute,id:'enemy-second',x:2,y:3} as Combatant;
+ const spinner=hero('Goblin','Tailed Goblin',['Hard Tail','Tail Spin'],{skills:{athletics:14} as never,skillRanks:{athletics:4} as never});
+ const spun=act([spinner,brute,second],'feats:rnEfO5eyRw7Fywzb',{targets:[brute.id],mode:second.id,rolls:[d20(10),.5]}),down=after(spun);
+ for(const id of [brute.id,second.id])assert.ok(condition(of(down,id),'Prone')&&of(down,id).currentHp<300,id);
+ assert.deepEqual([of(down,spinner.id).attacksThisTurn,of(down,spinner.id).actionsRemaining],[1,1]);
+
+ // Torch Goblin: needs a flame, then burns whoever it hits or whoever lays hands on it.
+ const torch=[{id:'t',x:3,y:3,brightRadiusFt:20,dimRadiusFt:40,label:'Torch',attachedToCombatantId:'comb-pc-a'}],TORCH='feats:U5FcfRvveTKtgebq';
+ const cold=hero('Goblin','Charhide Goblin',['Torch Goblin']);
+ assert.ok(!done(act([cold,brute],TORCH)),'nothing to light it with');
+ const lit=of(after(act([cold,brute],TORCH,{lights:torch})),cold.id);
+ assert.deepEqual(persistent(lit),[['fire','1d6']]);
+ const hp=(s:readonly Combatant[])=>of(s,brute.id).currentHp;
+ assert.equal(hp(swing([cold,brute]))-hp(swing([lit,brute])),2,'1 fire damage for each of two weapon dice');
+ const grab=(goblin:Combatant)=>{
+  const wrestler={...brute,skills:{athletics:30},skillRanks:{athletics:4},freeHands:1,weapons:[]} as unknown as Combatant;
+  const run=dispatchCombatAction(initialCombatantSnapshot([goblin,wrestler]),{id:'grab',actorId:brute.id,actionId:'basic:grapple',targetIds:[goblin.id]},0,geo(),dice([d20(12),.5]));
+  assert.ok(run.snapshot.revision>0,JSON.stringify(run.route).slice(0,300));
+  return run.snapshot.state;
+ };
+ assert.ok(hp(grab(lit))<300&&hp(grab(cold))===300,'whoever grabs it burns');
+
+ // Glorious Gamtu.
+ const dokkaebi=hero('Goblin','Dokkaebi Goblin',['Glorious Gamtu']),hatted=of(after(act([dokkaebi,brute],'feats:rLP6gkn74KxjqUz6',{mode:dokkaebi.id})),dokkaebi.id);
+ assert.ok(condition(hatted,'Gamtu Hat'));
+ const gone=of(after(act([hatted,brute],'feats:rLP6gkn74KxjqUz6:hat-trick')),dokkaebi.id);
+ assert.ok(condition(gone,'Invisible')&&!condition(gone,'Gamtu Hat'));
+ assert.ok(!done(act([dokkaebi,brute],'feats:rLP6gkn74KxjqUz6:hat-trick')),'no hat, no trick');
+
+ // Ankle Bite: offered when a foe takes hold; a critical hit lets go.
+ const jaws={...maul,id:'ancestry-heritage-razortooth-jaws',name:'Jaws',damageType:'piercing',attackBonus:15,damageDice:1,traits:['finesse','unarmed']} as WeaponAttack;
+ const biter=hero('Goblin','Razortooth Goblin',['Ankle Bite'],{weapons:[jaws],heldWeaponHands:{}});
+ for(const name of ['Grabbed','Restrained'] as const){
+  const held=settleCombatConditionGrants([biter,brute],biter.id,[{name,sourceId:brute.id,durationRounds:1,expiresOnId:brute.id,expiresAt:'end'}]);
+  assert.deepEqual(openConditionResponses(held).map(r=>r.name),['Ankle Bite']);
+  const bite=(n:number)=>{const g=geo(brute.id);return dispatchCombatAction(initialCombatantSnapshot([...held]),l4ClassFeatRequest('bite',biter.id,'feats:PncXj46fgSwTWRl6',[],{mode:'use'}),0,g,dice([d20(n),.5]));};
+  const crit=bite(20),hit=bite(5);
+  assert.ok(crit.snapshot.revision>0,JSON.stringify(crit.route).slice(0,400));
+  assert.ok(!condition(of(crit.snapshot.state,biter.id),name)&&hp(crit.snapshot.state)<300);
+  assert.ok(condition(of(hit.snapshot.state,biter.id),name),'an ordinary hit does not free it');
+  assert.deepEqual([of(hit.snapshot.state,biter.id).reactionAvailable,of(hit.snapshot.state,biter.id).attacksThisTurn],[false,0]);
+ }
+
+ // Benefactor's Strike.
+ const claws={...jaws,id:'claw',name:'Claw'} as WeaponAttack,breath={shape:'cone',damageType:'acid',save:'reflex',tradition:'arcane'} as const;
+ const scaled=hero('Kobold','Dragonscaled Kobold',["Benefactor's Strike"],{weapons:[claws],versatileChoices:{koboldBreathBenefactor:breath}});
+ assert.deepEqual([persistent(of(swing([scaled,brute],'claw',[d20(20),.5]),brute.id)),persistent(of(swing([scaled,brute],'claw',[d20(4),.5]),brute.id))],[[['acid','1']],[]]);
+
+ // Duck!: the area of a Huge creature, not of a smaller one.
+ const ducker=hero('Kobold','Dragonscaled Kobold',['Duck!'],{saves:{fortitude:10,reflex:22,will:10}});
+ const degree=(size:'Huge'|'Large',n:number,areaOriginSize=true)=>resolveRolledEffectSave(ducker,'reflex',n,30,['fire'],[],[],areaOriginSize?{areaOriginSize:size}:{}).degree;
+ assert.deepEqual([degree('Huge',10),degree('Large',10),degree('Huge',10,false),degree('Huge',7)],['criticalSuccess','success','success','failure']);
+ const clumsy={...ducker,saves:{fortitude:10,reflex:5,will:10}};
+ assert.equal(resolveRolledEffectSave(clumsy,'reflex',3,30,['fire'],[],[],{areaOriginSize:'Huge'}).degree,'failure');
+
+ // Ally's Shelter: the ally's save modifier in place of your own.
+ const follower=hero('Kobold','Dragonscaled Kobold',["Ally's Shelter"],{saves:{fortitude:0,reflex:0,will:0}}),guard=hero('Human','Skilled Human',[],{id:'comb-pc-b',sourceCharacterId:'b',name:'Bo',x:3,y:2,saves:{fortitude:30,reflex:30,will:30}} as never);
+ const alone=blast(0,[follower],"Ally's Shelter",[.5]),sheltered=blast(0,[follower,{...guard,defeated:false}],"Ally's Shelter",[.5]);
+ assert.ok(!offers(alone,"Ally's Shelter")&&offers(sheltered,"Ally's Shelter"));
+ assert.ok(lost(sheltered)<lost(alone));
+
+ // A Step when someone else's move ends beside you.
+ const walk=(party:readonly Combatant[],mover:Combatant,to:{x:number;y:number},pick:string)=>{
+  const g=geo(mover.id),state=[...party,mover];let run=dispatchCombatAction(initialCombatantSnapshot(state),moveRequest('walk',mover.id,'stride',to.x,to.y),0,g,dice([.5]));
+  const seen:string[]=[];
+  while(run.snapshot.pending){
+   const prompt=pendingCombatPrompt(run.snapshot)!,choice=prompt.choices.find(c=>c.label.startsWith(pick));seen.push(...prompt.choices.map(c=>c.label));
+   run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,choice?.id??null),run.snapshot.revision,g,dice([.5])) as typeof run;
+  }
+  assert.ok(run.snapshot.revision>0,JSON.stringify(run.route).slice(0,400));
+  return {seen,state:run.snapshot.state};
+ };
+ const lively=hero('Halfling','Gutsy Halfling',['Step Lively'],{weapons:[]}),giant={...brute,size:'Large',x:8,y:3} as Combatant;
+ const dodged=walk([lively],giant,{x:4,y:3},'Step Lively');
+ assert.ok(dodged.seen.some(l=>l.startsWith('Step Lively')),dodged.seen.join());
+ const stepped=of(dodged.state,lively.id);
+ assert.ok((stepped.x!==3||stepped.y!==3)&&!stepped.reactionAvailable);
+ assert.ok(!walk([lively],{...giant,size:'Medium'} as Combatant,{x:4,y:3},'Step Lively').seen.length,'large creatures only');
+ const scuttler=hero('Goblin','Snow Goblin',['Goblin Scuttle'],{weapons:[]}),friend={...guard,x:8,y:3,weapons:[]} as Combatant;
+ const scuttled=walk([scuttler,{...brute,x:11,y:11}],friend,{x:4,y:3},'Goblin Scuttle');
+ assert.ok(scuttled.seen.some(l=>l.startsWith('Goblin Scuttle'))&&!of(scuttled.state,scuttler.id).reactionAvailable,scuttled.seen.join());
 }
 console.log('Level 5 ancestry reactions, rerolls and answers passed');

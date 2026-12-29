@@ -19,6 +19,7 @@ import {ownsFeed} from './wispAbilities';
 import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
+import {GRABBED_ANSWER} from './ancestryActionIds';
 import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
@@ -113,6 +114,10 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:POLYMORPHIC_ESCAPE,name:'Polymorphic Escape',on:'gains',conditions:['Grabbed','Immobilized','Prone','Restrained'],traits:['yaoguai'],owns:ancestryFeat(POLYMORPHIC_ESCAPE),
   requires:(a,m)=>!m||m.option.split(',').some(n=>hasCondition(a,n as ConditionName)),
   text:(a,m)=>a.name+' became '+m.option.toLowerCase().replace(/,/g,' and ')+'. Change shape to escape? A DC 16 flat check ignores it and lets you Step.'},
+ {id:GRABBED_ANSWER,name:'Ankle Bite',on:'gains',conditions:['Grabbed','Restrained'],traits:['goblin'],owns:ancestryFeat(GRABBED_ANSWER),
+  requires:a=>hasCondition(a,'Grabbed')||hasCondition(a,'Restrained'),
+  offer:(a,s)=>s.some(c=>c.side!==a.side&&!c.defeated&&a.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.id)),
+  text:a=>a.name+' was '+(hasCondition(a,'Restrained')?'restrained':'grabbed')+'. Bite whoever did it? A critical hit breaks the hold.'},
  {id:SAVOR_THE_HUNT,name:'Savor the Hunt',on:'causes',conditions:['Frightened'],traits:['bugbear'],per:'hour',owns:ancestryFeat(SAVOR_THE_HUNT),
   requires:a=>savoredHp(a)>a.tempHp,
   text:(a,m,s)=>a.name+' frightened '+named(s,m.targetId)+'. Gain '+savoredHp(a)+' temporary Hit Points until your next turn?'},

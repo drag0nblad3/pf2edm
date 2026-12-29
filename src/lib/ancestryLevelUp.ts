@@ -15,8 +15,9 @@ import {additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/
 import {CONSULT_THE_STARS_SKILLS,DWARF_CLAN_LORE_TABLE,HOLD_MARK_EMBLEMS,NATURAL_MUTAGENS,chosenAncestrySkillGrant,iruxiClawUpgrade,mergeAncestryLores,naturalAttackChoices,ownedFixedAncestryLore,resolveFreeHeartBackground} from './ancestryAcquisition';
 import {ancestryFeatBonusGrants,ancestryTrainingPlan} from './ancestryFeatEffects';
 import {ancestryFeatWeapons} from './ancestryFeatWeapons';
-import {ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,withAdaptedCantrip,ancestryMagicFeats,rankedAncestryGrants,type AncestryMagicFeat} from './ancestryFeatMagic';
-import {DRACONIC_EXEMPLARS,VERSATILE_ATTACKS,allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,type VersatileChoices} from './versatileHeritageChoices';
+import {ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,adaptiveAdeptSpell,withAdaptedCantrip,ancestryMagicFeats,rankedAncestryGrants,type AncestryMagicFeat} from './ancestryFeatMagic';
+import {fixedHeritageFeats,heritageInnateCaster,heritageNaturalWeapons} from './ancestryHeritageRules';
+import {CULTURAL_FEATS,GOBLIN_HERITAGES,DRACONIC_EXEMPLARS,VERSATILE_ATTACKS,allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,type VersatileChoices} from './versatileHeritageChoices';
 
 /** Ancestry feats at level-up, through the same grants the character builder
  * uses: training, Lore, bonus feats, natural attacks, innate cantrips and
@@ -39,6 +40,15 @@ let commonWeapons:readonly {name:string;traits:readonly string[]}[]|undefined;
 const commonAncestryWeapons=()=>commonWeapons??=searchEquipment({type:'weapon',maxLevel:1}).flatMap(e=>{const traits=e.t.filter(t=>commonAncestries.includes(t));return traits.length?[{name:e.n,traits}]:[];}).sort((a,b)=>a.name.localeCompare(b.name));
 const traditions=['arcane','divine','occult','primal'] as const;
 const classCaster=(pc:CharacterSheet)=>pc.spellcasters.find(s=>s.castingSource==='class');
+const ownsNamed=(pc:CharacterSheet,name:string)=>pc.feats.some(f=>normalizeRulesName(f.name)===normalizeRulesName(name));
+/** Not judged once the feat is on the sheet: the builder shows the answer beside what it gave. */
+const culturalOptions=(pc:CharacterSheet,ancestry:string)=>(CULTURAL_FEATS[ancestry]??[]).filter(n=>pc.versatileChoices?.culturalFeat?.feat===n||!ownsNamed(pc,n));
+/** The next question of the learned feat itself, such as another skill for one already trained. */
+const culturalQuestion:Part=(pc,_feat,[,name,...answers])=>{const learned=name&&!ownsNamed(pc,name)?lookupCompendiumFeat(name):undefined;return learned?ancestryLevelUpNext(pc,learned,answers)??[]:[];};
+const koboldBenefactor=(dragon:string):Partial<Choices>=>{
+ const e=DRACONIC_EXEMPLARS.find(x=>x.dragon===dragon);
+ return {koboldBreathBenefactor:e&&{shape:e.shape,damageType:e.damageType,save:e.save,tradition:e.tradition} as Choices['koboldBreathBenefactor']};
+};
 const specs:Readonly<Record<string,ChoiceSpec>>={
  ...Object.fromEntries(naturalAttackChoices.map(row=>[row.sourceId,{parts:[pc=>!row.heritage||row.heritage===ancestryIdentity(pc.heritage)?row.options.map(o=>o.name):[]],save:([a])=>({[row.key]:a})} satisfies ChoiceSpec])),
  'feats:U38YThMudfDihnj1':one(VERSATILE_ATTACKS['Draconic Aspect'].map(a=>a.name),draconicAspect=>({draconicAspect})),
@@ -62,10 +72,16 @@ const specs:Readonly<Record<string,ChoiceSpec>>={
   parts:[(pc,feat)=>allowedExemplars(previous(pc,feat)).filter(e=>!pc.versatileChoices?.exemplar||e.dragon===pc.versatileChoices.exemplar).map(e=>e.dragon),
    (_pc,_feat,[dragon])=>draconicResistanceOptions(dragon)],
   save:([exemplar,resistance])=>({exemplar,resistance})},
- 'feats:PPUNMjRLQYnmwQvF':one(DRACONIC_EXEMPLARS.map(e=>e.dragon),dragon=>{
-  const e=DRACONIC_EXEMPLARS.find(x=>x.dragon===dragon);
-  return {koboldBreathBenefactor:e&&{shape:e.shape,damageType:e.damageType,save:e.save,tradition:e.tradition} as Choices['koboldBreathBenefactor']};
- }),
+ 'feats:PPUNMjRLQYnmwQvF':one(DRACONIC_EXEMPLARS.map(e=>e.dragon),koboldBenefactor),
+ // A kobold has one benefactor, so Kobold Breath's answer stands.
+ 'feats:9tO7Kovo3Ugy0175':{parts:[pc=>pc.versatileChoices?.koboldBreathBenefactor?[]:DRACONIC_EXEMPLARS.map(e=>e.dragon)],save:([dragon])=>dragon?koboldBenefactor(dragon):{}},
+ 'feats:eVn6hBjNjTB4liKw':{parts:[pc=>GOBLIN_HERITAGES.filter(h=>ancestryIdentity(h)!==ancestryIdentity(pc.heritage))],save:([a])=>({lamashtuHeritage:a})},
+ // The ancestry, its feat, and at level-up whatever that feat asks in turn.
+ 'feats:Z56DtGBd3AcZOCeG':{parts:[
+   pc=>Object.keys(CULTURAL_FEATS).filter(a=>ancestryIdentity(a)!==ancestryIdentity(pc.ancestry)&&culturalOptions(pc,a).length>0),
+   (pc,_feat,[ancestry])=>culturalOptions(pc,ancestry),culturalQuestion,culturalQuestion,culturalQuestion,
+  ],save:([ancestry,feat])=>ancestry&&feat?{culturalFeat:{ancestry,feat}}:{}},
+ 'feats:DBWfPOYZaupwo3rz':{parts:[pc=>{const from=pc.versatileChoices?.adaptedCantrip?.tradition;return !from?[]:listCompendiumSpells(s=>s.r<=1&&!s.fo&&s.tr.includes(from)&&(!s.ra||s.ra==='common')&&!isDniCompendiumSpell(s)).map(s=>s.n).sort();}],save:([adaptiveAdept])=>({adaptiveAdept})},
  'feats:NySPRgD0FjZY2QGs':{parts:[],save:()=>({})},
  // Two weapons, each from a different common ancestry.
  'feats:5dOAR7OypjgUTz07':{parts:[()=>commonAncestryWeapons().map(w=>w.name),(_pc,_feat,[first])=>{
@@ -227,6 +243,24 @@ export function applyAncestryLevelUp(pc:CharacterSheet,feat:CompendiumFeat,recor
  const had=new Set(next.weapons.map(w=>w.id)),earlier=new Set(ancestryFeatWeapons(before.feats,next.level,next.attributes,rank,0,thief,next.ancestry,next.heritage,versatile).map(w=>w.id));
  next={...next,weapons:[...next.weapons,...attacks.filter(w=>!had.has(w.id)&&!earlier.has(w.id))]};
  if(iruxiClawUpgrade([record],next.level,ancestryIdentity(next.ancestry),versatile.iruxiArmaments))next={...next,weapons:next.weapons.map(w=>w.id==='ancestry-heritage-NfkxFWUeG6g41e8w'?{...w,damageDie:6,traits:[...new Set([...w.traits,'versatile p'])]}:w)};
+ if(plan.choices.culturalFeat&&record.publishedFeatSourceId==='feats:Z56DtGBd3AcZOCeG'){
+  const {ancestry,feat:name}=plan.choices.culturalFeat,learned=lookupCompendiumFeat(name)!;
+  next=withGrantedFeat(next,record,{name:'Adopted Ancestry',category:'General',extra:ancestry});
+  const child={...classifyImportedFeat(learned.n,'Ancestry',record.level),id:record.id+':learned',slot:record.name+' grant'};
+  const taught=applyAncestryLevelUp({...next,feats:[...next.feats,child]},learned,child,plan.answers.slice(2));
+  if(!taught)return undefined;
+  next=taught;
+ }
+ const second=plan.choices.lamashtuHeritage;
+ if(second){
+  for(const name of fixedHeritageFeats('Goblin',second))next=withGrantedFeat(next,record,{name,category:'Skill'});
+  const teeth=heritageNaturalWeapons('Goblin',second,next.level,next.attributes,rank,getWeaponSpecializationBonus(next.className,next.level,rank),thief,next.feats);
+  next={...next,weapons:[...next.weapons,...teeth.filter(w=>!next.weapons.some(o=>o.id===w.id))]};
+  const magic=heritageInnateCaster('Goblin',second,undefined,next.level,next.attributes.cha,Math.max(2,...next.spellcasters.map(s=>s.proficiencyRank??0)) as ProficiencyRank);
+  if(magic&&!next.spellcasters.some(s=>s.name===magic.name))next={...next,spellcasters:[...next.spellcasters,magic]};
+ }
+ const adeptCaster=classCaster(next),adept=plan.choices.adaptiveAdept&&adeptCaster&&adeptCaster.tradition!=='innate'?adaptiveAdeptSpell(next.feats,next.level,adeptCaster.tradition,next.versatileChoices?.adaptedCantrip?.tradition,{spell:plan.choices.adaptiveAdept}):undefined;
+ if(adept)next={...next,spellcasters:next.spellcasters.map(s=>s===adeptCaster&&!s.spells.some(x=>x.name===adept.name)?{...s,spells:[...s.spells,adept]}:s)};
  const caster=classCaster(next),adapted=caster&&caster.tradition!=='innate'?adaptedCantripSpell([record],next.level,caster.tradition,versatile.adaptedCantrip):undefined;
  if(caster&&adapted)next={...next,spellcasters:next.spellcasters.map(s=>s===caster?{...s,spells:withAdaptedCantrip(s.spells,s.castingType,adapted,versatile.adaptedCantrip?.replaces)}:s)};
  // Innate cantrips. Daily innate spells have their own acquisition step.
