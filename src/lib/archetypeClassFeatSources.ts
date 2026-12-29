@@ -83,7 +83,7 @@ export function ownsGrantedMulticlassFeat(owner: {level: number; feats?: readonl
   if (isDniFeat(name, sourceId)) return false;
   const exact = (f: ImportedFeat, id: string) => f.publishedFeatSourceId === id && (!f.sourceLink || f.sourceLink.documentId === id && f.sourceLink.revision === featLinks.revision);
   return feats.some(parent => {
-    if (parent.category !== 'Archetype' || !parent.slot || parent.extra !== name || !parent.publishedFeatSourceId || !exact(parent, parent.publishedFeatSourceId) || parent.level > owner.level) return false;
+    if (parent.category !== 'Archetype' || !parent.slot || parent.extra?.split(' | ')[0] !== name || !parent.publishedFeatSourceId || !exact(parent, parent.publishedFeatSourceId) || parent.level > owner.level) return false;
     const basic = basicClassFeatRoots[parent.publishedFeatSourceId];
     const advanced = advancedClassFeatRoots[parent.publishedFeatSourceId];
     const row = basic ?? (advanced && basicClassFeatRoots[advanced.basicId]);
@@ -91,6 +91,6 @@ export function ownsGrantedMulticlassFeat(owner: {level: number; feats?: readonl
     const roots = feats.filter(f => f.category === 'Archetype' && f.name === row.rootName && exact(f, row.rootId) && !!f.slot && f.slot !== parent.slot && f.level >= 2 && f.level <= parent.level);
     if (roots.length !== 1) return false;
     if (advanced && !feats.some(f => f.category === 'Archetype' && f.name === row.name && exact(f, advanced.basicId) && !!f.slot && f.slot !== parent.slot && f.slot !== roots[0].slot && f.level >= 4 && f.level <= parent.level)) return false;
-    return feats.some(child => child.category === 'Class' && child.name === name && exact(child, sourceId) && child.level === parent.level && child.slot === 'Granted by ' + parent.name && child.id === parent.id + ':grant:' + sourceId);
+    return feats.some(child => child.category === 'Class' && child.name === name && exact(child, sourceId) && child.level === parent.level && child.slot === 'Granted by ' + parent.name && child.id === parent.id + ':grant:' + sourceId && (parent.extra === name || parent.extra === name + ' | ' + child.extra));
   });
 }

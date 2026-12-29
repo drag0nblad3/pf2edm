@@ -1,3 +1,4 @@
+import {createdCasterClassFeatChoices} from '../lib/archetypeBasicClassFeats';
 import {TACTICAL_EXPANSION,expandedCommanderTacticNames} from '../lib/commanderTactics';
 import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import {selectedChampionDeity,championDevotionSpell,championDomainOptions} from '../lib/rules/progression/championDeity';
@@ -523,6 +524,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     need(selectedRangerWardenSpells(draft).length !== rangerWardenChoiceCount(draft), 'feats', 'Choose one distinct initial warden spell for each Initiate Warden feat.', 'class');
     need(selectedRangerAdvancedWardenSpells(draft).length !== rangerAdvancedWardenChoiceCount(draft), 'feats', 'Choose one distinct advanced warden spell for each Advanced Warden feat.', 'class');
     need(livePreview.feats.some((f) => f.name === 'Esoteric Spellcasting' && !f.extra), 'feats', 'Choose the spell for Esoteric Spellcasting.', 'archetype');
+    for (const {record} of createdCasterClassFeatChoices(livePreview))
+      need(!record.extra, 'feats', 'Choose a class feat for '+record.name+' ('+record.slot+').', 'archetype');
     const pirate = pirateTrainingGrant(livePreview);
     need(pirate && !projectPirateTrainingChoice(livePreview, pirate.feat.extra), 'feats', 'Choose a Pirate Combat Training feat.', 'archetype');
     need(generalAudit.unmatched.length, 'feats', 'No eligible general feat slot for: ' + generalAudit.unmatched.join(', '), 'general');

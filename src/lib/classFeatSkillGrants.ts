@@ -1,6 +1,7 @@
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../types/pf2e';
 import {classifyImportedFeat} from './compendium/characterRules';
 import {publishedRankFloor} from './rules/imports/ownedRankUpgrades';
+import {ownsGrantedMulticlassFeat} from './archetypeClassFeatSources';
 import {isDniFeat} from './compendium/contentDni';
 
 type Child={name:string;id:string;skill?:SkillKey;rank?:ProficiencyRank;minimumLevel?:number;category?:'Skill'|'Feature'};
@@ -18,6 +19,8 @@ export const classFeatSkillGrantBindings:readonly Rule[]=[
  {name:'Raging Intimidation',id:'feats:XseJI9XhKNtZN8pv',classes:['Barbarian'],level:1,children:[{name:'Intimidating Glare',id:'feats:xQMz6eDgX75WX2ce',skill:'intimidation',rank:2},{name:'Scare to Death',id:'feats:mZttsiWl1ql5NvrH',skill:'intimidation',rank:8,minimumLevel:15}]},
 ];
 function owns(className:string,level:number,feats:readonly ImportedFeat[],rule:Rule){
+ if(rule.classes.some(cls=>ownsGrantedMulticlassFeat({level,feats},rule.id,rule.name,cls.toLowerCase(),rule.level)))
+  return feats.find(f=>f.category==='Class'&&f.publishedFeatSourceId===rule.id&&f.slot?.startsWith('Granted by '));
  return rule.classes.includes(className)&&level>=rule.level&&!isDniFeat(rule.name,rule.id)&&feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=rule.level&&f.level<=level&&f.name.trim().toLowerCase()===rule.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.id)&&(!f.sourceLink||f.sourceLink.documentId===rule.id));
 }
 export function classFeatSkillRankFloors(className:string,level:number,feats:readonly ImportedFeat[]){
