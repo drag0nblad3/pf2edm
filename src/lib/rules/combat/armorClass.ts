@@ -33,7 +33,7 @@ import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallReward
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
-import {spiritShieldProtection} from './spiritShields';
+import {spiritShieldProtection,greaterSecurityProtects} from './spiritShields';
 import {compiledGuards} from '../imports/compiledCreatureStrikes';
 import {liveArmorChanges,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
@@ -116,6 +116,9 @@ export function getEffectiveAC(
   const rider=allCombatants.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
   if(rider&&ridingFeat(rider,'Mounted Shield')&&rider.shield&&rider.shieldHeld!==false&&!isShieldBroken(rider.shield)&&hasCondition(rider,'Shield Raised'))
     candidates.push({source:'Mounted Shield',type:'circumstance',value:raisedShieldACBonus(rider)});
+  for(const owner of allCombatants)
+    if(greaterSecurityProtects(owner,target)&&owner.shield&&owner.shieldHeld!==false&&!isShieldBroken(owner.shield)&&hasCondition(owner,'Shield Raised'))
+      candidates.push({source:'Greater Security',type:'circumstance',value:raisedShieldACBonus(owner)});
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
     {candidates.push({source:'Raised shield',type:'circumstance',value:Math.max(raisedShieldACBonus(target),shieldTakeCoverAC(target))});

@@ -150,7 +150,11 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
  const attackingWeapon=target(state,input.instance.actorId)?.weapons.find(w=>w.id===input.weaponId);
  const attack={damageType:plan.damageType,rangedWeapon:attackingWeapon?.isRanged===true};
  const trigger=event(input,'damage.before',{window:'damage',...(attackingWeapon?{weaponId:attackingWeapon.id}:{}),...attack,packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total,...(plan.damageSource?.magical===true?{magical:true}:{})});
- if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:shieldBlockHardness(defender,attack),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ const choices=defensiveCandidates(state,trigger,geometry);
+ // An ally's shield and the recipient's shield are alternative damage
+ // defenses: do not spend a second shield for the same resolved packet.
+ const allyBlock=choices.some(c=>c.actionId==='reaction:shield-block'&&c.reactorId!==defender.id);
+ if(choices.length)return {status:'window',event:allyBlock?{...trigger,data:{...trigger.data,responsePolicy:'first-accepted'}}:trigger,continuation:json({kind:'damage',input,plan,blockHardness:shieldBlockHardness(defender,attack),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  const redirected=sacrificeWindow(state,input,plan,geometry,priorChanges,priorEvents);
  if(redirected)return redirected;
  const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});

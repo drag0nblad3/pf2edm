@@ -124,6 +124,42 @@ assert.equal(guardianRestrictedReactionEligible(quickReady,reactionAction,clock.
 assert.equal(guardianRestrictedReactionEligible(grantGuardianInitiativeReactions({...quickBlock,firstTurnStarted:false},clock.encounterId),qb,clock.encounterId),false);
 const quickSpent=spendGuardianRestrictedReaction(quickReady,qb,clock.encounterId);
 assert.equal(guardianRestrictedReactionEligible(quickSpent,qb,clock.encounterId),false);
+// Warden and Greater Security use the same ally-facing Shield Block receipt.
+{
+ const {classifyImportedFeat}=await import('../src/lib/pf2eCompendium');
+ const {allyShieldBlockFeat,greaterSecurityProtects}=await import('../src/lib/rules/combat/spiritShields');
+ const {hasActionGrant}=await import('../src/lib/rules/imports/actionGrants');
+ const {getEffectiveAC}=await import('../src/lib/rules/combat/armorClass');
+ const warden={...blocker,id:'warden',className:'Champion',level:8,x:0,y:1,firstTurnStarted:true,feats:[classifyImportedFeat('Shield Warden','Class',6),classifyImportedFeat('Quick Shield Block','Class',8)],reactionAvailable:false};
+ const ready=grantGuardianInitiativeReactions(warden,clock.encounterId);
+ const bare={...defender,resistances:[],reactionAvailable:false,conditions:[]};
+ assert.ok(allyShieldBlockFeat(ready,bare));assert.ok(hasActionGrant(ready,'reaction:shield-block'));
+ assert.ok(guardianRestrictedReactionEligible(ready,qb,clock.encounterId));
+ const security={...ready,id:'security',x:0,y:3,feats:[classifyImportedFeat('Greater Security','Class',8)],reactionAvailable:true};
+ const linked={...bare,conditions:[{name:'Spirit Shield' as const,value:1,sourceId:security.id}]};
+ assert.ok(greaterSecurityProtects(security,linked));
+ const ac=(owner:Combatant)=>getEffectiveAC(linked,null,[linked,owner],reactionGeometry.tileMap).ac;
+ assert.equal(ac(security),ac({...security,conditions:[]})+2);
+ assert.equal(ac({...security,shieldHeld:false}),ac({...security,conditions:[]}));
+ assert.equal(greaterSecurityProtects({...security,feats:[]},linked),false);
+ for(const [owner,ally] of [[ready,bare],[security,linked],[ready,{...bare,hasShieldBlock:true,reactionAvailable:true,shieldHeld:true,shield:blocker.shield,conditions:[{name:'Shield Raised' as const}]}]] as const){
+  const start=initialCombatantSnapshot([enemy,ally,owner]);
+  const pending=dispatchCombatAction(start,strikeRequest('ally-block-'+owner.id,enemy.id,ally.id,sword.id),0,reactionGeometry,rng);
+  const prompt=pendingCombatPrompt(pending.snapshot);
+  assert.ok(prompt,JSON.stringify(pending.route).slice(0,700));
+  assert.equal(prompt.reactorId,owner.id);
+  const choice=prompt.choices.find(c=>c.actionId==='reaction:shield-block');assert.ok(choice);
+  const accepted=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,choice.id),pending.snapshot.revision,reactionGeometry,rng);
+  let declined=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,reactionGeometry,rng);
+  const next=pendingCombatPrompt(declined.snapshot);
+  if(next)declined=resumeCombatAction(declined.snapshot,combatPromptDecision(next,null),declined.snapshot.revision,reactionGeometry,rng);
+  assert.equal(accepted.snapshot.receipts[0]?.status,'completed');
+  assert.equal(accepted.snapshot.state.find(c=>c.id===ally.id)!.currentHp,declined.snapshot.state.find(c=>c.id===ally.id)!.currentHp+5);
+  assert.equal(accepted.snapshot.state.find(c=>c.id===owner.id)!.currentHp,owner.currentHp);
+  assert.ok(accepted.snapshot.state.find(c=>c.id===owner.id)!.shield!.currentHp<owner.shield!.currentHp);
+ }
+}
+
 
 
 
