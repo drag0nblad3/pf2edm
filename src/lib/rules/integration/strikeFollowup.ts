@@ -1,5 +1,5 @@
 import {markToppled} from './conditionResponses';
-import {INNER_FIRE,planInnerFireContact,recordInnerFireContact,replayInnerFireContact} from './innerFireContact';
+import {INNER_FIRE,settleTorchContact,planInnerFireContact,recordInnerFireContact,replayInnerFireContact} from './innerFireContact';
 import {clingingHoldEligible} from './clingingAttachment';
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
@@ -138,15 +138,18 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
    const windowId=i.occurrenceId+':disengaging-twist';
    return {status:'pending',windowId,choices:[{id:JSON.stringify([windowId,t.id,DISENGAGING_TWIST]),eventId:windowId,reactorId:t.id,actionId:DISENGAGING_TWIST}],continuation:{data:change.data},events:[...events,event('disengaging-twist','condition.apply',{window:'disengaging-twist'})]};
   }
-  return {status:'continue',changes:[change],events,
+  const torch=existing?undefined:settleTorchContact(applyStrikeFollowup(state,change,g.regeneration,g),{id:i.occurrenceId,rootId:i.action.context.instance!.rootId},a.id,t.id,degree,g.turnOwnerId,random);
+  return {status:'continue',changes:[change,...torch?.changes??[]],events:[...events,...torch?.events??[]],
    trace:[{phase:'effect',ruleId:source.id,outcome:'applied',detail:existing?'Renewed existing hold without a check':source.name+' '+degree+'; no MAP applied or increased',source}]};
  },resume(state,i,continuation,decision,random){
   const plan=read(state,i),data=(continuation as {data?:StateChange['data']}|null)?.data,windowId=i.occurrenceId+':disengaging-twist';
   if(!plan||plan.existing||!data||data.twist!==undefined||data.targetId!==plan.t.id||decision.windowId!==windowId)throw Error('Invalid Disengaging Twist continuation');
   const source=plan.b.definition.source,change:StateChange={id:i.occurrenceId+':result',type:STRIKE_FOLLOWUP,entityId:plan.a.id,source,data};
-  if(decision.choiceId===null)return {status:'continue',changes:[change],events:[],trace:[]};
+  const torch=(settled:StateChange)=>settleTorchContact(applyStrikeFollowup(state,settled,g.regeneration,g),{id:i.occurrenceId,rootId:i.action.context.instance!.rootId},plan.a.id,plan.t.id,data.degree,g.turnOwnerId,random);
+  if(decision.choiceId===null){const burned=torch(change);return {status:'continue',changes:[change,...burned.changes],events:burned.events,trace:[]};}
   if(decision.choiceId!==JSON.stringify([windowId,plan.t.id,DISENGAGING_TWIST]))throw Error('Invalid Disengaging Twist choice');
   const natural=dieRollerFromRandom(random)(20),{total,dc,degree}=settleDisengagingTwist(applyFollowupOutcome(state,change,g.regeneration,g),plan.t.id,plan.a.id,natural,g);
-  return {status:'continue',changes:[{...change,data:{...data,twist:natural}}],events:[{id:i.occurrenceId+':twist',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:plan.t.id,actionId:DISENGAGING_TWIST,targetIds:[plan.a.id],data:{natural,total,dc,degree,label:'Escape'}}],trace:[]};
+  const twisted:StateChange={...change,data:{...data,twist:natural}},burned=torch(twisted);
+  return {status:'continue',changes:[twisted,...burned.changes],events:[...burned.events,{id:i.occurrenceId+':twist',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:plan.t.id,actionId:DISENGAGING_TWIST,targetIds:[plan.a.id],data:{natural,total,dc,degree,label:'Escape'}}],trace:[]};
  }};
 }

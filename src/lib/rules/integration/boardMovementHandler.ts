@@ -24,7 +24,7 @@ import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps,footprintFits} from '../combat/gridGeometry';
 import {scamperUnderfoot} from '../../ancestryMovement';
-import {skateForPath,reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
+import {skateForPath,climbForPath,climbsOnlyStone,reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
 import {getTileElevationFt,tileKey,occupiedSquareKeys,canShareFootprint,footprintStepFits,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {isApproachStrikeReaction} from './movementApproachStrikeReaction';
@@ -98,7 +98,8 @@ return createMovementWindowHandler<Combatant[]>({
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
     const chosenPath=invocation.action.context.facts['movement.path'];
-    const ordinaryAllowance=movementAllowanceFt(skateForPath(actor,Array.isArray(chosenPath)?chosenPath.filter((k):k is string=>typeof k==='string'):undefined,mode,state,geometry.encounter,geometry.tileMap),state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds,progress.speedPenaltyFt);
+    const chosenKeys=Array.isArray(chosenPath)?chosenPath.filter((k):k is string=>typeof k==='string'):undefined;
+    const ordinaryAllowance=movementAllowanceFt(skateForPath(climbForPath(actor,chosenKeys,mode,geometry.tileMap),chosenKeys,mode,state,geometry.encounter,geometry.tileMap),state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds,progress.speedPenaltyFt);
     const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
@@ -131,7 +132,7 @@ return createMovementWindowHandler<Combatant[]>({
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random,progress)=>{
     if(path.kind==='jump'&&geometry)return resolveJumpStep(state,invocation,to,geometry,random,progress?.speedPenaltyFt??0);
-    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):{nowSeconds:geometry?.nowSeconds});
+    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):{nowSeconds:geometry?.nowSeconds},!!geometry&&climbsOnlyStone(path.points.map(p=>tileKey(p.x,p.y)),geometry.tileMap));
     if(special.status==='disrupted')return special;
     const balance=beforeTerrainBalance(state,invocation,from,to,index,random,geometry,progress,movementMode(invocation.action.definition.id));
     return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;
