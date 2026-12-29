@@ -311,6 +311,7 @@ export type CampaignHubViewContext = ReturnType<typeof useCampaignHubController>
 import { CampaignHubHeader } from './CampaignHubHeader';
 import { CampaignHubWorkspace } from './CampaignHubWorkspace';
 import { SunboughCampusHub } from './ap/SunboughCampusHub';
+import { AshesBastionHub } from './ap/AshesBastionHub';
 import { getAdventurePathModule } from '../lib/campaigns/apFramework/registry';
 
 export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
@@ -319,6 +320,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
   const usesCampusHub = Boolean(
     apModule?.customModes?.some((m) => m.id === 'campus-hub' && m.replacesDefaultHub),
   );
+  const usesBastionHub = Boolean(
+    apModule?.customModes?.some((m) => m.id === 'bastion-vigil' && m.replacesDefaultHub),
+  );
 
   return (
     <div className="max-w-[1440px] mx-auto px-2.5 md:px-5 py-2.5 md:py-3 pb-20 md:pb-8 space-y-3 md:space-y-4">
@@ -326,6 +330,14 @@ export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
 
           {usesCampusHub && props.onDispatchApAction ? (
             <SunboughCampusHub
+              campaign={props.campaign}
+              activeParty={props.activeParty}
+              onGoToRoster={props.onGoToRoster}
+              onStartSession={props.onStartSession}
+              onDispatchApAction={props.onDispatchApAction}
+            />
+          ) : usesBastionHub && props.onDispatchApAction ? (
+            <AshesBastionHub
               campaign={props.campaign}
               activeParty={props.activeParty}
               onGoToRoster={props.onGoToRoster}

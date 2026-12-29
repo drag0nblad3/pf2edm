@@ -13,6 +13,8 @@ import { createCampaignState } from '../src/data/campaigns/factory';
 import { groupCampaignSaves } from '../src/data/campaigns/library';
 import { ASHES_AP_MODULE } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/module';
 import { ASHES_MAPS } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/mapsAndEncounters';
+import { isClassifiedWall } from '../src/data/mapWalls';
+import { registerBuiltInAdventurePaths } from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import { searchCreatures } from '../src/lib/bestiary';
 import { searchEquipment } from '../src/lib/equipmentCompendium';
 import { validateBackupCampaign } from '../src/lib/deviceBackup';
@@ -21,6 +23,8 @@ import {
   canAccessSessionOutfitter,
   resolveCampaignNpcPortrait,
 } from '../src/lib/campaigns/sessionPresentation';
+import { initializeCombatants } from '../src/lib/combatEngine';
+import { adjustApEncounter } from '../src/lib/campaigns/apFramework/compiler';
 import {
   auditAdventurePathModule,
   compileAdventurePathCampaignState,
@@ -668,4 +672,130 @@ assert.equal(
   s9BaseBannerDc - 2,
 );
 
-console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes S0-S9, and persistence passed');
+// Verify Ashes Act I expansion: interactive exploration mapConfigs, wall classifications, NPC portraits, and live launcher registration.
+const ashesAct1ExplorationIds = [
+  'ashes-s0-courtyard',
+  'ashes-s1-road-investigation',
+  'ashes-s2-crypt-antechamber',
+  'ashes-s3-forest-track',
+  'ashes-s4-abbey-approach',
+] as const;
+for (const session of (ASHES_AP_MODULE.sessions ?? []).filter((s) => s.sessionNumber <= 4)) {
+  assert.ok(
+    (session.reflectionQuestions?.length ?? 0) >= 2,
+    `Expected Act I session ${session.id} to have at least 2 reflection questions`,
+  );
+  for (const node of Object.values(session.nodes)) {
+    if (node.type === 'exploration' && (ashesAct1ExplorationIds as readonly string[]).includes(node.id)) {
+      assert.ok(node.mapConfig, `Expected Act I exploration node ${node.id} to define mapConfig`);
+      const hotspotIds = new Set(node.hotspots.map((h) => h.id));
+      for (const marker of node.mapConfig.markers) {
+        if (marker.hotspotId) {
+          assert.ok(
+            hotspotIds.has(marker.hotspotId),
+            `Marker ${marker.id} in ${node.id} references unknown hotspot ${marker.hotspotId}`,
+          );
+        }
+      }
+    }
+  }
+}
+for (const session of ASHES_AP_MODULE.sessions ?? []) {
+  for (const node of Object.values(session.nodes)) {
+    if (node.type !== 'combat') continue;
+    for (const tile of node.encounter.terrainTiles) {
+      if (tile.terrain === 'wall' && tile.label) {
+        assert.ok(
+          isClassifiedWall(tile.label),
+          `Unclassified Ashes wall label "${tile.label}" in ${session.id}/${node.id}`,
+        );
+      }
+    }
+  }
+}
+assert.ok((ASHES_AP_MODULE.knownNpcs?.length ?? 0) >= 12, 'Expected expanded Ashes NPC cast (>= 12)');
+for (const npc of ASHES_AP_MODULE.knownNpcs ?? []) {
+  assert.ok(npc.portraitUrl, `Expected Ashes NPC ${npc.id} to have a portraitUrl`);
+}
+registerBuiltInAdventurePaths();
+assert.ok(
+  listAuthoredCampaignDefinitions().some((d) => d.id === ASHES_AP_MODULE.id),
+  'Expected registerBuiltInAdventurePaths() to expose Ashes of the Whispering Tyrant',
+);
+
+// End-to-end Crusader Relic runtime projection into live combat initialization.
+const relicHero = ashesCampaignState.roster[0];
+assert.ok(relicHero, 'Expected Ashes campaign state to have at least one hero');
+const elevatedRoster = ashesCampaignState.roster.map((pc, idx) =>
+  idx === 0 ? { ...pc, level: 5 } : pc,
+);
+let relicCampaign = { ...ashesCampaignState, roster: elevatedRoster };
+const consecrateRes = dispatchApSubsystemAction(
+  ASHES_AP_MODULE,
+  relicCampaign,
+  'bastion-vigilance-and-consecration',
+  { type: 'consecrate-site', siteId: 'sallowfield-crypt' },
+);
+assert.equal(consecrateRes.ok, true);
+relicCampaign = consecrateRes.campaign;
+const inheritRes = dispatchApSubsystemAction(
+  ASHES_AP_MODULE,
+  relicCampaign,
+  'reforged-crusader-relics',
+  {
+    type: 'inherit-keepsake',
+    characterId: relicHero.id,
+    keepsakeForm: 'lantern-charm',
+    keepsakeName: 'Vigil Dawn-Wick',
+  },
+);
+assert.equal(inheritRes.ok, true);
+relicCampaign = inheritRes.campaign;
+const aspectRes = dispatchApSubsystemAction(
+  ASHES_AP_MODULE,
+  relicCampaign,
+  'reforged-crusader-relics',
+  {
+    type: 'awaken-primary-aspect',
+    characterId: relicHero.id,
+    aspect: 'death',
+    characterLevel: 5,
+    milestoneConfirmed: true,
+  },
+);
+assert.equal(aspectRes.ok, true);
+relicCampaign = aspectRes.campaign;
+const giftRes = dispatchApSubsystemAction(
+  ASHES_AP_MODULE,
+  relicCampaign,
+  'reforged-crusader-relics',
+  {
+    type: 'awaken-gift',
+    characterId: relicHero.id,
+    giftId: 'relic-death-m2-grave-ward',
+    characterLevel: 5,
+  },
+);
+assert.equal(giftRes.ok, true);
+relicCampaign = giftRes.campaign;
+const s0SkirmishNode = relicCampaign.sessions[0]?.nodes['ashes-s0-skirmish'];
+assert.ok(s0SkirmishNode && s0SkirmishNode.type === 'combat', 'Missing S0 skirmish combat node');
+const adjustedWithRelics = adjustApEncounter(
+  ASHES_AP_MODULE,
+  relicCampaign,
+  s0SkirmishNode.encounter,
+  [],
+);
+const liveCombatants = initializeCombatants(relicCampaign.roster, adjustedWithRelics, []);
+const liveHero = liveCombatants.find((c) => c.sourceCharacterId === relicHero.id);
+assert.ok(liveHero, 'Expected live hero combatant');
+assert.ok(
+  liveHero.conditions.some((c) => c.name === 'Relic Gift' && c.sourceId === `ashes-relic:${relicHero.id}`),
+  'Expected awakened Crusader Relic to project native Relic Gift condition onto live combatant',
+);
+assert.ok(
+  liveHero.resistances?.some((r) => r.type === 'void' && r.value >= 2),
+  'Expected Funerary Equilibrium to project native void resistance onto live combatant',
+);
+
+console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes S0-S9, relics, and persistence passed');

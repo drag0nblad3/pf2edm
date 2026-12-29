@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Relic Gift'
   | 'Anchor'
   | 'Spell Survivor'
   | 'Cooldown: Demonblood Frenzy'
@@ -967,6 +968,10 @@ export interface CombatEncounterData {
     tiles?: GridTile[];
     darknessZones?: DarknessZone[];
   }>;
+  /** Optional per-character starting conditions projected by an Adventure Path module (e.g. awakened relics or boons). */
+  partyStartingConditions?: Readonly<Record<string, readonly ConditionInstance[]>>;
+  /** Optional per-character starting resistances projected by an Adventure Path module. */
+  partyStartingResistances?: Readonly<Record<string, readonly { type: string; value: number }[]>>;
 }
 
 export type {CombatLogEntry,FloatingText,DefensiveReactionChoice,PendingReaction,PendingHeroReroll} from './combatPresentation';
