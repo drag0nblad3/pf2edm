@@ -71,9 +71,16 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeR
   const further=domainFeatOptions({...torn,feats:torn.feats.filter(f=>f.name!=='Expanded Domain Initiate')},lookupCompendiumFeat('Expanded Domain Initiate')!).map(o=>o.label.split(':')[0].toLowerCase());
   assert.ok(further.every(d=>own.includes(d)&&!four.includes(d)));
   const {bindNativeClericDomain}=await import('../src/lib/rules/integration/clericDomains');
+  const {effectiveSpellRank}=await import('../src/lib/rules/integration/spellChecks');
   const chosen=(domain:string)=>bindNativeClericDomain({...torn,focusSpells:[],focusPointsMax:0,focusPointsCurrent:0},deity.id,{deityId:deity.id,domain})!;
-  const rank=(pc:Parameters<typeof initializeCombatants>[0][number])=>buildCastOptions(initializeCombatants([pc],{id:'f',gridWidth:5,gridHeight:5,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]} as unknown as Parameters<typeof initializeCombatants>[1],[])[0]).find(o=>o.kind==='focus')!.spell.rank;
-  assert.deepEqual([rank(chosen('protection')),rank(chosen('fire'))],[2,1]);
+  const focusSpell=(pc:Parameters<typeof initializeCombatants>[0][number],level=pc.level)=>buildCastOptions({...initializeCombatants([pc],{id:'f',gridWidth:5,gridHeight:5,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]} as unknown as Parameters<typeof initializeCombatants>[1],[])[0],level}).find(o=>o.kind==='focus')!.spell;
+  const protSpell=focusSpell(chosen('protection')),fireL4=focusSpell(chosen('fire')),fireL6=focusSpell(chosen('fire'),6);
+  assert.deepEqual([protSpell.rank,fireL4.rank,fireL6.rank],[2,1,2]);
+  assert.equal(fireL4.focusRankLower,1);
+  assert.equal(fireL4.damageFormula,'2d6','Splinter Faith scales damage down to rank 1 at level 4');
+  assert.equal(effectiveSpellRank(fireL4,4),1,'effectiveSpellRank respects focusRankLower at level 4');
+  assert.equal(fireL6.damageFormula,'4d6','Splinter Faith heightens damage to rank 2 at level 6');
+  assert.equal(effectiveSpellRank(fireL6,6),2,'effectiveSpellRank respects focusRankLower at level 6');
  }
  // A bomb thrown at an ally beside nobody: the offer pauses the Strike and the throw still finishes, taken or not.
  {
