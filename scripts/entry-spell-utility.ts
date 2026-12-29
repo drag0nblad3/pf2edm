@@ -49,3 +49,11 @@ export function readWeaponEndTurnDamage(spell:LinkedSource){
  if(!m||Number(m[1])!==4||Number(m[4])!==Number(m[1])*Number(m[3])||!s.publication?.remaster||s.time.value!=='2'||s.range.value!=='touch'||s.target.value!=='1 weapon'||s.area||s.defense||s.requirements||s.duration.value!=='1 minute'||s.duration.sustained||s.level.value!==1||s.heightening||s.rules?.length||Object.keys(s.damage??{}).length||Object.keys(s.overlays??{}).length||!s.traits.value.includes('sonic'))return;
  return {rangeFt:5,damageType:'sonic',rounds:10,maximumHits:Number(m[1]),ranks:Array.from({length:10},(_,i)=>({rank:i+1,perHit:1+Number(m[3])*Math.floor(i/Number(m[2]))}))};
 }
+
+/** An optional fortune that cancels one misfortune; immunity begins on use. */
+export function readMisfortuneCancellation(spell:LinkedSource,linked?:LinkedSource){
+ const s=spell.system,m=/^<p>[^<]+<\/p>\s*<p>Once during the spell's duration, before rolling a check, you can cancel out a misfortune effect on that roll, as normal when a fortune and misfortune effect apply to the same roll\. After canceling out the misfortune effect, the spell ends, and you are then temporarily immune to <em>[^<]+<\/em> for (\d+) minutes\.<\/p>\s*<p>@UUID\[[^\]]+\]<\/p>$/.exec(s.description?.value??''),duration=/^(\d+) minute$/.exec(s.duration?.value??'');
+ const rules=linked?.system.rules;
+ if(!m||!duration||!s.publication?.remaster||!s.traits.value.includes('cantrip')||!s.traits.value.includes('fortune')||s.time.value!=='2'||s.target.value||s.range.value||s.area||s.defense||s.duration.sustained||s.heightening||s.requirements||Object.keys(s.damage??{}).length||s.rules?.length||!rules||rules.length!==1||rules[0].key!=='RollOption'||rules[0].option!=='fortune'||rules[0].removeAfterRoll!==true||rules[0].toggleable!==true)return;
+ return {rounds:Number(duration[1])*10,immunityRounds:Number(m[1])*10};
+}

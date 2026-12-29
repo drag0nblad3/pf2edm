@@ -45,8 +45,12 @@ export function shelteringMistRows(sources,excluded,fingerprint,checkProgram){
 /** Project the single source-owned utility entry to shared native programs. */
 export function compiledUtilityRows(entries,sources,fingerprint,checkProgram){
  return entries.flatMap(e=>{
-  const effect=e.actions?.[0]?.effects?.[0];if(!['spell.vigor-recovery','spell.visible-teleport','spell.fixed-rune','spell.action-obligation','spell.renewable-shield','spell.weapon-end-turn-damage'].includes(effect?.type))return [];
+  const effect=e.actions?.[0]?.effects?.[0];if(!['spell.vigor-recovery','spell.visible-teleport','spell.fixed-rune','spell.cancel-misfortune','spell.action-obligation','spell.renewable-shield','spell.weapon-end-turn-damage'].includes(effect?.type))return [];
   const s=sources.get(e.sourceId),sys=s.system,d=effect.data,manualFollowups=e.unresolvedClauses.filter(c=>c.startsWith('Not played: ')).map(c=>c.slice(12));
+  if(effect.type==='spell.cancel-misfortune'){
+   const profiles=allRanks(s,checkProgram,()=>[{primitive:'effect.next-attack-fortune',input:{recipient:'self',grant:'Misfortune Cancellation',expires:'cancel-on-use',durationRounds:d.rounds,immunityRounds:d.immunityRounds}}]);
+   return [row(s,fingerprint,{target:'self',rangeFt:0,rangeText:'',targetText:sys.target.value,profiles,directCondition:true,manualFollowups})];
+  }
   if(effect.type==='spell.weapon-end-turn-damage'){
    const profiles={};for(const {rank,perHit} of d.ranks){const steps=[{primitive:'effect.weapon-end-turn-damage',input:{recipient:'recipient',perHit,maximumHits:d.maximumHits,damageType:d.damageType,durationRounds:d.rounds,expires:'origin-turn-start'}}];checkProgram(steps,s.id,rank);profiles[String(rank)]=steps;}
    return [row(s,fingerprint,{rangeFt:d.rangeFt,rangeText:'touch',target:'ally',targetText:sys.target.value,profiles,directCondition:true,weaponChoice:'recipient-wielded-weapon',manualFollowups})];

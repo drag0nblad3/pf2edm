@@ -15,7 +15,7 @@ import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import {noteDealtDamage} from '../src/lib/rules/combat/dealtDamage';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
-import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {psychicPsiNames,resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
@@ -542,6 +542,59 @@ export function checkTurnBoundarySpellEntry(entry:CompiledEntry,doc:SourceDoc):R
     });
    }
   }
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+/** An optional cancellation must survive a declined roll and acquire immunity
+ * only on an accepted roll. Compare the actual dice and resource receipts. */
+export function checkMisfortuneCancellationEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const failures:string[]=[];let trials=0,accepted=0;
+ const sys=doc.system,rounds=Number(/^(\d+) minute$/.exec(sys.duration.value)?.[1])*10,immunity=Number(/temporarily immune to <em>[^<]+<\/em> for (\d+) minutes/.exec(sys.description.value)?.[1])*10;
+ const geometry={encounter:{id:'fortune-fuzz',name:'Fuzz',gridWidth:30,gridHeight:30,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-fortune',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
+ for(const tradition of sys.traits.traditions as SpellEntry['tradition'][])for(let rank=1;rank<=10;rank++)for(const answer of ['yes','no','no-misfortune','expired','other-fortune']){
+  trials++;
+  try{
+   const level=rank*2-1,spell=resolveSpellEntry(doc.name,0,tradition,level),w=weapon({id:'fortune-weapon',name:'Longsword',group:'sword',damageType:'slashing'}),actor=person({id:geometry.turnOwnerId,side:'pc',level,freeHands:1,reactionAvailable:true,weapons:[w],heldWeaponHands:{[w.id]:1},spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:20,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]} as SpellcasterProfile]}),enemy=person({id:'fortune-foe',side:'enemy',x:1});
+   const option=buildCastOptions(actor).find(o=>o.spell.publishedSpellSourceId===entry.sourceId);if(!option)throw Error('Missing cast option');
+   const castReq=(id:string)=>compiledEffectSpellRequest(id,{actorId:actor.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},actor.id);
+   const snap=initialCombatantSnapshot([actor,enemy]),cast=executeCompiledEffectSpell(snap,castReq('fortune:cast'),snap.revision,geometry,{next:()=>.5});
+   if(cast.status!=='completed')throw Error('Cast '+cast.status+' '+JSON.stringify('issues'in cast?cast.issues:[]));
+   const caster=cast.snapshot.state[0];
+   check(caster.actionsRemaining===1&&caster.conditions.some(c=>c.name==='Misfortune Cancellation'&&c.durationRounds===rounds&&c.value===immunity)&&!caster.conditions.some(c=>c.name==='Misfortune Cancellation Immunity'),'Incorrect grant or cast debit');
+   const aged=answer==='expired'?Array.from({length:rounds}).reduce<Combatant[]>((a)=>tickConditionDurations(a,[caster.id],'start').combatants,[caster,enemy])[0]:caster;
+   const before=initialCombatantSnapshot([{...aged,conditions:[...aged.conditions,...(answer==='no-misfortune'?[]:[{name:'Ill Omen' as const,value:1}]),...(answer==='other-fortune'?[{name:'Sure Strike' as const}]:[])]},enemy]);
+   const req=strikeRequest('fortune:strike',actor.id,enemy.id,w.id),g={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry};
+   let draws=0;const rng={next:()=>draws++===0?.8:0};
+   const hit=dispatchCombatAction(before,req,before.revision,g,rng),pending=hit.snapshot.pending,choice=pending?.choices.find(c=>c.actionId==='fortune:cancel-misfortune');
+   check(!!choice===(answer==='yes'||answer==='no'),'Wrong optional choice eligibility');
+   const finished=choice?resumeCombatAction(JSON.parse(JSON.stringify(hit.snapshot)),{id:'fortune:answer',transactionId:req.id,windowId:pending!.windowId,choiceId:answer==='yes'?choice.id:null},hit.snapshot.revision,g,rng):hit;
+   check(!finished.snapshot.pending,'Strike did not settle');
+   const after=finished.snapshot.state[0],roll=finished.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+   check(roll?.data.natural===(answer==='no'||answer==='expired'?1:17),'Wrong fortune/misfortune die');
+   check(after.reactionAvailable&&after.actionsRemaining===0&&!after.conditions.some(c=>c.name==='Misfortune Cancellation Active'),'Fortune spent reaction or left active marker');
+   check(after.conditions.some(c=>c.name==='Misfortune Cancellation')===(answer!=='yes'&&answer!=='expired'),'Grant was incorrectly consumed');
+   check(after.conditions.some(c=>c.name==='Misfortune Cancellation Immunity'&&c.durationRounds===immunity)===(answer==='yes'),'Immunity must follow acceptance only');
+   if(answer==='yes'){
+    const retry=initialCombatantSnapshot([{...after,actionsRemaining:3},finished.snapshot.state[1]]),again=executeCompiledEffectSpell(retry,castReq('fortune:recast'),retry.revision,geometry,{next:()=>.5});
+    check(again.status==='rejected'&&JSON.stringify(again.snapshot.state)===JSON.stringify(retry.state),'Immune recast changed state');
+   }
+   if(answer==='yes'||answer==='no'){
+    const attack=resolveSpellEntry(tradition==='divine'?'Divine Lance':'Phase Bolt',0,tradition,level),magic={...caster,actionsRemaining:3,conditions:[...caster.conditions,{name:'Ill Omen' as const,value:1}],spellcasters:[{...caster.spellcasters![0],spells:[spell,attack]}]},magicSnap=initialCombatantSnapshot([magic,enemy]),option=buildCastOptions(magic).find(o=>o.spell.name===attack.name);
+    if(!option)throw Error('Missing spell attack option');
+    const magReq=compiledEffectSpellRequest('fortune:spell-attack',{actorId:magic.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},enemy.id);
+    let draws=0;const rng={next:()=>draws++===0?.8:0},hit=executeCompiledEffectSpell(magicSnap,magReq,magicSnap.revision,geometry,rng);
+    if(hit.status!=='pending')throw Error('Spell attack did not offer fortune: '+hit.status+' '+JSON.stringify('issues'in hit?hit.issues:[]));
+    const choice=hit.snapshot.pending?.choices.find(c=>c.actionId==='fortune:cancel-misfortune');if(!choice)throw Error('No optional spell attack cancellation');
+    const done=resumeCompiledEffectSpell(JSON.parse(JSON.stringify(hit.snapshot)),{id:'fortune:spell-answer',transactionId:magReq.id,windowId:hit.snapshot.pending!.windowId,choiceId:answer==='yes'?choice.id:null},hit.snapshot.revision,geometry,rng);
+    if(done.status!=='completed')throw Error('Spell attack did not complete '+done.status);
+    const after=done.snapshot.state[0],roll=done.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+    check(roll?.data.natural===(answer==='yes'?17:1)&&after.attacksThisTurn===1&&after.actionsRemaining===1&&after.reactionAvailable,'Spell attack fortune or debit mismatch');
+    check(after.conditions.some(c=>c.name==='Misfortune Cancellation Immunity')===(answer==='yes')&&after.conditions.some(c=>c.name==='Misfortune Cancellation')===(answer==='no')&&!after.conditions.some(c=>c.name==='Misfortune Cancellation Active'),'Spell attack grant settlement mismatch');
+   }
+   accepted++;
+  }catch(e){failures.push(tradition+' R'+rank+' '+answer+': '+String(e));}
  }
  return {trials,accepted,disrupted:0,gaps:[],failures};
 }

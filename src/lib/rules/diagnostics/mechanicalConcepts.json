@@ -5859,5 +5859,17 @@
     "integrationEvidence": [
       "Held weapon successful Strike receipts, deterministic end-turn adjacent recipient choice and capped damage via nativeTurnBoundary"
     ]
+  },
+  {
+    "id": "effect.optional-misfortune-cancellation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
+      "symbol": "consumeMisfortuneCancellation"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Source-derived duration; optional pre-roll Strike and single-target native spell attack cancellation; immunity on acceptance, not cast; declined and expired cases verified."
+    ]
   }
 ]

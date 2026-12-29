@@ -62,7 +62,7 @@ export function rollStrikeCheck(attacker:Combatant,targetId:string,weapon:Weapon
  const devised=devisedForStrike(attacker,targetId,weapon);
  const result=resolveCheck({
   ...contributions,baseModifier:bonus,dc:ac,
-  fortune:contributions.fortune??(hasCondition(attacker,'Sure Strike')?'Sure Strike':undefined),
+  fortune:contributions.fortune??(hasCondition(attacker,'Sure Strike')?'Sure Strike':hasCondition(attacker,'Misfortune Cancellation Active')?'Misfortune Cancellation':undefined),
   misfortune:contributions.misfortune??attackMisfortune(attacker)?.name,
   substitution:contributions.substitution??(devised===undefined?undefined:{source:'Devised',value:devised,effectType:'fortune'}),
  },roll);

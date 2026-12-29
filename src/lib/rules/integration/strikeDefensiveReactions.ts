@@ -1,3 +1,4 @@
+import {cancellationGrant,CANCEL_MISFORTUNE_WINDOW,CANCEL_MISFORTUNE_ACTION,CANCEL_MISFORTUNE_CHANGE} from './nativePrimitiveNextAttackFortune';
 import {variantRangedWeapon} from './strikeVariants';
 import {SPELL_RETALIATION,SPELL_RETALIATION_WINDOW,spellRetaliationReady,CAPTURE_MAGIC,captureMagicAmplificationReady} from './magusFollowups';
 import {answerAtOnce} from './manipulateReactionDriver';
@@ -63,7 +64,7 @@ import {enemyWantsShieldBlock} from '../combat/enemyShieldJudgement';
 import {armorTalisman} from '../effects/compiledTalismans';
 import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
 import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
-import {canOfferReaction,shieldBlockHardness} from '../../playerRules';
+import {canOfferReaction,shieldBlockHardness,devisedForStrike} from '../../playerRules';
 import {physicalDamage} from '../../damagePackets';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {resolveShieldBlock} from '../resolution/damage';
@@ -102,6 +103,11 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  if(!geometry.defensiveWindows)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
+ if(trigger.data.window===CANCEL_MISFORTUNE_WINDOW){
+  const grant=cancellationGrant(a),w=a.weapons.find(w=>w.id===trigger.data.weaponId);
+  if(!grant||!w||trigger.type!=='check.before'||trigger.instance?.mode!=='ordinary'||trigger.instance.actionId!==STRIKE||devisedForStrike(a,t.id,w)!==undefined||getStrikeVisibilityState(a,t,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,w.isRanged,false,geometry.nowSeconds).flatCheckDC>0)return [];
+  return [{id:JSON.stringify([trigger.id,a.id,CANCEL_MISFORTUNE_ACTION,grant.sourceId]),eventId:trigger.id,reactorId:a.id,actionId:CANCEL_MISFORTUNE_ACTION}];
+ }
  if(trigger.data.window==='spell-defense-capture')return trigger.type==='check.after'&&trigger.data.kind==='spell-attack'&&trigger.data.hit===false&&trigger.data.harmful===true&&captureMagicAmplificationReady(t,a)?
   [{id:JSON.stringify([trigger.id,t.id,CAPTURE_MAGIC]),eventId:trigger.id,reactorId:t.id,actionId:CAPTURE_MAGIC}]:[];
  if(trigger.data.window===SPELL_RETALIATION_WINDOW)return trigger.type==='check.after'&&trigger.data.kind==='spell-attack'&&trigger.data.hit===false&&spellRetaliationReady(t,a)?
@@ -256,6 +262,10 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
 const reactionClock=(g:StrikeGeometry)=>({encounterId:g.encounter.id,round:g.round??1,...(g.nowSeconds!==undefined?{nowSeconds:g.nowSeconds}:{})});
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
+ if(choice.actionId===CANCEL_MISFORTUNE_ACTION){
+  const grant=cancellationGrant(target(state,choice.reactorId)!)!;
+  return {status:'finished',changes:[{id:choice.id+':cancel',type:CANCEL_MISFORTUNE_CHANGE,entityId:choice.reactorId,source:{id:grant.sourceId!,kind:'spell',name:'Misfortune Cancellation'},data:{sourceId:grant.sourceId!,eventId:trigger.id}}],events:[],trace:[]};
+ }
  if(choice.actionId===CAPTURE_MAGIC)return {status:'finished',changes:[{...change(choice.id+':capture','strike.capture-magic',choice.reactorId,{originId:trigger.actorId,turnOwnerId:geometry.turnOwnerId}),source:{id:CAPTURE_MAGIC,kind:'feat',name:'Capture Magic'}}],events:[],trace:[]};
  if(choice.actionId===SPELL_RETALIATION)return {status:'finished',changes:[{...change(choice.id+':recharge','strike.recharge-spellstrike',choice.reactorId,{}),source:{id:SPELL_RETALIATION,kind:'feat',name:'Spell Retaliation'}}],events:[],trace:[]};
  if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};

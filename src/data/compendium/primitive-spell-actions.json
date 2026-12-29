@@ -244754,6 +244754,156 @@
    ]
   },
   {
+   "sourceId": "spells:lmHmKGs1N3yNAvln",
+   "sourceFingerprint": "34b6619a02a6ea1ba545fba3ee16e69e2575d80d026abd9e38f11c501352df75",
+   "name": "Wash Your Luck",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "fortune",
+    "manipulate"
+   ],
+   "traditions": [
+    "divine",
+    "occult"
+   ],
+   "target": "self",
+   "rangeText": "",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "manualFollowups": [
+    "Optional cancellation is offered for ordinary clearly observed weapon Strikes and single-target native spell attacks; saves, skill checks, attack volleys and special Strike variants are not played."
+   ]
+  },
+  {
    "sourceId": "spells:nWrcBLML2mCZxW5v",
    "sourceFingerprint": "6bae6e5109d6967b410377450409fb9338a55680ee34f3571f63f80a78b036d3",
    "name": "Bone Shield",
