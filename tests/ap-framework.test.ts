@@ -18,6 +18,12 @@ import {
   executeAshesRelicPower,
 } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
 import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
+import {
+  deriveSunboughCampaignPhase,
+  executeSunboughCombatPower,
+  getSunboughSeason,
+} from '../src/data/campaigns/sunbough/campusRuntime';
+import type { SunboughApState } from '../src/data/campaigns/sunbough/types';
 import { isClassifiedWall } from '../src/data/mapWalls';
 import { registerBuiltInAdventurePaths } from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import { searchCreatures } from '../src/lib/bestiary';
@@ -939,4 +945,140 @@ for (const session of (ASHES_AP_MODULE.sessions ?? []).filter((s) => s.sessionNu
 }
 assert.ok((ASHES_AP_MODULE.knownNpcs?.length ?? 0) >= 15, 'Expected expanded Act I+II Ashes NPC cast (>= 15)');
 
-console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes Acts I-II escalation & relics, Sunbough terrain/portraits, and persistence passed');
+// Sunbough tabletop experience: rank escalation, Courtyard Notices, Living Yearbook,
+// Field Partner, Five-House Approach, Spirit Mask Resonance, Cramming Fatigue,
+// Tall Tails Chronicle, Mentorship Style, and live combat projection/execution.
+assert.equal(deriveSunboughCampaignPhase([], 0, null).phase, 'book1-initiate-term');
+assert.equal(deriveSunboughCampaignPhase(['sunbough_caverns_cleared'], 3, null).phase, 'book2-kafira-civic');
+assert.equal(deriveSunboughCampaignPhase(['s7_graduation_complete'], 7, null).phase, 'book3-faculty-mentor');
+assert.equal(deriveSunboughCampaignPhase(['s12_embassy_departed'], 11, null).phase, 'book4plus-diplomat-archmage');
+assert.equal(getSunboughSeason(1).name, 'Monsoon Rains');
+assert.equal(getSunboughSeason(5).name, 'Golden Harvest');
+assert.equal(getSunboughSeason(8).name, 'Dry Wind');
+assert.equal(getSunboughSeason(11).name, 'Convocation Sun');
+
+let sbCampaign = compileAdventurePathCampaignState(SUNBOUGH_AP_MODULE);
+const sbHero = sbCampaign.roster[0];
+assert.ok(sbHero, 'Expected Sunbough compiled roster to have at least one scholar');
+
+// Inviting an unbefriended peer as Field Partner must fail closed.
+const badPartnerRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'SET_FIELD_PARTNER',
+  peerId: 'zahir-slypaw',
+});
+assert.equal(badPartnerRes.ok, false);
+
+// Resolving a Courtyard Notice spends 1 Term Beat, improves Zahir's bond, and grants Ethos.
+const noticeRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'RESOLVE_COURTYARD_NOTICE',
+  noticeId: 'notice-b1-mango-dare',
+  choiceId: 'ask-cook',
+});
+assert.equal(noticeRes.ok, true);
+sbCampaign = noticeRes.campaign;
+const sbAfterNotice = readApModuleState<SunboughApState>(SUNBOUGH_AP_MODULE, sbCampaign);
+assert.equal(sbAfterNotice?.termBeatsRemaining, 2);
+assert.equal(sbAfterNotice?.ethos?.peacemaker, 1);
+assert.equal(sbAfterNotice?.peers['zahir-slypaw']?.advantageUnlocked, true);
+
+// Now Zahir can be invited as Field Partner, and a House Approach + Spirit Mask + Inscription can be set.
+const partnerRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'SET_FIELD_PARTNER',
+  peerId: 'zahir-slypaw',
+});
+assert.equal(partnerRes.ok, true);
+sbCampaign = partnerRes.campaign;
+
+const approachRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'SET_HOUSE_APPROACH',
+  branch: 'verdant-canopy',
+});
+assert.equal(approachRes.ok, true);
+sbCampaign = approachRes.campaign;
+
+const maskRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'CRAFT_SPIRIT_MASK',
+  characterId: sbHero.id,
+  motif: 'Owl',
+});
+assert.equal(maskRes.ok, true);
+sbCampaign = maskRes.campaign;
+
+const inscribeRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'INSCRIBE_SPIRIT_MASK',
+  characterId: sbHero.id,
+  inscription: 'Etched with river-glass after the Welcome Walk',
+});
+assert.equal(inscribeRes.ok, true);
+sbCampaign = inscribeRes.campaign;
+assert.equal(
+  readApModuleState<SunboughApState>(SUNBOUGH_AP_MODULE, sbCampaign)?.maskInscriptions?.[sbHero.id]?.[0],
+  'Etched with river-glass after the Welcome Walk',
+);
+
+// Record a Tall Tale and Book 3 Mentorship style.
+const taleRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'RECORD_TALL_TALE',
+  title: 'The Teapot That Caught the Monsoon',
+  enthusiasm: 7,
+  storyLines: ['Line 1', 'Line 2', 'Line 3'],
+});
+assert.equal(taleRes.ok, true);
+sbCampaign = taleRes.campaign;
+
+const mentorRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'SET_MENTORSHIP_STYLE',
+  arcId: 'evening-reminiscing',
+  style: 'creative',
+});
+assert.equal(mentorRes.ok, true);
+sbCampaign = mentorRes.campaign;
+
+// Peacemaker Ethos is now 3 (notice +1, tall tale +1, creative mentorship +1) -> lowers nonlethal objective DC by 1!
+const sbBarnEncounter = (SUNBOUGH_AP_MODULE.sessions ?? [])
+  .flatMap((s) => Object.values(s.nodes))
+  .find((n) => n.type === 'combat' && n.encounter?.id === 'sunbough-b1-storage-barn');
+assert.ok(sbBarnEncounter && sbBarnEncounter.type === 'combat' && sbBarnEncounter.encounter);
+const rawBarnDc = sbBarnEncounter.encounter.objectives?.find((o) => o.id === 'rattle-gremlins')?.dc ?? 16;
+const adjustedBarn = adjustApEncounter(SUNBOUGH_AP_MODULE, sbCampaign, sbBarnEncounter.encounter, []);
+const adjustedBarnDc = adjustedBarn.objectives?.find((o) => o.id === 'rattle-gremlins')?.dc ?? 16;
+assert.equal(adjustedBarnDc, rawBarnDc - 1, 'Expected Peacemaker Ethos >= 3 to lower nonlethal objective DC by 1');
+
+// Verify Spirit Mask + Field Partner active powers and House Approach condition project into live combat.
+const sbPowers = adjustedBarn.partyRelicPowers?.[sbHero.id] ?? [];
+assert.ok(sbPowers.some((p) => p.id.startsWith('sunbough-mask-owl')), 'Expected Owl Spirit Mask power projected');
+assert.ok(sbPowers.some((p) => p.id === 'sunbough-peer-zahir'), 'Expected Zahir Field Partner power projected');
+
+const sbCombatants = initializeCombatants(sbCampaign.roster, adjustedBarn, []);
+const sbPcCombatant = sbCombatants.find((c) => c.sourceCharacterId === sbHero.id);
+const sbEnemyCombatant = sbCombatants.find((c) => c.side === 'enemy');
+assert.ok(sbPcCombatant && sbEnemyCombatant);
+assert.ok(
+  sbPcCombatant.conditions.some((c) => c.note?.includes('House Approach (Verdant Canopy)')),
+  'Expected Verdant Canopy House Approach condition on PC at combat start',
+);
+
+// Place enemy within 30 ft and execute Zahir's Field Partner Assist.
+const positionedCombatants = sbCombatants.map((c) =>
+  c.id === sbEnemyCombatant.id ? { ...c, x: sbPcCombatant.x + 2, y: sbPcCombatant.y } : c,
+);
+const zahirPower = sbPowers.find((p) => p.id === 'sunbough-peer-zahir')!;
+const execZahir = executeSunboughCombatPower(positionedCombatants, sbPcCombatant.id, zahirPower, sbEnemyCombatant.id);
+assert.equal(execZahir.ok, true);
+assert.equal(execZahir.actionsSpent, 1);
+const rattledEnemy = execZahir.combatants.find((c) => c.id === sbEnemyCombatant.id);
+assert.ok(rattledEnemy?.conditions.some((c) => c.name === 'Off-Guard'));
+assert.ok(rattledEnemy?.conditions.some((c) => c.name === 'Clumsy' && c.value === 1));
+
+// Advancing a Term Month archives a Living Yearbook spread and refreshes Term Beats to 3.
+const advanceRes = dispatchApSubsystemAction(SUNBOUGH_AP_MODULE, sbCampaign, 'campus-life', {
+  type: 'ADVANCE_TERM_MONTH',
+  partySize: 4,
+});
+assert.equal(advanceRes.ok, true);
+const sbAfterAdvance = readApModuleState<SunboughApState>(SUNBOUGH_AP_MODULE, advanceRes.campaign);
+assert.equal(sbAfterAdvance?.termBeatsRemaining, 3);
+assert.equal(sbAfterAdvance?.yearbookEntries?.length, 1);
+assert.ok(sbAfterAdvance?.yearbookEntries?.[0]?.highlights.some((h) => h.includes('Zahir Slypaw')));
+
+console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes Acts I-II escalation & relics, Sunbough tabletop experience/terrain/portraits, and persistence passed');

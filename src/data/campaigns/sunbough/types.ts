@@ -157,6 +157,32 @@ export interface Book3ExpeditionState {
   readonly korideLettersFound: boolean;
 }
 
+export type SunboughEthosKey = 'peacemaker' | 'archivist' | 'protector' | 'trickster';
+
+export interface SunboughEthosScores {
+  readonly peacemaker: number;
+  readonly archivist: number;
+  readonly protector: number;
+  readonly trickster: number;
+}
+
+export interface SunboughYearbookEntry {
+  readonly id: string;
+  readonly year: number;
+  readonly season: string;
+  readonly headline: string;
+  readonly highlights: readonly string[];
+}
+
+export interface SunboughTallTaleRecord {
+  readonly id: string;
+  readonly title: string;
+  readonly enthusiasm: number;
+  readonly storyLines: readonly string[];
+}
+
+export type SunboughMentorshipStyle = 'structured' | 'creative' | 'field';
+
 export interface SunboughApState extends Record<string, unknown> {
   readonly schemaVersion: 1;
   readonly bookNumber: 1 | 2 | 3 | 4 | 5 | 6;
@@ -171,6 +197,24 @@ export interface SunboughApState extends Record<string, unknown> {
   readonly book4?: Book4TempleCityState;
   readonly book5?: Book5RedHorizonState;
   readonly book6?: Book6AncientsState;
+  /** Remaining seasonal Term Beats (3 per term; refreshed on ADVANCE_TERM_MONTH). */
+  readonly termBeatsRemaining?: number;
+  /** Friendly+ Spire peer currently accompanying the party as Field Partner. */
+  readonly activeFieldPartnerId?: string;
+  /** Party's chosen Five-House Approach framing for the next session/commission. */
+  readonly activeHouseApproach?: AcademyBranchId;
+  /** Soft Magaambyan scholarly standing shaped by how the party resolves problems. */
+  readonly ethos?: SunboughEthosScores;
+  /** Courtyard Notice Board vignette IDs already resolved. */
+  readonly resolvedNoticeIds?: readonly string[];
+  /** Living Yearbook cards compiled as seasons turn across the years. */
+  readonly yearbookEntries?: readonly SunboughYearbookEntry[];
+  /** Completed Tall Tails storytelling performances saved to the chronicle. */
+  readonly tallTalesChronicle?: readonly SunboughTallTaleRecord[];
+  /** Story inscriptions added to each PC's Spirit Mask at major milestones. */
+  readonly maskInscriptions?: Readonly<Record<string, readonly string[]>>;
+  /** Book 3 Faculty Desk mentorship style per Teacher Life arc. */
+  readonly studentMentorshipStyle?: Readonly<Record<string, SunboughMentorshipStyle>>;
 }
 
 export type AcademiaSubsystemAction =
@@ -256,6 +300,35 @@ export type CampusLifeSubsystemAction =
       readonly type: 'TOGGLE_MASK_ACTIVATION';
       readonly characterId: string;
       readonly dailyUsed: boolean;
+    }
+  | {
+      readonly type: 'SET_FIELD_PARTNER';
+      readonly peerId?: string;
+    }
+  | {
+      readonly type: 'SET_HOUSE_APPROACH';
+      readonly branch?: AcademyBranchId;
+    }
+  | {
+      readonly type: 'RESOLVE_COURTYARD_NOTICE';
+      readonly noticeId: string;
+      readonly choiceId: string;
+    }
+  | {
+      readonly type: 'INSCRIBE_SPIRIT_MASK';
+      readonly characterId: string;
+      readonly inscription: string;
+    }
+  | {
+      readonly type: 'RECORD_TALL_TALE';
+      readonly title: string;
+      readonly enthusiasm: number;
+      readonly storyLines: readonly string[];
+    }
+  | {
+      readonly type: 'SET_MENTORSHIP_STYLE';
+      readonly arcId: Book3TeacherArcId;
+      readonly style: SunboughMentorshipStyle;
     };
 
 export type Book3ExpeditionSubsystemAction =

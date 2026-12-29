@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import { executeAshesRelicPower } from '../data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
+import { executeSunboughCombatPower } from '../data/campaigns/sunbough/campusRuntime';
 
 /**
- * Renders active 1–2 action relic powers projected onto the active PC via
- * `encounter.partyRelicPowers`. Tracks once-per-encounter use and routes
- * healing/conditions through sanctioned combat owners.
+ * Renders active 1–2 action campaign powers projected onto the active PC via
+ * `encounter.partyRelicPowers` (Crusader Relics in Ashes; Spirit Mask Resonance
+ * and Field Partner Assists in Sunbough). Tracks once-per-encounter use and
+ * routes healing/conditions through sanctioned combat owners.
  */
 export function RelicPowerControls({ context }: { context: TacticalBoardViewContext }) {
   const {
@@ -27,14 +29,28 @@ export function RelicPowerControls({ context }: { context: TacticalBoardViewCont
   const powers = encounter.partyRelicPowers?.[activeCombatant.sourceCharacterId];
   if (!powers || powers.length === 0) return null;
 
+  const isSunbough = powers.some((p) => p.id.startsWith('sunbough-'));
+
   return (
-    <div className="rounded-lg border border-amber-500/40 bg-amber-950/25 p-2 space-y-1.5">
-      <div className="flex items-center justify-between text-[11px] font-semibold text-amber-300">
+    <div
+      className={
+        isSunbough
+          ? 'rounded-lg border border-emerald-500/40 bg-emerald-950/25 p-2 space-y-1.5'
+          : 'rounded-lg border border-amber-500/40 bg-amber-950/25 p-2 space-y-1.5'
+      }
+    >
+      <div
+        className={`flex items-center justify-between text-[11px] font-semibold ${
+          isSunbough ? 'text-emerald-300' : 'text-amber-300'
+        }`}
+      >
         <span className="inline-flex items-center gap-1">
           <Sparkles className="h-3.5 w-3.5" />
-          Crusader Relic Powers
+          {isSunbough ? 'Spirit Mask & Peer Assists' : 'Crusader Relic Powers'}
         </span>
-        <span className="text-[10px] text-amber-200/75">{powers[0]?.keepsakeName}</span>
+        <span className={`text-[10px] ${isSunbough ? 'text-emerald-200/75' : 'text-amber-200/75'}`}>
+          {powers[0]?.keepsakeName}
+        </span>
       </div>
       <div className="space-y-1">
         {powers.map((power) => {
@@ -55,7 +71,7 @@ export function RelicPowerControls({ context }: { context: TacticalBoardViewCont
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-slate-100 truncate">
                   {power.name}{' '}
-                  <span className="text-[10px] text-amber-300 font-mono">
+                  <span className={`text-[10px] font-mono ${isSunbough ? 'text-emerald-300' : 'text-amber-300'}`}>
                     {power.actionCost === 2 ? '◆◆' : '◆'}
                   </span>
                 </div>
@@ -71,12 +87,9 @@ export function RelicPowerControls({ context }: { context: TacticalBoardViewCont
                 type="button"
                 disabled={disabled}
                 onClick={() => {
-                  const res = executeAshesRelicPower(
-                    combatants,
-                    activeCombatant.id,
-                    power,
-                    selectedTarget?.id,
-                  );
+                  const res = power.id.startsWith('sunbough-')
+                    ? executeSunboughCombatPower(combatants, activeCombatant.id, power, selectedTarget?.id)
+                    : executeAshesRelicPower(combatants, activeCombatant.id, power, selectedTarget?.id);
                   if (!res.ok) {
                     pushLog({
                       actorName: activeCombatant.name,
@@ -96,7 +109,9 @@ export function RelicPowerControls({ context }: { context: TacticalBoardViewCont
                     detail: res.detail,
                   });
                 }}
-                className="rounded bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-500 disabled:opacity-40 shrink-0 cursor-pointer"
+                className={`rounded px-2.5 py-1 text-[11px] font-bold text-slate-950 disabled:opacity-40 shrink-0 cursor-pointer ${
+                  isSunbough ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-amber-600 hover:bg-amber-500'
+                }`}
               >
                 {alreadyUsed ? 'Used' : 'Invoke'}
               </button>
