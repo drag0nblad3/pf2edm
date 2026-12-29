@@ -144203,6 +144203,7 @@
    ],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "5": [
      {
@@ -144586,6 +144587,7 @@
       "manipulate",
       "void"
      ],
+     "livingRecipientOnly": true,
      "target": "enemy",
      "targetText": "1 living creature",
      "profiles": {
@@ -144972,6 +144974,7 @@
       "void",
       "concentrate"
      ],
+     "livingRecipientOnly": true,
      "target": "enemy",
      "targetText": "1 living creature",
      "profiles": {
@@ -153456,6 +153459,736 @@
     "rank": 3,
     "max": 5
    }
+  },
+  {
+   "sourceId": "spells:4y2DMq9DV5HvmnxC",
+   "sourceFingerprint": "93f7b434dee65af4cc548002cbd305cc1aa900fac823a08427e9664257a0365c",
+   "name": "Chroma Leach",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "occult"
+   ],
+   "target": "enemy",
+   "targetText": "1 living creature",
+   "saveModifiers": [
+    {
+     "type": "circumstance",
+     "value": -2,
+     "whenAny": [
+      "self:trait:gnome"
+     ]
+    }
+   ],
+   "livingRecipientOnly": true,
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": null
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 10,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:4D2KBtexWXa6oUMR",
+          "name": "Drained",
+          "value": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:MIRkyAjyBeXivMa7",
+          "name": "Enfeebled",
+          "value": 2,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "rangeText": "touch",
+   "manualFollowups": [
+    "The target is also filled with listlessness and ennui.",
+    "For 1 round, if the target tries to use a move action, it must succeed at a Will save against your spell DC or the action is lost; this effect has the mental and emotion traits."
+   ]
   },
   {
    "sourceId": "spells:6GjJtLJnwC18Y0aZ",
@@ -165232,6 +165965,7 @@
    "traditions": [],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "1": [
      {
@@ -170047,6 +170781,824 @@
    ]
   },
   {
+   "sourceId": "spells:IKBjimvThvQIu2sO",
+   "sourceFingerprint": "6754fe1c94410e1ce0ef029718f4322a572dbe61d562d6d4560b7a3147948111",
+   "name": "Friends to Foes",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "emotion",
+    "fear",
+    "manipulate",
+    "mental"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          },
+          "result": "condition-grant"
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+           "name": "Confused",
+           "value": null,
+           "lifetimeBinding": {
+            "kind": "effective-condition",
+            "conditionId": "conditions:TBSHQspnbcqxsmjL",
+            "name": "Frightened"
+           }
+          },
+          "using": "condition-grant"
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 2
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "mental"
+            }
+           ],
+           "multiplier": 0.5,
+           "rounding": "whole-roll"
+          }
+         },
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:TBSHQspnbcqxsmjL",
+           "name": "Frightened",
+           "value": 1
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "targetHeightening": {
+    "rank": 7,
+    "max": 5
+   },
+   "manualFollowups": [
+    "The source of its fear is its allies, and it can't reduce its frightened condition while it's within 10 feet of an ally.",
+    "It can't move closer to its allies while frightened."
+   ]
+  },
+  {
    "sourceId": "spells:IxhGEKl63R4QBvkj",
    "sourceFingerprint": "d764b7233a6f8678f25a13de1d70e624345343eb80dbcafdca5d7bc3bad5f479",
    "name": "Frostbite",
@@ -171646,6 +173198,7 @@
    ],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "4": [
      {
@@ -184456,6 +186009,7 @@
    "traditions": [],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "1": [
      {
@@ -212697,6 +214251,7 @@
    ],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "1": [
      {
@@ -222210,6 +223765,7 @@
    "traditions": [],
    "target": "enemy",
    "targetText": "1 living creature that has a soul",
+   "livingRecipientOnly": true,
    "profiles": {
     "1": [
      {
@@ -224207,6 +225763,7 @@
    ],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "8": [
      {
@@ -225294,6 +226851,7 @@
    ],
    "target": "enemy",
    "targetText": "1 living creature",
+   "livingRecipientOnly": true,
    "profiles": {
     "2": [
      {

@@ -41,7 +41,7 @@ const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity'
 // Bounded option domains: only projected target conditions and typed active persistence.
 function validSaveOption(value:unknown):value is string{
  if(typeof value!=='string')return false;
- if(/^self:condition:[a-z]+(?:-[a-z]+)*$/.test(value))return true;
+ if(/^self:(?:condition|trait):[a-z]+(?:-[a-z]+)*$/.test(value))return true;
  return value.startsWith('self:persistent-damage:')&&persistentTypes.has(value.slice('self:persistent-damage:'.length));
 }
 export function validateSpellSaveModifiers(spell:SaveModifierSource):string|undefined{
@@ -62,6 +62,7 @@ export function spellSaveModifierCandidates(spell:SaveModifierSource,target:Comb
  if(issue)throw Error(issue);
  if(!spell.saveModifiers)return [];
  const options=new Set(combatConditionOptions(target,casterId));
+ for(const t of target.traits??[])if(typeof t==='string')options.add('self:trait:'+t.toLowerCase());
  for(const c of target.conditions)if(c.name==='Persistent Damage'&&c.damageFormula&&(nominalDamageMean(c.damageFormula)??0)>0)
   options.add('self:persistent-damage:'+canonicalDamageType(c.damageType??'bleed'));
  return spell.saveModifiers.flatMap((row,index)=>row.whenAny.some(o=>options.has(o))?[{source:'spell:conditional-save:'+index,type:row.type,value:row.value}]:[]);
