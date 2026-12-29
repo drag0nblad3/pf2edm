@@ -1,3 +1,4 @@
+import { bestiarySpriteUri, pickBestiaryVariant } from './bestiaryFallbackSpriteMetadata';
 import tokenFactorKorvynFullbody from '../assets/images/token_factor_korvyn_fullbody.jpg';
 import tokenResonanceConstructFullbody from '../assets/images/token_resonance_construct_fullbody.jpg';
 import tokenTrainingAutomatonFullbody from '../assets/images/token_training_automaton_fullbody.jpg';
@@ -103,7 +104,12 @@ export function resolveEncounterTokenEarly(hay:string):string|undefined {
   if (hay.includes('cinder dragon')) return tokenCinderDragonFullbody;
   if (hay.includes('sphinx')) return tokenOsirianSphinxFullbody;
   if (hay.includes('stone bulwark') || hay.includes('obelisk bulwark') || hay.includes('pharaonic iron warden') || hay.includes('osirian guardian')) return tokenOsirianGuardianFullbody;
-  if (hay.includes('arboreal') || hay.includes('viper vine') || hay.includes('flytrap') || hay.includes('treant') || hay.includes('shambler')) return tokenArborealRegentFullbody;
+  if (hay.includes('flytrap') || hay.includes('viper vine') || hay.includes('carnivorous')) {
+    return bestiarySpriteUri('fb_plant_carnivore');
+  }
+  if (hay.includes('arboreal') || hay.includes('treant') || hay.includes('shambler')) {
+    return pickBestiaryVariant(hay, [tokenArborealRegentFullbody, bestiarySpriteUri('fb_plant_treant')]);
+  }
   if (hay.includes('lich') || hay.includes('akhet-ra')) return tokenLichPharaohFullbody;
   if (hay.includes('daemon') || hay.includes('thanadaemon') || hay.includes('leukodaemon') || hay.includes('astradaemon') || hay.includes('cacodaemon')) return tokenGrimDaemonFullbody;
   if (hay.includes('hippo') || hay.includes('hippopotamus')) return tokenBehemothHippoFullbody;
@@ -114,24 +120,38 @@ export function resolveEncounterTokenEarly(hay:string):string|undefined {
   if (hay.includes('shining child')) return tokenShiningChildFullbody;
   if (hay.includes('resurrection dragon') || hay.includes('empyreal dragon') || hay.includes('solar dragon')) return tokenResurrectionDragonFullbody;
   if (hay.includes('shriezyx') || hay.includes('bodach')) return tokenShriezyxHorrorFullbody;
-  if (hay.includes('brimorak') || hay.includes('abrikandilu') || hay.includes('ifrit') || hay.includes('demon') || hay.includes('balor') || hay.includes('vrock') || hay.includes('hezrou')) return tokenBrimorakDemonFullbody;
-  if ((hay.includes('devil') && !hay.includes('sea devil')) || hay.includes('phistophilus') || hay.includes('sarglagon') || hay.includes('coarti') || hay.includes('vordine') || hay.includes('barbazu') || hay.includes('erinyes') || hay.includes('pit fiend')) return tokenContractDevilFullbody;
+  if (hay.includes('brimorak') || hay.includes('abrikandilu') || hay.includes('ifrit') || hay.includes('demon') || hay.includes('balor') || hay.includes('vrock') || hay.includes('hezrou')) {
+    return pickBestiaryVariant(hay, [tokenBrimorakDemonFullbody, bestiarySpriteUri('fb_planar_demon')]);
+  }
+  if ((hay.includes('devil') && !hay.includes('sea devil')) || hay.includes('phistophilus') || hay.includes('sarglagon') || hay.includes('coarti') || hay.includes('vordine') || hay.includes('barbazu') || hay.includes('erinyes') || hay.includes('pit fiend')) {
+    return pickBestiaryVariant(hay, [tokenContractDevilFullbody, bestiarySpriteUri('fb_planar_devil')]);
+  }
+  if (hay.includes('faerie dragon') || hay.includes('pseudodragon')) {
+    return bestiarySpriteUri('fb_dragon_faerie');
+  }
+  if (hay.includes('linnorm') || hay.includes('forest dragon') || hay.includes('imperial dragon') || hay.includes('sky dragon')) {
+    return bestiarySpriteUri('fb_dragon_linnorm');
+  }
+  if (hay.includes('wyvern') || (hay.includes('drake') && !hay.includes('sea drake') && !hay.includes('starstone drake'))) {
+    return pickBestiaryVariant(hay, [bestiarySpriteUri('fb_dragon_wyvern'), tokenStarstoneDrakeFullbody]);
+  }
   if (
     hay.includes('dragon') ||
     hay.includes('wyrm') ||
-    hay.includes('wyvern') ||
-    hay.includes('linnorm') ||
-    hay.includes('starstone drake') ||
-    (hay.includes('drake') && !hay.includes('sea drake'))
+    hay.includes('starstone drake')
   ) {
-    return tokenStarstoneDrakeFullbody;
+    return pickBestiaryVariant(hay, [bestiarySpriteUri('fb_dragon_chromatic'), tokenStarstoneDrakeFullbody]);
   }
   if (
     hay.includes('fiend') ||
     hay.includes('hellspawn') ||
     hay.includes('infernal')
   ) {
-    return tokenPlanarFiendFullbody;
+    return pickBestiaryVariant(hay, [
+      tokenPlanarFiendFullbody,
+      bestiarySpriteUri('fb_planar_demon'),
+      bestiarySpriteUri('fb_planar_devil'),
+    ]);
   }
   if (
     hay.includes('glass-choir') ||
@@ -211,6 +231,21 @@ export function resolveEncounterTokenEarly(hay:string):string|undefined {
   if (hay.includes('cairnlands pack wolf') || hay.includes('pack wolf')) return tokenCairnlandsPackWolfFullbody;
   if (hay.includes('transfer house lookout')) return tokenTransferHouseLookoutFullbody;
   if (hay.includes('korvyn') || hay.includes('overseer')) return tokenFactorKorvynFullbody;
+  if (hay.includes('formian')) {
+    return bestiarySpriteUri('fb_planar_formian');
+  }
+  if (hay.includes('siktempora')) {
+    return bestiarySpriteUri('fb_planar_siktempora');
+  }
+  if (hay.includes('psychopomp') || hay.includes('nosoi') || hay.includes('morrigna') || hay.includes('vanth') || hay.includes('shoki')) {
+    return bestiarySpriteUri('fb_planar_psychopomp');
+  }
+  if (hay.includes('azata') || hay.includes('lillend') || hay.includes('bralani') || hay.includes('ghaele') || hay.includes('agathion')) {
+    return bestiarySpriteUri('fb_planar_azata');
+  }
+  if (hay.includes('angel') || hay.includes('archon') || hay.includes('deva') || hay.includes('planetar') || hay.includes('solar') || hay.includes('valkyrie')) {
+    return bestiarySpriteUri('fb_planar_angel');
+  }
   if (
     hay.includes('axiomite') ||
     hay.includes('herald') ||
@@ -221,7 +256,12 @@ export function resolveEncounterTokenEarly(hay:string):string|undefined {
     hay.includes('starstone') ||
     hay.includes('arbiter')
   ) {
-    return tokenAxiomiteHeraldFullbody;
+    return pickBestiaryVariant(hay, [
+      tokenAxiomiteHeraldFullbody,
+      bestiarySpriteUri('fb_planar_angel'),
+      bestiarySpriteUri('fb_planar_azata'),
+      bestiarySpriteUri('fb_planar_psychopomp'),
+    ]);
   }
   if (
     hay.includes('coral automaton') ||

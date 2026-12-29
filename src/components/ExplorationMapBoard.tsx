@@ -10,6 +10,7 @@ import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarker
 import { dialogueMinutes,mapTravelMinutes,hotspotMinutes,explorationPartyTravelSpeed } from '../lib/campaigns/explorationTime';
 import {isBooleanPreference,readMapPreference,writeMapPreference} from '../lib/battleMapPreferences';
 import {ExplorationAtmosphereLayer} from './ExplorationAtmosphereLayer';
+import { ResolvedAvatar } from './ResolvedArtImg';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -323,22 +324,15 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     name: string,
     color: string,
     className: string
-  ) =>
-    src ? (
-      <img
-        src={src}
-        alt={name}
-        referrerPolicy="no-referrer"
-        className={`${className} object-cover object-top bg-[#11141B]`}
-      />
-    ) : (
-      <div
-        className={`${className} flex items-center justify-center font-display font-bold text-[10px] text-[#F3F4F6]`}
-        style={{ backgroundColor: color || '#2A3347' }}
-      >
-        {getCharacterInitials(name)}
-      </div>
-    );
+  ) => (
+    <ResolvedAvatar
+      src={src}
+      name={name}
+      color={color}
+      className={className}
+      bgClassName="bg-[#11141B]"
+    />
+  );
 
   const inlineSpeakers=(marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption)=>inlineDialogueSpeakers(sceneId,marker.id,opt,party,inlineOptionResults,storyChoices);
   const isInlineOptionAvailable=(marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption)=>meetsFlagGate(opt,sessionFlags)&&!!inlineDialogueActor(opt,inlineSpeakers(marker,opt),selectedPcId);

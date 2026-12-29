@@ -172,7 +172,7 @@ export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: st
  * or session number to a bundled high-resolution Pathfinder Flip-Mat asset URL.
  */
 export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): string | undefined {
-  if (hint && (/^(https?:|data:|\/|blob:)/i.test(hint) || hint.includes('.jpg') || hint.includes('.png'))) {
+  if (hint && (/^(https?:|data:|\/|blob:|sprite:)/i.test(hint) || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(hint))) {
     return hint;
   }
   const holdingHit = resolveClimaxDedupHoldingBattlemapAsset(hint) ?? resolveHoldingBattlemapAsset(hint);

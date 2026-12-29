@@ -17,6 +17,7 @@ import {publishedEnemyPreparedSaveSpell,publishedEnemyCantrip,publishedEnemyInna
 import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/monsterSaveModifiers';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode,Combatant,CombatEncounterData} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
+import {lookupEnemySprite,resolveEnemySpriteUrl,type EnemySpriteEntry} from '../data/enemySpriteMap';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
 export interface CreatureRecord extends Partial<CreatureSourceFacts> {
  id:string;name:string;level:number;source:string;license:string;remaster:boolean;rarity:string;size:string;traits:string[];intelligenceMod?:number;
@@ -24,6 +25,7 @@ export interface CreatureRecord extends Partial<CreatureSourceFacts> {
  senses:{type:string;range?:number;acuity?:string}[];weaknesses:NonNullable<EnemyStatblock['weaknesses']>;
  resistances:NonNullable<EnemyStatblock['resistances']>;immunities:string[];strikes:Strike[];
  abilities:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[];spells:{name:string;rank?:number;location?:string}[];notes:string[];
+ sprite?:EnemySpriteEntry;
 }
 const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const reviewed=physicalModes.records.find(p=>p.parentId===c.id&&reloadCatalog.revision===physicalModes.revision&&(('initialHands' in p&&[0,1].includes(p.initialHands??-1))||reloadCatalog.records.some(r=>r.parentId===p.parentId)));
@@ -43,7 +45,7 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
   'type' in row&&row.type==='critical-hits'&&Object.entries(row).every(([key,value])=>
    key==='type'||(['exceptions','doubleVs'].includes(key)&&Array.isArray(value)&&!value.length)));
  const immunities=immune?[...new Set([...c.immunities,'critical-hits'])]:c.immunities;
- return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:c.notes.filter(n=>n!=='Unsupported strike: '+thrown?.name&&n!=='Unsupported strike: '+young?.weapon.name)};
+ return {...c,...facts,immunities,sprite:lookupEnemySprite(c.id),strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:c.notes.filter(n=>n!=='Unsupported strike: '+thrown?.name&&n!=='Unsupported strike: '+young?.weapon.name)};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
@@ -121,7 +123,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   hasReactiveStrike:!!reactionWeaponRestriction(c.id)||c.abilities.some(a=>a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
   attributes:c.attributes?{...c.attributes}:undefined,alternateSpeeds:c.alternateSpeeds?.map(s=>({...s})),languages:c.languages?[...c.languages]:undefined,
-  spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,...(ref.startsAmbush?{startsAmbush:true}:{}),tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
+  spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,...(ref.startsAmbush?{startsAmbush:true}:{}),tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl??resolveEnemySpriteUrl(c.id),conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
  return applySubtierTemplate(enemy,ref.template??'none');
 }
 export function creatureHandoff(level:number,context=''):string[]{

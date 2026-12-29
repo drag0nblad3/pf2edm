@@ -11,7 +11,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
-import { getCharacterInitials } from '../lib/portraitRenderer';
+import { ResolvedArtImg, ResolvedAvatar } from './ResolvedArtImg';
 import { DM_DIM_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
 import { describeFlagGate, isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
 
@@ -42,17 +42,7 @@ const Avatar: React.FC<{ src?: string | null; name: string; color?: string; clas
   name,
   color,
   className,
-}) =>
-  src ? (
-    <img src={src} alt={name} referrerPolicy="no-referrer" className={`${className} object-cover object-top bg-[#1A1F2B]`} />
-  ) : (
-    <div
-      className={`${className} flex items-center justify-center font-display font-bold text-[10px] text-[#F3F4F6]`}
-      style={{ backgroundColor: color || '#2A3347' }}
-    >
-      {getCharacterInitials(name)}
-    </div>
-  );
+}) => <ResolvedAvatar src={src} name={name} color={color} className={className} />;
 
 /**
  * Downtime scene: each character spends a quiet hour with one NPC. The NPC asks
@@ -129,7 +119,7 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
           <div className="h-11 md:h-28 relative">
-            <img src={scene.backdropUrl} alt={scene.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-70" />
+            <ResolvedArtImg src={scene.backdropUrl} alt={scene.title} className="w-full h-full object-cover opacity-70" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
           </div>
         )}

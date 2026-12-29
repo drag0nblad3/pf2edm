@@ -82,6 +82,8 @@ export interface TournamentCareerState {
   readonly mediaState: ReturnType<typeof createTourMediaState>;
   readonly chronicleState: ReturnType<typeof createTourChronicleState>;
   readonly paddockState: PaddockState;
+  readonly solvedMysteryIds?: readonly string[];
+  readonly failedMysteryAttempts?: Readonly<Record<string, number>>;
   readonly updatedAtIso: string;
 }
 
@@ -582,6 +584,8 @@ export function deserializeTournamentCareer(raw: string): TournamentCareerState 
           campaignId: 'fightin-round-the-world',
         }),
       paddockState: normalizePaddockState(parsed.paddockState),
+      solvedMysteryIds: Array.isArray(parsed.solvedMysteryIds) ? parsed.solvedMysteryIds : [],
+      failedMysteryAttempts: parsed.failedMysteryAttempts ?? {},
     };
   } catch {
     return null;

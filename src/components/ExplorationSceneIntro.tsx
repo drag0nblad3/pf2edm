@@ -4,6 +4,7 @@ import {Moon} from 'lucide-react';
 import {ReadMore} from './ReadMore';
 import type {ExplorationScene} from '../types/pf2e';
 import type {SessionRunnerViewContext} from './SessionRunner';
+import { ResolvedArtImg } from './ResolvedArtImg';
 
 type IntroContext=Pick<SessionRunnerViewContext,'shownCost'|'dmMode'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'|'hazardChoices'|'hazardMessage'|'handleSideOfficeHazard'|'pitEntries'|'handlePit'|'pit'|'frozenActions'|'handleFrozen'|'complexActions'|'handleComplex'|'areaChoices'|'handleAreaApproach'|'nooseActions'|'handleNoose'>;
 export function ExplorationSceneIntro({node:currentNode,context}:{node:ExplorationScene;context:IntroContext}){
@@ -13,7 +14,7 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
           <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
             {currentNode.backdropUrl && !currentNode.mapConfig && (
               <div className="h-28 md:h-36 relative">
-                <img src={currentNode.backdropUrl} alt={currentNode.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-80" />
+                <ResolvedArtImg src={currentNode.backdropUrl} alt={currentNode.title} className="w-full h-full object-cover opacity-80" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/35 to-transparent" />
                 <div className="absolute bottom-2.5 left-3.5 right-3.5">
                   <div className="text-[11px] uppercase tracking-wider text-[#E5B85C]">{currentNode.location}</div>

@@ -1,6 +1,7 @@
+import { ASHES_BACKDROP_URIS, resolveAshesNpcPortraitUri } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
-import { ASHES_ACT1_ENCOUNTER_MAP, ASHES_MAPS } from './mapsAndEncounters';
+import { ASHES_ACT1_ENCOUNTER_MAP } from './mapsAndEncounters';
 import { ASHES_ACT1_EXPANDED_ENCOUNTER_MAP } from './encountersAct1Expanded';
 import {
   S0_EVENING_WATCH_DOWNTIME,
@@ -25,7 +26,7 @@ export const ASHES_SESSION_0_MUSTER: SessionModule = {
   subtitle: 'Level 1 · Orientation, Content Advisory & Dormant Relic Inheritance',
   golarionRegion: 'Ustalav Border · Lantern Watch Chapel-Keep',
   levelRange: { min: 1, max: 1 },
-  advancementXp: 0,
+  advancementXp: 1000,
   downtimeDays: 0,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -62,7 +63,7 @@ export const ASHES_SESSION_0_MUSTER: SessionModule = {
       type: 'conversation',
       title: 'Lanterns Against the Gravelands Fog',
       location: 'Lantern Watch · Gatehouse Arch',
-      backdropUrl: ASHES_MAPS.gateCourtyard.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
       npcId: 'ashes-npc-ser-halden-kerr',
       restAvailability: 'full',
       restReason: 'Arrival dusk at Lantern Watch; full preparations complete.',
@@ -104,7 +105,7 @@ export const ASHES_SESSION_0_MUSTER: SessionModule = {
       type: 'exploration',
       title: 'Dusk Along the Outer Curtain Wall',
       location: 'Lantern Watch · Outer Courtyard',
-      backdropUrl: ASHES_MAPS.gateCourtyard.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
       narration:
         'Refugee carts huddle beneath the chapel portico while Tomas Vane polishes silvered lantern reflectors beside the iron braziers. Choose an exploration activity and inspect the courtyard before entering the chapel reliquary.',
       allowExplorationActivityPick: true,
@@ -148,7 +149,7 @@ export const ASHES_SESSION_0_MUSTER: SessionModule = {
       type: 'conversation',
       title: 'Inheritance of the Fallen Watch',
       location: 'Lantern Watch · Chapel Reliquary',
-      backdropUrl: ASHES_MAPS.gateCourtyard.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
       npcId: 'ashes-npc-warden-mirela',
       introNarration:
         'Inside the candlelit chapel, Warden-Confessor Mirela Vance uncovers a velvet tray holding salvaged Lastwall keepsakes—a dented sword pommel, a tarnished lantern-charm, a cracked phylactery-locket, a silvered shield-boss, and a Pharasmin censer.',
@@ -267,7 +268,7 @@ export const ASHES_SESSION_1_SALT_CART: SessionModule = {
       type: 'conversation',
       title: 'Overdue Out of Tamrivena',
       location: 'Lantern Watch · Watch-Table',
-      backdropUrl: ASHES_MAPS.gateCourtyard.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
       npcId: 'ashes-npc-ser-halden-kerr',
       restAvailability: 'full',
       introNarration:
@@ -307,7 +308,7 @@ export const ASHES_SESSION_1_SALT_CART: SessionModule = {
       type: 'exploration',
       title: 'Signs Along the Tamrivena Road',
       location: 'Tamrivena Cobblestone Crossroads · Fog Approach',
-      backdropUrl: ASHES_MAPS.milestoneCrossroads.url,
+      backdropUrl: ASHES_BACKDROP_URIS.tamrivenaRoad,
       narration:
         'Half a day east, the pines close in around a muddy cobblestone intersection. Ahead through the mist, a split salt-wagon lies overturned across the western lane while candlelight flickers inside a stone Pharasmin milestone shrine hung with strange pale bone-charms.',
       allowExplorationActivityPick: true,
@@ -469,7 +470,7 @@ export const ASHES_SESSION_2_SALLOWFIELD: SessionModule = {
       type: 'influence',
       title: 'Locked Doors of Sallowfield',
       location: 'Sallowfield Parish Square',
-      backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+      backdropUrl: ASHES_BACKDROP_URIS.sallowfieldAbbey,
       restAvailability: 'short_only',
       narration:
         'Iron shutters bar every window around Sallowfield’s wet cobble square. Reeve Aldric Voss stands on the chapel steps gripping a silvered pitchfork beside anxious gravedigger Sister Danica. Convince the parish you are defenders—not Lastwall requisitioners or cultists—to obtain the crypt keys and local support.',
@@ -481,6 +482,7 @@ export const ASHES_SESSION_2_SALLOWFIELD: SessionModule = {
           id: 'sallowfield-reeve-voss',
           name: 'Reeve Aldric Voss',
           role: 'Village Elder & Militia Bailiff',
+          portraitUrl: resolveAshesNpcPortraitUri('sallowfield-reeve-voss') ?? undefined,
           appearance: 'Broad-shouldered Ustalavic farmer in damp wool cloak, silver spiral pinned to his collar.',
           perceptionDC: 15,
           willDC: 16,
@@ -515,6 +517,7 @@ export const ASHES_SESSION_2_SALLOWFIELD: SessionModule = {
           id: 'sallowfield-sister-danica',
           name: 'Sister Danica',
           role: 'Parish Gravedigger & Pharasmin Lay-Warden',
+          portraitUrl: resolveAshesNpcPortraitUri('sallowfield-sister-danica') ?? undefined,
           appearance: 'Wiry woman in mud-caked apron gripping an iron-shod shovel wrapped in silver spiral cord.',
           perceptionDC: 16,
           willDC: 15,
@@ -553,7 +556,7 @@ export const ASHES_SESSION_2_SALLOWFIELD: SessionModule = {
       type: 'exploration',
       title: 'The Damp Charnel Steps',
       location: 'Sallowfield Chapel · Crypt Antechamber',
-      backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+      backdropUrl: ASHES_BACKDROP_URIS.sallowfieldAbbey,
       narration:
         'A cold draft smelling of wet limestone and ozone rises from the chapel undercroft. Pale spores coat the west archway while cracked wax shards litter the broken lock-bar.',
       allowExplorationActivityPick: true,
@@ -654,6 +657,7 @@ export const ASHES_SESSION_2_SALLOWFIELD: SessionModule = {
         'Sallowfield’s crypt is purified—establishing Consecration Site 1, easing Ash-Line Pressure, and opening a safe Pharasmin way-shrine east of Lantern Watch. Advance toward Level 3 as scouts report silver-scarred wolves raiding the Shudderwood edge.',
       xpAward: 150,
       goldAwardPerPc: 25,
+      setsFlag: 'ashes_consecration_site_1',
       reputationAward: 1,
       factionAffected: 'Vigilant Seal',
       nextArcTeaser: 'Next: Session 3 — The Silver-Scarred Pack (Level 3).',
@@ -669,7 +673,7 @@ export const ASHES_SESSION_3_SHUDDERWOOD: SessionModule = {
   subtitle: 'Act I, Chapter 3 · Shudderwood Track & Wolf-Pack Truce (Level 3)',
   golarionRegion: 'Southern Shudderwood · Mist-Pine Glade',
   levelRange: { min: 3, max: 3 },
-  advancementXp: 500,
+  advancementXp: 1000,
   downtimeDays: 3,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -706,7 +710,7 @@ export const ASHES_SESSION_3_SHUDDERWOOD: SessionModule = {
       type: 'exploration',
       title: 'Snares Beneath the Mist-Pines',
       location: 'Shudderwood Approach Trail',
-      backdropUrl: ASHES_MAPS.shudderwoodClearing.url,
+      backdropUrl: ASHES_BACKDROP_URIS.tamrivenaRoad,
       restAvailability: 'short_only',
       wildernessMedicine: true,
       freshMedicineIngredients: true,
@@ -796,7 +800,7 @@ export const ASHES_SESSION_3_SHUDDERWOOD: SessionModule = {
       type: 'conversation',
       title: 'Eyes in the Fallen Timber',
       location: 'Shudderwood Clearing · Western Edge',
-      backdropUrl: ASHES_MAPS.shudderwoodClearing.url,
+      backdropUrl: ASHES_BACKDROP_URIS.tamrivenaRoad,
       npcId: 'ashes-npc-varek',
       introNarration:
         'A massive silver-scarred werewolf rises onto a mossy fallen pine beside the trail, low growl vibrating in his chest while dark-robed Whispering Way Bone-Scriveners chant beside the wrecked Lastwall banner-wagon thirty paces east.',
@@ -887,7 +891,7 @@ export const ASHES_SESSION_4_ABBEY_CLIMAX: SessionModule = {
   subtitle: 'Act I Finale · Sallowfield Abbey Reliquary Chancel (Level 4)',
   golarionRegion: 'Southern Ustalav · Sallowfield Hilltop Abbey',
   levelRange: { min: 4, max: 4 },
-  advancementXp: 550,
+  advancementXp: 1000,
   downtimeDays: 7,
   ventureCaptain: 'Ser Halden Kerr & Warden-Confessor Mirela',
   summary:
@@ -924,7 +928,7 @@ export const ASHES_SESSION_4_ABBEY_CLIMAX: SessionModule = {
       type: 'exploration',
       title: 'Thresholds of the Defiled Nave',
       location: 'Sallowfield Hilltop Abbey · Outer Vestibule',
-      backdropUrl: ASHES_MAPS.abbeyChancel.url,
+      backdropUrl: ASHES_BACKDROP_URIS.sallowfieldAbbey,
       restAvailability: 'full',
       recommendLongRest: true,
       restReason: 'Final preparation inside the sheltered abbey vestibule before confronting Brother Corvus Vael.',
@@ -1020,7 +1024,7 @@ export const ASHES_SESSION_4_ABBEY_CLIMAX: SessionModule = {
       type: 'conversation',
       title: 'Confession of the False Pharasmin',
       location: 'Sallowfield Abbey · Sunken Reliquary Chancel',
-      backdropUrl: ASHES_MAPS.abbeyChancel.url,
+      backdropUrl: ASHES_BACKDROP_URIS.sallowfieldAbbey,
       npcId: 'ashes-npc-brother-corvus-vael',
       introNarration:
         'Brother Corvus Vael turns smoothly from the glowing green alabaster altar, his silver-embroidered Pharasmin vestments spotless above the shattered oak pews. Beside him, two armored Carrion Watch Halberdiers lower their polearms while the shadows between the six stone columns stretch impossibly tall.',

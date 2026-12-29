@@ -32,6 +32,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
             comebackPlace={comebackPlace}
             onComeback={recordComeback}
+            resolveNpcPortrait={context.resolveNpcPortrait}
             onComplete={(res) => {
               if(!claimChallengeCompletion(res.heroPointsByPc))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));

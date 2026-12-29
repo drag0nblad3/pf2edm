@@ -14,6 +14,7 @@ import {
   WORLD_BENEATH_STRATA_BANDS,
   WORLD_BENEATH_VIEWBOX,
 } from './sideCampaignLayouts';
+import { SideCampaignSpriteGallery } from './SideCampaignSpriteGallery';
 import { WorldBeneathExpeditionDeck } from './WorldBeneathExpeditionDeck';
 import { WorldBeneathExpansionDeck } from './WorldBeneathExpansionDeck';
 import { WorldBeneathPlayableBar, type WorldBeneathLaunchRequest } from './WorldBeneathPlayableBar';
@@ -515,6 +516,14 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
         discoveredClues={discoveredClues}
         synthesizedSecrets={synthesizedSecrets}
         onToggleClue={(clueId) => toggleItem(clueId, setDiscoveredClues)}
+      />
+
+      <SideCampaignSpriteGallery
+        campaignId="world-beneath"
+        accentClass="text-[#A78BFA]"
+        heading="The World Beneath — Darklands Creature Standees"
+        subtitle="16 Nar-Voth, Sekamina, and Orv subterranean enemy standees automatically matched to delve encounters."
+        defaultCollapsed
       />
     </div>
   );

@@ -3,15 +3,23 @@ import { COMPANION_SPRITE_SHEETS } from '../../data/companionSpriteAtlas';
 import { SIDE_CAMPAIGN_BANNER_SRCS, SIDE_CAMPAIGN_SHEET_SRCS } from '../../data/sideCampaignArtAtlas';
 import { SIDE_CAMPAIGN_EXPANSION_SHEET_SRCS } from '../../data/sideCampaignExpansionArtAtlas';
 import { SIDE_CAMPAIGN_BATTLE_MAPS } from '../../data/sideCampaignBattleMaps';
+import {
+  SIDE_CAMPAIGN_SEED_ART_SHEETS,
+  SIDE_CAMPAIGN_SPRITE_SHEETS,
+} from '../../data/sideCampaignSpriteAtlas';
 import { TOURNAMENT_RIVAL_SPRITE_SHEETS } from '../../data/tournamentRivalSpriteAtlas';
+import { ALL_BELLS_MAPS } from '../../data/campaigns/bells-of-the-seven-fold-seal/encountersAct1';
+import { ALL_CHAINS_MAPS } from '../../data/campaigns/chains-of-the-ashen-crown/encountersAct1';
 import { readAllQuickResumeDigests } from '../../lib/campaigns/sideCampaignSaveManager';
+import { BellsSideCampaignDeck } from './BellsSideCampaignDeck';
 import { BlankArtworkFrame } from './BlankArtworkFrame';
+import { ChainsSideCampaignDeck } from './ChainsSideCampaignDeck';
 import { FrontierAtlasCanvas } from './FrontierAtlasCanvas';
 import { TournamentBroadcastDesk } from './TournamentBroadcastDesk';
 import { TournamentLivePlayDeck } from './TournamentLivePlayDeck';
 import { WorldBeneathStrataAtlas } from './WorldBeneathStrataAtlas';
 
-type CampaignTab = 'frontier' | 'tournament' | 'world-beneath';
+type CampaignTab = 'frontier' | 'tournament' | 'world-beneath' | 'bells' | 'chains';
 type StudioMode = 'interactive-layers' | 'art-inventory';
 
 interface ArtSlotManifest {
@@ -110,6 +118,26 @@ const ART_MANIFESTS: Record<CampaignTab, ArtSlotManifest> = {
         note: 'Playable 18×24 5-ft tactical grids for Fort Wayfarer Gate, Goldenfields, Greenveil, Southern Reach, Ironridge, Blackwater, Old Empire, Frostspine, and Hollow Star.',
         previewSrc: SIDE_CAMPAIGN_EXPANSION_SHEET_SRCS.frontierTerritoryBattleMaps,
         statusLabel: 'Generated & Wired (9/9)',
+      },
+      {
+        slotType: 'Tactical Enemy Standees (Sheet 1)',
+        title: 'Frontier Raiders, Greenveil Blight & Marsh Foes',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Black Briar raider & crossbowman, timber wolf, blight shambler, briar fey, Drowned Court draugr, abyssal skum, and marsh will-o’-wisp.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.frontier_raiders_wilds.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
+        slotType: 'Tactical Enemy Standees (Sheet 2)',
+        title: 'Frontier Ruins, Frostspine, Brass Regent & Hollow Star',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Ironridge steam-clockwork, Old Empire sentinel, Frostspine yeti & winter troll, Brass Regent vanguard, star-spawn, rift-elemental, and Hollow Star entity.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.frontier_ruins_threats.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
       },
     ],
   },
@@ -315,6 +343,26 @@ const ART_MANIFESTS: Record<CampaignTab, ArtSlotManifest> = {
         statusLabel: 'Generated & Wired (12/12)',
       },
       {
+        slotType: 'Tactical Enemy Standees (Sheet 1)',
+        title: 'Nar-Voth & Sekamina Darklands Creature Standees',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Iron Compact duergar, slag furnace automaton, ossuary ghoul, sunken belfry banshee, mycelial warden, caligni assassin, cave crawler, and shadow-dancer.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.wb_narvoth_sekamina.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
+        slotType: 'Tactical Enemy Standees (Sheet 2)',
+        title: 'Deep Sekamina & Orv Abyssal Creature Standees',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Lodestone magnetite elemental, brass clockwork overseer, deep-trench skum, alghollthu veiled master, corona phoenix, rift-wyrm, thulgant qlippoth, and Prime Warden.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.wb_orv_abyss.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
         slotType: 'Tactical Summon & Apparition Sprites',
         title: '32 Elementals, Undead Thralls, Planars & Animist Apparitions (2 Sheets)',
         aspectLabel: '1:1 cutout',
@@ -324,6 +372,99 @@ const ART_MANIFESTS: Record<CampaignTab, ArtSlotManifest> = {
         previewBgWhite: true,
         statusLabel: 'Generated & Wired (32/32)',
       },
+    ],
+  },
+  bells: {
+    campaign: 'bells',
+    campaignTitle: 'Bells of the Seven-Fold Seal',
+    rationale:
+      'A 7-act Tian Xia pilgrimage (Levels 1–20) pairing Shrine Harmony & Spirit Taboos, Kami-Bound Relics, cross-act bell mysteries, 16 tactical standee sprites, and 8 bundled top-down battlemaps.',
+    slots: [
+      {
+        slotType: 'Tactical Combat Standees (Sheet 1)',
+        title: 'Act I Mist-Cedar Spirits, Smugglers & Oni General Kurogane',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Paper-Lantern Spirit, Bell-Chip Gremlin, Moss-Bowl Kappa, Tengu Bell-Thief, Mist-Estuary Lesser Wyrm, Blood-Scroll Ink-Adept, Hound of the Cracked Bell, and Oni General Kurogane.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.bells_act1_tokens.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
+        slotType: 'Tactical Combat Standees (Sheet 2)',
+        title: 'Acts II–VII Shrine Guards, Kami Courts, Dragons & Bell-Eater',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Tide-Pool Shrine Wisp, Corrupted Port-Shrine Spearman, Yuki-Onna Frost Envoy, Forest Kami, Storm-Tide River Dragon, Ash-Mountain Tor Linnorm, Oni Bell-Breaker, and Bikkhasura.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.bells_act2_to_7_tokens.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
+        slotType: 'Recurring Cast Portraits & Relics',
+        title: 'Tian Xia Pilgrimage Cast & Kami-Bound Relic Tier Icons',
+        aspectLabel: '4×4 / 4×3 sheets',
+        countLabel: '5 portraits + 4 relics',
+        note: 'Shrine-Keeper Hana, Captain Renji, Lady Tamamo, Master Jirou, Kurogane, and Dormant-to-Grand Kami Relic tiers.',
+        previewSrc: SIDE_CAMPAIGN_SEED_ART_SHEETS.relics,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired',
+      },
+      ...ALL_BELLS_MAPS.map((m) => ({
+        slotType: `Act ${m.act} Battlemap`,
+        title: m.label,
+        aspectLabel: `${m.gridWidth}×${m.gridHeight} grid`,
+        countLabel: '1 map',
+        note: m.summary,
+        previewSrc: m.url,
+        statusLabel: 'Generated & Wired',
+      })),
+    ],
+  },
+  chains: {
+    campaign: 'chains',
+    campaignTitle: 'Chains of the Ashen Crown',
+    rationale:
+      'A 7-act revolutionary infernal noir campaign (Levels 1–20) pairing Safehouse Heat, Infernal Loopholes, Purify/Subvert Oath-Relics, cross-act mysteries, 16 tactical standee sprites, and 8 bundled battlemaps.',
+    slots: [
+      {
+        slotType: 'Tactical Combat Standees (Sheet 1)',
+        title: 'Act I Westcrown Watch, Imps, Vex & Arch-Scrivener Malphas',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Thrune Brass-Eye Drone, Dottari Trooper, Wax-Drip Ledger Imp-Husk, Contract-Quill Imp, Nidal Velvet-Blade Spotter, Cinder-Chain Hound, Magistrate Cassian Vex, and Malphas.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.chains_act1_tokens.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
+        slotType: 'Tactical Combat Standees (Sheet 2)',
+        title: 'Acts II–VII Watch Officers, Hellknights, Inquisitors & Dis',
+        aspectLabel: '3:2 cutout (4×2)',
+        countLabel: '8 standees',
+        note: 'Dottari Sergeant, Gala-Eavesdropper Zebub, Street Enforcer, Order of the Rack Hellknight, Velstrac Witness, High Inquisitor Valerius, Aureliax Diabolic Dragon, and Pit Fiend Baalzerek.',
+        previewSrc: SIDE_CAMPAIGN_SPRITE_SHEETS.chains_act2_to_7_tokens.src,
+        previewBgWhite: true,
+        statusLabel: 'Generated & Wired (8/8)',
+      },
+      {
+        slotType: 'Recurring Cast Portraits & Relics',
+        title: 'Sunken Proscenium Cell Portraits & Purify/Subvert Relic Icons',
+        aspectLabel: '4×4 / 4×3 sheets',
+        countLabel: '5 portraits + 4 relics',
+        note: 'Lady Seraphina Voss, Corvin Talos, Daria Ironquill, Cassian Vex, Malphas, and Dormant/Purified/Subverted/Grand Oath-Relics.',
+        previewSrc: SIDE_CAMPAIGN_SEED_ART_SHEETS.portraits,
+        statusLabel: 'Generated & Wired',
+      },
+      ...ALL_CHAINS_MAPS.map((m) => ({
+        slotType: `Act ${m.act} Battlemap`,
+        title: m.label,
+        aspectLabel: `${m.gridWidth}×${m.gridHeight} grid`,
+        countLabel: '1 map',
+        note: m.summary,
+        previewSrc: m.url,
+        statusLabel: 'Generated & Wired',
+      })),
     ],
   },
 };
@@ -383,12 +524,14 @@ export const SideCampaignsStudio: React.FC = () => {
         </header>
 
         {/* Campaign Switcher with Live Quick-Resume Digest */}
-        <nav aria-label="Side campaign visual prototypes" className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <nav aria-label="Side campaign visual prototypes" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {(
             [
-              ['frontier', 'Beyond the Frontier', 'Territory Map · Fort Blueprint · Threat Clocks'],
-              ['tournament', "Fightin' 'Round the World", 'Golarion Tour Map · Bracket Tree · Rival Radar'],
-              ['world-beneath', 'The World Beneath', '3-Stratum Cross-Section · Tether · Deduction Web'],
+              ['frontier', 'Beyond the Frontier', 'Territory Map · Fort Blueprint · Mysteries'],
+              ['tournament', "Fightin' 'Round the World", 'Golarion Tour · Bracket · Syndicate Cases'],
+              ['world-beneath', 'The World Beneath', '3-Stratum Cross-Section · Deduction Web'],
+              ['bells', 'Bells of the Seven-Fold Seal', 'Shrine Harmony · Kami Relics · Tian Xia'],
+              ['chains', 'Chains of the Ashen Crown', 'Safehouse Heat · Loopholes · Oath-Relics'],
             ] as const
           ).map(([id, title, subtitle]) => {
             const active = activeTab === id;
@@ -426,8 +569,12 @@ export const SideCampaignsStudio: React.FC = () => {
               <TournamentLivePlayDeck />
               <TournamentBroadcastDesk />
             </div>
-          ) : (
+          ) : activeTab === 'world-beneath' ? (
             <WorldBeneathStrataAtlas />
+          ) : activeTab === 'bells' ? (
+            <BellsSideCampaignDeck />
+          ) : (
+            <ChainsSideCampaignDeck />
           )
         ) : (
           <section className="rounded-xl border border-white/10 bg-[#151A24] p-5 space-y-5">

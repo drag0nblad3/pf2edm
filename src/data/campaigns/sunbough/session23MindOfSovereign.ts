@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK6_ENCOUNTER_MAP } from './encountersBook6';
 import { SUNBOUGH_BOOK6_MAPS } from './maps';
+import { S23_FIVE_BRANCHES_HARMONIC_NODE } from './crossBookMysteries';
 
 export const SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN: SessionModule = {
   id: 'sunbough-s23-mind-of-sovereign',
@@ -206,8 +207,8 @@ export const SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN: SessionModule = {
       introNarration:
         'The last of the hive falls silent. **The First Sun-Mage** steps down from the Circle, grey with exhaustion, and points up at the net of light tightening over the campus. Their part is done. From a satchel they lift a light metal crown set with dim green and blue gems; it smells of scorched copper and hums just out of tune, and being near it makes your bones ache.',
       startTurnId: 'turn-s23-crown-1',
-      returnNodeId: 's23-combat-mind-sovereign',
-      nextNodeId: 's23-combat-mind-sovereign',
+      returnNodeId: S23_FIVE_BRANCHES_HARMONIC_NODE.id,
+      nextNodeId: S23_FIVE_BRANCHES_HARMONIC_NODE.id,
       turns: {
         'turn-s23-crown-1': {
           id: 'turn-s23-crown-1',
@@ -217,18 +218,19 @@ export const SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN: SessionModule = {
           options: [
             {
               id: 'opt-s23-crown-enter',
-              label: 'The heroes are ready. Step into the Mind of the Sovereign.',
+              label: 'The heroes are ready. Approach the Five-Branch Sun-Circle threshold.',
               setsFlag: 's23_circle_ritual_complete',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'The crown spits a last spark and goes dark. The founder shrugs, already planning a better one, as you step through the net and into the larva’s mind.',
+                  'The crown spits a last spark and goes dark. The founder shrugs, already planning a better one, as you step toward the luminous Five-Branch plinths ringing the threshold.',
               },
             },
           ],
         },
       },
     },
+    [S23_FIVE_BRANCHES_HARMONIC_NODE.id]: S23_FIVE_BRANCHES_HARMONIC_NODE,
     's23-combat-mind-sovereign': {
       id: 's23-combat-mind-sovereign',
       type: 'combat',

@@ -1,8 +1,8 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { ASHES_ACTS5TO7_ENCOUNTER_MAP } from './encountersActs5to7';
 import { ASHES_ACTS5TO7_EXPANDED_ENCOUNTER_MAP } from './encountersActs5to7Expanded';
-import { ASHES_MAPS } from './mapsAndEncounters';
 import {
   S20_COALITION_COUNCIL,
   S21_TROPHY_INFILTRATION,
@@ -56,7 +56,7 @@ export const ASHES_SESSION_20_ADORAK_SEAL: SessionModule = {
       type: 'exploration',
       title: 'Ash-Ring of Fallen Adorak',
       location: 'Adorak Plains · Outer Seal-Stone Approach',
-      backdropUrl: ASHES_MAPS.milestoneCrossroads.url,
+      backdropUrl: ASHES_BACKDROP_URIS.adorakSeals,
       restAvailability: 'short_only',
       narration:
         'Pale ash drifts knee-deep around towering black monoliths carved by the Shining Crusade. Spectral arms erupt through the cinders (Grasp of the Damned) ahead of the final seal-stone circle.',
@@ -174,7 +174,7 @@ export const ASHES_SESSION_21_SKULLTAKER_GALLERY: SessionModule = {
       type: 'exploration',
       title: 'Gallery of Stolen Helm-Crests',
       location: 'Outer Gallowspire · Trophy Gallery Vestibule',
-      backdropUrl: ASHES_MAPS.abbeyChancel.url,
+      backdropUrl: ASHES_BACKDROP_URIS.adorakSeals,
       restAvailability: 'short_only',
       narration:
         'Hundreds of dented Lastwall helms line obsidian alcoves humming with a discordant funerary chorus (Banshee’s Symphony).',
@@ -348,7 +348,7 @@ export const ASHES_SESSION_22_ECLIPSE_RAMPARTS: SessionModule = {
       type: 'exploration',
       title: 'The Sub-Sanctum Scythe-Gate',
       location: 'Gallowspire · Sub-Sanctum Threshold',
-      backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+      backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
       narration:
         'A razor-thin necrotic pendulum sweeps silently across the obsidian archway (Vorpal Executioner), guarding the descending spiral stair into the Ash Vault.',
       allowExplorationActivityPick: true,
@@ -572,7 +572,7 @@ export const ASHES_SESSION_24_SECOND_FIRE_FINALE: SessionModule = {
       type: 'conversation',
       title: 'Executor of the Second Fire',
       location: 'Gallowspire Sub-Sanctum · Resonance Crucible',
-      backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+      backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
       npcId: 'ashes-npc-pale-regent',
       restAvailability: 'short_only',
       introNarration:

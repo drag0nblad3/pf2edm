@@ -10,6 +10,7 @@ import { CheckLine } from './CheckLine';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
+import { ResolvedArtImg } from './ResolvedArtImg';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
   const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, shownCost, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
@@ -36,7 +37,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
         <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10 play-height min-h-[400px] flex flex-col">
           {currentNode.backdropUrl && (
             <div className="h-9 md:h-24 relative shrink-0">
-              <img src={currentNode.backdropUrl} alt={currentNode.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-75" />
+              <ResolvedArtImg src={currentNode.backdropUrl} alt={currentNode.title} className="w-full h-full object-cover opacity-75" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
               <div className="absolute bottom-1.5 sm:bottom-2.5 left-3 right-3">
                 <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#E5B85C] truncate">{currentNode.location}</div>

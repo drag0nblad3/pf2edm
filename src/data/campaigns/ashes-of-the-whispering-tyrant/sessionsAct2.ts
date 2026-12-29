@@ -1,8 +1,8 @@
+import { ASHES_BACKDROP_URIS, resolveAshesNpcPortraitUri } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { ASHES_ACTS2TO4_ENCOUNTER_MAP } from './encountersActs2to4';
 import { ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP } from './encountersActs2to3Expanded';
-import { ASHES_MAPS } from './mapsAndEncounters';
 import {
   S5_LEAD_BIDDER_PASS,
   S5_LEAD_UNDERTAKER,
@@ -67,7 +67,7 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
       type: 'influence',
       title: 'The Velvet Skeptics of Lepidstadt',
       location: 'Lepidstadt · Palatine Council Chamber',
-      backdropUrl: ASHES_MAPS.abbeyChancel.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
       restAvailability: 'full',
       narration:
         'Tall rain-streaked windows frame Lepidstadt’s stone council chamber. Magistrate Lady Ilona Dracov taps Brother Corvus Vael’s ciphered ledger with one gloved finger, wary of provoking the Gravelands without formal legal cover. Persuade her to authorize an emergency warrant on tonight’s private reliquary auction.',
@@ -79,6 +79,7 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
           id: 'ashes-npc-lady-ilona-dracov',
           name: 'Lady Ilona Dracov',
           role: 'Ustalavic Palatine Council Magistrate',
+          portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-lady-ilona-dracov') ?? undefined,
           appearance: 'Sharp-eyed noblewoman in charcoal velvet trimmed with silver mourning braid.',
           perceptionDC: 19,
           willDC: 20,
@@ -113,6 +114,7 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
           id: 'ashes-npc-henrik-solm',
           name: 'Archivist-Clerk Henrik Solm',
           role: 'Lepidstadt Palatine Ledger-Keeper',
+          portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-henrik-solm') ?? undefined,
           appearance: 'Ink-stained clerk peering over brass spectacles, nervously clutching a locked tax register.',
           perceptionDC: 18,
           willDC: 19,
@@ -169,7 +171,7 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
       type: 'exploration',
       title: 'The Silvered Mirror Alcove',
       location: 'Lepidstadt Auction Annex · Lower Corridor',
-      backdropUrl: ASHES_MAPS.abbeyChancel.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
       narration:
         'Gas-lamps hiss above velvet auction banners lining the cellar hall. A tall silver-framed mirror flickers with cold spectral reflections ahead of the reliquary vault doors.',
       allowExplorationActivityPick: true,
@@ -245,7 +247,7 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
   subtitle: 'Act II, Chapter 2 (Side) · Haunted Silver-Glass Foundry (Level 5)',
   golarionRegion: 'Caliphas Outskirts · Old Silver-Glass Foundry',
   levelRange: { min: 5, max: 5 },
-  advancementXp: 400,
+  advancementXp: 500,
   downtimeDays: 4,
   ventureCaptain: 'Tomas "Cinder" Vane',
   summary:
@@ -262,7 +264,7 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
       type: 'conversation',
       title: 'Lenses for the Ash-Line',
       location: 'Lantern Watch · Smithy Forge',
-      backdropUrl: ASHES_MAPS.gateCourtyard.url,
+      backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
       npcId: 'ashes-npc-tomas-graves',
       restAvailability: 'full',
       introNarration:
@@ -339,6 +341,7 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
         'Tomas mounts the newly tempered silver-glass lenses along Lantern Watch’s battlements, cutting twenty paces deeper through Gravelands fog and steadying garrison morale. Advance to Level 6 before entering Countess Evelina’s Caliphas estate.',
       xpAward: 450,
       goldAwardPerPc: 80,
+      setsFlag: 'ashes_upgrade_silvered_lanterns',
       reputationAward: 1,
       factionAffected: 'Vigilant Seal',
       nextArcTeaser: 'Next: Session 7 — Sanguine Ledger of Countess Evelina (Level 6).',
@@ -354,7 +357,7 @@ export const ASHES_SESSION_7_EVELINA_TRIBUNAL: SessionModule = {
   subtitle: 'Act II, Chapter 3 · Caliphas Estate Tribunal (Level 6)',
   golarionRegion: 'Caliphas · Velvet Salon of House Evelina',
   levelRange: { min: 6, max: 6 },
-  advancementXp: 500,
+  advancementXp: 1000,
   downtimeDays: 4,
   ventureCaptain: 'Lady Ilona Dracov',
   summary:
@@ -415,7 +418,7 @@ export const ASHES_SESSION_7_EVELINA_TRIBUNAL: SessionModule = {
       type: 'exploration',
       title: 'Whispers Beneath the Velvet Drapes',
       location: 'House Evelina · Portrait Gallery',
-      backdropUrl: ASHES_MAPS.abbeyChancel.url,
+      backdropUrl: ASHES_BACKDROP_URIS.caliphasFoundry,
       restAvailability: 'short_only',
       narration:
         'Beeswax candles drip down gilt sconces along House Evelina’s marble gallery. Soft funeral humming vibrates from the ancestral portraits (Ghostly Choir) while servants lock the iron shutters against approaching dawn.',
@@ -531,7 +534,7 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
   subtitle: 'Act II Finale · Flesh-Grafting Manufactory & Consecration Site 2 (Level 7)',
   golarionRegion: 'Central Ustalav · Carrion Hill Catacombs',
   levelRange: { min: 7, max: 7 },
-  advancementXp: 600,
+  advancementXp: 1000,
   downtimeDays: 7,
   ventureCaptain: 'Warden-Confessor Mirela Vance',
   summary:
@@ -558,7 +561,7 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
       type: 'exploration',
       title: 'The Stitched Catacomb Threshold',
       location: 'Carrion Hill · Manufactory Doorway',
-      backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+      backdropUrl: ASHES_BACKDROP_URIS.carrionOssuary,
       restAvailability: 'full',
       recommendLongRest: true,
       narration:
@@ -692,6 +695,7 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
         'The rescued Lastwall smiths build a consecrated forge at Lantern Watch, Ustalav’s southern counties breathe clear of the cabal’s cells, and Consecration Site 2 shines across central Ustalav. Advance to Level 8 and muster for Act III: crossing the border cairns into the Gravelands!',
       xpAward: 600,
       goldAwardPerPc: 180,
+      setsFlag: 'ashes_consecration_site_2',
       reputationAward: 2,
       factionAffected: 'Vigilant Seal',
       nextArcTeaser: 'Next: Act III — The Broken Crusader Road (Session 9: Crossing the Ash-Mark, Level 8).',

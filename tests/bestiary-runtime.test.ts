@@ -280,3 +280,208 @@ for(const [ancestryName,heritageName] of [['Kobold','Caveclimber Kobold'],['Lesh
  assert.equal(heritageAthleticsDegree({...climber,side:'enemy'},'climb','success'),'success');
 }
 console.log('Heritage climb degree and ownership regressions passed.');
+
+import fs from 'node:fs';
+import {
+  BESTIARY_FALLBACK_SHEET_METADATA,
+  BESTIARY_FALLBACK_SPRITES,
+  BESTIARY_SPRITE_URI_PREFIX,
+  ENEMY_SPRITE_ENTRIES,
+  ENEMY_SPRITE_MAP,
+  FULLBODY_TOKEN_ASSETS,
+  NPC_GENERATED_PORTRAITS,
+  auditEnemySprites,
+  auditPlacedEnemySprites,
+  lookupEnemySprite,
+  parseBestiarySpriteUri,
+  resolveGeneratedTokenUrl,
+} from '../src/data/tokenAssets';
+import { ART_HOLDING_TOKEN_WIRING_STAGED } from '../src/data/artHolding/tokenArtHolding';
+import { EARLIER_ACT_HOLDING_TOKEN_WIRING } from '../src/data/artHolding/earlierActTokenArtHolding';
+import {
+  ASHES_SHEET_METADATA,
+  ASHES_SPRITES,
+  ASHES_SPRITE_URI_PREFIX,
+  COMPENDIUM_TO_ASHES_TOKEN,
+  isAshesSpriteId,
+  resolveAshesCreatureSpriteUri,
+} from '../src/data/campaigns/ashes-of-the-whispering-tyrant/artMetadata';
+
+assert.equal(ENEMY_SPRITE_ENTRIES.length, Object.keys(ENEMY_SPRITE_MAP).length);
+assert.ok(ENEMY_SPRITE_ENTRIES.length >= 348);
+// Every fallback & low-CR variety sheet & cell must exist on disk and match grid dimensions.
+assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 12);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 96);
+for (const sheet of Object.values(BESTIARY_FALLBACK_SHEET_METADATA)) {
+  assert.ok(fs.existsSync(sheet.assetPath), `Fallback sheet missing on disk: ${sheet.assetPath}`);
+}
+for (const cell of Object.values(BESTIARY_FALLBACK_SPRITES)) {
+  const sheet = BESTIARY_FALLBACK_SHEET_METADATA[cell.sheetId];
+  assert.ok(sheet, `Unknown fallback sheetId: ${cell.sheetId}`);
+  assert.ok(cell.col >= 0 && cell.col < sheet.cols, `Out-of-bounds col for ${cell.id}`);
+  assert.ok(cell.row >= 0 && cell.row < sheet.rows, `Out-of-bounds row for ${cell.id}`);
+}
+const allCatalogUrls: Record<string, string> = { ...FULLBODY_TOKEN_ASSETS, ...NPC_GENERATED_PORTRAITS };
+for (const entry of ENEMY_SPRITE_ENTRIES) {
+  const creature = lookupCreature(entry.compendiumId);
+  assert.ok(creature, `Sprite map compendiumId missing from creatures.json: ${entry.compendiumId}`);
+  assert.equal(creature.sprite?.assetPath, entry.assetPath);
+  assert.equal(creature.sprite?.url, entry.url);
+  if (entry.url.startsWith(ASHES_SPRITE_URI_PREFIX)) {
+    const spriteId = entry.url.slice(ASHES_SPRITE_URI_PREFIX.length);
+    assert.ok(isAshesSpriteId(spriteId), `Unknown Ashes sprite ID in ENEMY_SPRITE_MAP: ${spriteId}`);
+    assert.equal(entry.assetKey, spriteId, `Sprite sheet assetKey mismatch for ${entry.compendiumId}`);
+    const spriteCell = ASHES_SPRITES[spriteId];
+    const sheetMeta = ASHES_SHEET_METADATA[spriteCell.sheetId];
+    assert.ok(entry.sheetCell, `Missing sheetCell metadata for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.sheetId, spriteCell.sheetId, `sheetId mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.col, spriteCell.col, `col mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.row, spriteCell.row, `row mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.cols, sheetMeta.cols, `cols mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.rows, sheetMeta.rows, `rows mismatch for ${entry.compendiumId}`);
+  } else if (entry.url.startsWith(BESTIARY_SPRITE_URI_PREFIX)) {
+    const spriteId = parseBestiarySpriteUri(entry.url);
+    assert.ok(spriteId, `Unknown bestiary fallback sprite URI in ENEMY_SPRITE_MAP: ${entry.url}`);
+    assert.equal(entry.assetKey, spriteId, `Fallback sprite assetKey mismatch for ${entry.compendiumId}`);
+    const spriteCell = BESTIARY_FALLBACK_SPRITES[spriteId];
+    const sheetMeta = BESTIARY_FALLBACK_SHEET_METADATA[spriteCell.sheetId];
+    assert.ok(entry.sheetCell, `Missing sheetCell metadata for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.sheetId, spriteCell.sheetId, `sheetId mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.col, spriteCell.col, `col mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.row, spriteCell.row, `row mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.cols, sheetMeta.cols, `cols mismatch for ${entry.compendiumId}`);
+    assert.equal(entry.sheetCell.rows, sheetMeta.rows, `rows mismatch for ${entry.compendiumId}`);
+  } else {
+    assert.equal(entry.url, allCatalogUrls[entry.assetKey], `Sprite URL mismatch for ${entry.compendiumId}`);
+  }
+  assert.ok(fs.existsSync(entry.assetPath), `Sprite asset file missing on disk: ${entry.assetPath}`);
+}
+for (const holding of [...ART_HOLDING_TOKEN_WIRING_STAGED, ...EARLIER_ACT_HOLDING_TOKEN_WIRING]) {
+  for (const cid of holding.compendiumIds) {
+    assert.equal(lookupEnemySprite(cid)?.assetKey, holding.key, `Holding token ${holding.key} missing/mismatched for ${cid}`);
+  }
+}
+// Every creature referenced in the undead campaign (Ashes of the Whispering Tyrant)
+// must be mapped in both COMPENDIUM_TO_ASHES_TOKEN and global ENEMY_SPRITE_MAP.
+const ashesDir = 'src/data/campaigns/ashes-of-the-whispering-tyrant';
+const ashesCompendiumIds = new Set<string>();
+for (const file of fs.readdirSync(ashesDir)) {
+  if (!file.endsWith('.json') && !file.endsWith('.ts')) continue;
+  const text = fs.readFileSync(`${ashesDir}/${file}`, 'utf8');
+  for (const m of text.matchAll(/pathfinder-(?:monster-core(?:-2)?|npc-core):[A-Za-z0-9]+/g)) {
+    ashesCompendiumIds.add(m[0]);
+  }
+}
+assert.equal(ashesCompendiumIds.size, 92);
+for (const cid of ashesCompendiumIds) {
+  assert.ok(COMPENDIUM_TO_ASHES_TOKEN[cid], `Undead campaign creature missing from COMPENDIUM_TO_ASHES_TOKEN: ${cid}`);
+  const globalSprite = lookupEnemySprite(cid);
+  assert.ok(globalSprite, `Undead campaign creature missing from ENEMY_SPRITE_MAP: ${cid}`);
+  assert.equal(lookupCreature(cid)?.sprite?.url, globalSprite.url);
+}
+// Newly generated undead sheet token resolves automatically via compendiumId everywhere.
+const plagueZombieId = 'pathfinder-monster-core:aWiTcxAySoYjUP6T';
+assert.equal(resolveAshesCreatureSpriteUri(plagueZombieId), 'sprite://ashes/token-plague-zombie');
+assert.equal(lookupEnemySprite(plagueZombieId)?.url, 'sprite://ashes/token-plague-zombie');
+assert.equal(
+  instantiateCreature({ compendiumId: plagueZombieId, id: 'pz-1', spawnX: 1, spawnY: 1 }).portraitUrl,
+  'sprite://ashes/token-plague-zombie'
+);
+assert.equal(
+  resolveGeneratedTokenUrl({ compendiumId: plagueZombieId, id: 'pz-2', name: 'Rotting Husk', traits: ['undead'] }),
+  'sprite://ashes/token-plague-zombie'
+);
+const wolfSprite = lookupEnemySprite(wolf.id);
+assert.ok(wolfSprite);
+assert.equal(enemy.portraitUrl, wolfSprite.url);
+assert.equal(
+  instantiateCreature({ ...ref, portraitUrl: 'custom-override.png' }).portraitUrl,
+  'custom-override.png'
+);
+// Rethemed creatures with an unrelated display name still resolve via compendiumId first.
+const skeletonId = 'pathfinder-monster-core:trchDxbDR2TiPMxT';
+assert.equal(
+  resolveGeneratedTokenUrl({ compendiumId: skeletonId, id: 'rethemed-1', name: 'Risen Watchman Cadaver', traits: ['undead'] }),
+  lookupEnemySprite(skeletonId)?.url
+);
+assert.equal(
+  spawn({ ...enemy, portraitUrl: undefined, name: 'Rethemed Pack Hunter' }).portraitUrl,
+  wolfSprite.url
+);
+const allCreatures = searchCreatures();
+const spriteAudit = auditEnemySprites(allCreatures, (c) =>
+  resolveGeneratedTokenUrl({ id: c.id, name: c.name, traits: [...c.traits] })
+);
+assert.equal(spriteAudit.totalCreatures, allCreatures.length);
+assert.equal(spriteAudit.mappedCount, ENEMY_SPRITE_ENTRIES.length);
+assert.equal(spriteAudit.bespokeCount + spriteAudit.sharedCount, spriteAudit.mappedCount);
+assert.equal(spriteAudit.unmappedCount, 0);
+assert.equal(
+  spriteAudit.mappedCount + spriteAudit.fallbackOnlyCount + spriteAudit.unmappedCount,
+  spriteAudit.totalCreatures
+);
+// Iconic low-CR creatures resolve directly by compendiumId from the low-CR sheets.
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:ybkelAOtSIA06fnj')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_animated_broom`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:Ky5eNRvN71O0tY9l')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_goblin_pyro`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:Rr1u6WvZEdPw1s6v')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_reefclaw`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:X2vz6CrMaHIso0ha')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_skeletal_horse`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:5KstOkXabrOlZaKR')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_nosoi`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:MrzlaE7k1PEsd3iQ')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_cockatrice`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:nMC9d7ORMz3cdaHa')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_river_drake`
+);
+assert.equal(
+  lookupEnemySprite('pathfinder-monster-core:Twvzy1yRo6m6dM8D')?.url,
+  `${BESTIARY_SPRITE_URI_PREFIX}low_ogre_warrior`
+);
+// Giant vermin should route to insect/vermin sprites rather than giant/orc fallback.
+assert.equal(
+  resolveGeneratedTokenUrl({ id: 'giant-centipede', name: 'Giant Centipede', traits: ['animal'] }),
+  `${BESTIARY_SPRITE_URI_PREFIX}fb_vermin_centipede`
+);
+assert.equal(
+  resolveGeneratedTokenUrl({ id: 'giant-worker-bee', name: 'Giant Worker Bee', traits: ['animal'] }),
+  `${BESTIARY_SPRITE_URI_PREFIX}fb_vermin_wasp`
+);
+const distinctFallbackUrls = new Set(spriteAudit.fallbackOnly.map((c) => c.fallbackUrl));
+const bestiaryFallbackUrls = [...distinctFallbackUrls].filter((url) =>
+  url.startsWith(BESTIARY_SPRITE_URI_PREFIX)
+);
+assert.ok(
+  bestiaryFallbackUrls.length >= 44,
+  `Expected >= 44 fallback variety sprites exercised, got ${bestiaryFallbackUrls.length}`
+);
+const placedAudit = auditPlacedEnemySprites(
+  [
+    enemy,
+    { ...enemy, id: 'override-wolf', portraitUrl: 'custom-boss.png' },
+    { id: 'custom-unmapped', name: 'Unknown Entity', traits: [] },
+  ],
+  (e) => resolveGeneratedTokenUrl({ id: e.id, name: e.name, traits: [...e.traits] })
+);
+assert.deepEqual(
+  placedAudit.map((row) => row.source),
+  ['compendium-map', 'explicit-override', 'missing']
+);
+console.log(
+  `Enemy sprite map passed: ${spriteAudit.mappedCount} mapped (${spriteAudit.bespokeCount} bespoke, ${spriteAudit.sharedCount} shared), ${spriteAudit.fallbackOnlyCount} fallback-only across ${distinctFallbackUrls.size} distinct sprites (${bestiaryFallbackUrls.length} from fallback sheets), ${spriteAudit.unmappedCount} unmapped.`
+);
