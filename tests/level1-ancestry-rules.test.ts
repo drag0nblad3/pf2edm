@@ -1721,7 +1721,7 @@ import {
   assert.equal(applyTreatWoundsCohesionUpgrade(cohPc, 'criticalFailure').degree, 'failure');
 
   const unassumingHalf = makePc('unass-h', 'Halfling', 'Gutsy Halfling', ['Unassuming Dedication']);
-  assert.equal(ancestryDowntimeModifiers(unassumingHalf)[0]?.value, 1);
+  assert.equal(ancestryDowntimeModifiers({ id: 'unass-h', ancestry: 'Halfling', heritage: 'Gutsy Halfling', level: unassumingHalf.level, feats: unassumingHalf.feats! })[0]?.value, 1);
 
   const knowElf = makePc('know-e', 'Elf', 'Seer Elf', ['Know Your Own']);
   assert.equal(ancestryRecallKnowledgeDegree(knowElf, 'criticalFailure', ['elf']), 'failure');
@@ -1879,7 +1879,7 @@ import {
     catNapEligible,
     applyCatNap,
     ancestryRestBenefits,
-    junkTinkerCrafting,
+    junkTinkerDays,
     ancestrySustenanceProfile,
     shapechangersIntuitionTriggers,
     automaticCoverTracks,
@@ -2068,7 +2068,7 @@ import {
   assert.equal(ancestryRestBenefits(nativeUndine, { waterBodyType: 'fresh' }).bonusHpRecovered, 0);
 
   const goblinTinker = makePc('gb-jt', 'Goblin', 'Unbreakable Goblin', ['Junk Tinker']);
-  assert.equal(junkTinkerCrafting(goblinTinker)?.level0PriceMultiplier, 0.25);
+  assert.equal(junkTinkerDays({ id: 'gb-jt', ancestry: 'Goblin', heritage: 'Unbreakable Goblin', level: goblinTinker.level, feats: goblinTinker.feats! }), 1);
 
   // Sustenance & senses/stealth/snow: Mental Sustenance, Sunlit Vitality, Shapechanger's Intuition, Shadow of the Wilds, Snow May
   const kashSust = makePc('ks-ms', 'Kashrishi', 'Athamasi', ['Mental Sustenance']);

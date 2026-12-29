@@ -19,6 +19,7 @@ import {ownsFeed} from './wispAbilities';
 import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
+import {ESCAPE_ANSWER,GRABBED_ANSWER} from './ancestryActionIds';
 import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
@@ -49,7 +50,7 @@ interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'escapes';
  conditions?:readonly ConditionName[];
  /** A reaction to becoming afflicted, rather than increasing an existing value. */
  newOnly?:true;
@@ -113,6 +114,12 @@ const RESPONSES:readonly ConditionResponse[]=[
  {id:POLYMORPHIC_ESCAPE,name:'Polymorphic Escape',on:'gains',conditions:['Grabbed','Immobilized','Prone','Restrained'],traits:['yaoguai'],owns:ancestryFeat(POLYMORPHIC_ESCAPE),
   requires:(a,m)=>!m||m.option.split(',').some(n=>hasCondition(a,n as ConditionName)),
   text:(a,m)=>a.name+' became '+m.option.toLowerCase().replace(/,/g,' and ')+'. Change shape to escape? A DC 16 flat check ignores it and lets you Step.'},
+ {id:GRABBED_ANSWER,name:'Ankle Bite',on:'gains',conditions:['Grabbed','Restrained'],traits:['goblin'],owns:ancestryFeat(GRABBED_ANSWER),
+  requires:a=>hasCondition(a,'Grabbed')||hasCondition(a,'Restrained'),
+  offer:(a,s)=>s.some(c=>c.side!==a.side&&!c.defeated&&a.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.id)),
+  text:a=>a.name+' was '+(hasCondition(a,'Restrained')?'restrained':'grabbed')+'. Bite whoever did it? A critical hit breaks the hold.'},
+ {id:ESCAPE_ANSWER,name:'Tip the Scales',on:'escapes',traits:['kobold'],owns:ancestryFeat(ESCAPE_ANSWER),squares:true,
+  text:(a,m,s)=>a.name+' Escaped. Use the reaction to Step'+(m.targetId===a.id?'':', or to Shove or Trip '+named(s,m.targetId))+'?'},
  {id:SAVOR_THE_HUNT,name:'Savor the Hunt',on:'causes',conditions:['Frightened'],traits:['bugbear'],per:'hour',owns:ancestryFeat(SAVOR_THE_HUNT),
   requires:a=>savoredHp(a)>a.tempHp,
   text:(a,m,s)=>a.name+' frightened '+named(s,m.targetId)+'. Gain '+savoredHp(a)+' temporary Hit Points until your next turn?'},
@@ -241,6 +248,8 @@ export const markToppled=(before:readonly Combatant[],after:readonly Combatant[]
 /** Whether landing unhurt from this fall is worth recording. */
 export const landsRolling=(actor:Combatant|undefined,dropFt:number)=>!!actor&&dropFt>5&&actor.side==='pc'&&ownsLowLevelSource(actor,ROLLING_LANDING,2,'Skill');
 export const markLanding=(state:readonly Combatant[],id:string,dropFt:number):Combatant[]=>state.map(c=>c.id===id&&landsRolling(c,dropFt)?markOne(c,'lands',{targetId:id,option:String(dropFt)}):c);
+/** Marks whoever just Escaped; the target is the creature that held them, or themselves when none did. */
+export const markEscape=(actor:Combatant,holderId?:string):Combatant=>markOne(actor,'escapes',{targetId:holderId??actor.id,option:'escaped'});
 export const markDrink=(state:readonly Combatant[],id:string):Combatant[]=>state.map(c=>c.id===id?markOne(c,'drinks',{targetId:id,option:'drink'}):c);
 /** Marks owners who can breathe in the magic this creature just used. */
 export function markMagic<S extends readonly Combatant[]>(state:S,originId:string,spellId?:string):S|Combatant[]{

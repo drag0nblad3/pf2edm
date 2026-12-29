@@ -14,6 +14,8 @@ export type ConditionName =
   | 'Immune: Alarming Disappearance'
   | 'Briny Beverage'
   | 'Eclectic Obsession'
+  | 'Tail Toxin'
+  | 'Gamtu Hat'
   | 'Intuitive Illusions Sustained'
   | 'Broken Construct Armor'
   | 'Lodged Projectile'

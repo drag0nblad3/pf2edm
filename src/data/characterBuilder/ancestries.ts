@@ -170,6 +170,8 @@ const projectedHeritage=(h:ArchiveHeritage):AncestryOption['heritages'][number]=
  name:h.name,sourceId:h.id,rarity:h.rarity,manualReview:true,
  note:'Partial automation — review heritage-specific rules and access. '+h.description,
 });
+/** Ancestry features the engine plays in full. */
+const PLAYED_FEATURES:ReadonlySet<string>=new Set(['Keen Eyes']);
 function assembleAncestry(name:string):AncestryOption {
  const base=ARCHIVE_ANCESTRIES.find(a=>a.name===name)!;
  const reviewed=reviewedAncestries.find(a=>a.name===name);
@@ -177,7 +179,7 @@ function assembleAncestry(name:string):AncestryOption {
  const existing=(reviewed?.heritages??[]).map(h=>({...h,sourceId:options.find(x=>heritageKey(x.name)===heritageKey(h.name))?.id}));
  const seen=new Set(existing.map(h=>heritageKey(h.name)));
  const extra=options.filter(h=>!seen.has(heritageKey(h.name))).sort((a,b)=>Number(a.ancestry===null)-Number(b.ancestry===null)||a.name.localeCompare(b.name)).map(projectedHeritage);
- const manualReview=[...base.features.map(f=>'Ancestry feature: '+f),...base.ruleKeys.map(k=>'Ancestry rule: '+k)];
+ const manualReview=[...base.features.filter(f=>!PLAYED_FEATURES.has(f)).map(f=>'Ancestry feature: '+f),...base.ruleKeys.map(k=>'Ancestry rule: '+k)];
  return {name,sourceId:base.id,rarity:base.rarity,hp:base.hp,speedFt:base.speedFt,vision:base.vision,fixedBoosts:[...base.fixedBoosts],freeBoosts:base.freeBoosts,flaw:base.flaw,manualReview,heritages:[...existing,...extra]};
 }
 export const BUILDER_ANCESTRIES:AncestryOption[]=[...reviewedAncestries.map(a=>a.name),...ARCHIVE_ANCESTRIES.filter(a=>!reviewedAncestries.some(r=>r.name===a.name)).map(a=>a.name)].map(assembleAncestry);

@@ -1,7 +1,7 @@
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {acquiredClassFeatureEdges} from '../../compendium/classFeatureIdentity';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
-import {elfAtavismHeritage,type VersatileChoices} from '../../versatileHeritageChoices';
+import {borrowedHeritage,type VersatileChoices} from '../../versatileHeritageChoices';
 import type {ImportedFeat} from '../../../types/pf2e';
 import {recordedDragonRageType} from '../../playerBarbarianRules';
 import {ownedRecord,resolveOwnerDependentRules,grantFlagProducer,savedCopyChoices,type SavedCopyChoices} from './ownedChoiceGrants';
@@ -57,8 +57,8 @@ function classOrigins(owner:OriginOwner):string[]{
 }
 export function originIds(owner:OriginOwner):string[]{
  const ancestry=owner.playerAncestry??owner.ancestry,heritage=owner.playerHeritage??owner.heritage;
- const atavism=ancestry&&heritage?elfAtavismHeritage(heritage,(owner.feats??[]) as readonly ImportedFeat[],owner.versatileChoices):undefined;
- const heritages=ancestry&&heritage?[heritageSourceFacts(ancestry,heritage)?.id,atavism?heritageSourceFacts('Elf',atavism)?.id:undefined]:[];
+ const borrowed=ancestry&&heritage?borrowedHeritage(heritage,(owner.feats??[]) as readonly ImportedFeat[],owner.versatileChoices):undefined;
+ const heritages=ancestry&&heritage?[heritageSourceFacts(ancestry,heritage)?.id,borrowed?heritageSourceFacts(borrowed.ancestry,borrowed.heritage)?.id:undefined]:[];
  return [...new Set([...heritages.flatMap(id=>id??[]),...(ancestry&&ancestrySourceFacts(ancestry)?featuresByAncestry.get(ancestryIdentity(ancestry))??[]:[]),...classOrigins(owner)])];
 }
 export const originRecords=(owner:OriginOwner):SourceRecord[]=>originIds(owner).flatMap(id=>ownedRecord(id)??[]);

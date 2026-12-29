@@ -1,3 +1,5 @@
+import {distractingShadowsCover} from '../../ancestryCombatPassives';
+import {creatureCoverBonus} from '../combat/defensiveGeometry';
 import {selectedTerrainShelter} from '../combat/terrainStalker';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
@@ -32,6 +34,9 @@ export function ownsSlinkInShadows(actor:Combatant):boolean{
  root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&rows.filter(a=>a.name==='Slink in Shadows'&&a.type==='passive'&&a.actions==='free'&&a.ruleSlug==='slink-in-shadows'&&a.description==="Published rule (manual unless separately automated): The shadow can [[/act hide]] or end its [[/act sneak]] in a creature's or object's shadow.").length===1;
 }
 export type ShelterFrom=(observer:Combatant)=>StealthShelter;
+/** Distracting Shadows: a creature at least one size larger, standing between, is cover enough to Hide and Sneak. */
+const behindLargerCreature=(state:readonly Combatant[],actor:Combatant,observer:Combatant)=>
+ state.some(c=>c.id!==actor.id&&c.id!==observer.id&&!c.defeated&&!c.mountedOnId&&distractingShadowsCover(actor,c.size)&&creatureCoverBonus(observer,actor,[c])>0);
 export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry,mode:'hide'|'sneak'='hide'):ShelterFrom{
  // Concealment a spell wraps around a creature is obvious, which is not enough to Hide.
  const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected'&&!(c.name==='Concealed'&&c.counteractTarget?.kind==='spell'))};
@@ -40,7 +45,7 @@ export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,
  const waterShelter=mode==='hide'&&(effectiveCombatSkillRank(actor,'stealth')??0)>=4&&!!ownedArchetypeGrant(actor,'stealthyAsAnOctopus');
  return observer=>mode==='hide'&&checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
   specialShelter:specialShelter||waterShelter&&creatureDistanceFt(observer,actor)>=20&&waterSenseReaches(observer,actor,g.tileMap,creatureDistanceFt(observer,actor)),
-  cover:getEffectiveAC(seen,observer,[...state],g.tileMap,{ranged:true}).coverBonus,
+  cover:Math.max(getEffectiveAC(seen,observer,[...state],g.tileMap,{ranged:true}).coverBonus,behindLargerCreature(state,actor,observer)?2:0),
   concealed:getTargetVisibilityState(observer,seen,g.encounter,g.tileMap,lights,g.darknessZones,false,true,g.nowSeconds).state!=='observed'
  };
 }
