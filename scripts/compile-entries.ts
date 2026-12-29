@@ -711,11 +711,13 @@ function formSpell(d:SourceDoc,effects:readonly SourceDoc[],source:RuleSource,ov
 function borrowedForms(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],spellNamed:(name:string)=>SourceDoc|undefined):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const {system}=d,cost=Number(system.time?.value),lasts=/^(\d+) minutes?$/.exec(String(system.duration?.value));
  let text=String(system.description?.value).replace(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{[^}]*\})?/g,'<<$1>>');
- if(!/You can polymorph into any form listed in <<[^>]+>>\./.test(text)||![1,2,3].includes(cost)||!lasts||system.target?.value||system.range?.value||!system.traits?.value?.includes('polymorph')||override?.unplayed||override?.printed||override?.native)return;
- const borrows:{from:string;rank:number}[]=[],lend=(name:string,rank:number)=>{const lender=spellNamed(name);if(!lender)throw Error('No spell lends its forms: '+name);borrows.push({from:lender.id,rank});return ' ';};
+ const singleForm=/You gain the effects of <<[^>]+>>, heightened to [^,]+(?:'s|’s) (?:level|rank), and you can only transform into an? ([a-z ]+)\./.test(text);
+ if((!/You can polymorph into any form listed in <<[^>]+>>\./.test(text)&&!singleForm)||![1,2,3].includes(cost)||!lasts||system.target?.value||system.range?.value||!system.traits?.value?.includes('polymorph')||override?.unplayed||override?.printed||override?.native)return;
+ const borrows:{from:string;rank:number;only?:string}[]=[],lend=(name:string,rank:number,only?:string)=>{const lender=spellNamed(name);if(!lender)throw Error('No spell lends its forms: '+name);borrows.push({from:lender.id,rank,...(only?{only}:{})});return ' ';};
  text=plain(text.replace(/<<([^>]+)>>/g,'[$1]'));
  for(const s of override?.flavor??[]){if(!text.includes(s))throw Error('Stale correction: '+d.id);text=text.replace(s,' ');}
  text=text.replace(/You can polymorph into any form listed in \[([^\]]+)\]\./,(_,name:string)=>lend(name,Number(system.level.value)))
+  .replace(new RegExp("You gain the effects of \\[([^\\]]+)\\], heightened to "+d.name.toLowerCase()+"['’]s (?:level|rank), and you can only transform into an? ([a-z ]+)\\.",'i'),(_,name:string,only:string)=>lend(name,Number(system.level.value),only.toLowerCase()))
   .replace(/Heightened \((\d+)\w\w\) You can also transform into the forms listed in \[([^\]]+)\]\./g,(_,rank:string,name:string)=>lend(name,Number(rank)))
   .replace(new RegExp("When you transform into a form granted by a spell, you gain all the effects of the form you chose from a version of the spell heightened to "+d.name.toLowerCase()+"'s rank\\."),' ');
  // Each Sustain may bring another shape.

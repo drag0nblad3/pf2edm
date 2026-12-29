@@ -333,7 +333,7 @@ function parseRangeFt(rng?: string): number {
   const v = rng.toLowerCase();
   if (v.includes('touch')) return 5;
   if (v.includes('planetary') || v.includes('unlimited')) return 1000;
-  const m = /(\d+)\s*(feet|foot|ft)/.exec(v);
+  const m = /(\d+)\s*(feet|foot|ft)/.exec(v) ?? /^(\d+)$/.exec(v);
   if (m) return Number(m[1]);
   const miles = /(\d+)\s*mile/.exec(v);
   if (miles) return Number(miles[1]) * 5280;
