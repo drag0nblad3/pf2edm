@@ -88,8 +88,9 @@ export function executeLegacyBoardSkill(ports:Ports,
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1,giftPaying(activeCombatant,kind)?kind:'ordinary')) return;
-    if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
+    const maneuver=['trip','shove','reposition','grapple','disarm'].includes(kind);
+    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1,maneuver||giftPaying(activeCombatant,kind)?kind:'ordinary')) return;
+    if(assuranceSkill&&(!canPay(activeCombatant,1,maneuver?kind:'ordinary')||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
     if(raisedItemActivation&&kind!=='feint')return;
@@ -416,7 +417,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
 
-    spendActions(activeCombatant.id, 1, isAttackManeuver ? 1 : 0);
+    spendActions(activeCombatant.id, 1, isAttackManeuver ? 1 : 0,isAttackManeuver?kind:'ordinary');
 
     // Consume Aided bonus & track Demoralize immunity
     setCombatants((prev) =>

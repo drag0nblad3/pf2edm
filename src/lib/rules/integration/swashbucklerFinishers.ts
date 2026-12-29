@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {preciseStrikeWeaponEligible,swashbucklerPrecision} from '../../playerRules';
@@ -48,6 +49,7 @@ export function finisherIssue(a:Combatant,t:Combatant,w:WeaponAttack,actionId:st
 /** Precise Strike on a finisher: 2d6, +1d6 at 5th, 9th, 13th and 17th. */
 export const finisherPrecisionDice=(a:Combatant)=>swashbucklerPrecision(a.level,true);
 /** Confident Finisher failure: half the Precise Strike dice (not on a critical failure). */
+export const confidentFailureDivisor=(a:Combatant)=>ownsReviewedClassFeat(a,{source:'feats:qeLpqH2cMSmIrILV',name:'Precise Finisher',className:'swashbuckler',level:6},true)?1:2;
 export const confidentFailureDice=(a:Combatant,actionId:string,degree:string)=>actionId===CONFIDENT_FINISHER&&degree==='failure'?finisherPrecisionDice(a):0;
 
 export function finisherSpentChange(id:string,actorId:string,actionId:string):StateChange{
