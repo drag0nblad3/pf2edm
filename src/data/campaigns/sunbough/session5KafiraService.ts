@@ -22,17 +22,17 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
   id: 'sunbough-s5-kafira-service',
   schemaVersion: 2,
   sessionNumber: 5,
-  title: 'Service to Kafira: Civic Commissions',
+  title: 'Service to Nantambu: Civic Commissions',
   subtitle: 'Book 2, Chapter 2A · Ring-Canal Watch, Bazaar Chase & Tall Tails',
-  golarionRegion: 'Kafira Concentric Ring-Canals & Market Harbor',
+  golarionRegion: 'Nantambu Concentric Ring-Canals & Market Harbor',
   levelRange: { min: 5, max: 6 },
   advancementXp: 1000,
   downtimeDays: 14,
   ventureCaptain: 'Bell-Captain Ayo & High Chronicler Sefu',
   summary:
-    'Step out across Kafira’s ring-canals as newly minted Conversants working alongside the Kafira Chime-Ringers: pursue an alchemical fence in a six-stage market chase, lead a neighborhood Community Repair ritual, raid Rethor’s busker-robbing gang shack before the Marsh Queen silences him, compete in the five-round Tall Tails storytelling contest, quiet a haunted jeweler’s catfolk poltergeist peacefully, and purge mutated oozes from the Carnivorous Gardens.',
+    'Step out across Nantambu’s ring-canals as newly minted Conversants working alongside the Nantambu Chime-Ringers: pursue an alchemical fence in a six-stage market chase, lead a neighborhood Community Repair ritual, raid Rethor’s busker-robbing gang shack before the Marsh Queen silences him, compete in the five-round Tall Tails storytelling contest, quiet a haunted jeweler’s catfolk poltergeist peacefully, and purge mutated oozes from the Carnivorous Gardens.',
   continuityNotes:
-    'Builds directly on Session 4’s Conversant promotion and the Marsh Queen / caustic-acid clues. Establishes Chime-Ringer civic reputation, plants the stolen bismuth leopard hook for Thieves’ Swamp, and traces dumped formic-acid runoff across Kafira’s canals into Session 6.',
+    'Builds directly on Session 4’s Conversant promotion and the Marsh Queen / caustic-acid clues. Establishes Chime-Ringer civic reputation, plants the stolen bismuth leopard hook for Thieves’ Swamp, and traces dumped formic-acid runoff across Nantambu’s canals into Session 6.',
   foreshadowingSeeds: [
     {
       id: 'seed-b2-bismuth-leopard',
@@ -57,15 +57,15 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
     {
       id: 'refl-s5-tiko-choice',
       question:
-        'You chased nervous fence Tiko across half of Kafira and learned he was terrified of the Marsh Queen’s reprisals. Looking back, do you feel your cohort struck the right balance between civic justice and mercy?',
+        'You chased nervous fence Tiko across half of Nantambu and learned he was terrified of the Marsh Queen’s reprisals. Looking back, do you feel your cohort struck the right balance between civic justice and mercy?',
       requiresFlag: 's5_alchemy_complete',
       priority: 14,
-      dmNote: 'Reflects whether the party smuggled Tiko safely out of Kafira or turned him over to the watch.',
+      dmNote: 'Reflects whether the party smuggled Tiko safely out of Nantambu or turned him over to the watch.',
     },
     {
       id: 'refl-s5-tall-tails',
       question:
-        'At Tall Tails Riverside House, Kafira’s toughest crowd judged your cohort not by spell slots or blades, but by the stories you carried. Which tale—and which rival storyteller—stuck with you most?',
+        'At Tall Tails Riverside House, Nantambu’s toughest crowd judged your cohort not by spell slots or blades, but by the stories you carried. Which tale—and which rival storyteller—stuck with you most?',
       requiresFlag: 's5_tall_tails_complete',
       priority: 12,
       dmNote: 'Celebrates the Tall Tails storytelling contest.',
@@ -73,7 +73,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
     {
       id: 'refl-s5-cinder-whisker',
       question:
-        'Instead of banishing Cinder-Whisker by force, your cohort listened to a grieving catfolk spirit’s story and uncovered Merchant Kaelen’s guilt. How has hearing the hidden side of Kafira changed your view of the city?',
+        'Instead of banishing Cinder-Whisker by force, your cohort listened to a grieving catfolk spirit’s story and uncovered Merchant Kaelen’s guilt. How has hearing the hidden side of Nantambu changed your view of the city?',
       requiresFlag: 's5_cinder_whisker_calmed',
       priority: 10,
       dmNote: 'Pays off the peaceful poltergeist resolution.',
@@ -81,7 +81,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
     {
       id: 'refl-s5-civic-pattern',
       question:
-        'Every "unrelated" neighborhood trouble across Kafira—acid-eaten levees, missing reagents, robbed buskers, mutated gardens—points back toward Lady Frog-Foot and her mysterious high-ranking patron. What do you suspect is coming next?',
+        'Every "unrelated" neighborhood trouble across Nantambu—acid-eaten levees, missing reagents, robbed buskers, mutated gardens—points back toward Lady Frog-Foot and her mysterious high-ranking patron. What do you suspect is coming next?',
       priority: 6,
       dmNote: 'Transitions directly into Session 6’s escalating civic trials.',
     },
@@ -106,13 +106,13 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-chime-ringer-briefing',
       type: 'conversation',
       title: 'Bronze Chimes of the Ring-Canals',
-      location: 'Kafira · Inner Ring Bridge & Chime-Ringer Post',
+      location: 'Nantambu · Inner Ring Bridge & Chime-Ringer Post',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       npcId: 'captain-ayo',
       restAvailability: 'full',
-      restReason: 'Fresh morning at Level 5 as newly inducted Conversants entering Kafira.',
+      restReason: 'Fresh morning at Level 5 as newly inducted Conversants entering Nantambu.',
       introNarration:
-        'Morning sunlight sparkles across Kafira’s concentric turquoise ring-canals as flat-bottomed spice barges pole beneath arched sandstone bridges. Waiting at the bronze-bell watch kiosk beside High Chronicler Sefu is **Bell-Captain Ayo** of the **Kafira Chime-Ringers**—the city’s beloved volunteer peacekeepers who ring braided brass chimes to summon neighbors rather than rule by intimidation.\n\n"So these are the Conversants who brought Mada’s tigers and basilisk home without a scratch!" Bell-Captain Ayo laughs warmly, pinning a small woven bronze watch-chime onto each of your sashes. "Welcome to civic service, scholars. Our boards are overflowing this month—six neighborhood troubles across the rings—and I have a nagging hunch more than one of them leads straight back to your Marsh Queen and those serpent-seal letters."',
+        'Morning sunlight sparkles across Nantambu’s concentric turquoise ring-canals as flat-bottomed spice barges pole beneath arched sandstone bridges. Waiting at the bronze-bell watch kiosk beside High Chronicler Sefu is **Bell-Captain Ayo** of the **Nantambu Chime-Ringers**—the city’s beloved volunteer peacekeepers who ring braided brass chimes to summon neighbors rather than rule by intimidation.\n\n"So these are the Conversants who brought Mada’s tigers and basilisk home without a scratch!" Bell-Captain Ayo laughs warmly, pinning a small woven bronze watch-chime onto each of your sashes. "Welcome to civic service, scholars. Our boards are overflowing this month—six neighborhood troubles across the rings—and I have a nagging hunch more than one of them leads straight back to your Marsh Queen and those serpent-seal letters."',
       startTurnId: 'turn-ayo-welcome',
       returnNodeId: 's5-kafira-hub',
       nextNodeId: 's5-kafira-hub',
@@ -120,12 +120,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         'turn-ayo-welcome': {
           id: 'turn-ayo-welcome',
           speakerName: 'Bell-Captain Ayo',
-          speakerRole: 'Watch Coordinator · Kafira Chime-Ringers',
-          text: '"Before you pick your first canal boat, remember Kafira’s golden rule: we don’t treat our own neighborhoods like battlefields. Talk first when you can, mend what breaks, and bring troublemakers in breathing unless they leave you no choice. Questions before I pin up the six commissions?"',
+          speakerRole: 'Watch Coordinator · Nantambu Chime-Ringers',
+          text: '"Before you pick your first canal boat, remember Nantambu’s golden rule: we don’t treat our own neighborhoods like battlefields. Talk first when you can, mend what breaks, and bring troublemakers in breathing unless they leave you no choice. Questions before I pin up the six commissions?"',
           options: [
             {
               id: 'opt-ayo-chime-code',
-              label: 'Ask how the Kafira Chime-Ringers coordinate alarms and civic backing across the canal rings.',
+              label: 'Ask how the Nantambu Chime-Ringers coordinate alarms and civic backing across the canal rings.',
               tone: 'Respectful',
               skill: 'society',
               dc: 19,
@@ -133,7 +133,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               setsFlag: 's5_chime_code_known',
               outcomes: {
                 success:
-                  'Ayo beams and teaches you the three civic chime cadences: two quick rings for a street chase, three steady rings for a canal-wall breach, and a long low chime for neighborhood aid. "Sound those chimes anywhere in Kafira and good neighbors will open doors or clear lanes for you!"',
+                  'Ayo beams and teaches you the three civic chime cadences: two quick rings for a street chase, three steady rings for a canal-wall breach, and a long low chime for neighborhood aid. "Sound those chimes anywhere in Nantambu and good neighbors will open doors or clear lanes for you!"',
                 failure:
                   'Ayo chuckles and hands you a pocket card sketching the basic chime signals. "Keep it handy—you’ll need it!"',
               },
@@ -151,7 +151,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-ayo-asani',
-              label: 'Ask how Magistrate-Mayor Asani and Kafira’s Civic Council feel about Sunbough Conversants walking the beats.',
+              label: 'Ask how Magistrate-Mayor Asani and Nantambu’s Civic Council feel about Magaambya Conversants walking the beats.',
               tone: 'Diplomatic',
               stayOnTurn: true,
               setsFlag: 's5_ayo_asani_note',
@@ -171,7 +171,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               setsFlag: 's5_ayo_strain_spotted',
               outcomes: {
                 criticalSuccess:
-                  'Spot on! Half the shift pins on Ayo’s watch-board are pulled off the outer rings to chase false alarms—someone is deliberately keeping Kafira’s wardens scattered while larger plots move under cover!',
+                  'Spot on! Half the shift pins on Ayo’s watch-board are pulled off the outer rings to chase false alarms—someone is deliberately keeping Nantambu’s wardens scattered while larger plots move under cover!',
                 success:
                   'Ayo’s cuffs are damp from running three canal calls himself since dawn; your cohort’s help is urgently needed.',
                 failure:
@@ -180,11 +180,11 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-ayo-board',
-              label: 'Step over to the Kafira Civic Commission Board and map out your first route.',
+              label: 'Step over to the Nantambu Civic Commission Board and map out your first route.',
               nextTurnId: 'turn-ayo-dispatch',
               outcomes: {
                 success:
-                  'Bell-Captain Ayo unfurls the concentric ring-canal chart of Kafira across the watch table, pinning six colored ribbons onto the bustling wards.',
+                  'Bell-Captain Ayo unfurls the concentric ring-canal chart of Nantambu across the watch table, pinning six colored ribbons onto the bustling wards.',
               },
             },
           ],
@@ -193,8 +193,8 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         'turn-ayo-dispatch': {
           id: 'turn-ayo-dispatch',
           speakerName: 'Bell-Captain Ayo',
-          speakerRole: 'Watch Coordinator · Kafira Chime-Ringers',
-          text: '"Six commissions await across the city: **Quartermaster Skrit’s** missing alchemy flasks, **Master Potter Amadi’s** dissolved canal wall, **robbed street buskers** before Rethor’s crew gets silenced, the **Tall Tails storytelling contest**, a **haunted jeweler’s shop**, and **oozes erupting inside the Carnivorous Gardens**. Tackle them in any order—Kafira is counting on you!"',
+          speakerRole: 'Watch Coordinator · Nantambu Chime-Ringers',
+          text: '"Six commissions await across the city: **Quartermaster Skrit’s** missing alchemy flasks, **Master Potter Amadi’s** dissolved canal wall, **robbed street buskers** before Rethor’s crew gets silenced, the **Tall Tails storytelling contest**, a **haunted jeweler’s shop**, and **oozes erupting inside the Carnivorous Gardens**. Tackle them in any order—Nantambu is counting on you!"',
           options: [
             {
               id: 'opt-ayo-priority',
@@ -219,12 +219,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-ayo-begin',
-              label: 'Ring your bronze watch-chime once and step out into Kafira!',
+              label: 'Ring your bronze watch-chime once and step out into Nantambu!',
               concludesConversation: true,
               setsFlag: 's5_chime_ringer_deputized',
               outcomes: {
                 success:
-                  'A bright, clear note rings over the turquoise canal as your cohort begins its civic tour of Kafira!',
+                  'A bright, clear note rings over the turquoise canal as your cohort begins its civic tour of Nantambu!',
               },
             },
           ],
@@ -237,13 +237,13 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
     's5-kafira-hub': {
       id: 's5-kafira-hub',
       type: 'hub',
-      title: 'Kafira Ring-Canal Civic Board',
-      location: 'Kafira · Concentric Canal Wards',
+      title: 'Nantambu Ring-Canal Civic Board',
+      location: 'Nantambu · Concentric Canal Wards',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'full',
       restReason: 'Return across the bridge to Spire Dormitory or rest at a Chime-Ringer hospice between commissions.',
       narration:
-        'From the central white dome of the Sunbough Collegium, Kafira’s three turquoise canal rings fan outward like ripples in a sunlit pond—bridges humming with spice sellers, buskers, ceramicists, and crimson-tiled workshops. Select any of the six active civic commissions on the map below; completing all six prepares your cohort for the escalating trials of Kafira and Level 6!',
+        'From the central white dome of the Magaambya, Nantambu’s three turquoise canal rings fan outward like ripples in a sunlit pond—bridges humming with spice sellers, buskers, ceramicists, and crimson-tiled workshops. Select any of the six active civic commissions on the map below; completing all six prepares your cohort for the escalating trials of Nantambu and Level 6!',
       maxTimeSegments: 6,
       minTimeSegmentsRequired: 6,
       segmentMinutes: 180,
@@ -253,10 +253,10 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         {
           id: 'lead-s5-alchemy',
           title: 'Commission 1 · Suspicious Alchemy (6-Stage Bazaar-to-Gardens Chase)',
-          location: 'Kafira Trading Bazaar → Carnivorous Gardens',
+          location: 'Nantambu Trading Bazaar → Carnivorous Gardens',
           category: 'Investigation',
           description:
-            'Trace Quartermaster Skrit’s missing acid-proof flasks to bazaar merchant Boz, chase nervous fence Tiko across five Kafira landmarks, and decide his fate.',
+            'Trace Quartermaster Skrit’s missing acid-proof flasks to bazaar merchant Boz, chase nervous fence Tiko across five Nantambu landmarks, and decide his fate.',
           targetNodeId: 's5-alchemy-lead',
           timeCostSegments: 1,
         },
@@ -286,7 +286,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
           location: 'Golden Crane Pavilion · Tall Tails Stage',
           category: 'Conversation',
           description:
-            'Take the riverside stage at Tall Tails and outshine four beloved Kafira storytellers across five Folklorist rounds.',
+            'Take the riverside stage at Tall Tails and outshine four beloved Nantambu storytellers across five Folklorist rounds.',
           targetNodeId: 's5-tall-tails-contest',
           timeCostSegments: 1,
         },
@@ -316,7 +316,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         aspectRatio: '18 / 24',
         startXPct: 50,
         startYPct: 44,
-        ambientHint: 'Six neighborhood commissions await across Kafira’s ring-canals—check in with Halima at the harbor market anytime.',
+        ambientHint: 'Six neighborhood commissions await across Nantambu’s ring-canals—check in with Halima at the harbor market anytime.',
         markers: [
           {
             id: 'mk-s5-halima',
@@ -421,7 +421,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
                   stayOnTurn: true,
                   outcomes: {
                     success:
-                      'Shared laughter over spiced tea lifts everyone’s spirits—reminding your cohort why Kafira and Sunbough feel like home.',
+                      'Shared laughter over spiced tea lifts everyone’s spirits—reminding your cohort why Nantambu and Magaambya feel like home.',
                   },
                 },
                 {
@@ -516,11 +516,11 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-alchemy-lead',
       type: 'conversation',
       title: 'Quartermaster Skrit & The Loud Bazaar Merchant',
-      location: 'Kafira · South Market Harbor Bazaar',
+      location: 'Nantambu · South Market Harbor Bazaar',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'short_only',
       introNarration:
-        'At the Sunbough supply jetty, anxious kobold **Quartermaster Skrit** waves a chewed inventory ledger: twelve thick-walled borosilicate acid carboys vanished from campus stores and turned up at the stall of **Merchant Boz**, Kafira’s booming, brass-lunged glass dealer. When you reach Boz’s sun-baked market booth, Boz cheerfully points a meaty thumb across the plaza: "Sure I bought ’em—from that twitchy fellow in the green cap right over there! HEY, TIKO! THESE SCHOLARS WANNA TALK TO YOU!"\n\nAt Boz’s bellow, the green-capped fence **Tiko** drops a crate of empty vials, goes white as chalk, and sprints straight into the bustling Spice Market!',
+        'At the Magaambya supply jetty, anxious kobold **Quartermaster Skrit** waves a chewed inventory ledger: twelve thick-walled borosilicate acid carboys vanished from campus stores and turned up at the stall of **Merchant Boz**, Nantambu’s booming, brass-lunged glass dealer. When you reach Boz’s sun-baked market booth, Boz cheerfully points a meaty thumb across the plaza: "Sure I bought ’em—from that twitchy fellow in the green cap right over there! HEY, TIKO! THESE SCHOLARS WANNA TALK TO YOU!"\n\nAt Boz’s bellow, the green-capped fence **Tiko** drops a crate of empty vials, goes white as chalk, and sprints straight into the bustling Spice Market!',
       startTurnId: 'turn-boz-alert',
       returnNodeId: 's5-kafira-hub',
       nextNodeId: 's5-bazaar-chase',
@@ -562,7 +562,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-chase-call-out',
-              label: '[Diplomacy] Shout across the plaza: "Tiko—we’re Sunbough, not Frog-Foot! Stop and we’ll protect you!"',
+              label: '[Diplomacy] Shout across the plaza: "Tiko—we’re Magaambya, not Frog-Foot! Stop and we’ll protect you!"',
               tone: 'Empathetic',
               nextTurnId: 'turn-chase-launch',
               outcomes: {
@@ -585,7 +585,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         'turn-chase-launch': {
           id: 'turn-chase-launch',
           speakerName: 'Tiko (Fleeing Fence)',
-          speakerRole: 'Six-Stage Chase Across Kafira',
+          speakerRole: 'Six-Stage Chase Across Nantambu',
           text: 'Tiko glances over his shoulder in sheer terror—"No! If the Marsh Queen finds out I talked, I’m crocodile bait!"—and dives headfirst into the crowded bazaar lanes!',
           options: [
             {
@@ -595,7 +595,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Your cohort fans out smoothly across five landmarks of Kafira: Spice Market → Laundry Alley → Canal Ferry → Watch-Gate → Carnivorous Gardens!',
+                  'Your cohort fans out smoothly across five landmarks of Nantambu: Spice Market → Laundry Alley → Canal Ferry → Watch-Gate → Carnivorous Gardens!',
               },
             },
             {
@@ -614,7 +614,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'The chase is on across five landmarks of Kafira: Spice Market → Laundry Alley → Canal Ferry → Watch-Gate → Carnivorous Gardens!',
+                  'The chase is on across five landmarks of Nantambu: Spice Market → Laundry Alley → Canal Ferry → Watch-Gate → Carnivorous Gardens!',
               },
             },
           ],
@@ -626,7 +626,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-bazaar-chase',
       type: 'chase',
       title: 'After Tiko: From the Spice Market to the Gardens',
-      location: 'Kafira · Bazaar, Alleys, Canal & Gate',
+      location: 'Nantambu · Bazaar, Alleys, Canal & Gate',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.carnivorousGardens.url,
       restAvailability: 'none',
       narration:
@@ -726,7 +726,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.carnivorousGardens.url,
       restAvailability: 'short_only',
       introNarration:
-        'Hands trembling, Tiko sits on the curved stone bench inside the Carnivorous Gardens catching his breath. "Please—don’t haul me down the main boulevard in chains! If **Lady Frog-Foot’s** lookouts spot me talking to Sunbough Conversants, I won’t see sunrise!"',
+        'Hands trembling, Tiko sits on the curved stone bench inside the Carnivorous Gardens catching his breath. "Please—don’t haul me down the main boulevard in chains! If **Lady Frog-Foot’s** lookouts spot me talking to Magaambya Conversants, I won’t see sunrise!"',
       startTurnId: 'turn-tiko-confess',
       returnNodeId: 's5-kafira-hub',
       nextNodeId: 's5-kafira-hub',
@@ -748,7 +748,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               setsFlag: 's5_tiko_truth_verified',
               outcomes: {
                 success:
-                  'Pure, unadulterated panic—Tiko isn’t lying by a single syllable. Acid flasks from Sunbough truly went straight to a barge behind Magistrate-Mayor Asani’s manor!',
+                  'Pure, unadulterated panic—Tiko isn’t lying by a single syllable. Acid flasks from Magaambya truly went straight to a barge behind Magistrate-Mayor Asani’s manor!',
                 failure:
                   'He’s so frantic it’s hard to tell whether he’s certain of the estate or just naming the richest house on that ring.',
               },
@@ -763,7 +763,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               setsFlag: 's5_tiko_runner_intel',
               outcomes: {
                 success:
-                  'Tiko shivers: "Wore a violet reed-cord around his wrist and carried a tiny brass crocodile-whistle! Said Lady Frog-Foot only sends boats into Kafira after moonrise."',
+                  'Tiko shivers: "Wore a violet reed-cord around his wrist and carried a tiny brass crocodile-whistle! Said Lady Frog-Foot only sends boats into Nantambu after moonrise."',
                 failure:
                   'Tiko shakes his head fast: "Kept his hood pulled low—just smelled like marsh reeds and paid in minted civic silver!"',
               },
@@ -792,7 +792,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               nextTurnId: 'turn-tiko-fate',
               outcomes: {
                 success:
-                  'Tiko blurts out the pier number, the moonrise password ("monsoon reed"), and begs on shaking knees for safe passage out of Kafira!',
+                  'Tiko blurts out the pier number, the moonrise password ("monsoon reed"), and begs on shaking knees for safe passage out of Nantambu!',
                 failure:
                   'Tiko flinches back against the stone bench, insisting he has already told you everything he saw.',
               },
@@ -817,7 +817,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
           options: [
             {
               id: 'opt-tiko-smuggle',
-              label: '[Mercy Route] Arrange a quiet midnight river-barge passage through Halima and Bell-Captain Ayo to smuggle Tiko safely out of Kafira.',
+              label: '[Mercy Route] Arrange a quiet midnight river-barge passage through Halima and Bell-Captain Ayo to smuggle Tiko safely out of Nantambu.',
               tone: 'Compassionate',
               skill: 'stealth',
               dc: 25,
@@ -826,7 +826,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               choice: {
                 id: 's5_tiko_fate',
                 value: 'smuggled_safe',
-                summary: 'Took Tiko’s sworn confession and secretly smuggled him out of Kafira away from the Marsh Queen’s killers.',
+                summary: 'Took Tiko’s sworn confession and secretly smuggled him out of Nantambu away from the Marsh Queen’s killers.',
                 traits: ['merciful', 'clever'],
               },
               outcomes: {
@@ -855,7 +855,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-tiko-sanctuary',
-              label: '[Collegium Sanctuary · Diplomacy] Shelter Tiko quietly in Sunbough’s guest kitchen under Lore-Keeper Tunde’s eye—letting him repay Quartermaster Skrit through honest work.',
+              label: '[Collegium Sanctuary · Diplomacy] Shelter Tiko quietly in Magaambya’s guest kitchen under Lore-Keeper Tunde’s eye—letting him repay Quartermaster Skrit through honest work.',
               tone: 'Restorative',
               skill: 'diplomacy',
               dc: 25,
@@ -864,12 +864,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               choice: {
                 id: 's5_tiko_fate',
                 value: 'campus_sanctuary',
-                summary: 'Granted Tiko quiet sanctuary on Sunbough Island to repay his debt honestly while safely out of the Marsh Queen’s reach.',
+                summary: 'Granted Tiko quiet sanctuary on Magaambya Island to repay his debt honestly while safely out of the Marsh Queen’s reach.',
                 traits: ['restorative', 'empathetic'],
               },
               outcomes: {
                 success:
-                  'Head Cook Binta immediately puts a tearfully grateful Tiko to work peeling yams well inside Sunbough’s wards, while Quartermaster Skrit logs his full sworn testimony! (Commission 1 Complete!)',
+                  'Head Cook Binta immediately puts a tearfully grateful Tiko to work peeling yams well inside Magaambya’s wards, while Quartermaster Skrit logs his full sworn testimony! (Commission 1 Complete!)',
                 failure:
                   'Quartermaster Skrit grumbles at first, yet Lore-Keeper Tunde approves the sanctuary plan so Tiko can testify safely without fear. (Commission 1 Complete!)',
               },
@@ -909,7 +909,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-potter-workshop',
       type: 'exploration',
       title: 'Master Potter Amadi’s Dissolved Canal Wall',
-      location: 'Kafira Northeast Ring · Amadi’s Pottery Studio',
+      location: 'Nantambu Northeast Ring · Amadi’s Pottery Studio',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'short_only',
       narration:
@@ -940,7 +940,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
           id: 'hs-s5-community-repair',
           label: 'Lead the Community Repair Ritual with Neighbors & Chime-Ringers',
           description:
-            'Ring three steady notes on your watch-chime and conduct Kafira’s cherished cooperative restoration magic, turning forty neighbors’ hands into seamless living stone.',
+            'Ring three steady notes on your watch-chime and conduct Nantambu’s cherished cooperative restoration magic, turning forty neighbors’ hands into seamless living stone.',
           skill: 'diplomacy',
           dc: 19,
           timeMinutes: 60,
@@ -952,9 +952,9 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
           },
           outcomes: {
             criticalSuccess:
-              'A joyous work-song swells up the canal bank as bakers, weavers, Chime-Ringers, and Sunbough scholars pass dressed stone hand-to-hand! Golden ritual threads knit the levee stronger than the day it was built—and Master Amadi weeps with pride, naming your cohort honored guests of the Kiln Ward!',
+              'A joyous work-song swells up the canal bank as bakers, weavers, Chime-Ringers, and Magaambya scholars pass dressed stone hand-to-hand! Golden ritual threads knit the levee stronger than the day it was built—and Master Amadi weeps with pride, naming your cohort honored guests of the Kiln Ward!',
             success:
-              'Laughing and singing together, forty neighbors seal the breach seamlessly before high tide, earning lasting Chime-Ringer praise across Kafira.',
+              'Laughing and singing together, forty neighbors seal the breach seamlessly before high tide, earning lasting Chime-Ringer praise across Nantambu.',
             failure:
               'The magic flickers unevenly, leaving a patched but sturdy mortar seam—still plenty strong to save every kiln on the block!',
           },
@@ -962,7 +962,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       ],
       returnNodeId: 's5-kafira-hub',
       nextNodeId: 's5-kafira-hub',
-      nextLabel: 'Return to Kafira Civic Board (Commission 2 Complete)',
+      nextLabel: 'Return to Nantambu Civic Board (Commission 2 Complete)',
       derivedFlags: [{ requiresAll: [], setsFlag: 's5_workshop_repaired' }],
     },
 
@@ -972,7 +972,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-busker-clue',
       type: 'exploration',
       title: 'Tracing the Canal Busker Robberies',
-      location: 'Kafira Outer Trail · Approaching Rethor’s Shack',
+      location: 'Nantambu Outer Trail · Approaching Rethor’s Shack',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.rethsShack.url,
       restAvailability: 'short_only',
       narration:
@@ -1009,7 +1009,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-rethor-bullies-combat',
       type: 'combat',
       title: 'The Bully and the Knife',
-      location: 'Kafira North Fringe · Rethor’s Hideout',
+      location: 'Nantambu North Fringe · Rethor’s Hideout',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.rethorBullies),
       victoryFlag: 's5_rethor_bullies_beaten',
@@ -1023,7 +1023,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-rethor-cook-combat',
       type: 'combat',
       title: 'Loka’s Kitchen',
-      location: 'Kafira North Fringe · Rethor’s Hideout',
+      location: 'Nantambu North Fringe · Rethor’s Hideout',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.rethorCook),
       victoryFlag: 's5_rethor_cook_beaten',
@@ -1037,12 +1037,12 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-rethor-shack-combat',
       type: 'combat',
       title: 'Raid on Rethor’s Canal-Edge Shack',
-      location: 'Kafira North Fringe · Rethor’s Hideout',
+      location: 'Nantambu North Fringe · Rethor’s Hideout',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.rethorGangShack),
       victoryFlag: 's5_buskers_saved',
       victoryNarration:
-        'With Rethor’s crew subdued and handed safely over to arriving Chime-Ringers—saving Rethor’s own skin from the Marsh Queen’s Day-3 hit squad!—you recover every stolen drum, harp, and brass chime alongside a damp tribute ledger showing weekly courier drops heading northeast into **Thieves’ Swamp**! That evening, Kafira’s street performers strike up an impromptu triumph chorus whenever your cohort crosses a bridge.',
+        'With Rethor’s crew subdued and handed safely over to arriving Chime-Ringers—saving Rethor’s own skin from the Marsh Queen’s Day-3 hit squad!—you recover every stolen drum, harp, and brass chime alongside a damp tribute ledger showing weekly courier drops heading northeast into **Thieves’ Swamp**! That evening, Nantambu’s street performers strike up an impromptu triumph chorus whenever your cohort crosses a bridge.',
       allowPostCombatRecovery: true,
       nextNodeId: 's5-kafira-hub',
     },
@@ -1057,7 +1057,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-ghost-parley',
       type: 'conversation',
       title: 'Haunting at Jeweler Toku’s Workshop',
-      location: 'Kafira West Ring · Jeweler Toku’s Cottage',
+      location: 'Nantambu West Ring · Jeweler Toku’s Cottage',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.woodcarversHouse.url,
       restAvailability: 'short_only',
       introNarration:
@@ -1092,7 +1092,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-ghost-empathy',
-              label: '[Peaceful Resolution] Lower your weapons, speak softly to Cinder-Whisker, and vow on your Sunbough spirit masks to track down the stolen bismuth leopard!',
+              label: '[Peaceful Resolution] Lower your weapons, speak softly to Cinder-Whisker, and vow on your Magaambya spirit masks to track down the stolen bismuth leopard!',
               tone: 'Compassionate',
               skill: 'diplomacy',
               dc: 19,
@@ -1212,7 +1212,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-poltergeist-combat',
       type: 'combat',
       title: 'Haunting at Jeweler Toku’s Workshop',
-      location: 'Kafira West Ring · Jeweler Toku’s Cottage',
+      location: 'Nantambu West Ring · Jeweler Toku’s Cottage',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.jewelerPoltergeist),
       victoryFlag: 's5_poltergeist_subdued',
@@ -1226,7 +1226,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-kaelen-guards-combat',
       type: 'combat',
       title: 'Kaelen’s Hired Guards',
-      location: 'Kafira Northwest Ring · Kaelen’s Faded Manor',
+      location: 'Nantambu Northwest Ring · Kaelen’s Faded Manor',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.kaelenGuards),
       victoryFlag: 's5_kaelen_guards_passed',
@@ -1240,7 +1240,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-kaelen-confrontation',
       type: 'conversation',
       title: 'Confronting Fallen Merchant Kaelen',
-      location: 'Kafira Northwest Ring · Kaelen’s Faded Manor',
+      location: 'Nantambu Northwest Ring · Kaelen’s Faded Manor',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'short_only',
       introNarration:
@@ -1253,7 +1253,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
           id: 'turn-kaelen-denial',
           speakerName: 'Merchant Kaelen',
           speakerRole: 'Guilt-Ridden Former Importer',
-          text: '"Sunbough Conversants? Look, if the canal guild sent you about my harbor dues, tell them the ledger is already settled! I have no idea why you’re waving some shiny bauble on my doorstep—I haven’t dealt in exotic statuary in years!"',
+          text: '"Magaambya Conversants? Look, if the canal guild sent you about my harbor dues, tell them the ledger is already settled! I have no idea why you’re waving some shiny bauble on my doorstep—I haven’t dealt in exotic statuary in years!"',
           options: [
             {
               id: 'opt-kaelen-sense-motive',
@@ -1285,7 +1285,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
             },
             {
               id: 'opt-kaelen-law',
-              label: '[Society] Cite Kafira’s Guild Restitution Code—concealing stolen vault goods carries double the sentence of voluntary return.',
+              label: '[Society] Cite Nantambu’s Guild Restitution Code—concealing stolen vault goods carries double the sentence of voluntary return.',
               tone: 'Measured',
               skill: 'society',
               dc: 18,
@@ -1415,7 +1415,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Sobbing with unexpected relief, Kaelen signs the bond immediately and marks Lady Frog-Foot’s octagonal hall on your Kafira canal map! (Commission 5 Complete!)',
+                  'Sobbing with unexpected relief, Kaelen signs the bond immediately and marks Lady Frog-Foot’s octagonal hall on your Nantambu canal map! (Commission 5 Complete!)',
               },
             },
           ],
@@ -1429,11 +1429,11 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
       id: 's5-gardens-intro',
       type: 'conversation',
       title: 'Conspiracy Theories in the Carnivorous Gardens',
-      location: 'Kafira Northwest Ring · The Carnivorous Gardens',
+      location: 'Nantambu Northwest Ring · The Carnivorous Gardens',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.carnivorousGardens.url,
       restAvailability: 'short_only',
       introNarration:
-        'At the vine-draped stone archway of Kafira’s famed **Carnivorous Gardens**, eccentric Sunbough lecturer **Lecturer Zaro** paces furiously waving three rolls of parchment covered in red string while his calm, mud-booted sister **Botanist Sela** trims blackened leaves with brass shears.\n\n"HA! I TOLD EVERYONE!" Lecturer Zaro crows the moment he sees your cohort. "Sela laughed when I said secret canal-serpents were dumping weird acid into the drains—and now LOOK! Our prized Snapping Flytraps are sick, and glowing acid jellies are crawling right out of their roots!"',
+        'At the vine-draped stone archway of Nantambu’s famed **Carnivorous Gardens**, eccentric Magaambya lecturer **Lecturer Zaro** paces furiously waving three rolls of parchment covered in red string while his calm, mud-booted sister **Botanist Sela** trims blackened leaves with brass shears.\n\n"HA! I TOLD EVERYONE!" Lecturer Zaro crows the moment he sees your cohort. "Sela laughed when I said secret canal-serpents were dumping weird acid into the drains—and now LOOK! Our prized Snapping Flytraps are sick, and glowing acid jellies are crawling right out of their roots!"',
       startTurnId: 'turn-zaro-sela',
       returnNodeId: 's5-kafira-hub',
       nextNodeId: 's5-carnivorous-plants',
@@ -1587,17 +1587,17 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
     's5-debrief': {
       id: 's5-debrief',
       type: 'debrief',
-      title: 'Book 2, Chapter 2A Complete · Champions of Kafira’s Canals',
-      location: 'Kafira Chime-Ringer Watch Post',
+      title: 'Book 2, Chapter 2A Complete · Champions of Nantambu’s Canals',
+      location: 'Nantambu Chime-Ringer Watch Post',
       baseSummary:
-        'You have completed Session 5 (Book 2, Chapter 2A: Service to Kafira)! Across all six civic commissions—the six-stage Bazaar-to-Gardens Chase, Master Potter Amadi’s Community Repair ritual, the timely raid on Rethor’s Gang Shack, the five-round Tall Tails storytelling contest, Cinder-Whisker’s poignant ghost mystery, and the Carnivorous Gardens ooze purge—your cohort earned the lasting trust of Kafira’s citizens and Chime-Ringers, reaching Level 6. Yet every trail points toward a darker escalation: arson marks blazing across campus walls, drakes raiding the falls, and Lady Frog-Foot’s fortress in Thieves’ Swamp.',
+        'You have completed Session 5 (Book 2, Chapter 2A: Service to Nantambu)! Across all six civic commissions—the six-stage Bazaar-to-Gardens Chase, Master Potter Amadi’s Community Repair ritual, the timely raid on Rethor’s Gang Shack, the five-round Tall Tails storytelling contest, Cinder-Whisker’s poignant ghost mystery, and the Carnivorous Gardens ooze purge—your cohort earned the lasting trust of Nantambu’s citizens and Chime-Ringers, reaching Level 6. Yet every trail points toward a darker escalation: arson marks blazing across campus walls, drakes raiding the falls, and Lady Frog-Foot’s fortress in Thieves’ Swamp.',
       xpAward: 820,
       setsFlag: 's5_all_commissions_done',
       goldAwardPerPc: 95,
       reputationAward: 10,
       factionAffected: 'Grand Archive',
       nextArcTeaser:
-        'Next in Session 6 (Book 2, Chapter 2B · Trials of Kafira, Levels 6–7): Confront the vengeful pyromancer Furnace-Pot Uba, relocate Cascade Falls’ Jungle Drakes nonlethally, arrest Lady Frog-Foot ("The Marsh Queen") alive in Thieves’ Swamp, and survive the assassin’s ambush at Woodcarver Gona’s yard!',
+        'Next in Session 6 (Book 2, Chapter 2B · Trials of Nantambu, Levels 6–7): Confront the vengeful pyromancer Furnace-Pot Uba, relocate Cascade Falls’ Jungle Drakes nonlethally, arrest Lady Frog-Foot ("The Marsh Queen") alive in Thieves’ Swamp, and survive the assassin’s ambush at Woodcarver Gona’s yard!',
     },
   },
 };

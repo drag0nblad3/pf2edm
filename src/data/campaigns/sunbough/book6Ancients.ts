@@ -30,7 +30,7 @@ export const BOOK6_LUCK_BEADS: readonly Book6LuckBeadSpec[] = [
     id: 'sun-bead',
     name: 'Sun Bead (Coach Mafika’s Gift)',
     source: 'Grand Ceremony — gifted to every hero by Coach Mafika',
-    effect: 'Once per day, gain +1 status bonus to a Perception or Initiative roll when defending Sunbough.',
+    effect: 'Once per day, gain +1 status bonus to a Perception or Initiative roll when defending Magaambya.',
   },
   {
     id: 'red-bead',
@@ -46,7 +46,7 @@ export const BOOK6_LUCK_BEADS: readonly Book6LuckBeadSpec[] = [
   },
   {
     id: 'leaf-bead',
-    name: 'Verdant Leaf Bead of Osibura',
+    name: 'Verdant Leaf Bead of Osibu',
     source: 'Building Bridges Luncheon — reach Influence 6 with Oracle Umanja',
     effect: 'Once per day, restore 4d8+16 HP as a free action when dropping below half maximum HP.',
   },
@@ -77,25 +77,25 @@ export const BOOK6_DIGNITARIES: readonly Book6DignitarySpec[] = [
   {
     id: 'mayor-asani',
     name: 'Magistrate-Mayor Asani',
-    origin: 'Kafira Civic Council (Book 2)',
+    origin: 'Nantambu Civic Council (Book 2)',
     discoveryDc: 34,
     influenceDc: 36,
-    bestSkills: ['Diplomacy', 'Society', 'Kafira Lore'],
-    weakness: 'Recalling shared defense of Kafira’s canal wards grants +2 circumstance.',
+    bestSkills: ['Diplomacy', 'Society', 'Nantambu Lore'],
+    weakness: 'Recalling shared defense of Nantambu’s canal wards grants +2 circumstance.',
     resistance: 'Brushing off civic duty raises the DC by +2.',
-    tier3Reward: 'Kafira Chime-Ringer perimeter cordon & civic intelligence.',
+    tier3Reward: 'Nantambu Chime-Ringer perimeter cordon & civic intelligence.',
     tier6Reward: 'Circlet of Persuasion (Major) + canal evacuation skiffs ready during The Unfurling.',
   },
   {
     id: 'father-heverin',
     name: 'Father Heverin Dagamba',
-    origin: 'Julara Sanctuary (Book 3)',
+    origin: 'Jula Sanctuary (Book 3)',
     discoveryDc: 34,
     influenceDc: 36,
     bestSkills: ['Religion', 'Diplomacy', 'Warfare Lore'],
-    weakness: 'Honoring the redeemed Oathbow & Julara’s dawn rebellion grants +2 circumstance.',
+    weakness: 'Honoring the redeemed Oathbow & Jula’s dawn rebellion grants +2 circumstance.',
     resistance: 'Cynical pragmatism raises the DC by +2.',
-    tier3Reward: 'Julara sanctuary clerics establish a field infirmary at Tireless Hall.',
+    tier3Reward: 'Jula sanctuary clerics establish a field infirmary at Tireless Hall.',
     tier6Reward: 'Indestructible Shield + radiant blessing against acid during campus defense.',
   },
   {
@@ -114,13 +114,13 @@ export const BOOK6_DIGNITARIES: readonly Book6DignitarySpec[] = [
   {
     id: 'oracle-umanja',
     name: 'Oracle Umanja',
-    origin: 'Golden City of Osibura (Book 4)',
+    origin: 'Golden City of Osibu (Book 4)',
     discoveryDc: 34,
     influenceDc: 36,
     bestSkills: ['Nature', 'Occultism', 'Diplomacy'],
-    weakness: 'Sharing news of Elder Dimari’s sunlit roots at Sunbough grants +2 circumstance.',
-    resistance: 'Treating Osibura’s isolation lightly raises the DC by +2.',
-    tier3Reward: 'Osibura healing wards bolster campus sanctuaries.',
+    weakness: 'Sharing news of Elder Dimari’s sunlit roots at Magaambya grants +2 circumstance.',
+    resistance: 'Treating Osibu’s isolation lightly raises the DC by +2.',
+    tier3Reward: 'Osibu healing wards bolster campus sanctuaries.',
     tier6Reward: '8th-Rank Wand of Overflowing Life + Verdant Leaf Bead.',
     bonusBead: 'leaf-bead',
   },
@@ -140,28 +140,28 @@ export const BOOK6_UNSHADOWED_TARGETS: readonly Book6UnshadowedSpec[] = [
     name: 'Unshadowed Kweku Talespin',
     location: 'Protea Pavilion Courtyard (B3)',
     mercyXp: 30,
-    summary: 'Spire classmate & Monsoon Scribe fighting beside a Thorn Guardian without casting a shadow.',
+    summary: 'Spire classmate & Rain-Scribe fighting beside a Thorn Guardian without casting a shadow.',
   },
   {
     id: 'sadia',
     name: 'Unshadowed Sadia Omen',
     location: 'Protea Pavilion Storage (B4)',
     mercyXp: 30,
-    summary: 'Cascade Weaver classmate shielded by an infatuated Sumbreiva beneath brass astrolabes.',
+    summary: 'Cascade Bearer classmate shielded by an infatuated Sumbreiva beneath brass astrolabes.',
   },
   {
     id: 'kess',
     name: 'Unshadowed Kess Bonewhisper',
     location: 'Protea Pavilion Top Dome (B7)',
     mercyXp: 30,
-    summary: 'Verdant Canopy necromancer classmate defending Koride atop the third-floor gallery.',
+    summary: 'Emerald Boughs necromancer classmate defending Koride atop the third-floor gallery.',
   },
   {
     id: 'torin',
     name: 'Unshadowed Torin Skyflame',
     location: 'Protea Pavilion Top Dome (B7)',
     mercyXp: 30,
-    summary: 'Sunstorm Warden duelist fighting fiercely beside Kess to bar the Caustic Egg sanctum.',
+    summary: 'Tempest-Sun Mage duelist fighting fiercely beside Kess to bar the Caustic Egg sanctum.',
   },
   {
     id: 'koride',
@@ -371,7 +371,7 @@ export const BOOK6_DEFENSE_ZONES: readonly Book6DefenseZoneSpec[] = [
     id: 'holding-the-line',
     code: 'J1–J2',
     title: 'Holding the Line (Central Promenade)',
-    allyLead: 'Coach Mafika & Sunstorm Wardens',
+    allyLead: 'Coach Mafika & Tempest-Sun Mages',
     threatSummary: 'Wereant Sentinels and twin Hivebound Arboreals battering Mafika’s Wall of Force.',
   },
   {
@@ -426,22 +426,22 @@ export const BOOK6_CAMPAIGN_REPERCUSSIONS: readonly {
 }[] = [
   {
     id: 'rep-sunbough',
-    region: 'Sunbough Collegium & Kafira',
+    region: 'Magaambya & Nantambu',
     legacy: 'A rebuilt Sun-Warrior Hall carries the cohort’s names while the gentle Caustic Guardian guards the island canals.',
   },
   {
     id: 'rep-julara',
-    region: 'Julara & The Drowned Reaches',
-    legacy: 'Kituva flourishes under Scale-Lord treaties and Father Heverin’s sanctuary trains new border wardens.',
+    region: 'Jula & The Sodden Lands',
+    legacy: 'Kiutu flourishes under Scale-Lord treaties and Father Heverin’s sanctuary trains new border wardens.',
   },
   {
     id: 'rep-mzala-osibura',
-    region: 'Mzala & Golden City of Osibura',
-    legacy: 'Sol-King Wakena’s open-gate reforms endure while Elder Dimari’s sunlit saplings link Osibura and Sunbough.',
+    region: 'Mzali & Golden City of Osibu',
+    legacy: 'Child-God Walkena’s open-gate reforms endure while Elder Dimari’s sunlit saplings link Osibu and Magaambya.',
   },
   {
     id: 'rep-akitra',
-    region: 'Akitra · Hall of Clarity & Selda',
+    region: 'Akiton · Hall of Clarity & Selda',
     legacy: 'The Mind-Sages of Ashoka exchange stellar research across the peaceful Crimson Gate watched by the Iobani.',
   },
   {
@@ -680,7 +680,7 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
   Book6AncientsSubsystemAction
 > = {
   id: 'book6-ancients',
-  name: 'Book 6 Shadows of the Sovereign Hive',
+  name: 'Book 6 Shadows of the Ancients',
   description:
     'Tracks the Grand Ceremony & Beaded Bracelet, 4-Dignitary Building Bridges Luncheon, Barb & Protea Pavilion Unshadowed Mercy, Endless Table Shadows & Sandsailer, 10 Level-20 Masks of the Sun-Warriors feats, Coming Late timed rescues, The Unfurling & Whistle Tower clock, Sun-Circle 3-wave ritual, Mind of the Sovereign Aspects, and Grand Campaign Epilogue.',
 
@@ -706,7 +706,7 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
         return { ok: false, reason: 'Purge all three Aspects inside the Mind of the Sovereign before sealing the Campaign Epilogue.' };
       }
       if (!action.namedCampusHall.trim()) {
-        return { ok: false, reason: 'Dedicate a rebuilt Sunbough Collegium hall name to seal the Epilogue.' };
+        return { ok: false, reason: 'Dedicate a rebuilt Magaambya hall name to seal the Epilogue.' };
       }
     }
     return { ok: true };
@@ -754,7 +754,7 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
         ...b6,
         warriorNames: { ...b6.warriorNames, [action.characterId]: cleaned },
       };
-      const summary = `The First Sun-Mage sealed the Renaming Ritual: hero acclaimed as "${cleaned}" of the Sun-Warriors!`;
+      const summary = `Old-Mage Jatembe sealed the Renaming Ritual: hero acclaimed as "${cleaned}" of the Sun-Warriors!`;
       return {
         ok: true,
         state: {
@@ -1204,7 +1204,7 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
     const hall = action.namedCampusHall.trim();
     const judgmentLabel: Record<Exclude<Book6KorideJudgment, 'undecided'>, string> = {
       'enforced-sabbatical': 'Enforced Sabbatical & Supervised Restitution',
-      'civic-restitution': 'Civic Restitution Rebuilding Sunbough & Kafira',
+      'civic-restitution': 'Civic Restitution Rebuilding Magaambya & Nantambu',
       'compassionate-leniency': 'Compassionate Leniency Under High Sun-Warden Oversight',
     };
     const nextB6: Book6AncientsState = {
@@ -1214,7 +1214,7 @@ export const book6AncientsSubsystem: AdventurePathSubsystem<
       causticGuardianBorn: true,
       epilogueSealed: true,
     };
-    const summary = `Grand Campaign Epilogue sealed! Koride’s sentence: ${judgmentLabel[action.korideJudgment]}. Dedicated "${hall}" at Sunbough Collegium — Canopy of a Thousand Voices complete!`;
+    const summary = `Grand Campaign Epilogue sealed! Koride’s sentence: ${judgmentLabel[action.korideJudgment]}. Dedicated "${hall}" at Magaambya — Strength of Thousands complete!`;
     return {
       ok: true,
       state: {

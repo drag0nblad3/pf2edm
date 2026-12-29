@@ -59,7 +59,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   sparringOnyija: {
     id: 'sunbough-b3-sparring-onyija',
     title: 'Sparring & Study: Appraisal Duel With Onyija',
-    subtitle: 'Book 3, Chapter 1 · Sunbough Sparring Field (18×12)',
+    subtitle: 'Book 3, Chapter 1 · Magaambya Sparring Field (18×12)',
     description:
       'Your fierce staff-magus student Onyija steps into the chalked ring demanding a genuine faculty evaluation. Keep strikes nonlethal, read her arcane footwork, and build Appraisal Points until she yields with hard-won respect.',
     intendedPartyLevel: 8,
@@ -262,7 +262,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-raider-ledger',
         name: 'Necromancer’s Bone-Tally & Trident-Raider Sketch',
         gpValue: 185,
-        description: 'Interrogated survivors (or this ledger) identify the northern trident-raiders as the Knights of the Squall under Ajban Kimora.',
+        description: 'Interrogated survivors (or this ledger) identify the northern trident-raiders as the Knights of Abendego under Ajban Kimora.',
       },
     ],
   },
@@ -305,8 +305,8 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
 
   thiavoMercenaries: {
     id: 'sunbough-b3-thiavo-mercenaries',
-    title: 'Ambush at the Red-Silt Curtain Wall (Thiavo the Swift)',
-    subtitle: 'Book 3, Chapter 1 · Ruins of Red-Silt Camp (24×32)',
+    title: 'Ambush at the Bloodsalt Curtain Wall (Thiavo the Swift)',
+    subtitle: 'Book 3, Chapter 1 · Ruins of Bloodsalt Camp (24×32)',
     description:
       'Ruthless halfling treasure-seeker Thiavo the Swift drops his disarming smile, brandishing a chaotic rod of wonder and alchemical fire while his mercenaries rush from the southeast expedition camp!',
     intendedPartyLevel: 8,
@@ -396,7 +396,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   screamingSulfurTower: {
     id: 'sunbough-b3-screaming-sulfur',
     title: 'Screaming Sulfur of the Collapsed Drum Tower',
-    subtitle: 'Book 3, Chapter 1 · Ruins of Red-Silt (Area A2, 24×32)',
+    subtitle: 'Book 3, Chapter 1 · Ruins of Bloodsalt (Area A2, 24×32)',
     description:
       'A swirling yellow cloud of countless gasping, featureless faces billows from the ruined round tower near the crimson shore—an incorporeal Screaming Sulfur born from Silt-Red Lake’s deadly volcanic fumes.',
     intendedPartyLevel: 8,
@@ -427,7 +427,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     lootDrops: [
       {
         id: 'loot-b3-barricade-stones',
-        name: 'Ancient Red-Silt Barricade Stones (2 Cubes)',
+        name: 'Ancient Bloodsalt Barricade Stones (2 Cubes)',
         gpValue: 160,
         description: 'Geometric magic pebbles that instantly expand into solid 20-foot stone walls on command.',
       },
@@ -437,7 +437,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   bogMummyAmalgamation: {
     id: 'sunbough-b3-bog-mummies',
     title: 'Bog Mummy Amalgamation at the Mural Hall',
-    subtitle: 'Book 3, Chapter 1 · Ruins of Red-Silt (Area A6, 24×32)',
+    subtitle: 'Book 3, Chapter 1 · Ruins of Bloodsalt (Area A6, 24×32)',
     description:
       'Preserved in crimson mineral silt beneath a colossal mosaic of soaring cloud dragons, a towering amalgam of fused bog mummies rises alongside three silt-caked guardians—clutching a gleaming golden Dragon Rune Bracelet!',
     intendedPartyLevel: 8,
@@ -484,7 +484,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   ssiraGallery: {
     id: 'sunbough-b3-ssira-gallery',
     title: 'The Keeper of the Sanctum',
-    subtitle: 'Book 3, Chapter 1 · Ruins of Red-Silt (Area A6, 24×32)',
+    subtitle: 'Book 3, Chapter 1 · Ruins of Bloodsalt (Area A6, 24×32)',
     description:
       'Ssira-Veth does not haggle twice. She whistles, and the silt on either side of her counter begins to move.',
     intendedPartyLevel: 8,
@@ -553,7 +553,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   residentialMummies: {
     id: 'sunbough-b3-residential-mummies',
     title: 'The Residential Quarter',
-    subtitle: 'Book 3, Chapter 1 · Ruins of Red-Silt (Area A6, 24×32)',
+    subtitle: 'Book 3, Chapter 1 · Ruins of Bloodsalt (Area A6, 24×32)',
     description:
       'Fine houses once stood here. Their owners never left. Four shapes push up through the red silt, dressed for a dinner that was over a hundred years ago.',
     intendedPartyLevel: 8,
@@ -615,7 +615,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
 
   ixamaCloudDragon: {
     id: 'sunbough-b3-ixama-dragon',
-    title: 'Ixama, Poison-Wracked Cloud Dragon of Red-Silt',
+    title: 'Ixama, Poison-Wracked Cloud Dragon of Bloodsalt',
     subtitle: 'Book 3, Chapter 1 Climax · Sealed Hatchery (Area A7–A8, 24×32)',
     description:
       'Centuries of volcanic gas from Silt-Red Lake have clouded the ancient cloud dragon Ixama’s memory and shriveled her eyes into sky-blue gems. If your Remind parley fails, lightning and mist erupt across the shoreline ruins!',
@@ -713,7 +713,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-ridge-talisman',
         name: 'Storm-Quill Fletching & Raider Trail Ribbon',
         gpValue: 160,
-        description: 'Torn blue-and-black ribbon confirming the abducted Kituva villagers were marched northwest across the savanna.',
+        description: 'Torn blue-and-black ribbon confirming the abducted Kiutu villagers were marched northwest across the savanna.',
       },
     ],
   },
@@ -723,7 +723,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     title: 'Undead Knight: Bharla Sajor’s Cursed Vigil',
     subtitle: 'Book 3, Chapter 2 · Giant Shell Savanna Clearing (18×12)',
     description:
-      'Cursed by a dying lizardfolk astrologer she slew during a raid, former Knights of the Squall captain Bharla Sajor stalks the savanna in blackened armor! Unless her armor is shattered or consecrated after battle, she will rejuvenate to strike the Scale-Lords camp.',
+      'Cursed by a dying lizardfolk astrologer she slew during a raid, former Knights of Abendego captain Bharla Sajor stalks the savanna in blackened armor! Unless her armor is shattered or consecrated after battle, she will rejuvenate to strike the Scale-Lords camp.',
     intendedPartyLevel: 9,
     expectedSeverity: 'Moderate',
     gridWidth: SUNBOUGH_BOOK3_MAPS.undeadKnight.gridWidth,
@@ -764,7 +764,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-bharla-insignia',
         name: 'Fish-Scale Trident Clasp & Cursed Plate Fragments',
         gpValue: 480,
-        description: 'Destroying Bharla’s cursed plate prevents her rejuvenation and earns deep gratitude from the Savanna Scale-Lords.',
+        description: 'Destroying Bharla’s cursed plate prevents her rejuvenation and earns deep gratitude from the Terwa Lords.',
       },
     ],
   },
@@ -772,9 +772,9 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   bharlaVengeanceCamp: {
     id: 'sunbough-b3-bharla-vengeance',
     title: 'Bharla’s Vengeance at the Scale-Lords Camp',
-    subtitle: 'Book 3, Chapter 2 · Savanna Scale-Lords Encampment (18×12)',
+    subtitle: 'Book 3, Chapter 2 · Terwa Lords Encampment (18×12)',
     description:
-      'Because her cursed armor survived intact, Bharla Sajor storms the Savanna Scale-Lords camp at dusk with risen outriders! Fighting shoulder-to-shoulder beside Scout-Leader Krezak seals an unbreakable alliance.',
+      'Because her cursed armor survived intact, Bharla Sajor storms the Terwa Lords camp at dusk with risen outriders! Fighting shoulder-to-shoulder beside Scout-Leader Krezak seals an unbreakable alliance.',
     intendedPartyLevel: 9,
     expectedSeverity: 'Moderate',
     gridWidth: SUNBOUGH_BOOK3_MAPS.undeadKnight.gridWidth,
@@ -817,7 +817,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     title: 'Prisoner Shed Rescue at Baobab Orchard',
     subtitle: 'Book 3, Chapter 2 · Baobab Orchard Compound (Areas B1–B5, 30×20)',
     description:
-      'Five escaped Kituva villagers huddle inside the northeast prisoner shed while a brutal Marsh Giant overseer, a Mire-Toad ritualist, and a giant frilled lizard patrol the dusty farmyard well!',
+      'Five escaped Kiutu villagers huddle inside the northeast prisoner shed while a brutal Marsh Giant overseer, a Mire-Toad ritualist, and a giant frilled lizard patrol the dusty farmyard well!',
     intendedPartyLevel: 9,
     expectedSeverity: 'Low',
     gridWidth: SUNBOUGH_BOOK3_MAPS.baobabOrchard.gridWidth,
@@ -870,9 +870,9 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
       },
       {
         id: 'loot-b3-shed-keys',
-        name: 'Iron Shed Keys & Kituva Escape Sketch',
+        name: 'Iron Shed Keys & Kiutu Escape Sketch',
         gpValue: 210,
-        description: 'Frees five Kituva captives who confirm the remaining villagers were hauled north toward a skull-faced cliff prison.',
+        description: 'Frees five Kiutu captives who confirm the remaining villagers were hauled north toward a skull-faced cliff prison.',
       },
     ],
   },
@@ -1126,7 +1126,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     title: 'Crossing the River: Bloodied Behemoth Hippopotamus',
     subtitle: 'Book 3, Chapter 2 · Turquoise River Ford (24×16)',
     description:
-      'Injured by fleeing Knights of the Squall spears, an enraged Behemoth Hippopotamus thrashes across the shallow sandbar ford! Healing its wounds and calming its panic lets your party cross peacefully without a fight.',
+      'Injured by fleeing Knights of Abendego spears, an enraged Behemoth Hippopotamus thrashes across the shallow sandbar ford! Healing its wounds and calming its panic lets your party cross peacefully without a fight.',
     intendedPartyLevel: 9,
     expectedSeverity: 'Moderate',
     gridWidth: SUNBOUGH_BOOK3_MAPS.crossingTheRiver.gridWidth,
@@ -1172,17 +1172,17 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-broken-trident',
         name: 'Snapped Raider Trident Shaft (Clue)',
         gpValue: 95,
-        description: 'Pulled from the hippopotamus’s flank—etched with the coastal storm-sigil of the Knights of the Squall.',
+        description: 'Pulled from the hippopotamus’s flank—etched with the coastal storm-sigil of the Knights of Abendego.',
       },
     ],
   },
 
   raiderStragglers: {
     id: 'sunbough-b3-raider-stragglers',
-    title: 'Knights of the Squall Stragglers at the Creek Ford',
+    title: 'Knights of Abendego Stragglers at the Creek Ford',
     subtitle: 'Book 3, Chapter 2 Finale · Stepping-Stone Stream (18×12)',
     description:
-      'Four fish-scale-armored Knights of the Squall brutes linger along a jungle boulder ford. Capturing even one alive reveals the exact trail to the Prison of the Vacant Eye, its cyclops oracle warden, and their shadowy faith.',
+      'Four fish-scale-armored Knights of Abendego brutes linger along a jungle boulder ford. Capturing even one alive reveals the exact trail to the Prison of the Vacant Eye, its cyclops oracle warden, and their shadowy faith.',
     intendedPartyLevel: 9,
     expectedSeverity: 'Severe',
     gridWidth: SUNBOUGH_BOOK3_MAPS.raiderStragglers.gridWidth,
@@ -1247,7 +1247,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-vacant-eye-orders',
         name: 'Waterproof Dispatch to the Vacant Eye',
         gpValue: 260,
-        description: 'Orders from Ajban Kimora instructing Warden Yonsa and Halbrix Far-Sight to sort strong captives for transfer to Julara.',
+        description: 'Orders from Ajban Kimora instructing Warden Yonsa and Halbrix Far-Sight to sort strong captives for transfer to Jula.',
       },
     ],
   },
@@ -1259,7 +1259,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     title: 'Eye Ledge Guards',
     subtitle: 'Book 3, Chapter 3 · Vacant Eye Upper Level (Areas C1–C2, 30×20)',
     description:
-      'The cave mouth is the skull’s eye, eighty feet above the surf. Three Knights of the Squall are dicing with flawed gems a few steps from the drop.',
+      'The cave mouth is the skull’s eye, eighty feet above the surf. Three Knights of Abendego are dicing with flawed gems a few steps from the drop.',
     intendedPartyLevel: 10,
     expectedSeverity: 'Low',
     gridWidth: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridWidth,
@@ -1477,7 +1477,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
     title: 'Warden Yonsa’s Quarters & Kitchen Jailers',
     subtitle: 'Book 3, Chapter 3 · Vacant Eye Upper Level (Area C6, 30×20)',
     description:
-      'Catfolk Warden Yonsa—a sharp-eyed duelist who pens brooding verse beside her red-draped bed—sees right through sloppy disguises and fights viciously with her jailers, though she feigns surrender when badly wounded to slip away toward Julara.',
+      'Catfolk Warden Yonsa—a sharp-eyed duelist who pens brooding verse beside her red-draped bed—sees right through sloppy disguises and fights viciously with her jailers, though she feigns surrender when badly wounded to slip away toward Jula.',
     intendedPartyLevel: 10,
     expectedSeverity: 'Low',
     gridWidth: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.gridWidth,
@@ -1502,7 +1502,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         level: 12,
         skills: ['intimidation', 'diplomacy'],
         description: 'Badly wounded, Yonsa offers to yield. Take her at her word and the fight ends.',
-        completionText: 'Yonsa yields her keys, and slips away toward Julara the moment eyes are off her.',
+        completionText: 'Yonsa yields her keys, and slips away toward Jula the moment eyes are off her.',
       }),
     ],
     creatures: [
@@ -1519,7 +1519,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-yonsa-ledger',
         name: 'Warden Yonsa’s Verse-Book & Prisoner Transfer Roster',
         gpValue: 540,
-        description: 'Details which Kituva prisoners—including Kolnaka—have already been marched 40 miles north to Julara’s Smuggler Caves!',
+        description: 'Details which Kiutu prisoners—including Kolnaka—have already been marched 40 miles north to Jula’s Smuggler Caves!',
       },
     ],
   },
@@ -1575,7 +1575,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-mirecloak-scroll',
         name: 'Scroll of Mirecloak & Black-Glass Shadow Mask',
         gpValue: 410,
-        description: 'Liturgical supplies confirming the cult’s fourfold shadow rituals beneath Julara.',
+        description: 'Liturgical supplies confirming the cult’s fourfold shadow rituals beneath Jula.',
       },
     ],
   },
@@ -1683,7 +1683,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
         id: 'loot-b3-excavation-lens',
         name: 'Investigating Exploration Lens & Riding-Frog Harnesses (4)',
         gpValue: 1750,
-        description: 'Gilded divination lantern lens unearthed from the rubble plus harnesses to ride giant frogs 40 miles through the storm to Julara.',
+        description: 'Gilded divination lantern lens unearthed from the rubble plus harnesses to ride giant frogs 40 miles through the storm to Jula.',
       },
     ],
   },
@@ -1788,7 +1788,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
 
   delugeStalkerAmbush: {
     id: 'sunbough-b3-deluge-stalker',
-    title: 'Rain Spirit Ambush on the Julara Road',
+    title: 'Rain Spirit Ambush on the Jula Road',
     subtitle: 'Book 3, Chapter 4 · Forty-Mile Storm Road (18×12)',
     description:
       'Camouflaged in sheets of cold coastal rain as your giant riding frogs bound across a flooded stream, a gaunt cloud-gray Deluge-Stalker fey turns the soaked banks slick as grease and lunges from the downpour!',
@@ -1833,10 +1833,10 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
 
   jularaAlehouseBattle: {
     id: 'sunbough-b3-julara-alehouse',
-    title: 'Battle for the Julara Alehouse (Dynamic Rebellion Garrison)',
-    subtitle: 'Book 3, Chapter 4 · Julara Alehouse Taproom (Areas D1–D2, 30×20)',
+    title: 'Battle for the Jula Alehouse (Dynamic Rebellion Garrison)',
+    subtitle: 'Book 3, Chapter 4 · Jula Alehouse Taproom (Areas D1–D2, 30×20)',
     description:
-      'As Julara’s recruited factions erupt into rebellion across the cliff-top districts (and Savanna Scale-Lords strike the docks if allied!), your cohort storms the Julara Alehouse to break the Knights of the Squall’s hold on the cellar trapdoor!',
+      'As Jula’s recruited factions erupt into rebellion across the cliff-top districts (and Terwa Lords strike the docks if allied!), your cohort storms the Jula Alehouse to break the Knights of Abendego’s hold on the cellar trapdoor!',
     intendedPartyLevel: 11,
     expectedSeverity: 'Moderate',
     gridWidth: SUNBOUGH_BOOK3_MAPS.jularaAlehouse.gridWidth,
@@ -1929,7 +1929,7 @@ export const SUNBOUGH_BOOK3_ENCOUNTER_MAP = {
   alehouseJorogumo: {
     id: 'sunbough-b3-alehouse-jorogumo',
     title: 'Silk Beneath the Hearth: Disguised Spider-Shapeshifter',
-    subtitle: 'Book 3, Chapter 4 · Julara Alehouse Kitchen & Storeroom (D3–D4, 30×20)',
+    subtitle: 'Book 3, Chapter 4 · Jula Alehouse Kitchen & Storeroom (D3–D4, 30×20)',
     description:
       'Posing as a terrified patron trying to separate your cohort, a cunning Jorogumo spider-shapeshifter drops her polite veneer in the storeroom—though sharp negotiators can extract the trapdoor secrets in exchange for safe passage!',
     intendedPartyLevel: 11,

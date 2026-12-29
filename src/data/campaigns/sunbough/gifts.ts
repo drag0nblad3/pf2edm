@@ -167,7 +167,7 @@ export const SUNBOUGH_GIFTS: Readonly<Record<number, readonly SessionGift[]>> = 
   20: [
     {
       id: 'umanja-wand', requiresFlag: 's20_ceremony_complete',
-      thanks: 'Umanja brings a wand from Osibura, and with it the city’s friendship.',
+      thanks: 'Umanja brings a wand from Osibu, and with it the city’s friendship.',
       items: [{ name: 'Wand of Overflowing Life (8th-Rank Spell)', gpValue: 40000, description: 'Cut from Elder Dimari’s own fallen wood.', equipmentSourceId: 'equipment:xZFbFeJckiQS7smT' }],
     },
   ],

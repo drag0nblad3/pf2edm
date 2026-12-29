@@ -35,24 +35,24 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Halbrix Far-Sight (Conditional Pact) & Nourishing Gull ("Gully")',
   summary:
-    'Choose one of four distinct infiltration routes into the storm-carved cyclops skull mountain, navigate Warden Yonsa’s upper jailhouse and an unhinged shrine priest’s deadly ruse, tame giant riding frogs below, win a historic scholarly reform bargain with past-seeing cyclops historian Halbrix Far-Sight, and rescue both Iboka and prophetic gnoll Gully before racing forty miles north toward Julara!',
+    'Choose one of four distinct infiltration routes into the storm-carved cyclops skull mountain, navigate Warden Yonsa’s upper jailhouse and an unhinged shrine priest’s deadly ruse, tame giant riding frogs below, win a historic scholarly reform bargain with past-seeing cyclops historian Halbrix Far-Sight, and rescue both Iboka and prophetic gnoll Gully before racing forty miles north toward Jula!',
   continuityNotes:
-    'Honors your Session 8 Iboka choice and Session 9 straggler intelligence. Rescuing Gully dramatically lowers Imara Hearthstone’s persuasion DC in Session 11, securing riding frogs accelerates the storm march to Julara, and reforming Halbrix unlocks the Vacant Eye Observatory Practical Research site.',
+    'Honors your Session 8 Iboka choice and Session 9 straggler intelligence. Rescuing Gully dramatically lowers Imara Hearthstone’s persuasion DC in Session 11, securing riding frogs accelerates the storm march to Jula, and reforming Halbrix unlocks the Vacant Eye Observatory Practical Research site.',
   foreshadowingSeeds: [
     {
       id: 'seed-b3-julara-transfer-roster',
-      title: 'Prisoner Transfer Ledger to Julara',
+      title: 'Prisoner Transfer Ledger to Jula',
       hintText:
-        'Warden Yonsa’s roster proves Kolnaka and five named Kituva elders were marched forty miles north to Julara’s Smuggler Caves for a seventy-two-hour shadow ritual!',
+        'Warden Yonsa’s roster proves Kolnaka and five named Kiutu elders were marched forty miles north to Jula’s Smuggler Caves for a seventy-two-hour shadow ritual!',
       originSession: 10,
       status: 'seeded',
       triggerFlag: 's10_julara_roster_found',
     },
     {
       id: 'seed-b3-gully-sketches',
-      title: 'Gully’s Charcoal Sketch of Julara’s Cliff-Town',
+      title: 'Gully’s Charcoal Sketch of Jula’s Cliff-Town',
       hintText:
-        'White-spotted gnoll prognosticator Gully maps Julara’s three cliff wards, whispers that Imara Hearthstone at the Alehouse still longs for rebellion, and warns of a twelve-hour sacrificial pulse beneath the cellar.',
+        'White-spotted gnoll prognosticator Gully maps Jula’s three cliff wards, whispers that Imara Hearthstone at the Alehouse still longs for rebellion, and warns of a twelve-hour sacrificial pulse beneath the cellar.',
       originSession: 10,
       status: 'seeded',
       triggerFlag: 's10_gully_rescued',
@@ -62,7 +62,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     {
       id: 'refl-s10-halbrix-scholar',
       question:
-        'Halbrix Far-Sight sold her conscience to ruthless cultists just to keep studying ancient star-slates—yet chose to reform when fellow scholars offered her a legitimate bridge to Sunbough. Where is the line between desperate compromise and unforgivable complicity?',
+        'Halbrix Far-Sight sold her conscience to ruthless cultists just to keep studying ancient star-slates—yet chose to reform when fellow scholars offered her a legitimate bridge to Magaambya. Where is the line between desperate compromise and unforgivable complicity?',
       requiresFlag: 's10_halbrix_reformed',
       priority: 15,
       dmNote: 'Celebrates the flagship scholarly reform climax with Halbrix Far-Sight.',
@@ -158,7 +158,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       location: 'Vacant Eye Upper Level · Eye Ledge (30×20)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeUpper.url,
       introNarration:
-        'Three scarred **Knights of the Squall Enforcers** lean on jagged halberds across the curved **Eye Ledge (C1)** while a keen-eyed **Mess Hall Spotter** peers from behind the twin oak dining tables inside (C2). One brute narrows his eyes at your rain-soaked cloaks.',
+        'Three scarred **Knights of Abendego Enforcers** lean on jagged halberds across the curved **Eye Ledge (C1)** while a keen-eyed **Mess Hall Spotter** peers from behind the twin oak dining tables inside (C2). One brute narrows his eyes at your rain-soaked cloaks.',
       startTurnId: 'turn-s10-ledge-1',
       returnNodeId: 's10-eye-ledge-combat',
       nextNodeId: 's10-eye-ledge-combat',
@@ -166,7 +166,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
         'turn-s10-ledge-1': {
           id: 'turn-s10-ledge-1',
           speakerName: 'Eye Ledge Brute Captain',
-          speakerRole: 'Knights of the Squall Sentry',
+          speakerRole: 'Knights of Abendego Sentry',
           text: '"Hold up there! Warden Yonsa didn’t schedule a late shift from the orchard—give the password and show your ink-brand, or start explaining why we shouldn’t toss you off the Eye!"',
           options: [
             {
@@ -182,7 +182,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
                 success:
                   'Your brisk authority convinces the weary sentries; they step aside into the kitchen while you gain free run of the upper hall! (Full 80 XP Peaceful Bypass!)',
                 failure:
-                  'The spotter inside C2 yells "Wait—those are Sunbough boots!" Steel rings across the wet stone!',
+                  'The spotter inside C2 yells "Wait—those are Magaambya boots!" Steel rings across the wet stone!',
               },
             },
             {
@@ -284,7 +284,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       leads: [
         {
           id: 'lead-s10-cell-c5',
-          title: 'Squalid Cell (C5) · Earn the Frightened Kituva Captives’ Trust',
+          title: 'Squalid Cell (C5) · Earn the Frightened Kiutu Captives’ Trust',
           location: 'Upper Level Northwest Cell (C5)',
           category: 'Conversation',
           description: 'Unlock the northwest cell and reassure the bruised villagers wary of cult tricks.',
@@ -319,27 +319,27 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Squalid Cell (C5): Winning the Captives’ Trust',
       location: 'Vacant Eye Upper Level · Cell C5 (30×20)',
       introNarration:
-        'Four exhausted Kituva villagers press against the far wall of the damp cell—flinching when your torchlight hits the bars because **Warden Yonsa** loves sending disguised cultists to trick prisoners into naming escapees.',
+        'Four exhausted Kiutu villagers press against the far wall of the damp cell—flinching when your torchlight hits the bars because **Warden Yonsa** loves sending disguised cultists to trick prisoners into naming escapees.',
       startTurnId: 'turn-s10-c5-1',
       returnNodeId: 's10-upper-hub',
       nextNodeId: 's10-upper-hub',
       turns: {
         'turn-s10-c5-1': {
           id: 'turn-s10-c5-1',
-          speakerName: 'Kituva Weaver Talia',
+          speakerName: 'Kiutu Weaver Talia',
           speakerRole: 'Captive Villager (C5)',
           text: '"Stay back! Last night that grinning catfolk warden sent a spy in villager rags to trick poor Bram! How do we know you aren’t more of Ajban’s masks?"',
           options: [
             {
               id: 'opt-s10-c5-sunbough-proof',
-              label: '[Diplomacy / Continuity] Hold up your Sunbough spirit masks, mention Kolnaka’s red-silt stilt-repairs, and share fresh water!',
+              label: '[Diplomacy / Continuity] Hold up your Magaambya spirit masks, mention Kolnaka’s red-silt stilt-repairs, and share fresh water!',
               skill: 'diplomacy',
               dc: 25,
               setsFlag: 's10_c5_captives_freed',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Talia sobs with relief and grabs your sleeves: "The Red-Silt teachers! Listen—Yonsa already marched Kolnaka and five others north to Julara, Iboka is chained downstairs in the giant rubble hall, and a weird spotted gnoll in the flooded cave knows Julara’s streets by heart!"',
+                  'Talia sobs with relief and grabs your sleeves: "The Bloodsalt teachers! Listen—Yonsa already marched Kolnaka and five others north to Jula, Iboka is chained downstairs in the giant rubble hall, and a weird spotted gnoll in the flooded cave knows Jula’s streets by heart!"',
                 failure:
                   'They remain shaky until you unlock the iron chain and hand them your spare rations—then whisper gratefully about Iboka downstairs and Kolnaka’s march north.',
               },
@@ -365,7 +365,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Four more Kituva neighbors are freed from chains and tucked safely out of harm’s way!',
+                  'Four more Kiutu neighbors are freed from chains and tucked safely out of harm’s way!',
               },
             },
             {
@@ -402,8 +402,8 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
         'turn-s10-yonsa-1': {
           id: 'turn-s10-yonsa-1',
           speakerName: 'Warden Yonsa',
-          speakerRole: 'Catfolk Prison Warden · Knights of the Squall',
-          text: '"Hmph. Sloppy footfalls, clean Kafira soap, and not a single drop of Julara brine on your hems. Sunbough Lore-Speakers, I presume? Pity—I was just finishing a sonnet about drowned scholars."',
+          speakerRole: 'Catfolk Prison Warden · Knights of Abendego',
+          text: '"Hmph. Sloppy footfalls, clean Nantambu soap, and not a single drop of Jula brine on your hems. Magaambya Lore-Speakers, I presume? Pity—I was just finishing a sonnet about drowned scholars."',
           options: [
             {
               id: 'opt-s10-yonsa-sense',
@@ -415,7 +415,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               setsFlag: 's10_yonsa_read',
               outcomes: {
                 criticalSuccess:
-                  'Pure self-preservation! She hates Halbrix’s dusty ruins and ALREADY packed a travel-bag under her bed—if wounded badly in battle, she will feign helpless surrender just to bolt out the door toward Julara!',
+                  'Pure self-preservation! She hates Halbrix’s dusty ruins and ALREADY packed a travel-bag under her bed—if wounded badly in battle, she will feign helpless surrender just to bolt out the door toward Jula!',
                 success:
                   'She cares far more for her own hide and coin than for the Four-Faced Shadow—watch closely if she suddenly drops her blade and begs mercy!',
                 failure:
@@ -448,13 +448,13 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             },
             {
               id: 'opt-s10-yonsa-parley-bribe',
-              label: '[Diplomacy / Deception] Offer Yonsa safe passage out of the Drowned Reaches if she hands over the Julara roster and walks away right now.',
+              label: '[Diplomacy / Deception] Offer Yonsa safe passage out of the Sodden Lands if she hands over the Jula roster and walks away right now.',
               skill: 'diplomacy',
               dc: 27,
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'Her claws twitch toward the ledger for half a heartbeat before pride wins: "Tempting, scholar—but Ajban pays better than Kafira’s teachers!" At least she lets slip that Ajban’s headquarters lies beneath Julara’s Alehouse!',
+                  'Her claws twitch toward the ledger for half a heartbeat before pride wins: "Tempting, scholar—but Ajban pays better than Nantambu’s teachers!" At least she lets slip that Ajban’s headquarters lies beneath Jula’s Alehouse!',
                 failure:
                   'She purrs with amusement: "Never bargain with a cat while holding a mouse’s purse."',
               },
@@ -481,7 +481,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       title: 'Warden Yonsa’s Prisoner Transfer Roster',
       location: 'Vacant Eye Upper Level · Area C6',
       introNarration:
-        'Atop Yonsa’s ink-stained desk lies the **Prisoner Transfer Roster**, stamped with **Ajban Kimora’s** black four-faced seal. The latest entry makes your stomach drop: **Kolnaka** and five other Kituva craftspeople were shipped **forty miles north to Julara’s Smuggler Caves** for a looming seventy-two-hour sacrifice ritual!',
+        'Atop Yonsa’s ink-stained desk lies the **Prisoner Transfer Roster**, stamped with **Ajban Kimora’s** black four-faced seal. The latest entry makes your stomach drop: **Kolnaka** and five other Kiutu craftspeople were shipped **forty miles north to Jula’s Smuggler Caves** for a looming seventy-two-hour sacrifice ritual!',
       startTurnId: 'turn-s10-rost-1',
       returnNodeId: 's10-upper-hub',
       nextNodeId: 's10-upper-hub',
@@ -494,7 +494,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           options: [
             {
               id: 'opt-s10-rost-bind-tight',
-              label: '[Thievery / Vigilance] See straight through her fake surrender, double-knot her cuffs, and secure the Julara Transfer Roster!',
+              label: '[Thievery / Vigilance] See straight through her fake surrender, double-knot her cuffs, and secure the Jula Transfer Roster!',
               setsFlag: 's10_julara_roster_found',
               concludesConversation: true,
               outcomes: {
@@ -504,7 +504,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             },
             {
               id: 'opt-s10-rost-interrogate',
-              label: '[Intimidation / Diplomacy] Question Yonsa on how to reach Julara fastest through the monsoon storm.',
+              label: '[Intimidation / Diplomacy] Question Yonsa on how to reach Jula fastest through the monsoon storm.',
               skill: 'intimidation',
               dc: 24,
               setsFlag: 's10_julara_roster_found',
@@ -513,12 +513,12 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
                 success:
                   'She sneers: "Good luck marching forty miles through knee-deep mud on foot—unless you actually tame Halbrix’s **Giant Riding Frogs** down in Area C12!"',
                 failure:
-                  'She stays tight-lipped, yet her ledger already lists the Julara Alehouse cellar as Ajban’s front.',
+                  'She stays tight-lipped, yet her ledger already lists the Jula Alehouse cellar as Ajban’s front.',
               },
             },
             {
               id: 'opt-s10-rost-pack',
-              label: 'Pocket the Julara Transfer Roster and her upper keyring, and return to the upper gallery.',
+              label: 'Pocket the Jula Transfer Roster and her upper keyring, and return to the upper gallery.',
               setsFlag: 's10_julara_roster_found',
               concludesConversation: true,
               outcomes: {
@@ -536,7 +536,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Jackpot! Beneath the false bottom lies a black-wax seal from Ajban Kimora AND a sketch of Julara’s Alehouse storeroom trapdoor—pure gold for Session 11!',
+                  'Jackpot! Beneath the false bottom lies a black-wax seal from Ajban Kimora AND a sketch of Jula’s Alehouse storeroom trapdoor—pure gold for Session 11!',
                 failure:
                   'You secure the Transfer Roster and upper keyring cleanly before stepping back into the corridor.',
               },
@@ -665,14 +665,14 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       minTimeSegmentsRequired: 2,
       segmentMinutes: 20,
       climaxNodeId: 's10-debrief',
-      climaxLabel: 'Complete the Vacant Eye Rescue → Ride 40 Miles North Toward Julara!',
+      climaxLabel: 'Complete the Vacant Eye Rescue → Ride 40 Miles North Toward Jula!',
       leads: [
         {
           id: 'lead-s10-frog-pen',
           title: 'Tooth-Moat Frog Pen (C12) · Tame the Giant Riding Frogs',
           location: 'Lower Level Frog Pen (C12)',
           category: 'Investigation',
-          description: 'Befriend the amphibious mounts so your cohort can reach Julara in half the time.',
+          description: 'Befriend the amphibious mounts so your cohort can reach Jula in half the time.',
           targetNodeId: 's10-frog-pen',
           timeCostSegments: 1,
         },
@@ -708,7 +708,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           title: 'Flooded Cells (C17–C18) · Rescue Nourishing Gull ("Gully")',
           location: 'Lower Level Tidal Sea-Cells (C17–C18)',
           category: 'Conversation',
-          description: 'Free the bright-spirited gnoll oracle who maps Julara’s cliff-town and Imara Hearthstone’s alehouse!',
+          description: 'Free the bright-spirited gnoll oracle who maps Jula’s cliff-town and Imara Hearthstone’s alehouse!',
           targetNodeId: 's10-flooded-cells-gully',
           timeCostSegments: 1,
         },
@@ -732,7 +732,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       location: 'Vacant Eye Lower Level · Riding Frog Pen (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
       introNarration:
-        'Four sleek, turquoise-mottled **Giant Riding Frogs**—each the size of a sturdy warhorse and fitted with brass-buckled rain-saddles—blink golden eyes at you from the turquoise moat basin (C12). With forty miles of flooded coastal trail separating this crag from Julara, these mounts could save countless lives on the Sacrifice Clock!',
+        'Four sleek, turquoise-mottled **Giant Riding Frogs**—each the size of a sturdy warhorse and fitted with brass-buckled rain-saddles—blink golden eyes at you from the turquoise moat basin (C12). With forty miles of flooded coastal trail separating this crag from Jula, these mounts could save countless lives on the Sacrifice Clock!',
       startTurnId: 'turn-s10-frog-1',
       returnNodeId: 's10-lower-hub',
       nextNodeId: 's10-lower-hub',
@@ -752,7 +752,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'All four frogs chirp happily and kneel like trained steeds! Riding them north will cut your forty-mile storm journey to Julara in half—giving you precious extra breathing room before the Sacrifice Clock!',
+                  'All four frogs chirp happily and kneel like trained steeds! Riding them north will cut your forty-mile storm journey to Jula in half—giving you precious extra breathing room before the Sacrifice Clock!',
                 success:
                   'The giant amphibians bond swiftly with your cohort and wait ready at the tooth-moat exit whenever you are prepared to ride north!',
                 failure:
@@ -780,12 +780,12 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'The four amphibious mounts bob happily at the waterline, ready for the storm road to Julara!',
+                  'The four amphibious mounts bob happily at the waterline, ready for the storm road to Jula!',
               },
             },
             {
               id: 'opt-s10-frog-speak-animals',
-              label: '[Primal / Occult Resonance] Sooth the frogs with calm Sunbough beast-chanting and inspect their saddles for hidden cult tracking charms.',
+              label: '[Primal / Occult Resonance] Sooth the frogs with calm Magaambya beast-chanting and inspect their saddles for hidden cult tracking charms.',
               skill: 'occultism',
               dc: 24,
               isSecret: true,
@@ -811,7 +811,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       location: 'Vacant Eye Lower Level · Astronomical Study (36×24)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.vacantEyeLower.url,
       introNarration:
-        'Hunched over a towering basalt table covered in **First-Eye Empire** star-rubbings stands **Halbrix Far-Sight**—a scarred, silver-braided cyclops oracle wearing bronze lens-spectacles over her single luminous eye. Flanking her stands an eerie, floating **Bone-Eye Ritual Construct** humming with ancient ivory light. When she sees your braided Sunbough Lore-Speaker stoles, her grip on her ironwood staff hesitates.',
+        'Hunched over a towering basalt table covered in **First-Eye Empire** star-rubbings stands **Halbrix Far-Sight**—a scarred, silver-braided cyclops oracle wearing bronze lens-spectacles over her single luminous eye. Flanking her stands an eerie, floating **Bone-Eye Ritual Construct** humming with ancient ivory light. When she sees your braided Magaambya Lore-Speaker stoles, her grip on her ironwood staff hesitates.',
       startTurnId: 'turn-s10-halbrix-1',
       returnNodeId: 's10-halbrix-combat',
       nextNodeId: 's10-halbrix-combat',
@@ -820,7 +820,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
           id: 'turn-s10-halbrix-1',
           speakerName: 'Halbrix Far-Sight',
           speakerRole: 'Cyclops Historian-Oracle · Reluctant Jailer',
-          text: '"Wait—Sunbough Collegium stoles? Here in my drowned observatory? My single eye sees centuries backward, scholars, yet even I did not foresee Kafira’s teachers knocking on my vault! State your business before my Bone-Eye guardian turns you to dust!"',
+          text: '"Wait—Magaambya stoles? Here in my drowned observatory? My single eye sees centuries backward, scholars, yet even I did not foresee Nantambu’s teachers knocking on my vault! State your business before my Bone-Eye guardian turns you to dust!"',
           options: [
             {
               id: 'opt-s10-halbrix-sense',
@@ -832,7 +832,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               setsFlag: 's10_halbrix_guilt_read',
               outcomes: {
                 criticalSuccess:
-                  'She LOATHES Ajban Kimora and the Knights of the Squall! She only agreed to act as their warden because Ajban promised her rare First-Eye astronomical tablets—and she is horrified that he began sacrificing innocent Kituva fishers in Julara. Offer her legitimate Sunbough scholarly sponsorship and she will flip sides completely!',
+                  'She LOATHES Ajban Kimora and the Knights of Abendego! She only agreed to act as their warden because Ajban promised her rare First-Eye astronomical tablets—and she is horrified that he began sacrificing innocent Kiutu fishers in Jula. Offer her legitimate Magaambya scholarly sponsorship and she will flip sides completely!',
                 success:
                   'Halbrix is a lonely, guilt-ridden historian trapped in a devil’s bargain with slavers—appeal to her love of true scholarship!',
                 failure:
@@ -841,7 +841,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
             },
             {
               id: 'opt-s10-halbrix-scholar-pact',
-              label: '[Diplomacy / Arcana · Flagship Reform Pact] Invite Halbrix to sever ties with Ajban Kimora, free every remaining captive peacefully, and partner with Sunbough to turn the Vacant Eye into a legitimate Observatory for Practical Research!',
+              label: '[Diplomacy / Arcana · Flagship Reform Pact] Invite Halbrix to sever ties with Ajban Kimora, free every remaining captive peacefully, and partner with Magaambya to turn the Vacant Eye into a legitimate Observatory for Practical Research!',
               skill: 'diplomacy',
               dc: 26,
               setsFlag: 's10_halbrix_reformed',
@@ -854,30 +854,30 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               },
               outcomes: {
                 criticalSuccess:
-                  'Halbrix lowers her greatclub slowly, a single huge tear streaking her bronze lens: "A legitimate charter with Sunbough—without a single chain or blood-altar? DONE!" She powers down her Bone-Eye Construct, hands you every cell key, gifts you her **First-Eye Star-Rubbings**, and swears to guard the liberated captives while you race to Julara! (Full 120 XP Climax Bypass + Vacant Eye Practical Research Unlocked!)',
+                  'Halbrix lowers her greatclub slowly, a single huge tear streaking her bronze lens: "A legitimate charter with Magaambya—without a single chain or blood-altar? DONE!" She powers down her Bone-Eye Construct, hands you every cell key, gifts you her **First-Eye Star-Rubbings**, and swears to guard the liberated captives while you race to Jula! (Full 120 XP Climax Bypass + Vacant Eye Practical Research Unlocked!)',
                 success:
-                  'After a tense silence, Halbrix snaps Ajban’s black-wax contract clean in half! "Free your villagers, Lore-Speakers—my observatory belongs to real scholars now, not murderers in Julara!" (Full 120 XP Climax Bypass + Vacant Eye Practical Research Unlocked!)',
+                  'After a tense silence, Halbrix snaps Ajban’s black-wax contract clean in half! "Free your villagers, Lore-Speakers—my observatory belongs to real scholars now, not murderers in Jula!" (Full 120 XP Climax Bypass + Vacant Eye Practical Research Unlocked!)',
                 failure:
-                  'Doubt clouds her face: "Sweet words, Kafira teachers—yet Ajban’s assassins will hunt me if I yield weakly! Prove you are strong enough to break his grip!"',
+                  'Doubt clouds her face: "Sweet words, Nantambu teachers—yet Ajban’s assassins will hunt me if I yield weakly! Prove you are strong enough to break his grip!"',
               },
             },
             {
               id: 'opt-s10-halbrix-society',
-              label: '[Society / Lore] Discuss the First-Eye Empire’s eclipse cycles using your Red-Silt knowledge to prove Sunbough honors ancient cyclops history!',
+              label: '[Society / Lore] Discuss the First-Eye Empire’s eclipse cycles using your Bloodsalt knowledge to prove Magaambya honors ancient cyclops history!',
               skill: 'society',
               dc: 25,
               stayOnTurn: true,
               setsFlag: 's10_halbrix_impressed',
               outcomes: {
                 success:
-                  'Halbrix’s eye widens in genuine amazement: "You actually read pre-flood Red-Silt sky-glyphs?! Sit—no, wait, we have no time to sit—tell me honestly what Sunbough could offer a disgraced cyclops oracle!"',
+                  'Halbrix’s eye widens in genuine amazement: "You actually read pre-flood Bloodsalt sky-glyphs?! Sit—no, wait, we have no time to sit—tell me honestly what Magaambya could offer a disgraced cyclops oracle!"',
                 failure:
                   'She listens attentively, clearly starved for real academic conversation after months surrounded by thugs.',
               },
             },
             {
               id: 'opt-s10-halbrix-fight',
-              label: 'Refuse to bargain with a warden who kept Kituva villagers in flooded cages—engage Halbrix and her Bone-Eye Construct!',
+              label: 'Refuse to bargain with a warden who kept Kiutu villagers in flooded cages—engage Halbrix and her Bone-Eye Construct!',
               tone: 'Bold',
               concludesConversation: true,
               outcomes: {
@@ -930,28 +930,28 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
     's10-iboka-reunion': {
       id: 's10-iboka-reunion',
       type: 'conversation',
-      title: 'Excavation Hall Freed — Reunion with Iboka & Kituva Workers',
+      title: 'Excavation Hall Freed — Reunion with Iboka & Kiutu Workers',
       location: 'Vacant Eye Lower Level · Area C15',
       introNarration:
-        'As the towering Great Cyclops crashes across the excavated flagstones, cheers erupt from the chained Kituva laborers! Among them—bruised but unbroken, having shouted tactical blind-spots throughout the entire brawl—stands **Iboka** *(or, if Iboka stayed on your expedition in Session 8, her spirited young cousin **Malo** carrying her ribbon)*, holding a gleaming **Investigating Exploration Lens** dug from the rubble.',
+        'As the towering Great Cyclops crashes across the excavated flagstones, cheers erupt from the chained Kiutu laborers! Among them—bruised but unbroken, having shouted tactical blind-spots throughout the entire brawl—stands **Iboka** *(or, if Iboka stayed on your expedition in Session 8, her spirited young cousin **Malo** carrying her ribbon)*, holding a gleaming **Investigating Exploration Lens** dug from the rubble.',
       startTurnId: 'turn-s10-ibo-1',
       returnNodeId: 's10-lower-hub',
       nextNodeId: 's10-lower-hub',
       turns: {
         'turn-s10-ibo-1': {
           id: 'turn-s10-ibo-1',
-          speakerName: 'Iboka & Freed Kituva Laborers',
+          speakerName: 'Iboka & Freed Kiutu Laborers',
           speakerRole: 'Rescued Captives',
-          text: '"Lore-Speakers—you made it!! They dragged my father Kolnaka north toward Julara’s cliff-town two nights ago! Promise me you’ll let us help get these elders safe—and stop whatever Ajban Kimora is doing beneath that tavern!"',
+          text: '"Lore-Speakers—you made it!! They dragged my father Kolnaka north toward Jula’s cliff-town two nights ago! Promise me you’ll let us help get these elders safe—and stop whatever Ajban Kimora is doing beneath that tavern!"',
           options: [
             {
               id: 'opt-s10-ibo-heal',
-              label: '[Medicine / Compassion] Unlock every shackle, heal their bruises, and organize the freed villagers for safe return to Kituva.',
+              label: '[Medicine / Compassion] Unlock every shackle, heal their bruises, and organize the freed villagers for safe return to Kiutu.',
               setsFlag: 's10_iboka_rescued',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Iboka grips your hands fiercely: "Thank you for never giving up on us—bring my father home from Julara, Professors!"',
+                  'Iboka grips your hands fiercely: "Thank you for never giving up on us—bring my father home from Jula, Professors!"',
               },
             },
             {
@@ -963,9 +963,9 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'A priceless First-Eye divination lantern lens! It pierces magical disguises and secret doors cleanly—invaluable inside Julara’s Alehouse and Smuggler Caves!',
+                  'A priceless First-Eye divination lantern lens! It pierces magical disguises and secret doors cleanly—invaluable inside Jula’s Alehouse and Smuggler Caves!',
                 failure:
-                  'You pack the gilded lens carefully while ensuring Iboka and every Kituva laborer are safely unbound.',
+                  'You pack the gilded lens carefully while ensuring Iboka and every Kiutu laborer are safely unbound.',
               },
             },
             {
@@ -1024,17 +1024,17 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
         'turn-s10-gully-1': {
           id: 'turn-s10-gully-1',
           speakerName: 'Nourishing Gull ("Gully")',
-          speakerRole: 'White-Spotted Gnoll Prognosticator · Julara Ally',
-          text: '"Aha!! Just like the tide-bones promised—bright Sunbough teachers arriving right before high tide! Pop this rusty lock for me and I’ll hand you every secret street, back-alley friend, and trapdoor inside **Julara**!"',
+          speakerRole: 'White-Spotted Gnoll Prognosticator · Jula Ally',
+          text: '"Aha!! Just like the tide-bones promised—bright Magaambya teachers arriving right before high tide! Pop this rusty lock for me and I’ll hand you every secret street, back-alley friend, and trapdoor inside **Jula**!"',
           options: [
             {
               id: 'opt-s10-gully-free-and-map',
-              label: '[Unlock Cell & Debrief] Spring Gully’s rusty lock, wrap her in a dry cloak, and copy her charcoal map of Julara’s three cliff wards!',
+              label: '[Unlock Cell & Debrief] Spring Gully’s rusty lock, wrap her in a dry cloak, and copy her charcoal map of Jula’s three cliff wards!',
               setsFlag: 's10_gully_rescued',
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'Gully shakes seawater off her white-spotted fur like a happy hound and draws swiftly: "**Trader’s Landing** holds the storm-gate; **The Granaries** holds **Father Heverin’s** Hall of the Watchful Ibex and the **Iron-Tail Smiths**; and **The Claw** hides **Imara Hearthstone’s Julara Alehouse**—tell Imara *Gully sent you with the smoked herring recipe* and she’ll back your rebellion immediately!" *(Drops Imara’s Session 11 DC significantly!)*',
+                  'Gully shakes seawater off her white-spotted fur like a happy hound and draws swiftly: "**Trader’s Landing** holds the storm-gate; **The Granaries** holds **Father Heverin’s** Hall of the Watchful Ibex and the **Iron-Tail Smiths**; and **The Claw** hides **Imara Hearthstone’s Jula Alehouse**—tell Imara *Gully sent you with the smoked herring recipe* and she’ll back your rebellion immediately!" *(Drops Imara’s Session 11 DC significantly!)*',
               },
             },
             {
@@ -1047,14 +1047,14 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               setsFlag: 's10_gully_clock_warning',
               outcomes: {
                 success:
-                  'Gully’s smile fades into fierce focus: "Every twelve hours once they open the cellar pit, a shadow-bell tolls and another captive feeds Ajban’s dark patron—saving Kolnaka means rallying Julara’s four factions FAST, then striking straight down without lingering!"',
+                  'Gully’s smile fades into fierce focus: "Every twelve hours once they open the cellar pit, a shadow-bell tolls and another captive feeds Ajban’s dark patron—saving Kolnaka means rallying Jula’s four factions FAST, then striking straight down without lingering!"',
                 failure:
-                  'Gully taps her ribs: "Move fast once you hit Julara’s Alehouse—bad magic is counting down in the dark below!"',
+                  'Gully taps her ribs: "Move fast once you hit Jula’s Alehouse—bad magic is counting down in the dark below!"',
               },
             },
             {
               id: 'opt-s10-gully-ask-factions',
-              label: '[Society] Ask Gully who in Julara hates the Knights of the Squall enough to fight back.',
+              label: '[Society] Ask Gully who in Jula hates the Knights of Abendego enough to fight back.',
               stayOnTurn: true,
               setsFlag: 's10_gully_faction_intel',
               outcomes: {
@@ -1069,7 +1069,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Gully hoists her satchel with a cheerful bark—"Onward to Julara, teachers—the storm owes us a victory!"',
+                  'Gully hoists her satchel with a cheerful bark—"Onward to Jula, teachers—the storm owes us a victory!"',
               },
             },
           ],
@@ -1082,7 +1082,7 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       id: 's10-debrief',
       type: 'debrief',
       title: 'Session 10 Complete — Vacant Eye Liberated & Level 11 Reached!',
-      location: 'Northern Coastal Road Toward Julara',
+      location: 'Northern Coastal Road Toward Jula',
       xpAward: 1000,
       // 1500 gp for the party of four.
       goldAwardPerPc: 375,
@@ -1090,11 +1090,11 @@ export const SUNBOUGH_SESSION_10_VACANT_EYE: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's10_vacant_eye_cleared',
       baseSummary:
-        'You have conquered—or peacefully reformed!—the **Prison of the Vacant Eye** and reached **Level 11**! **Iboka**, **Gully**, and the captive Kituva laborers are free, your cohort’s newly harnessed **Giant Riding Frogs** bound northward into the howling coastal gale, and forty miles ahead atop sea-lashed cliffs waits **Julara**—where **Kolnaka** and five villagers hang on the edge of a seventy-two-hour **Sacrifice Clock**!',
+        'You have conquered—or peacefully reformed!—the **Prison of the Vacant Eye** and reached **Level 11**! **Iboka**, **Gully**, and the captive Kiutu laborers are free, your cohort’s newly harnessed **Giant Riding Frogs** bound northward into the howling coastal gale, and forty miles ahead atop sea-lashed cliffs waits **Jula**—where **Kolnaka** and five villagers hang on the edge of a seventy-two-hour **Sacrifice Clock**!',
       chronicleSummary:
-        'Completed Book 3, Chapter 3 (Prison of the Vacant Eye): infiltrated the skull-crag fortress, captured Warden Yonsa’s Julara transfer roster, resolved Halbrix Far-Sight’s sanctum, rescued Iboka and gnoll prognosticator Gully, and secured Giant Riding Frogs for the storm march to Julara (Level 11).',
+        'Completed Book 3, Chapter 3 (Prison of the Vacant Eye): infiltrated the skull-crag fortress, captured Warden Yonsa’s Jula transfer roster, resolved Halbrix Far-Sight’s sanctum, rescued Iboka and gnoll prognosticator Gully, and secured Giant Riding Frogs for the storm march to Jula (Level 11).',
       nextArcTeaser:
-        'Next in Chapter 11 (Julara’s Plight & The Smuggler Caves): unite the cliff-town’s four rebel factions and reach Ajban Kimora before the sacrifices are complete.',
+        'Next in Chapter 11 (Jula’s Plight & The Smuggler Caves): unite the cliff-town’s four rebel factions and reach Ajban Kimora before the sacrifices are complete.',
     },
   },
 };

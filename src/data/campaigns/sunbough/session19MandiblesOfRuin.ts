@@ -28,24 +28,24 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
   schemaVersion: 2,
   sessionNumber: 19,
   title: 'Red-Sand Pursuit & The Mandibles of Ruin (Book 5 Finale)',
-  subtitle: 'Book 5 Finale · 4-Leg Sand-Skimmer Race, First Sun-Mage Rescue & Bridge Climax',
-  golarionRegion: 'Akitra · Red Waste, Chitin Hivelands & The Mandibles of Ruin',
+  subtitle: 'Book 5 Finale · 4-Leg Sand-Skimmer Race, Old-Mage Jatembe Rescue & Bridge Climax',
+  golarionRegion: 'Akiton · Red Waste, Chitin Hivelands & The Mandibles of Ruin',
   levelRange: { min: 17, max: 18 },
   advancementXp: 1000,
   downtimeDays: 14,
   authoredBy: 'builtin',
   createdAt: '2026-12-25T00:00:00.000Z',
-  ventureCaptain: 'The First Sun-Mage & High Sun-Warden Oyambe',
+  ventureCaptain: 'Old-Mage Jatembe & High Sun-Warden Oyambe',
   summary:
-    'Throttle four Sand-Skimmers across Akitra’s four lethal desert legs—managing 14 days of fuel, Speed Boosts, and Racing Points to outrun a Great Sand-Worm, Akitran Skulltaker, Ancient Riveners, and flying Mageslayers—then board the towering chitin warship The Mandibles of Ruin! Uncover years of superweapon sabotage in D4, reunite with the legendary First Sun-Mage in the D6 Prismatic Brig, shatter the 10th-rank domination collar on the Chitin Queen in D7, and vanquish the Sovereign of Biting Swarms on the D8 Bridge to return home as Level 18 Horizon Wardens!',
+    'Throttle four Sand-Skimmers across Akiton’s four lethal desert legs—managing 14 days of fuel, Speed Boosts, and Racing Points to outrun a Great Sand-Worm, Akitran Skulltaker, Ancient Riveners, and flying Mageslayers—then board the towering chitin warship The Mandibles of Ruin! Uncover years of superweapon sabotage in D4, reunite with the legendary Old-Mage Jatembe in the D6 Prismatic Brig, shatter the 10th-rank domination collar on the Chitin Queen in D7, and vanquish the Sovereign of Biting Swarms on the D8 Bridge to return home as Level 18 Horizon Wardens!',
   continuityNotes:
-    'Completes Book 5 (Doorway to the Red Horizon) with direct mechanical payoffs for Driving Lore retraining, Preparatory Research (Discorporate area-damage warning), Selda Sand-Skimmers, Chitin Queen liberation, and First Sun-Mage bridge sabotage—launching Book 6’s final reckoning with Koride and the Caustic Egg!',
+    'Completes Book 5 (Doorway to the Red Star) with direct mechanical payoffs for Driving Lore retraining, Preparatory Research (Discorporate area-damage warning), Selda Sand-Skimmers, Chitin Queen liberation, and Old-Mage Jatembe bridge sabotage—launching Book 6’s final reckoning with Koride and the Caustic Egg!',
   foreshadowingSeeds: [
     {
       id: 'seed-b5-first-sun-mage-home',
-      title: 'The First Sun-Mage Returns to Sunbough',
+      title: 'Old-Mage Jatembe Returns to Magaambya',
       hintText:
-        'After 250 years on Akitra, the legendary founder of the Sunbough Collegium walks beside your cohort back through the Crimson Gate to face the awakening Caustic Egg in Book 6.',
+        'After 250 years on Akiton, the legendary founder of the Magaambya walks beside your cohort back through the Crimson Gate to face the awakening Caustic Egg in Book 6.',
       originSession: 19,
       status: 'seeded',
       triggerFlag: 's19_book5_complete',
@@ -64,7 +64,7 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
     {
       id: 'refl-s19-sun-mage-reunion',
       question:
-        'Meeting the First Sun-Mage face-to-face inside the Prismatic Brig—and discovering he stayed imprisoned voluntarily to sabotage the Soulshredder Cannon from within—capped five books of Sunbough history. What did your hero say to him?',
+        'Meeting Old-Mage Jatembe face-to-face inside the Prismatic Brig—and discovering he stayed imprisoned voluntarily to sabotage the Soulshredder Cannon from within—capped five books of Magaambya history. What did your hero say to him?',
       requiresFlag: 's19_first_sun_mage_pact',
       priority: 15,
       dmNote: 'Celebrates the Book 5 emotional centerpiece.',
@@ -72,7 +72,7 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
     {
       id: 'refl-s19-sovereign-fall',
       question:
-        'As The Mandibles of Ruin plunged into the red-clay spires and the Sovereign’s final swarm scattered to ash, how did your cohort celebrate bringing the First Sun-Mage home for Book 6?',
+        'As The Mandibles of Ruin plunged into the red-clay spires and the Sovereign’s final swarm scattered to ash, how did your cohort celebrate bringing Old-Mage Jatembe home for Book 6?',
       requiresFlag: 's19_book5_complete',
       priority: 14,
       dmNote: 'Bridges Book 5 directly into Book 6.',
@@ -103,7 +103,7 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       id: 's19-pursuit-console',
       type: 'conversation',
       title: 'Race Into Destiny: Four-Leg Sand-Skimmer Pursuit',
-      location: 'Akitra · Red Waste → Scarlet Chasm → Ikesha Badlands → Chitin Hivelands',
+      location: 'Akiton · Red Waste → Scarlet Chasm → Ikesha Badlands → Chitin Hivelands',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.scarletChasmBadlands.url,
       introNarration:
         'Four Sand-Skimmer turbines howl to life across the iron-red dunes! You have **14 days of fuel and rations** to cross four treacherous desert territories—**The Red Waste**, **Scarlet Chasm**, **Ikesha Badlands**, and **Chitin Hivelands**—and overtake **The Mandibles of Ruin** before it climbs into high orbit. Burning 1 fuel day triggers a **Speed Boost (+2 circumstance)**; hitting **20+ total Racing Points** lets you board the colossal airship **completely unnoticed**!',
@@ -158,7 +158,7 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       victoryFlag: 's19_leg1_worm_combat_won',
       allowPostCombatRecovery: true,
       title: 'Pursuit Leg 1 · The Red Waste: Great Sand-Worm',
-      location: 'Akitra · Ochre Dune Track',
+      location: 'Akiton · Ochre Dune Track',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raceRedWasteWorm),
       nextNodeId: 's19-leg2-skulltaker-combat',
     },
@@ -170,7 +170,7 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       victoryFlag: 's19_leg2_skulltaker_combat_won',
       allowPostCombatRecovery: true,
       title: 'Pursuit Leg 2 · Scarlet Chasm: Akitran Skulltaker',
-      location: 'Akitra · Scarlet Chasm Canyon Bridge',
+      location: 'Akiton · Scarlet Chasm Canyon Bridge',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raceScarletSkulltaker),
       nextNodeId: 's19-leg3-riveners-combat',
     },
@@ -178,7 +178,7 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       id: 's19-leg3-riveners-combat',
       type: 'combat',
       title: 'Pursuit Leg 3 · Ikesha Badlands: Ancient Riveners',
-      location: 'Akitra · Ikesha Badlands',
+      location: 'Akiton · Ikesha Badlands',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raceBadlandsRiveners),
       victoryFlag: 's19_leg3_riveners_won',
@@ -242,20 +242,20 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
     's19-d6-first-sun-mage': {
       id: 's19-d6-first-sun-mage',
       type: 'conversation',
-      title: 'The Prismatic Brig (D6): Reunion with The First Sun-Mage',
+      title: 'The Prismatic Brig (D6): Reunion with Old-Mage Jatembe',
       location: 'The Mandibles of Ruin · Rejuvenation Center (D5) & Brig (D6)',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.url,
       introNarration:
-        'After catching a miraculous 10-minute full night’s rest inside the **D5 Rejuvenation Pods** (unlocked via Arcana DC 36 / Thievery DC 38), you step into the humming glow of the **D6 Prismatic Brig**. Seated calmly inside a mithral-and-adamantine cage is a warm-eyed dark-skinned elder draped in faded star-woven robes—**THE FIRST SUN-MAGE**, founder of the Sunbough Collegium!',
+        'After catching a miraculous 10-minute full night’s rest inside the **D5 Rejuvenation Pods** (unlocked via Arcana DC 36 / Thievery DC 38), you step into the humming glow of the **D6 Prismatic Brig**. Seated calmly inside a mithral-and-adamantine cage is a warm-eyed dark-skinned elder draped in faded star-woven robes—**THE FIRST SUN-MAGE**, founder of the Magaambya!',
       startTurnId: 'turn-s19-brig-1',
       returnNodeId: 's19-d7-queen-parley',
       nextNodeId: 's19-d7-queen-parley',
       turns: {
         'turn-s19-brig-1': {
           id: 'turn-s19-brig-1',
-          speakerName: 'The First Sun-Mage',
-          speakerRole: 'Founder of the Sunbough Collegium (Voluntary Saboteur)',
-          text: '"Ah… Sunbough masks, bright as the morning canopy! Do not pity my gilded cage, Lore-Speakers—I allowed the **Sovereign of Biting Swarms** to lock me here so I could project my spirit into D4 for years and quietly sabotage his Soulshredder Cannon! Now that you are here, let us end him together. Free the dominated **Chitin Queen** in D7 to halt his High Alert hive, and I will shatter the D8 Bridge wards and deflect his deadliest strike—just promise me you finish his **Discorporate** swarm with **area damage** when he hits 0 HP!"',
+          speakerName: 'Old-Mage Jatembe',
+          speakerRole: 'Founder of the Magaambya (Voluntary Saboteur)',
+          text: '"Ah… Magaambya masks, bright as the morning canopy! Do not pity my gilded cage, Lore-Speakers—I allowed the **Sovereign of Biting Swarms** to lock me here so I could project my spirit into D4 for years and quietly sabotage his Soulshredder Cannon! Now that you are here, let us end him together. Free the dominated **Chitin Queen** in D7 to halt his High Alert hive, and I will shatter the D8 Bridge wards and deflect his deadliest strike—just promise me you finish his **Discorporate** swarm with **area damage** when he hits 0 HP!"',
           options: [
             {
               id: 'opt-s19-brig-sabotage',
@@ -266,27 +266,27 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'The First Sun-Mage smiles with radiant pride! He attunes a protective tether to your masks (preventing one fatal/incapacitating hit on the Bridge and frightening the Sovereign!), warns you about the **Caustic Egg** waiting back at Sunbough, and points toward the Hatchery door (D7)!',
+                  'Old-Mage Jatembe smiles with radiant pride! He attunes a protective tether to your masks (preventing one fatal/incapacitating hit on the Bridge and frightening the Sovereign!), warns you about the **Caustic Egg** waiting back at Magaambya, and points toward the Hatchery door (D7)!',
                 success:
-                  'Pact sealed! The First Sun-Mage prepares to dismantle the Bridge wards and sabotage the ship’s engines the moment you breach D8!',
+                  'Pact sealed! Old-Mage Jatembe prepares to dismantle the Bridge wards and sabotage the ship’s engines the moment you breach D8!',
                 failure:
-                  'The First Sun-Mage nods reassuringly, weaving his protective ward around your cohort as you move toward the Hatchery!',
+                  'Old-Mage Jatembe nods reassuringly, weaving his protective ward around your cohort as you move toward the Hatchery!',
               },
             },
             {
               id: 'opt-s19-brig-pods',
-              label: '[Thievery DC 38] Unlock the D5 Rejuvenation Pods for a full 10-minute restoration before sealing the First Sun-Mage’s pact!',
+              label: '[Thievery DC 38] Unlock the D5 Rejuvenation Pods for a full 10-minute restoration before sealing Old-Mage Jatembe’s pact!',
               skill: 'thievery',
               dc: 38,
               setsFlag: 's19_first_sun_mage_pact',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Full HP, full spell slots, and zero fatigue in ten minutes flat! Refreshed and inspired by the First Sun-Mage’s blessing, your cohort advances on D7 Hatchery!',
+                  'Full HP, full spell slots, and zero fatigue in ten minutes flat! Refreshed and inspired by Old-Mage Jatembe’s blessing, your cohort advances on D7 Hatchery!',
                 success:
                   'The rejuvenation pods hiss open cleanly—restoring your cohort completely before the final two chambers!',
                 failure:
-                  'You bypass the lock safely with the First Sun-Mage’s quick tip, rallying at full strength for D7!',
+                  'You bypass the lock safely with Old-Mage Jatembe’s quick tip, rallying at full strength for D7!',
               },
             },
           ],
@@ -370,33 +370,33 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
     's19-epilogue-return': {
       id: 's19-epilogue-return',
       type: 'conversation',
-      title: 'Homeward Across the Crimson Sky: The First Sun-Mage’s Return',
-      location: 'Chitin Hivelands Wreckage → The Sunbough Collegium',
+      title: 'Homeward Across the Crimson Sky: Old-Mage Jatembe’s Return',
+      location: 'Chitin Hivelands Wreckage → The Magaambya',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       introNarration:
-        'A roaring area-of-effect blast scatters the Sovereign’s last **Discorporate** ant-cloud into harmless red dust! With engines ruptured by the **First Sun-Mage’s** sabotage, **The Mandibles of Ruin** settles in a fiery skidding crash across the Chitin Hivelands as your cohort escapes cleanly aboard your Sand-Skimmers (or the *Hawk Boat Feather Token*). Days later, you step back through the **Crimson Gate**—bringing the **First Sun-Mage** home to Sunbough’s astonished canopy!',
+        'A roaring area-of-effect blast scatters the Sovereign’s last **Discorporate** ant-cloud into harmless red dust! With engines ruptured by the **Old-Mage Jatembe’s** sabotage, **The Mandibles of Ruin** settles in a fiery skidding crash across the Chitin Hivelands as your cohort escapes cleanly aboard your Sand-Skimmers (or the *Hawk Boat Feather Token*). Days later, you step back through the **Crimson Gate**—bringing the **Old-Mage Jatembe** home to Magaambya’s astonished canopy!',
       startTurnId: 'turn-s19-epi-1',
       returnNodeId: 's19-debrief',
       nextNodeId: 's19-debrief',
       turns: {
         'turn-s19-epi-1': {
           id: 'turn-s19-epi-1',
-          speakerName: 'The First Sun-Mage & High Sun-Warden Oyambe',
-          speakerRole: 'Legendary Founder & Head of Sunbough Collegium',
-          text: 'Tears shine in **High Sun-Warden Oyambe’s** eyes as the **First Sun-Mage** embraces **Elder Dimari** upon Welcome Walk—then turns soberly toward your Level 18 cohort: *"You have crossed worlds, outraced the red wastes, and felled an ancient nemesis. Yet one final shadow hatches beneath our own boughs: **Instructor Koride** and the **Caustic Egg** she stole from the Iobani. Rest tonight, **Horizon Wardens**—for Book 6 decides the fate of the Sunbough Collegium!"*',
+          speakerName: 'Old-Mage Jatembe & High Sun-Warden Oyambe',
+          speakerRole: 'Legendary Founder & Head of Magaambya',
+          text: 'Tears shine in **High Sun-Warden Oyambe’s** eyes as the **Old-Mage Jatembe** embraces **Elder Dimari** upon Welcome Walk—then turns soberly toward your Level 18 cohort: *"You have crossed worlds, outraced the red wastes, and felled an ancient nemesis. Yet one final shadow hatches beneath our own boughs: **Instructor Koride** and the **Caustic Egg** she stole from the Iobani. Rest tonight, **Horizon Wardens**—for Book 6 decides the fate of the Magaambya!"*',
           options: [
             {
               id: 'opt-s19-epi-vow',
-              label: '[Diplomacy / Arcana DC 35] Stand beside the First Sun-Mage and swear to confront Koride and the Caustic Egg in Book 6!',
+              label: '[Diplomacy / Arcana DC 35] Stand beside Old-Mage Jatembe and swear to confront Koride and the Caustic Egg in Book 6!',
               skill: 'diplomacy',
               dc: 35,
               setsFlag: 's19_sovereign_defeated',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'A thousand students raise glowing Sunbough masks beneath the evening canopy as **Horizon Wardens** are hailed across all five scholarly Houses!',
+                  'A thousand students raise glowing Magaambya masks beneath the evening canopy as **Horizon Wardens** are hailed across all five scholarly Houses!',
                 success:
-                  'The First Sun-Mage rests a steady hand upon your shoulder—united at last with Sunbough’s greatest champions for the grand finale!',
+                  'Old-Mage Jatembe rests a steady hand upon your shoulder—united at last with Magaambya’s greatest champions for the grand finale!',
                 failure:
                   'Lanterns blaze from Spire Dormitory to the Tree-Stump Library as the entire Collegium celebrates your historic return!',
               },
@@ -410,8 +410,8 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
     's19-debrief': {
       id: 's19-debrief',
       type: 'debrief',
-      title: 'Book 5 Complete — Doorway to the Red Horizon Cleared (Level 18!)',
-      location: 'The Sunbough Collegium · Grand Canopy Terrace',
+      title: 'Book 5 Complete — Doorway to the Red Star Cleared (Level 18!)',
+      location: 'The Magaambya · Grand Canopy Terrace',
       xpAward: 1000,
       // 15000 gp for the party of four.
       goldAwardPerPc: 3750,
@@ -419,11 +419,11 @@ export const SUNBOUGH_SESSION_19_MANDIBLES_OF_RUIN: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's19_book5_complete',
       baseSummary:
-        'You have completed **Book 5: *Doorway to the Red Horizon*** and ascended to **Level 18** as **Horizon Wardens of Sunbough**! From mastering your final nine-event teaching semester and sealing **Warder-Chief Mponda’s** pact, to cleansing **Arch-Lich Dwandor’s** Cathedral of the Hollow, to rescuing the **Mind-Sages of Ashoka** in Akitra’s low gravity and securing **Sand-Skimmers** in **Selda**, to raiding **The Mandibles of Ruin**, freeing the **Chitin Queen**, vanquishing **The Sovereign of Biting Swarms**, and bringing **The First Sun-Mage** safely home—your legend now spans two worlds!\n\nNext awaits the grand campaign climax in **Book 6 (Levels 18–20)**: confronting **Instructor Koride** and the awakening **Caustic Egg**!',
+        'You have completed **Book 5: *Doorway to the Red Star*** and ascended to **Level 18** as **Horizon Wardens of Magaambya**! From mastering your final nine-event teaching semester and sealing **Warder-Chief Mponda’s** pact, to cleansing **Arch-Lich Dwandor’s** Cathedral of the Hollow, to rescuing the **Mind-Sages of Ashoka** in Akiton’s low gravity and securing **Sand-Skimmers** in **Selda**, to raiding **The Mandibles of Ruin**, freeing the **Chitin Queen**, vanquishing **The Sovereign of Biting Swarms**, and bringing **Old-Mage Jatembe** safely home—your legend now spans two worlds!\n\nNext awaits the grand campaign climax in **Book 6 (Levels 18–20)**: confronting **Instructor Koride** and the awakening **Caustic Egg**!',
       chronicleSummary:
-        'Completed Book 5 Finale (Red-Sand Pursuit & The Mandibles of Ruin): raced Sand-Skimmers across Akitra’s four desert legs, boarded The Mandibles of Ruin, reunited with the First Sun-Mage in the D6 Prismatic Brig, freed the dominated Chitin Queen in D7, vanquished the Sovereign of Biting Swarms on the D8 Bridge, brought the First Sun-Mage home to Sunbough, and reached Level 18.',
+        'Completed Book 5 Finale (Red-Sand Pursuit & The Mandibles of Ruin): raced Sand-Skimmers across Akiton’s four desert legs, boarded The Mandibles of Ruin, reunited with Old-Mage Jatembe in the D6 Prismatic Brig, freed the dominated Chitin Queen in D7, vanquished the Sovereign of Biting Swarms on the D8 Bridge, brought Old-Mage Jatembe home to Magaambya, and reached Level 18.',
       nextArcTeaser:
-        'Next in Chapter 20 (Grand Ceremony, The Barb & Unshadowed Protea Pavilion): Sunbough welcomes you home with a grand ceremony, but something has begun stealing shadows on campus.',
+        'Next in Chapter 20 (Grand Ceremony, The Barb & Unshadowed Protea Pavilion): Magaambya welcomes you home with a grand ceremony, but something has begun stealing shadows on campus.',
     },
   },
 };

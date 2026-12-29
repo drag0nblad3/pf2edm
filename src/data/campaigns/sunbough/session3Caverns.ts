@@ -17,7 +17,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
   sessionNumber: 3,
   title: 'Stone-Cast Shadows & Campus Defense',
   subtitle: 'Book 1 Finale · Under-Library Caverns & Welcome Walk',
-  golarionRegion: 'Under-Library Caverns & Welcome Walk · The Sunbough Collegium',
+  golarionRegion: 'Under-Library Caverns & Welcome Walk · The Magaambya',
   levelRange: { min: 3, max: 4 },
   advancementXp: 1000,
   downtimeDays: 14,
@@ -25,13 +25,13 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
   summary:
     'Gather with faculty and Spire Dormitory allies at the root-bound hatch beneath the Tree-Stump Library, delve into the red-clay caverns below campus, free trapped courier scouts, confront embittered earth-shaper Maren Stonevein (the Basalt Shade) through tense parley or steel, and rally on Welcome Walk against diving griffons to earn full Attendant rank.',
   continuityNotes:
-    'Completing Chapter 3 finishes Book 1 (Kindled Lessons), determines Maren Stonevein’s fate, uncovers the emerald serpent-knot correspondence from Kafira’s canal district, promotes the cohort to Attendant standing, and bridges directly into Book 2.',
+    'Completing Chapter 3 finishes Book 1 (Kindled Magic), determines Maren Stonevein’s fate, uncovers the emerald serpent-knot correspondence from Nantambu’s canal district, promotes the cohort to Attendant standing, and bridges directly into Book 2.',
   foreshadowingSeeds: [
     {
       id: 'seed-serpent-seal',
       title: 'Emerald Serpent-Knot Correspondence',
       hintText:
-        'A half-burned letter inside Maren Stonevein’s sanctum desk mentions a shadowy benefactor in Kafira’s canal district who promised to stir wider unrest once the Collegium was distracted.',
+        'A half-burned letter inside Maren Stonevein’s sanctum desk mentions a shadowy benefactor in Nantambu’s canal district who promised to stir wider unrest once the Collegium was distracted.',
       originSession: 3,
       status: 'seeded',
       triggerFlag: 's3_basalt_shade_defeated',
@@ -40,7 +40,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       id: 'seed-attendant-charter',
       title: 'Attendant Civic Charter',
       hintText:
-        'Visiting municipal envoys on Welcome Walk witness your cohort’s heroism firsthand and petition the Council of Five Houses to assign your cohort to Kafira’s canal wards next term.',
+        'Visiting municipal envoys on Welcome Walk witness your cohort’s heroism firsthand and petition the Council of Five Houses to assign your cohort to Nantambu’s canal wards next term.',
       originSession: 3,
       status: 'seeded',
       triggerFlag: 's3_welcome_walk_saved',
@@ -58,7 +58,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
     {
       id: 'refl-s3-attendant-oath',
       question:
-        'Standing beneath emerald-and-marigold banners on Welcome Walk as full Attendants of the Sunbough Collegium, how has your cohort changed since your very first admission interview under the banyan arcade?',
+        'Standing beneath emerald-and-marigold banners on Welcome Walk as full Attendants of the Magaambya, how has your cohort changed since your very first admission interview under the banyan arcade?',
       requiresFlag: 's3_welcome_walk_saved',
       priority: 10,
       dmNote: 'Closes Book 1 and bridges into Book 2 (Spoken on the Song Wind).',
@@ -185,7 +185,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           id: 'turn-maren-verdict',
           speakerName: 'Lore-Keeper Tunde Osei',
           speakerRole: 'Primary Faculty Mentor & Archivist',
-          text: '"That choice belongs to the cohort standing face-to-face in the dark," Tunde says quietly. "Maren—or whoever commands these tunnels—endangered first-year initiates inside Tireless Auditorium. Yet the Sunbough Collegium was founded on redemption as much as protection. Tell me before you climb down: what conviction are you carrying into those caverns?"',
+          text: '"That choice belongs to the cohort standing face-to-face in the dark," Tunde says quietly. "Maren—or whoever commands these tunnels—endangered first-year initiates inside Tireless Auditorium. Yet the Magaambya was founded on redemption as much as protection. Tell me before you climb down: what conviction are you carrying into those caverns?"',
           options: [
             {
               id: 'opt-s3-vow-mercy',
@@ -203,7 +203,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Tunde’s shoulders ease by a fraction, and a warm light touches his eyes. "Spoken like a true Sunbough Attendant. Just keep your wards up—compassion works best when you survive to offer it."',
+                  'Tunde’s shoulders ease by a fraction, and a warm light touches his eyes. "Spoken like a true Magaambya Attendant. Just keep your wards up—compassion works best when you survive to offer it."',
               },
             },
             {
@@ -235,7 +235,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
                 value: 'unyielding',
                 summary: 'Resolved to dismantle the subterranean threat decisively without hesitation.',
                 traits: ['fierce', 'protective'],
-                note: '{pc} entered the caverns fiercely determined to shield Sunbough at any cost.',
+                note: '{pc} entered the caverns fiercely determined to shield Magaambya at any cost.',
               },
               outcomes: {
                 success:
@@ -253,7 +253,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           options: [
             {
               id: 'opt-s3-watch-amara',
-              label: 'Ask Amara Kofi to anchor the hatch with a Sunstorm Warden rapid-response perimeter.',
+              label: 'Ask Amara Kofi to anchor the hatch with a Tempest-Sun Mage rapid-response perimeter.',
               tone: 'Tactical',
               concludesConversation: true,
               setsFlag: 's3_delve_begun',
@@ -266,7 +266,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Amara snaps a crisp salute and plants her practice stave beside the trapdoor. "Nothing climbs out behind your backs—and if an alarm sounds on campus, I’ll meet you on Welcome Walk at a dead sprint! Give ’em Sunbough steel!" One by one, you descend into the timber cellar and red-clay caverns.',
+                  'Amara snaps a crisp salute and plants her practice stave beside the trapdoor. "Nothing climbs out behind your backs—and if an alarm sounds on campus, I’ll meet you on Welcome Walk at a dead sprint! Give ’em Magaambya steel!" One by one, you descend into the timber cellar and red-clay caverns.',
               },
             },
             {
@@ -314,7 +314,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       id: 's3-caverns-hub',
       type: 'hub',
       title: 'Under-Library Infested Caverns',
-      location: 'Subterranean Red-Clay Tunnels · Below Sunbough Island',
+      location: 'Subterranean Red-Clay Tunnels · Below Magaambya Island',
       backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
       restAvailability: 'short_only',
       maxShortRests: 3,
@@ -477,7 +477,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
       restAvailability: 'short_only',
       narration:
-        'Crystal-clear groundwater wells up into a glowing cyan basin directly below the Collegium’s bathhouse drains. Cracked wooden crates bearing Sunbough inventory stamps sit piled along the wet ledge while a drone like a hundred spinning wheels builds in the tunnel behind you.',
+        'Crystal-clear groundwater wells up into a glowing cyan basin directly below the Collegium’s bathhouse drains. Cracked wooden crates bearing Magaambya inventory stamps sit piled along the wet ledge while a drone like a hundred spinning wheels builds in the tunnel behind you.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect the glowing spring or trace the overhead drain pipes before the drone reaches you.',
@@ -679,7 +679,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
       restAvailability: 'short_only',
       narration:
-        'Rough-hewn cedar beams brace a dry central chamber furnished with a map table, brass survey calipers, and dozens of wax-pinned notes marking every hall on Sunbough Island. Tacked beside the survey map is a torn margin note in tidy dwarven script: *"Just shake the Council’s pride—no student blood."* Beyond the open south archway, the low hum of oversized wings and scratching chitin echoes from the central clay crossroads.',
+        'Rough-hewn cedar beams brace a dry central chamber furnished with a map table, brass survey calipers, and dozens of wax-pinned notes marking every hall on Magaambya Island. Tacked beside the survey map is a torn margin note in tidy dwarven script: *"Just shake the Council’s pride—no student blood."* Beyond the open south archway, the low hum of oversized wings and scratching chitin echoes from the central clay crossroads.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Study the saboteur’s war table or disarm the brass trip-chimes before advancing.',
@@ -748,7 +748,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       backdropUrl: SUNBOUGH_MAPS.infestedCaverns.url,
       restAvailability: 'short_only',
       narration:
-        'Behind a stacked timber barricade in the southwest clay alcove, a leafy, bright-eyed courier leshy named Bracken and two ruffled Sunbough messenger owls huddle inside latched reed hampers—with fresh water bowls and dried berries thoughtfully placed inside each basket! As your lantern beam crosses the bars, Bracken perks up and whispers frantically: "Psst! Masked initiates! Over here—before the beast-driver walks back past!"',
+        'Behind a stacked timber barricade in the southwest clay alcove, a leafy, bright-eyed courier leshy named Bracken and two ruffled Magaambya messenger owls huddle inside latched reed hampers—with fresh water bowls and dried berries thoughtfully placed inside each basket! As your lantern beam crosses the bars, Bracken perks up and whispers frantically: "Psst! Masked initiates! Over here—before the beast-driver walks back past!"',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Talk with Bracken, unlock the reed hamper latch, or calm the startled messenger owls.',
@@ -801,7 +801,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           id: 'hs-s3-calm-owls',
           label: 'Soothe the Startled Messenger Owls',
           description:
-            'Speak softly and offer dried seed so the owls fly straight back to the Verdant Canopy rookery.',
+            'Speak softly and offer dried seed so the owls fly straight back to the Emerald Boughs rookery.',
           skill: 'nature',
           dc: 15,
           timeMinutes: 10,
@@ -829,7 +829,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             xPct: 22,
             yPct: 76,
             npcName: 'Bracken',
-            npcRole: 'Campus Courier Leshy · Verdant Canopy',
+            npcRole: 'Campus Courier Leshy · Emerald Boughs',
             inlineDialogue: {
               greeting:
                 'Bracken pokes two sprouting fern-ears through the woven reed slats. "Thank the canopy! I stumbled down the cellar chasing a loose scroll two nights back. Listen closely—the earth-mage who locked me in didn’t hurt me at all; even brought me berries and clear spring water! Wait until you hear who visited them last night..."',
@@ -899,7 +899,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
         'turn-maren-debate': {
           id: 'turn-maren-debate',
           speakerName: 'Maren Stonevein (The Basalt Shade)',
-          speakerRole: 'Estranged Earth-Shaper · Former Sunbough Initiate',
+          speakerRole: 'Estranged Earth-Shaper · Former Magaambya Initiate',
           text: '"Twenty years I’ve listened to your footsteps echo overhead while the five Houses congratulated themselves on their grand wisdom—and not one archivist noticed the very bedrock beneath their island was hollow! Go on, little initiates. Tell me why I shouldn’t seal this tunnel behind you right now."',
           isTopicHub: true,
           hubPrompt: 'Use the clues you uncovered across Book 1 to reach Maren Stonevein, read their resolve, or force the reckoning.',
@@ -915,7 +915,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
               setsFlag: 's3_maren_shaken',
               outcomes: {
                 criticalSuccess:
-                  'Maren flinches as if struck by lightning, their staff dropping an inch toward the flagstones. "Nobody has spoken that name aloud in twenty years..." Their eyes dart briefly to the cracked cedar-and-clay masks lining the niche, and the jinkins in the corners glance at each other. "They told me solitude was a flaw! That a mage who stands alone can never wear a Sunbough mask... I only wanted to prove they needed *my* strength."',
+                  'Maren flinches as if struck by lightning, their staff dropping an inch toward the flagstones. "Nobody has spoken that name aloud in twenty years..." Their eyes dart briefly to the cracked cedar-and-clay masks lining the niche, and the jinkins in the corners glance at each other. "They told me solitude was a flaw! That a mage who stands alone can never wear a Magaambya mask... I only wanted to prove they needed *my* strength."',
                 success:
                   'Maren’s jaw tightens, a sudden crack showing in their stony composure. "So Tunde Osei still remembers my name after all. Twenty years in the dark, and they only speak it when their floor starts cracking."',
                 failure:
@@ -924,7 +924,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             },
             {
               id: 'opt-maren-ndali-grief',
-              label: '[Ch. 2 Vision] Tell Maren that a Chroniclers’ Hearth augur upstairs sensed twenty years of lonely grief here—not hatred.',
+              label: '[Ch. 2 Vision] Tell Maren that a Uzunjati augur upstairs sensed twenty years of lonely grief here—not hatred.',
               tone: 'Gentle',
               requiresFlag: 's2_ndali_vision_heard',
               skill: 'religion',
@@ -1030,7 +1030,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           id: 'turn-maren-reckoning',
           speakerName: 'Maren Stonevein (The Basalt Shade)',
           speakerRole: 'At the Crossroads of Bitterness and Atonement',
-          text: 'Dust trickles from the vaulted limestone ceiling as a distant tremor rolls through the bedrock. Maren’s knuckles are white around their runed staff, eyes locked onto your cohort’s spirit masks. "Speak your final word, initiates of the Sunbough Collegium—how does this end?"',
+          text: 'Dust trickles from the vaulted limestone ceiling as a distant tremor rolls through the bedrock. Maren’s knuckles are white around their runed staff, eyes locked onto your cohort’s spirit masks. "Speak your final word, initiates of the Magaambya—how does this end?"',
           options: [
             {
               id: 'opt-maren-peaceful-surrender',
@@ -1077,13 +1077,13 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             },
             {
               id: 'opt-maren-defiance',
-              label: '"Twenty years of hiding in the dark ends right here—Sunbough stands together!"',
+              label: '"Twenty years of hiding in the dark ends right here—Magaambya stands together!"',
               tone: 'Fierce',
               concludesConversation: true,
               choice: {
                 id: 's3_maren_approach',
                 value: 'defiance',
-                summary: 'Met Maren Stonevein’s bitter challenge head-on in the name of the Sunbough Collegium.',
+                summary: 'Met Maren Stonevein’s bitter challenge head-on in the name of the Magaambya.',
                 traits: ['bold', 'fierce'],
               },
               outcomes: {
@@ -1108,7 +1108,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       victoryFlag: 's3_basalt_shade_defeated',
       noticesSeedOnVictoryId: 'seed-serpent-seal',
       victoryNarration:
-        'As the last jinkin bolts into the tunnels and Maren Stonevein drops their runed staff in exhausted defeat, you secure their desk correspondence—including a half-burned letter bearing an emerald serpent-knot wax seal from Kafira’s canal wards. "They lied to me..." Maren mutters grimly as you bind their wrists. Suddenly, a deep brass warning horn echoes down from the island above! One final earth-tremor triggered during the clash has startled a flight of starving griffons off the northern river bluffs—and they are diving straight toward visiting diplomats on Welcome Walk!',
+        'As the last jinkin bolts into the tunnels and Maren Stonevein drops their runed staff in exhausted defeat, you secure their desk correspondence—including a half-burned letter bearing an emerald serpent-knot wax seal from Nantambu’s canal wards. "They lied to me..." Maren mutters grimly as you bind their wrists. Suddenly, a deep brass warning horn echoes down from the island above! One final earth-tremor triggered during the clash has startled a flight of starving griffons off the northern river bluffs—and they are diving straight toward visiting diplomats on Welcome Walk!',
       allowPostCombatRecovery: true,
       nextNodeId: 's3-surface-alarm',
     },
@@ -1117,13 +1117,13 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       id: 's3-surface-alarm',
       type: 'exploration',
       title: 'Warning Horn Across Welcome Walk',
-      location: 'Sunbough Island · West Bridge to Welcome Walk',
+      location: 'Magaambya Island · West Bridge to Welcome Walk',
       backdropUrl: SUNBOUGH_MAPS.welcomeWalk.url,
       restAvailability: 'short_only',
       maxShortRests: 2,
       restReason: 'Faculty healers and Silken-Dawn Nyala meet you at the library hatch with quick poultices while the alarm horn rings across the canal.',
       narration:
-        'Bursting up the Tree-Stump Library ladder into dazzling afternoon sun, you hear piercing avian screeches tear across the sky! Three massive, gaunt griffons wheel above the stepped mosaic promenade of Welcome Walk as visiting Kafira municipal envoys scatter behind the twin rows of carved stone pillars. Lore-Keeper Tunde Osei, Amara Kofi, Torin Skyflame, and your Spire Dormitory classmates sprint straight to your flanks across the sunlit bridge.',
+        'Bursting up the Tree-Stump Library ladder into dazzling afternoon sun, you hear piercing avian screeches tear across the sky! Three massive, gaunt griffons wheel above the stepped mosaic promenade of Welcome Walk as visiting Nantambu municipal envoys scatter behind the twin rows of carved stone pillars. Lore-Keeper Tunde Osei, Amara Kofi, Torin Skyflame, and your Spire Dormitory classmates sprint straight to your flanks across the sunlit bridge.',
       allowExplorationActivityPick: false,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Coordinate with faculty and peers, shelter the visiting diplomats, or read the griffons’ flight before they stoop.',
@@ -1132,7 +1132,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           id: 'hs-s3-rally-defenders',
           label: 'Coordinate Defensive Positions Between the Carved Pillars',
           description:
-            'Call out flanking lanes and shelter points for the visiting Kafira diplomats alongside Lore-Keeper Tunde Osei.',
+            'Call out flanking lanes and shelter points for the visiting Nantambu diplomats alongside Lore-Keeper Tunde Osei.',
           skill: 'diplomacy',
           dc: 16,
           timeMinutes: 5,
@@ -1184,7 +1184,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
             npcRole: 'Faculty & Classmates on Welcome Walk',
             inlineDialogue: {
               greeting:
-                'Amara Kofi vaults onto a low wall with lightning crackling around her knuckles, Kess clutches her staff while Pebble squawks furiously at the sky, and Lore-Keeper Tunde raises his carved staff beside you: "Nobody holds this alone. Amara, Torin, Kess, with me, and all of us with *them*! Show Kafira what masked scholars of the Sunbough Collegium are made of!"',
+                'Amara Kofi vaults onto a low wall with lightning crackling around her knuckles, Kess clutches her staff while Pebble squawks furiously at the sky, and Lore-Keeper Tunde raises his carved staff beside you: "Nobody holds this alone. Amara, Torin, Kess, with me, and all of us with *them*! Show Nantambu what masked scholars of the Magaambya are made of!"',
               options: [
                 {
                   id: 'inl-walk-rally-cry',
@@ -1250,14 +1250,14 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
       id: 's3-welcome-walk-combat',
       type: 'combat',
       title: 'Welcome Walk Griffon Defense',
-      location: 'The Sunbough Collegium · Welcome Walk Plaza',
+      location: 'The Magaambya · Welcome Walk Plaza',
       restAvailability: 'none',
       restReason: 'The griffons are diving onto the plaza right now!',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.welcomeGriffons),
       victoryFlag: 's3_welcome_walk_saved',
       noticesSeedOnVictoryId: 'seed-attendant-charter',
       victoryNarration:
-        'With a final triumphant volley beside the twin carved pillars, the third gaunt griffon breaks off its dive and flaps heavily back toward the northern hills as faculty healers tend gently to the subdued beasts and shaken diplomats. Cheers erupt along both banks of the river canal—Spire Dormitory classmates rush onto the mosaic to lift your cohort in triumph while visiting Kafira envoys applaud in open admiration!\n\nThat evening, beneath glowing emerald-and-marigold banners stretching across Welcome Walk, the Council of Five Houses formally elevates your cohort from initiates to full Attendants of the Sunbough Collegium.',
+        'With a final triumphant volley beside the twin carved pillars, the third gaunt griffon breaks off its dive and flaps heavily back toward the northern hills as faculty healers tend gently to the subdued beasts and shaken diplomats. Cheers erupt along both banks of the river canal—Spire Dormitory classmates rush onto the mosaic to lift your cohort in triumph while visiting Nantambu envoys applaud in open admiration!\n\nThat evening, beneath glowing emerald-and-marigold banners stretching across Welcome Walk, the Council of Five Houses formally elevates your cohort from initiates to full Attendants of the Magaambya.',
       allowPostCombatRecovery: true,
       nextNodeId: 's3-debrief',
     },
@@ -1265,17 +1265,17 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
     's3-debrief': {
       id: 's3-debrief',
       type: 'debrief',
-      title: 'Book 1 Complete · Attendants of the Sunbough Collegium',
+      title: 'Book 1 Complete · Attendants of the Magaambya',
       location: 'Welcome Walk Plaza · Attendant Promotion Ceremony',
       baseSummary:
-        'You have completed Book 1 of Canopy of a Thousand Voices! From your opening interview under the banyan arcade and Storage Barn parley to the Starday construct bouts, Spirit-Mask Carving Night with all nine Spire Dormitory peers, the confrontation with Maren Stonevein beneath the Tree-Stump Library, and the heroic defense of Welcome Walk, your cohort has earned full Attendant rank and Level 4 standing. Return to the Sunbough Campus Hub to advance your Branch levels, log your Spirit Masks, and prepare for civic missions across Kafira in Book 2.',
+        'You have completed Book 1 of Strength of Thousands! From your opening interview under the banyan arcade and Storage Barn parley to the Starday construct bouts, Spirit-Mask Carving Night with all nine Spire Dormitory peers, the confrontation with Maren Stonevein beneath the Tree-Stump Library, and the heroic defense of Welcome Walk, your cohort has earned full Attendant rank and Level 4 standing. Return to the Magaambya Campus Hub to advance your Branch levels, log your Spirit Masks, and prepare for civic missions across Nantambu in Book 2.',
       xpAward: 560,
       setsFlag: 'sunbough_caverns_cleared',
       goldAwardPerPc: 35,
       reputationAward: 8,
       factionAffected: 'Grand Archive',
       nextArcTeaser:
-        'Coming in Book 2 (Spoken on the Song Wind · Levels 4–7): Step beyond the island bridges as full Attendants serving Kafira’s canal wards—and trace the emerald serpent-knot conspiracy uncovered beneath the Sunbough Collegium.',
+        'Coming in Book 2 (Spoken on the Song Wind · Levels 4–7): Step beyond the island bridges as full Attendants serving Nantambu’s canal wards—and trace the emerald serpent-knot conspiracy uncovered beneath the Magaambya.',
     },
   },
 };

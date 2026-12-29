@@ -155,7 +155,7 @@ export function getSunboughSeason(month: number): SunboughSeasonInfo {
   if (normalized <= 6) {
     return {
       name: 'Golden Harvest',
-      vignette: 'Spice barges crowd Kafira’s canals and students trade fresh mango-ginger cakes between outdoor seminars.',
+      vignette: 'Spice barges crowd Nantambu’s canals and students trade fresh mango-ginger cakes between outdoor seminars.',
     };
   }
   if (normalized <= 9) {
@@ -194,7 +194,7 @@ export function deriveSunboughCampaignPhase(
       phase: 'book4plus-diplomat-archmage',
       bookNumber: highestBook,
       rankTitle: highestBook >= 6 ? 'Archmage of the Five Houses' : 'Ambassador & Lore-Speaker',
-      subtitle: 'Mzala Embassy, Red Horizon, and the eight-millennia legacy of the Old-Mage',
+      subtitle: 'Mzali Embassy, Red Star, and the eight-millennia legacy of the Old-Mage',
       peerCohortStatus: 'Senior Lore-Speakers & Field Envoys sending letters across the Expanse',
     };
   }
@@ -203,7 +203,7 @@ export function deriveSunboughCampaignPhase(
       phase: 'book3-faculty-mentor',
       bookNumber: 3,
       rankTitle: 'Lore-Speaker · Faculty Mentor',
-      subtitle: 'Guide your first initiate cohort, restore Kituva, and rally Julara’s four factions',
+      subtitle: 'Guide your first initiate cohort, restore Kiutu, and rally Jula’s four factions',
       peerCohortStatus: 'Fellow Faculty & Field Scholars leading their own seminars',
     };
   }
@@ -211,9 +211,9 @@ export function deriveSunboughCampaignPhase(
     return {
       phase: 'book2-kafira-civic',
       bookNumber: 2,
-      rankTitle: 'Attendant & Conversant · Kafira Service',
+      rankTitle: 'Attendant & Conversant · Nantambu Service',
       subtitle: 'Answer ten river-city commissions, follow canal rumors, and unmask the serpent-folk plot',
-      peerCohortStatus: 'Fellow Attendants working overlapping Kafira canal commissions',
+      peerCohortStatus: 'Fellow Attendants working overlapping Nantambu canal commissions',
     };
   }
   return {
@@ -228,7 +228,7 @@ export function deriveSunboughCampaignPhase(
 export const HOUSE_APPROACH_SPECS: readonly HouseApproachSpec[] = [
   {
     branch: 'cascade-weavers',
-    name: 'Cascade Weavers',
+    name: 'Cascade Bearers',
     virtue: 'Imagination',
     motto: 'Rewire the problem until the impossible becomes routine.',
     ethos: 'archivist',
@@ -240,7 +240,7 @@ export const HOUSE_APPROACH_SPECS: readonly HouseApproachSpec[] = [
   },
   {
     branch: 'verdant-canopy',
-    name: 'Verdant Canopy',
+    name: 'Emerald Boughs',
     virtue: 'Camaraderie',
     motto: 'Every neighbor is a bridge; win the room before drawing steel.',
     ethos: 'peacemaker',
@@ -252,7 +252,7 @@ export const HOUSE_APPROACH_SPECS: readonly HouseApproachSpec[] = [
   },
   {
     branch: 'monsoon-scribes',
-    name: 'Monsoon Scribes',
+    name: 'Rain-Scribes',
     virtue: 'Adaptability',
     motto: 'Read the weather, bend with the squall, and keep everyone standing.',
     ethos: 'peacemaker',
@@ -264,7 +264,7 @@ export const HOUSE_APPROACH_SPECS: readonly HouseApproachSpec[] = [
   },
   {
     branch: 'sunstorm-wardens',
-    name: 'Sunstorm Wardens',
+    name: 'Tempest-Sun Mages',
     virtue: 'Valor',
     motto: 'Step between the storm and the city without flinching.',
     ethos: 'protector',
@@ -276,7 +276,7 @@ export const HOUSE_APPROACH_SPECS: readonly HouseApproachSpec[] = [
   },
   {
     branch: 'chroniclers-hearth',
-    name: "Chroniclers' Hearth",
+    name: "Uzunjati",
     virtue: 'Knowledge',
     motto: 'Eight thousand years of precedent already hold the answer.',
     ethos: 'archivist',
@@ -432,8 +432,8 @@ export const COURTYARD_NOTICES: readonly CourtyardNoticeSpec[] = [
         branchHint: 'verdant-canopy',
         ethos: 'peacemaker',
         peerId: 'zahir-slypaw',
-        outcome: 'The baker laughs, pours four mugs, and remembers your courtesy when Kafira markets need honest witnesses.',
-        keepsakeNote: 'Kafira Night-Baker’s Favor Chit',
+        outcome: 'The baker laughs, pours four mugs, and remembers your courtesy when Nantambu markets need honest witnesses.',
+        keepsakeNote: 'Nantambu Night-Baker’s Favor Chit',
       },
     ],
   },
@@ -484,7 +484,7 @@ export const COURTYARD_NOTICES: readonly CourtyardNoticeSpec[] = [
         label: 'Study the lantern’s archaic river-bronze markings',
         branchHint: 'chroniclers-hearth',
         ethos: 'archivist',
-        outcome: 'You recognize motifs shared with Kafira’s oldest canal locks—a clue to how the city and college grew together.',
+        outcome: 'You recognize motifs shared with Nantambu’s oldest canal locks—a clue to how the city and college grew together.',
       },
     ],
   },
@@ -520,7 +520,7 @@ export const COURTYARD_NOTICES: readonly CourtyardNoticeSpec[] = [
     minBook: 2,
     maxBook: 3,
     title: 'Mismatched Wax Seals at the Lock-House',
-    postedBy: 'Dario Cipher · Kafira Canal Office',
+    postedBy: 'Dario Cipher · Nantambu Canal Office',
     prompt: 'Dario flagged three nocturnal barge permits signed with Mayor Asani’s seal—except the river-reed watermark is reversed.',
     choices: [
       {
@@ -552,11 +552,11 @@ export const COURTYARD_NOTICES: readonly CourtyardNoticeSpec[] = [
     choices: [
       {
         id: 'tell-story',
-        label: 'Trade warm stories of Kafira’s neighborhoods',
+        label: 'Trade warm stories of Nantambu’s neighborhoods',
         branchHint: 'verdant-canopy',
         ethos: 'peacemaker',
         peerId: 'silken-dawn-nyala',
-        outcome: 'Passersby pause to listen; Kafira’s shopkeepers greet your cohort by name for the rest of the term.',
+        outcome: 'Passersby pause to listen; Nantambu’s shopkeepers greet your cohort by name for the rest of the term.',
       },
       {
         id: 'teach-trick',
@@ -598,15 +598,15 @@ export const COURTYARD_NOTICES: readonly CourtyardNoticeSpec[] = [
     maxBook: 6,
     title: 'Field Dispatch from Amara & Kweku',
     postedBy: 'Amara Kofi · Mwangi Caravan Post',
-    prompt: 'A rain-spotted letter arrives from your old dormmates—now senior Lore-Speakers themselves—sharing rumors of Storm-Knight supply lines near Julara.',
+    prompt: 'A rain-spotted letter arrives from your old dormmates—now senior Lore-Speakers themselves—sharing rumors of Storm-Knight supply lines near Jula.',
     choices: [
       {
         id: 'reply-maps',
-        label: 'Send back annotated Red-Silt survey charts',
+        label: 'Send back annotated Bloodsalt survey charts',
         branchHint: 'chroniclers-hearth',
         ethos: 'archivist',
         peerId: 'kweku-talespin',
-        outcome: 'Your old cohort coordinates relief supplies along the river roads, lightening the burden on Kituva.',
+        outcome: 'Your old cohort coordinates relief supplies along the river roads, lightening the burden on Kiutu.',
       },
       {
         id: 'rally-oath',
@@ -687,7 +687,7 @@ export const TALL_TALES_ROUNDS: readonly TallTalesRoundSpec[] = [
       },
       {
         id: 'r2-heroic-turn',
-        label: 'Turn the disaster into a daring rescue of Kafira’s lantern barges',
+        label: 'Turn the disaster into a daring rescue of Nantambu’s lantern barges',
         ethos: 'protector',
         enthusiasmGain: 2,
         line: '“Not a single spice-crate got wet—though three river-crocs insisted on applauding in rhythm.”',
@@ -703,7 +703,7 @@ export const TALL_TALES_ROUNDS: readonly TallTalesRoundSpec[] = [
         label: 'Land on a warm Magaambyan moral that makes the elders grin',
         ethos: 'peacemaker',
         enthusiasmGain: 3,
-        line: '“And that is why Sunbough teaches both spellcraft and good manners—you never know when the river is listening!”',
+        line: '“And that is why Magaambya teaches both spellcraft and good manners—you never know when the river is listening!”',
       },
       {
         id: 'r3-spark-flourish',
@@ -739,7 +739,7 @@ export function buildYearbookSnapshot(
   }
   highlights.push(`${befriended}/9 Spire peers befriended · ${masks} Spirit Mask${masks === 1 ? '' : 's'} crafted`);
   if (topEthos && topEthos[1] > 0) {
-    highlights.push(`Known around Kafira as ${topEthos[0][0].toUpperCase()}${topEthos[0].slice(1)}s (${topEthos[1]})`);
+    highlights.push(`Known around Nantambu as ${topEthos[0][0].toUpperCase()}${topEthos[0].slice(1)}s (${topEthos[1]})`);
   }
 
   return {
@@ -851,7 +851,7 @@ export function projectSunboughCombatState(
     if (rec?.cramFatiguedToday) {
       conds.push({
         name: 'Fatigued',
-        note: 'Late-night Cramming fatigue from Sunbough studies',
+        note: 'Late-night Cramming fatigue from Magaambya studies',
       });
     }
 

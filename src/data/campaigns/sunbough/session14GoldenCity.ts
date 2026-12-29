@@ -27,9 +27,9 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
   id: 'sunbough-s14-golden-city',
   schemaVersion: 2,
   sessionNumber: 14,
-  title: 'The Golden City of Osibura',
+  title: 'The Golden City of Osibu',
   subtitle: 'Book 4, Chapter 3A · Howling Canopy, Canopy Wrestling, Elder Dimari & Nemesis Well',
-  golarionRegion: 'The Howling Canopy, Golden Tangle & The Hidden City of Osibura',
+  golarionRegion: 'The Howling Canopy, Golden Tangle & The Hidden City of Osibu',
   levelRange: { min: 14, max: 14 },
   advancementXp: 500,
   downtimeDays: 14,
@@ -37,24 +37,24 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Oracle Umanja & Elder Dimari',
   summary:
-    'Follow the Golden Plate Map across the primordial Howling Canopy—pinning a four-armed Canopy Brawler champion in wrestling, surviving Dread-Vine Stalkers, and braving the self-reforming Gold Defenders of the Golden Tangle—to enter the legendary hidden city of Osibura. Meet Oracle Umanja and the 50-foot ancient arboreal Elder Dimari, earn Bazaar Treasure Points, calm a Stegosaurus Stampede, and pierce the Nemesis Well’s terrifying vision just as Mzalan war-horns split the jungle!',
+    'Follow the Golden Plate Map across the primordial Howling Canopy—pinning a four-armed Canopy Brawler champion in wrestling, surviving Dread-Vine Stalkers, and braving the self-reforming Gold Defenders of the Golden Tangle—to enter the legendary hidden city of Osibu. Meet Oracle Umanja and the 50-foot ancient arboreal Elder Dimari, earn Bazaar Treasure Points, calm a Stegosaurus Stampede, and pierce the Nemesis Well’s terrifying vision just as Mzalian war-horns split the jungle!',
   continuityNotes:
-    'Follows directly from Session 13’s Golden Plate Map discovery and builds all Osibura bonds, Bazaar Treasure Points, and Nemesis Well premonitions heading immediately into Session 15’s five-wave Siege of Osibura.',
+    'Follows directly from Session 13’s Golden Plate Map discovery and builds all Osibu bonds, Bazaar Treasure Points, and Nemesis Well premonitions heading immediately into Session 15’s five-wave Siege of Osibu.',
   foreshadowingSeeds: [
     {
       id: 'seed-b4-nemesis-well-book6',
-      title: 'The Blue-Green Shadow Beneath Osibura’s Nemesis Well',
+      title: 'The Blue-Green Shadow Beneath Osibu’s Nemesis Well',
       hintText:
-        'A brief eruption of freezing blue-green smoke at Osibura’s central well reveals both Wakena’s approaching banners AND an ancient winged calamitous shadow linked to the King of Biting Ants in Book 6!',
+        'A brief eruption of freezing blue-green smoke at Osibu’s central well reveals both Walkena’s approaching banners AND an ancient winged calamitous shadow linked to the King of Biting Ants in Book 6!',
       originSession: 14,
       status: 'seeded',
       triggerFlag: 's14_nemesis_well_vision',
     },
     {
       id: 'seed-b4-dimari-sunmage',
-      title: 'Elder Dimari’s Recognition of Sunbough Spirit Masks',
+      title: 'Elder Dimari’s Recognition of Magaambya Spirit Masks',
       hintText:
-        'The 50-foot ironwood guardian recognizes your cohort’s Sunbough masks immediately—whispering that he last walked beside their creator, the First Sun-Mage, millennia ago!',
+        'The 50-foot ironwood guardian recognizes your cohort’s Magaambya masks immediately—whispering that he last walked beside their creator, Old-Mage Jatembe, millennia ago!',
       originSession: 14,
       status: 'seeded',
       triggerFlag: 's14_dimari_kinship_sparked',
@@ -64,9 +64,9 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
     {
       id: 'refl-s14-osibura-wonder',
       question:
-        'After weeks of Mzala’s strict three-strike edicts and sun-scorched paranoia, stepping into Osibura’s living-gold canopies—where generosity replaces coin at the Bazaar of Favors—felt like entering another age. What moment in Osibura stayed with you most?',
+        'After weeks of Mzali’s strict three-strike edicts and sun-scorched paranoia, stepping into Osibu’s living-gold canopies—where generosity replaces coin at the Bazaar of Favors—felt like entering another age. What moment in Osibu stayed with you most?',
       priority: 15,
-      dmNote: 'Contrasts Osibura’s warm utopian peace with Mzala’s tension right before the Siege.',
+      dmNote: 'Contrasts Osibu’s warm utopian peace with Mzali’s tension right before the Siege.',
     },
     {
       id: 'refl-s14-brawler-wrestling',
@@ -78,7 +78,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
     {
       id: 'refl-s14-nemesis-well',
       question:
-        'The Nemesis Well’s freezing blue-green premonition showed both Mzala’s golden spears at the gate AND a darker cosmic enemy still waiting beyond Book 4. How did your character steady their heart when the war-horns sounded?',
+        'The Nemesis Well’s freezing blue-green premonition showed both Mzali’s golden spears at the gate AND a darker cosmic enemy still waiting beyond Book 4. How did your character steady their heart when the war-horns sounded?',
       requiresFlag: 's14_nemesis_well_vision',
       priority: 13,
       dmNote: 'Builds dramatic momentum directly into Session 15.',
@@ -105,12 +105,12 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK4_MAPS.junglePillars.url,
       restAvailability: 'full',
       narration:
-        'Emerald mist coils around ironwood giants three hundred feet tall as the **Golden Plate Map** hums softly in your palm, guiding your cohort along forgotten moss-draped colonnades toward the **Golden Tangle**. Four legendary trials bar the hidden road to **Osibura**—from four-armed **Canopy Brawlers** who prize honorable wrestling above bloodshed, to psychic **Dread-Vine Stalkers**, to the gleaming, self-reforming **Gold Defenders** who guard the city’s outer boundary!',
+        'Emerald mist coils around ironwood giants three hundred feet tall as the **Golden Plate Map** hums softly in your palm, guiding your cohort along forgotten moss-draped colonnades toward the **Golden Tangle**. Four legendary trials bar the hidden road to **Osibu**—from four-armed **Canopy Brawlers** who prize honorable wrestling above bloodshed, to psychic **Dread-Vine Stalkers**, to the gleaming, self-reforming **Gold Defenders** who guard the city’s outer boundary!',
       maxTimeSegments: 4,
       minTimeSegmentsRequired: 3,
       segmentMinutes: 120,
       climaxNodeId: 's14-osibura-reception',
-      climaxLabel: 'Part the Golden Tangle -> Grand Reception in the Golden City of Osibura!',
+      climaxLabel: 'Part the Golden Tangle -> Grand Reception in the Golden City of Osibu!',
       leads: [
         {
           id: 'lead-s14-canopy-brawlers',
@@ -135,7 +135,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           title: 'Trial 3 · Outer Boundary Pillars: First Contact with Gold Defenders',
           location: 'Golden Tangle Perimeter · Gilded Colonnade (24×32)',
           category: 'Optional Combat',
-          description: 'Notice how the four towering Gold Defenders pause in silent reverence before Druids and Sunbough spirit masks!',
+          description: 'Notice how the four towering Gold Defenders pause in silent reverence before Druids and Magaambya spirit masks!',
           targetNodeId: 's14-first-contact-parley',
           timeCostSegments: 1,
         },
@@ -144,7 +144,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           title: 'Trial 4 · Golden Tangle Clearing: Gold Renewed Slag Garrisons',
           location: 'Inner Golden Tangle · Liquid-Gold Roots (24×32)',
           category: 'Optional Combat',
-          description: 'Survive Osibura’s final self-forging golden test so the shimmering vine-gates swing wide!',
+          description: 'Survive Osibu’s final self-forging golden test so the shimmering vine-gates swing wide!',
           targetNodeId: 's14-gold-renewed-combat',
           timeCostSegments: 1,
         },
@@ -219,7 +219,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
             },
             {
               id: 'opt-s14-braw-refuse',
-              label: '[Intimidation] Refuse the wrestling ring and brandish Sunbough spells to force the pillars open.',
+              label: '[Intimidation] Refuse the wrestling ring and brandish Magaambya spells to force the pillars open.',
               skill: 'intimidation',
               dc: 32,
               concludesConversation: true,
@@ -266,7 +266,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       location: 'Golden Tangle Boundary · Gilded Colonnade',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.junglePillars.url,
       introNarration:
-        'Four gleaming, twelve-foot-tall statues of living hammered gold step smoothly from the vine-wrapped pillars! Yet as they raise resonant golden glaives, all four constructs abruptly hesitate for a single eerie second—tilting their unblinking visors directly toward your **Sunbough spirit masks** and any Druid charms in your cohort!',
+        'Four gleaming, twelve-foot-tall statues of living hammered gold step smoothly from the vine-wrapped pillars! Yet as they raise resonant golden glaives, all four constructs abruptly hesitate for a single eerie second—tilting their unblinking visors directly toward your **Magaambya spirit masks** and any Druid charms in your cohort!',
       startTurnId: 'turn-s14-gold-1',
       returnNodeId: 's14-first-contact-combat',
       nextNodeId: 's14-first-contact-combat',
@@ -274,12 +274,12 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         'turn-s14-gold-1': {
           id: 'turn-s14-gold-1',
           speakerName: 'Gold Defender Sentinels',
-          speakerRole: 'Wards of Osibura’s Golden Tangle',
-          text: 'Chime-like harmonic tones vibrate from the gilded chestplates—*they recognize the ancient craftsmanship of Sunbough*, yet their millennia-old standing orders still demand a trial of peaceful resilience before the perimeter parts!',
+          speakerRole: 'Wards of Osibu’s Golden Tangle',
+          text: 'Chime-like harmonic tones vibrate from the gilded chestplates—*they recognize the ancient craftsmanship of Magaambya*, yet their millennia-old standing orders still demand a trial of peaceful resilience before the perimeter parts!',
           options: [
             {
               id: 'opt-s14-gd-arcana',
-              label: '[Secret Arcana / Nature] Analyze why living-gold constructs hesitate before Sunbough spirit masks!',
+              label: '[Secret Arcana / Nature] Analyze why living-gold constructs hesitate before Magaambya spirit masks!',
               skill: 'arcana',
               dc: 31,
               isSecret: true,
@@ -287,16 +287,16 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Astonishing! Their harmonic wards were co-woven by a contemporary of Sunbough’s **First Sun-Mage**! They won’t strike lethal blows against fallen masked scholars—this is an automated proving-trial guarding Osibura’s outer gate!',
+                  'Astonishing! Their harmonic wards were co-woven by a contemporary of Magaambya’s **Old-Mage Jatembe**! They won’t strike lethal blows against fallen masked scholars—this is an automated proving-trial guarding Osibu’s outer gate!',
                 success:
-                  'The Gold Defenders’ hesitation proves Osibura shares an ancient founding bond with Sunbough Collegium!',
+                  'The Gold Defenders’ hesitation proves Osibu shares an ancient founding bond with Magaambya!',
                 failure:
                   'Their resonant chime rises into a battle cadence—brace for the gilded sentinels!',
               },
             },
             {
               id: 'opt-s14-gd-masks',
-              label: '[Diplomacy / Nature] Hold your Sunbough spirit masks openly forward and speak the Collegium’s greeting of peace.',
+              label: '[Diplomacy / Nature] Hold your Magaambya spirit masks openly forward and speak the Collegium’s greeting of peace.',
               skill: 'nature',
               dc: 31,
               setsFlag: 's14_gold_peace_greeting',
@@ -368,10 +368,10 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       id: 's14-osibura-reception',
       type: 'conversation',
       title: 'Gates of the Golden City: Oracle Umanja & Elder Dimari',
-      location: 'The Golden City of Osibura · Canopy Welcome Plaza',
+      location: 'The Golden City of Osibu · Canopy Welcome Plaza',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
       introNarration:
-        'A shimmering curtain of living golden vines parts smoothly before you—and your breath catches! Cradled inside a sunlit emerald valley stands **Osibura**, a radiant city of woven golden terraces, sparkling aqueducts, gentle tame dinosaurs grazing alongside children, and crystal chimes humming in the canopy breeze. Waiting beneath the central archway are warm, silver-braided halfling **Oracle Umanja**—and towering fifty feet above the plaza, **Elder Dimari**, an ancient living ironwood arboreal whose gilded leaves rustle with astonished joy the moment his deep amber eyes spot your **Sunbough spirit masks**!',
+        'A shimmering curtain of living golden vines parts smoothly before you—and your breath catches! Cradled inside a sunlit emerald valley stands **Osibu**, a radiant city of woven golden terraces, sparkling aqueducts, gentle tame dinosaurs grazing alongside children, and crystal chimes humming in the canopy breeze. Waiting beneath the central archway are warm, silver-braided halfling **Oracle Umanja**—and towering fifty feet above the plaza, **Elder Dimari**, an ancient living ironwood arboreal whose gilded leaves rustle with astonished joy the moment his deep amber eyes spot your **Magaambya spirit masks**!',
       startTurnId: 'turn-s14-rec-1',
       returnNodeId: 's14-osibura-hub',
       nextNodeId: 's14-osibura-hub',
@@ -379,12 +379,12 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         'turn-s14-rec-1': {
           id: 'turn-s14-rec-1',
           speakerName: 'Elder Dimari & Oracle Umanja',
-          speakerRole: '50-Foot Arboreal Root-Warden & Civic Oracle of Osibura',
-          text: 'Elder Dimari’s voice rolls like gentle summer thunder across the plaza: *"Masks of living wood... woven in the cadence of the First Sun-Mage himself! Welcome home, children of Sunbough!"* Oracle Umanja clasps your hands warmly: *"For centuries no outsiders walked our plaza without malice—tell us quickly, friends: what urgent wind brings Lore-Speakers to Osibura?"*',
+          speakerRole: '50-Foot Arboreal Root-Warden & Civic Oracle of Osibu',
+          text: 'Elder Dimari’s voice rolls like gentle summer thunder across the plaza: *"Masks of living wood... woven in the cadence of Old-Mage Jatembe himself! Welcome home, children of Magaambya!"* Oracle Umanja clasps your hands warmly: *"For centuries no outsiders walked our plaza without malice—tell us quickly, friends: what urgent wind brings Lore-Speakers to Osibu?"*',
           options: [
             {
               id: 'opt-s14-rec-warn-wakena',
-              label: '[Diplomacy] Present the Golden Plate Map openly and warn Umanja and Dimari that Sol-King Wakena has hunted rumors of Osibura for a century!',
+              label: '[Diplomacy] Present the Golden Plate Map openly and warn Umanja and Dimari that Child-God Walkena has hunted rumors of Osibu for a century!',
               skill: 'diplomacy',
               dc: 30,
               setsFlag: 's14_dimari_kinship_sparked',
@@ -393,14 +393,14 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
                 criticalSuccess:
                   'Oracle Umanja’s warm smile turns fiercely focused while Elder Dimari bows his colossal crown in gratitude: *"Your honesty may have just saved every soul beneath my boughs. Stay, share our bread, and help us prepare our wards!"*',
                 success:
-                  'Umanja and Dimari take your warning seriously immediately, opening Osibura’s entire **Bazaar of Favors** and archives to your cohort!',
+                  'Umanja and Dimari take your warning seriously immediately, opening Osibu’s entire **Bazaar of Favors** and archives to your cohort!',
                 failure:
                   'Umanja murmurs that the Golden Tangle has held back armies for ages, yet Elder Dimari listens with grave attentiveness.',
               },
             },
             {
               id: 'opt-s14-rec-sense-dimari',
-              label: '[Secret Sense Motive] Sense the ancient, bittersweet longing beneath Elder Dimari’s joy at seeing Sunbough spirit masks.',
+              label: '[Secret Sense Motive] Sense the ancient, bittersweet longing beneath Elder Dimari’s joy at seeing Magaambya spirit masks.',
               dc: 31,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -408,16 +408,16 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               setsFlag: 's14_dimari_longing_read',
               outcomes: {
                 criticalSuccess:
-                  'Elder Dimari has kept a lonely thousand-year vigil waiting for scholars worthy of his oldest secret—that the **First Sun-Mage** did NOT perish, and still walks beyond a hidden **Crimson Gate**! Earning Osibura’s trust will inspire him to travel back to Sunbough with you!',
+                  'Elder Dimari has kept a lonely thousand-year vigil waiting for scholars worthy of his oldest secret—that the **Old-Mage Jatembe** did NOT perish, and still walks beyond a hidden **Crimson Gate**! Earning Osibu’s trust will inspire him to travel back to Magaambya with you!',
                 success:
-                  'Dimari carries a profound secret meant specifically for Sunbough Collegium’s finest Lore-Speakers.',
+                  'Dimari carries a profound secret meant specifically for Magaambya’s finest Lore-Speakers.',
                 failure:
                   'The ancient arboreal’s slow seasonal rhythm is too vast to read at a glance.',
               },
             },
             {
               id: 'opt-s14-rec-nature',
-              label: '[Nature] Kneel and press your palm to Elder Dimari’s mossy golden root-bark in traditional Sunbough greeting.',
+              label: '[Nature] Kneel and press your palm to Elder Dimari’s mossy golden root-bark in traditional Magaambya greeting.',
               skill: 'nature',
               dc: 30,
               setsFlag: 's14_dimari_kinship_sparked',
@@ -433,16 +433,16 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
             },
             {
               id: 'opt-s14-rec-society',
-              label: '[Society] Share news of Mzala’s recent open-gate reforms and how Sunbough still upholds the First Sun-Mage’s ideals.',
+              label: '[Society] Share news of Mzali’s recent open-gate reforms and how Magaambya still upholds Old-Mage Jatembe’s ideals.',
               skill: 'society',
               dc: 30,
               setsFlag: 's14_dimari_kinship_sparked',
               nextTurnId: 'turn-s14-rec-2',
               outcomes: {
                 success:
-                  'Oracle Umanja beams, pleased to learn that Mzala’s people themselves yearn for peace even under Wakena’s shadow.',
+                  'Oracle Umanja beams, pleased to learn that Mzali’s people themselves yearn for peace even under Walkena’s shadow.',
                 failure:
-                  'Umanja listens thoughtfully, inviting you to experience Osibura’s daily life firsthand.',
+                  'Umanja listens thoughtfully, inviting you to experience Osibu’s daily life firsthand.',
               },
             },
           ],
@@ -450,32 +450,32 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         'turn-s14-rec-2': {
           id: 'turn-s14-rec-2',
           speakerName: 'Oracle Umanja',
-          speakerRole: 'Civic Leader of Osibura',
-          text: '"While Elder Dimari checks the outer root-wards against Mzalan scouts, please make Osibura your home! Visit our **Bazaar of Favors**—where kindness and scholarship earn **Treasure Points** instead of greedy gold—walk among our **Shimmering Home** dinosaur gardens, and sit beside our ancient **Nemesis Well**."',
+          speakerRole: 'Civic Leader of Osibu',
+          text: '"While Elder Dimari checks the outer root-wards against Mzalian scouts, please make Osibu your home! Visit our **Bazaar of Favors**—where kindness and scholarship earn **Treasure Points** instead of greedy gold—walk among our **Shimmering Home** dinosaur gardens, and sit beside our ancient **Nemesis Well**."',
           options: [
             {
               id: 'opt-s14-r2-bazaar',
-              label: 'Thank Oracle Umanja warmly and offer to share Sunbough Lore-Speaker lessons at the Bazaar of Favors.',
+              label: 'Thank Oracle Umanja warmly and offer to share Magaambya Lore-Speaker lessons at the Bazaar of Favors.',
               tone: 'Generous',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Citizens press sweet mango-nectar cups and woven golden sashes into your arms as Osibura welcomes you!',
+                  'Citizens press sweet mango-nectar cups and woven golden sashes into your arms as Osibu welcomes you!',
               },
             },
             {
               id: 'opt-s14-r2-research',
-              label: 'Ask Elder Dimari permission to conduct Practical Research on Osibura’s living-gold flora.',
+              label: 'Ask Elder Dimari permission to conduct Practical Research on Osibu’s living-gold flora.',
               tone: 'Scholarly',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Dimari gestures toward the sunlit botanical terraces—"Study freely, kin of Sunbough—just beware the secret well’s deeper visions!"',
+                  'Dimari gestures toward the sunlit botanical terraces—"Study freely, kin of Magaambya—just beware the secret well’s deeper visions!"',
               },
             },
             {
               id: 'opt-s14-r2-wards',
-              label: 'Offer to inspect the outer Golden Wall alongside Osibura’s Twice-Honored Spirits in case trouble arrives swiftly.',
+              label: 'Offer to inspect the outer Golden Wall alongside Osibu’s Twice-Honored Spirits in case trouble arrives swiftly.',
               tone: 'Vigilant',
               concludesConversation: true,
               outcomes: {
@@ -490,7 +490,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Umanja’s eyes grow solemn: *"It remembers the great shadow Osibura was built to outlast. Peer into it only when your mind is clear..."*',
+                  'Umanja’s eyes grow solemn: *"It remembers the great shadow Osibu was built to outlast. Peer into it only when your mind is clear..."*',
               },
             },
           ],
@@ -503,11 +503,11 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       id: 's14-osibura-hub',
       type: 'hub',
       title: 'Life in the Golden City — Bazaar, Stampede & Nemesis Well',
-      location: 'The Golden City of Osibura · Living-Gold Terraces',
+      location: 'The Golden City of Osibu · Living-Gold Terraces',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
       restAvailability: 'full',
       narration:
-        'Golden morning sun gleams across Osibura’s open-air pavilions and terraced vine-gardens. Before the jungle horizon darkens, spend peaceful, deeply rewarding days exploring **Osibura’s Bazaar of Favors** (earning and redeeming **Treasure Points 0–4** + conducting **Osibura Practical Research**!), rescuing citizens during a sudden **Stegosaurus Stampede** in the **Shimmering Home**, and confronting the chilling blue-green eruption at the **Nemesis Well**! *(Tip: Use the **Sun-Temple & Siege** Campus Hub tab to run Osibura Practical Research and redeem Bazaar Treasure Points!)*',
+        'Golden morning sun gleams across Osibu’s open-air pavilions and terraced vine-gardens. Before the jungle horizon darkens, spend peaceful, deeply rewarding days exploring **Osibu’s Bazaar of Favors** (earning and redeeming **Treasure Points 0–4** + conducting **Osibu Practical Research**!), rescuing citizens during a sudden **Stegosaurus Stampede** in the **Shimmering Home**, and confronting the chilling blue-green eruption at the **Nemesis Well**! *(Tip: Use the **Sun-Temple & Siege** Campus Hub tab to run Osibu Practical Research and redeem Bazaar Treasure Points!)*',
       maxTimeSegments: 3,
       minTimeSegmentsRequired: 2,
       segmentMinutes: 120,
@@ -517,16 +517,16 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         {
           id: 'lead-s14-bazaar-research',
           title: 'Bazaar of Favors & Living-Gold Canopy: Practical Research & Treasure Points',
-          location: 'Osibura · Central Favor Pavilion',
+          location: 'Osibu · Central Favor Pavilion',
           category: 'Investigation',
-          description: 'Trade Sunbough stories, study living-gold flora, and weigh the Secret Gamble to earn Bazaar Treasure Points (0–4)!',
+          description: 'Trade Magaambya stories, study living-gold flora, and weigh the Secret Gamble to earn Bazaar Treasure Points (0–4)!',
           targetNodeId: 's14-bazaar-of-favors',
           timeCostSegments: 1,
         },
         {
           id: 'lead-s14-stampede',
           title: 'The Shimmering Home: Stegosaurus Stampede Noncombat Rescue!',
-          location: 'Osibura · Orchard Terrace & Dinosaur Pasture',
+          location: 'Osibu · Orchard Terrace & Dinosaur Pasture',
           category: 'Investigation',
           description: 'Calm panicked armored stegosauruses spooked by distant jungle tremors without harming a single beast or villager!',
           targetNodeId: 's14-stegosaurus-stampede',
@@ -535,9 +535,9 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         {
           id: 'lead-s14-ixama-chimes',
           title: 'Secret Terrace · Living-Gold Chime Arch of Cloud Dragon Ixama',
-          location: 'Osibura · Upper Wind-Chime Arch',
+          location: 'Osibu · Upper Wind-Chime Arch',
           category: 'Investigation',
-          description: 'Sound Cloud Dragon Ixama’s ascending four-tone cadence to charge Osibura’s acoustic ward against General Workana’s coming siege.',
+          description: 'Sound Cloud Dragon Ixama’s ascending four-tone cadence to charge Osibu’s acoustic ward against General Workana’s coming siege.',
           targetNodeId: S14_IXAMA_CHIME_NODE.id,
           timeCostSegments: 0,
         },
@@ -551,10 +551,10 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       id: 's14-bazaar-of-favors',
       type: 'conversation',
       title: 'Bazaar of Favors: Living-Gold Lore & The Secret Gamble',
-      location: 'Osibura · Sunlit Favor Pavilion',
+      location: 'Osibu · Sunlit Favor Pavilion',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
       introNarration:
-        'Under silk canopies woven with spun gold thread, Osibura’s artisans exchange exquisite runes, elixirs, and ancient lore purely for acts of kindness and illuminating insights—never cold coins! Elder scholar **Mekena** invites your cohort to examine an intricate living-gold seed-lens, while whispering of a deeper **Secret Gamble** vault hidden beneath the bazaar.',
+        'Under silk canopies woven with spun gold thread, Osibu’s artisans exchange exquisite runes, elixirs, and ancient lore purely for acts of kindness and illuminating insights—never cold coins! Elder scholar **Mekena** invites your cohort to examine an intricate living-gold seed-lens, while whispering of a deeper **Secret Gamble** vault hidden beneath the bazaar.',
       startTurnId: 'turn-s14-baz-1',
       returnNodeId: 's14-osibura-hub',
       nextNodeId: 's14-osibura-hub',
@@ -562,12 +562,12 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         'turn-s14-baz-1': {
           id: 'turn-s14-baz-1',
           speakerName: 'Bazaar-Keeper Mekena',
-          speakerRole: 'Curator of Osibura’s Bazaar of Favors',
-          text: '"Welcome, Sunbough teachers! Share a wonder of Kafira or help mend our living-gold chimes, and the Bazaar repays you in **Treasure Points**—good for Greater Elixirs, Rune Transfers, or rare sanctuary gifts. Or... if you dare test your wits on the ancient Sun-Mage cipher, double Treasure Points await!"',
+          speakerRole: 'Curator of Osibu’s Bazaar of Favors',
+          text: '"Welcome, Magaambya teachers! Share a wonder of Nantambu or help mend our living-gold chimes, and the Bazaar repays you in **Treasure Points**—good for Greater Elixirs, Rune Transfers, or rare sanctuary gifts. Or... if you dare test your wits on the ancient Sun-Mage cipher, double Treasure Points await!"',
           options: [
             {
               id: 'opt-s14-baz-gamble',
-              label: '[Arcana / Nature] Take the Secret Gamble—weave Sunbough branch magic into the living-gold seed-lens to unlock Double Treasure Points!',
+              label: '[Arcana / Nature] Take the Secret Gamble—weave Magaambya branch magic into the living-gold seed-lens to unlock Double Treasure Points!',
               skill: 'arcana',
               dc: 32,
               setsFlag: 's14_bazaar_gamble_won',
@@ -597,14 +597,14 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
             },
             {
               id: 'opt-s14-baz-teach',
-              label: '[Performance / Diplomacy] Hold an impromptu afternoon storytelling circle for Osibura’s children about Kafira, Sunbough, and Cloud Dragon Ixama!',
+              label: '[Performance / Diplomacy] Hold an impromptu afternoon storytelling circle for Osibu’s children about Nantambu, Magaambya, and Cloud Dragon Ixama!',
               skill: 'performance',
               dc: 29,
               setsFlag: 's14_bazaar_favors_earned',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Even Oracle Umanja sits cross-legged in the grass listening! The entire terrace votes your cohort **Honorary Story-Singers of Osibura**, gifting rare Greater Healing Elixirs for the coming siege!',
+                  'Even Oracle Umanja sits cross-legged in the grass listening! The entire terrace votes your cohort **Honorary Story-Singers of Osibu**, gifting rare Greater Healing Elixirs for the coming siege!',
                 success:
                   'Laughter rings beneath the golden boughs as grateful parents bestow Bazaar Treasure Points and woven talismans.',
                 failure:
@@ -613,7 +613,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
             },
             {
               id: 'opt-s14-baz-recall',
-              label: '[Secret Society / Occultism] Notice the subtle wards hidden inside the Bazaar’s trade tokens—learn how Osibura erases unwanted memories from intruders!',
+              label: '[Secret Society / Occultism] Notice the subtle wards hidden inside the Bazaar’s trade tokens—learn how Osibu erases unwanted memories from intruders!',
               skill: 'occultism',
               dc: 31,
               isSecret: true,
@@ -621,9 +621,9 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Aha! Osibura’s ultimate defense isn’t slaughter—it’s a city-wide **Mass Memory-Wipe Ritual** capable of making an entire invading army forget the road here without massacring Mzala’s soldiers! That knowledge will be vital in Session 15!',
+                  'Aha! Osibu’s ultimate defense isn’t slaughter—it’s a city-wide **Mass Memory-Wipe Ritual** capable of making an entire invading army forget the road here without massacring Mzali’s soldiers! That knowledge will be vital in Session 15!',
                 success:
-                  'You recognize gentle mind-veiling runes woven into Osibura’s golden filigree—hinting at how the city stayed hidden for centuries.',
+                  'You recognize gentle mind-veiling runes woven into Osibu’s golden filigree—hinting at how the city stayed hidden for centuries.',
                 failure:
                   'The intricate gold-work appears purely ornamental at first glance.',
               },
@@ -638,10 +638,10 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       id: 's14-stegosaurus-stampede',
       type: 'conversation',
       title: 'The Shimmering Home: Stegosaurus Stampede Rescue!',
-      location: 'Osibura · Orchard Terrace & Herbivore Pasture',
+      location: 'Osibu · Orchard Terrace & Herbivore Pasture',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
       introNarration:
-        'A low, ominous rumble trembles through the jungle floor far to the west—and inside Osibura’s peaceful **Shimmering Home** orchard, four massive, sunlit-plated **Stegosauruses** rear in sudden terror! Heavy spiked tails whip past fragile ceramic kilns and a terrified cluster of orchard apprentices as the herd bolts straight toward the terraced market stairs!',
+        'A low, ominous rumble trembles through the jungle floor far to the west—and inside Osibu’s peaceful **Shimmering Home** orchard, four massive, sunlit-plated **Stegosauruses** rear in sudden terror! Heavy spiked tails whip past fragile ceramic kilns and a terrified cluster of orchard apprentices as the herd bolts straight toward the terraced market stairs!',
       startTurnId: 'turn-s14-stego-1',
       returnNodeId: 's14-osibura-hub',
       nextNodeId: 's14-osibura-hub',
@@ -649,7 +649,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
         'turn-s14-stego-1': {
           id: 'turn-s14-stego-1',
           speakerName: 'Orchard-Keeper Talia',
-          speakerRole: 'Osibura Dinosaur Tender',
+          speakerRole: 'Osibu Dinosaur Tender',
           text: '"Watch out! Something huge out in the deep jungle spooked the matriarch—don’t hurt them, please! They’re gentle giants, just panicked—help me turn the herd before they crush the terrace bridge!"',
           options: [
             {
@@ -661,7 +661,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'The lead Stegosaurus skids to a gentle halt inches from your outstretched palm, nuzzling your Sunbough spirit mask with a grateful snort! Zero injuries, zero broken kilns, and **+1 Bonus Treasure Point** from cheering citizens!',
+                  'The lead Stegosaurus skids to a gentle halt inches from your outstretched palm, nuzzling your Magaambya spirit mask with a grateful snort! Zero injuries, zero broken kilns, and **+1 Bonus Treasure Point** from cheering citizens!',
                 success:
                   'The herd slows cleanly into the soft fern meadow—every apprentice and beast safe and sound!',
                 failure:
@@ -706,7 +706,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               setsFlag: 's14_siege_spires_heard',
               outcomes: {
                 criticalSuccess:
-                  'That isn’t an earthquake—that is the rhythmic drag of Gargantuan stone **Living Sun-Spires** rolling across the forest floor! Wakena’s army is less than a day away!',
+                  'That isn’t an earthquake—that is the rhythmic drag of Gargantuan stone **Living Sun-Spires** rolling across the forest floor! Walkena’s army is less than a day away!',
                 success:
                   'Heavy siege engines and marching iron boots are shaking the jungle miles west—trouble is nearly at the Golden Tangle!',
                 failure:
@@ -723,10 +723,10 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       id: 's14-nemesis-well-scene',
       type: 'conversation',
       title: 'The Nemesis Well: Blue-Green Premonition & War-Horns at Dusk',
-      location: 'Osibura · Central Stone Well Plaza',
+      location: 'Osibu · Central Stone Well Plaza',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
       introNarration:
-        'As sunset gilds Osibura’s spires, you gather beside **Oracle Umanja** and **Elder Dimari** around the ancient **Nemesis Well**. Without warning, the clear water turns pitch-black—and a freezing plume of **blue-green abyssal smoke** roars skyward! Visions flash through every mind: blinding golden spears shattering Osibura’s outer wall... a colossal fiery child-king blazing above the central fountain... and far deeper behind the smoke, a terrifying insectoid shadow stirring beyond a distant **Crimson Gate**!',
+        'As sunset gilds Osibu’s spires, you gather beside **Oracle Umanja** and **Elder Dimari** around the ancient **Nemesis Well**. Without warning, the clear water turns pitch-black—and a freezing plume of **blue-green abyssal smoke** roars skyward! Visions flash through every mind: blinding golden spears shattering Osibu’s outer wall... a colossal fiery child-king blazing above the central fountain... and far deeper behind the smoke, a terrifying insectoid shadow stirring beyond a distant **Crimson Gate**!',
       startTurnId: 'turn-s14-well-1',
       returnNodeId: 's14-debrief',
       nextNodeId: 's14-debrief',
@@ -735,7 +735,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           id: 'turn-s14-well-1',
           speakerName: 'Oracle Umanja & Elder Dimari',
           speakerRole: 'Guardians of the Golden City',
-          text: 'Before the freezing smoke even fades, a real sound shatters the evening birdsong—THREE LONG BLASTS OF MZALAN BRASS WAR-HORNS echoing straight through the Howling Canopy! Oracle Umanja grips her golden staff: *"The vision wasn’t distant—Wakena’s army is at the Golden Tangle NOW!"*',
+          text: 'Before the freezing smoke even fades, a real sound shatters the evening birdsong—THREE LONG BLASTS OF MZALAN BRASS WAR-HORNS echoing straight through the Howling Canopy! Oracle Umanja grips her golden staff: *"The vision wasn’t distant—Walkena’s army is at the Golden Tangle NOW!"*',
           options: [
             {
               id: 'opt-s14-well-occultism',
@@ -747,16 +747,16 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
               setsFlag: 's14_nemesis_well_vision',
               outcomes: {
                 criticalSuccess:
-                  'You pierce the abyssal mist cleanly: Wakena’s siege is the immediate crisis—but the ancient insectoid sovereign stirring in the deep vision is the true enemy Osibura and the First Sun-Mage prepared against across centuries! Elder Dimari nods gravely: *"Survive tonight, and I will tell you EVERYTHING at Sunbough!"*',
+                  'You pierce the abyssal mist cleanly: Walkena’s siege is the immediate crisis—but the ancient insectoid sovereign stirring in the deep vision is the true enemy Osibu and Old-Mage Jatembe prepared against across centuries! Elder Dimari nods gravely: *"Survive tonight, and I will tell you EVERYTHING at Magaambya!"*',
                 success:
-                  'You anchor your mind against the freezing dread, capturing clear tactical images of Mzala’s Sun-Spires and the central fountain showdown!',
+                  'You anchor your mind against the freezing dread, capturing clear tactical images of Mzali’s Sun-Spires and the central fountain showdown!',
                 failure:
                   'Frost bites your fingertips as the vision collapses into blinding sparks—leaving only the roar of approaching war-horns!',
               },
             },
             {
               id: 'opt-s14-well-rally',
-              label: '[Diplomacy] Rally Osibura’s plaza immediately—vow that Sunbough’s Lore-Speakers will hold the gates while Dimari and Umanja weave their defense!',
+              label: '[Diplomacy] Rally Osibu’s plaza immediately—vow that Magaambya’s Lore-Speakers will hold the gates while Dimari and Umanja weave their defense!',
               skill: 'diplomacy',
               dc: 31,
               setsFlag: 's14_nemesis_well_vision',
@@ -765,28 +765,28 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
                 criticalSuccess:
                   'Cheers sweep away panic across the entire Golden City! Twice-Honored Spirits ignite along every rooftop terrace, pledging seventh-rank lightning wards to back your frontline!',
                 success:
-                  'Osibura’s citizens swiftly shepherd children and stegosauruses into the inner vaults as Elder Dimari begins the ancient Mass Memory-Wipe Ritual!',
+                  'Osibu’s citizens swiftly shepherd children and stegosauruses into the inner vaults as Elder Dimari begins the ancient Mass Memory-Wipe Ritual!',
                 failure:
                   'Your steady presence steadies the plaza as golden armor chimes along the ramparts!',
               },
             },
             {
               id: 'opt-s14-well-strategy',
-              label: '[Society / Warfare] Call out every Mzalan tactic you learned in Session 12—Workana’s spear formations, Living Sun-Spires, and Wakena’s pride!',
+              label: '[Society / Warfare] Call out every Mzalian tactic you learned in Session 12—Workana’s spear formations, Living Sun-Spires, and Walkena’s pride!',
               skill: 'society',
               dc: 31,
               setsFlag: 's14_nemesis_well_vision',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Your firsthand Mzala intelligence lets Umanja and Dimari position defensive barricades across all four siege avenues before Wave 1 hits!',
+                  'Your firsthand Mzali intelligence lets Umanja and Dimari position defensive barricades across all four siege avenues before Wave 1 hits!',
                 failure:
                   'You rush straight for the outer banyan root-net as the first golden standards crest the ridge!',
               },
             },
             {
               id: 'opt-s14-well-eclipse-prayer',
-              label: '[Religion] Glance skyward and whisper a quiet prayer to freed Dajerma—hoping the Sun-Mother of Eclipses watches over Osibura tonight!',
+              label: '[Religion] Glance skyward and whisper a quiet prayer to freed Dajerma—hoping the Sun-Mother of Eclipses watches over Osibu tonight!',
               skill: 'religion',
               dc: 30,
               setsFlag: 's14_nemesis_well_vision',
@@ -808,7 +808,7 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       id: 's14-debrief',
       type: 'debrief',
       title: 'Session 14 Complete — The Golden City Awaits the Siege!',
-      location: 'Osibura · Inner Banyan Gate & Outer Golden Wall',
+      location: 'Osibu · Inner Banyan Gate & Outer Golden Wall',
       xpAward: 500,
       // 2800 gp for the party of four.
       goldAwardPerPc: 700,
@@ -816,11 +816,11 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's14_nemesis_well_vision',
       baseSummary:
-        'You crossed the **Howling Canopy**, met the four-armed **Canopy Brawlers**, survived the **Dread-Vine Stalkers** and **Gold Defenders**, forged deep kinship with **Oracle Umanja** and 50-foot **Elder Dimari**, redeemed favors at the **Bazaar of Favors**, calmed the **Stegosaurus Stampede**, and pierced the freezing blue-green premonition of the **Nemesis Well**.\n\nNow brass war-horns split the canopy: **Sol-King Wakena’s** army has reached the Golden Tangle! Hold the line across five escalating battles in **Session 15: *Siege of the Golden City***!',
+        'You crossed the **Howling Canopy**, met the four-armed **Canopy Brawlers**, survived the **Dread-Vine Stalkers** and **Gold Defenders**, forged deep kinship with **Oracle Umanja** and 50-foot **Elder Dimari**, redeemed favors at the **Bazaar of Favors**, calmed the **Stegosaurus Stampede**, and pierced the freezing blue-green premonition of the **Nemesis Well**.\n\nNow brass war-horns split the canopy: **Child-God Walkena’s** army has reached the Golden Tangle! Hold the line across five escalating battles in **Session 15: *Siege of the Golden City***!',
       chronicleSummary:
-        'Completed Session 14 (The Golden City of Osibura): crossed the Howling Canopy & Golden Tangle, resolved the Canopy Brawler challenge and Gold Defender trials, allied with Oracle Umanja and Elder Dimari, explored Osibura’s Bazaar of Favors, calmed the Stegosaurus Stampede, and witnessed the Nemesis Well vision as Mzala’s siege horns sounded.',
+        'Completed Session 14 (The Golden City of Osibu): crossed the Howling Canopy & Golden Tangle, resolved the Canopy Brawler challenge and Gold Defender trials, allied with Oracle Umanja and Elder Dimari, explored Osibu’s Bazaar of Favors, calmed the Stegosaurus Stampede, and witnessed the Nemesis Well vision as Mzali’s siege horns sounded.',
       nextArcTeaser:
-        'Next in Chapter 15 (Siege of the Golden City): Wakena’s armies are marching on Osibura, and the city needs time to finish its great ritual.',
+        'Next in Chapter 15 (Siege of the Golden City): Walkena’s armies are marching on Osibu, and the city needs time to finish its great ritual.',
     },
   },
 };

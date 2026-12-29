@@ -227,6 +227,6 @@ try {
 
 // Verify standalone compile path matches
 const standalone = compileAdventurePathCampaignState(SUNBOUGH_AP_MODULE);
-assert.equal(standalone.lodgeName, 'The Sunbough Collegium');
+assert.equal(standalone.lodgeName, 'The Magaambya');
 
 console.log('Academy AP Phase A: reusable PF2e primitives, Academia/Peers/Masks subsystems, and Sunbough module passed');

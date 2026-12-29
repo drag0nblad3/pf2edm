@@ -53,7 +53,7 @@ export const BOOK5_PREP_TOPICS: readonly Book5PrepTopicSpec[] = [
     skills: ['Academia Lore', 'Library Lore', 'Religion'],
     maxRp: 2,
     summary:
-      'Trace ancient Sunbough chronicles linking six magnetic crimson monoliths to the First Sun-Mage’s final planar crossing.',
+      'Trace ancient Magaambya chronicles linking six magnetic crimson monoliths to Old-Mage Jatembe’s final planar crossing.',
     tier1Unlock: '1 RP: Maps the ancient highland plateau and confirms the monoliths open only during a synchronized planetary conjunction ritual.',
     tier2Unlock: '2 RP: Reveals the exact attunement cadence for the Rite of the Crimson Gate (+2 circumstance to open the portal) + 30 XP.',
   },
@@ -65,9 +65,9 @@ export const BOOK5_PREP_TOPICS: readonly Book5PrepTopicSpec[] = [
     skills: ['Academia Lore', 'Library Lore', 'Arcana'],
     maxRp: 2,
     summary:
-      'Research the secretive magus-clan descended from the First Sun-Mage’s Ten Warriors who swore to guard the Crimson Gate.',
+      'Research the secretive magus-clan descended from Old-Mage Jatembe’s Ten Warriors who swore to guard the Crimson Gate.',
     tier1Unlock: '1 RP: Confirms the Iobani distrust outsiders after a Collegium scholar stole a priceless containment relic years ago.',
-    tier2Unlock: '2 RP: Reveals the Iobani revere authentic Ten-Warriors relics—each genuine gift grants +2 circumstance to Diplomacy (max +8) + 30 XP.',
+    tier2Unlock: '2 RP: Reveals the Iobani revere authentic Ten Magic Warriors relics—each genuine gift grants +2 circumstance to Diplomacy (max +8) + 30 XP.',
   },
   {
     id: 'biting-swarms',
@@ -77,7 +77,7 @@ export const BOOK5_PREP_TOPICS: readonly Book5PrepTopicSpec[] = [
     skills: ['Academia Lore', 'Library Lore', 'Occultism'],
     maxRp: 2,
     summary:
-      'Uncover suppressed treatises on the ancient insect-sorcerer rival who drove the First Sun-Mage beyond the world 250 years ago.',
+      'Uncover suppressed treatises on the ancient insect-sorcerer rival who drove Old-Mage Jatembe beyond the world 250 years ago.',
     tier1Unlock: '1 RP: Identifies the Sovereign as an immortal hive-sorcerer whose body is woven from millions of venomous stinging ants.',
     tier2Unlock: '2 RP: Exposes the Discorporate weakness—area damage at 0 HP is essential to prevent the Sovereign from reforming + 30 XP.',
   },
@@ -132,7 +132,7 @@ export const BOOK5_SEMESTER_EVENTS: readonly Book5SemesterEventSpec[] = [
   },
   {
     id: 'kafira-noodles',
-    title: 'Kafira Noodle Bombs',
+    title: 'Nantambu Noodle Bombs',
     faculty: 'Coach Mafika',
     kind: 'combat',
     xpReward: 90,
@@ -155,7 +155,7 @@ export const BOOK5_SEMESTER_EVENTS: readonly Book5SemesterEventSpec[] = [
     kind: 'subsystem',
     xpReward: 80,
     rewardNote: 'Airship naming rights + Hawk Boat Feather Token + Free Driving Lore',
-    summary: 'Pilot Sunbough’s prototype airship across Takeoff, Flight, and Landing checks (≥11 Flight Points wins naming rights).',
+    summary: 'Pilot Magaambya’s prototype airship across Takeoff, Flight, and Landing checks (≥11 Flight Points wins naming rights).',
   },
   {
     id: 'pranksters-in-peril',
@@ -199,14 +199,14 @@ export const BOOK5_IOBANI_RELIC_GIFTS: readonly Book5IobaniGiftSpec[] = [
   },
   {
     id: 'sun-temple-chronicle',
-    name: 'Osibura Golden-Leaf Chronicle',
+    name: 'Osibu Golden-Leaf Chronicle',
     source: 'Book 4 Diplomatic Archives',
     bonus: 2,
   },
   {
     id: 'warrior-mask-rubbing',
-    name: 'First Sun-Mage Mask Rubbing',
-    source: 'Sunbough Tree-Stump Vault',
+    name: 'Old-Mage Jatembe Mask Rubbing',
+    source: 'Magaambya Tree-Stump Vault',
     bonus: 2,
   },
 ];
@@ -344,7 +344,7 @@ export function createInitialBook5State(): Book5RedHorizonState {
     semesterEventsCompleted: [],
     flightPhasesCompleted: 0,
     flightPoints: 0,
-    airshipName: 'Sunbough Dawn-Skimmer',
+    airshipName: 'Magaambya Dawn-Skimmer',
     seminarLessonPoints: 0,
     prismRitualPoints: 0,
     queenSorshaContacted: false,
@@ -454,7 +454,7 @@ export function computeSeldaIntelTier(totalRp: number): {
   if (totalRp >= 15) {
     return {
       tier: 5,
-      label: 'Tier 5 (15 RP) · Confirmed: Lone Elder Prisoner in the Airship Brig (The First Sun-Mage!)',
+      label: 'Tier 5 (15 RP) · Confirmed: Lone Elder Prisoner in the Airship Brig (Old-Mage Jatembe!)',
     };
   }
   if (totalRp >= 12) {
@@ -561,9 +561,9 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
   Book5RedHorizonSubsystemAction
 > = {
   id: 'book5-red-horizon',
-  name: 'Red Horizon Expedition (Book 5)',
+  name: 'Red Star Expedition (Book 5)',
   description:
-    'Book 5 faculty semester events, preparatory research, Airship Test Flight, Iobani diplomacy, Cathedral soul-page tracking, Akitra & Selda intel, 4-leg Sand-Skimmer pursuit, and Mandibles of Ruin alert mechanics.',
+    'Book 5 faculty semester events, preparatory research, Airship Test Flight, Iobani diplomacy, Cathedral soul-page tracking, Akiton & Selda intel, 4-leg Sand-Skimmer pursuit, and Mandibles of Ruin alert mechanics.',
   validateAction(state, action) {
     const b5 = ensureBook5State(state);
     if (action.type === 'LOG_PREP_RESEARCH') {
@@ -575,10 +575,10 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
     }
     if (action.type === 'PRESENT_IOBANI_GIFT') {
       if (b5.iobaniRelicGifts.includes(action.giftId)) {
-        return { ok: false, reason: 'That Ten-Warriors relic has already been presented to Warder-Chief Mponda.' };
+        return { ok: false, reason: 'That Ten Magic Warriors relic has already been presented to Warder-Chief Mponda.' };
       }
       if (b5.iobaniRelicGifts.length >= 4) {
-        return { ok: false, reason: 'Maximum of 4 Ten-Warriors relic gifts (+8 circumstance) already presented.' };
+        return { ok: false, reason: 'Maximum of 4 Ten Magic Warriors relic gifts (+8 circumstance) already presented.' };
       }
     }
     if (action.type === 'RUN_RACE_LEG' && action.useSpeedBoost && b5.fuelDaysRemaining < 1) {
@@ -732,7 +732,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
 
     if (action.type === 'NAME_AIRSHIP') {
       const cleaned = action.name.trim().slice(0, 48);
-      const summary = `Christened the Sunbough Collegium prototype airship "${cleaned}" after an Ace Maiden Flight!`;
+      const summary = `Christened the Magaambya prototype airship "${cleaned}" after an Ace Maiden Flight!`;
       return {
         ok: true,
         state: {
@@ -830,7 +830,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
       const spec = BOOK5_IOBANI_RELIC_GIFTS.find((g) => g.id === action.giftId)!;
       const nextGifts = [...b5.iobaniRelicGifts, action.giftId];
       const bonus = computeIobaniGiftBonus({ ...b5, iobaniRelicGifts: nextGifts });
-      const summary = `Presented Ten-Warriors relic "${spec.name}" to Warder-Chief Mponda — active Iobani Diplomacy bonus is now +${bonus} (${nextGifts.length}/4 gifts).`;
+      const summary = `Presented Ten Magic Warriors relic "${spec.name}" to Warder-Chief Mponda — active Iobani Diplomacy bonus is now +${bonus} (${nextGifts.length}/4 gifts).`;
       return {
         ok: true,
         state: {
@@ -935,7 +935,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
       const summary =
         degree === 'criticalFailure'
           ? `Rite of the Crimson Gate (${action.characterName}, ${total} vs DC ${dc}): Critical Failure! Temporal rift summons a hostile Bythos Aeon before stabilizing.`
-          : `Rite of the Crimson Gate (${action.characterName}, ${total} [incl. +${prepBonus} prep] vs DC ${dc}, ${degree}): The six crimson monoliths ignite — stepping onto Akitra, the Red Horizon (+80 XP)!`;
+          : `Rite of the Crimson Gate (${action.characterName}, ${total} [incl. +${prepBonus} prep] vs DC ${dc}, ${degree}): The six crimson monoliths ignite — stepping onto Akiton, the Red Star (+80 XP)!`;
 
       return {
         ok: true,
@@ -1175,7 +1175,7 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
       const summary =
         `Mandibles of Ruin updated — High Alert: ${nextB5.highAlertActive ? 'ACTIVE' : 'Stealth'}, ` +
         `${waveInfo.statusLabel}` +
-        (nextB5.firstSunMagePact ? ' · First Sun-Mage Bridge Sabotage READY' : '') +
+        (nextB5.firstSunMagePact ? ' · Old-Mage Jatembe Bridge Sabotage READY' : '') +
         (nextB5.sovereignDefeated ? ' · Sovereign of Biting Swarms VANQUISHED!' : '.');
 
       return {
@@ -1191,6 +1191,6 @@ export const book5RedHorizonSubsystem: AdventurePathSubsystem<
       };
     }
 
-    return { ok: false, state, logEntry: 'Unhandled Book 5 Red Horizon action.' };
+    return { ok: false, state, logEntry: 'Unhandled Book 5 Red Star action.' };
   },
 };

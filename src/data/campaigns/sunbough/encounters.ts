@@ -72,7 +72,7 @@ const RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
   storageBarn: {
     id: 'sunbough-b1-storage-barn',
     title: 'Storage Barn Gremlins',
-    subtitle: 'Chapter 1 · Sunstorm Wardens Perquisite',
+    subtitle: 'Chapter 1 · Tempest-Sun Mages Perquisite',
     description:
       'Four pugwampi gremlins have nested across the three raised timber loading platforms above the glowing containment circle. Nonlethal takedowns, silver-bell intimidation, or peer diplomacy can end the skirmish peacefully.',
     intendedPartyLevel: 1,
@@ -140,7 +140,7 @@ const RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
         id: 'loot-tarnished-silver-handbell',
         name: 'Tarnished Silver Handbell',
         gpValue: 4,
-        description: 'A Sunbough watch-bell the gremlins tried to bury under grain sacks.',
+        description: 'A Magaambya watch-bell the gremlins tried to bury under grain sacks.',
       },
     ],
   },
@@ -148,7 +148,7 @@ const RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
   scarletClearing: {
     id: 'sunbough-b1-scarlet-clearing',
     title: 'Scarlet Cap Clearing',
-    subtitle: 'Chapter 1 · Cascade Weavers Perquisite',
+    subtitle: 'Chapter 1 · Cascade Bearers Perquisite',
     description:
       'Umbo, a wandering toadstool-keeper who has claimed the scarlet caps as family, rises from the banyan roots and bars your cohort from the harvest.',
     intendedPartyLevel: 1,
@@ -209,7 +209,7 @@ const RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
         id: 'loot-vial-of-scarlet-cap-ritual-oil',
         name: 'Vial of Scarlet-Cap Ritual Oil',
         gpValue: 12,
-        description: 'Luminous botanical oil prized by Cascade Weaver alchemists.',
+        description: 'Luminous botanical oil prized by Cascade Bearer alchemists.',
       },
     ],
   },
@@ -438,7 +438,7 @@ const RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
       {
         id: 'scrollroom-swarm',
         compendiumId: 'strength-of-thousands-bestiary:rSCb5qmvljAHZ65d',
-        spawnX: 16,
+        spawnX: 14,
         spawnY: 4,
       },
       {

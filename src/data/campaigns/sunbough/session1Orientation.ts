@@ -14,14 +14,14 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
   schemaVersion: 2,
   sessionNumber: 1,
   title: 'Orientation & Branch Perquisites',
-  subtitle: 'Book 1, Chapter 1 · First Week at the Sunbough Collegium',
-  golarionRegion: 'The Sunbough Collegium · Kafira',
+  subtitle: 'Book 1, Chapter 1 · First Week at the Magaambya',
+  golarionRegion: 'The Magaambya · Nantambu',
   levelRange: { min: 1, max: 2 },
   advancementXp: 1000,
   downtimeDays: 14,
   ventureCaptain: 'Lore-Keeper Tunde Osei',
   summary:
-    'Arrive on the river-ringed campus of the Sunbough Collegium, complete a multi-stage admission interview with Lore-Keeper Tunde Osei, settle into Spire Dormitory alongside your fellow first-year initiates, resolve five House perquisites through wits, negotiation, or steel, and defend the Introduction Ceremony on the Keyhole Mosaic Dais.',
+    'Arrive on the river-ringed campus of the Magaambya, complete a multi-stage admission interview with Lore-Keeper Tunde Osei, settle into Spire Dormitory alongside your fellow first-year initiates, resolve five House perquisites through wits, negotiation, or steel, and defend the Introduction Ceremony on the Keyhole Mosaic Dais.',
   continuityNotes:
     'Completing Chapter 1 establishes the cohort’s scholarly calling, Spire Dormitory friendships, and House Perquisite standing, while seeding early clues about red-clay subterranean tunnels and the mysterious "stone-walker" driving pests upward onto the island.',
   foreshadowingSeeds: [
@@ -56,7 +56,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
     {
       id: 'refl-s1-peaceful-barn',
       question:
-        'Your cohort coaxed the pugwampis out of the Storage Barn without spilling blood. What does choosing clever parley over quick violence say about the kind of Sunbough scholars you intend to become?',
+        'Your cohort coaxed the pugwampis out of the Storage Barn without spilling blood. What does choosing clever parley over quick violence say about the kind of Magaambya scholars you intend to become?',
       requiresFlag: 's1_barn_peaceful',
       priority: 12,
       dmNote: 'Pays off compassionate problem-solving in Book 1–2 House reputation.',
@@ -95,13 +95,13 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       id: 's1-interview',
       type: 'conversation',
       title: 'Admission Interview Under the Banyan Arcade',
-      location: 'Sunbough Collegium · Welcome Arch',
+      location: 'Magaambya · Welcome Arch',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       npcId: 'mentor-tunde-osei',
       restAvailability: 'full',
       restReason: 'Arrival morning on campus; full daily preparations are complete.',
       introNarration:
-        'Warm river mist lifts off the turquoise ring-canal surrounding the Sunbough Collegium as bells chime from the central white dome. Beneath a cool arcade of braided banyan roots, Lore-Keeper Tunde Osei waits with a cedar writing board, four cups of sweet hibiscus tea, and an easy, observant smile. His indigo robe is stitched at the cuffs with marigold embroidery representing all five scholarly Houses.\n\n"Take a breath and let the river breeze cool your shoulders," Tunde says warmly, gesturing toward a semicircular stone bench. "Eight millennia of scholars crossed that same bridge before you—some terrified, some boastful, all changed by the work ahead. Before I hand over your keys to Spire Dormitory, I’d like to hear your voices."',
+        'Warm river mist lifts off the turquoise ring-canal surrounding the Magaambya as bells chime from the central white dome. Beneath a cool arcade of braided banyan roots, Lore-Keeper Tunde Osei waits with a cedar writing board, four cups of sweet hibiscus tea, and an easy, observant smile. His indigo robe is stitched at the cuffs with marigold embroidery representing all five scholarly Houses.\n\n"Take a breath and let the river breeze cool your shoulders," Tunde says warmly, gesturing toward a semicircular stone bench. "Eight millennia of scholars crossed that same bridge before you—some terrified, some boastful, all changed by the work ahead. Before I hand over your keys to Spire Dormitory, I’d like to hear your voices."',
       startTurnId: 'turn-greeting',
       returnNodeId: 's1-campus-hub',
       nextNodeId: 's1-aptitude-trials',
@@ -110,7 +110,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           id: 'turn-greeting',
           speakerName: 'Lore-Keeper Tunde Osei',
           speakerRole: 'Primary Faculty Mentor & Archivist',
-          text: '"Every initiate arrives carrying a different spark—and every spark shapes the kind of magic our island grows. Tell me candidly: what drew your cohort across the water to ask for a seat at the Sunbough Collegium?"',
+          text: '"Every initiate arrives carrying a different spark—and every spark shapes the kind of magic our island grows. Tell me candidly: what drew your cohort across the water to ask for a seat at the Magaambya?"',
           options: [
             {
               id: 'opt-answer-magic',
@@ -126,11 +126,11 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
                 summary: 'Pledged to bridge arcane discipline and primal craft during Tunde Osei’s admission interview.',
                 traits: ['curious', 'scholarly'],
                 note: '{pc} spoke of weaving arcane theory with living primal magic during orientation.',
-                dmHook: 'Instructor Koride and Cascade Weavers faculty recall this pledge in Chapter 2.',
+                dmHook: 'Instructor Koride and Cascade Bearers faculty recall this pledge in Chapter 2.',
               },
               outcomes: {
                 criticalSuccess:
-                  'Tunde’s eyes brighten with genuine delight. "Ha! The Cascade Weavers will argue over who sponsors you first—and Monsoon Scribes will smile to hear primal craft named an equal partner. Take this brass chalk-holder; its nib writes cleanly even in a river squall."',
+                  'Tunde’s eyes brighten with genuine delight. "Ha! The Cascade Bearers will argue over who sponsors you first—and Rain-Scribes will smile to hear primal craft named an equal partner. Take this brass chalk-holder; its nib writes cleanly even in a river squall."',
                 success:
                   'Tunde nods slowly and draws a crisp star beside your cohort’s names. "You understand our founder’s core truth already: rigid walls between schools of magic make brittle scholars."',
                 failure:
@@ -148,16 +148,16 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               choice: {
                 id: 's1_calling',
                 value: 'community',
-                summary: 'Emphasized civic service and compassion for Kafira’s people during orientation.',
+                summary: 'Emphasized civic service and compassion for Nantambu’s people during orientation.',
                 traits: ['compassionate', 'grounded'],
-                note: '{pc} vowed to keep ordinary people at the heart of every spell learned at Sunbough.',
-                dmHook: 'Verdant Canopy mentors and Kafira envoys in Chapter 3 echo this commitment.',
+                note: '{pc} vowed to keep ordinary people at the heart of every spell learned at Magaambya.',
+                dmHook: 'Emerald Boughs mentors and Nantambu envoys in Chapter 3 echo this commitment.',
               },
               outcomes: {
                 criticalSuccess:
-                  'Tunde sets his clipboard down and lays a palm over his heart. "That is the oldest vow carved into Welcome Walk. Verdant Canopy emissaries and Sunstorm Wardens alike will remember those words long after your first term ends."',
+                  'Tunde sets his clipboard down and lays a palm over his heart. "That is the oldest vow carved into Welcome Walk. Emerald Boughs emissaries and Tempest-Sun Mages alike will remember those words long after your first term ends."',
                 success:
-                  'Tunde smiles warmly, his gaze softening. "Hold onto that conviction when the debates grow abstract. Kafira’s river-folk are the soil our island’s magic grows in."',
+                  'Tunde smiles warmly, his gaze softening. "Hold onto that conviction when the debates grow abstract. Nantambu’s river-folk are the soil our island’s magic grows in."',
                 failure:
                   'Tunde tilts his head with an encouraging grin. "Fine instincts—and easily said in the cool morning shade. Let’s see how gracefully you live them out during perquisite week."',
               },
@@ -176,13 +176,13 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
                 summary: 'Declared a devotion to preserving forgotten histories and living memory.',
                 traits: ['observant', 'thoughtful'],
                 note: '{pc} entered the Collegium to safeguard stories and buried truths.',
-                dmHook: 'Chroniclers’ Hearth peers (Kweku and Ndali) warm rapidly to this ethos.',
+                dmHook: 'Uzunjati peers (Kweku and Ndali) warm rapidly to this ethos.',
               },
               outcomes: {
                 criticalSuccess:
-                  'Tunde’s eyebrows lift in admiration. "A Chroniclers’ Hearth answer if ever I heard one! The Tree-Stump Library holds root-vault scrolls older than most kingdoms—and some of them still wait for eyes patient enough to read them."',
+                  'Tunde’s eyebrows lift in admiration. "A Uzunjati answer if ever I heard one! The Tree-Stump Library holds root-vault scrolls older than most kingdoms—and some of them still wait for eyes patient enough to read them."',
                 success:
-                  'Tunde taps his cedar board appreciatively. "Memory is its own kind of ward. You’ll find kindred spirits in Chroniclers’ Hearth—and plenty of dusty margins waiting for fresh ink."',
+                  'Tunde taps his cedar board appreciatively. "Memory is its own kind of ward. You’ll find kindred spirits in Uzunjati—and plenty of dusty margins waiting for fresh ink."',
                 failure:
                   'Tunde offers a wry smile. "Just remember that living histories talk back! Listen to the market-folk and classmates as closely as you read old vellum."',
               },
@@ -205,9 +205,9 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               },
               outcomes: {
                 criticalSuccess:
-                  'Tunde laughs brightly, clearly impressed by your steel. "Coach Mafika is going to love you on the Sparring Field! Just remember the Sunstorm Wardens’ second rule: true valor knows when a quiet word saves a life better than a lightning bolt."',
+                  'Tunde laughs brightly, clearly impressed by your steel. "Coach Mafika is going to love you on the Sparring Field! Just remember the Tempest-Sun Mages’ second rule: true valor knows when a quiet word saves a life better than a lightning bolt."',
                 success:
-                  'Tunde inclines his head respectfully. "Courage without arrogance is rarer than gold. The Sunstorm Wardens will sharpen that resolve—and temper it with wisdom."',
+                  'Tunde inclines his head respectfully. "Courage without arrogance is rarer than gold. The Tempest-Sun Mages will sharpen that resolve—and temper it with wisdom."',
                 failure:
                   'Tunde folds his hands calmly. "Fierce spirit! Here on the island, though, you’ll learn that half our battles are won with patience, chalk, and listening before anyone draws steel."',
               },
@@ -219,7 +219,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           id: 'turn-house-counsel',
           speakerName: 'Lore-Keeper Tunde Osei',
           speakerRole: 'Primary Faculty Mentor & Archivist',
-          text: '"Good—very good. At the Sunbough Collegium you never belong to only one narrow lane. You will eventually swear to a primary House and a secondary House among our five branches: Cascade Weavers, Verdant Canopy, Monsoon Scribes, Sunstorm Wardens, and Chroniclers’ Hearth." As he finishes the sentence, his fingers briefly tap a folded red-wax note tucked beneath his sleeve, and a flicker of weary concern crosses his eyes before his warm smile returns.',
+          text: '"Good—very good. At the Magaambya you never belong to only one narrow lane. You will eventually swear to a primary House and a secondary House among our five branches: Cascade Bearers, Emerald Boughs, Rain-Scribes, Tempest-Sun Mages, and Uzunjati." As he finishes the sentence, his fingers briefly tap a folded red-wax note tucked beneath his sleeve, and a flicker of weary concern crosses his eyes before his warm smile returns.',
           isTopicHub: true,
           hubPrompt: 'Read Tunde’s demeanor, ask about the five Houses, or move on to your Spire Dormitory peers.',
           options: [
@@ -251,7 +251,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               setsFlag: 's1_houses_explained',
               outcomes: {
                 success:
-                  '"Rivalries? Friendly ones—mostly over who gets the best greenhouse plots or wins the Starday sparring ribbon!" Tunde laughs. "Cascade Weavers push magical imagination, Verdant Canopy builds bridges with Kafira, Monsoon Scribes adapt to storm and wilds, Sunstorm Wardens champion valor, and Chroniclers’ Hearth keeps eight thousand years of memory alive. Every student walks with two Houses so no virtue grows lopsided."',
+                  '"Rivalries? Friendly ones—mostly over who gets the best greenhouse plots or wins the Starday sparring ribbon!" Tunde laughs. "Cascade Bearers push magical imagination, Emerald Boughs builds bridges with Nantambu, Rain-Scribes adapt to storm and wilds, Tempest-Sun Mages champion valor, and Uzunjati keeps eight thousand years of memory alive. Every student walks with two Houses so no virtue grows lopsided."',
               },
             },
             {
@@ -354,7 +354,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           id: 'turn-perquisites',
           speakerName: 'Lore-Keeper Tunde Osei',
           speakerRole: 'Primary Faculty Mentor & Archivist',
-          text: '"Before the formal Introduction Ceremony on the Keyhole Mosaic Dais, every initiate cohort completes at least three orientation assignments across the island and Kafira’s canal market. Settle into Spire Dormitory first, then choose the House perquisites that call to you."',
+          text: '"Before the formal Introduction Ceremony on the Keyhole Mosaic Dais, every initiate cohort completes at least three orientation assignments across the island and Nantambu’s canal market. Settle into Spire Dormitory first, then choose the House perquisites that call to you."',
           isTopicHub: true,
           hubPrompt: 'Ask Tunde for advice on specific perquisites or collect your dormitory keys and head onto campus.',
           options: [
@@ -365,7 +365,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               stayOnTurn: true,
               outcomes: {
                 success:
-                  '"First, unpack at Spire Dormitory—check the cobwebbed spare chamber and the east bathhouse while you’re settling in. Beyond that: Sunstorm Wardens need noisy gremlins cleared from the Storage Barn (bloodless wit earns full praise!); Cascade Weavers need luminous scarlet-cap oil from the eastern banyan grove; Monsoon Scribes have an errand across the Kafira Rain-Market bridge; and Verdant Canopy & Chroniclers’ Hearth ask that you deliver welcome mail and spend an evening trading stories with your Spire Dormitory peers."',
+                  '"First, unpack at Spire Dormitory—check the cobwebbed spare chamber and the east bathhouse while you’re settling in. Beyond that: Tempest-Sun Mages need noisy gremlins cleared from the Storage Barn (bloodless wit earns full praise!); Cascade Bearers need luminous scarlet-cap oil from the eastern banyan grove; Rain-Scribes have an errand across the Nantambu Rain-Market bridge; and Emerald Boughs & Uzunjati ask that you deliver welcome mail and spend an evening trading stories with your Spire Dormitory peers."',
               },
             },
             {
@@ -386,7 +386,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               setsFlag: 's1_interview_complete',
               outcomes: {
                 success:
-                  'Tunde presses four warm brass keys and a folded vellum map of the ring-canal into your hands. "Welcome to the Sunbough Collegium, initiates. Make your first week one the island remembers—and meet me at the Keyhole Mosaic Dais when you’re ready for the Introduction Ceremony."',
+                  'Tunde presses four warm brass keys and a folded vellum map of the ring-canal into your hands. "Welcome to the Magaambya, initiates. Make your first week one the island remembers—and meet me at the Keyhole Mosaic Dais when you’re ready for the Introduction Ceremony."',
               },
             },
           ],
@@ -398,7 +398,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       id: 's1-aptitude-trials',
       type: 'exploration',
       title: 'Five Things on the Teacher’s Table',
-      location: 'Sunbough Collegium · Welcome Arch',
+      location: 'Magaambya · Welcome Arch',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'none',
       narration:
@@ -510,13 +510,13 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
     's1-campus-hub': {
       id: 's1-campus-hub',
       type: 'hub',
-      title: 'Sunbough Island · Orientation Week',
-      location: 'The Sunbough Collegium Campus',
+      title: 'Magaambya Island · Orientation Week',
+      location: 'The Magaambya Campus',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'full',
       restReason: 'Spire Dormitory beds and dining hall meals allow full overnight recovery between campus tasks.',
       narration:
-        'Sunlight dances across the ring-canal surrounding the Collegium island as river barges glide beneath arched stone bridges. Complete at least three orientation assignments across the campus—from settling into Spire Dormitory and negotiating with the Storage Barn gremlins to browsing Kafira’s Rain-Market and trading evening stories with your classmates—before gathering at the Keyhole Mosaic Dais for the Introduction Ceremony.',
+        'Sunlight dances across the ring-canal surrounding the Collegium island as river barges glide beneath arched stone bridges. Complete at least three orientation assignments across the campus—from settling into Spire Dormitory and negotiating with the Storage Barn gremlins to browsing Nantambu’s Rain-Market and trading evening stories with your classmates—before gathering at the Keyhole Mosaic Dais for the Introduction Ceremony.',
       maxTimeSegments: 5,
       minTimeSegmentsRequired: 3,
       segmentMinutes: 120,
@@ -539,7 +539,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           location: 'Storage Barn (Northwest Campus)',
           category: 'Conversation',
           description:
-            'Sunstorm Wardens Perquisite: Scout the curved timber Storage Barn and confront Gremlin Boss Skrik-Tooth’s quartet of pugwampis—through clever parley, arcane chimes, or steel.',
+            'Tempest-Sun Mages Perquisite: Scout the curved timber Storage Barn and confront Gremlin Boss Skrik-Tooth’s quartet of pugwampis—through clever parley, arcane chimes, or steel.',
           targetNodeId: 's1-barn-approach',
           timeCostSegments: 1,
         },
@@ -549,17 +549,17 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           location: 'Botanical Groves (East Campus)',
           category: 'Optional Combat',
           description:
-            'Cascade Weavers Perquisite: Gather luminous ritual oil from beneath the great banyan while dealing with Umbo, the toadstool-keeper who guards it.',
+            'Cascade Bearers Perquisite: Gather luminous ritual oil from beneath the great banyan while dealing with Umbo, the toadstool-keeper who guards it.',
           targetNodeId: 's1-scarlet-clearing-combat',
           timeCostSegments: 1,
         },
         {
           id: 'lead-rain-market',
-          title: 'Kafira Rain-Market Errand',
-          location: 'Kafira Canal Market',
+          title: 'Nantambu Rain-Market Errand',
+          location: 'Nantambu Canal Market',
           category: 'Investigation',
           description:
-            'Monsoon Scribes Perquisite: Cross the northern bridge into Kafira’s bustling canal stalls to haggle with Scribe-Merchant Halima, corral escaped singing-chicks, and trade rumors with barge polesmen.',
+            'Rain-Scribes Perquisite: Cross the northern bridge into Nantambu’s bustling canal stalls to haggle with Scribe-Merchant Halima, corral escaped singing-chicks, and trade rumors with barge polesmen.',
           targetNodeId: 's1-rain-market',
           timeCostSegments: 1,
         },
@@ -569,7 +569,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           location: 'Spire Dormitory Lounge',
           category: 'Conversation',
           description:
-            'Verdant Canopy & Chroniclers’ Hearth Perquisite: Deliver faculty welcome letters and spend a lively evening getting to know Kess, Amara, Zahir, Dario, and Silken-Dawn Nyala.',
+            'Emerald Boughs & Uzunjati Perquisite: Deliver faculty welcome letters and spend a lively evening getting to know Kess, Amara, Zahir, Dario, and Silken-Dawn Nyala.',
           targetNodeId: 's1-mail-and-stories',
           timeCostSegments: 1,
         },
@@ -595,7 +595,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           {
             id: 'mk-storage-barn',
             label: 'Storage Barn',
-            subtitle: 'Sunstorm Wardens Perquisite',
+            subtitle: 'Tempest-Sun Mages Perquisite',
             kind: 'hub_lead',
             xPct: 36,
             yPct: 26,
@@ -605,7 +605,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           {
             id: 'mk-scarlet-grove',
             label: 'Scarlet Cap Grove',
-            subtitle: 'Cascade Weavers Perquisite',
+            subtitle: 'Cascade Bearers Perquisite',
             kind: 'hub_lead',
             xPct: 72,
             yPct: 56,
@@ -614,8 +614,8 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           },
           {
             id: 'mk-rain-market',
-            label: 'Kafira Market Bridge',
-            subtitle: 'Monsoon Scribes Perquisite',
+            label: 'Nantambu Market Bridge',
+            subtitle: 'Rain-Scribes Perquisite',
             kind: 'hub_lead',
             xPct: 63,
             yPct: 14,
@@ -670,7 +670,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           lootFound: {
             name: 'Pressed Silverleaf Bookmark',
             gpValue: 5,
-            description: 'Left behind by a past Cascade Weaver initiate; grants crisp notes during study.',
+            description: 'Left behind by a past Cascade Bearer initiate; grants crisp notes during study.',
           },
           outcomes: {
             criticalSuccess:
@@ -717,7 +717,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
             yPct: 44,
             npcId: 'kess-bonewhisper',
             npcName: 'Kess Bonewhisper',
-            npcRole: 'Bonekeeper-in-Training · Monsoon Scribes',
+            npcRole: 'Bonekeeper-in-Training · Rain-Scribes',
             inlineDialogue: {
               greeting:
                 'A small hyena-kin initiate clutches her walking stick while a fiercely alert speckled hen ruffles its feathers on her shoulder. "Oh! Thank the ancestors, new neighbors! I only went to fetch clean towels and something with WAY too many legs dropped out of the east bathhouse steam! Please tell me you’re better with giant bugs than I am!"',
@@ -806,7 +806,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       id: 's1-barn-approach',
       type: 'exploration',
       title: 'Scouting the Storage Barn',
-      location: 'Sunbough Storage Barn · East Doors',
+      location: 'Magaambya Storage Barn · East Doors',
       backdropUrl: SUNBOUGH_MAPS.storageBarn.url,
       restAvailability: 'short_only',
       narration:
@@ -898,7 +898,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       id: 's1-barn-parley',
       type: 'conversation',
       title: 'Parley in the Storage Barn',
-      location: 'Sunbough Storage Barn · Central Floor',
+      location: 'Magaambya Storage Barn · Central Floor',
       backdropUrl: SUNBOUGH_MAPS.storageBarn.url,
       restAvailability: 'none',
       restReason: 'Four jittery pugwampis are staring straight down at you from the rafters.',
@@ -974,7 +974,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
             },
             {
               id: 'opt-barn-bluff-wardens',
-              label: 'Bluff that Sunstorm Wardens are about to ignite the floor circle with cleansing fire unless they bolt now.',
+              label: 'Bluff that Tempest-Sun Mages are about to ignite the floor circle with cleansing fire unless they bolt now.',
               tone: 'Cunning',
               skill: 'deception',
               dc: 15,
@@ -1083,11 +1083,11 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
                 summary: 'Outwitted and peacefully escorted Gremlin Boss Skrik-Tooth’s band off campus without bloodshed.',
                 traits: ['clever', 'merciful'],
                 note: '{pc} resolved the Storage Barn infestation without shedding a drop of blood.',
-                dmHook: 'Sunstorm Wardens praise this restraint; Lore-Keeper Tunde brings it up in Chapter 2.',
+                dmHook: 'Tempest-Sun Mages praise this restraint; Lore-Keeper Tunde brings it up in Chapter 2.',
               },
               outcomes: {
                 success:
-                  'Skrik-Tooth reluctantly sets the brass dining bell on the top step, tips an imaginary crown, and leads his chattering quartet briskly out the south alley gate toward the far reeds. Sunstorm Warden monitors sign off on your perquisite slip with genuine admiration!',
+                  'Skrik-Tooth reluctantly sets the brass dining bell on the top step, tips an imaginary crown, and leads his chattering quartet briskly out the south alley gate toward the far reeds. Tempest-Sun Mage monitors sign off on your perquisite slip with genuine admiration!',
               },
             },
             {
@@ -1143,14 +1143,14 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               choice: {
                 id: 's1_barn_resolution',
                 value: 'peaceful',
-                summary: 'Brokered the "Treaty of the Dried Fig" to relocate Skrik-Tooth’s gremlins off Sunbough Island.',
+                summary: 'Brokered the "Treaty of the Dried Fig" to relocate Skrik-Tooth’s gremlins off Magaambya Island.',
                 traits: ['diplomatic', 'creative'],
                 note: '{pc} turned a chaotic gremlin infestation into a bloodless diplomatic triumph.',
-                dmHook: 'Faculty and Verdant Canopy scholars celebrate this creative resolution in Chapter 2.',
+                dmHook: 'Faculty and Emerald Boughs scholars celebrate this creative resolution in Chapter 2.',
               },
               outcomes: {
                 success:
-                  'With mock-solemn bows and stuffed pockets, Skrik-Tooth returns the dining bell and leads his band cheerfully across the south canal bridge without breaking a single lantern. The Sunstorm Warden stewards laugh in astonishment and stamp your perquisite parchment with a gold seal!',
+                  'With mock-solemn bows and stuffed pockets, Skrik-Tooth returns the dining bell and leads his band cheerfully across the south canal bridge without breaking a single lantern. The Tempest-Sun Mage stewards laugh in astonishment and stamp your perquisite parchment with a gold seal!',
               },
             },
             {
@@ -1177,12 +1177,12 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       id: 's1-storage-barn-combat',
       type: 'combat',
       title: 'Storage Barn Gremlins',
-      location: 'Sunbough Storage Barn',
+      location: 'Magaambya Storage Barn',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.storageBarn),
       victoryFlag: 's1_barn_cleared',
       victoryNarration:
-        'The last pugwampi bolts out through the south alley door with its ears flattened, leaving behind a dented brass dining bell and muddy red-clay paw prints beside the floor grate. Sunstorm Warden monitors inspect the intact grain stores and sign off on your cohort’s perquisite slip.',
+        'The last pugwampi bolts out through the south alley door with its ears flattened, leaving behind a dented brass dining bell and muddy red-clay paw prints beside the floor grate. Tempest-Sun Mage monitors inspect the intact grain stores and sign off on your cohort’s perquisite slip.',
       allowPostCombatRecovery: true,
       nextNodeId: 's1-campus-hub',
     },
@@ -1206,12 +1206,12 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
     's1-rain-market': {
       id: 's1-rain-market',
       type: 'exploration',
-      title: 'Kafira Rain-Market Scavenger Run',
-      location: 'Kafira Canal Market',
+      title: 'Nantambu Rain-Market Scavenger Run',
+      location: 'Nantambu Canal Market',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'short_only',
       narration:
-        'A warm afternoon sunshower turns Kafira’s canal-side market into a kaleidoscope of oiled-cloth awnings, sizzling plantain stalls, ginger steam, and laughing vendors. The Monsoon Scribes entrusted your cohort with a classic first-week test of practical grace: recover three escaped singing-chicks, haggle with sharp-eyed Scribe-Merchant Halima for genuine waterproof archival ink, and listen to the river-folk who know every ripple around Sunbough Island.',
+        'A warm afternoon sunshower turns Nantambu’s canal-side market into a kaleidoscope of oiled-cloth awnings, sizzling plantain stalls, ginger steam, and laughing vendors. The Rain-Scribes entrusted your cohort with a classic first-week test of practical grace: recover three escaped singing-chicks, haggle with sharp-eyed Scribe-Merchant Halima for genuine waterproof archival ink, and listen to the river-folk who know every ripple around Magaambya Island.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 2,
       minHotspotsHint: 'Complete at least two market errands or vendor conversations before returning across the campus bridge.',
@@ -1238,7 +1238,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           id: 'hs-market-ink',
           label: 'Inspect & Haggle for Monsoon-Proof Archival Ink',
           description:
-            'Verify the resin seal on Scribe-Merchant Halima’s sepia-shellac flasks so the Monsoon Scribes get genuine archival ink rather than watered dye.',
+            'Verify the resin seal on Scribe-Merchant Halima’s sepia-shellac flasks so the Rain-Scribes get genuine archival ink rather than watered dye.',
           skill: 'society',
           dc: 14,
           timeMinutes: 20,
@@ -1278,24 +1278,24 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
         aspectRatio: '3 / 4',
         startXPct: 62,
         startYPct: 14,
-        ambientHint: 'Warm rain drums on painted canvas awnings along Kafira’s bustling north canal bank.',
+        ambientHint: 'Warm rain drums on painted canvas awnings along Nantambu’s bustling north canal bank.',
         markers: [
           {
             id: 'mk-mkt-halima',
             label: 'Scribe-Merchant Halima’s Stall',
-            subtitle: 'Talk Ink Craft & Kafira News',
+            subtitle: 'Talk Ink Craft & Nantambu News',
             kind: 'conversation',
             xPct: 74,
             yPct: 12,
             npcName: 'Scribe-Merchant Halima',
-            npcRole: 'Archival Ink Maker · Kafira Market',
+            npcRole: 'Archival Ink Maker · Nantambu Market',
             inlineDialogue: {
               greeting:
-                'A silver-haired artisan taps a brass pipette against rows of jewel-colored ink bottles beneath a marigold awning. "Fresh Collegium faces! Let me guess—Monsoon Scribes sent you for waterproof sepia before the monsoon hits, eh? Tell me, young initiates: do your teachers still teach students to listen to the city, or only to dusty scrolls?"',
+                'A silver-haired artisan taps a brass pipette against rows of jewel-colored ink bottles beneath a marigold awning. "Fresh Collegium faces! Let me guess—Rain-Scribes sent you for waterproof sepia before the monsoon hits, eh? Tell me, young initiates: do your teachers still teach students to listen to the city, or only to dusty scrolls?"',
               options: [
                 {
                   id: 'inl-halima-respect',
-                  label: 'Tell Halima the city and the Collegium are one living river—and ask how Kafira sees the academy.',
+                  label: 'Tell Halima the city and the Collegium are one living river—and ask how Nantambu sees the academy.',
                   skill: 'diplomacy',
                   dc: 14,
                   stayOnTurn: true,
@@ -1303,12 +1303,12 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
                   choice: {
                     id: 's1_kafira_reputation',
                     value: 'humble',
-                    summary: 'Earned Scribe-Merchant Halima’s respect by honoring Kafira’s artisans as equals.',
+                    summary: 'Earned Scribe-Merchant Halima’s respect by honoring Nantambu’s artisans as equals.',
                     traits: ['humble', 'civic-minded'],
                   },
                   outcomes: {
                     criticalSuccess:
-                      'Halima beams and slides an extra wax-sealed vial across the counter. "Now THAT is the Sunbough spirit! Most Kafira folk love the school—just watch out for smugglers around the lower canals lately; someone’s been buying up unusual brass chimes and tunnel chalk."',
+                      'Halima beams and slides an extra wax-sealed vial across the counter. "Now THAT is the Magaambya spirit! Most Nantambu folk love the school—just watch out for smugglers around the lower canals lately; someone’s been buying up unusual brass chimes and tunnel chalk."',
                     success:
                       'Halima nods warmly. "Good answer! Keep treating market-folk like neighbors instead of errand-runners, and this city will have your back when you need it."',
                     failure:
@@ -1380,19 +1380,19 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           title: 'Camphor Tea & Courage with Kess Bonewhisper',
           npcId: 'kess-bonewhisper',
           npcName: 'Kess Bonewhisper',
-          npcRole: 'Bonekeeper-in-Training · Monsoon Scribes (Hyena-Kin)',
+          npcRole: 'Bonekeeper-in-Training · Rain-Scribes (Hyena-Kin)',
           location: 'Spire Dormitory West Alcove',
           setup:
-            'Kess sits cross-legged on a woven mat, gently braiding dried marigolds around her walking stick while her speckled hen, Pebble, keeps solemn watch over a stack of Monsoon Scribes field notebooks.',
+            'Kess sits cross-legged on a woven mat, gently braiding dried marigolds around her walking stick while her speckled hen, Pebble, keeps solemn watch over a stack of Rain-Scribes field notebooks.',
           prompt:
             '"My whole clan pooled silver so I could cross the savannah and study here—and on my very first week I panicked over a bathhouse spider! Tell me honestly: do you ever feel like everyone else on this island already belongs, while you’re still catching your breath?"',
           responses: [
             {
               id: 'resp-kess-empathy',
-              label: 'Admit that everyone feels small on day one—and offer to trade Monsoon Scribes study drills together.',
+              label: 'Admit that everyone feels small on day one—and offer to trade Rain-Scribes study drills together.',
               tone: 'Warm',
               reply:
-                'Kess’s eyes glisten and Pebble lets out a soft, approving cluck. "Hearing you say that lifts a boulder off my chest! Deal—you help me steady my nerves before practicals, and I’ll sit up with you whenever a Monsoon Scribes exam goes sideways so a slip never turns into disaster."',
+                'Kess’s eyes glisten and Pebble lets out a soft, approving cluck. "Hearing you say that lifts a boulder off my chest! Deal—you help me steady my nerves before practicals, and I’ll sit up with you whenever a Rain-Scribes exam goes sideways so a slip never turns into disaster."',
               setsFlag: 's1_bonded_kess',
               choice: {
                 id: 's1_dorm_evening',
@@ -1444,19 +1444,19 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           title: 'Dawn Drills & Reform with Amara Kofi',
           npcId: 'amara-kofi',
           npcName: 'Amara Kofi',
-          npcRole: 'Ace Scholar & Drill Captain · Sunstorm Wardens',
+          npcRole: 'Ace Scholar & Drill Captain · Tempest-Sun Mages',
           location: 'Spire Dormitory North Steps',
           setup:
             'Even at dusk, Amara radiates sunlit energy—sketching tactical footwork diagrams on a slate with one hand while sorting sign-up sheets for three different campus clubs with the other.',
           prompt:
-            '"Hey—glad I caught you! My family has worn Sunstorm Warden sashes for four generations, and half the elders think tradition means never changing a single rule. Me? I want our cohort to honor the Collegium by making it braver and fairer. Are you in for my dawn study-and-sparring circle?"',
+            '"Hey—glad I caught you! My family has worn Tempest-Sun Mage sashes for four generations, and half the elders think tradition means never changing a single rule. Me? I want our cohort to honor the Collegium by making it braver and fairer. Are you in for my dawn study-and-sparring circle?"',
           responses: [
             {
               id: 'resp-amara-join',
               label: 'Sign on enthusiastically and trade ideas on how initiates can protect campus together.',
               tone: 'Spirited',
               reply:
-                '"YES! That’s the fire I was hoping for!" Amara claps your shoulder with an infectious laugh. "Bring your sharpest notes at sunrise—we’re going to make every Sunstorm Warden exam look effortless, and we’ll be ready if Coach Mafika calls us into the Starday rings!"',
+                '"YES! That’s the fire I was hoping for!" Amara claps your shoulder with an infectious laugh. "Bring your sharpest notes at sunrise—we’re going to make every Tempest-Sun Mage exam look effortless, and we’ll be ready if Coach Mafika calls us into the Starday rings!"',
               setsFlag: 's1_bonded_amara',
               choice: {
                 id: 's1_dorm_evening',
@@ -1464,7 +1464,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
                 summary: 'Joined Amara Kofi’s dawn study-and-sparring circle in Spire Dormitory.',
                 scope: 'character',
                 traits: ['spirited', 'steadfast'],
-                note: '{pc} signed up for Amara Kofi’s sunrise Sunstorm Warden drills.',
+                note: '{pc} signed up for Amara Kofi’s sunrise Tempest-Sun Mage drills.',
                 dmHook: 'Amara cheers loudly for the cohort during the Chapter 2 Starday Bouts.',
               },
             },
@@ -1486,7 +1486,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
             {
               id: 'resp-amara-barn-peace',
               requiresFlag: 's1_barn_peaceful',
-              label: 'Bring up how your cohort cleared the Storage Barn without bloodshed—and ask what Sunstorm Wardens make of diplomacy.',
+              label: 'Bring up how your cohort cleared the Storage Barn without bloodshed—and ask what Tempest-Sun Mages make of diplomacy.',
               tone: 'Thoughtful',
               reply:
                 'Amara’s grin turns fiercely proud. "I heard about your Treaty of the Dried Fig! Half the old wardens blinked twice, and Coach Mafika laughed until tears ran down his cheeks. Protecting campus without hurting frightened little fey? THAT is the reform I want to champion!"',
@@ -1507,19 +1507,19 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           title: 'Contraband Spice-Brew with Zahir Slypaw',
           npcId: 'zahir-slypaw',
           npcName: 'Zahir Slypaw',
-          npcRole: 'Brilliant Slacker & Tinkerer · Cascade Weavers (Catfolk)',
+          npcRole: 'Brilliant Slacker & Tinkerer · Cascade Bearers (Catfolk)',
           location: 'Spire Dormitory Window Cushion',
           setup:
             'Zahir lounges sideways across a sun-warmed windowsill, tail flicking lazily as a tiny clockwork copper kettle whistles softly beside an upside-down arcane textbook he clearly hasn’t opened since lunch.',
           prompt:
-            '"Psst—pull up a cushion. Fresh cardamom-mint brew, strictly off the dining hall ledger. Everyone in Cascade Weavers acts like you have to stay awake for forty hours straight to grasp resonant lattices, when half the breakthroughs happen mid-nap! Tell me—are you rule-followers, or do you like clever shortcuts?"',
+            '"Psst—pull up a cushion. Fresh cardamom-mint brew, strictly off the dining hall ledger. Everyone in Cascade Bearers acts like you have to stay awake for forty hours straight to grasp resonant lattices, when half the breakthroughs happen mid-nap! Tell me—are you rule-followers, or do you like clever shortcuts?"',
           responses: [
             {
               id: 'resp-zahir-banter',
               label: 'Accept a mug and trade clever arcane shortcuts—as long as nobody gets hurt.',
               tone: 'Playful',
               reply:
-                'Zahir’s whiskers twitch in pure delight as he pours two steaming cups. "Aha! Sensible rebels—my favorite kind! Stick with me come mid-terms; I’ve got memory mnemonics that let you cram Cascade Weavers theory all night without feeling a shred of exhaustion."',
+                'Zahir’s whiskers twitch in pure delight as he pours two steaming cups. "Aha! Sensible rebels—my favorite kind! Stick with me come mid-terms; I’ve got memory mnemonics that let you cram Cascade Bearers theory all night without feeling a shred of exhaustion."',
               setsFlag: 's1_bonded_zahir',
               choice: {
                 id: 's1_dorm_evening',
@@ -1568,7 +1568,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           title: 'Invisible Ink & Quiet Trust with Dario Cipher',
           npcId: 'dario-cipher',
           npcName: 'Dario Cipher',
-          npcRole: 'Cryptographer · Verdant Canopy',
+          npcRole: 'Cryptographer · Emerald Boughs',
           location: 'Spire Dormitory Corner Reading Desk',
           setup:
             'Dario sits angled with his back to the stone wall, brushing pale alchemical ink across a leather notebook whose sentences fade to blank parchment seconds after he writes them.',
@@ -1630,19 +1630,19 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
           title: 'Spiced Tea & Giggling Twins with Silken-Dawn Nyala',
           npcId: 'silken-dawn-nyala',
           npcName: 'Silken-Dawn Nyala',
-          npcRole: 'Dreamweaver & Parent · Verdant Canopy (Weaver-Kin)',
+          npcRole: 'Dreamweaver & Parent · Emerald Boughs (Weaver-Kin)',
           location: 'Spire Dormitory Central Rug',
           setup:
             'Draped in an exquisite hand-woven emerald shawl, Silken-Dawn Nyala balances a steaming clay teapot while two bright-eyed toddler twins—briefly sporting extra fuzzy spider-arms before giggling back into human form—stack wooden blocks around her knees.',
           prompt:
-            '"Come sit, dears—your boots still have river dust on them!" Nyala laughs warmly, pouring cups for everyone. "Most initiates arrive thinking great magic only lives in grand towers. Balancing seminars with two shapeshifting toddlers teaches you fast that magic is how we care for one another every day. How has Sunbough treated your hearts so far?"',
+            '"Come sit, dears—your boots still have river dust on them!" Nyala laughs warmly, pouring cups for everyone. "Most initiates arrive thinking great magic only lives in grand towers. Balancing seminars with two shapeshifting toddlers teaches you fast that magic is how we care for one another every day. How has Magaambya treated your hearts so far?"',
           responses: [
             {
               id: 'resp-nyala-twins',
               label: 'Kneel down to build a wobbly block castle with the twins and offer to help babysit during her lectures.',
               tone: 'Warm',
               reply:
-                'Both twins squeal in delight as the tower topples into soft cushions, and Nyala’s smile turns radiant. "Oh, bless your kind hearts! Any cohort patient enough to entertain my little weavers can handle any Verdant Canopy diplomat alive. Expect warm spiced tea outside your door before exams!"',
+                'Both twins squeal in delight as the tower topples into soft cushions, and Nyala’s smile turns radiant. "Oh, bless your kind hearts! Any cohort patient enough to entertain my little weavers can handle any Emerald Boughs diplomat alive. Expect warm spiced tea outside your door before exams!"',
               setsFlag: 's1_bonded_nyala',
               choice: {
                 id: 's1_dorm_evening',
@@ -1658,7 +1658,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               label: 'Ask what drew an already accomplished weaver to start over as a first-year initiate.',
               tone: 'Respectful',
               reply:
-                'Nyala smooths the emerald threads along her sleeve thoughtfully. "Because my children deserve a mother who never stopped learning—and because Verdant Canopy magic isn’t about prestige, it’s about binding communities tight enough to weather storms. Remember that when your own path gets steep."',
+                'Nyala smooths the emerald threads along her sleeve thoughtfully. "Because my children deserve a mother who never stopped learning—and because Emerald Boughs magic isn’t about prestige, it’s about binding communities tight enough to weather storms. Remember that when your own path gets steep."',
               setsFlag: 's1_bonded_nyala',
               choice: {
                 id: 's1_dorm_evening',
@@ -1674,7 +1674,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
               label: 'Share the vow you made to Lore-Keeper Tunde about keeping ordinary folk at the heart of your magic.',
               tone: 'Heartfelt',
               reply:
-                'Nyala sets her cup down and squeezes your hand warmly. "Then you are already Verdant Canopy in spirit, whatever Houses you choose! Hold onto that vow—Kafira and this campus both need scholars who remember why they cast."',
+                'Nyala sets her cup down and squeezes your hand warmly. "Then you are already Emerald Boughs in spirit, whatever Houses you choose! Hold onto that vow—Nantambu and this campus both need scholars who remember why they cast."',
               setsFlag: 's1_bonded_nyala',
               choice: {
                 id: 's1_dorm_evening',
@@ -1695,7 +1695,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       id: 's1-intro-ceremony-combat',
       type: 'combat',
       title: 'Introduction Ceremony on the Keyhole Dais',
-      location: 'Sunbough Island · Keyhole Mosaic Dais',
+      location: 'Magaambya Island · Keyhole Mosaic Dais',
       restAvailability: 'full',
       recommendLongRest: true,
       restReason: 'Rest overnight in Spire Dormitory before dressing for the morning Introduction Ceremony.',
@@ -1703,7 +1703,7 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
       victoryFlag: 's1_ceremony_saved',
       noticesSeedOnVictoryId: 'seed-subterranean-chime',
       victoryNarration:
-        'As Kurshkin’s prank falls apart and her last brass snare-chime goes spinning across the mosaic, the assembled faculty and Spire Dormitory initiates erupt into cheers! Kess, Amara, Zahir, Dario, and Silken-Dawn Nyala surge forward to clap your shoulders. Lore-Keeper Tunde Osei steps onto the sunburst mosaic, raises his carved staff, and formally welcomes your cohort as full initiates of the Sunbough Collegium—though his brow furrows deeply as he turns the dwarven-etched brass chime over in his palm. "These hash-marks match our oldest foundation tunnels," he murmurs. "Keep your eyes sharp next term, scholars."',
+        'As Kurshkin’s prank falls apart and her last brass snare-chime goes spinning across the mosaic, the assembled faculty and Spire Dormitory initiates erupt into cheers! Kess, Amara, Zahir, Dario, and Silken-Dawn Nyala surge forward to clap your shoulders. Lore-Keeper Tunde Osei steps onto the sunburst mosaic, raises his carved staff, and formally welcomes your cohort as full initiates of the Magaambya—though his brow furrows deeply as he turns the dwarven-etched brass chime over in his palm. "These hash-marks match our oldest foundation tunnels," he murmurs. "Keep your eyes sharp next term, scholars."',
       allowPostCombatRecovery: true,
       nextNodeId: 's1-debrief',
     },
@@ -1711,10 +1711,10 @@ export const SUNBOUGH_SESSION_1_ORIENTATION: SessionModule = {
     's1-debrief': {
       id: 's1-debrief',
       type: 'debrief',
-      title: 'Initiates of the Sunbough Collegium',
+      title: 'Initiates of the Magaambya',
       location: 'Keyhole Mosaic Dais · Reception',
       baseSummary:
-        'Your cohort weathered orientation week with grace, curiosity, and courage—completing your admission interview with Lore-Keeper Tunde Osei, tackling campus House perquisites, forging lasting friendships across Spire Dormitory, and saving the Introduction Ceremony from gremlin sabotage. Return to the Sunbough Campus Hub to mark your Perquisite Complete, advance your Academia studies, and prepare for First Term.',
+        'Your cohort weathered orientation week with grace, curiosity, and courage—completing your admission interview with Lore-Keeper Tunde Osei, tackling campus House perquisites, forging lasting friendships across Spire Dormitory, and saving the Introduction Ceremony from gremlin sabotage. Return to the Magaambya Campus Hub to mark your Perquisite Complete, advance your Academia studies, and prepare for First Term.',
       xpAward: 500,
       goldAwardPerPc: 12,
       reputationAward: 4,

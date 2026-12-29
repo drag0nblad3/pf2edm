@@ -24,7 +24,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
   sessionNumber: 16,
   title: 'Pranksters, Preparations & the Crimson Plaza',
   subtitle: 'Book 5, Act I · Nine Faculty Events, Airship Trial & Iobani Diplomacy',
-  golarionRegion: 'The Sunbough Collegium, Kafira & The Crimson Monolith Highlands',
+  golarionRegion: 'The Magaambya, Nantambu & The Crimson Monolith Highlands',
   levelRange: { min: 15, max: 16 },
   advancementXp: 500,
   downtimeDays: 14,
@@ -32,9 +32,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Elder Dimari, High Sun-Warden Oyambe & Instructor Izenna Mezitan',
   summary:
-    'Spend a bustling final teaching semester preparing for planar travel beyond the Crimson Gate: master three archive research topics, retrain into Driving Lore for free, navigate all nine iconic faculty episodes (from parleying with sovereign dragon Raido-Kaan and defusing rigged Kafira noodle carts to piloting Sunbough’s prototype airship and lecturing four notorious student pranksters), then trek to the Crimson Plaza to win over Warder-Chief Mponda and uncover Instructor Koride’s shocking theft of the Caustic Egg!',
+    'Spend a bustling final teaching semester preparing for planar travel beyond the Crimson Gate: master three archive research topics, retrain into Driving Lore for free, navigate all nine iconic faculty episodes (from parleying with sovereign dragon Raido-Kaan and defusing rigged Nantambu noodle carts to piloting Magaambya’s prototype airship and lecturing four notorious student pranksters), then trek to the Crimson Plaza to win over Warder-Chief Mponda and uncover Instructor Koride’s shocking theft of the Caustic Egg!',
   continuityNotes:
-    'Opens Book 5 (Doorway to the Red Horizon) directly from Elder Dimari’s Session 15 Crimson Gate revelation, rewarding Book 4 archives as Ten-Warriors diplomatic gifts and introducing the four prankster conversants and Iobani pact leading into Session 17.',
+    'Opens Book 5 (Doorway to the Red Star) directly from Elder Dimari’s Session 15 Crimson Gate revelation, rewarding Book 4 archives as Ten Magic Warriors diplomatic gifts and introducing the four prankster conversants and Iobani pact leading into Session 17.',
   foreshadowingSeeds: [
     {
       id: 'seed-b5-koride-theft',
@@ -59,14 +59,14 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
     {
       id: 'refl-s16-favorite-event',
       question:
-        'Between parleying with a sovereign dragon, piloting an experimental airship above Kafira, and lecturing four prankster conversants, which faculty semester moment made your cohort feel most like true masters of Sunbough?',
+        'Between parleying with a sovereign dragon, piloting an experimental airship above Nantambu, and lecturing four prankster conversants, which faculty semester moment made your cohort feel most like true masters of Magaambya?',
       priority: 15,
       dmNote: 'Celebrates the nine-event faculty semester.',
     },
     {
       id: 'refl-s16-koride-truth',
       question:
-        'Hearing Warder-Chief Mponda reveal that Instructor Koride stole the Caustic Egg from the Iobani reframed years of campus mysteries. How does your character feel about confronting Koride after rescuing the First Sun-Mage?',
+        'Hearing Warder-Chief Mponda reveal that Instructor Koride stole the Caustic Egg from the Iobani reframed years of campus mysteries. How does your character feel about confronting Koride after rescuing Old-Mage Jatembe?',
       requiresFlag: 's16_koride_theft_revealed',
       priority: 14,
       dmNote: 'Foreshadows Book 6 confrontation.',
@@ -97,7 +97,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       id: 's16-preparatory-briefing',
       type: 'conversation',
       title: 'Tree-Stump Archives: Three Months Before the Conjunction',
-      location: 'Sunbough Collegium · Tree-Stump Library',
+      location: 'Magaambya · Tree-Stump Library',
       backdropUrl: SUNBOUGH_MAPS.treeStumpLibrary.url,
       introNarration:
         'Golden light filters through the hollowed colossus of the **Tree-Stump Library**. **Elder Dimari** traces a shimmering celestial map in midair while **High Sun-Warden Oyambe** sets three leather-bound dossiers upon the table: *The Crimson Gate*, *The Iobani Wardens*, and *The Sovereign of Biting Swarms*. You have one full three-month teaching semester before the planetary conjunction aligns!',
@@ -108,7 +108,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
         'turn-s16-brief-1': {
           id: 'turn-s16-brief-1',
           speakerName: 'Elder Dimari & High Sun-Warden Oyambe',
-          speakerRole: 'Ancient Root-Warden & Head of Sunbough Collegium',
+          speakerRole: 'Ancient Root-Warden & Head of Magaambya',
           text: '"The six magnetic monoliths of the **Crimson Gate** open cleanly once every season—and your cohort has three months to research the Gate, prepare gifts for the secretive **Iobani Wardens**, and fulfill nine faculty commissions before our expedition marches. Master Tahenka’s workshop will also subsidize free **Driving Lore** retraining for any hero who wants vehicle mastery before we cross the stars!"',
           options: [
             {
@@ -136,11 +136,11 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
               setsFlag: 's16_prep_iobani-wardens_mastered',
               outcomes: {
                 criticalSuccess:
-                  'Complete mastery (2/2 RP)! You discover the Iobani descended from the First Sun-Mage’s Ten Warriors—and that authentic Ten-Warriors relics grant stacking +2 bonuses to Diplomacy (up to +8)!',
+                  'Complete mastery (2/2 RP)! You discover the Iobani descended from Old-Mage Jatembe’s Ten Warriors—and that authentic Ten Magic Warriors relics grant stacking +2 bonuses to Diplomacy (up to +8)!',
                 success:
-                  'You confirm the Iobani turned wary of Sunbough after an unnamed Collegium scholar stole a containment relic years ago.',
+                  'You confirm the Iobani turned wary of Magaambya after an unnamed Collegium scholar stole a containment relic years ago.',
                 failure:
-                  'Only fragmented clan charters remain in the open stacks; continue checking via the Red Horizon Hub tab.',
+                  'Only fragmented clan charters remain in the open stacks; continue checking via the Red Star Hub tab.',
               },
             },
             {
@@ -154,7 +154,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
                 criticalSuccess:
                   'Chilling breakthrough (2/2 RP)! The Sovereign is a hive-sorcerer woven from millions of stinging ants—you MUST finish the Sovereign with area damage at 0 HP or its Discorporate swarm reforms!',
                 success:
-                  'You confirm the Sovereign drove the First Sun-Mage beyond the world 250 years ago and commands a massive insectoid warship.',
+                  'You confirm the Sovereign drove Old-Mage Jatembe beyond the world 250 years ago and commands a massive insectoid warship.',
                 failure:
                   'Censored ink blots obscure the final chapters—time to step into the courtyard as your first semester visitor arrives!',
               },
@@ -179,10 +179,10 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       id: 's16-raido-kaan-parley',
       type: 'conversation',
       title: 'Event 1 · A Diplomatic Dilemma (Sovereign Dragon Raido-Kaan)',
-      location: 'Sunbough Ceremonial Courtyard',
+      location: 'Magaambya Ceremonial Courtyard',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.courtyardParley.url,
       introNarration:
-        'Golden clouds part as the immense sovereign dragon **Raido-Kaan** folds his wings onto Sunbough’s sunlit flagstones! **Lore-Keeper Asunna** hurries to your side, whispering that Raido-Kaan demands the central shard of the *Soulkeeping Scepter*—yet his patience cools every five minutes.',
+        'Golden clouds part as the immense sovereign dragon **Raido-Kaan** folds his wings onto Magaambya’s sunlit flagstones! **Lore-Keeper Asunna** hurries to your side, whispering that Raido-Kaan demands the central shard of the *Soulkeeping Scepter*—yet his patience cools every five minutes.',
       startTurnId: 'turn-s16-dragon-1',
       returnNodeId: 's16-raido-kaan-combat',
       nextNodeId: 's16-raido-kaan-combat',
@@ -191,18 +191,18 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
           id: 'turn-s16-dragon-1',
           speakerName: 'Raido-Kaan & Lore-Keeper Asunna',
           speakerRole: 'Ancient Sovereign Dragon Envoy & Collegium Lore-Keeper',
-          text: '"The central scepter-shard belongs under draconic stewardship, mortals—not gathering dust in a mortal vault. Convince me Sunbough understands the cosmic weight of what you guard, or yield the shard by right of claw!"',
+          text: '"The central scepter-shard belongs under draconic stewardship, mortals—not gathering dust in a mortal vault. Convince me Magaambya understands the cosmic weight of what you guard, or yield the shard by right of claw!"',
           options: [
             {
               id: 'opt-s16-dragon-diplomacy',
-              label: '[Diplomacy DC 36 with Asunna’s +1 Aid] Offer shared stewardship and invoke the First Sun-Mage’s ancient accords.',
+              label: '[Diplomacy DC 36 with Asunna’s +1 Aid] Offer shared stewardship and invoke Old-Mage Jatembe’s ancient accords.',
               skill: 'diplomacy',
               dc: 36,
               setsFlag: 's16_raido_kaan_pacified',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Raido-Kaan bows his horned crest in genuine admiration! He agrees to shared custody AND gifts you the **Gorget of the Primal Roar**—a priceless Ten-Warriors relic prized by the Iobani Wardens!',
+                  'Raido-Kaan bows his horned crest in genuine admiration! He agrees to shared custody AND gifts you the **Gorget of the Primal Roar**—a priceless Ten Magic Warriors relic prized by the Iobani Wardens!',
                 success:
                   'Impressed by your poise and Asunna’s scholarship, Raido-Kaan signs the custody accord and bestows the **Gorget of the Primal Roar** in mutual respect!',
                 failure:
@@ -211,7 +211,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
             },
             {
               id: 'opt-s16-dragon-society',
-              label: '[Society / Arcana DC 36] Cite ancestral sovereign-dragon treaty law to prove Sunbough holds lawful title.',
+              label: '[Society / Arcana DC 36] Cite ancestral sovereign-dragon treaty law to prove Magaambya holds lawful title.',
               skill: 'society',
               dc: 36,
               setsFlag: 's16_raido_kaan_pacified',
@@ -231,7 +231,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Raido-Kaan spreads his radiant wings, roaring across the Sunbough colonnade—roll initiative!',
+                  'Raido-Kaan spreads his radiant wings, roaring across the Magaambya colonnade—roll initiative!',
               },
             },
           ],
@@ -245,7 +245,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       victoryFlag: 's16_raido_kaan_combat_won',
       allowPostCombatRecovery: true,
       title: 'Courtyard Clash: Sovereign Dragon Raido-Kaan',
-      location: 'Sunbough Ceremonial Courtyard',
+      location: 'Magaambya Ceremonial Courtyard',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.raidoKaanParley),
       nextNodeId: 's16-campus-midterm-events',
     },
@@ -255,10 +255,10 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       id: 's16-campus-midterm-events',
       type: 'conversation',
       title: 'Events 2, 4, 7, 8 & 9 · Pixies, Concerts, First Flight, Seminar & Prism Ritual',
-      location: 'Sunbough Collegium · Auditorium, Launch Tower & Observatory',
+      location: 'Magaambya · Auditorium, Launch Tower & Observatory',
       backdropUrl: SUNBOUGH_MAPS.auditorium.url,
       introNarration:
-        'Mid-semester whirls by in a joyful cascade of Sunbough traditions: six starry-eyed **pixie admirers** sneak into Instructor Izenna’s study (Event 2); **Instructor Leseda** begs your help summoning a celestial bard backstage before her conservatory concert (Event 4); **Master Tahenka & Torin Skyflame** invite you aboard Sunbough’s prototype **airship** for its three-phase Maiden Flight (Event 7); **Lore-Keeper Tunde Osei** asks you to lecture four notorious prankster conversants—**Travino, Nahaja, Blen, and Bura**—who teleported Coach Mafika’s noodle cart onto the bell tower (Event 8); and **Lecturer Zuman** prepares his daring **Prism-Divination** ritual (Event 9)!',
+        'Mid-semester whirls by in a joyful cascade of Magaambya traditions: six starry-eyed **pixie admirers** sneak into Instructor Izenna’s study (Event 2); **Instructor Leseda** begs your help summoning a celestial bard backstage before her conservatory concert (Event 4); **Master Tahenka & Torin Skyflame** invite you aboard Magaambya’s prototype **airship** for its three-phase Maiden Flight (Event 7); **Lore-Keeper Tunde Osei** asks you to lecture four notorious prankster conversants—**Travino, Nahaja, Blen, and Bura**—who teleported Coach Mafika’s noodle cart onto the bell tower (Event 8); and **Lecturer Zuman** prepares his daring **Prism-Divination** ritual (Event 9)!',
       startTurnId: 'turn-s16-mid-1',
       returnNodeId: 's16-koride-field-trip',
       nextNodeId: 's16-koride-field-trip',
@@ -266,7 +266,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
         'turn-s16-mid-1': {
           id: 'turn-s16-mid-1',
           speakerName: 'Tahenka, Tunde Osei, Leseda, Izenna & Zuman',
-          speakerRole: 'Sunbough Collegium Senior Faculty',
+          speakerRole: 'Magaambya Senior Faculty',
           text: '"Every faculty wing needs seasoned Lore-Speakers this term! Guide Izenna’s pixie fans gently, help Leseda’s backstage summons, take the helm of our prototype airship, win over our four prankster conversants during the seminar, and anchor Zuman’s prismatic scrying crystal!"',
           options: [
             {
@@ -294,9 +294,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
               setsFlag: 's16_airship_named_ace',
               outcomes: {
                 criticalSuccess:
-                  'Ace Maiden Flight (12+ Flight Points)! You skim Kafira’s canal-spires cleanly, earn permanent **Airship Naming Rights** in the Hub, and claim a **Hawk Boat Feather Token** (+80 XP)!',
+                  'Ace Maiden Flight (12+ Flight Points)! You skim Nantambu’s canal-spires cleanly, earn permanent **Airship Naming Rights** in the Hub, and claim a **Hawk Boat Feather Token** (+80 XP)!',
                 success:
-                  'Smooth touchdown across all three flight phases! Tahenka gifts you a **Hawk Boat Feather Token** (60-ft fly speed) for Akitra!',
+                  'Smooth touchdown across all three flight phases! Tahenka gifts you a **Hawk Boat Feather Token** (60-ft fly speed) for Akiton!',
                 failure:
                   'A bumpy canopy scrape rattles Torin’s goggles, though you bring the hull home intact and still earn the **Hawk Boat Feather Token**.',
               },
@@ -310,7 +310,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
               setsFlag: 's16_essays_of_ten_earned',
               outcomes: {
                 criticalSuccess:
-                  'The four pranksters hang on your every word! Tunde Osei awards you the **Essays of the Ten Warriors** (Iobani Relic Gift #2 +1 circumstance to Recall Knowledge vs. Ten-Warriors lore, +60 XP)!',
+                  'The four pranksters hang on your every word! Tunde Osei awards you the **Essays of the Ten Warriors** (Iobani Relic Gift #2 +1 circumstance to Recall Knowledge vs. Ten Magic Warriors lore, +60 XP)!',
                 success:
                   'You earn 3+ Lesson Points, inspiring the pranksters to volunteer as disciplined scouts for your Crimson Gate expedition and earning the **Essays of the Ten Warriors**!',
                 failure:
@@ -326,7 +326,7 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Rainbow light blooms across the observatory! For ten unforgettable seconds, **Queen Sorsha of the Rune-Spire** speaks from the distant north, commending Sunbough’s champions (+60 XP)!',
+                  'Rainbow light blooms across the observatory! For ten unforgettable seconds, **Queen Sorsha of the Rune-Spire** speaks from the distant north, commending Magaambya’s champions (+60 XP)!',
                 success:
                   'The prismatic lens locks onto a luminous northern throne room—Queen Sorsha inclines her head in quiet recognition before the spell fades.',
                 failure:
@@ -357,8 +357,8 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       type: 'combat',
       victoryFlag: 's16_mafika_noodle_bombs_won',
       allowPostCombatRecovery: true,
-      title: 'Event 5 · Coach Mafika’s Kafira Noodle Bombs',
-      location: 'Kafira Canal-Market Plaza',
+      title: 'Event 5 · Coach Mafika’s Nantambu Noodle Bombs',
+      location: 'Nantambu Canal-Market Plaza',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK5_ENCOUNTER_MAP.kafiraNoodleAmbush),
       nextNodeId: 's16-nhyra-viper-vines',
     },
@@ -392,18 +392,18 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
           id: 'turn-s16-iobani-1',
           speakerName: 'Warder-Chief Mponda',
           speakerRole: 'Commander of the Iobani Gate-Wardens',
-          text: '"Sunbough robes upon our sacred highland? Bold—after your Collegium’s own **Instructor Koride** stole the **Caustic Egg** from our sealed vault years ago! Give me one reason not to drive every last scholar back down the mountain!"',
+          text: '"Magaambya robes upon our sacred highland? Bold—after your Collegium’s own **Instructor Koride** stole the **Caustic Egg** from our sealed vault years ago! Give me one reason not to drive every last scholar back down the mountain!"',
           options: [
             {
               id: 'opt-s16-iobani-gifts',
-              label: '[Diplomacy DC 33 with Ten-Warriors Relic Gifts] Present the Gorget of the Primal Roar & Essays of the Ten Warriors and swear to cleanse the Cathedral of the Hollow!',
+              label: '[Diplomacy DC 33 with Ten Magic Warriors Relic Gifts] Present the Gorget of the Primal Roar & Essays of the Ten Warriors and swear to cleanse the Cathedral of the Hollow!',
               skill: 'diplomacy',
               dc: 33,
               setsFlag: 's16_iobani_friendly',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Mponda lowers his spell-blade in stunned reverence! Seeing genuine Ten-Warriors relics—and hearing you disavow Koride’s theft—he grants full Crimson Plaza access, lets you keep the relics, and seals a pact: purge the **Hollow Maw** cult and **Arch-Lich Dwandor** from the nearby Cathedral, and the Iobani will guard your crossing to Akitra!',
+                  'Mponda lowers his spell-blade in stunned reverence! Seeing genuine Ten Magic Warriors relics—and hearing you disavow Koride’s theft—he grants full Crimson Plaza access, lets you keep the relics, and seals a pact: purge the **Hollow Maw** cult and **Arch-Lich Dwandor** from the nearby Cathedral, and the Iobani will guard your crossing to Akiton!',
                 success:
                   'Warder-Chief Mponda shifts to **Friendly**! He confirms **Koride stole the Caustic Egg** years ago and offers an honorable bargain: clear the **Cathedral of the Hollow** beside the monoliths in exchange for full ritual access to the Crimson Gate!',
                 failure:
@@ -412,16 +412,16 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
             },
             {
               id: 'opt-s16-iobani-koride-truth',
-              label: '[Sense Motive / Society DC 35] Press Mponda on Koride’s theft of the Caustic Egg while promising Sunbough’s Council will hold her accountable.',
+              label: '[Sense Motive / Society DC 35] Press Mponda on Koride’s theft of the Caustic Egg while promising Magaambya’s Council will hold her accountable.',
               skill: 'society',
               dc: 35,
               setsFlag: 's16_koride_theft_revealed',
               stayOnTurn: true,
               outcomes: {
                 criticalSuccess:
-                  'Mponda’s shoulders ease slightly as he lays bare the entire timeline: Koride posed as a peaceful envoy, broke the ward-seal on the Caustic Egg, and vanished back to Kafira. Now you have rock-solid proof—and a clear diplomatic opening!',
+                  'Mponda’s shoulders ease slightly as he lays bare the entire timeline: Koride posed as a peaceful envoy, broke the ward-seal on the Caustic Egg, and vanished back to Nantambu. Now you have rock-solid proof—and a clear diplomatic opening!',
                 success:
-                  'Mponda confirms every detail of Koride’s heist—flagging the truth permanently for your Sunbough report!',
+                  'Mponda confirms every detail of Koride’s heist—flagging the truth permanently for your Magaambya report!',
                 failure:
                   'Mponda spits bitterly: "Prove your honor with relics or deeds, not promises!"',
               },
@@ -464,9 +464,9 @@ export const SUNBOUGH_SESSION_16_RED_HORIZON_SEMESTER: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's16_plaza_pact_sealed',
       baseSummary:
-        'Your final Sunbough teaching semester is complete! You weathered nine memorable faculty commissions, flew the Collegium’s prototype airship above Kafira, mentored four prankster conversants, uncovered **Instructor Koride’s theft of the Caustic Egg**, and stood face-to-face with **Warder-Chief Mponda** beside the humming crimson monoliths.\n\nOnly one obstacle bars the **Crimson Gate**: the towering black-stone **Cathedral of the Hollow**, where **Arch-Lich Dwandor** and the **Hollow Maw** cult poison the highland ley-lines—awaiting your assault in **Session 17**!',
+        'Your final Magaambya teaching semester is complete! You weathered nine memorable faculty commissions, flew the Collegium’s prototype airship above Nantambu, mentored four prankster conversants, uncovered **Instructor Koride’s theft of the Caustic Egg**, and stood face-to-face with **Warder-Chief Mponda** beside the humming crimson monoliths.\n\nOnly one obstacle bars the **Crimson Gate**: the towering black-stone **Cathedral of the Hollow**, where **Arch-Lich Dwandor** and the **Hollow Maw** cult poison the highland ley-lines—awaiting your assault in **Session 17**!',
       chronicleSummary:
-        'Completed Session 16 (Pranksters, Preparations & the Crimson Plaza): conducted Preparatory Research, resolved the nine-event Sunbough faculty semester, earned Ten-Warriors relics, uncovered Koride’s theft of the Caustic Egg from the Iobani Wardens, and secured the pact to cleanse the Cathedral of the Hollow.',
+        'Completed Session 16 (Pranksters, Preparations & the Crimson Plaza): conducted Preparatory Research, resolved the nine-event Magaambya faculty semester, earned Ten Magic Warriors relics, uncovered Koride’s theft of the Caustic Egg from the Iobani Wardens, and secured the pact to cleanse the Cathedral of the Hollow.',
       nextArcTeaser:
         'Next in Chapter 17 (Cathedral of the Hollow & Opening the Gate): Arch-Lich Dwandor’s cathedral stands between you and the Rite of the Crimson Gate.',
     },

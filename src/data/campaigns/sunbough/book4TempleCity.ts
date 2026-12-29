@@ -36,7 +36,7 @@ export const BOOK4_DELEGATES: readonly Book4DelegateSpec[] = [
   {
     id: 'asunna',
     name: 'Lore-Keeper Asunna',
-    house: 'Chroniclers’ Hearth',
+    house: 'Uzunjati',
     role: 'Scale-Kin Diplomatic Historian',
     biasTarget: 'mbele',
     biasKind: 'crit-fail-to-fail',
@@ -45,7 +45,7 @@ export const BOOK4_DELEGATES: readonly Book4DelegateSpec[] = [
   {
     id: 'izenna',
     name: 'Instructor Izenna Mezitan',
-    house: 'Cascade Weavers',
+    house: 'Cascade Bearers',
     role: 'Winged Archaeologist Seeking Atonement',
     biasTarget: 'temba-safu',
     biasKind: 'crit-downgrade',
@@ -54,7 +54,7 @@ export const BOOK4_DELEGATES: readonly Book4DelegateSpec[] = [
   {
     id: 'koride',
     name: 'Instructor Koride',
-    house: 'Monsoon Scribes',
+    house: 'Rain-Scribes',
     role: 'Naturalist & Secret Courier Suspect',
     biasTarget: 'four-pillars',
     biasKind: 'crit-downgrade',
@@ -65,7 +65,7 @@ export const BOOK4_DELEGATES: readonly Book4DelegateSpec[] = [
   {
     id: 'mafika',
     name: 'Coach Mafika',
-    house: 'Sunstorm Wardens',
+    house: 'Tempest-Sun Mages',
     role: 'Tempest-Sun Martial Instructor',
     biasTarget: 'workana',
     biasKind: 'fail-worsen',
@@ -74,16 +74,16 @@ export const BOOK4_DELEGATES: readonly Book4DelegateSpec[] = [
   {
     id: 'nhyra',
     name: 'Lore-Keeper Nhyra',
-    house: 'Chroniclers’ Hearth',
+    house: 'Uzunjati',
     role: 'Arts & Ceramic Historian',
     biasTarget: 'wekes',
     biasKind: 'success-to-crit',
-    biasSummary: 'Shared love of Mzalan artistry upgrades normal successes to critical successes with Chronicler Wekes.',
+    biasSummary: 'Shared love of Mzalian artistry upgrades normal successes to critical successes with Chronicler Wekes.',
   },
   {
     id: 'tunde',
     name: 'Lore-Keeper Tunde Osei',
-    house: 'Verdant Canopy',
+    house: 'Emerald Boughs',
     role: 'Senior Faculty Mentor & Archivist',
     biasTarget: 'zubar',
     biasKind: 'fortune-reroll',
@@ -106,7 +106,7 @@ export const BOOK4_DIGNITARIES: readonly Book4DignitarySpec[] = [
   {
     id: 'kiruka',
     name: 'Speaker Kiruka',
-    title: 'Voice of Sol-King Wakena',
+    title: 'Voice of Child-God Walkena',
     dc: 32,
     maxInfluence: 8,
     winOverThreshold: 8,
@@ -146,7 +146,7 @@ export const BOOK4_DIGNITARIES: readonly Book4DignitarySpec[] = [
   {
     id: 'temba-safu',
     name: 'Inquisitor-Chief Temba Safu',
-    title: 'Head of Mzala’s Secret Police',
+    title: 'Head of Mzali’s Secret Police',
     dc: 32,
     maxInfluence: 8,
     winOverThreshold: 6,
@@ -186,13 +186,13 @@ export const BOOK4_DIGNITARIES: readonly Book4DignitarySpec[] = [
 ];
 
 export const KIRUKA_MILESTONES: readonly { readonly points: number; readonly label: string }[] = [
-  { points: 2, label: 'Escort-Free Travel in Mzala' },
+  { points: 2, label: 'Escort-Free Travel in Mzali' },
   { points: 3, label: 'Council of Four Pillars Access' },
   { points: 4, label: 'Two Social Rounds per Week' },
   { points: 5, label: 'Western Necropolis Practical Research' },
-  { points: 6, label: 'Ancient Mzalan Language & Court Etiquette' },
+  { points: 6, label: 'Ancient Mzalian Language & Court Etiquette' },
   { points: 7, label: '+2 Circumstance Bonus from Palace Servants' },
-  { points: 8, label: 'Formal Audience With Sol-King Wakena' },
+  { points: 8, label: 'Formal Audience With Child-God Walkena' },
 ];
 
 export function createInitialBook4State(): Book4TempleCityState {
@@ -255,28 +255,28 @@ export function computeWakenaPolicyTier(totalInfluence: number): {
     return {
       tier: 5,
       label: 'Tier 5 · Historic Sun-Temple Reform',
-      summary: 'Full repeal of the outsider death penalty, permanent Sunbough chapterhouse, and Wakena’s lifetime Golden Seal.',
+      summary: 'Full repeal of the outsider death penalty, permanent Magaambya chapterhouse, and Walkena’s lifetime Golden Seal.',
     };
   }
   if (totalInfluence >= 60) {
     return {
       tier: 4,
       label: 'Tier 4 · Open Gates & Diplomatic Charter',
-      summary: 'Accredited outsiders gain lawful movement throughout Mzala with no escort requirement.',
+      summary: 'Accredited outsiders gain lawful movement throughout Mzali with no escort requirement.',
     };
   }
   if (totalInfluence >= 54) {
     return {
       tier: 3,
       label: 'Tier 3 · Exile Replaces Execution',
-      summary: 'Death penalty repealed in favor of banishment; Sunbough permitted an official cultural archive.',
+      summary: 'Death penalty repealed in favor of banishment; Magaambya permitted an official cultural archive.',
     };
   }
   if (totalInfluence >= 48) {
     return {
       tier: 2,
       label: 'Tier 2 · Trade Quarter Amnesty',
-      summary: 'Foreign merchants may trade inside Mzala’s Eastern Gate between sunrise and sunset.',
+      summary: 'Foreign merchants may trade inside Mzali’s Eastern Gate between sunrise and sunset.',
     };
   }
   if (totalInfluence >= 42) {
@@ -325,9 +325,9 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
   Book4TempleCitySubsystemAction
 > = {
   id: 'book4-temple-city',
-  name: 'Book 4 · Mzala Diplomacy, Eclipse Shrine & Osibura Siege',
+  name: 'Book 4 · Mzali Diplomacy, Eclipse Shrine & Osibu Siege',
   description:
-    'Tracks the 7-dignitary Mzala Influence Board, Sunbough Delegation Biases, Speaker Kiruka’s 8-point Gate, 3-Strike City Laws, Combat Ruse Points, Temba Safu’s Assassination Favor, Sun & Moon Lanterns, Dajerma’s Apotheosis, Osibura Treasure Points, and the 5-wave Golden Siege.',
+    'Tracks the 7-dignitary Mzali Influence Board, Magaambya Delegation Biases, Speaker Kiruka’s 8-point Gate, 3-Strike City Laws, Combat Ruse Points, Temba Safu’s Assassination Favor, Sun & Moon Lanterns, Dajerma’s Apotheosis, Osibu Treasure Points, and the 5-wave Golden Siege.',
   validateAction(state, action) {
     const b4 = ensureBook4State(state);
     if (action.type === 'SELECT_DELEGATE') {
@@ -337,7 +337,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
     }
     if (action.type === 'INFLUENCE_DIGNITARY') {
       if (!BOOK4_DIGNITARIES.some((d) => d.id === action.dignitaryId)) {
-        return { ok: false, reason: `Unknown Mzala dignitary "${action.dignitaryId}".` };
+        return { ok: false, reason: `Unknown Mzali dignitary "${action.dignitaryId}".` };
       }
       if (action.dignitaryId === 'four-pillars' && b4.dignitaryInfluence.kiruka < 3) {
         return {
@@ -355,13 +355,13 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
       }
     }
     if (action.type === 'HOLD_WAKENA_AUDIENCE' && b4.dignitaryInfluence.kiruka < 8) {
-      return { ok: false, reason: 'An audience with Sol-King Wakena requires Speaker Kiruka Influence 8.' };
+      return { ok: false, reason: 'An audience with Child-God Walkena requires Speaker Kiruka Influence 8.' };
     }
     if (action.type === 'REDEEM_TREASURE_POINTS') {
       if (action.cost > b4.treasurePoints) {
         return {
           ok: false,
-          reason: `Insufficient Osibura Treasure Points (${b4.treasurePoints} available, needs ${action.cost}).`,
+          reason: `Insufficient Osibu Treasure Points (${b4.treasurePoints} available, needs ${action.cost}).`,
         };
       }
     }
@@ -385,8 +385,8 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
         korideLettersConfronted: b4.korideLettersConfronted || Boolean(action.korideLettersConfronted),
       };
       const summary = action.korideLettersConfronted
-        ? 'Commissioned as Sunbough Envoys to Mzala after confronting Instructor Koride over her Book 3 secret letters.'
-        : 'Commissioned by High Sun-Warden Oyambe as Sunbough Envoys to the Sun-Temple City of Mzala (Book 4).';
+        ? 'Commissioned as Magaambya Envoys to Mzali after confronting Instructor Koride over her Book 3 secret letters.'
+        : 'Commissioned by High Sun-Warden Oyambe as Magaambya Envoys to the Sun-Temple City of Mzali (Book 4).';
       return {
         ok: true,
         state: {
@@ -535,7 +535,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
     if (action.type === 'RECORD_CITY_LAW_STRIKE') {
       const nextStrikes = Math.min(3, b4.cityLawStrikes + 1);
       const fineGp = nextStrikes === 2 ? -100 : 0;
-      const summary = `Mzala City Law Strike ${nextStrikes}/3 (${action.reason}) — ${computeCityLawStatus(nextStrikes)}.`;
+      const summary = `Mzali City Law Strike ${nextStrikes}/3 (${action.reason}) — ${computeCityLawStatus(nextStrikes)}.`;
       return {
         ok: true,
         state: {
@@ -610,7 +610,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
     if (action.type === 'HOLD_WAKENA_AUDIENCE') {
       const totalInf = computeTotalBook4Influence(b4);
       const policy = computeWakenaPolicyTier(totalInf);
-      const summary = `Held Audience with Sol-King Wakena (${totalInf} Total Influence) — ${policy.label}. Accepted One Last Request: clear the Shrine of the Eclipse & recover the Tablets of Fire.`;
+      const summary = `Held Audience with Child-God Walkena (${totalInf} Total Influence) — ${policy.label}. Accepted One Last Request: clear the Shrine of the Eclipse & recover the Tablets of Fire.`;
       return {
         ok: true,
         state: {
@@ -653,7 +653,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
       const summary =
         `Shrine of the Eclipse updated — Lanterns: ${nextB4.twilightLanternFound ? 'Twilight' : '—'}/${nextB4.middayLanternFound ? 'Midday' : '—'}, ` +
         `Dajerma: ${nextB4.dajermaApotheosis}, Gambula: ${nextB4.gambulaOutcome}, Tablets: ${nextB4.tabletsRecovered}/4` +
-        (nextB4.goldenPlateMapFound ? ' · Golden Plate Map of Osibura secured!' : '.');
+        (nextB4.goldenPlateMapFound ? ' · Golden Plate Map of Osibu secured!' : '.');
 
       return {
         ok: true,
@@ -686,7 +686,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
 
       const nextTp = Math.min(4, b4.treasurePoints + tpDelta);
       const summary =
-        `${action.characterName} conducted Osibura Practical Research (${total} vs DC ${dc}, ${degree})` +
+        `${action.characterName} conducted Osibu Practical Research (${total} vs DC ${dc}, ${degree})` +
         (tpDelta > 0 ? ` — earned +${tpDelta} Treasure Point${tpDelta > 1 ? 's' : ''} (${nextTp}/4) & Primary Branch Lv ${nextChar.primaryLevel}.` : '.');
 
       return {
@@ -710,7 +710,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
       const nextTp = Math.max(0, b4.treasurePoints - action.cost);
       const rewardLabel = `${action.rewardName} (${action.cost} TP)`;
       const goldBonus = action.cost === 1 && /1,?000\s*gp/i.test(action.rewardName) ? 1000 : 0;
-      const summary = `Redeemed ${action.cost} Osibura Treasure Point${action.cost > 1 ? 's' : ''} at the Bazaar of Favors for ${action.rewardName} (${nextTp}/4 TP remaining).`;
+      const summary = `Redeemed ${action.cost} Osibu Treasure Point${action.cost > 1 ? 's' : ''} at the Bazaar of Favors for ${action.rewardName} (${nextTp}/4 TP remaining).`;
       return {
         ok: true,
         state: {
@@ -761,9 +761,9 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
 
     const summary = usedAssassination
       ? 'Invoked Inquisitor-Chief Temba Safu’s Assassination Favor — Spear-Marshal Workana falls silently before Wave 4 begins (full Severe 14 XP awarded)!'
-      : `Osibura & Siege updated — Waves Cleared: ${nextB4.siegeWavesCleared}/5, Treasure Points: ${nextB4.treasurePoints}/4, Workana: ${nextB4.workanaSiegeOutcome}` +
+      : `Osibu & Siege updated — Waves Cleared: ${nextB4.siegeWavesCleared}/5, Treasure Points: ${nextB4.treasurePoints}/4, Workana: ${nextB4.workanaSiegeOutcome}` +
         (nextB4.eclipseAidTriggered ? ' · Dajerma’s Total Solar Eclipse active!' : '') +
-        (nextB4.dimariBroughtToSunbough ? ' · Elder Dimari arrived at Sunbough & revealed the Crimson Gate!' : '.');
+        (nextB4.dimariBroughtToSunbough ? ' · Elder Dimari arrived at Magaambya & revealed the Crimson Gate!' : '.');
 
     return {
       ok: true,
@@ -783,7 +783,7 @@ export const book4TempleCitySubsystem: AdventurePathSubsystem<
     const policy = computeWakenaPolicyTier(totalInf);
     return [
       { label: 'Speaker Kiruka Gate', value: `${b4.dignitaryInfluence.kiruka} / 8` },
-      { label: 'Wakena Policy', value: `Tier ${policy.tier} (${totalInf} Inf)` },
+      { label: 'Walkena Policy', value: `Tier ${policy.tier} (${totalInf} Inf)` },
       { label: 'Siege Ritual Waves', value: `${b4.siegeWavesCleared} / 5` },
     ];
   },

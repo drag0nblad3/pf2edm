@@ -27,7 +27,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
   sessionNumber: 18,
   title: 'Hall of Clarity & the Selda Feud',
   subtitle: 'Book 5, Act II · Mind-Sages of Ashoka, Red-Sand Intel & Sand-Skimmer Bargains',
-  golarionRegion: 'Akitra (The Red Horizon) · Hall of Clarity & Frontier Town of Selda',
+  golarionRegion: 'Akiton (The Red Star) · Hall of Clarity & Frontier Town of Selda',
   levelRange: { min: 16, max: 17 },
   advancementXp: 1000,
   downtimeDays: 7,
@@ -35,15 +35,15 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Fourteen Inquiries & An End to Echoes (Mind-Sages of Ashoka)',
   summary:
-    'Adapt to Akitra’s thin air and one-third gravity inside the warded Hall of Clarity, rescuing the floating Mind-Sages of Ashoka from Bythos Aeons, a Hatred Time-Stalker, Marut Wardens, and a Three-Headed Time-Ravager. After learning of the First Sun-Mage’s 250-year duel with the Sovereign of Biting Swarms, brave the red dunes to frontier town Selda, investigate all three districts for airship intel, and resolve the explosive feud between Boss Skartik Split-Tooth and sniper Tan-Takna—by storming either stronghold OR brokering a masterstroke Truce—to claim Sand-Skimmers at Level 17!',
+    'Adapt to Akiton’s thin air and one-third gravity inside the warded Hall of Clarity, rescuing the floating Mind-Sages of Ashoka from Bythos Aeons, a Hatred Time-Stalker, Marut Wardens, and a Three-Headed Time-Ravager. After learning of Old-Mage Jatembe’s 250-year duel with the Sovereign of Biting Swarms, brave the red dunes to frontier town Selda, investigate all three districts for airship intel, and resolve the explosive feud between Boss Skartik Split-Tooth and sniper Tan-Takna—by storming either stronghold OR brokering a masterstroke Truce—to claim Sand-Skimmers at Level 17!',
   continuityNotes:
-    'Opens directly from the Session 17 Crimson Gate arrival on Akitra and sets up Session 19’s four-leg Sand-Skimmer pursuit and infiltration of The Mandibles of Ruin.',
+    'Opens directly from the Session 17 Crimson Gate arrival on Akiton and sets up Session 19’s four-leg Sand-Skimmer pursuit and infiltration of The Mandibles of Ruin.',
   foreshadowingSeeds: [
     {
       id: 'seed-b5-selda-prisoner',
       title: 'The Lone Elder in the Brig',
       hintText:
-        'Full 15-RP research across Selda confirms the Sovereign of Biting Swarms keeps one mysterious dark-skinned elder locked in a prismatic brig—the First Sun-Mage himself!',
+        'Full 15-RP research across Selda confirms the Sovereign of Biting Swarms keeps one mysterious dark-skinned elder locked in a prismatic brig—Old-Mage Jatembe himself!',
       originSession: 18,
       status: 'seeded',
       triggerFlag: 's18_selda_prisoner_revealed',
@@ -62,7 +62,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
     {
       id: 'refl-s18-akitra-gravity',
       question:
-        'Fighting temporal aeons and dune beasts under a pale crimson sun in one-third gravity feels worlds away from Sunbough’s leafy canopy. How did your hero adapt to Akitra’s alien sky?',
+        'Fighting temporal aeons and dune beasts under a pale crimson sun in one-third gravity feels worlds away from Magaambya’s leafy canopy. How did your hero adapt to Akiton’s alien sky?',
       priority: 15,
       dmNote: 'Highlights the planar tone shift.',
     },
@@ -100,10 +100,10 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       id: 's18-clarity-arrival',
       type: 'conversation',
       title: 'Hall of Clarity (B1): Mind-Sages of Ashoka & Red-Planet Gravity',
-      location: 'Akitra · Hall of Clarity Contemplative Sanctuary (B1)',
+      location: 'Akiton · Hall of Clarity Contemplative Sanctuary (B1)',
       backdropUrl: SUNBOUGH_BOOK5_MAPS.hallOfClarity.url,
       introNarration:
-        'Warm psychic chords ripple through your minds as eight floating, luminous-brained scholars hover behind translucent force-wards. Their spokesperson—**Fourteen Inquiries**—bows telepathically while your lungs adjust to **Akitra’s Thin Atmosphere** (Master Athletics delays fatigue 24h; Legendary is immune) and **One-Third Gravity** (triple jumps & thrown range, +5 Bulk, half fall damage).',
+        'Warm psychic chords ripple through your minds as eight floating, luminous-brained scholars hover behind translucent force-wards. Their spokesperson—**Fourteen Inquiries**—bows telepathically while your lungs adjust to **Akiton’s Thin Atmosphere** (Master Athletics delays fatigue 24h; Legendary is immune) and **One-Third Gravity** (triple jumps & thrown range, +5 Bulk, half fall damage).',
       startTurnId: 'turn-s18-b1-1',
       returnNodeId: 's18-b2-bythos-combat',
       nextNodeId: 's18-b2-bythos-combat',
@@ -116,7 +116,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
           options: [
             {
               id: 'opt-s18-b1-acclimate',
-              label: '[Athletics / Survival DC 34] Steady your breathing against Akitra’s thin air and calibrate combat footwork for one-third gravity.',
+              label: '[Athletics / Survival DC 34] Steady your breathing against Akiton’s thin air and calibrate combat footwork for one-third gravity.',
               skill: 'athletics',
               dc: 34,
               stayOnTurn: true,
@@ -125,7 +125,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
                 criticalSuccess:
                   'Effortless adaptation! Your entire cohort masters low-gravity leaps (+5 Bulk, triple jumps/throws, half fall damage) and avoids thin-air fatigue cleanly!',
                 success:
-                  'Your lungs adjust smoothly to Akitra’s chill desert air—ready to fight in low gravity!',
+                  'Your lungs adjust smoothly to Akiton’s chill desert air—ready to fight in low gravity!',
                 failure:
                   'The thin red air stings briefly before fourteen-syllable mind-sage breathing cues stabilize your stamina.',
               },
@@ -209,7 +209,7 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
           id: 'turn-s18-echoes-1',
           speakerName: 'An End to Echoes',
           speakerRole: 'Elder Mentor of the Mind-Sages of Ashoka',
-          text: '"Two and a half centuries ago, the **Sovereign of Biting Swarms** returned to Akitra—and your **First Sun-Mage** fought him down to a smoking crater before both vanished! Now the Sovereign’s crimson warship, **The Mandibles of Ruin**, refuels beyond the desert town of **Selda**. Journey south to Selda, learn where the ship moors, and secure **Sand-Skimmers** before it lifts off!"',
+          text: '"Two and a half centuries ago, the **Sovereign of Biting Swarms** returned to Akiton—and your **Old-Mage Jatembe** fought him down to a smoking crater before both vanished! Now the Sovereign’s crimson warship, **The Mandibles of Ruin**, refuels beyond the desert town of **Selda**. Journey south to Selda, learn where the ship moors, and secure **Sand-Skimmers** before it lifts off!"',
           options: [
             {
               id: 'opt-s18-echoes-spells',
@@ -272,11 +272,11 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
               setsFlag: 's18_selda_prisoner_revealed',
               outcomes: {
                 criticalSuccess:
-                  '15/15 Selda Research Points (+150 XP)! Runaway mechanics confirm **The Mandibles of Ruin** carries a lone dark-skinned elder locked inside a prismatic brig—**The First Sun-Mage** is alive aboard that ship!',
+                  '15/15 Selda Research Points (+150 XP)! Runaway mechanics confirm **The Mandibles of Ruin** carries a lone dark-skinned elder locked inside a prismatic brig—**Old-Mage Jatembe** is alive aboard that ship!',
                 success:
                   'Strong district intel! You pinpoint the warship’s Chitin Hivelands mooring, its enslaved hive-queen hatchery, and rumors of a prized elder prisoner in the brig!',
                 failure:
-                  'Tight-lipped locals trade only scraps, though you can continue rolling district intel in the Red Horizon Hub tab.',
+                  'Tight-lipped locals trade only scraps, though you can continue rolling district intel in the Red Star Hub tab.',
               },
             },
             {
@@ -383,11 +383,11 @@ export const SUNBOUGH_SESSION_18_AKITRA_AND_SELDA: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's18_sand_skimmers_secured',
       baseSummary:
-        'You have conquered the **Hall of Clarity**, freed **An End to Echoes** and the **Mind-Sages of Ashoka**, mastered Akitra’s low-gravity desert, uncovered vital intelligence across **Selda**, and secured **four tuned Sand-Skimmers** with **14 days of fuel**—ascending to **Level 17**!\n\nOn the crimson horizon ahead, dust plumes mark the four lethal desert legs leading to **The Mandibles of Ruin**—where **The First Sun-Mage** awaits rescue in **Session 19’s Book 5 Finale**!',
+        'You have conquered the **Hall of Clarity**, freed **An End to Echoes** and the **Mind-Sages of Ashoka**, mastered Akiton’s low-gravity desert, uncovered vital intelligence across **Selda**, and secured **four tuned Sand-Skimmers** with **14 days of fuel**—ascending to **Level 17**!\n\nOn the crimson horizon ahead, dust plumes mark the four lethal desert legs leading to **The Mandibles of Ruin**—where **Old-Mage Jatembe** awaits rescue in **Session 19’s Book 5 Finale**!',
       chronicleSummary:
-        'Completed Session 18 (Hall of Clarity & the Selda Feud): adapted to Akitra’s thin air and 1/3 gravity, cleared Bythos Aeons, Hatred Time-Stalker, Marut Wardens, and Three-Headed Time-Ravager to free An End to Echoes, survived the Great Grit-Stalker, investigated Selda’s three districts, resolved the Skartik/Tan-Takna feud for four Sand-Skimmers, and reached Level 17.',
+        'Completed Session 18 (Hall of Clarity & the Selda Feud): adapted to Akiton’s thin air and 1/3 gravity, cleared Bythos Aeons, Hatred Time-Stalker, Marut Wardens, and Three-Headed Time-Ravager to free An End to Echoes, survived the Great Grit-Stalker, investigated Selda’s three districts, resolved the Skartik/Tan-Takna feud for four Sand-Skimmers, and reached Level 17.',
       nextArcTeaser:
-        'Next in Chapter 19 (Red-Sand Pursuit & The Mandibles of Ruin): race across the Red Waste to board the crimson warship and rescue the First Sun-Mage.',
+        'Next in Chapter 19 (Red-Sand Pursuit & The Mandibles of Ruin): race across the Red Waste to board the crimson warship and rescue Old-Mage Jatembe.',
     },
   },
 };

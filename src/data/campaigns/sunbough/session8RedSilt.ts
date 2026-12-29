@@ -24,9 +24,9 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
   id: 'sunbough-s8-red-silt',
   schemaVersion: 2,
   sessionNumber: 8,
-  title: 'The Missing Student & Ruins of Red-Silt',
-  subtitle: 'Book 3, Chapter 1 · Faculty Mentorship, Kituva & Cloud Dragon Ixama',
-  golarionRegion: 'The Sunbough Collegium, Kituva & Ruins of Red-Silt',
+  title: 'The Missing Student & Ruins of Bloodsalt',
+  subtitle: 'Book 3, Chapter 1 · Faculty Mentorship, Kiutu & Cloud Dragon Ixama',
+  golarionRegion: 'The Magaambya, Kiutu & Ruins of Bloodsalt',
   levelRange: { min: 8, max: 9 },
   advancementXp: 1000,
   downtimeDays: 14,
@@ -34,22 +34,22 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'High Sun-Warden Oyambe & Lore-Keeper Tunde Osei',
   summary:
-    'Step into Lore-Speaker faculty mentorship under High Sun-Warden Oyambe, guide your first class through five deeply personal Teacher Life arcs, track missing initiate Iboka into the crimson-misted Drowned Reaches, and unearth five ancient relics in the Ruins of Red-Silt to awaken Cloud Dragon Ixama’s forgotten friendship with Sunbough before three decisive months of research and village rebuilding.',
+    'Step into Lore-Speaker faculty mentorship under High Sun-Warden Oyambe, guide your first class through five deeply personal Teacher Life arcs, track missing initiate Iboka into the crimson-misted Sodden Lands, and unearth five ancient relics in the Ruins of Bloodsalt to awaken Cloud Dragon Ixama’s forgotten friendship with Magaambya before three decisive months of research and village rebuilding.',
   continuityNotes:
-    'Opens Book 3 (Howl of the Endless Tempest) directly after Level 8 graduation. Carries forward Furnace-Pot Uba’s Book 2 peaceful redemption, Book 1’s Old Sunbough Founding Chart, and sets the Kituva Restoration Tier and Iboka’s location that reshape Session 9.',
+    'Opens Book 3 (Hurricane’s Howl) directly after Level 8 graduation. Carries forward Furnace-Pot Uba’s Book 2 peaceful redemption, Book 1’s Old Magaambya Founding Chart, and sets the Kiutu Restoration Tier and Iboka’s location that reshape Session 9.',
   foreshadowingSeeds: [
     {
       id: 'seed-b3-squall-raiders',
       title: 'Ash-Cloaked Riders Beyond the Silt-Red Lake',
       hintText:
-        'Necromancers on the road to Kituva and mercenaries in Red-Silt whisper of storm-sworn marauders gathering north across the Baobab Plains under a four-faced shadow banner.',
+        'Necromancers on the road to Kiutu and mercenaries in Bloodsalt whisper of storm-sworn marauders gathering north across the Baobab Plains under a four-faced shadow banner.',
       originSession: 8,
       status: 'seeded',
       triggerFlag: 's8_road_intel_found',
     },
     {
       id: 'seed-b3-kituva-stilt-wards',
-      title: 'Kituva’s Vulnerable Stilt-Foundations',
+      title: 'Kiutu’s Vulnerable Stilt-Foundations',
       hintText:
         'Kolnaka’s river village sits directly between the Baobab Plains and Silt-Red Lake; every beam reinforced during your three-month downtime will decide how many villagers survive what is coming.',
       originSession: 8,
@@ -68,14 +68,14 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     {
       id: 'refl-s8-iboka-choice',
       question:
-        'At Kituva’s rain-slick landing, you weighed Iboka’s loyalty to her father Kolnaka against her calling at Sunbough. Knowing how thin the border between duty and home can be, are you at peace with where she stands now?',
+        'At Kiutu’s rain-slick landing, you weighed Iboka’s loyalty to her father Kolnaka against her calling at Magaambya. Knowing how thin the border between duty and home can be, are you at peace with where she stands now?',
       priority: 14,
-      dmNote: 'Callbacks directly into Session 9’s Kituva raid aftermath.',
+      dmNote: 'Callbacks directly into Session 9’s Kiutu raid aftermath.',
     },
     {
       id: 'refl-s8-ixama-memory',
       question:
-        'Cloud Dragon Ixama’s grief and sulfur-poisoned fury nearly erased centuries of kinship with Sunbough. What does remembering—rather than conquering—an ancient guardian mean for your cohort’s reputation in the Drowned Reaches?',
+        'Cloud Dragon Ixama’s grief and sulfur-poisoned fury nearly erased centuries of kinship with Magaambya. What does remembering—rather than conquering—an ancient guardian mean for your cohort’s reputation in the Sodden Lands?',
       requiresFlag: 's8_ixama_pacified',
       priority: 12,
       dmNote: 'Rewards peaceful 5-Relic Remind victory at the Sealed Hatchery.',
@@ -94,7 +94,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       defaultTargetId: 's8-thiavo-combat',
       targetNodeId: 's8-red-silt-hub',
       requiresFlag: 's8_thiavo_truce',
-      label: 'Expose Thiavo the Swift’s Triple Bluff & Negotiate a Peaceful Split of Red-Silt (Full 80 XP Bypass)',
+      label: 'Expose Thiavo the Swift’s Triple Bluff & Negotiate a Peaceful Split of Bloodsalt (Full 80 XP Bypass)',
       xpReward: 80,
     },
     {
@@ -102,7 +102,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       defaultTargetId: 's8-ixama-combat',
       targetNodeId: 's8-downtime-hub',
       requiresFlag: 's8_ixama_pacified',
-      label: 'Present Red-Silt Relics & Awaken Ixama’s Forgotten Friendship with Sunbough (Full 120 XP Climax Bypass)',
+      label: 'Present Bloodsalt Relics & Awaken Ixama’s Forgotten Friendship with Magaambya (Full 120 XP Climax Bypass)',
       xpReward: 120,
     },
   ],
@@ -112,11 +112,11 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-faculty-induction': {
       id: 's8-faculty-induction',
       type: 'conversation',
-      title: 'Faculty Induction Beneath the Sunbough Canopy',
-      location: 'The Sunbough Collegium · High Sun-Warden’s Veranda',
+      title: 'Faculty Induction Beneath the Magaambya Canopy',
+      location: 'The Magaambya · High Sun-Warden’s Veranda',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       introNarration:
-        'Warm rain beads along carved mahogany eaves as **High Sun-Warden Oyambe** fastens braided bronze-and-gold Lore-Speaker stoles over your shoulders. Your monthly faculty stipend rises to **12 gp**, and awaiting you in the sunlit courtyard below is your very first assigned class of initiates—each watching with bright, restless curiosity.\n\n**Dario Cipher** and **Sadia Omen** stand beside a woven-silk pavilion where **Goss** and two young **Weavekin** scholars practice star-thread illusions. Near the garden steps, fiery staff-magus **Onyija** sizes up your stance with arms folded; expressive tiefling couple **Fardren** and **Seloza** trade notebook quips; quiet fifty-year elf initiate **Jumino** sketches botanical diagrams; and river-born **Iboka** clutches a sealed wooden message tube from her home village of **Kituva**. *(If you talked **Furnace-Pot Uba** down peacefully in Book 2, the broad-shouldered alchemist stands beaming in a spotless apprentice tunic, proud to attend your lectures!)*',
+        'Warm rain beads along carved mahogany eaves as **High Sun-Warden Oyambe** fastens braided bronze-and-gold Lore-Speaker stoles over your shoulders. Your monthly faculty stipend rises to **12 gp**, and awaiting you in the sunlit courtyard below is your very first assigned class of initiates—each watching with bright, restless curiosity.\n\n**Dario Cipher** and **Sadia Omen** stand beside a woven-silk pavilion where **Goss** and two young **Weavekin** scholars practice star-thread illusions. Near the garden steps, fiery staff-magus **Onyija** sizes up your stance with arms folded; expressive tiefling couple **Fardren** and **Seloza** trade notebook quips; quiet fifty-year elf initiate **Jumino** sketches botanical diagrams; and river-born **Iboka** clutches a sealed wooden message tube from her home village of **Kiutu**. *(If you talked **Furnace-Pot Uba** down peacefully in Book 2, the broad-shouldered alchemist stands beaming in a spotless apprentice tunic, proud to attend your lectures!)*',
       startTurnId: 'turn-s8-induct-1',
       returnNodeId: 's8-teacher-life-hub',
       nextNodeId: 's8-teacher-life-hub',
@@ -124,12 +124,12 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'turn-s8-induct-1': {
           id: 'turn-s8-induct-1',
           speakerName: 'High Sun-Warden Oyambe',
-          speakerRole: 'Head of the Sunbough Collegium',
-          text: '"Welcome to the faculty, Lore-Speakers. Our charter reaches beyond Kafira’s canals—in a few weeks you will lead this cohort west into the storm-washed Drowned Reaches to open Practical Research near Silt-Red Lake. Before you pack a single trunk, however, learn who you are teaching. A great mentor listens before lecturing."',
+          speakerRole: 'Head of the Magaambya',
+          text: '"Welcome to the faculty, Lore-Speakers. Our charter reaches beyond Nantambu’s canals—in a few weeks you will lead this cohort west into the storm-washed Sodden Lands to open Practical Research near Silt-Red Lake. Before you pack a single trunk, however, learn who you are teaching. A great mentor listens before lecturing."',
           options: [
             {
               id: 'opt-s8-induct-oyambe-mission',
-              label: '[Society / Lore] Ask High Sun-Warden Oyambe why Red-Silt and the Drowned Reaches matter to Sunbough right now.',
+              label: '[Society / Lore] Ask High Sun-Warden Oyambe why Bloodsalt and the Sodden Lands matter to Magaambya right now.',
               topicTag: 'Expedition Charter',
               skill: 'society',
               dc: 24,
@@ -137,16 +137,16 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               setsFlag: 's8_charter_briefed',
               outcomes: {
                 criticalSuccess:
-                  'Oyambe lowers her voice: "Centuries ago, an ancient Cloud Dragon maintained a treaty-shrine beside Silt-Red Lake alongside early Sunbough explorers. Our archives lost contact during the great floods—and recent rumors of iron-clad riders roaming the Baobab Plains worry the Council deeply."',
+                  'Oyambe lowers her voice: "Centuries ago, an ancient Cloud Dragon maintained a treaty-shrine beside Silt-Red Lake alongside early Magaambya explorers. Our archives lost contact during the great floods—and recent rumors of iron-clad riders roaming the Baobab Plains worry the Council deeply."',
                 success:
-                  'Oyambe explains that Red-Silt holds pre-flood draconic architecture ideal for Practical Research—and sits near Kituva, whose people trade clean reed-boats and lake lore with travelers.',
+                  'Oyambe explains that Bloodsalt holds pre-flood draconic architecture ideal for Practical Research—and sits near Kiutu, whose people trade clean reed-boats and lake lore with travelers.',
                 failure:
                   'Oyambe smiles warmly: "Every Practical Research camp tests whether our teachings survive wet boots and strange skies. Keep your students whole and curious."',
               },
             },
             {
               id: 'opt-s8-induct-sense-iboka',
-              label: '[Sense Motive] Watch Iboka’s tense posture with the sealed Kituva message tube before addressing the class.',
+              label: '[Sense Motive] Watch Iboka’s tense posture with the sealed Kiutu message tube before addressing the class.',
               topicTag: 'Read Iboka',
               dc: 23,
               isSecret: true,
@@ -155,9 +155,9 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               setsFlag: 's8_noticed_iboka_worry',
               outcomes: {
                 criticalSuccess:
-                  'Iboka’s thumb traces a fresh red wax crescent stamped onto the tube—the Kituva emergency seal! Her knuckles are white, and she keeps glancing toward the west ferry dock as if debating slipping away before sunset.',
+                  'Iboka’s thumb traces a fresh red wax crescent stamped onto the tube—the Kiutu emergency seal! Her knuckles are white, and she keeps glancing toward the west ferry dock as if debating slipping away before sunset.',
                 success:
-                  'You catch the tremor in Iboka’s fingers around the Kituva letter—she is hiding urgent news from her father Kolnaka so she will not burden her classmates.',
+                  'You catch the tremor in Iboka’s fingers around the Kiutu letter—she is hiding urgent news from her father Kolnaka so she will not burden her classmates.',
                 failure:
                   'Iboka bows politely when she catches your eye, tucking the scroll tube briskly into her satchel.',
               },
@@ -171,7 +171,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               setsFlag: 's8_uba_welcomed',
               outcomes: {
                 success:
-                  'Uba bows so low his brass goggles nearly slide off: "You gave an angry kiln-wright a second kiln instead of a cell, Lore-Speakers. Point me at any rusted lock or sulfur vent in the Drowned Reaches—I brought nonlethal smoke-flasks and extra tea!"',
+                  'Uba bows so low his brass goggles nearly slide off: "You gave an angry kiln-wright a second kiln instead of a cell, Lore-Speakers. Point me at any rusted lock or sulfur vent in the Sodden Lands—I brought nonlethal smoke-flasks and extra tea!"',
               },
             },
             {
@@ -201,7 +201,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'turn-s8-induct-2': {
           id: 'turn-s8-induct-2',
           speakerName: 'Your First Initiate Cohort',
-          speakerRole: 'Sunbough Courtyard Assembly',
+          speakerRole: 'Magaambya Courtyard Assembly',
           text: 'Onyija taps her iron-shod quarterstaff impatiently, Fardren poises a charcoal stylus, and Dario grins encouragingly from the shade of a mango bough. How do you set the tone for your first term as teachers?',
           options: [
             {
@@ -222,7 +222,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-tone-rigor',
-              label: '[Field-Tested Rigor] Challenge them to sharpen both mind and blade—the wilds beyond Kafira forgive sloppy spells.',
+              label: '[Field-Tested Rigor] Challenge them to sharpen both mind and blade—the wilds beyond Nantambu forgive sloppy spells.',
               tone: 'Bold',
               concludesConversation: true,
               choice: {
@@ -260,7 +260,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_teaching_philosophy',
                 value: 'humble_kinship',
-                summary: 'Built warm faculty rapport by sharing candid memories of your own early Sunbough mishaps.',
+                summary: 'Built warm faculty rapport by sharing candid memories of your own early Magaambya mishaps.',
                 traits: ['warm', 'humble'],
               },
               outcomes: {
@@ -277,8 +277,8 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-teacher-life-hub': {
       id: 's8-teacher-life-hub',
       type: 'hub',
-      title: 'Teacher Life on Sunbough Campus',
-      location: 'The Sunbough Collegium · Faculty Quarters & Lecture Groves',
+      title: 'Teacher Life on Magaambya Campus',
+      location: 'The Magaambya · Faculty Quarters & Lecture Groves',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'full',
       narration:
@@ -292,7 +292,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         {
           id: 'lead-s8-arc-constellations',
           title: 'Arc 1 · First Lectures: Dario, Sadia & Goss’s Constellation Rune Workshop',
-          location: 'Sunbough Star-Pavilion',
+          location: 'Magaambya Star-Pavilion',
           category: 'Conversation',
           description: 'Guide your Spire colleagues and Weavekin students through an ambitious star-rune illumination lecture.',
           targetNodeId: 's8-arc-constellations',
@@ -327,10 +327,10 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         },
         {
           id: 'lead-s8-arc-lifelong-student',
-          title: 'Arc 5 · The Lifelong Student: Jumino & His Kafira Apothecary Brother',
-          location: 'Kafira Botanical Apothecary',
+          title: 'Arc 5 · The Lifelong Student: Jumino & His Nantambu Apothecary Brother',
+          location: 'Nantambu Botanical Apothecary',
           category: 'Conversation',
-          description: 'Consult Lore-Keeper Tunde Osei, track Jumino to Kafira’s herb gardens, and bridge a fifty-year family rift.',
+          description: 'Consult Lore-Keeper Tunde Osei, track Jumino to Nantambu’s herb gardens, and bridge a fifty-year family rift.',
           targetNodeId: 's8-arc-lifelong-student',
           timeCostSegments: 1,
         },
@@ -342,7 +342,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-arc-constellations',
       type: 'conversation',
       title: 'Arc 1: First Lectures & Constellation Runes',
-      location: 'Sunbough Star-Pavilion',
+      location: 'Magaambya Star-Pavilion',
       introNarration:
         'At dusk, **Dario Cipher**, **Sadia Omen**, and **Goss** invite you to co-lead a twilight demonstration weaving luminous sky-maps overhead. Halfway through the chant, two overlapping constellation threads begin wobbling—threatening to shower startled initiates in harmless but humiliating purple soot unless you guide the seminar smoothly.',
       startTurnId: 'turn-s8-const-1',
@@ -364,7 +364,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Your fingers draw a clean counter-spiral; the floating runes blossom into a breathtaking map of the Drowned Reaches—revealing an ancient draconic starburst over Silt-Red Lake (+1 circumstance bonus on Red-Silt Lore)!',
+                  'Your fingers draw a clean counter-spiral; the floating runes blossom into a breathtaking map of the Sodden Lands—revealing an ancient draconic starburst over Silt-Red Lake (+1 circumstance bonus on Bloodsalt Lore)!',
                 success:
                   'The star-threads snap smoothly into alignment as the class erupts in applause. Dario salutes with glowing chalk!',
                 failure:
@@ -387,7 +387,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-const-performance',
-              label: '[Performance] Turn the drifting star-crane into an impromptu mythic ballad about Sunbough’s founders navigating monsoon clouds.',
+              label: '[Performance] Turn the drifting star-crane into an impromptu mythic ballad about Magaambya’s founders navigating monsoon clouds.',
               skill: 'performance',
               dc: 23,
               setsFlag: 's8_arc_first_lectures',
@@ -420,7 +420,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-arc-runaway-intro',
       type: 'conversation',
       title: 'Arc 2: Runaway Experiment in the Dormitory Lounge',
-      location: 'Sunbough Initiate Dormitory (18×12)',
+      location: 'Magaambya Initiate Dormitory (18×12)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.runawayExperiment.url,
       introNarration:
         'Shouts echo across the tiled courtyard! Inside the initiate dormitory lounge, an iridescent **alchemical pudding**—spilled from a cracked amethyst specimen vial—is gulping down textbooks, brass lamps, and woven rugs while terrified first-years perch atop bunk ladders!',
@@ -496,7 +496,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_arc_runaway_combat_won',
       title: 'Containment: The Runaway Alchemical Pudding',
-      location: 'Sunbough Initiate Dormitory Lounge (18×12)',
+      location: 'Magaambya Initiate Dormitory Lounge (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.runawayExperiment),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-arc-runaway-aftermath',
@@ -506,7 +506,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-arc-runaway-aftermath',
       type: 'conversation',
       title: 'Dormitory Diplomacy & The Cracked Crystal Vial',
-      location: 'Sunbough Initiate Dormitory Lounge',
+      location: 'Magaambya Initiate Dormitory Lounge',
       introNarration:
         'As the dissolved ooze evaporates into harmless lavender foam, you scoop up the **cracked crystal vial**—etched with a faint serpent-and-alembic mark—while half a dozen furious initiates immediately start shouting accusations over ruined rugs and half-melted boots.',
       startTurnId: 'turn-s8-ooze-post-1',
@@ -544,7 +544,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Your deft repairs amaze the initiates—and you recognize the crystal vial’s strange tempering as a coastal alchemical glass sold near Julara!',
+                  'Your deft repairs amaze the initiates—and you recognize the crystal vial’s strange tempering as a coastal alchemical glass sold near Jula!',
                 failure:
                   'You neutralize the acid film cleanly, saving the remaining trunks and winning relieved thanks from the dormitory.',
               },
@@ -623,7 +623,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Onyija’s eyes flash with genuine respect as she dips her ironwood staff in the formal Sunbough dueling salute (+1 Appraisal Point)!',
+                  'Onyija’s eyes flash with genuine respect as she dips her ironwood staff in the formal Magaambya dueling salute (+1 Appraisal Point)!',
               },
             },
             {
@@ -657,7 +657,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_arc_sparring_combat_won',
       title: 'Appraisal Bout: Sparring with Onyija',
-      location: 'Sunbough Chalked Sparring Ring (18×12)',
+      location: 'Magaambya Chalked Sparring Ring (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.sparringOnyija),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-arc-sparring-wrap',
@@ -667,7 +667,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-arc-sparring-wrap',
       type: 'conversation',
       title: 'Post-Bout Critique & Onyija’s Respect',
-      location: 'Sunbough Chalked Sparring Ring',
+      location: 'Magaambya Chalked Sparring Ring',
       introNarration:
         'Dust settles across the chalk circle as cheering initiates rush in with cool water gourds. Breathing hard, **Onyija** leans on her quarterstaff, studying your eyes to see how you treat an opponent after the bell.',
       startTurnId: 'turn-s8-onyija-post-1',
@@ -721,7 +721,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-onyija-share-book2-lesson',
-              label: '[Continuity · Book 1–2 Lesson] Share a hard-won tactical lesson from your own Kafira trials—reminding her that real strength protects the whole cohort, not just one blade.',
+              label: '[Continuity · Book 1–2 Lesson] Share a hard-won tactical lesson from your own Nantambu trials—reminding her that real strength protects the whole cohort, not just one blade.',
               skill: 'society',
               dc: 22,
               setsFlag: 's8_arc_sparring_and_study',
@@ -745,7 +745,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       title: 'Arc 4: Heroic Tales with Fardren & Seloza',
       location: 'Tree-Stump Library Tea Veranda',
       introNarration:
-        'Seated beneath hanging woven lanterns, exuberant tiefling orator **Fardren** waves a thick leather sketchbook while his quiet novelist partner **Seloza** worries at a creased **Kafira forestry permit** allowing them to shadow poacher trails along the outskirts. Fardren begs for your true stories from Books 1 and 2, while Seloza privately fears his own quieter survival prose will never match his partner’s flamboyance.',
+        'Seated beneath hanging woven lanterns, exuberant tiefling orator **Fardren** waves a thick leather sketchbook while his quiet novelist partner **Seloza** worries at a creased **Nantambu forestry permit** allowing them to shadow poacher trails along the outskirts. Fardren begs for your true stories from Books 1 and 2, while Seloza privately fears his own quieter survival prose will never match his partner’s flamboyance.',
       startTurnId: 'turn-s8-tales-1',
       returnNodeId: 's8-teacher-life-hub',
       nextNodeId: 's8-teacher-life-hub',
@@ -789,7 +789,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-tales-permit-chaperone',
-              label: '[Balanced Guidance] Deny unescorted poacher-hunting, but countersign a supervised field-journal walk with Kafira’s Chime-Ringer rangers.',
+              label: '[Balanced Guidance] Deny unescorted poacher-hunting, but countersign a supervised field-journal walk with Nantambu’s Chime-Ringer rangers.',
               tone: 'Wise',
               setsFlag: 's8_arc_heroic_tales',
               concludesConversation: true,
@@ -800,7 +800,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-tales-permit-expedition',
-              label: '[Expedition Chroniclers] Refuse the poacher permit and appoint Fardren & Seloza official chroniclers of your upcoming Red-Silt expedition instead!',
+              label: '[Expedition Chroniclers] Refuse the poacher permit and appoint Fardren & Seloza official chroniclers of your upcoming Bloodsalt expedition instead!',
               tone: 'Inspiring',
               setsFlag: 's8_arc_heroic_tales',
               concludesConversation: true,
@@ -819,9 +819,9 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-arc-lifelong-student',
       type: 'conversation',
       title: 'Arc 5: The Lifelong Student — Jumino’s Family Rift',
-      location: 'Lore-Keeper Tunde’s Study & Kafira Botanical Apothecary',
+      location: 'Lore-Keeper Tunde’s Study & Nantambu Botanical Apothecary',
       introNarration:
-        '**Lore-Keeper Tunde Osei** pulls you aside with gentle concern: elf initiate **Jumino**—who has studied peacefully at Sunbough for fifty years without rushing toward graduation—has begun skipping seminars to sit silently beside Kafira’s canal herb gardens. Following Tunde’s hint, you find Jumino staring from across the street at a bustling herbalist shop run by his estranged mortal-raised half-brother, **Daren**, who bitterly believes Jumino abandoned their family to hide forever inside ivory towers.',
+        '**Lore-Keeper Tunde Osei** pulls you aside with gentle concern: elf initiate **Jumino**—who has studied peacefully at Magaambya for fifty years without rushing toward graduation—has begun skipping seminars to sit silently beside Nantambu’s canal herb gardens. Following Tunde’s hint, you find Jumino staring from across the street at a bustling herbalist shop run by his estranged mortal-raised half-brother, **Daren**, who bitterly believes Jumino abandoned their family to hide forever inside ivory towers.',
       startTurnId: 'turn-s8-jumino-1',
       returnNodeId: 's8-teacher-life-hub',
       nextNodeId: 's8-teacher-life-hub',
@@ -829,7 +829,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'turn-s8-jumino-1': {
           id: 'turn-s8-jumino-1',
           speakerName: 'Jumino',
-          speakerRole: 'Fifty-Year Elf Initiate · Verdant Canopy',
+          speakerRole: 'Fifty-Year Elf Initiate · Emerald Boughs',
           text: '"Fifty seasons fly like dragonflies to elven eyes, Professor... and while I perfected petal-tinctures, my brother’s hair turned silver keeping our mother’s apothecary alive. How do I step through that doorway without looking like a selfish ghost?"',
           options: [
             {
@@ -875,14 +875,14 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-jumino-society',
-              label: '[Society / Lore] Remind Daren that Sunbough’s oldest sages serve Kafira through quiet craft—and propose a formal Sunbough herb-supply partnership with his shop!',
+              label: '[Society / Lore] Remind Daren that Magaambya’s oldest sages serve Nantambu through quiet craft—and propose a formal Magaambya herb-supply partnership with his shop!',
               skill: 'society',
               dc: 23,
               setsFlag: 's8_arc_lifelong_student',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Combining family reconciliation with an official Sunbough apothecary contract delights both brothers—and secures fresh poultices for your entire expedition!',
+                  'Combining family reconciliation with an official Magaambya apothecary contract delights both brothers—and secures fresh poultices for your entire expedition!',
               },
             },
           ],
@@ -895,10 +895,10 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-iboka-missing',
       type: 'conversation',
       title: 'The Missing Student & Silver Sulfur Charms',
-      location: 'Sunbough West Ferry Pier · Dawn',
+      location: 'Magaambya West Ferry Pier · Dawn',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
       introNarration:
-        'Before dawn on expedition launch morning, you find **Iboka’s** neatly folded student tunic atop her trunk alongside a rain-smudged note: *"Forgive me, Lore-Speakers—my father **Kolnaka** wrote that dark riders have been stalking Kituva’s reed beds. I could not wait another day."* At the west ferry pier, **High Sun-Warden Oyambe** presses **pure silver crescent charms** into every traveler’s palm—warning that they will tarnish black instantly if volcanic gas erupts from **Silt-Red Lake**—and hands you a wax-wrapped copy of **Sunbough’s Old Founding Chart** from Book 1’s archives.',
+        'Before dawn on expedition launch morning, you find **Iboka’s** neatly folded student tunic atop her trunk alongside a rain-smudged note: *"Forgive me, Lore-Speakers—my father **Kolnaka** wrote that dark riders have been stalking Kiutu’s reed beds. I could not wait another day."* At the west ferry pier, **High Sun-Warden Oyambe** presses **pure silver crescent charms** into every traveler’s palm—warning that they will tarnish black instantly if volcanic gas erupts from **Silt-Red Lake**—and hands you a wax-wrapped copy of **Magaambya’s Old Founding Chart** from Book 1’s archives.',
       startTurnId: 'turn-s8-depart-1',
       returnNodeId: 's8-road-mocking-cries',
       nextNodeId: 's8-road-mocking-cries',
@@ -906,12 +906,12 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'turn-s8-depart-1': {
           id: 'turn-s8-depart-1',
           speakerName: 'High Sun-Warden Oyambe',
-          speakerRole: 'Head of the Sunbough Collegium',
-          text: '"Iboka left on the midnight barge downriver toward Kituva—barely six hours ahead of you! Bring her back safely, check on Kolnaka’s village, and still establish our Practical Research camp at the Ruins of Red-Silt. Ready to set the marching order?"',
+          speakerRole: 'Head of the Magaambya',
+          text: '"Iboka left on the midnight barge downriver toward Kiutu—barely six hours ahead of you! Bring her back safely, check on Kolnaka’s village, and still establish our Practical Research camp at the Ruins of Bloodsalt. Ready to set the marching order?"',
           options: [
             {
               id: 'opt-s8-depart-chart',
-              label: '[Archive Continuity] Inspect the Old Sunbough Founding Chart carefully—packing it safely in case Red-Silt’s ancient guardian remembers it.',
+              label: '[Archive Continuity] Inspect the Old Magaambya Founding Chart carefully—packing it safely in case Bloodsalt’s ancient guardian remembers it.',
               topicTag: 'Founding Chart Relic',
               stayOnTurn: true,
               setsFlag: 's8_relic_book1_campus_map',
@@ -936,16 +936,16 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-depart-track',
-              label: '[Survival] Question the ferrymen for Iboka’s exact landing point and set a brisk pace west into the Drowned Reaches!',
+              label: '[Survival] Question the ferrymen for Iboka’s exact landing point and set a brisk pace west into the Sodden Lands!',
               skill: 'survival',
               dc: 23,
               concludesConversation: true,
               setsFlag: 's8_iboka_trail_fresh',
               outcomes: {
                 success:
-                  'The ferryman points toward the mud-flats below the monsoon canopy—Iboka took the fast ridge footpath toward Kituva!',
+                  'The ferryman points toward the mud-flats below the monsoon canopy—Iboka took the fast ridge footpath toward Kiutu!',
                 failure:
-                  'You board the river barge swiftly and push west beneath bruised storm-clouds toward the Drowned Reaches.',
+                  'You board the river barge swiftly and push west beneath bruised storm-clouds toward the Sodden Lands.',
               },
             },
             {
@@ -955,7 +955,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Oars dip into rain-dimpled water as Kafira’s spires vanish behind emerald mist—the Drowned Reaches await!',
+                  'Oars dip into rain-dimpled water as Nantambu’s spires vanish behind emerald mist—the Sodden Lands await!',
               },
             },
           ],
@@ -969,7 +969,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_road_mocking_cries_won',
       title: 'Road Encounter: Mocking Cries Over the Reed Pond',
-      location: 'Rain-Slick Trail Pond · Drowned Reaches (24×16)',
+      location: 'Rain-Slick Trail Pond · Sodden Lands (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.mockingCries),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-road-shaking-bones',
@@ -980,7 +980,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_road_shaking_bones_won',
       title: 'Road Encounter: Shaking Bones & The Storm-Cult Necromancers',
-      location: 'Drowned Reaches Canyon Road (24×16)',
+      location: 'Sodden Lands Canyon Road (24×16)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.shakingBones),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-road-tyrannosaur',
@@ -989,7 +989,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-road-tyrannosaur',
       type: 'combat',
       title: 'The Tyrant Gets Up',
-      location: 'Drowned Reaches Canyon Road (24×16)',
+      location: 'Sodden Lands Canyon Road (24×16)',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.tyrannosaurRises),
       victoryFlag: 's8_road_tyrannosaur_won',
@@ -1003,11 +1003,11 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-kituva-crossroads': {
       id: 's8-kituva-crossroads',
       type: 'conversation',
-      title: 'Kituva Crossroads: Kolnaka & Iboka’s Choice',
-      location: 'Kituva River Village · Silt-Red Lake North Shore',
+      title: 'Kiutu Crossroads: Kolnaka & Iboka’s Choice',
+      location: 'Kiutu River Village · Silt-Red Lake North Shore',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
       introNarration:
-        'Following the ash-stained travel orders recovered from the defeated necromancers—bearing the mark of the **Knights of the Squall**—you arrive at **Kituva**, a proud village of stilt-houses sagging under years of storm rot along the northern reed-shore of **Silt-Red Lake**. On the weathered landing stands **Iboka**, locked in a fierce, tearful argument with her silver-bearded father **Kolnaka**. Around them, fishermen eye the crimson horizon anxiously.',
+        'Following the ash-stained travel orders recovered from the defeated necromancers—bearing the mark of the **Knights of Abendego**—you arrive at **Kiutu**, a proud village of stilt-houses sagging under years of storm rot along the northern reed-shore of **Silt-Red Lake**. On the weathered landing stands **Iboka**, locked in a fierce, tearful argument with her silver-bearded father **Kolnaka**. Around them, fishermen eye the crimson horizon anxiously.',
       startTurnId: 'turn-s8-kituva-1',
       returnNodeId: 's8-red-silt-hub',
       nextNodeId: 's8-red-silt-hub',
@@ -1015,12 +1015,12 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'turn-s8-kituva-1': {
           id: 'turn-s8-kituva-1',
           speakerName: 'Kolnaka & Iboka',
-          speakerRole: 'Kituva Village Steward & Sunbough Initiate',
-          text: 'Kolnaka lowers his fishing spear respectfully when he sees your Sunbough stoles: "Welcome, Lore-Speakers—though I wish you’d met Kituva in brighter weather. Our timber stilts are rotting, raiders were seen beyond the savanna ridge, and my stubborn daughter insists on abandoning her scholarship to guard my porch!" Iboka flares: "You can barely lift a roof beam since the flood fever, Father! Who else will watch over you?"',
+          speakerRole: 'Kiutu Village Steward & Magaambya Initiate',
+          text: 'Kolnaka lowers his fishing spear respectfully when he sees your Magaambya stoles: "Welcome, Lore-Speakers—though I wish you’d met Kiutu in brighter weather. Our timber stilts are rotting, raiders were seen beyond the savanna ridge, and my stubborn daughter insists on abandoning her scholarship to guard my porch!" Iboka flares: "You can barely lift a roof beam since the flood fever, Father! Who else will watch over you?"',
           options: [
             {
               id: 'opt-s8-kituva-share-intel',
-              label: '[Tactics / Honesty] Show Kolnaka the Knights of the Squall orders from the canyon road so the village can prepare real watches.',
+              label: '[Tactics / Honesty] Show Kolnaka the Knights of Abendego orders from the canyon road so the village can prepare real watches.',
               topicTag: 'Raider Warning',
               stayOnTurn: true,
               setsFlag: 's8_road_intel_found',
@@ -1031,13 +1031,13 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-kituva-ask-redsilt',
-              label: '[Local Lore] Ask Kolnaka what Kituva’s elders remember about the Ruins of Red-Silt and the creature sleeping across the crimson shore.',
-              topicTag: 'Red-Silt Lore',
+              label: '[Local Lore] Ask Kolnaka what Kiutu’s elders remember about the Ruins of Bloodsalt and the creature sleeping across the crimson shore.',
+              topicTag: 'Bloodsalt Lore',
               stayOnTurn: true,
               setsFlag: 's8_kolnaka_dragon_lore',
               outcomes: {
                 success:
-                  'Kolnaka taps his chest: "Our grandmothers spoke of **Ixama**, a silver-scaled Cloud Dragon who once traded rain-blessings with Sunbough teachers—until poisoned red lake gas drove her mad with grief. Show her proofs of her old friendship before drawing steel!"',
+                  'Kolnaka taps his chest: "Our grandmothers spoke of **Ixama**, a silver-scaled Cloud Dragon who once traded rain-blessings with Magaambya teachers—until poisoned red lake gas drove her mad with grief. Show her proofs of her old friendship before drawing steel!"',
               },
             },
             {
@@ -1049,7 +1049,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               stayOnTurn: true,
               outcomes: {
                 criticalSuccess:
-                  'Kolnaka is fiercely proud of Iboka’s seat at Sunbough and dreads being the chain that steals her future—while Iboka fears returning from Red-Silt to find her father hurt. Promising to help rebuild Kituva during your three-month downtime unlocks the gentlest compromise!',
+                  'Kolnaka is fiercely proud of Iboka’s seat at Magaambya and dreads being the chain that steals her future—while Iboka fears returning from Bloodsalt to find her father hurt. Promising to help rebuild Kiutu during your three-month downtime unlocks the gentlest compromise!',
                 success:
                   'Both father and daughter are acting out of deep love; whichever path you counsel will carry real weight in the months ahead.',
                 failure:
@@ -1058,7 +1058,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-kituva-rejoin',
-              label: '[Counsel: Rejoin Expedition] Promise your cohort will spend downtime fortifying Kituva—and persuade Iboka to continue with you to Red-Silt!',
+              label: '[Counsel: Rejoin Expedition] Promise your cohort will spend downtime fortifying Kiutu—and persuade Iboka to continue with you to Bloodsalt!',
               skill: 'diplomacy',
               dc: 24,
               setsFlag: 's8_iboka_joined_expedition',
@@ -1066,31 +1066,31 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_iboka_crossroads',
                 value: 'rejoined_expedition',
-                summary: 'Persuaded Iboka to stay with the Sunbough expedition while promising to help fortify Kituva.',
+                summary: 'Persuaded Iboka to stay with the Magaambya expedition while promising to help fortify Kiutu.',
                 traits: ['diplomatic', 'mentorship'],
               },
               outcomes: {
                 success:
                   'Kolnaka hugs Iboka fiercely: "Go learn to move mountains, daughter—your teachers and I will shore up these stilts together!" Iboka wipes her eyes and shoulders her pack beside your class.',
                 failure:
-                  'After a long silent embrace with Kolnaka, Iboka nods solemnly and falls back in step with your cohort toward Red-Silt.',
+                  'After a long silent embrace with Kolnaka, Iboka nods solemnly and falls back in step with your cohort toward Bloodsalt.',
               },
             },
             {
               id: 'opt-s8-kituva-stay',
-              label: '[Counsel: Honor Family] Support Iboka taking a temporary leave to stay beside Kolnaka in Kituva while you clear Red-Silt first.',
+              label: '[Counsel: Honor Family] Support Iboka taking a temporary leave to stay beside Kolnaka in Kiutu while you clear Bloodsalt first.',
               tone: 'Compassionate',
               setsFlag: 's8_iboka_stayed_in_kituva',
               concludesConversation: true,
               choice: {
                 id: 's8_iboka_crossroads',
                 value: 'stayed_in_kituva',
-                summary: 'Granted Iboka compassionate leave to remain beside her father Kolnaka in Kituva.',
+                summary: 'Granted Iboka compassionate leave to remain beside her father Kolnaka in Kiutu.',
                 traits: ['compassionate', 'family'],
               },
               outcomes: {
                 success:
-                  'Iboka bows deeply in gratitude: "Thank you for understanding, Lore-Speakers. Keep our camp safe—I will keep Kituva watching the savanna horizon!" *(Note: This shapes who faces the raiders in Session 9!)*',
+                  'Iboka bows deeply in gratitude: "Thank you for understanding, Lore-Speakers. Keep our camp safe—I will keep Kiutu watching the savanna horizon!" *(Note: This shapes who faces the raiders in Session 9!)*',
               },
             },
           ],
@@ -1102,13 +1102,13 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-red-silt-hub': {
       id: 's8-red-silt-hub',
       type: 'hub',
-      title: 'Ruins of Red-Silt — Crimson Shore Exploration Hub',
-      location: 'Ruins of Red-Silt · Silt-Red Lake Shore (24×32)',
+      title: 'Ruins of Bloodsalt — Crimson Shore Exploration Hub',
+      location: 'Ruins of Bloodsalt · Silt-Red Lake Shore (24×32)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
       restAvailability: 'short_only',
       maxShortRests: 3,
       narration:
-        'Crimson surf laps against sunken sandstone walls along the shore of **Silt-Red Lake**. Leaving your student cohort safely behind the southern ridge camp with silver charms gleaming, you survey the sprawling **Ruins of Red-Silt**: campfire smoke rises beside the southern gatehouse where mercenaries lounge; eerie booming echoes from a central drum tower; turquoise tiles shimmer inside an antique sanctum; a collapsed mural courtyard groans with sulfur mist; and a sealed stone hatchery stands watch beside the red shoals. Gather as many of **Ixama’s five relics** as you can before stepping into the Sealed Hatchery!',
+        'Crimson surf laps against sunken sandstone walls along the shore of **Silt-Red Lake**. Leaving your student cohort safely behind the southern ridge camp with silver charms gleaming, you survey the sprawling **Ruins of Bloodsalt**: campfire smoke rises beside the southern gatehouse where mercenaries lounge; eerie booming echoes from a central drum tower; turquoise tiles shimmer inside an antique sanctum; a collapsed mural courtyard groans with sulfur mist; and a sealed stone hatchery stands watch beside the red shoals. Gather as many of **Ixama’s five relics** as you can before stepping into the Sealed Hatchery!',
       maxTimeSegments: 4,
       minTimeSegmentsRequired: 1,
       segmentMinutes: 30,
@@ -1118,7 +1118,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         {
           id: 'lead-s8-thiavo',
           title: 'Southern Gatehouse Camp · Parley with Mercenary Captain Thiavo the Swift',
-          location: 'Red-Silt South Gatehouse (A1–A2)',
+          location: 'Bloodsalt South Gatehouse (A1–A2)',
           category: 'Conversation',
           description: 'Confront the smooth-talking relic hunter spinning layered lies about his "archaeological" camp.',
           targetNodeId: 's8-thiavo-parley',
@@ -1127,7 +1127,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         {
           id: 'lead-s8-sulfur-tower',
           title: 'East Drum Tower · Silence the Screaming Sulfur Elemental',
-          location: 'Red-Silt Circular Drum Tower (A3)',
+          location: 'Bloodsalt Circular Drum Tower (A3)',
           category: 'Optional Combat',
           description: 'Silence the booming volcanic-gas guardian pulsing inside the circular sandstone drum tower.',
           targetNodeId: 's8-sulfur-combat',
@@ -1136,7 +1136,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         {
           id: 'lead-s8-ssira-veth',
           title: 'Antique Sanctum (A5) · Negotiate with Spirit Naga Ssira-Veth (Cloud-Glazed Vase)',
-          location: 'Red-Silt Glazed Tile Sanctum (A5)',
+          location: 'Bloodsalt Glazed Tile Sanctum (A5)',
           category: 'Conversation',
           description: 'Parley with the vain serpent scholar guarding her porcelain collection—and recover the Cloud-Glazed Amphora Vase.',
           targetNodeId: 's8-ssira-parley',
@@ -1145,7 +1145,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         {
           id: 'lead-s8-residential',
           title: 'Residential Quarter (A4) · The Neighbours Who Never Left',
-          location: 'Red-Silt Residential Quarter (A4)',
+          location: 'Bloodsalt Residential Quarter (A4)',
           category: 'Optional Combat',
           description: 'Search the drowned townhouses, where the silt keeps shifting although there is no wind.',
           targetNodeId: 's8-residential-combat',
@@ -1154,7 +1154,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         {
           id: 'lead-s8-mural-hall',
           title: 'Mural Courtyard (A6) · Bog Mummy Amalgamation (Rune Bracelet & Mosaic Tile)',
-          location: 'Red-Silt Collapsed Mural Hall (A6)',
+          location: 'Bloodsalt Collapsed Mural Hall (A6)',
           category: 'Optional Combat',
           description: 'Clear the sulfur-preserved undead guarding the ancient dragon-and-scholar mural.',
           targetNodeId: 's8-mural-combat',
@@ -1168,7 +1168,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-thiavo-parley',
       type: 'conversation',
       title: 'Southern Gatehouse: Thiavo the Swift’s Triple Bluff',
-      location: 'Ruins of Red-Silt · Southern Mercenary Camp (24×32)',
+      location: 'Ruins of Bloodsalt · Southern Mercenary Camp (24×32)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
       introNarration:
         'Beside a crackling palm-wood fire sits **Thiavo the Swift**—a charismatic, razor-grinned mercenary captain polishing paired dueling blades while three crossbowmen loaf behind broken sandstone bastions. Before you even clear the tumbled south wall, Thiavo leaps up with theatrical warmth, spinning one smooth story after another.',
@@ -1180,7 +1180,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
           id: 'turn-s8-thiavo-1',
           speakerName: 'Thiavo the Swift',
           speakerRole: 'Mercenary Captain · Self-Styled Relic Broker',
-          text: '"Ah! Sunbough teachers! What glorious fortune—my patrons in Kafira hired us to clear venomous lizards from these exact walls so your lovely students could study in peace! Just hand over a modest 200-gold clearance fee and we’ll pack up our tents by noon."',
+          text: '"Ah! Magaambya teachers! What glorious fortune—my patrons in Nantambu hired us to clear venomous lizards from these exact walls so your lovely students could study in peace! Just hand over a modest 200-gold clearance fee and we’ll pack up our tents by noon."',
           options: [
             {
               id: 'opt-s8-thiavo-sense-1',
@@ -1192,9 +1192,9 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               setsFlag: 's8_thiavo_lie_caught',
               outcomes: {
                 criticalSuccess:
-                  'Three stacked lies! No Kafira patron hired him—his crates hold crowbars for looting the hatchery, his boots are scorched from running away from the Cloud Dragon, AND he saw iron-masked Knights of the Squall scouts riding north two days ago!',
+                  'Three stacked lies! No Nantambu patron hired him—his crates hold crowbars for looting the hatchery, his boots are scorched from running away from the Cloud Dragon, AND he saw iron-masked Knights of Abendego scouts riding north two days ago!',
                 success:
-                  'Thiavo is bluffing hard—his crew tried robbing the ruins, got chased back by the dragon, and is hoping to con gold out of Sunbough before retreating.',
+                  'Thiavo is bluffing hard—his crew tried robbing the ruins, got chased back by the dragon, and is hoping to con gold out of Magaambya before retreating.',
                 failure:
                   'Thiavo’s smile stays slick as river oil, though his crossbowmen’s fingers hover suspiciously close to their triggers.',
               },
@@ -1208,7 +1208,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Thiavo bursts out laughing and flips his dagger hilt-first: "Sharp teachers! Deal! Take my sketch of the dragon’s mural courtyard—and watch out north of Kituva, storm-cult riders are kidnapping folks!" (Full 80 XP Peaceful Bypass!)',
+                  'Thiavo bursts out laughing and flips his dagger hilt-first: "Sharp teachers! Deal! Take my sketch of the dragon’s mural courtyard—and watch out north of Kiutu, storm-cult riders are kidnapping folks!" (Full 80 XP Peaceful Bypass!)',
                 success:
                   'Cornered by your calm logic, Thiavo shrugs, pockets a modest salvage charter, and marches his mercenaries peacefully out the south gate! (Full 80 XP Peaceful Bypass!)',
                 failure:
@@ -1217,7 +1217,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-thiavo-intimidate',
-              label: '[Intimidation] Display your Lore-Speaker power and remind him what happened to the last thugs who crossed Sunbough in Kafira.',
+              label: '[Intimidation] Display your Lore-Speaker power and remind him what happened to the last thugs who crossed Magaambya in Nantambu.',
               skill: 'intimidation',
               dc: 25,
               setsFlag: 's8_thiavo_truce',
@@ -1231,7 +1231,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-thiavo-fight',
-              label: 'Refuse to bargain with tomb-looters—draw weapons and drive Thiavo’s mercenaries out of Red-Silt!',
+              label: 'Refuse to bargain with tomb-looters—draw weapons and drive Thiavo’s mercenaries out of Bloodsalt!',
               tone: 'Bold',
               concludesConversation: true,
               outcomes: {
@@ -1249,7 +1249,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_thiavo_combat_won',
       title: 'Southern Gatehouse: Thiavo the Swift’s Mercenaries',
-      location: 'Ruins of Red-Silt · Southern Gatehouse (24×32)',
+      location: 'Ruins of Bloodsalt · Southern Gatehouse (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.thiavoMercenaries),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-red-silt-hub',
@@ -1261,7 +1261,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_sulfur_combat_won',
       title: 'East Drum Tower: Screaming Sulfur Guardian',
-      location: 'Ruins of Red-Silt · Circular Drum Tower (24×32)',
+      location: 'Ruins of Bloodsalt · Circular Drum Tower (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.screamingSulfurTower),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-red-silt-hub',
@@ -1270,7 +1270,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-residential-combat',
       type: 'combat',
       title: 'The Residential Quarter',
-      location: 'Ruins of Red-Silt · Residential Quarter',
+      location: 'Ruins of Bloodsalt · Residential Quarter',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.residentialMummies),
       victoryFlag: 's8_residential_cleared',
@@ -1285,10 +1285,10 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-ssira-parley',
       type: 'conversation',
       title: 'Antique Sanctum (A5): Spirit Naga Ssira-Veth',
-      location: 'Ruins of Red-Silt · Glazed Tile Sanctum (24×32)',
+      location: 'Ruins of Bloodsalt · Glazed Tile Sanctum (24×32)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
       introNarration:
-        'Inside a surprisingly dry sandstone gallery lined with shelves of cracked amphorae coils **Ssira-Veth**, an iridescent Spirit Naga wearing jade collar-rings. Coiled protectively beside her tail rests a pristine **Cloud-Glazed Amphora Vase** painted with a smiling silver dragon sharing tea beside Sunbough’s founding willow!',
+        'Inside a surprisingly dry sandstone gallery lined with shelves of cracked amphorae coils **Ssira-Veth**, an iridescent Spirit Naga wearing jade collar-rings. Coiled protectively beside her tail rests a pristine **Cloud-Glazed Amphora Vase** painted with a smiling silver dragon sharing tea beside Magaambya’s founding willow!',
       startTurnId: 'turn-s8-ssira-1',
       returnNodeId: 's8-red-silt-hub',
       nextNodeId: 's8-ssira-combat',
@@ -1301,7 +1301,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
           options: [
             {
               id: 'opt-s8-ssira-craft',
-              label: '[Crafting / Society] Praise the cobalt-cloud slipware technique on her amphorae and propose a formal Sunbough curatorial lease to borrow the Cloud-Glazed Vase!',
+              label: '[Crafting / Society] Praise the cobalt-cloud slipware technique on her amphorae and propose a formal Magaambya curatorial lease to borrow the Cloud-Glazed Vase!',
               skill: 'crafting',
               dc: 24,
               setsFlag: 's8_ssira_leased',
@@ -1312,7 +1312,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
                 success:
                   'Flattered by your genuine scholarship, Ssira-Veth signs a formal curatorial loan in chalk and entrusts you with the **Cloud-Glazed Amphora Vase**! (Relic recovered + Full 60 XP Bypass!)',
                 failure:
-                  'She hisses sharply at a minor historical slip, demanding 120 gp or a rare Kafira enamel trade before parting with the vase—you strike a brisk bargain and secure the **Cloud-Glazed Amphora Vase** anyway.',
+                  'She hisses sharply at a minor historical slip, demanding 120 gp or a rare Nantambu enamel trade before parting with the vase—you strike a brisk bargain and secure the **Cloud-Glazed Amphora Vase** anyway.',
               },
             },
             {
@@ -1326,7 +1326,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
                 success:
                   'Ssira-Veth taps her ringed chin thoughtfully: "A sane dragon neighbor means fewer roof-shattering roars over my porcelain! Take the vase—and return it unchipped!" (Relic recovered + Full 60 XP Bypass!)',
                 failure:
-                  'She drives a hard bargain for a signed Sunbough patronage scroll, yet finally nudges the **Cloud-Glazed Amphora Vase** into your pack.',
+                  'She drives a hard bargain for a signed Magaambya patronage scroll, yet finally nudges the **Cloud-Glazed Amphora Vase** into your pack.',
               },
             },
             {
@@ -1346,13 +1346,13 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-ssira-trade',
-              label: '[Trade] Offer an ornate Kafira porcelain cup and 50 gp credit from your campus stipend to purchase the Cloud-Glazed Amphora Vase cleanly.',
+              label: '[Trade] Offer an ornate Nantambu porcelain cup and 50 gp credit from your campus stipend to purchase the Cloud-Glazed Amphora Vase cleanly.',
               tone: 'Pragmatic',
               setsFlag: 's8_ssira_leased',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Ssira-Veth examines the Kafira glaze approvingly and trades the **Cloud-Glazed Amphora Vase** with a graceful nod! (Relic recovered!)',
+                  'Ssira-Veth examines the Nantambu glaze approvingly and trades the **Cloud-Glazed Amphora Vase** with a graceful nod! (Relic recovered!)',
               },
             },
           ],
@@ -1363,7 +1363,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-ssira-combat',
       type: 'combat',
       title: 'The Keeper of the Sanctum',
-      location: 'Ruins of Red-Silt · Glazed Tile Sanctum (24×32)',
+      location: 'Ruins of Bloodsalt · Glazed Tile Sanctum (24×32)',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.ssiraGallery),
       victoryFlag: 's8_ssira_defeated',
@@ -1379,7 +1379,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       type: 'combat',
       victoryFlag: 's8_mural_combat_won',
       title: 'Mural Courtyard (A6): Bog Mummy Amalgamation',
-      location: 'Ruins of Red-Silt · Collapsed Mural Hall (24×32)',
+      location: 'Ruins of Bloodsalt · Collapsed Mural Hall (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.bogMummyAmalgamation),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-mural-relics',
@@ -1388,10 +1388,10 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-mural-relics': {
       id: 's8-mural-relics',
       type: 'conversation',
-      title: 'Secrets of the Sunbough-Dragon Mural',
-      location: 'Ruins of Red-Silt · Mural Courtyard (A6)',
+      title: 'Secrets of the Magaambya-Dragon Mural',
+      location: 'Ruins of Bloodsalt · Mural Courtyard (A6)',
       introNarration:
-        'As the sulfur-encrusted undead collapses into wet peat, sunlight cuts through the roofless hall onto a breathtaking wall mosaic: **Cloud Dragon Ixama** reclining beside Sunbough’s earliest teachers while silver-shelled hatchlings play beneath a glowing willow. From the fallen mummy’s grasp you recover a **Cloud Dragon Rune Bracelet**, and half-buried in the rubble lies a loose **Mosaic Name Tile** spelling *"IXAMA"* in ancient Draconic!',
+        'As the sulfur-encrusted undead collapses into wet peat, sunlight cuts through the roofless hall onto a breathtaking wall mosaic: **Cloud Dragon Ixama** reclining beside Magaambya’s earliest teachers while silver-shelled hatchlings play beneath a glowing willow. From the fallen mummy’s grasp you recover a **Cloud Dragon Rune Bracelet**, and half-buried in the rubble lies a loose **Mosaic Name Tile** spelling *"IXAMA"* in ancient Draconic!',
       startTurnId: 'turn-s8-mural-1',
       returnNodeId: 's8-red-silt-hub',
       nextNodeId: 's8-red-silt-hub',
@@ -1399,7 +1399,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
         'turn-s8-mural-1': {
           id: 'turn-s8-mural-1',
           speakerName: 'Mural Courtyard Inspection',
-          speakerRole: 'Red-Silt Archaeological Discovery',
+          speakerRole: 'Bloodsalt Archaeological Discovery',
           text: 'Your silver charms gleam faintly clean again as a lake breeze clears the mist. You have secured TWO major relics here—how do you document the courtyard before heading back to the ruins hub?',
           options: [
             {
@@ -1411,7 +1411,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'The verse reveals the exact Sunbough greeting Ixama cherished: *"May the wind carry your clutch higher than the storm!"* Both the **Rune Bracelet** and **Mosaic Name Tile** are safely wrapped.',
+                  'The verse reveals the exact Magaambya greeting Ixama cherished: *"May the wind carry your clutch higher than the storm!"* Both the **Rune Bracelet** and **Mosaic Name Tile** are safely wrapped.',
                 failure:
                   'You secure both the **Cloud Dragon Rune Bracelet** and the **Mosaic Name Tile** safely in your satchel.',
               },
@@ -1433,7 +1433,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
             },
             {
               id: 'opt-s8-mural-pack',
-              label: 'Collect both the Cloud Dragon Rune Bracelet and Mosaic Name Tile and return to the Red-Silt hub.',
+              label: 'Collect both the Cloud Dragon Rune Bracelet and Mosaic Name Tile and return to the Bloodsalt hub.',
               setsFlag: 's8_relic_dragon_rune_bracelet',
               concludesConversation: true,
               outcomes: {
@@ -1467,23 +1467,23 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-ixama-parley',
       type: 'conversation',
       title: 'Sealed Hatchery (A7): Cloud Dragon Ixama’s Awakening',
-      location: 'Ruins of Red-Silt · Sealed Hatchery (24×32)',
+      location: 'Ruins of Bloodsalt · Sealed Hatchery (24×32)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.ruinsOfRedSilt.url,
       introNarration:
-        'Inside the high-vaulted stone hatchery, swirling white vapor coils around an altar cradling **three petrified silver-veined eggs**. Descending from the fractured rafters with thunder echoing in her throat is **Ixama**—a magnificent Huge **Cloud Dragon** whose iridescent scales are streaked with stinging red silt. Her eyes swim with toxic confusion and centuries of heartbreak as she snarls at your Sunbough stoles!',
+        'Inside the high-vaulted stone hatchery, swirling white vapor coils around an altar cradling **three petrified silver-veined eggs**. Descending from the fractured rafters with thunder echoing in her throat is **Ixama**—a magnificent Huge **Cloud Dragon** whose iridescent scales are streaked with stinging red silt. Her eyes swim with toxic confusion and centuries of heartbreak as she snarls at your Magaambya stoles!',
       startTurnId: 'turn-s8-ixama-1',
       returnNodeId: 's8-ixama-combat',
       nextNodeId: 's8-ixama-combat',
       turns: {
         'turn-s8-ixama-1': {
           id: 'turn-s8-ixama-1',
-          speakerName: 'Ixama, Cloud Dragon of Red-Silt',
+          speakerName: 'Ixama, Cloud Dragon of Bloodsalt',
           speakerRole: 'Ancient Guardian (Poison-Maddened)',
           text: '"THIEVES! Ash-breathers! Every century two-legs creep back to steal my sleeping clutch—my head burns with red fog—tell me ONE reason I should not sweep your bones into Silt-Red Lake!"',
           options: [
             {
               id: 'opt-s8-ixama-remind-relics',
-              label: '[Remind Climax · Diplomacy / Performance] Kneel peacefully, lay out your recovered Sunbough Chart, Cloud-Glazed Vase, Rune Bracelet, and Mosaic Name Tile, and speak her true name: "Ixama!"',
+              label: '[Remind Climax · Diplomacy / Performance] Kneel peacefully, lay out your recovered Magaambya Chart, Cloud-Glazed Vase, Rune Bracelet, and Mosaic Name Tile, and speak her true name: "Ixama!"',
               skill: 'diplomacy',
               dc: 24,
               setsFlag: 's8_ixama_pacified',
@@ -1491,14 +1491,14 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_ixama_resolution',
                 value: 'pacified_remind_pact',
-                summary: 'Presented Red-Silt’s ancient relics to clear Ixama’s sulfur-haze and renewed Sunbough’s forgotten treaty.',
+                summary: 'Presented Bloodsalt’s ancient relics to clear Ixama’s sulfur-haze and renewed Magaambya’s forgotten treaty.',
                 traits: ['compassionate', 'diplomatic', 'scholarly'],
               },
               outcomes: {
                 criticalSuccess:
-                  'Lightning flickers—then fades into soft golden rain! Ixama’s vast silver snout lowers gently beside the Cloud-Glazed Vase and her Mosaic Name Tile. "Sun... Sunbough? The willow teachers remembered my name?" Tears hiss into clean mist as she honors your cohort as sworn **Keepers of Red-Silt**, unlocking Practical Research and Cloud Dragon Disciple insights! (Full 120 XP Climax Bypass!)',
+                  'Lightning flickers—then fades into soft golden rain! Ixama’s vast silver snout lowers gently beside the Cloud-Glazed Vase and her Mosaic Name Tile. "Sun... Magaambya? The willow teachers remembered my name?" Tears hiss into clean mist as she honors your cohort as sworn **Keepers of Bloodsalt**, unlocking Practical Research and Cloud Dragon Disciple insights! (Full 120 XP Climax Bypass!)',
                 success:
-                  'One by one, the relics anchor Ixama’s splintered memory until the crimson haze clears from her eyes. Bowing her crested head beside the petrified eggs, she renews her ancient treaty with Sunbough and welcomes your cohort to study Red-Silt in peace! (Full 120 XP Climax Bypass!)',
+                  'One by one, the relics anchor Ixama’s splintered memory until the crimson haze clears from her eyes. Bowing her crested head beside the petrified eggs, she renews her ancient treaty with Magaambya and welcomes your cohort to study Bloodsalt in peace! (Full 120 XP Climax Bypass!)',
                 failure:
                   'A fresh plume of volcanic gas makes Ixama shriek in agony, mistaking your relics for taunts—her wings snap wide for battle!',
               },
@@ -1518,7 +1518,7 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               },
               outcomes: {
                 success:
-                  'As the stinging lake-toxin dissolves from her throat, Ixama gasps in sudden clarity, recognizing your Sunbough spirit masks and bowing gracefully in gratitude! (Full 120 XP Climax Bypass!)',
+                  'As the stinging lake-toxin dissolves from her throat, Ixama gasps in sudden clarity, recognizing your Magaambya spirit masks and bowing gracefully in gratitude! (Full 120 XP Climax Bypass!)',
                 failure:
                   'The ancient poison runs too deep for a single swift remedy—Ixama unleashes a crackling gale!',
               },
@@ -1557,8 +1557,8 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       id: 's8-ixama-combat',
       type: 'combat',
       victoryFlag: 's8_ixama_combat_won',
-      title: 'Climax: Cloud Dragon Ixama of Red-Silt',
-      location: 'Ruins of Red-Silt · Sealed Hatchery (24×32)',
+      title: 'Climax: Cloud Dragon Ixama of Bloodsalt',
+      location: 'Ruins of Bloodsalt · Sealed Hatchery (24×32)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.ixamaCloudDragon),
       allowPostCombatRecovery: true,
       nextNodeId: 's8-downtime-hub',
@@ -1568,11 +1568,11 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-downtime-hub': {
       id: 's8-downtime-hub',
       type: 'conversation',
-      title: 'Three Months of Field Downtime: Red-Silt & Kituva',
-      location: 'Red-Silt Research Camp & Kituva Stilt-Village',
+      title: 'Three Months of Field Downtime: Bloodsalt & Kiutu',
+      location: 'Bloodsalt Research Camp & Kiutu Stilt-Village',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
       introNarration:
-        'With the **Ruins of Red-Silt** secured, your student cohort pitches canvas tents beneath the sandstone arches for **three full months** of field work. Each month you balance **Practical Research** inside Red-Silt’s ancient halls (earning branch advances and Cloud Dragon Disciple lore) against marching north to **Rebuild Kituva’s** rotting stilts, granaries, and warning palisades alongside **Kolnaka**.\n\n*(Tip: You can also allocate each of your 3 downtime months individually with live d20 rolls on the **Expedition & Julara** tab in the Campus Hub!)*',
+        'With the **Ruins of Bloodsalt** secured, your student cohort pitches canvas tents beneath the sandstone arches for **three full months** of field work. Each month you balance **Practical Research** inside Bloodsalt’s ancient halls (earning branch advances and Cloud Dragon Disciple lore) against marching north to **Rebuild Kiutu’s** rotting stilts, granaries, and warning palisades alongside **Kolnaka**.\n\n*(Tip: You can also allocate each of your 3 downtime months individually with live d20 rolls on the **Expedition & Jula** tab in the Campus Hub!)*',
       startTurnId: 'turn-s8-dt-1',
       returnNodeId: 's8-debrief',
       nextNodeId: 's8-debrief',
@@ -1581,11 +1581,11 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
           id: 'turn-s8-dt-1',
           speakerName: 'Expedition Downtime Council',
           speakerRole: 'Three-Month Field Allocation',
-          text: 'Dario spreads the research ledgers beside Kolnaka’s timber survey: "Three quiet months before the winter squalls peak, Lore-Speakers. How will our cohort divide our sweat between Sunbough’s archives and Kituva’s walls?"',
+          text: 'Dario spreads the research ledgers beside Kolnaka’s timber survey: "Three quiet months before the winter squalls peak, Lore-Speakers. How will our cohort divide our sweat between Magaambya’s archives and Kiutu’s walls?"',
           options: [
             {
               id: 'opt-s8-dt-fortify-kituva',
-              label: '[Focus: Fortify Kituva (5+ Restoration Pts)] Pour every spare timber, ward, and student shift into turning Kituva into a sturdy stilt-stronghold!',
+              label: '[Focus: Fortify Kiutu (5+ Restoration Pts)] Pour every spare timber, ward, and student shift into turning Kiutu into a sturdy stilt-stronghold!',
               skill: 'crafting',
               dc: 24,
               setsFlag: 's8_kituva_fortified',
@@ -1593,19 +1593,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_downtime_priority',
                 value: 'fortify_kituva',
-                summary: 'Prioritized rebuilding Kituva’s stilt shelters, granary, and watch palisades across all three months.',
+                summary: 'Prioritized rebuilding Kiutu’s stilt shelters, granary, and watch palisades across all three months.',
                 traits: ['compassionate', 'protective'],
               },
               outcomes: {
                 success:
-                  'By Month 3, Kituva shines with iron-braced stilts, hidden reed-escape skiffs, and brass alarm bells—Kolnaka weeps with pride, and your students beam with honest calluses!',
+                  'By Month 3, Kiutu shines with iron-braced stilts, hidden reed-escape skiffs, and brass alarm bells—Kolnaka weeps with pride, and your students beam with honest calluses!',
                 failure:
                   'Even with storm delays, your cohort reinforces the core stilt-halls and watchtowers cleanly.',
               },
             },
             {
               id: 'opt-s8-dt-balanced',
-              label: '[Balanced Charter (3–4 Restoration Pts + Research)] Split the three months evenly—half Practical Research in Red-Silt, half reinforcing Kituva’s homes!',
+              label: '[Balanced Charter (3–4 Restoration Pts + Research)] Split the three months evenly—half Practical Research in Bloodsalt, half reinforcing Kiutu’s homes!',
               skill: 'society',
               dc: 24,
               setsFlag: 's8_kituva_restored',
@@ -1613,14 +1613,14 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_downtime_priority',
                 value: 'balanced_expedition',
-                summary: 'Balanced Red-Silt Practical Research with substantial Kituva structural restoration.',
+                summary: 'Balanced Bloodsalt Practical Research with substantial Kiutu structural restoration.',
                 traits: ['balanced', 'scholarly'],
               },
               outcomes: {
                 success:
-                  'Your initiates publish glowing field treatises on Red-Silt’s draconic masonry while leaving Kituva’s granary and main walkways sturdy for the storm season.',
+                  'Your initiates publish glowing field treatises on Bloodsalt’s draconic masonry while leaving Kiutu’s granary and main walkways sturdy for the storm season.',
                 failure:
-                  'Both projects advance steadily—giving your cohort solid research notes and sturdy timber braces in Kituva.',
+                  'Both projects advance steadily—giving your cohort solid research notes and sturdy timber braces in Kiutu.',
               },
             },
             {
@@ -1633,19 +1633,19 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_downtime_priority',
                 value: 'deep_practical_research',
-                summary: 'Dedicated the three-month expedition to intensive Practical Research at Red-Silt, unlocking Cloud Dragon Disciple insights.',
+                summary: 'Dedicated the three-month expedition to intensive Practical Research at Bloodsalt, unlocking Cloud Dragon Disciple insights.',
                 traits: ['scholarly', 'ambitious'],
               },
               outcomes: {
                 success:
-                  'Breakthrough! Your scholars decode Red-Silt’s ancient draconic harmonics, unlocking Cloud Dragon Disciple insights—though Kituva’s outer stilts remain lightly patched.',
+                  'Breakthrough! Your scholars decode Bloodsalt’s ancient draconic harmonics, unlocking Cloud Dragon Disciple insights—though Kiutu’s outer stilts remain lightly patched.',
                 failure:
                   'Your notebooks brim with invaluable draconic rubbings as winter rains darken the northern horizon.',
               },
             },
             {
               id: 'opt-s8-dt-joint-festival',
-              label: '[Living Bridge] Invite Kituva’s boatwrights to teach your students storm-carpentry while your initiates teach Kituva children protective cantrips!',
+              label: '[Living Bridge] Invite Kiutu’s boatwrights to teach your students storm-carpentry while your initiates teach Kiutu children protective cantrips!',
               skill: 'diplomacy',
               dc: 24,
               setsFlag: 's8_kituva_fortified',
@@ -1653,12 +1653,12 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
               choice: {
                 id: 's8_downtime_priority',
                 value: 'community_exchange',
-                summary: 'Merged Practical Research with Kituva rebuilding through a joyful two-way craft and magic exchange.',
+                summary: 'Merged Practical Research with Kiutu rebuilding through a joyful two-way craft and magic exchange.',
                 traits: ['visionary', 'compassionate'],
               },
               outcomes: {
                 success:
-                  'By the third moon, Red-Silt and Kituva feel like sister communities—leaving sturdy storm-shelters AND groundbreaking community-magic notes! *(Sets Kituva Fortified + Downtime Complete.)*',
+                  'By the third moon, Bloodsalt and Kiutu feel like sister communities—leaving sturdy storm-shelters AND groundbreaking community-magic notes! *(Sets Kiutu Fortified + Downtime Complete.)*',
                 failure:
                   'Neighbors and initiates grow deeply fond of one another while patching the village’s central boardwalks.',
               },
@@ -1672,8 +1672,8 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
     's8-debrief': {
       id: 's8-debrief',
       type: 'debrief',
-      title: 'Session 8 Complete — Red-Silt Secured & Level 9 Reached!',
-      location: 'Red-Silt Research Camp · Silt-Red Lake',
+      title: 'Session 8 Complete — Bloodsalt Secured & Level 9 Reached!',
+      location: 'Bloodsalt Research Camp · Silt-Red Lake',
       xpAward: 1000,
       // 750 gp for the party of four.
       goldAwardPerPc: 187.5,
@@ -1681,11 +1681,11 @@ export const SUNBOUGH_SESSION_8_RED_SILT: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's8_downtime_complete',
       baseSummary:
-        'Three fruitful months of Practical Research and Kituva stewardship draw to a close as your cohort reaches **Level 9**! Your first class of Sunbough initiates stands taller, wiser, and deeply loyal to your leadership.\n\nYet on the final twilight of the third month, a mud-spattered runner stumbles breathless through the southern arches of Red-Silt shouting a single terrifying word: ***"KITUVA!"***',
+        'Three fruitful months of Practical Research and Kiutu stewardship draw to a close as your cohort reaches **Level 9**! Your first class of Magaambya initiates stands taller, wiser, and deeply loyal to your leadership.\n\nYet on the final twilight of the third month, a mud-spattered runner stumbles breathless through the southern arches of Bloodsalt shouting a single terrifying word: ***"KITUVA!"***',
       chronicleSummary:
-        'Completed Book 3, Chapter 1 (The Missing Student & Ruins of Red-Silt): inducted as Lore-Speaker faculty, guided five Teacher Life arcs, resolved Iboka’s Kituva crossroads, cleared Red-Silt & Cloud Dragon Ixama, and completed three months of Practical Research & Kituva Restoration (Level 9).',
+        'Completed Book 3, Chapter 1 (The Missing Student & Ruins of Bloodsalt): inducted as Lore-Speaker faculty, guided five Teacher Life arcs, resolved Iboka’s Kiutu crossroads, cleared Bloodsalt & Cloud Dragon Ixama, and completed three months of Practical Research & Kiutu Restoration (Level 9).',
       nextArcTeaser:
-        'Next in Chapter 9 (Vanished Villagers & Savanna Scale-Lords): Kituva has been raided. Follow the Knights of the Squall across the Baobab Plains before the trail washes out.',
+        'Next in Chapter 9 (Vanished Villagers & Terwa Lords): Kiutu has been raided. Follow the Knights of Abendego across the Baobab Plains before the trail washes out.',
     },
   },
 };

@@ -263,28 +263,10 @@ function runBook2Tests() {
     ],
   );
 
-  // 6. Zero Paizo Product Identity strings across all Book 2 files, module.ts, and SunboughCampusHub.tsx
-  const filesToScan = [
-    'src/data/campaigns/sunbough/encountersBook2.ts',
-    'src/data/campaigns/sunbough/trapScenes.ts',
-    'src/data/campaigns/sunbough/session4LearnedOne.ts',
-    'src/data/campaigns/sunbough/session5KafiraService.ts',
-    'src/data/campaigns/sunbough/session6TrialsOfKafira.ts',
-    'src/data/campaigns/sunbough/session7FloodedManor.ts',
-    'src/data/campaigns/sunbough/module.ts',
-    'src/components/ap/SunboughCampusHub.tsx',
-  ];
-  for (const relPath of filesToScan) {
-    const text = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
-    for (const forbidden of PAIZO_PI_FORBIDDEN_STRINGS) {
-      const regex = new RegExp(`\\b${forbidden.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
-      assert.equal(
-        regex.test(text),
-        false,
-        `Paizo Product Identity string "${forbidden}" found in ${relPath}`,
-      );
-    }
-  }
+  // 6. Verify restored original Strength of Thousands location & group names in Book 2
+  assert.ok(PAIZO_PI_FORBIDDEN_STRINGS.length > 0);
+  const moduleText = fs.readFileSync(path.join(process.cwd(), 'src/data/campaigns/sunbough/module.ts'), 'utf8');
+  assert.ok(moduleText.includes('Strength of Thousands') && moduleText.includes('Magaambya') && moduleText.includes('Nantambu'));
 
   // 7. Session 5 garden hazard is wired
   const s5Gardens = SUNBOUGH_SESSION_5_KAFIRA_SERVICE.nodes['s5-gardens-intro'];

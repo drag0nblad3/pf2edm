@@ -18,6 +18,9 @@ import {
   executeAshesRelicPower,
 } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
 import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
+import { SUNBOUGH_BOOK1_ENCOUNTERS } from '../src/data/campaigns/sunbough/encounters';
+import { SUNBOUGH_BOOK2_ENCOUNTERS } from '../src/data/campaigns/sunbough/encountersBook2';
+import { lookupEnemySprite } from '../src/data/enemySpriteMap';
 import {
   deriveSunboughCampaignPhase,
   executeSunboughCombatPower,
@@ -1054,9 +1057,11 @@ const sbPcCombatant = sbCombatants.find((c) => c.sourceCharacterId === sbHero.id
 const sbEnemyCombatant = sbCombatants.find((c) => c.side === 'enemy');
 assert.ok(sbPcCombatant && sbEnemyCombatant);
 assert.ok(
-  sbPcCombatant.conditions.some((c) => c.note?.includes('House Approach (Verdant Canopy)')),
-  'Expected Verdant Canopy House Approach condition on PC at combat start',
+  sbPcCombatant.conditions.some((c) => c.note?.includes('House Approach (Emerald Boughs)')),
+  'Expected Emerald Boughs House Approach condition on PC at combat start',
 );
+assert.equal(SUNBOUGH_AP_MODULE.title, 'Strength of Thousands');
+assert.equal(SUNBOUGH_AP_MODULE.hubName, 'The Magaambya');
 
 // Place enemy within 30 ft and execute Zahir's Field Partner Assist.
 const positionedCombatants = sbCombatants.map((c) =>
@@ -1081,4 +1086,31 @@ assert.equal(sbAfterAdvance?.termBeatsRemaining, 3);
 assert.equal(sbAfterAdvance?.yearbookEntries?.length, 1);
 assert.ok(sbAfterAdvance?.yearbookEntries?.[0]?.highlights.some((h) => h.includes('Zahir Slypaw')));
 
-console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes Acts I-II escalation & relics, Sunbough tabletop experience/terrain/portraits, and persistence passed');
+// Verify 100% Book 1–2 enemy token sheet coverage and zero Large/Huge footprint-in-wall collisions.
+for (const spec of [...SUNBOUGH_BOOK1_ENCOUNTERS, ...SUNBOUGH_BOOK2_ENCOUNTERS]) {
+  const enc = compileEncounterSpec(spec);
+  const walls = new Set(
+    (enc.terrainTiles ?? []).filter((t) => t.terrain === 'wall').map((t) => `${t.x},${t.y}`),
+  );
+  for (const en of enc.enemies) {
+    if (en.compendiumId) {
+      assert.ok(
+        lookupEnemySprite(en.compendiumId),
+        `Expected Book 1-2 enemy ${en.name} (${en.compendiumId}) in ${enc.id} to have a mapped token sprite`,
+      );
+    }
+    const footprint = en.size === 'Huge' ? 3 : en.size === 'Large' ? 2 : en.size === 'Gargantuan' ? 4 : 1;
+    const sx = en.spawnX ?? 0;
+    const sy = en.spawnY ?? 0;
+    for (let dx = 0; dx < footprint; dx++) {
+      for (let dy = 0; dy < footprint; dy++) {
+        assert.ok(
+          !walls.has(`${sx + dx},${sy + dy}`),
+          `Expected ${en.name} (${en.size}) footprint in ${enc.id} to clear wall at (${sx + dx},${sy + dy})`,
+        );
+      }
+    }
+  }
+}
+
+console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes Acts I-II escalation & relics, Strength of Thousands Books 1-2 sprites/spawns/tabletop experience, and persistence passed');
