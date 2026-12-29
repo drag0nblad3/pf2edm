@@ -56,7 +56,7 @@ export function startSpecialMovement(state:readonly Combatant[],i:EffectInvocati
 }
 /** Checks occur at the exact attempted entry, after departure reactions. */
 /** climbDc: a reviewed surface's sample-task DC (e.g. a ladder), else the trained default. */
-export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15,checkClock?:()=>CompiledEffectClockContext|undefined){
+export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15,checkClock?:()=>CompiledEffectClockContext|undefined,onStone=false){
  const actor=state.find(c=>c.id===i.action.context.actorId),mode=movementMode(i.action.definition.id);
  if(!actor)return result([],[],true);
  const foes=mode==='tumble'?blockingMovementEnemies(actor,to,state):[];
@@ -88,7 +88,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
- return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:scamperUnderfoot(actor)||degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
+ return climb?{...resolved,budgetFt:climbMovementAllowance(onStone?{...actor,climbRoute:'natural-stone'}:actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:scamperUnderfoot(actor)||degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */

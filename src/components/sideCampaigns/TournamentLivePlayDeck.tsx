@@ -54,9 +54,10 @@ import { TournamentLiveBoutRunner, type ActiveLiveBout } from './TournamentLiveB
 import { PostMatchBoxScoreModal, TaleOfTheTapeModal } from './TournamentMatchdayModals';
 import { TournamentOutfitterPanel } from './TournamentOutfitterPanel';
 import { TournamentPaddockPanel } from './TournamentPaddockPanel';
+import { TournamentMysteriesPanel } from './TournamentMysteriesPanel';
 import { TournamentScoutingPanel } from './TournamentScoutingPanel';
 
-type CareerHubTab = 'bouts' | 'paddock' | 'scouting' | 'outfitter';
+type CareerHubTab = 'bouts' | 'paddock' | 'scouting' | 'outfitter' | 'mysteries';
 
 function titleize(id: string): string {
   return id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -428,6 +429,7 @@ export const TournamentLivePlayDeck: React.FC = () => {
             ['paddock', 'Paddock & Story'],
             ['scouting', 'Scouting & Rivals'],
             ['outfitter', `Outfitter & Sponsors (${summary.purseGp} gp)`],
+            ['mysteries', `Syndicate Cases (${(career.solvedMysteryIds ?? []).length}/3)`],
           ] as const
         ).map(([tabId, label]) => (
           <button
@@ -467,6 +469,10 @@ export const TournamentLivePlayDeck: React.FC = () => {
 
       {activeTab === 'outfitter' && (
         <TournamentOutfitterPanel career={career} onUpdateCareer={handleUpdateCareer} />
+      )}
+
+      {activeTab === 'mysteries' && (
+        <TournamentMysteriesPanel career={career} onUpdateCareer={handleUpdateCareer} />
       )}
     </section>
   );

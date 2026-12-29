@@ -5,7 +5,7 @@ import {diagonalSteps,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
-import {movementAllowanceFt,reviewedFlySpeed,type ReachableCell} from '../combat/reachability';
+import {climbForPath,movementAllowanceFt,reviewedFlySpeed,type ReachableCell} from '../combat/reachability';
 import {reactiveStrikeCandidates,movementSuppressesReactions} from './legacyReactiveStrike';
 import {picksRecipientWeapon} from '../../compendium/primitiveSpellDisplay';
 import {forceBarrageProjectiles,planProjectileAllocation} from './spellAllocation';
@@ -29,7 +29,7 @@ export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
 /** Project the already validated route, without spending resources or rolling. */
 export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false,knownTrapKeys:ReadonlySet<string>=new Set(),dmMode=false){
  const movementMode=mode==='sudden_charge'||mode==='running_reload_stride'?'stride':mode==='running_reload_step'?'step':mode;
- const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'||movementMode==='long_jump'?undefined:movementAllowanceFt(actor,actors,movementMode,movementMode==='fly'?reviewedFlySpeed(actor):undefined);
+ const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'||movementMode==='long_jump'?undefined:movementAllowanceFt(climbForPath(actor,cell.path,movementMode,tiles),actors,movementMode,movementMode==='fly'?reviewedFlySpeed(actor):undefined);
  const airborne=!contactsGroundDuringMove(actor,movementMode),jumping=movementMode==='leap'||movementMode==='quick_jump',runUpJump=movementMode==='long_jump';
  const warnings:RouteWarning[]=[],warned=new Set<string>();
  const knownReactors=actors.filter(a=>a.side==='enemy'&&getEnemyKnowledge(a).knownReactiveStrike&&visiblePlanningTarget(actor,a));

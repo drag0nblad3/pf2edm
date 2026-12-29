@@ -3,6 +3,7 @@ import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkil
 import {conditionRestrictions} from '../effects/conditions';
 import {sessionSkillModifiers} from '../../campaigns/challengeChecks';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
+import {heritageSourceFacts} from '../../characterSourceFacts';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import type {CharacterSheet,DegreeOfSuccess,SqueezePassage} from '../../../types/pf2e';
@@ -29,6 +30,8 @@ const squeezeDegreeSources=[
 ] as const;
 function squeezeDegree(actor:CharacterSheet,degree:DegreeOfSuccess,fixed:boolean):DegreeOfSuccess{
  if(degree==='criticalFailure'&&amorphousSqueeze(actor))return 'failure';
+ // Cavernstalker Kobold (heritages:35k2aujXYvqUCSS1).
+ if(degree==='success'&&!fixed&&heritageSourceFacts(actor.ancestry,actor.heritage)?.id==='heritages:35k2aujXYvqUCSS1')return 'criticalSuccess';
  return squeezeDegreeSources.find(row=>row.from===degree&&(!fixed||!row.rolledOnly)&&
   matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
   (ownedFixedAncestrySource(actor.feats,actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=row.level)?.to??degree;

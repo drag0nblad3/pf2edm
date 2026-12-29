@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ChevronDown, HardDriveUpload } from 'lucide-react';
 import { ASSET_IMAGES } from '../data/initialCampaign';
 import { formatGpAmount } from '../lib/campaignEngine';
+import { resolveAdventurePathTheme } from '../lib/campaigns/apFramework/registry';
 import { CampaignHubLibrary } from './CampaignHubLibrary';
 import { DeviceBackup, type DeviceBackupControls } from './DeviceBackup';
+import { ResolvedArtImg } from './ResolvedArtImg';
 import { Sheet } from './Sheet';
 import type { CampaignHubViewContext } from './CampaignHub';
 
@@ -17,9 +19,12 @@ export function CampaignHubHeader({ context, backup }: { context: CampaignHubVie
     onSelectCampaignSlot: (id) => { context.onSelectCampaignSlot(id); close(); },
     handleCreateSlotSubmit: () => { context.handleCreateSlotSubmit(); close(); },
   };
+  const bannerUrl =
+    resolveAdventurePathTheme(campaign.campaignDefinitionId)?.bannerImageUrl ??
+    ASSET_IMAGES.grandLodgeHero;
   return (<>
     <header className="relative rounded-xl overflow-hidden border border-white/10 bg-[#1A1F2B]">
-      <img src={ASSET_IMAGES.grandLodgeHero} alt="" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-cover opacity-55" />
+      <ResolvedArtImg src={bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-55" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#11141B]/95 via-[#11141B]/65 to-[#11141B]/25" />
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="relative w-full min-h-[64px] md:min-h-[92px] px-3 md:px-5 py-2 flex items-center justify-between gap-3 text-left cursor-pointer">
         <span className="min-w-0">

@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Relic Gift'
   | 'Anchor'
   | 'Spell Survivor'
   | 'Cooldown: Demonblood Frenzy'
@@ -14,6 +15,8 @@ export type ConditionName =
   | 'Immune: Alarming Disappearance'
   | 'Briny Beverage'
   | 'Eclectic Obsession'
+  | 'Tail Toxin'
+  | 'Gamtu Hat'
   | 'Intuitive Illusions Sustained'
   | 'Broken Construct Armor'
   | 'Lodged Projectile'
@@ -581,6 +584,8 @@ export interface GridTile {
   floorMaterial?: 'earth'|'stone'|'wood'|'metal'|'ice'|'other';
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
+  /** Explicitly authored natural rock to climb: a cliff, cavern shelf or stalagmite; never inferred from labels. */
+  naturalStone?: true;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
   ancestryTerrainCause?: 'stone' | 'foliage' | 'bog' | 'snow';
   /** Explicit ordinary difficult terrain cause, never inferred from labels. */
@@ -967,6 +972,22 @@ export interface CombatEncounterData {
     tiles?: GridTile[];
     darknessZones?: DarknessZone[];
   }>;
+  /** Optional per-character starting conditions projected by an Adventure Path module (e.g. awakened relics or boons). */
+  partyStartingConditions?: Readonly<Record<string, readonly ConditionInstance[]>>;
+  /** Optional per-character starting resistances projected by an Adventure Path module. */
+  partyStartingResistances?: Readonly<Record<string, readonly { type: string; value: number }[]>>;
+  /** Optional per-character active relic powers projected by an Adventure Path module for the combat action bar. */
+  partyRelicPowers?: Readonly<Record<string, readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly keepsakeName: string;
+    readonly actionCost: 1 | 2;
+    readonly frequency: string;
+    readonly targetKind: 'self' | 'ally' | 'enemy';
+    readonly rangeFt: number;
+    readonly summary: string;
+    readonly mechanicalContract: string;
+  }[]>>;
 }
 
 export type {CombatLogEntry,FloatingText,DefensiveReactionChoice,PendingReaction,PendingHeroReroll} from './combatPresentation';

@@ -1,15 +1,17 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { ASHES_ACTS2TO4_ENCOUNTER_MAP } from './encountersActs2to4';
 import { ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP } from './encountersActs2to3Expanded';
-import { ASHES_MAPS } from './mapsAndEncounters';
 import {
   S10_FOG_CURRENT_CHASE,
   S10_NIRMATHI_INFLUENCE,
   S11_MAP_TRIANGULATION,
   S12_ACT3_DOWNTIME,
   S12_BRIDGE_RECON,
+  S9_ASH_SQUALL_CHASE,
   S9_CAIRN_MUSTER,
+  S9_FORWARD_CAMP_DOWNTIME,
 } from './nonCombatAct3';
 import { S12_MALRIK_ASH_FUNERAL } from './crossActMysteries';
 
@@ -26,14 +28,51 @@ export const ASHES_SESSION_9_CROSSING_ASH_MARK: SessionModule = {
   subtitle: 'Act III, Chapter 1 · Entering the Eastern Gravelands (Level 8)',
   golarionRegion: 'Eastern Gravelands · Old Crusader Road',
   levelRange: { min: 8, max: 8 },
-  advancementXp: 500,
+  advancementXp: 1000,
   downtimeDays: 3,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
-    'Lead a consecrated supply column past the scorched border cairns across a 3-combat Gravelands border march: repel ash-cairn nightmare outriders, survive a withered milestone ambush, and overthrow the Cenotaph-Breaker Herexen.',
+    'Lead a consecrated supply column past the scorched border cairns across a 3-combat Gravelands border march and ash-squall convoy chase: repel ash-cairn nightmare outriders, race the burying storm, survive a withered milestone ambush, overthrow the Cenotaph-Breaker Herexen at the ruined way-abbey, and dig in for your first night on Gravelands soil.',
   continuityNotes:
-    'Establishes Lantern Watch’s first forward foothold inside the Gravelands (`ashes_gravelands_foothold`).',
-  foreshadowingSeeds: [],
+    'Establishes Lantern Watch’s first forward foothold inside the Gravelands (`ashes_gravelands_foothold`), advances the party cleanly to Level 9, and sets the marching doctrine and convoy integrity carried into the Fangwood river crossing.',
+  foreshadowingSeeds: [
+    {
+      id: 'ashes-seed-fangwood-blockade',
+      title: 'Plague-Skiffs on the Fangwood Ford',
+      hintText:
+        'Charred dispatch slats found on the Cenotaph-Breaker warn that Whispering Way totenmaskes have infiltrated the western Fangwood reed-camps ahead of Ranger-Captain Brynn Thornhollow’s patrol.',
+      originSession: 9,
+      status: 'seeded',
+      triggerFlag: 'ashes_gravelands_foothold',
+    },
+    {
+      id: 'ashes-seed-malrik-ash-oath',
+      title: 'Sir Malrik’s Watch-Bridge Vigil',
+      hintText:
+        'The inverted cenotaph at the way-abbey bears the scratched gauntlet-seal of Sir Malrik the Cinder-Sworn—once Ser Halden Kerr’s own shield-brother before the fall of Vigil.',
+      originSession: 9,
+      status: 'seeded',
+      triggerFlag: 'ashes_s9_banner_planted',
+    },
+  ],
+  reflectionQuestions: [
+    {
+      id: 'refl-s9-first-camp',
+      question:
+        'Your blue-and-amber lantern standard now flies east of the Ash-Mark for the first time since Vigil fell. Did your squad cross to reclaim a dead kingdom, or to build a shield strong enough to save the living?',
+      requiresFlag: 'ashes_gravelands_foothold',
+      priority: 12,
+      dmNote: 'Establishes the party’s Act III ideological stance entering the Gravelands proper.',
+    },
+    {
+      id: 'refl-s9-convoy-intact',
+      question:
+        'Every single consecrated salt-wagon rolled through the ash-squall intact under your escort. How did seeing Ustalavic carters hold firm in the deadlands change your faith in the coalition?',
+      requiresFlag: 'ashes_s9_convoy_intact',
+      priority: 10,
+      dmNote: 'Rewards winning the S9 Ash-Squall Convoy Chase.',
+    },
+  ],
   startNodeId: 'ashes-s9-cairn-muster',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -44,7 +83,7 @@ export const ASHES_SESSION_9_CROSSING_ASH_MARK: SessionModule = {
       type: 'exploration',
       title: 'Past the Scorched Border Cairns',
       location: 'Eastern Gravelands · Ash-Mark Cloister',
-      backdropUrl: ASHES_MAPS.milestoneCrossroads.url,
+      backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
       restAvailability: 'short_only',
       narration:
         'Grey ash drifts like dry snow across the cracked cobblestones of the Old Crusader Road. Ahead, an inverted Lastwall cenotaph stands beside a cloister wall studded with bone-needle ports (Poisoned Dart Gallery).',
@@ -104,10 +143,11 @@ export const ASHES_SESSION_9_CROSSING_ASH_MARK: SessionModule = {
       encounter: compileEncounterSpec(ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP.s9CairnOutriders),
       victoryFlag: 'ashes_s9_cairn_cleared',
       victoryNarration:
-        'Smoking hoofprints fade into the grey ash as the wagons cross into the deadlands proper—only to spot hulking skeletal shapes rising beside the shattered mile-marker ahead.',
+        'Smoking hoofprints fade into the grey ash as the wagons cross into the deadlands proper—just as a howling ash-squall sweeps down from the Gallowspire ridge to blind the road ahead!',
       allowPostCombatRecovery: true,
-      nextNodeId: 'ashes-s9-milestone-combat',
+      nextNodeId: S9_ASH_SQUALL_CHASE.id,
     },
+    [S9_ASH_SQUALL_CHASE.id]: S9_ASH_SQUALL_CHASE,
     'ashes-s9-milestone-combat': {
       id: 'ashes-s9-milestone-combat',
       type: 'combat',
@@ -132,17 +172,19 @@ export const ASHES_SESSION_9_CROSSING_ASH_MARK: SessionModule = {
       victoryNarration:
         'The Herexen’s inverted icon shatters across the flagstones as your vanguard raises the first blue-and-amber banner on Gravelands soil since the fall of Vigil.',
       allowPostCombatRecovery: true,
-      nextNodeId: 'ashes-s9-debrief',
+      nextNodeId: S9_FORWARD_CAMP_DOWNTIME.id,
     },
+    [S9_FORWARD_CAMP_DOWNTIME.id]: S9_FORWARD_CAMP_DOWNTIME,
     'ashes-s9-debrief': {
       id: 'ashes-s9-debrief',
       type: 'debrief',
       title: 'Foothold Beyond the Cairn',
       location: 'Ash-Mark Forward Camp',
       baseSummary:
-        'Ser Halden’s supply column digs in behind consecrated stakes. Advance to Level 9—and prepare to awaken each hero’s Secondary Crusader Relic Aspect once the Fangwood ford is opened!',
+        'Ser Halden’s supply column digs in behind consecrated stakes at the ruined way-abbey. Advance to Level 9—and prepare to awaken each hero’s Secondary Crusader Relic Aspect once the Fangwood ford is opened!',
       xpAward: 500,
       goldAwardPerPc: 220,
+      setsFlag: 'ashes_gravelands_foothold',
       reputationAward: 2,
       factionAffected: 'Vigilant Seal',
       nextArcTeaser: 'Next: Session 10 — The Pestilent Ferry (Side · Nirmathi Alliance, Level 9).',
@@ -275,7 +317,7 @@ export const ASHES_SESSION_11_SANGUINE_ARCHIVE: SessionModule = {
       type: 'exploration',
       title: 'The Crimson-Sealed Archive',
       location: 'Buried Ozem Vault · Entry Hall',
-      backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+      backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
       restAvailability: 'short_only',
       narration:
         'Ash-buried bronze doors open onto tiered map-racks carved with Lastwall heraldry. A whispering haze of violent hunger curls from the archway (Bloodthirsty Urge haunt).',
@@ -464,7 +506,7 @@ export const ASHES_SESSION_12_SIR_MALRIK: SessionModule = {
       type: 'conversation',
       title: 'Oath of the Scorched Span',
       location: 'Broken Bridge to Vigil · Center Pier',
-      backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+      backdropUrl: ASHES_BACKDROP_URIS.brokenBridge,
       npcId: 'ashes-npc-sir-malrik',
       restAvailability: 'short_only',
       introNarration:

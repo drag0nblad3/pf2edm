@@ -1,6 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
+import {burningTorchGoblin} from '../../ancestryCombatPassives';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {ownsMonkFeat} from '../combat/monkFeatRules';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
@@ -68,4 +69,29 @@ export function settleInnerFireStrike(state:readonly Combatant[],instance:Action
  changes.push({id,type:INNER_FIRE_CONTACT,source,entityId:plan.attackerId,data:{defenderId,weaponId,eventId:instance.id,amount:plan.amount,dice}});
  events.push({id:id+':damage.after',type:'damage.after',transactionId:instance.rootId,actorId:plan.defenderId,actionId:INNER_FIRE,targetIds:[plan.attackerId],data:{amount:result.damage,hpLost:result.hpDamage,damageType:'fire'}});
  return {state:result.state,changes,events};
+}
+
+/** Torch Goblin: a creature whose Grab, Knockdown or Push just worked on a burning goblin takes 1d6 fire damage.
+ * It used its own body; the check has already been settled in `state`. */
+export const TORCH_CONTACT='strike.torch-contact';
+const torch={id:'feats:U5FcfRvveTKtgebq',kind:'feat',name:'Torch Goblin'} as const;
+const burns=(state:readonly Combatant[],attackerId:string,defenderId:string)=>{
+ const a=state.find(c=>c.id===attackerId),d=state.find(c=>c.id===defenderId);
+ return !!a&&!!d&&a.side!==d.side&&!a.defeated&&a.currentHp>0&&burningTorchGoblin(d);
+};
+const burn=(state:readonly Combatant[],attackerId:string,defenderId:string,amount:number,turnOwnerId:string,roll:DieRoller)=>
+ applyCombatDamage([...state],{targetId:attackerId,rawDamage:amount,damageType:'fire',extra:{attackerId:defenderId}},turnOwnerId,roll);
+export function settleTorchContact(state:readonly Combatant[],instance:Pick<ActionInstance,'id'|'rootId'>,attackerId:string,defenderId:string,degree:unknown,turnOwnerId:string,random:RandomSource):{changes:StateChange[];events:RuleEvent[]}{
+ if(degree!=='success'&&degree!=='criticalSuccess'||!burns(state,attackerId,defenderId))return {changes:[],events:[]};
+ const roll=dieRollerFromRandom(random),amount=roll(6),dice:number[]=[],id=instance.id+':torch';
+ const result=burn(state,attackerId,defenderId,amount,turnOwnerId,sides=>{const n=roll(sides);dice.push(n);return n;});
+ return {changes:[{id,type:TORCH_CONTACT,source:torch,entityId:attackerId,data:{defenderId,amount,turnOwnerId,dice}}],
+  events:[{id:id+':damage.after',type:'damage.after',transactionId:instance.rootId,actorId:defenderId,actionId:torch.id,targetIds:[attackerId],data:{amount:result.damage,hpLost:result.hpDamage,damageType:'fire',label:torch.name}}]};
+}
+export function applyTorchContact(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const {defenderId,amount,turnOwnerId,dice}=change.data;
+ if(change.type!==TORCH_CONTACT||change.source.id!==torch.id||typeof defenderId!=='string'||typeof turnOwnerId!=='string'||typeof amount!=='number'||!Number.isInteger(amount)||amount<1||amount>6||!Array.isArray(dice)||!burns(state,change.entityId,defenderId))throw Error('Invalid Torch Goblin receipt');
+ const tape=[...dice],next=burn(state,change.entityId,defenderId,amount,turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Torch Goblin recovery die');return n;}).state;
+ if(tape.length)throw Error('Unused Torch Goblin recovery dice');
+ return next;
 }

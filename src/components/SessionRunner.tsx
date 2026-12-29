@@ -30,6 +30,7 @@ import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib
 import { settleContest } from '../lib/campaigns/conversationContest';
 import { dueGifts } from '../lib/campaigns/sessionGifts';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
+import { ResolvedAvatar } from './ResolvedArtImg';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CampaignState,
@@ -509,22 +510,7 @@ function useSessionRunnerController({
     name: string,
     color: string,
     className: string
-  ) =>
-    src ? (
-      <img
-        src={src}
-        alt={name}
-        referrerPolicy="no-referrer"
-        className={`${className} object-cover object-top bg-[#1A1F2B]`}
-      />
-    ) : (
-      <div
-        className={`${className} flex items-center justify-center font-display font-bold text-[10px] text-[#F3F4F6]`}
-        style={{ backgroundColor: color || '#2A3347' }}
-      >
-        {getCharacterInitials(name)}
-      </div>
-    );
+  ) => <ResolvedAvatar src={src} name={name} color={color} className={className} />;
 
   const resolveNpcPortrait = (npcId?: string, speakerName?: string) => resolveCampaignNpcPortrait(campaign, npcId, speakerName);
 

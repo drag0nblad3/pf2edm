@@ -21308,6 +21308,27 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Off-map signaling has no authored response or encounter rule for this NPC; do not invent reinforcements or replace the carried item."
+    },
+    {
+      "id": "feats:ZRI1OXaaa4ZC6EK1",
+      "name": "Easily Dismissed",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Goes unnoticed in a crowd or busy street until a salient act, at the GM's discretion. No scene models crowds or being seen but ignored."
+    },
+    {
+      "id": "feats:4IXptGOASHZAptH8",
+      "name": "Phantom Resemblance",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Illusory Disguise as a remembered face. Nothing in play reads whom a hero is disguised as."
+    },
+    {
+      "id": "feats:YMKtEoNwHKA713Cx",
+      "name": "Junk Tinker",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Improvised junk crafting and resale value are roleplay. User decision, 2026-12-28."
     }
   ],
   "clauseExclusions": [

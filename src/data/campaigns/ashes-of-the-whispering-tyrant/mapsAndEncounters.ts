@@ -12,7 +12,7 @@ export interface AshesMapSpec {
   readonly gridWidth: number;
   readonly gridHeight: number;
   readonly pxPerSquare: number;
-  readonly act: 1 | 3 | 5 | 7;
+  readonly act: 1 | 2 | 3 | 5 | 7;
   readonly summary: string;
 }
 
@@ -75,6 +75,61 @@ export const ASHES_MAPS = {
     act: 1,
     summary:
       'Gothic stone nave rising into a reliquary chancel framed by six fluted columns, shattered pews, and a pulsing green necrotic alabaster conduit altar at north-center.',
+  },
+  lepidstadtAuction: {
+    id: 'ashes-map-lepidstadt-auction',
+    label: 'Lepidstadt Palatine Reliquary Auction Vault (Session 5)',
+    url: '/assets/aistudio/ashes-map-lepidstadt-auction.webp',
+    gridWidth: 18,
+    gridHeight: 14,
+    pxPerSquare: 140,
+    act: 2,
+    summary:
+      'Candlelit Palatine auction vault with dark oak gallery benches, four fluted pillars, a silver-framed north mirror alcove, northeast cellar steps, and an eastern velvet-draped reliquary plinth.',
+  },
+  silverGlassFoundry: {
+    id: 'ashes-map-silver-glass-foundry',
+    label: 'Caliphas Silver-Glass Foundry (Session 6)',
+    url: '/assets/aistudio/ashes-map-silver-glass-foundry.webp',
+    gridWidth: 18,
+    gridHeight: 14,
+    pxPerSquare: 140,
+    act: 2,
+    summary:
+      'Abandoned soot-blackened lantern foundry with smoldering north and south annealing kilns, four heavy brick pillars, central shattered silver-glass shard scatter, and east lens cooling racks.',
+  },
+  evelinaSalon: {
+    id: 'ashes-map-evelina-salon',
+    label: 'House Evelina Velvet Banquet Salon (Session 7)',
+    url: '/assets/aistudio/ashes-map-evelina-salon.webp',
+    gridWidth: 18,
+    gridHeight: 14,
+    pxPerSquare: 140,
+    act: 2,
+    summary:
+      'Checkered marble Caliphas banquet salon with tall crimson-curtained western dawnlight windows, a grand walnut banquet table, and a raised northern obsidian throne dais.',
+  },
+  carrionHillOssuary: {
+    id: 'ashes-map-carrion-hill-ossuary',
+    label: 'Carrion Hill Flesh-Grafting Ossuary (Session 8)',
+    url: '/assets/aistudio/ashes-map-carrion-hill-ossuary.webp',
+    gridWidth: 18,
+    gridHeight: 14,
+    pxPerSquare: 140,
+    act: 2,
+    summary:
+      'Subterranean bone-lined ossuary with chained stone pillars, glowing emerald alchemical preservation vats, surgical iron tables, northern prisoner cages, and a stepped eastern Pharasmin spiral consecration hearth.',
+  },
+  ashMarkRoadAbbey: {
+    id: 'ashes-map-ashmark-road-abbey',
+    label: 'Eastern Gravelands Ash-Mark Roadside Abbey (Session 9)',
+    url: '/assets/aistudio/ashes-map-ashmark-road-abbey.webp',
+    gridWidth: 20,
+    gridHeight: 15,
+    pxPerSquare: 140,
+    act: 3,
+    summary:
+      'Ash-drifted cobblestone crusader road lined with weathered border cairns and smoldering southern craters leading into the ruined roofless way-abbey and its inverted Lastwall cenotaph.',
   },
   brokenBridgeVigil: {
     id: 'ashes-map-broken-bridge-vigil',
@@ -468,6 +523,14 @@ export const ASHES_ACT1_ENCOUNTER_MAP = {
         name: 'Soul-Tithing Whisper-Mote',
         spawnX: 10,
         spawnY: 3,
+        tokenColor: '#6d28d9',
+      },
+      {
+        id: 'ashes-s3-whisper-mote-2',
+        compendiumId: 'pathfinder-monster-core:9Bl1ua3uLqodv47s',
+        name: 'Soul-Tithing Whisper-Mote',
+        spawnX: 14,
+        spawnY: 4,
         tokenColor: '#6d28d9',
       },
     ],

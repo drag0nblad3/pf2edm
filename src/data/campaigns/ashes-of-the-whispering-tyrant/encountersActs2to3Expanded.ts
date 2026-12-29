@@ -29,8 +29,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(0, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West annex brickwork' }),
+      ...tileRect(14, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East annex brickwork' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Iron alley balustrade' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Stacked courier crates' }),
     ],
     lightSources: [
       { id: 'ls-s5a-lamp', x: 7, y: 9, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Alley Gas-Lamp' },
@@ -57,6 +59,15 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 4,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s5a-soothing-mod',
+        name: 'Soothing Tonic (Moderate)',
+        gpValue: 28,
+        equipmentSourceId: 'equipment:RM7WoJYfd2edlNZ8',
+        description: 'Palatine Watch apothecary flask stashed behind the cellar stairwell grating.',
+      },
+    ],
   },
 
   s6FoundryYard: {
@@ -72,8 +83,11 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(0, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West foundry yard wall' }),
+      ...tileRect(14, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East foundry yard wall' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Iron quenching trough' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Stacked refractory bricks' }),
+      ...tileRect(6, 7, 4, 1, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Cooled glassy slag heaps' }),
     ],
     lightSources: [
       { id: 'ls-s6a-furnace', x: 7, y: 2, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Smoldering Slag Pit' },
@@ -107,29 +121,43 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 4,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s6a-cheetah-mod',
+        name: "Cheetah's Elixir (Moderate)",
+        gpValue: 25,
+        equipmentSourceId: 'equipment:AqLxu3ir4UGzdOaz',
+        description: 'Glass-blower’s quickstep tonic salvaged from the yard watch-box.',
+      },
+    ],
   },
 
   s6AnnealingHall: {
     id: 'ashes-enc-s6b-annealing-hall',
     title: 'Spectral Guards of the Annealing Floor',
-    subtitle: 'Old Silver-Glass Foundry · Lower Annealing Vault (Level 5)',
+    subtitle: 'Old Silver-Glass Foundry · Annealing Floor (Level 5)',
     description:
-      'Between the brick cooling arches, two spectral phantom knights and a soot-blackened foreman wight bar the stair to Master Brek’s lens rack.',
+      'Between the glowing brick annealing kilns, two spectral phantom knights and a soot-blackened foreman wight bar the aisle to Master Brek’s lens rack.',
     intendedPartyLevel: 5,
     expectedSeverity: 'Moderate',
-    gridWidth: ASHES_MAPS.sallowfieldCrypt.gridWidth,
-    gridHeight: ASHES_MAPS.sallowfieldCrypt.gridHeight,
+    gridWidth: ASHES_MAPS.silverGlassFoundry.gridWidth,
+    gridHeight: ASHES_MAPS.silverGlassFoundry.gridHeight,
     ambientLight: 'dim',
-    backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
-    naturalRegion: 'underground',
+    backgroundMapUrl: ASHES_MAPS.silverGlassFoundry.url,
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North foundry wall' }),
+      ...tileRect(0, 13, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'South foundry wall' }),
+      ...tileRect(17, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East window wall' }),
+      ...tileRect(6, 4, 1, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Foundry brick pillar' }),
+      ...tileRect(11, 4, 1, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Foundry brick pillar' }),
+      ...tileRect(6, 8, 1, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Foundry brick pillar' }),
+      ...tileRect(11, 8, 1, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Foundry brick pillar' }),
+      ...tileRect(7, 5, 4, 4, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Shattered silver-glass floor' }),
+      ...tileRect(13, 5, 2, 3, { terrain: 'cover', floorMaterial: 'wood', label: 'Brass lantern worktable' }),
     ],
     lightSources: [
-      { id: 'ls-s6b-kiln', x: 14, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Annealing Kiln Vent' },
+      { id: 'ls-s6b-kiln-n', x: 9, y: 2, brightRadiusFt: 20, dimRadiusFt: 40, label: 'North Annealing Kiln Vent' },
+      { id: 'ls-s6b-kiln-s', x: 9, y: 11, brightRadiusFt: 20, dimRadiusFt: 40, label: 'South Annealing Kiln Vent' },
     ],
     pcSpawns: [
       { x: 1, y: 6 },
@@ -143,14 +171,14 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-monster-core:9VMoTqyVaKc4ZR4H', // Phantom Knight L4 (30 XP)
         name: 'Annealing Vault Phantom',
         spawnX: 10,
-        spawnY: 5,
+        spawnY: 4,
       },
       {
         id: 'ashes-s6b-knight-2',
         compendiumId: 'pathfinder-monster-core:9VMoTqyVaKc4ZR4H', // Phantom Knight L4 (30 XP)
         name: 'Annealing Vault Phantom',
         spawnX: 10,
-        spawnY: 8,
+        spawnY: 9,
       },
       {
         id: 'ashes-s6b-wight',
@@ -158,6 +186,15 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         name: 'Kiln-Foreman Wight',
         spawnX: 13,
         spawnY: 6,
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s6b-ghost-charge-mod',
+        name: 'Ghost Charge (Moderate)',
+        gpValue: 10,
+        equipmentSourceId: 'equipment:Wf94e8YNhZdIvWc9',
+        description: 'Silver-casing vitality bomb packed on Master Brek’s workbench.',
       },
     ],
   },
@@ -175,8 +212,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(0, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West manor wall' }),
+      ...tileRect(14, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East manor wall' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Carved stone coach-yard wall' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Carved stone coach-yard wall' }),
     ],
     lightSources: [
       { id: 'ls-s7a-coach', x: 7, y: 3, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Manor Porch Sconces' },
@@ -210,6 +249,15 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 4,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s7a-antidote-mod',
+        name: 'Antidote (Moderate)',
+        gpValue: 35,
+        equipmentSourceId: 'equipment:AJ1dC7EtTIfBey0M',
+        description: 'Gilded Caliphas vial carried by the gatehouse captain.',
+      },
+    ],
   },
 
   s7PortraitGallery: {
@@ -217,49 +265,62 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     title: 'Blood-Knights of the Velvet Gallery',
     subtitle: 'House Evelina · Ancestral Portrait Hall (Level 6)',
     description:
-      'A cursed Graveknight Captain in crimson-lacquered plate steps down from an empty armor plinth while two gallery shadows peel free from the painted frames.',
+      'A cursed Graveknight Captain in crimson-lacquered plate steps down from an ancestral marble dais while two gallery shadows peel free from the gilded portrait frames.',
     intendedPartyLevel: 6,
     expectedSeverity: 'Moderate',
-    gridWidth: ASHES_MAPS.sallowfieldCrypt.gridWidth,
-    gridHeight: ASHES_MAPS.sallowfieldCrypt.gridHeight,
+    gridWidth: ASHES_MAPS.evelinaSalon.gridWidth,
+    gridHeight: ASHES_MAPS.evelinaSalon.gridHeight,
     ambientLight: 'dim',
-    backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
+    backgroundMapUrl: ASHES_MAPS.evelinaSalon.url,
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North portrait wall' }),
+      ...tileRect(0, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Western curtained windows' }),
+      ...tileRect(17, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East portrait wall' }),
+      { x: 6, y: 1, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Marble gallery pillar' },
+      { x: 12, y: 1, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Marble gallery pillar' },
+      { x: 6, y: 12, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Marble gallery pillar' },
+      { x: 12, y: 12, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Marble gallery pillar' },
+      ...tileRect(5, 6, 9, 2, { terrain: 'cover', floorMaterial: 'wood', label: 'Long velvet-draped gallery table' }),
     ],
     lightSources: [
-      { id: 'ls-s7b-candelabra', x: 10, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Velvet Gallery Candelabra' },
+      { id: 'ls-s7b-candelabra', x: 9, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Velvet Gallery Candelabra' },
     ],
     pcSpawns: [
-      { x: 1, y: 6 },
-      { x: 1, y: 7 },
-      { x: 2, y: 6 },
-      { x: 2, y: 7 },
+      { x: 7, y: 11 },
+      { x: 8, y: 11 },
+      { x: 9, y: 11 },
+      { x: 10, y: 11 },
     ],
     creatures: [
       {
         id: 'ashes-s7b-captain',
         compendiumId: 'pathfinder-monster-core-2:AfubOmkdmPRctnLX', // Graveknight Captain L6 (40 XP)
         name: 'Evelina’s Household Graveknight',
-        spawnX: 12,
-        spawnY: 6,
+        spawnX: 9,
+        spawnY: 3,
       },
       {
         id: 'ashes-s7b-shadow-1',
         compendiumId: 'pathfinder-monster-core:VotlWUsFKdOrHWF6', // Shadow L4 (20 XP)
         name: 'Portrait-Frame Shadow',
-        spawnX: 8,
-        spawnY: 4,
+        spawnX: 4,
+        spawnY: 5,
       },
       {
         id: 'ashes-s7b-shadow-2',
         compendiumId: 'pathfinder-monster-core:VotlWUsFKdOrHWF6', // Shadow L4 (20 XP)
         name: 'Portrait-Frame Shadow',
-        spawnX: 8,
-        spawnY: 9,
+        spawnX: 14,
+        spawnY: 5,
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s7b-mistform-mod',
+        name: 'Mistform Elixir (Moderate)',
+        gpValue: 56,
+        equipmentSourceId: 'equipment:Ax8XcBd0rRd1Z7hN',
+        description: 'Velvet-wrapped estate alchemical draught displayed in a silver curio case.',
       },
     ],
   },
@@ -278,10 +339,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North catacomb wall' }),
+      ...tileRect(0, 13, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'South catacomb wall' }),
+      ...tileRect(17, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East tunnel bulkhead' }),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Limestone tunnel pillar' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Limestone tunnel pillar' }),
+      ...tileRect(8, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Limestone tunnel pillar' }),
+      ...tileRect(8, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Limestone tunnel pillar' }),
     ],
     lightSources: [
       { id: 'ls-s8a-lantern', x: 2, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Catacomb Bullseye Lantern' },
@@ -315,6 +379,15 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 9,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s8a-healing-mod',
+        name: 'Healing Potion (Moderate)',
+        gpValue: 50,
+        equipmentSourceId: 'equipment:G7haQ5gDt30ftJLC',
+        description: 'Pharasmin courier healing phial dropped near the upper shaft winch.',
+      },
+    ],
   },
 
   s8BoneChute: {
@@ -331,10 +404,13 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(11, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(11, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North bone-chute wall' }),
+      ...tileRect(0, 13, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'South bone-chute wall' }),
+      ...tileRect(17, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East chute grate' }),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-chute masonry pillar' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-chute masonry pillar' }),
+      ...tileRect(11, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-chute masonry pillar' }),
+      ...tileRect(11, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-chute masonry pillar' }),
     ],
     lightSources: [
       { id: 'ls-s8b-brazier', x: 13, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Green Tallow Brazier' },
@@ -368,6 +444,15 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 6,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s8b-boots-bounding',
+        name: 'Boots of Bounding',
+        gpValue: 340,
+        equipmentSourceId: 'equipment:ecqz1iUGtyQEkZwy',
+        description: 'Reinforced Lastwall scout boots pried from an ossuary salvage crate.',
+      },
+    ],
   },
 
   s8GraftingLab: {
@@ -375,26 +460,38 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     title: 'Flesh-Graft Foundry Guards',
     subtitle: 'Carrion Hill Manufactory · Outer Stitched Forge (Level 7)',
     description:
-      'Outside the iron cage holding the captive Lastwall smiths, a Whispering Way necromancer unleashes a hulking zombie brute and a blistered sulfur zombie—alarms ring through the archway beyond!',
+      'Outside the northern iron cages holding the captive Lastwall smiths, a Whispering Way necromancer unleashes a hulking zombie brute and a blistered sulfur zombie between glowing alchemical vats—alarms ring through the archway beyond!',
     intendedPartyLevel: 7,
     expectedSeverity: 'Moderate',
-    gridWidth: ASHES_MAPS.abbeyChancel.gridWidth,
-    gridHeight: ASHES_MAPS.abbeyChancel.gridHeight,
+    gridWidth: ASHES_MAPS.carrionHillOssuary.gridWidth,
+    gridHeight: ASHES_MAPS.carrionHillOssuary.gridHeight,
     ambientLight: 'dim',
-    backgroundMapUrl: ASHES_MAPS.abbeyChancel.url,
+    backgroundMapUrl: ASHES_MAPS.carrionHillOssuary.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 5, 2, 7, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 7, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North bone wall & smith cages' }),
+      ...tileRect(0, 12, 18, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'South bone wall' }),
+      ...tileRect(17, 2, 1, 10, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East vault archway' }),
+      { x: 4, y: 3, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Iron-chained stone pillar' },
+      { x: 9, y: 3, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Iron-chained stone pillar' },
+      { x: 13, y: 3, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Iron-chained stone pillar' },
+      { x: 4, y: 10, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Iron-chained stone pillar' },
+      { x: 9, y: 10, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Iron-chained stone pillar' },
+      { x: 13, y: 10, terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Iron-chained stone pillar' },
+      ...tileRect(5, 4, 2, 2, { terrain: 'cover', floorMaterial: 'stone', label: 'Emerald alchemical vat' }),
+      ...tileRect(5, 8, 2, 2, { terrain: 'cover', floorMaterial: 'stone', label: 'Emerald alchemical vat' }),
+      ...tileRect(8, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Iron surgical table' }),
+      ...tileRect(8, 8, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Iron surgical table' }),
     ],
     lightSources: [
-      { id: 'ls-s8c-forge', x: 9, y: 4, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Alchemical Brimstone Vat' },
+      { id: 'ls-s8c-forge', x: 6, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Alchemical Brimstone Vat' },
+      { id: 'ls-s8c-vat-s', x: 6, y: 8, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Alchemical Preservation Vat' },
     ],
     pcSpawns: [
-      { x: 7, y: 15 },
-      { x: 8, y: 15 },
-      { x: 9, y: 15 },
-      { x: 10, y: 15 },
+      { x: 1, y: 6 },
+      { x: 1, y: 7 },
+      { x: 2, y: 6 },
+      { x: 2, y: 7 },
     ],
     creatures: [
       {
@@ -408,15 +505,44 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         id: 'ashes-s8c-sulfur',
         compendiumId: 'pathfinder-monster-core-2:ekC1VHJtexh3AgVv', // Sulfur Zombie L6 (30 XP)
         name: 'Brimstone-Vented Zombie',
-        spawnX: 10,
-        spawnY: 6,
+        spawnX: 11,
+        spawnY: 7,
       },
       {
         id: 'ashes-s8c-necro',
         compendiumId: 'pathfinder-npc-core:BcSzGmSxCn0uWkxU', // Necromancer L5 (20 XP)
         name: 'Cabal Grafting Overseer',
-        spawnX: 9,
-        spawnY: 3,
+        spawnX: 13,
+        spawnY: 5,
+      },
+    ],
+    objectives: [
+      {
+        id: 'obj-s8c-unbar-smith-cages',
+        title: 'Unbar the Captive Smiths’ Cage Latch',
+        description:
+          'Wrench open the iron cage bar along the north alcove so the kidnapped Lastwall smiths can shelter behind your line (Thievery, Athletics, or Crafting DC 21).',
+        kind: 'interact_check',
+        x: 8,
+        y: 2,
+        rangeFt: 10,
+        skills: ['thievery', 'athletics', 'crafting'],
+        dc: 21,
+        actions: 1,
+        requiredSuccesses: 1,
+        tacticalReward: 'pc_blessed',
+        setsFlagOnComplete: 'ashes_s8_smiths_unbarred',
+        completionText:
+          'The iron lock snaps open and Master-Smith Brenna tosses you a consecrated whetstone-blessing before guiding her apprentices clear!',
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s8c-elixir-lesser',
+        name: 'Elixir of Life (Lesser)',
+        gpValue: 30,
+        equipmentSourceId: 'equipment:TZUskLT7yvP7N2co',
+        description: 'Emergency forge-surgeon restorative tucked beneath the iron surgical table.',
       },
     ],
   },
@@ -430,31 +556,34 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
       'The instant your supply column rolls past the scorched Lastwall border cairns, two flame-hoofed nightmares and a relentless revenant charge through the grey ash-squall.',
     intendedPartyLevel: 8,
     expectedSeverity: 'Low',
-    gridWidth: ASHES_MAPS.milestoneCrossroads.gridWidth,
-    gridHeight: ASHES_MAPS.milestoneCrossroads.gridHeight,
+    gridWidth: ASHES_MAPS.ashMarkRoadAbbey.gridWidth,
+    gridHeight: ASHES_MAPS.ashMarkRoadAbbey.gridHeight,
     ambientLight: 'dim',
-    backgroundMapUrl: ASHES_MAPS.milestoneCrossroads.url,
+    backgroundMapUrl: ASHES_MAPS.ashMarkRoadAbbey.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(7, 5, 3, 3, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 2, { terrain: 'cover' }),
+      ...tileRect(2, 4, 4, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched border cairn row' }),
+      ...tileRect(3, 8, 4, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Roadside stone cairns' }),
+      ...tileRect(11, 11, 4, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Roadside stone cairns' }),
+      ...tileRect(2, 10, 5, 4, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Smoldering southern craters' }),
+      ...tileRect(8, 12, 7, 3, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Ash-choked crater field' }),
     ],
     lightSources: [
-      { id: 'ls-s9a-cairn', x: 12, y: 6, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Smoldering Border Cairn' },
+      { id: 'ls-s9a-cairn', x: 12, y: 7, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Smoldering Border Cairn' },
     ],
     pcSpawns: [
       { x: 2, y: 6 },
-      { x: 2, y: 7 },
-      { x: 3, y: 5 },
-      { x: 3, y: 8 },
+      { x: 3, y: 6 },
+      { x: 3, y: 7 },
+      { x: 4, y: 7 },
     ],
     creatures: [
       {
         id: 'ashes-s9a-nm-1',
         compendiumId: 'pathfinder-monster-core:qRUqoezeEnQ2KdyT', // Nightmare L6 (20 XP)
         name: 'Ash-Mark Nightmare Charger',
-        spawnX: 15,
-        spawnY: 4,
+        spawnX: 14,
+        spawnY: 5,
       },
       {
         id: 'ashes-s9a-nm-2',
@@ -468,7 +597,16 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-monster-core:bsrQp0pLgvjJr6mC', // Revenant L6 (20 XP)
         name: 'Vengeful Border Revenant',
         spawnX: 16,
-        spawnY: 7,
+        spawnY: 8,
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s9a-flaming-star-greater',
+        name: 'Flaming Star (Greater)',
+        gpValue: 425,
+        equipmentSourceId: 'equipment:FMtUVzTDiTbxXMN9',
+        description: 'Scorched Lastwall spellheart recovered from the fallen border revenant’s baldric.',
       },
     ],
   },
@@ -487,9 +625,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.milestoneCrossroads.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(7, 5, 3, 3, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 2, { terrain: 'cover' }),
-      ...tileRect(0, 0, 5, 4, { terrain: 'difficult' }),
+      ...tileRect(0, 0, 4, 3, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Collapsed roadside trench' }),
+      ...tileRect(16, 0, 4, 3, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Collapsed roadside trench' }),
+      ...tileRect(7, 5, 3, 2, { terrain: 'cover', floorMaterial: 'wood', label: 'Consecrated supply wagon' }),
+      ...tileRect(12, 5, 2, 2, { terrain: 'cover', floorMaterial: 'stone', label: 'Shattered Ozem way-cross' }),
     ],
     lightSources: [
       { id: 'ls-s9b-wagon', x: 8, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Consecrated Supply Lantern' },
@@ -523,6 +662,42 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 7,
       },
     ],
+    objectives: [
+      {
+        id: 'obj-s9b-ignite-beacon',
+        title: 'Ignite the Consecrated Wagon Signal-Beacon',
+        description:
+          'Strike the silver-salted signal flare atop the supply wagon so the convoy drivers rally their wards against the hungry ghost’s wail (Crafting, Religion, or Survival DC 23).',
+        kind: 'interact_check',
+        x: 8,
+        y: 6,
+        rangeFt: 10,
+        skills: ['crafting', 'religion', 'survival'],
+        dc: 23,
+        actions: 1,
+        requiredSuccesses: 1,
+        tacticalReward: 'pc_blessed',
+        setsFlagOnComplete: 'ashes_s9_wagon_beacon_lit',
+        completionText:
+          'Golden silver-salt sparks erupt above the wagon train, steadying the mules and emboldening your vanguard!',
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s9b-healing-mod',
+        name: 'Healing Potion (Moderate)',
+        gpValue: 50,
+        equipmentSourceId: 'equipment:G7haQ5gDt30ftJLC',
+        description: 'Vanguard field-medic draught salvaged from an old Ozem way-cross cache.',
+      },
+      {
+        id: 'loot-s9b-salve-antiparalysis',
+        name: 'Salve of Antiparalysis',
+        gpValue: 40,
+        equipmentSourceId: 'equipment:ZEKmCg8K2hUHbmnT',
+        description: 'Border apothecary balm issued for deep-Gravelands ghoul and wight patrols.',
+      },
+    ],
   },
 
   s10DocksideCallers: {
@@ -539,8 +714,8 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.shudderwoodClearing.url,
     naturalRegion: 'forest',
     terrainTiles: [
-      ...tileRect(18, 0, 3, 16, { terrain: 'water' }),
-      ...tileRect(9, 6, 4, 3, { terrain: 'cover' }),
+      ...tileRect(17, 0, 5, 16, { terrain: 'water', shallowWater: true, floorMaterial: 'stone', label: 'Fangwood river edge' }),
+      ...tileRect(9, 6, 4, 3, { terrain: 'cover', floorMaterial: 'wood', label: 'Overturned timber ferry hull' }),
     ],
     lightSources: [
       { id: 'ls-s10a-pier', x: 16, y: 7, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Green Ferry Signal Lamp' },
@@ -590,10 +765,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.encarthanFlotilla.url,
     naturalRegion: 'aquatic',
     terrainTiles: [
-      ...tileRect(0, 0, 24, 3, { terrain: 'water' }),
-      ...tileRect(0, 13, 24, 3, { terrain: 'water' }),
-      ...tileRect(10, 3, 4, 3, { terrain: 'water' }),
-      ...tileRect(10, 10, 4, 3, { terrain: 'water' }),
+      ...tileRect(0, 0, 24, 3, { terrain: 'water', floorMaterial: 'stone', label: 'Deep Fangwood current' }),
+      ...tileRect(0, 13, 24, 3, { terrain: 'water', floorMaterial: 'stone', label: 'Deep Fangwood current' }),
+      ...tileRect(10, 3, 4, 3, { terrain: 'water', floorMaterial: 'stone', label: 'Gap between grappled hulls' }),
+      ...tileRect(10, 10, 4, 3, { terrain: 'water', floorMaterial: 'stone', label: 'Gap between grappled hulls' }),
     ],
     lightSources: [
       { id: 'ls-s10b-stern', x: 4, y: 7, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Ferry Stern Lantern' },
@@ -643,8 +818,8 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Ash-buried parapet' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Ash-buried parapet' }),
     ],
     lightSources: [
       { id: 'ls-s11a-brazier', x: 7, y: 2, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Vault Door Brazier' },
@@ -694,8 +869,8 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.abbeyChancel.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 5, 2, 7, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 7, { terrain: 'cover' }),
+      ...tileRect(4, 5, 2, 7, { terrain: 'cover', floorMaterial: 'wood', label: 'West iron map-stacks' }),
+      ...tileRect(12, 5, 2, 7, { terrain: 'cover', floorMaterial: 'wood', label: 'East iron map-stacks' }),
     ],
     lightSources: [
       { id: 'ls-s11b-desk', x: 9, y: 4, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Ghostly Table Lamp' },
@@ -745,10 +920,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(11, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(11, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Vault support column' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Vault support column' }),
+      ...tileRect(11, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Vault support column' }),
+      ...tileRect(11, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Vault support column' }),
     ],
     lightSources: [
       { id: 'ls-s11c-brazier', x: 13, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Crimson Vault Brazier' },
@@ -798,10 +973,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     naturalRegion: 'mountain',
     terrainTiles: [
-      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
-      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
-      ...tileRect(7, 4, 2, 6, { terrain: 'cover' }),
-      ...tileRect(15, 4, 2, 6, { terrain: 'cover' }),
+      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', label: 'Mist-choked north gorge drop' }),
+      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', label: 'Mist-choked south gorge drop' }),
+      ...tileRect(7, 4, 2, 6, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched Lastwall barricade' }),
+      ...tileRect(15, 4, 2, 6, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched Lastwall barricade' }),
     ],
     lightSources: [
       { id: 'ls-s12a-crater', x: 12, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Scorched Ember Crater' },
@@ -851,10 +1026,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     naturalRegion: 'mountain',
     terrainTiles: [
-      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
-      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
-      ...tileRect(7, 4, 2, 6, { terrain: 'cover' }),
-      ...tileRect(15, 4, 2, 6, { terrain: 'cover' }),
+      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', label: 'Mist-choked north gorge drop' }),
+      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', label: 'Mist-choked south gorge drop' }),
+      ...tileRect(7, 4, 2, 6, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched Lastwall barricade' }),
+      ...tileRect(15, 4, 2, 6, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched Lastwall barricade' }),
     ],
     lightSources: [
       { id: 'ls-s12b-crater', x: 13, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Blazing Ash Crater' },
@@ -904,10 +1079,10 @@ export const ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.brokenBridgeVigil.url,
     naturalRegion: 'mountain',
     terrainTiles: [
-      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
-      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', elevationFt: -40, label: 'Sheer drop' }),
-      ...tileRect(7, 4, 2, 6, { terrain: 'cover' }),
-      ...tileRect(15, 4, 2, 6, { terrain: 'cover' }),
+      ...tileRect(0, 0, 26, 3, { terrain: 'hazard', label: 'Mist-choked north gorge drop' }),
+      ...tileRect(0, 11, 26, 3, { terrain: 'hazard', label: 'Mist-choked south gorge drop' }),
+      ...tileRect(7, 4, 2, 6, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched Lastwall barricade' }),
+      ...tileRect(15, 4, 2, 6, { terrain: 'cover', floorMaterial: 'stone', label: 'Scorched Lastwall barricade' }),
     ],
     lightSources: [
       { id: 'ls-s12c-violet', x: 18, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Malrik’s Violet Beacon' },

@@ -196,8 +196,8 @@ export function buildDiobelCoveFlipMatTiles(): GridTile[] {
       add({ x, y, terrain: 'wall', blocksLight: true, label: 'Limestone Sea-Cliff Face' });
     }
     if (y >= 4 && y <= 10) {
-      add({ x: 19, y, terrain: 'open', elevationFt: 5, label: 'Cliffside Signal Ledge (+5 ft)' });
-      add({ x: 20, y, terrain: 'open', elevationFt: 5, label: 'Cliffside Signal Ledge (+5 ft)' });
+      add({ x: 19, y, terrain: 'open', elevationFt: 5, naturalStone: true, label: 'Cliffside Signal Ledge (+5 ft)' });
+      add({ x: 20, y, terrain: 'open', elevationFt: 5, naturalStone: true, label: 'Cliffside Signal Ledge (+5 ft)' });
     }
   }
 

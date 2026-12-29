@@ -42,6 +42,7 @@ import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves,
 import { contextFromCharacter } from '../lib/rulesFilter';
 import { canPrepareMaskFreeze, removeFamiliarChoice } from '../lib/characterCompanionStats';
 import { advancedAlchemyCapacity, advancedAlchemyPicks } from '../lib/alchemistClass';
+import { realignCantrip, realignedCantrip } from '../lib/ancestryHeritageRules';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 import type { CompendiumFeat } from '../lib/pf2eRulesCompendium';
 
@@ -119,6 +120,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const { pc, opts } = active;
   const draft = drafts[pc.id];
 
+  const realigned = mode==='daily'?realignedCantrip({...pc,spellcasters:draft.spellcasters}):undefined;
   const updateCaster = (casterIndex: number, fn: (sc: SpellcasterProfile) => SpellcasterProfile) =>
     setDrafts((prev) => ({
       ...prev,
@@ -697,6 +699,11 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         <select className="block w-full rounded bg-[#11141B] border border-white/15 px-2 py-1" value={draft.rootMagicRecipientId??''} onChange={e=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],rootMagicRecipientId:e.target.value||undefined}}))}>
           <option value="">No gift</option>{characters.filter(p=>p.id!==pc.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
+      </label>}
+      {realigned&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Fey-Touched Gnome · primal cantrip
+        <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={realigned.current} onChange={e=>updateCaster(realigned.casterIndex,c=>realignCantrip(c,e.target.value,pc.level))}>
+          {realigned.options.map(n=><option key={n} value={n}>{n}</option>)}
+        </select><span className="block mt-1 text-[#9CA3AF]">A 10-minute meditation changes it once per day.</span>
       </label>}
       <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimist={change=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],...change}}))} onChampionArmament={value=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],championArmamentChoice:value}}))}/>
 

@@ -1,3 +1,4 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type {
   ChaseScene,
   ConversationScene,
@@ -7,7 +8,6 @@ import type {
   InfiltrationScene,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 
 /**
  * Rich non-combat scenes for Act II (Sessions 5-8, Levels 5-7):
@@ -22,7 +22,7 @@ export const S5_LEPIDSTADT_HUB: HubScene = {
   type: 'hub',
   title: 'Evening Leads Before the Auction Bell',
   location: 'Lepidstadt · University Quarter & Gas-Lamp Lanes',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
   restAvailability: 'short_only',
   restReason: 'Only two hours remain before midnight bidding opens inside the private reliquary annex.',
   narration:
@@ -80,7 +80,7 @@ export const S5_LEAD_UNIVERSITY: ExplorationScene = {
   type: 'exploration',
   title: 'The University Provenance Registry',
   location: 'Lepidstadt University · Antiquarian Wing',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
   narration:
     'Beneath flickering gas-jets, dusty Lastwall salvage ledgers stack high around the provenance lectern. A nervous graduate archivist gives you thirty quiet minutes among the manifests.',
   allowExplorationActivityPick: false,
@@ -129,7 +129,7 @@ export const S5_LEAD_UNDERTAKER: ConversationScene = {
   type: 'conversation',
   title: 'Whisper of the Night-Cart Men',
   location: 'Old Mill Lane · Coffin-Maker’s Yard',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
   introNarration:
     'In the drizzling dark behind Old Mill Lane, two gravediggers unload empty pine boxes while glancing nervously toward the velvet-draped annex two streets over.',
   startTurnId: 'turn-s5-undertaker',
@@ -179,7 +179,7 @@ export const S5_LEAD_BIDDER_PASS: ExplorationScene = {
   type: 'exploration',
   title: 'Shadowing the Crimson-Sealed Bidder',
   location: 'Spiral Square · Velvet Tea-Parlor',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
   narration:
     'A gloved Caliphas agent sits alone beside a fogged tea-parlor window, adjusting a silver-filigree bidder’s mask before walking toward the private annex.',
   allowExplorationActivityPick: false,
@@ -213,7 +213,7 @@ export const S6_KILN_INSPECTION: ExplorationScene = {
   type: 'exploration',
   title: 'Master Brek’s Annealing Manifold',
   location: 'Silver-Glass Foundry · Mid-Floor Kiln Gallery',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.caliphasFoundry,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -310,7 +310,7 @@ export const S6_FORGE_EVENING_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'Silver Light Along the Curtain Wall',
   location: 'Lantern Watch · Newly Lit Ramparts',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
   narration:
     'That night, Tomas Vane locks the last tempered silver-glass lens into Lantern Watch’s southern tower. When the oil wick catches, a crisp cone of pale silver light slashes thirty paces deeper into the Gravelands mist, drawing cheers from every sentry on the wall.',
   nextNodeId: 'ashes-s6-debrief',
@@ -369,7 +369,7 @@ export const S7_ESTATE_INFILTRATION: InfiltrationScene = {
   type: 'infiltration',
   title: 'Midnight Masque of House Evelina',
   location: 'Caliphas · Grounds of Countess Evelina’s Estate',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.caliphasFoundry,
   restAvailability: 'full',
   narration:
     'Crimson coach-lanterns glow along the wrought-iron perimeter of House Evelina’s Caliphas town-estate. Rather than charging straight into her livery-clad coach-yard thralls, execute a **PF2e Timed Infiltration**: choose an Entry Vector, accumulate **6 Infiltration Points**, and keep **Estate Awareness below 10**.\n\nA **Clean Infiltration** slips silently past the Crimson Coach-Yard Thralls directly into the Portrait Gallery with Lady Evelina’s parlor-key and 45 gp in confiscated blood-tithe! Blowing cover wakes the coach-yard garrison and forces you to fight through the iron gatehouse.',
@@ -531,7 +531,7 @@ export const S7_EVELINA_PARLEY: ConversationScene = {
   type: 'conversation',
   title: 'Toast Before Dawn',
   location: 'House Evelina · Candlelit Banquet Salon',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.caliphasFoundry,
   restAvailability: 'none',
   restReason: 'Dawn is minutes away and Countess Evelina already knows you are at the banquet doors.',
   introNarration:
@@ -687,7 +687,7 @@ export const S8_PRISONER_CHASE: ChaseScene = {
   type: 'chase',
   title: 'Race Through the Sinking Shafts',
   location: 'Carrion Hill Catacombs · Lower Forge Tunnel',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.carrionOssuary,
   restAvailability: 'none',
   restReason: 'Iron cage-wheels screech down the bone-chute—overtake the prison cart before it reaches the grafting vats!',
   narration:
@@ -803,7 +803,7 @@ export const S8_ACT2_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'The Consecrated Forge · Act II Complete',
   location: 'Lantern Watch Bastion · Courtyard & War-Table',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
   narration:
     'Seven days of hard-won peace settle over Lantern Watch. The Lastwall smiths rescued from Carrion Hill hammer ringing steel beside Tomas Vane, Consecration Site 2 blazes clean across central Ustalav, and Palatine supply wagons roll through the open gatehouse. Tomorrow you cross the border cairns into the Gravelands proper. Share one last evening on Ustalavic soil.',
   nextNodeId: 'ashes-s8-debrief',

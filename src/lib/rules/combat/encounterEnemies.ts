@@ -142,7 +142,7 @@ export function spawnEncounterEnemies(
       tokenColor: enemy.tokenColor,
       portraitUrl:
         (enemy.portraitUrl && !isLegacyCodeArtUrl(enemy.portraitUrl) ? enemy.portraitUrl : undefined) ??
-        resolveGeneratedTokenUrl({ id: enemy.id, name: enemy.name, traits: enemy.traits }),
+        resolveGeneratedTokenUrl({ compendiumId: enemy.compendiumId, id: enemy.id, name: enemy.name, traits: enemy.traits }),
       tactics: enemy.tactics,
       enemyAttributes: projectEnemyAttributes(enemy.attributes),
       intelligenceMod: enemy.intelligenceMod,

@@ -3,7 +3,7 @@
  * three standalone side campaigns. Strictly isolated from main Starstone saves.
  */
 
-export type SideCampaignId = 'frontier' | 'tournament' | 'world-beneath';
+export type SideCampaignId = 'frontier' | 'tournament' | 'world-beneath' | 'bells' | 'chains';
 export type SaveSlotId = 'slot-1' | 'slot-2' | 'slot-3' | 'slot-4' | 'slot-5';
 
 export const SIDE_CAMPAIGN_SLOTS: readonly SaveSlotId[] = [
@@ -224,10 +224,20 @@ export function readAllQuickResumeDigests(): Record<SideCampaignId, QuickResumeD
       subline: 'Lv 1 Delve · 22 floors & 14 puzzle machines',
       legacyKey: 'pf2edm.worldbeneath.sandbox.v1',
     },
+    bells: {
+      headline: 'Act I · Mist-Cedar Harbor',
+      subline: 'Lv 1 Pilgrimage · 0/6 Ward-Bells · Spirit Harmony',
+      legacyKey: 'pf2edm.bells.sandbox.v1',
+    },
+    chains: {
+      headline: 'Act I · Sunken Proscenium',
+      subline: 'Lv 1 Cell · Heat 1/6 (Ghost Cell) · 0/6 Loopholes',
+      legacyKey: 'pf2edm.chains.sandbox.v1',
+    },
   };
 
   const out = {} as Record<SideCampaignId, QuickResumeDigest>;
-  (['frontier', 'tournament', 'world-beneath'] as const).forEach((cid) => {
+  (['frontier', 'tournament', 'world-beneath', 'bells', 'chains'] as const).forEach((cid) => {
     const activeSlotId = getActiveSideSlot(cid);
     const meta = readSideCampaignSlotMeta(cid, activeSlotId, defaults[cid].legacyKey);
     out[cid] = {

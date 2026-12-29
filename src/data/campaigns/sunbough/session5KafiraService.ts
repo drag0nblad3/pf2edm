@@ -3,6 +3,7 @@ import { SUNBOUGH_TALL_TALES } from './tallTales';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS } from './maps';
+import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
 
 /**
  * Book 2, Chapter 2A: Service to Kafira — Civic Commissions (Levels 5 -> 6).
@@ -1435,7 +1436,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         'At the vine-draped stone archway of Kafira’s famed **Carnivorous Gardens**, eccentric Sunbough lecturer **Lecturer Zaro** paces furiously waving three rolls of parchment covered in red string while his calm, mud-booted sister **Botanist Sela** trims blackened leaves with brass shears.\n\n"HA! I TOLD EVERYONE!" Lecturer Zaro crows the moment he sees your cohort. "Sela laughed when I said secret canal-serpents were dumping weird acid into the drains—and now LOOK! Our prized Snapping Flytraps are sick, and glowing acid jellies are crawling right out of their roots!"',
       startTurnId: 'turn-zaro-sela',
       returnNodeId: 's5-kafira-hub',
-      nextNodeId: 's5-gardens-flytraps-combat',
+      nextNodeId: 's5-carnivorous-plants',
       turns: {
         'turn-zaro-sela': {
           id: 'turn-zaro-sela',
@@ -1535,6 +1536,8 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         },
       },
     },
+
+    's5-carnivorous-plants': SUNBOUGH_TRAP_SCENES.gardensCarnivorousPlants,
 
     's5-gardens-flytraps-combat': {
       id: 's5-gardens-flytraps-combat',

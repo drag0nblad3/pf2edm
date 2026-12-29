@@ -126,6 +126,8 @@ interface SavePreparation {id:string;name:string;text:string;traits:readonly str
  /** Attempts to counteract the spell that targets its owner. */
  counteracts?:{rank:number;modifier:number};
  against?:string;bonus?:Omit<NumericModifier,'source'>;twice?:true;
+ /** Roll with the best modifier among adjacent allies. A fortune effect, so nothing rerolls the result. */
+ borrows?:true;
  leaves?(actor:Combatant):ConditionInstance[]}
 export const SAVE_PREPARATIONS:readonly SavePreparation[]=[
  {id:'equipment:La9qYc5NHsg423Jb',item:true,name:'Reflect Spell',text:'attempt to counteract the spell (+30, once per day)',traits:['concentrate'],per:'day',counteracts:{rank:9,modifier:30}},
@@ -133,12 +135,16 @@ export const SAVE_PREPARATIONS:readonly SavePreparation[]=[
   leaves:a=>[{name:'Nanite Glow',sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]},
  {id:'feats:TvVqZHp7qvkPakKf',name:'Mistaken Identity',text:'roll twice and keep the higher; you become frightened 1',traits:['concentrate','fortune','mental','reflection'],per:60,against:'mental',twice:true,
   leaves:a=>[{name:'Frightened',value:1,sourceId:a.id}]},
+ {id:'feats:j0mlvJcuYGFuMG2S',name:"Ally's Shelter",text:'use an adjacent ally’s modifier for this save (once per day)',traits:['fortune','kobold'],per:'day',borrows:true},
  {id:'feats:s1swBWSqtfrXTJHK',name:'Guided by the Stars',text:'roll twice and keep the better (free, once per day)',traits:['fortune','lizardfolk'],free:true,per:'day',twice:true},
 ];
 const PREPARED='reaction:save-prepared:';
 export const savePreparation=(actionId:string)=>SAVE_PREPARATIONS.find(p=>PREPARED+p.id===actionId);
-const preparations=(a:Combatant,c:SaveResponseContext)=>a.side!=='pc'||a.masterCombatantId||a.defeated?[]:SAVE_PREPARATIONS.filter(p=>
- (!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&(!p.counteracts||c.spell===true&&c.targeted===true)&&(p.item?ownsReactionItem(a,p.id):ownsPublishedFeat(a,p.id,['Ancestry']))&&
+/** Allies whose saves `a` could copy: beside it, on their feet, and with that save. */
+const shelterers=(a:Combatant,save:SaveKey,around:readonly Combatant[])=>around.filter(o=>o.id!==a.id&&o.side===a.side&&!o.defeated&&o.currentHp>0&&Number.isFinite(o.saves?.[save])&&isNear(a,o,5));
+/** `around` is missing where only the possibility matters. */
+const preparations=(a:Combatant,c:SaveResponseContext,around?:readonly Combatant[])=>a.side!=='pc'||a.masterCombatantId||a.defeated?[]:SAVE_PREPARATIONS.filter(p=>
+ (!p.borrows||!around||shelterers(a,c.save,around).length>0)&&(!p.against||c.traits.some(t=>t.trim().toLowerCase()===p.against))&&(!p.counteracts||c.spell===true&&c.targeted===true)&&(p.item?ownsReactionItem(a,p.id):ownsPublishedFeat(a,p.id,['Ancestry']))&&
  (p.free?!cannotAct(a):combatReactionEligible(a,{id:p.id,traits:[...p.traits],reaction:true}))&&canConcentrateWhileRaging(a,p.traits,p.id)&&
  (p.per==='day'?!a.daily?.classFeatureDailyUses?.includes(p.id):c.nowSeconds!==undefined&&absoluteActionReady(a.daily,p.spends??p.id,c.nowSeconds,p.per)));
 /** The price of a preparation. What it leaves behind comes after the save, so it cannot weigh on that save. */
@@ -274,18 +280,22 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
  around:readonly Combatant[]=[],
  /** Walls between them; without a board no ally's spell is offered. */
  tileMap?:ReadonlyMap<string,GridTile>):C&SaveResponseReceipt{
- let actor=target,twice=false;
+ let actor=target,twice=false,borrowed:NumericModifier|undefined;
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
  const ward=rootMagicSaveBonus(actor,rootMagicKind(context));
  if(ward){extra.push({source:'feats:22P7IFyhrF7Fbw8B',type:'circumstance',value:ward});receipt.rootMagicSpent=true;}
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
-  const selected=windows.chooseSaveBeforeRoll(actor,[...preparations(actor,context).map(p=>PREPARED+p.id),...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[]),...(canCharm(actor,context)?[CHARMED_LIFE]:[]),...(canAegis(actor,context)?[DIVINE_AEGIS]:[]),...(canInspiring(actor,context)?[INSPIRING_RESILIENCE]:[]),...risingOptions(actor,context).map(o=>RISING+o.id)]);
+  const selected=windows.chooseSaveBeforeRoll(actor,[...preparations(actor,context,around).map(p=>PREPARED+p.id),...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[]),...(canCharm(actor,context)?[CHARMED_LIFE]:[]),...(canAegis(actor,context)?[DIVINE_AEGIS]:[]),...(canInspiring(actor,context)?[INSPIRING_RESILIENCE]:[]),...risingOptions(actor,context).map(o=>RISING+o.id)]);
   const prepared=selected?savePreparation(selected):undefined;
   if(prepared){
    actor=payPreparation(actor,prepared,context);receipt.savePrepared=prepared.id;
    if(prepared.bonus)extra.push({source:prepared.id,...prepared.bonus});
    twice=prepared.twice===true;
+   if(prepared.borrows){
+    const own=resolve(actor,10,extra).rollTotal,best=Math.max(...shelterers(actor,context.save,around).map(o=>resolve(o,10,[]).rollTotal));
+    borrowed={source:prepared.id,type:'untyped',value:best-own};
+   }
    if(prepared.counteracts){
     const natural=roll(20),dc=resolve(actor,10,extra).dc;
     receipt.counteractNatural=natural;
@@ -353,6 +363,7 @@ function settleResponses<C extends Check>(target:Combatant,context:SaveResponseC
   }
   return check;
  };
+ if(borrowed)return {...settled(resolve(actor,roll(20),[...extra,borrowed]),[...extra,borrowed],actor.id),...receipt};
  // Bit of Luck is elected before the first die, not as an after-roll
  // reroll. It is exclusive with all later fortune choices.
  if(enabled&&windows&&compiledBitOfLuckAvailable(actor)&&windows.chooseSaveFortuneBeforeRoll(actor,'fortune:bit-of-luck')){
@@ -431,9 +442,9 @@ function applySaveResponses(state:readonly Combatant[],targetId:string,context:S
  }
  const prepared=data.savePrepared;
  if(prepared!==undefined){
-  const target=state.find(a=>a.id===targetId),row=target&&preparations(target,context).find(p=>p.id===prepared);
+  const target=state.find(a=>a.id===targetId),row=target&&preparations(target,context,state).find(p=>p.id===prepared);
   const others=[data.recognizeSpellSpent,data.stalwartSong,data.divineGrace,data.charmedLife,data.divineAegis,data.inspiringResilience,data.bloodRising,reaction];
-  if(!enabled||!target||!row||others.some(x=>x!==undefined)||row.twice&&[bit,hero,luck,data.saveReroll].some(x=>x!==undefined))throw Error('Invalid save preparation receipt');
+  if(!enabled||!target||!row||others.some(x=>x!==undefined)||(row.twice||row.borrows)&&[bit,hero,luck,data.saveReroll].some(x=>x!==undefined))throw Error('Invalid save preparation receipt');
   state=state.map(a=>{if(a.id!==targetId)return a;const paid=payPreparation(a,row,context);return row.leaves?applyCombatConditionGrants(paid,row.leaves(paid)):paid;});
  }
  const again=data.saveReroll as {reactorId?:unknown;feat?:unknown;first?:unknown}|undefined;

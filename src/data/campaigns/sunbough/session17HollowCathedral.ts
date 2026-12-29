@@ -3,6 +3,7 @@ import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compile
 import { SUNBOUGH_BOOK5_ENCOUNTER_MAP } from './encountersBook5';
 import { SUNBOUGH_BOOK5_MAPS } from './maps';
 import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
+import { S17_MIRROR_CONDUIT_PUZZLE } from './crossBookMysteries';
 
 /**
  * Book 5, Chapter 1B: Cathedral of the Hollow & Opening the Gate (Level 15 -> 16).
@@ -269,7 +270,10 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     },
 
     // ── 6. A8 ARCANUM: ARCH-LICH DWANDOR & DARKSIDE MIRROR ──────────────────
-    's17-deathly-dream': SUNBOUGH_TRAP_SCENES.cathedralDeathlyDream,
+    's17-deathly-dream': {
+      ...SUNBOUGH_TRAP_SCENES.cathedralDeathlyDream,
+      optionalPuzzle: S17_MIRROR_CONDUIT_PUZZLE,
+    },
     's17-a8-dwandor-combat': {
       id: 's17-a8-dwandor-combat',
       type: 'combat',
