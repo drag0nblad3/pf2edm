@@ -1,3 +1,4 @@
+import {satisfyActionObligations} from './nativePrimitiveActionObligation';
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { getTileElevationFt, tileKey } from '../../combatEngine';
@@ -131,7 +132,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
-    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ,cellInfo.path));
+    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ,cellInfo.path).map(c=>c.id===activeCombatant.id?satisfyActionObligations(c,legacyMode):c));
 
     // Ordinary non-Step movement reveals the actor. Sneak is resolver-owned.
     const foes=combatants.filter(c=>c.side!==activeCombatant.side&&!c.defeated);

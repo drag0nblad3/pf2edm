@@ -1,3 +1,7 @@
+import {executeEndTurn,endTurnRequest,resumeEndTurn,type NativeTurnGeometry} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {executeBasicAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {shieldBlockHardness} from '../src/lib/playerEquipmentRules';
+import {reconcileCreatedShield} from '../src/lib/rules/effects/createdArmor';
 import {projectTemporaryPropertyRunes} from '../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade';
 import {propertyRuneExtraDamage} from '../src/lib/rules/integration/propertyRuneRiders';
 // Headless execution of spells that are one save against a creature or an area
@@ -438,6 +442,88 @@ export function checkFixedRuneSpellEntry(entry:CompiledEntry,doc:SourceDoc):Reac
    if(JSON.stringify(projectTemporaryPropertyRunes({...recipient,conditions:[]}).weapons)!==JSON.stringify(ally.weapons))throw Error('Rune survives removal');
    accepted++;
   }catch(error){failures.push(tradition+' R'+rank+' '+mode+': '+String(error));}
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+/** Shared turn-boundary effects: every source rank and tradition, graded
+ * duration, actual movement receipts, temporary item lifecycle, end-turn
+ * weapon history and target choice. Source values independently read below. */
+export function checkTurnBoundarySpellEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const failures:string[]=[];let trials=0,accepted=0;const sys=doc.system,kind=entry.actions[0].effects[0].type;
+ const geometry={encounter:{id:'turn-spell-fuzz',name:'Fuzz',gridWidth:30,gridHeight:30,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-boundary',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ const run=(label:string,fn:()=>void)=>{trials++;try{fn();accepted++;}catch(error){failures.push(label+': '+String(error));}};
+ const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
+ const setup=(rank:number,tradition:SpellEntry['tradition'])=>{
+  const spell=resolveSpellEntry(doc.name,rank,tradition,rank*2-1),w=weapon({id:'boundary-weapon',name:'Longsword',group:'sword',damageType:'slashing'}),other=weapon({id:'other-weapon',name:'Dagger',group:'knife',damageType:'piercing'});
+  const owner=person({id:geometry.turnOwnerId,side:'pc',level:rank*2-1,freeHands:2,initiative:30,spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'int',attackBonus:20,spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]} as SpellcasterProfile]});
+  const ally=person({id:'boundary-ally',side:'pc',x:1,initiative:20,weapons:[w,other],heldWeaponHands:{[w.id]:1,[other.id]:1},freeHands:0});
+  const foe=person({id:'boundary-enemy',side:'enemy',x:2,initiative:10});
+  const option=buildCastOptions(owner).find(o=>o.spell.publishedSpellSourceId===entry.sourceId);if(!option)throw Error('Missing cast option');
+  const req=(targetId:string,choice?:string)=>compiledEffectSpellRequest('boundary:'+doc.name+':'+rank,{actorId:owner.id,optionKey:option.key,rank,actionCost:kind==='spell.renewable-shield'?1:2,...(choice===undefined?{}:{programChoice:choice})},targetId);
+  const cast=(actors:Combatant[],targetId:string,random:number,choice?:string)=>{const snap=initialCombatantSnapshot(actors),r=executeCompiledEffectSpell(snap,req(targetId,choice),snap.revision,geometry,{next:()=>random});if(r.status!=='completed')throw Error('Cast '+r.status+' '+JSON.stringify('issues'in r?r.issues:[]));return r.snapshot.state;};
+  return {owner,ally,foe,w,other,req,cast};
+ };
+ const end=(state:Combatant[],id:string,round=1)=>{
+  const snap=initialCombatantSnapshot(state),g={turnOwnerId:id,round,encounterId:geometry.encounter.id,sizeGeometry:{encounter:geometry.encounter,tileMap:geometry.tileMap},auraGeometry:{encounter:geometry.encounter,lightSources:[],darknessZones:[]}} as NativeTurnGeometry;
+  return {result:executeEndTurn(snap,endTurnRequest('boundary:end:'+id+':'+round,id),g,snap.revision,{next:()=>0}),g};
+ };
+ for(const tradition of sys.traits.traditions as SpellEntry['tradition'][]){
+  for(let rank=sys.level.value;rank<=10;rank++){
+   if(rank===10){run(tradition+' R10 unauthorized slot',()=>{
+    const {owner,ally,foe,req,w}=setup(rank,tradition),snap=initialCombatantSnapshot([owner,ally,foe]),target=kind==='spell.action-obligation'?foe.id:kind==='spell.renewable-shield'?owner.id:ally.id;
+    const r=executeCompiledEffectSpell(snap,req(target,kind==='spell.weapon-end-turn-damage'?w.id:undefined),snap.revision,geometry,{next:()=>.5});
+    check(r.status==='rejected'&&JSON.stringify(r.snapshot.state)===JSON.stringify(snap.state),'Unauthorized rank-ten cast changed state');
+   });continue;}
+   if(kind==='spell.action-obligation'){
+    for(const [natural,rounds] of [[1,4],[10,2],[15,1],[20,0]])for(const move of ['none','step','stride'])run(tradition+' R'+rank+' '+natural+' '+move,()=>{
+     const {owner,foe,cast}=setup(rank,tradition),state=cast([owner,foe],foe.id,(natural-0.5)/20);
+     check(state[0].actionsRemaining===1&&state[1].currentHp===foe.currentHp,'Cast debit or immediate damage');
+     const marker=state[1].conditions.find(c=>c.actionObligation);check((marker?.durationRounds??0)===rounds,'Wrong save duration');
+     let next=state;if(move!=='none'&&rounds){
+      const snap=initialCombatantSnapshot(state),moved=executeBasicAction(snap,moveRequest('boundary:move',foe.id,move as 'step'|'stride',3,0),snap.revision,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:foe.id}});
+      check(moved.state.find(a=>a.id===foe.id)?.x===3,'Native movement did not execute');next=moved.state;
+      check(!!next.find(a=>a.id===foe.id)?.conditions.find(c=>c.actionObligation)?.actionObligation?.fulfilled===(move==='stride'),'Wrong activity receipt');
+     }
+     const {result}=end(next,foe.id);if(result.status!=='completed')throw Error('Turn end '+result.status+' '+JSON.stringify('issues'in result?result.issues:[]));
+     const recipient=result.snapshot.state.find(a=>a.id===foe.id)!;
+     check(recipient.currentHp===foe.currentHp-(rounds&&move!=='stride'?rank*2:0),'Incorrect recurring damage');
+     check((recipient.conditions.find(c=>c.actionObligation)?.durationRounds??0)===Math.max(0,rounds-1),'Wrong recipient-end expiry');
+    });
+   }else if(kind==='spell.renewable-shield'){
+    run(tradition+' R'+rank,()=>{
+     const {owner,foe,req,cast}=setup(rank,tradition),state=cast([owner,foe],owner.id,.5),a=state[0],hard=3+3*Math.floor((rank-1)/2),mark=a.conditions.find(c=>c.renewableShield);
+     check(a.actionsRemaining===2&&a.freeHands===1&&a.shield?.hardness===hard&&a.shield?.currentHp===1&&a.shield?.brokenThreshold===0&&a.shield.acBonus===2&&a.hasShieldBlock&&!!mark&&a.conditions.some(c=>c.name==='Shield Raised'),'Incorrect shield creation');
+     check(shieldBlockHardness(a,{damageType:'piercing'})===hard+2&&shieldBlockHardness(a,{damageType:'slashing'})===hard+2&&shieldBlockHardness(a,{damageType:'bludgeoning'})===hard,'Wrong contextual hardness');
+     const bad=initialCombatantSnapshot([{...owner,freeHands:0},foe]);check(executeCompiledEffectSpell(bad,req(owner.id),bad.revision,geometry,{next:()=>.5}).status==='rejected','Cast with occupied hands did not refuse');
+     const broken=reconcileCreatedShield({...a,shield:{...a.shield!,currentHp:0}});
+     check(!broken.shield&&broken.freeHands===2&&!broken.hasShieldBlock,'Broken shield did not free hand/grant');
+     // One owner start/end pair authorizes the next Sustain only.
+     const before=initialCombatantSnapshot([broken,foe]).state;
+     const first=tickConditionDurations(before,[owner.id],'end').combatants,second=tickConditionDurations(first,[owner.id],'start').combatants;
+     const renewed=planSustainCondition(second.map(c=>c.id===owner.id?{...c,actionsRemaining:3}:c),owner.id,owner.id,owner.id,'Renewable Shield',mark!.applicationId);
+     check(renewed?.[0].shield?.hardness===hard&&renewed[0].freeHands===1&&renewed[0].actionsRemaining===2&&renewed[0].conditions.some(c=>c.name==='Shield Raised'),'Sustain did not recreate and raise');
+     const expired=tickConditionDurations(second,[owner.id],'end').combatants.map(reconcileCreatedShield);
+     check(!expired[0].shield&&!expired[0].conditions.some(c=>c.renewableShield),'Unrenewed spell persisted');
+    });
+   }else if(kind==='spell.weapon-end-turn-damage'){
+    for(const count of [0,1,4,5])run(tradition+' R'+rank+' hits '+count,()=>{
+     const {owner,ally,foe,w,other,cast}=setup(rank,tradition),turnId=JSON.stringify([1,ally.id]),prior={id:'prior',turnId,weaponId:w.id,targetId:foe.id,outcome:'success' as const};
+     const state=cast([owner,{...ally,weaponAttemptsThisTurn:[prior]},foe],ally.id,.5,w.id);
+     check(state[0].actionsRemaining===1&&state[1].conditions.some(c=>c.weaponEndTurnDamage&&c.weaponId===w.id),'Weapon marker/debit missing');
+     const attempts=[prior,...Array.from({length:count},(_,i)=>({...prior,id:'new:'+i})),{...prior,id:'miss',outcome:'failure' as const},{...prior,id:'other',weaponId:other.id},{...prior,id:'reaction',turnId:'off-turn'}];
+     const {result,g}=end([state[0],{...state[1],weaponAttemptsThisTurn:attempts},state[2]],ally.id);
+     let done=result;
+     if(result.status==='pending'){
+      const chosen=result.snapshot.pending?.choices.find(c=>c.decisionTargetId===foe.id);
+      if(!chosen)throw Error('No adjacent choice');done=resumeEndTurn(result.snapshot,{id:'choose',transactionId:result.snapshot.pending!.request.id,windowId:result.snapshot.pending!.windowId,choiceId:chosen.id},g,result.snapshot.revision,{next:()=>0});
+     }
+     if(done.status!=='completed')throw Error('End turn '+done.status+' '+JSON.stringify('issues'in done?done.issues:[]));
+     check(done.snapshot.state.find(a=>a.id===foe.id)!.currentHp===foe.currentHp-Math.min(count,4)*Math.ceil(rank/2),'Incorrect capped sonic damage');
+     check(done.snapshot.state.find(a=>a.id===owner.id)!.currentHp===owner.currentHp,'Wrong recipient');
+    });
+   }
+  }
  }
  return {trials,accepted,disrupted:0,gaps:[],failures};
 }

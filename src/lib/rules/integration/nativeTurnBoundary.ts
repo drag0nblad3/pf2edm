@@ -1,3 +1,8 @@
+import {weaponTurnId} from './weaponHistory';
+import {weaponHeld} from '../../playerEquipmentRules';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {actionObligationTicks,resetActionObligations} from './nativePrimitiveActionObligation';
 import {mayCastReactionSpell} from './reactionSpells';
 import {nemesisRoundPasses} from './oldNemesis';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
@@ -169,8 +174,24 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    if(!working.find(a=>a.id===current.id)!.defeated)snares(current.id);
    const survivor=working.find(a=>a.id===current.id);
    if(!survivor||survivor.defeated)continue;
-   const immersed=extinguishSubmergedFire(survivor,g.sizeGeometry?.tileMap);
-   if(immersed!==survivor)working=working.map(a=>a.id===immersed.id?immersed:a);
+   // A weapon discharge reads only actual successful attempts belonging to
+   // this initiative turn, not damage totals or MAP, and ignores pre-cast hits.
+   for(const marker of survivor.conditions.filter(c=>c.weaponEndTurnDamage)){
+    const p=marker.weaponEndTurnDamage!,weapon=survivor.weapons.find(w=>w.id===marker.weaponId&&weaponHeld(survivor,w)),turn=weaponTurnId(survivor,r.actorId,g.round);
+    const hits=Math.min(p.maximumHits,(survivor.weaponAttemptsThisTurn??[]).filter(h=>h.turnId===turn&&h.weaponId===weapon?.id&&!p.excludedAttempts.includes(h.id)&&['success','criticalSuccess'].includes(h.outcome)).length);
+    if(!weapon||!turn||!hits||!g.sizeGeometry)continue;
+    const targets=working.filter(a=>a.id!==survivor.id&&!a.defeated&&!a.mergedFamiliar&&creatureDistanceFt(survivor,a)<=5&&!checkCreatureLine(survivor,a,g.sizeGeometry!.tileMap as Map<string,import('../../../types/pf2e').GridTile>,5).blocked);
+    const recipient=windows.chooseDamageRecipient(survivor,targets,p.label);
+    if(recipient)damage(recipient,{targetId:recipient,rawDamage:hits*p.perHit,damageType:p.damageType,extra:{magical:true,spell:true,spellSourceId:p.sourceId,attackerId:survivor.id}},p.label);
+   }
+   for(const {policy,amount,originId} of actionObligationTicks(survivor,roll)){
+    damage(survivor.id,{targetId:survivor.id,rawDamage:amount,damageType:policy.damageType,extra:{magical:true,spell:true,spellSourceId:policy.sourceId,attackerId:originId,nonlethal:policy.nonlethal}},policy.label);
+   }
+   working=working.map(a=>a.id===survivor.id?resetActionObligations(a):a);
+   const afterObligation=working.find(a=>a.id===survivor.id)!;
+   if(afterObligation.defeated)continue;
+   const immersed=extinguishSubmergedFire(afterObligation,g.sizeGeometry?.tileMap);
+   if(immersed!==afterObligation)working=working.map(a=>a.id===immersed.id?immersed:a);
    const ticks=planPersistentDamageBatch(immersed.conditions,roll);
    if(ticks.length)damage(current.id,{targetId:current.id,rawDamage:ticks.reduce((sum,t)=>sum+t.rawDamage,0),damageType:ticks[0].type,extra:{packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:ticks.map(t=>t.condition)}},'Persistent Damage');
  }
