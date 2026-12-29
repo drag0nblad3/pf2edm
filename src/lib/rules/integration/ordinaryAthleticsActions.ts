@@ -1,3 +1,4 @@
+import {burningTorchGoblin} from '../../ancestryCombatPassives';
 import {flyingTackleTripDegree,ownsNonCoreMartialFeat} from './classFeatsL4NonCoreMartial';
 import {markToppled} from './conditionResponses';
 import {rollSkillDie,spendCheckMisfortune} from '../combat/attackMisfortune';
@@ -195,6 +196,10 @@ function damage(state:readonly Combatant[],actorId:string,targetId:string,amount
  return applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:'bludgeoning',isCrit:false,
  extra:{attackerId:actorId,criticalAttack:false,precision,nonlethal,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll);
 }
+/** Whoever lays hands on a burning torch goblin is burned; a weapon or a spell takes the fire in its user's place. */
+const scorches=(actor:Combatant,target:Combatant,kind:Maneuver,degree:unknown,handsOff:boolean)=>!handsOff&&kind!=='disarm'&&(degree==='success'||degree==='criticalSuccess')&&burningTorchGoblin(target);
+const scorch=(state:readonly Combatant[],burningId:string,victimId:string,roll:DieRoller,turnOwnerId:string)=>applyCombatDamage([...state],{targetId:victimId,rawDamage:roll(6),damageType:'fire',isCrit:false,
+ extra:{attackerId:burningId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll).state;
 const validDegree=(d:unknown):d is DegreeOfSuccess=>['criticalSuccess','success','failure','criticalFailure'].includes(String(d));
 export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,record?:{roll:DieRoller;hits:ShoveContacts;recoveryRoll?:DieRoller}):Combatant[]{
  const data=change.data,kind=data.kind as Maneuver;
@@ -259,6 +264,10 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(outcome){next=settleCombatConditionGrants(next,target.id,outcome.target,{sourceId:actor.id,applicationId:change.id});next=settleCombatConditionGrants(next,actor.id,outcome.self);}
  const tape=[...data.recoveryDice];
  if(amount)next=damage(next,actor.id,target.id,amount,record?.recoveryRoll??(sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;}),g!.turnOwnerId,precision,crush==='nonlethal').state;
+ if(scorches(actor,target,kind,degree,ranged||lunge||!!spell)){
+  const live=record?.recoveryRoll??(sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid Athletics recovery die');return n;});
+  next=scorch(next,target.id,actor.id,live,g!.turnOwnerId);
+ }
  if(tape.length)throw Error('Unused Athletics recovery dice');
  next=markToppled(state,next,actor.id,dc);
  return kind==='trip'?markToppled(state,next,target.id,10+getEffectiveSkill(actor,'athletics')):next;
@@ -291,7 +300,9 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   const precision=base?Array.from({length:profile.precisionDice},()=>roll(profile.precisionSides)).reduce((sum,n)=>sum+n,0):0;
   const amount=base+precision+(kind==='grapple'?classFeatCrushingGrabDamage(actor,degree,crush):kind==='shove'?classFeatPunishingShoveDamage(actor,degree):0),recoveryDice:number[]=[];
   const recoveryRoll=(sides:number)=>{const n=roll(sides);recoveryDice.push(n);return n;};
-  if(amount&&kind!=='shove')damage(state,actor.id,target.id,amount,recoveryRoll,g!.turnOwnerId,precision,crush==='nonlethal');
+  const hurt=amount&&kind!=='shove'?damage(state,actor.id,target.id,amount,recoveryRoll,g!.turnOwnerId,precision,crush==='nonlethal').state:state;
+  // A Shove plays its whole settlement below and records the fire there.
+  if(scorches(actor,target,kind,degree,ranged||lunge||!!plan.spell)&&!(kind==='shove'&&(amount>0||mayTouchForced(state))))scorch(hurt,target.id,actor.id,recoveryRoll,g!.turnOwnerId);
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured,...(plan.spell?{label:maneuverLabel[kind]+(plan.spell===ANEMOS?' (Gift of the Anemos)':' (Devouring Dark Form)')}:{})}};
   let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(program?{program:program.id}:{}),...(partOfDash?{partOfDash}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};

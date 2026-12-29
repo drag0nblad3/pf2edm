@@ -187,7 +187,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const hasParagon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
   const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,hasParagon),[draft,hasParagon]);
   const slotAudit = useMemo(() => auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)}), [draft,ancestryAudit]);
-  const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(livePreview.feats,livePreview.skills.society.profRank,draft.level),granted:[...versatileFeatLanguages(livePreview.feats,draft.heritageName),...(druidOrder(draft.className,draft.subclassName)?['Wildsong']:[]),...(dedicationPreview?.languages??[])]});
+  const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(livePreview.feats,livePreview.skills.society.profRank,draft.level,draft.heritageName),granted:[...versatileFeatLanguages(livePreview.feats,draft.heritageName),...(druidOrder(draft.className,draft.subclassName)?['Wildsong']:[]),...(dedicationPreview?.languages??[])]});
   const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
   const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
   const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition,heritageMagic):[],[heritageTradition,heritageMagic]);

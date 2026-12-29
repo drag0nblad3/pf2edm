@@ -1,6 +1,7 @@
 import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {creatureSizeRank} from './rules/combat/gridGeometry';
 import {ancestrySourceFacts} from './characterSourceFacts';
 import {HOLD_MARK_EMBLEMS,ownedFixedAncestrySource} from './ancestryAcquisition';
 
@@ -118,6 +119,14 @@ export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:D
  // Remove the exact acquisition, including duplicates; never cascade degrees.
  if(degree==='criticalFailure'&&matches.some(({row})=>row.fallback&&otherSuccessUpgrade({...actor,feats:(actor.feats??[]).filter(f=>f.publishedFeatSourceId!==row.sourceId&&f.sourceLink?.documentId!==row.sourceId)})))return 'failure';
  return degree;
+}
+/** Duck! (feats:VHOsMzpzQUX7AEau): a Reflex save against the area of a Huge or larger creature.
+ * Only for a degree that nothing else changed, since two such changes never add up. */
+export function ancestryAreaSaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,originSize?:Combatant['size']):DegreeOfSuccess{
+ if(save!=='reflex'||originSize===undefined||creatureSizeRank(originSize)<creatureSizeRank('huge')||degree!=='success'&&degree!=='criticalFailure')return degree;
+ const owns=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat(['kobold'],actor.playerAncestry,actor.playerHeritage)&&
+  (ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Duck!',sourceId:'feats:VHOsMzpzQUX7AEau'},revision)?.level??0)>=5;
+ return !owns?degree:degree==='success'?'criticalSuccess':'failure';
 }
 /** Opposed skill defenses are not rolled saves or unconditional DC bonuses.
  * A trusted action's actual skill determines the scope, regardless of DC kind. */

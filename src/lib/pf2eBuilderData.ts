@@ -29,7 +29,7 @@ import {HOLD_MARK_EMBLEMS,iruxiClawUpgrade,ownedFixedAncestrySource,clanLoreGran
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {projectOwnedAncestrySize,projectOwnedAncestryBaseSpeed} from './ancestryMovement';
 import {ancestryUnarmoredAc,ancestryInnateArmor,ownsFerrousoul} from './ancestryCombatPassives';
-import { resolveVersatileChoices } from './versatileHeritageChoices';
+import { borrowedHeritage, resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
@@ -71,7 +71,7 @@ import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
-import {chosenHeritageFeat,chosenHeritageLandSpeed,chosenHeritageTraits,heritageSkillChoice} from './heritageChoices';
+import {heritageStartingFeats,wardenBenefit,chosenHeritageFeat,chosenHeritageLandSpeed,chosenHeritageTraits,heritageSkillChoice} from './heritageChoices';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -248,6 +248,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
+  for(const gift of heritageStartingFeats(anc.name,heritage.name,cls.name))addFeat(gift.name,gift.category,1,'Heritage grant');
   const heritageFeat=chosenHeritageFeat(anc.name,heritage.name,draft.versatileChoices?.heritage);
   if(heritageFeat)addFeat(heritageFeat.name,heritageFeat.category,1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
@@ -331,6 +332,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Skills: fixed ancestry training precedes free choices; duplicate Lore
   // training contributes an extra free choice in the same native budget.
   // The witch patron skill is part of builderLockedSkills.
+  const learned=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices).choices.culturalFeat;
+  const adaptable=learned&&feats.find(f=>f.publishedFeatSourceId==='feats:Z56DtGBd3AcZOCeG'&&f.slot);
+  if(learned&&adaptable&&!feats.some(f=>canonicalFeatName(f.name)===canonicalFeatName(learned.feat))){
+    feats.push({...classifyImportedFeat('Adopted Ancestry','General',adaptable.level,learned.ancestry),slot:'Cultural Adaptability grant'},{...classifyImportedFeat(learned.feat,'Ancestry',adaptable.level),slot:'Cultural Adaptability grant'});
+  }
+  const secondHeritage=borrowedHeritage(heritage.name,feats,draft.versatileChoices);
+  if(secondHeritage?.ancestry==='Goblin')for(const name of fixedHeritageFeats(secondHeritage.ancestry,secondHeritage.heritage))addFeat(name,'Feature',5,'Heritage grant');
   const training=ancestryTrainingPlan(builderLockedSkills(draft),fixedHeritageSkills(anc.name,heritage.name),feats,replaceableHeritageSkills(anc.name,heritage.name));
   for(const grant of ancestryFeatBonusGrants(feats,training.fallbackFeats)){
     const key=ancestryGrantedFeatIdentity(grant.name,grant.extra);
@@ -456,14 +464,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // HP
-  const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0));
+  const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0),{feats,versatileChoices:draft.versatileChoices});
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + ownedMaximumHpBonus({id:'builder:hp',className:cls.name,level:lvl,feats}));
 
   // Proficiencies scaled cleanly by level
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
   const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
-  const defensiveRank=(key:CannyStatistic,base:ProficiencyRank)=>Math.max(sourceRank(key,base),cannyRankFloor(feats,lvl,key)) as ProficiencyRank;
+  const warden=wardenBenefit(anc.name,heritage.name,draft.versatileChoices?.heritage);
+  const defensiveRank=(key:CannyStatistic,base:ProficiencyRank)=>Math.max(sourceRank(key,base),key==='fortitude'&&warden==='fortitude'?4:0,cannyRankFloor(feats,lvl,key)) as ProficiencyRank;
   const percProf = defensiveRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
   const perception = mods.wis + lvl + percProf;
 
@@ -483,7 +492,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const archetypeRanks=archetypeArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
-    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,archetypeRanks?.[category]??0) as ProficiencyRank;
+    const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,archetypeRanks?.[category]??0,category==='medium'&&warden==='armor'?2:0) as ProficiencyRank;
     if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,reviewedArmor?.[category]??0,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
@@ -598,6 +607,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   weapons.push(...archetypeNaturalWeapons(feats,cls.name,lvl,mods,fighterWeaponGroup,draft.subclassName,isThief));
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats,draft.versatileChoices?.heritage));
+  if(secondHeritage?.ancestry==='Goblin')weapons.push(...heritageNaturalWeapons(secondHeritage.ancestry,secondHeritage.heritage,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
   if(iruxiClawUpgrade(feats,lvl,anc.name.toLowerCase(),versatile.choices.iruxiArmaments)){
@@ -751,7 +761,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? {formulaBook:[]} : {}),
-    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(matchesAncestryFeat(['elf'],anc.name,heritage.name)&&ancestralLinguisticsLanguage(feats,lvl,versatile.choices.ancestralLinguisticsLanguage)?[ancestralLinguisticsLanguage(feats,lvl,versatile.choices.ancestralLinguisticsLanguage)!]:[]),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
+    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl,heritage.name),granted:[...versatileFeatLanguages(feats,heritage.name),...(matchesAncestryFeat(['elf'],anc.name,heritage.name)&&ancestralLinguisticsLanguage(feats,lvl,versatile.choices.ancestralLinguisticsLanguage)?[ancestralLinguisticsLanguage(feats,lvl,versatile.choices.ancestralLinguisticsLanguage)!]:[]),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
     consumables: draft.startingKit?[...draft.startingKit.consumables.map(i=>({...i})),...(naturalMutagen?[naturalMutagen]:[])]:consumables,
     ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:innateAncestryArmor?.sourceId?{equipmentSourceIds:{[innateAncestryArmor.name]:innateAncestryArmor.sourceId}}:selectedArmor.sourceId?{equipmentSourceIds:{[selectedArmor.name]:selectedArmor.sourceId}}:{}),

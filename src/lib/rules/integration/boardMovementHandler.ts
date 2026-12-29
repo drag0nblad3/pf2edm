@@ -16,7 +16,7 @@ import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRe
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import {noEscapeChoices,noEscapeChange,noEscapeCompletionFacts,isNoEscapeChoice} from './noEscape';
-import {scuttleChoices,scuttleChange,isScuttleCompletion,teamworkChoices,teamworkCompletionFacts} from './publishedScuttle';
+import {featStepChoices,scuttleChoices,scuttleChange,isScuttleCompletion,teamworkChoices,teamworkCompletionFacts} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import {movementTurnAllowed,type GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
@@ -150,7 +150,7 @@ return createMovementWindowHandler<Combatant[]>({
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter,geometry.strike?.nowSeconds,geometry.strike):{status:'continue',changes:[],events:[],trace:[]},
   ...departure,
-  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry),...departure.candidates(state,action,event)]:[]:departure.candidates(state,action,event),
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...featStepChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry),...departure.candidates(state,action,event)]:[]:departure.candidates(state,action,event),
   beginReaction:(state,action,choice,event,random)=>{
     if(isScuttleCompletion(event)&&!isApproachStrikeReaction(choice.actionId)){
       if(!geometry)throw Error('Missing Scuttle geometry');

@@ -136,6 +136,8 @@ export interface ScopedSpellCheckAdjustments {
  ephemeral?:SpellEphemeralInput;
  modifierAdjustments?:readonly NumericModifierAdjustment[];
  degreeAdjustments?:readonly DegreeAdjustment[];
+ /** The size of whoever cast it, when it fills an area. */
+ areaOriginSize?:Combatant['size'];
 }
 export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'|'side'|'spellcasters'|'focusSpells'|'monsterSaveRoot'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
  const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);

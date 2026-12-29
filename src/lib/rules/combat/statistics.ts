@@ -89,7 +89,7 @@ import { heritageManeuverDefense } from '../../ancestryHeritageRules';
 import { practicedBrawn } from '../../ancestryCombatPassives';
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
-import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
+import {ancestryAreaSaveDegree,reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
 import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers,ancestryConditionSkillModifiers,ancestrySkillActionModifiers,ancestryInitiativeModifiers,twitchyHazardDefenseModifiers,scavengersSearchModifiers,ancestryWeaponAttackModifiers,saocAstrologySkillModifier} from '../../ancestryCombatPassives';
 import {itemProvocationWillDefenseModifiers} from '../integration/heldItemVulnerability';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
@@ -521,7 +521,7 @@ export function resolveRolledEffectSave(
   traits?:readonly string[],
   extra:readonly NumericModifier[]=[],
   originTraits?:readonly string[],
-  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string;allCombatants?:readonly Combatant[]}={}
+  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string;allCombatants?:readonly Combatant[];/** The size of whoever made an area effect. */areaOriginSize?:Combatant['size']}={}
 ){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
@@ -543,7 +543,8 @@ export function resolveRolledEffectSave(
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical,spellOrigin:contributions.spellOrigin});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
- const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect,magical:contributions.magical,spell:contributions.spellOrigin?true:undefined,damaging:contributions.damaging});
+ const featured=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect,magical:contributions.magical,spell:contributions.spellOrigin?true:undefined,damaging:contributions.damaging});
+ const degree=featured===rawDegree?ancestryAreaSaveDegree(c,save,rawDegree,contributions.areaOriginSize):featured;
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 
