@@ -7,7 +7,8 @@ import {planGroundMovement,projectGroundMove} from './groundMovement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
-import {creatureDistanceFt,footprintsOverlap,isNear} from '../combat/gridGeometry';
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
+import {creatureDistanceFt,creatureSizeRank,footprintsOverlap,isNear} from '../combat/gridGeometry';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 
@@ -85,6 +86,23 @@ export function teamworkChoices(state:readonly Combatant[],event:RuleEvent,g:Gro
  if(!isScuttleCompletion(event)||event.actionId!=='basic:tumble'||typeof teamworkEnemyId!=='string'||typeof teamworkAllyId!=='string')return [];
  return teamworkOptions(state,event.actorId,teamworkEnemyId,teamworkAllyId,g).map(p=>({id:JSON.stringify([event.id,teamworkAllyId,p.x,p.y]),eventId:event.id,reactorId:teamworkAllyId,actionId:teamworkAction}));
 }
+/** Ancestry feats that Step when someone else's move ends beside their owner. */
+interface FeatStep {source:string;name:string;action:string;when(mover:Combatant,owner:Combatant):boolean;/** The Step ends beside the mover too. */stays?:true}
+const FEAT_STEPS:readonly FeatStep[]=[
+ {source:'feats:UwH0sGIthv8kiPUt',name:'Goblin Scuttle',action:'reaction:feat-goblin-scuttle',when:(m,a)=>m.side===a.side},
+ {source:'feats:l3PosipTLXANeoT8',name:'Step Lively',action:'reaction:step-lively',when:(m,a)=>m.side!==a.side&&creatureSizeRank(m.size)>=creatureSizeRank('large'),stays:true},
+];
+export const featStepName=(actionId:string)=>FEAT_STEPS.find(r=>r.action===actionId)?.name;
+const MOVES:ReadonlySet<string>=new Set(['basic:stride','basic:step','basic:crawl','basic:tumble','basic:climb','basic:swim','basic:fly','basic:burrow']);
+function featStepPlans(row:FeatStep,state:readonly Combatant[],moverId:string,ownerId:string,g:GroundGeometry){
+ const mover=state.find(a=>a.id===moverId),a=state.find(c=>c.id===ownerId);
+ if(!mover||!a||mover.id===a.id||a.side!=='pc'||mover.defeated||mover.currentHp<=0||!ordinary(a)||!row.when(mover,a)||!ownsPublishedFeat(a,row.source,['Ancestry'])||!combatReactionEligible(a,action)||creatureDistanceFt(a,mover)!==5)return [];
+ return reactionStepPlans(state,a,g).filter(p=>!row.stays||creatureDistanceFt({...a,x:p.x,y:p.y,zFt:p.zFt},mover)===5);
+}
+export function featStepChoices(state:readonly Combatant[],event:RuleEvent,g:GroundGeometry):ReactionChoice[]{
+ if(!isScuttleCompletion(event)||!MOVES.has(event.actionId))return [];
+ return FEAT_STEPS.flatMap(row=>state.flatMap(a=>featStepPlans(row,state,event.actorId,a.id,g).map(p=>({id:JSON.stringify([event.id,a.id,p.x,p.y,row.action]),eventId:event.id,reactorId:a.id,actionId:row.action}))));
+}
 export function scuttleChoices(state:readonly Combatant[],event:RuleEvent,g:GroundGeometry):ReactionChoice[]{
  if(!isScuttleCompletion(event)||!event.instance||event.instance.mode!=='ordinary'||!['basic:stride','basic:step','basic:crawl'].includes(event.actionId))return [];
  return state.flatMap(a=>options(state,event.actorId,a.id,g).map(p=>({id:JSON.stringify([event.id,a.id,p.x,p.y]),eventId:event.id,reactorId:a.id,actionId})));
@@ -94,6 +112,12 @@ export function scuttleChange(state:readonly Combatant[],choice:ReactionChoice,e
   if(!teamworkChoices(state,event,g).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId))throw Error('Unbound allied Step reaction');
   const [,,x,y]=JSON.parse(choice.id);
   return {id:choice.id+':step',type:SCUTTLE_STEP,entityId:choice.reactorId,source:{id:teamworkSource,kind:'feat',name:'Tumbling Teamwork'},data:{moverId:event.actorId,enemyId:event.data.teamworkEnemyId!,x,y}};
+ }
+ const row=FEAT_STEPS.find(r=>r.action===choice.actionId);
+ if(row){
+  if(!featStepChoices(state,event,g).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId))throw Error('Unbound Step reaction');
+  const [,,x,y]=JSON.parse(choice.id);
+  return {id:choice.id+':step',type:SCUTTLE_STEP,entityId:choice.reactorId,source:{id:row.source,kind:'feat',name:row.name},data:{moverId:event.actorId,x,y}};
  }
  if(!scuttleChoices(state,event,g).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId&&c.actionId===choice.actionId))throw Error('Unbound Scuttle reaction');
  const reactor=state.find(a=>a.id===choice.reactorId);
@@ -107,7 +131,8 @@ export function applyScuttleChange(state:readonly Combatant[],change:StateChange
  if(change.type!==SCUTTLE_STEP||typeof moverId!=='string'||typeof x!=='number'||typeof y!=='number')throw Error('Invalid reaction Step receipt');
  const enemyId=change.data.enemyId;
  const reactor=state.find(a=>a.id===change.entityId),sourceId=reactor&&ownedSource(reactor,g);
- const plans=change.source.id===teamworkSource&&change.source.kind==='feat'&&typeof enemyId==='string'?teamworkOptions(state,moverId,enemyId,change.entityId,g):
+ const row=change.source.kind==='feat'?FEAT_STEPS.find(r=>r.source===change.source.id):undefined;
+ const plans=row?featStepPlans(row,state,moverId,change.entityId,g):change.source.id===teamworkSource&&change.source.kind==='feat'&&typeof enemyId==='string'?teamworkOptions(state,moverId,enemyId,change.entityId,g):
   sourceId&&change.source.id===sourceId&&change.source.kind==='creature'?options(state,moverId,change.entityId,g):[];
  const p=plans.find(p=>p.x===x&&p.y===y);
  if(!p)throw Error('Scuttle destination or reaction unavailable');

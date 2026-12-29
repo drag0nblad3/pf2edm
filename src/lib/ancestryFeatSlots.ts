@@ -185,11 +185,11 @@ export function validAncestryBoosts(picks:readonly AttributeKey[],fixed:readonly
 
 /** Count only source-backed, acquired Multilingual feats, not unassigned picks.
  * A source's Society rank adds its normal bonus at master and legendary. */
-export function multilingualAllowance(feats:readonly ImportedFeat[],society:ProficiencyRank,level:number):number{
+export function multilingualAllowance(feats:readonly ImportedFeat[],society:ProficiencyRank,level:number,heritage=''):number{
  const polyglot=!!ownedFixedAncestrySource(feats,level,{feat:'Gnome Polyglot',sourceId:'feats:ccWf2F5DqiqFwiQ1'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
  const source=lookupCompendiumFeat('Multilingual');
  const multiCount=!source?.sourceId||!source.rm?0:feats.filter(f=>f.publishedFeatSourceId===source.sourceId&&!!f.slot&&f.level<=level&&['Skill','General'].includes(f.category)).length;
- return (polyglot?3:0)+multiCount*((polyglot?3:2)+Number(society>=6)+Number(society>=8));
+ return (polyglot?3:0)+multiCount*((polyglot?3:2)+Number(ancestryIdentity(heritage)==='nomadic halfling')+Number(society>=6)+Number(society>=8));
 }
 export interface LanguagePlanOptions {access?:readonly string[];multilingual?:number;granted?:readonly string[]}
 export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,choices:readonly string[]=[],context:LanguagePlanOptions={}){

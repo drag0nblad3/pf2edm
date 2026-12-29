@@ -58,6 +58,8 @@ export const multiTraditionAncestryCantrips=[
  * common spell of the tradition. */
 export const chosenAncestrySpells=[
  {feat:'Extraplanar Supplication',sourceId:'feats:n3CbbtK4fgBznIMf',tradition:'divine',options:[{spell:'Bane',tradition:'divine'},{spell:'Bless',tradition:'divine'}]},
+ // Remastered spells have no school, so any common 1st-rank arcane spell can match the tattoo.
+ {feat:'Ornate Tattoo',sourceId:'feats:8RZ4VKXJgtl1aN27',tradition:'arcane'},
  {feat:'Speaker in Training',sourceId:'feats:gVCP5lZEWviHMGdV',tradition:'divine',options:[{spell:'Bless',tradition:'divine'},{spell:'Fleet Step',tradition:'primal'}]},
  {feat:'Unlock Secret',sourceId:'feats:ko399VJY2VsKE7iM',tradition:'occult'},
  {feat:'Nymph Magic',sourceId:'feats:n1mkGakx8syc81kq',tradition:'primal'},
@@ -327,21 +329,6 @@ export function maskOfPowerSpell(
   if(!opt)return undefined;
   const spell=resolveSpellEntry(opt.spell,1,warmaskTradition,level,false,true);
   return spell.publishedSpellSourceId===opt.spellId?{...spell,innateUsesPerDay:1}:undefined;
-}
-/** Ornate Tattoo (Human L5, feats:8RZ4VKXJgtl1aN27): requires Arcane Tattoos.
- * Choose a 1st-rank common arcane spell to cast once per day as an innate arcane spell. */
-export function ornateTattooSpell(
-  feats:readonly ImportedFeat[],
-  level:number,
-  choice:string|undefined,
-){
-  if(!choice||level<5)return undefined;
-  if(!ownedFixedAncestrySource(feats,level,{feat:'Arcane Tattoos',sourceId:'feats:Dq4JSejEdCzGNeTc'},revision))return undefined;
-  if((ownedFixedAncestrySource(feats,level,{feat:'Ornate Tattoo',sourceId:'feats:8RZ4VKXJgtl1aN27'},revision)?.level??0)<5)return undefined;
-  const hit=lookupCompendiumSpell(choice);
-  if(!hit||isDniCompendiumSpell(hit)||hit.fo||hit.r!==1||!hit.tr.includes('arcane'))return undefined;
-  const spell=resolveSpellEntry(hit.n,1,'arcane',level,false,true);
-  return {...spell,innateUsesPerDay:1};
 }
 /** Tupilaq Carver (feats:m9tKNsZQQjHdsmEN): add Summon Construct to a divine
  * or primal spellcaster's spell list (summoned constructs also gain +4 status

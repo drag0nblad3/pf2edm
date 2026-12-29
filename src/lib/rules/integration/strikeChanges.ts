@@ -1,3 +1,4 @@
+import {TAIL_TOXIN_READY} from './ancestryActionIds';
 import {DELIVERY_DEBIT,DELIVERY_SAVE,applyDeliveredSpellDebit,applyWeaponDeliveredSave} from './weaponDeliveredSave';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {CAPTURE_MAGIC,amplifyCapturedMagic} from './magusFollowups';
@@ -422,7 +423,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
-     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
+     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition((c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions).filter(k=>k.name!==TAIL_TOXIN_READY||k.weaponId!==d.weaponId),'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true,...(d.offGuard===true?{offGuard:true as const}:{})}}:{}),
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};

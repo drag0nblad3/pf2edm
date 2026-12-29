@@ -1,3 +1,4 @@
+import {wardenBenefit} from './heritageChoices';
 import {BUILDER_ANCESTRIES} from '../data/characterBuilder/ancestries';
 import {archiveHeritageLandSpeed} from '../data/characterBuilder/ancestryArchive';
 import type {CharacterSheet,ProficiencyRank,SaveKey,SkillKey,AttributeKey} from '../types/pf2e';
@@ -56,7 +57,7 @@ export function calculateStatistics(pc:CharacterSheet):CalculatedStatistics|unde
  const own=explained(pc),classRanks=own?sourceClassRankFloor(pc.className,level,pc.subclass):undefined,resilient=explicitRuneTier(pc.armorResilient??0);
  // A premade hero may record no rank, but a total made here leaves only one possible.
  const implied=(total:number,parts:number)=>own&&[2,4,6,8].includes(total-parts-level)?total-parts-level as ProficiencyRank:undefined;
- const rank=(key:CannyStatistic,stated:ProficiencyRank|undefined)=>stated===undefined?undefined:Math.max(stated,cannyRankFloor(feats,level,key),classRanks?.[key]??0) as ProficiencyRank;
+ const rank=(key:CannyStatistic,stated:ProficiencyRank|undefined)=>stated===undefined?undefined:Math.max(stated,key==='fortitude'&&wardenBenefit(pc.ancestry,pc.heritage,pc.versatileChoices?.heritage)==='fortitude'?4:0,cannyRankFloor(feats,level,key),classRanks?.[key]??0) as ProficiencyRank;
  const ranks:CalculatedStatistics['ranks']={},saves:CalculatedStatistics['saves']={};
  const perception=rank('perception',recorded?.perception??implied(pc.perception,mods.wis));
  const classDC=recorded?.classDC??implied(pc.classDC,10+mods[pc.keyAbility]);
@@ -80,7 +81,7 @@ export function calculateStatistics(pc:CharacterSheet):CalculatedStatistics|unde
   ...(perception===undefined?{}:{perception:mods.wis+proficiency(level,perception)}),
   ...(classDC===undefined?{}:{classDC:10+proficiency(level,classDC)+mods[pc.keyAbility]}),
   ...(ancestry?{
-   maxHp:Math.max(10,heritageAncestryHp(ancestry.name,pc.heritage,ancestry.hp+(heritage?.hpBonus??0))+(getClassHpPerLevel(pc.className)+mods.con)*level+
+   maxHp:Math.max(10,heritageAncestryHp(ancestry.name,pc.heritage,ancestry.hp+(heritage?.hpBonus??0),pc)+(getClassHpPerLevel(pc.className)+mods.con)*level+
     ownedMaximumHpBonus(pc,true))+(pc.wornEquipmentHpBonus??0),
    speedFt,
   }:{}),

@@ -1,3 +1,4 @@
+import {hasActorHeritage} from '../../ancestryHeritageRules';
 import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {settleDailyDyingPrevention,spendCombatDailyOwnedResource} from './dailyOwnedResources';
@@ -77,8 +78,10 @@ function hasProvenDiehard(actor:DeathOwner):boolean{
 export function dyingMaximum(actor:DeathOwner):number {
  return ownsHeritageDiehard(actor)||scopedClassDyingMaximum(actor)===5||hasProvenDiehard(actor)?5:4;
 }
+/** A Vivacious Gnome (heritages:ViKRoVgog172r163) feels doomed as 1 lower than it is. */
+const feltDoomed=(actor:Combatant):number=>Math.max(0,getConditionValue(actor,'Doomed')-(hasActorHeritage(actor,'Gnome','Vivacious Gnome')?1:0));
 export function deathThreshold(actor:Combatant):number {
- return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
+ return vitalityDeathThreshold({doomed:feltDoomed(actor)},dyingMaximum(actor));
 }
 /** A source-owned daily cap is settled before lethal threshold evaluation.
  * The original vitality transition owns the resulting debit and condition. */
@@ -161,7 +164,7 @@ export function settleHeroicRecovery(actor:Combatant):Combatant|null{
 /** Live combat stores base max HP; the universal vitality record uses effective max HP. */
 export function combatVitality(actor:Combatant):Vitality{
  const drained=getConditionValue(actor,'Drained');
- return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),unrecoverableHp:reviewedRecoveryLock(actor.conditions)||undefined,temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
+ return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),unrecoverableHp:reviewedRecoveryLock(actor.conditions)||undefined,temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:feltDoomed(actor),drained,dead:actor.defeated};
 }
 
 /** Resolve the unique encounter-local linked HP partner. Defeated/unmanifested
@@ -209,7 +212,7 @@ export function settleVitalityConditions(actor:Combatant,conditions:Combatant['c
  const next={...actor,conditions};
  if(actor.defeated)return next;
  const before=combatVitality(actor);
- const drained=getConditionValue(next,'Drained'),doomed=getConditionValue(next,'Doomed');
+ const drained=getConditionValue(next,'Drained'),doomed=feltDoomed(next);
  if(drained===before.drained&&doomed===before.doomed)return next;
  const oldCap=sharedEffectiveMaxHp(actor,peer),newCap=sharedEffectiveMaxHp(next,peer);
  const changed=peer&&!peer.defeated
