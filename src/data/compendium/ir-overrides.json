@@ -3961,6 +3961,39 @@
     "At the end of each of your turns, you automatically teleport 10 feet in a random direction, as determined by the GM.",
     "You can Sustain the spell to teleport in this way."
    ]
+  },
+  "spells:J5MNC4xq3CHH31qT": {
+   "flavor": [
+    "A massive deluge of life energy causes the undead to fall apart."
+   ]
+  },
+  "spells:Y3G6Y6EDgCY0s3fq": {
+   "flavor": [
+    "A swirling torrent of water manifests along a straight line, battering creatures and unattended objects in its path and possibly pushing them away from you."
+   ]
+  },
+  "spells:bKDsmKVosexwJ80i": {
+   "flavor": [
+    "You become a mantis."
+   ]
+  },
+  "spells:mJO9YLAjXB3B2UNo": {
+   "flavor": [
+    "You conjure a fog bank so thick that it's nearly impossible to breathe or see."
+   ],
+   "unplayed": [
+    "All breathing creatures within the fog must hold their breath or begin to suffocate."
+   ]
+  },
+  "spells:nrW6lGV4xDMqLS3P": {
+   "flavor": [
+    "You call upon the lost and forgotten, assailing your foes' minds with the memories of those who died with a grievance toward them."
+   ],
+   "unplayed": [
+    "If you know the names of anyone murdered or grievously wronged by an enemy in the area, you can chant those victims' names when you Cast the Spell to improve the clarity of the visions, increasing the damage to the corresponding enemy from 6d6 to @Damage[(2*(@item.level - 1))d10[mental]|shortLabel]; you can do so for multiple enemies if you know specific victims of each enemy.",
+    "The visions are personal to each foe in the area, and you can't use this spell to discern a murderer by guessing a name.",
+    "A creature that truly knows no one who died with any sort of grievance to that creature is immune to this effect."
+   ]
   }
  }
 }
