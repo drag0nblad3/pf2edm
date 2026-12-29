@@ -142,7 +142,8 @@ assert.equal(guardianRestrictedReactionEligible(quickSpent,qb,clock.encounterId)
  assert.equal(ac(security),ac({...security,conditions:[]})+2);
  assert.equal(ac({...security,shieldHeld:false}),ac({...security,conditions:[]}));
  assert.equal(greaterSecurityProtects({...security,feats:[]},linked),false);
- for(const [owner,ally] of [[ready,bare],[security,linked],[ready,{...bare,hasShieldBlock:true,reactionAvailable:true,shieldHeld:true,shield:blocker.shield,conditions:[{name:'Shield Raised' as const}]}]] as const){
+ const cases:[Combatant,Combatant][]=[[ready,bare],[security,linked],[ready,{...bare,hasShieldBlock:true,reactionAvailable:true,shieldHeld:true,shield:blocker.shield,conditions:[{name:'Shield Raised'}]}]];
+ for(const [owner,ally] of cases){
   const start=initialCombatantSnapshot([enemy,ally,owner]);
   const pending=dispatchCombatAction(start,strikeRequest('ally-block-'+owner.id,enemy.id,ally.id,sword.id),0,reactionGeometry,rng);
   const prompt=pendingCombatPrompt(pending.snapshot);
