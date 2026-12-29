@@ -13,6 +13,8 @@ import { createCampaignState } from '../src/data/campaigns/factory';
 import { groupCampaignSaves } from '../src/data/campaigns/library';
 import { ASHES_AP_MODULE } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/module';
 import { ASHES_MAPS } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/mapsAndEncounters';
+import { executeAshesRelicPower } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
+import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
 import { isClassifiedWall } from '../src/data/mapWalls';
 import { registerBuiltInAdventurePaths } from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import { searchCreatures } from '../src/lib/bestiary';
@@ -798,4 +800,82 @@ assert.ok(
   'Expected Funerary Equilibrium to project native void resistance onto live combatant',
 );
 
-console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes S0-S9, relics, and persistence passed');
+// Active Crusader Relic combat power execution (Lastwall Field-Mend & Watchfire Glare).
+const injuredCombatants = liveCombatants.map((c) =>
+  c.id === liveHero.id ? { ...c, currentHp: Math.max(1, c.maxHp - 10) } : c,
+);
+const fieldMendRes = executeAshesRelicPower(
+  injuredCombatants,
+  liveHero.id,
+  {
+    id: 'relic-life-m1-field-mend',
+    name: 'Lastwall Field-Mend',
+    keepsakeName: 'Vigil Dawn-Wick',
+    actionCost: 1,
+    frequency: 'once per hour',
+    targetKind: 'ally',
+    rangeFt: 5,
+    summary: 'Heal adjacent ally',
+    mechanicalContract: '1d8 + level vitality HP',
+  },
+  liveHero.id,
+  () => 4,
+);
+assert.equal(fieldMendRes.ok, true);
+assert.equal(fieldMendRes.actionsSpent, 1);
+const healedHero = fieldMendRes.combatants.find((c) => c.id === liveHero.id);
+assert.ok(healedHero && healedHero.currentHp > Math.max(1, liveHero.maxHp - 10), 'Expected Field-Mend to heal hero via native combatHealing');
+
+const liveEnemy = liveCombatants.find((c) => c.side === 'enemy');
+assert.ok(liveEnemy, 'Expected enemy combatant in S0 skirmish');
+const positionedForGlare = liveCombatants.map((c) =>
+  c.id === liveEnemy.id ? { ...c, x: liveHero.x + 2, y: liveHero.y } : c,
+);
+const glareRes = executeAshesRelicPower(
+  positionedForGlare,
+  liveHero.id,
+  {
+    id: 'relic-light-m1-watchfire-beam',
+    name: 'Watchfire Glare',
+    keepsakeName: 'Vigil Dawn-Wick',
+    actionCost: 1,
+    frequency: 'once per 10 minutes',
+    targetKind: 'enemy',
+    rangeFt: 30,
+    summary: 'Dazzle enemy',
+    mechanicalContract: 'Fortitude save or Dazzled',
+  },
+  liveEnemy.id,
+  () => 1,
+);
+assert.equal(glareRes.ok, true);
+assert.ok(
+  glareRes.combatants.find((c) => c.id === liveEnemy.id)?.conditions.some((c) => c.name === 'Dazzled'),
+  'Expected Watchfire Glare failed Fortitude save to apply Dazzled',
+);
+
+// Sunbough Book 1-2 battlemap walls/cover and 46/46 NPC portraits.
+const sunboughB12Sessions = (SUNBOUGH_AP_MODULE.sessions ?? []).filter((s) => s.sessionNumber <= 7);
+let sunboughWalls = 0;
+let sunboughCover = 0;
+for (const session of sunboughB12Sessions) {
+  for (const node of Object.values(session.nodes)) {
+    if (node.type !== 'combat') continue;
+    for (const tile of node.encounter.terrainTiles) {
+      if (tile.terrain === 'wall') {
+        sunboughWalls++;
+        if (tile.label) assert.ok(isClassifiedWall(tile.label), `Unclassified Sunbough wall "${tile.label}"`);
+      } else if (tile.terrain === 'cover') {
+        sunboughCover++;
+      }
+    }
+  }
+}
+assert.ok(sunboughWalls >= 500, `Expected Sunbough Book 1-2 walls >= 500, got ${sunboughWalls}`);
+assert.ok(sunboughCover >= 200, `Expected Sunbough Book 1-2 cover >= 200, got ${sunboughCover}`);
+assert.ok((SUNBOUGH_AP_MODULE.knownNpcs?.length ?? 0) >= 46);
+for (const npc of SUNBOUGH_AP_MODULE.knownNpcs ?? []) {
+  assert.ok(npc.portraitUrl, `Expected Sunbough NPC ${npc.id} to have a portraitUrl`);
+}
+
+console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes S0-S9, relics, Sunbough terrain/portraits, and persistence passed');

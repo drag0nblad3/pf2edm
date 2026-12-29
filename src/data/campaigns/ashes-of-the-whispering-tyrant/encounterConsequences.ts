@@ -82,6 +82,9 @@ export function adjustAshesEncounter(
     ...(Object.keys(relicProjection.partyStartingResistances).length > 0
       ? { partyStartingResistances: relicProjection.partyStartingResistances }
       : {}),
+    ...(Object.keys(relicProjection.partyRelicPowers).length > 0
+      ? { partyRelicPowers: relicProjection.partyRelicPowers }
+      : {}),
   };
   const hasSilveredLanterns =
     Boolean(state?.bastionUpgrades.includes('silvered-lanterns')) ||

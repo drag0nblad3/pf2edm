@@ -972,6 +972,18 @@ export interface CombatEncounterData {
   partyStartingConditions?: Readonly<Record<string, readonly ConditionInstance[]>>;
   /** Optional per-character starting resistances projected by an Adventure Path module. */
   partyStartingResistances?: Readonly<Record<string, readonly { type: string; value: number }[]>>;
+  /** Optional per-character active relic powers projected by an Adventure Path module for the combat action bar. */
+  partyRelicPowers?: Readonly<Record<string, readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly keepsakeName: string;
+    readonly actionCost: 1 | 2;
+    readonly frequency: string;
+    readonly targetKind: 'self' | 'ally' | 'enemy';
+    readonly rangeFt: number;
+    readonly summary: string;
+    readonly mechanicalContract: string;
+  }[]>>;
 }
 
 export type {CombatLogEntry,FloatingText,DefensiveReactionChoice,PendingReaction,PendingHeroReroll} from './combatPresentation';

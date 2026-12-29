@@ -50,6 +50,7 @@ import { SUNBOUGH_SESSION_21_ENDLESS_TABLE } from './session21EndlessTable';
 import { SUNBOUGH_SESSION_22_GOURD_AND_LARVA } from './session22GourdAndLarva';
 import { SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN } from './session23MindOfSovereign';
 import { SUNBOUGH_CROSS_BOOK_MYSTERY_FLAGS } from './crossBookMysteries';
+import { resolveSunboughNpcPortrait } from './npcPortraits';
 
 export const SUNBOUGH_CAMPAIGN_ID = 'canopy-of-a-thousand-voices';
 
@@ -1268,7 +1269,10 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
   },
   roadmap: SUNBOUGH_ROADMAP,
   worldFlags: SUNBOUGH_WORLD_FLAGS,
-  knownNpcs: SUNBOUGH_NPCS,
+  knownNpcs: SUNBOUGH_NPCS.map((npc) => ({
+    ...npc,
+    portraitUrl: npc.portraitUrl ?? resolveSunboughNpcPortrait(npc.id, npc.name),
+  })),
   variantRules: {
     freeArchetype: true,
     freeArchetypeAllowedDedications: ['druid-dedication', 'wizard-dedication'],
@@ -1330,5 +1334,9 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
       replacesDefaultHub: true,
     },
   ],
+  presentation: {
+    resolveNpcPortrait: (_campaign, npcId, speakerName) =>
+      resolveSunboughNpcPortrait(npcId, speakerName),
+  },
   equivalenceLedger: SUNBOUGH_EQUIVALENCE_LEDGER,
 };

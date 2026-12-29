@@ -31,8 +31,9 @@ import type {
   KeepsakeFormId,
 } from '../../data/campaigns/ashes-of-the-whispering-tyrant/types';
 import { ResolvedArtImg } from '../ResolvedArtImg';
+import { AshesWatchTablePanel } from './AshesWatchTablePanel';
 
-type BastionTab = 'chapters' | 'bastion' | 'relics' | 'cast';
+type BastionTab = 'chapters' | 'watch-table' | 'bastion' | 'relics' | 'cast';
 
 interface AshesBastionHubProps {
   campaign: CampaignState;
@@ -192,6 +193,7 @@ export const AshesBastionHub: React.FC<AshesBastionHubProps> = ({
         {(
           [
             ['chapters', 'Watch Chapters', Compass],
+            ['watch-table', 'Watch-Table & Vigil', Flame],
             ['bastion', 'Lantern Watch Ledger', Shield],
             ['relics', 'Crusader Relics', Sparkles],
             ['cast', 'Cast & Chronicle', ScrollText],
@@ -230,6 +232,14 @@ export const AshesBastionHub: React.FC<AshesBastionHubProps> = ({
             Dismiss
           </button>
         </div>
+      )}
+
+      {tab === 'watch-table' && (
+        <AshesWatchTablePanel
+          campaign={campaign}
+          apState={apState}
+          onDispatch={dispatchAction}
+        />
       )}
 
       {/* TAB 1: WATCH CHAPTERS */}
