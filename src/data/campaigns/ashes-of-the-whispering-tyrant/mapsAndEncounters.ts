@@ -16,6 +16,10 @@ export interface AshesMapSpec {
   readonly summary: string;
 }
 
+// Starts with the path the app is served from: GitHub Pages serves it under /pf2edm/, not at the site root.
+const MAP_BASE = `${(typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'}assets/aistudio/`;
+const mapUrl = (file: string): string => `${MAP_BASE}${file}`;
+
 /**
  * Bundled top-down gridless WEBP battlemaps for Ashes of the Whispering Tyrant.
  * Every asset lives under /public/assets/aistudio/ and is calibrated at exactly 140 px/sq.
@@ -24,7 +28,7 @@ export const ASHES_MAPS = {
   gateCourtyard: {
     id: 'ashes-map-gate-courtyard',
     label: 'Lantern Watch Outer Gate Courtyard',
-    url: '/assets/aistudio/ashes-map-gate-courtyard_800499cb.webp',
+    url: mapUrl('ashes-map-gate-courtyard_800499cb.webp'),
     gridWidth: 16,
     gridHeight: 12,
     pxPerSquare: 140,
@@ -35,7 +39,7 @@ export const ASHES_MAPS = {
   milestoneCrossroads: {
     id: 'ashes-map-milestone-crossroads',
     label: 'Tamrivena Milestone Crossroads',
-    url: '/assets/aistudio/ashes-map-milestone-crossroads_295c291e.webp',
+    url: mapUrl('ashes-map-milestone-crossroads_295c291e.webp'),
     gridWidth: 20,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -46,7 +50,7 @@ export const ASHES_MAPS = {
   sallowfieldCrypt: {
     id: 'ashes-map-sallowfield-crypt',
     label: 'Sallowfield Parish Charnel Crypt',
-    url: '/assets/aistudio/ashes-map-sallowfield-crypt_d0a54d36.webp',
+    url: mapUrl('ashes-map-sallowfield-crypt_d0a54d36.webp'),
     gridWidth: 18,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -57,7 +61,7 @@ export const ASHES_MAPS = {
   shudderwoodClearing: {
     id: 'ashes-map-shudderwood-clearing',
     label: 'Shudderwood Mist-Pine Clearing',
-    url: '/assets/aistudio/ashes-map-shudderwood-clearing_878eb709.webp',
+    url: mapUrl('ashes-map-shudderwood-clearing_878eb709.webp'),
     gridWidth: 22,
     gridHeight: 16,
     pxPerSquare: 140,
@@ -68,7 +72,7 @@ export const ASHES_MAPS = {
   abbeyChancel: {
     id: 'ashes-map-abbey-chancel',
     label: 'Sallowfield Abbey Reliquary Chancel',
-    url: '/assets/aistudio/ashes-map-abbey-chancel_0bcfa78b.webp',
+    url: mapUrl('ashes-map-abbey-chancel_0bcfa78b.webp'),
     gridWidth: 18,
     gridHeight: 18,
     pxPerSquare: 140,
@@ -79,7 +83,7 @@ export const ASHES_MAPS = {
   lepidstadtAuction: {
     id: 'ashes-map-lepidstadt-auction',
     label: 'Lepidstadt Palatine Reliquary Auction Vault (Session 5)',
-    url: '/assets/aistudio/ashes-map-lepidstadt-auction.webp',
+    url: mapUrl('ashes-map-lepidstadt-auction.webp'),
     gridWidth: 18,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -90,7 +94,7 @@ export const ASHES_MAPS = {
   silverGlassFoundry: {
     id: 'ashes-map-silver-glass-foundry',
     label: 'Caliphas Silver-Glass Foundry (Session 6)',
-    url: '/assets/aistudio/ashes-map-silver-glass-foundry.webp',
+    url: mapUrl('ashes-map-silver-glass-foundry.webp'),
     gridWidth: 18,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -101,7 +105,7 @@ export const ASHES_MAPS = {
   evelinaSalon: {
     id: 'ashes-map-evelina-salon',
     label: 'House Evelina Velvet Banquet Salon (Session 7)',
-    url: '/assets/aistudio/ashes-map-evelina-salon.webp',
+    url: mapUrl('ashes-map-evelina-salon.webp'),
     gridWidth: 18,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -112,7 +116,7 @@ export const ASHES_MAPS = {
   carrionHillOssuary: {
     id: 'ashes-map-carrion-hill-ossuary',
     label: 'Carrion Hill Flesh-Grafting Ossuary (Session 8)',
-    url: '/assets/aistudio/ashes-map-carrion-hill-ossuary.webp',
+    url: mapUrl('ashes-map-carrion-hill-ossuary.webp'),
     gridWidth: 18,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -123,7 +127,7 @@ export const ASHES_MAPS = {
   ashMarkRoadAbbey: {
     id: 'ashes-map-ashmark-road-abbey',
     label: 'Eastern Gravelands Ash-Mark Roadside Abbey (Session 9)',
-    url: '/assets/aistudio/ashes-map-ashmark-road-abbey.webp',
+    url: mapUrl('ashes-map-ashmark-road-abbey.webp'),
     gridWidth: 20,
     gridHeight: 15,
     pxPerSquare: 140,
@@ -134,7 +138,7 @@ export const ASHES_MAPS = {
   brokenBridgeVigil: {
     id: 'ashes-map-broken-bridge-vigil',
     label: 'Broken Crusader Bridge to Vigil (Act III Flagship)',
-    url: '/assets/aistudio/ashes-map-broken-bridge-vigil_01c11eca.webp',
+    url: mapUrl('ashes-map-broken-bridge-vigil_01c11eca.webp'),
     gridWidth: 26,
     gridHeight: 14,
     pxPerSquare: 140,
@@ -145,7 +149,7 @@ export const ASHES_MAPS = {
   encarthanFlotilla: {
     id: 'ashes-map-encarthan-flotilla',
     label: 'Lake Encarthan Grappled War-Galleys (Act V Flagship)',
-    url: '/assets/aistudio/ashes-map-encarthan-flotilla_fd7957f5.webp',
+    url: mapUrl('ashes-map-encarthan-flotilla_fd7957f5.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 140,
@@ -156,7 +160,7 @@ export const ASHES_MAPS = {
   gallowspireCrucible: {
     id: 'ashes-map-gallowspire-crucible',
     label: 'Gallowspire Sub-Sanctum Resonance Crucible (Act VII Finale)',
-    url: '/assets/aistudio/ashes-map-gallowspire-crucible_310c40b5.webp',
+    url: mapUrl('ashes-map-gallowspire-crucible_310c40b5.webp'),
     gridWidth: 24,
     gridHeight: 24,
     pxPerSquare: 140,

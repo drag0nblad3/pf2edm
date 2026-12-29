@@ -126,6 +126,19 @@ export default function App() {
     });
   };
 
+  const openingLevelRangeFor = (target: CampaignState): { min: number; max: number } | null => {
+    const earliest = target.sessions.reduce<SessionModule | undefined>(
+      (best, session) => (!best || session.sessionNumber < best.sessionNumber ? session : best),
+      undefined,
+    );
+    if (earliest?.levelRange) return earliest.levelRange;
+    const startLevel = getAdventurePathModule(target.campaignDefinitionId)?.startingLevel;
+    return typeof startLevel === 'number' ? { min: startLevel, max: startLevel } : null;
+  };
+
+  const formatLevelRangeLabel = (range: { min: number; max: number }): string =>
+    range.min === range.max ? `level ${range.min}` : `levels ${range.min}–${range.max}`;
+
   const handleCreateCampaignSlot = (options: NewCampaignSlotOptions) => {
     const fresh = createCampaignState(options.campaignDefinitionId, options.campaignTitle);
     const allIconics = fresh.roster;
@@ -152,8 +165,11 @@ export default function App() {
       nextRoster = options.includeReserveIconics ? allIconics : [];
       nextActiveIds = [];
     } else {
-      if(fresh.sessions.some(s=>s.sessionNumber===0)&&campaign.roster.some(pc=>pc.level!==1)){
-        window.alert('A fresh Starstone playthrough requires level-one characters. Choose new iconics or import level-one builds instead.');return;
+      const openingRange = openingLevelRangeFor(fresh);
+      if (openingRange && campaign.roster.some((pc) => pc.level < openingRange.min || pc.level > openingRange.max)) {
+        const levelLabel = formatLevelRangeLabel(openingRange);
+        window.alert(`A fresh ${fresh.campaignTitle} playthrough requires ${levelLabel} characters. Choose new iconics or import ${levelLabel} builds instead.`);
+        return;
       }
       // Clone only eligible builds; reset their campaign history.
       nextRoster = campaign.roster.map((pc) => ({
@@ -277,7 +293,10 @@ export default function App() {
   const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
     {ok:true;id:string}|{ok:false;reason:string} => {
     if(campaign.activeSessionId)return {ok:false,reason:'Finish the active expedition before creating characters.'};
-    if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&draft.level!==1)return {ok:false,reason:'New Starstone recruits must begin at level 1.'};
+    const openingRange = !campaign.completedSessions.length ? openingLevelRangeFor(campaign) : null;
+    if (openingRange && (draft.level < openingRange.min || draft.level > openingRange.max)) {
+      return { ok: false, reason: `New ${campaign.campaignTitle} recruits must begin at ${formatLevelRangeLabel(openingRange)}.` };
+    }
     // A deity with its Divine Font, or an arcane school, is an ordinary class choice.
     // Every offered option is checked against the pinned catalog, so the player's
     // own pick is the acquisition and needs no GM approval.
@@ -295,7 +314,11 @@ export default function App() {
 
   const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
     if(campaign.activeSessionId)return;
-    if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&char.level!==1){window.alert('New Starstone recruits must begin at level 1. For Pathbuilder imports, select the campaign level.');return;}
+    const openingRange = !campaign.completedSessions.length ? openingLevelRangeFor(campaign) : null;
+    if (openingRange && (char.level < openingRange.min || char.level > openingRange.max)) {
+      window.alert(`New ${campaign.campaignTitle} recruits must begin at ${formatLevelRangeLabel(openingRange)}. For Pathbuilder imports, select the campaign level.`);
+      return;
+    }
     if(char.spellcasters.some(hasRestrictedSpellCandidate)){
       window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
     }

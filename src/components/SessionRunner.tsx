@@ -793,7 +793,7 @@ function useSessionRunnerController({
     if (succeeded&&!sprung) {
       if(!hs.isSecret)playSfx('hit');
       addFlagsAndSeeds(
-        hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [],
+        [...(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : []), ...(hs.extraFlagsOnSuccess ?? [])],
         hs.noticesSeedId ? [hs.noticesSeedId] : []
       );
       grantHotspotLoot(hs, actor.id);
@@ -827,7 +827,7 @@ function useSessionRunnerController({
     advanceExplorationTime(outcome.rounds!==undefined?outcome.rounds/10:outcome.minutes??0,`Squeeze: ${hs.label}`);
     if(!outcome.crossed){playSfx('miss');return;}
     playSfx('hit');
-    addFlagsAndSeeds(hs.setFlagOnSuccess?[hs.setFlagOnSuccess]:[],hs.noticesSeedId?[hs.noticesSeedId]:[]);
+    addFlagsAndSeeds([...(hs.setFlagOnSuccess?[hs.setFlagOnSuccess]:[]),...(hs.extraFlagsOnSuccess??[])],hs.noticesSeedId?[hs.noticesSeedId]:[]);
     grantHotspotLoot(hs, pc.id);
 
   };
@@ -853,7 +853,7 @@ function useSessionRunnerController({
     if (plan.resources.focusPointsCurrent !== undefined) setPartyFocus(prev => ({ ...prev, [pcId]: plan.resources.focusPointsCurrent! }));
     if (plan.resources.daily) setPartyDaily(prev => ({ ...prev, [pcId]: plan.resources.daily! }));
     advanceExplorationTime(utilityCastMinutes(plan.spell,hs.utilitySpell.minutes),`Cast ${plan.spell.name}`);
-    addFlagsAndSeeds(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [], hs.noticesSeedId ? [hs.noticesSeedId] : []);
+    addFlagsAndSeeds([...(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : []), ...(hs.extraFlagsOnSuccess ?? [])], hs.noticesSeedId ? [hs.noticesSeedId] : []);
     grantHotspotLoot(hs, pcId);
 
   };

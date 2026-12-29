@@ -41,7 +41,7 @@ export const SUNBOUGH_SESSION_5_KAFIRA_SERVICE: SessionModule = {
         'Fallen merchant Kaelen confessed he fenced Jeweler Toku’s prized bismuth leopard figurine to Lady Frog-Foot ("The Marsh Queen")—putting Cinder-Whisker’s spirit permanently to rest requires recovering it from Thieves’ Swamp.',
       originSession: 5,
       status: 'seeded',
-      triggerFlag: 's5_kaelen_confessed',
+      triggerFlag: 's5_cinder_whisker_calmed',
     },
     {
       id: 'seed-b2-acid-dumping',

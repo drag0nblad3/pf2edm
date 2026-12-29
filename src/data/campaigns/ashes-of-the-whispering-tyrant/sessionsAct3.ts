@@ -200,7 +200,7 @@ export const ASHES_SESSION_10_PESTILENT_FERRY: SessionModule = {
   subtitle: 'Act III, Chapter 2 (Side) · Fangwood Ford & Secondary Relic Milestone (Level 9)',
   golarionRegion: 'Fangwood River Ford · Nirmathas Border',
   levelRange: { min: 9, max: 9 },
-  advancementXp: 450,
+  advancementXp: 500,
   downtimeDays: 3,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -419,7 +419,7 @@ export const ASHES_SESSION_12_SIR_MALRIK: SessionModule = {
   subtitle: 'Act III Finale · Broken Crusader Bridge & Consecration Site 3 (Level 10)',
   golarionRegion: 'Eastern Gravelands · Broken Bridge to Vigil',
   levelRange: { min: 10, max: 10 },
-  advancementXp: 650,
+  advancementXp: 1000,
   downtimeDays: 7,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
