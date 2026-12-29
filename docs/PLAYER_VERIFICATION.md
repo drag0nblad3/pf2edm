@@ -2,49 +2,42 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: 0d792836ddea6e0fdefb4f67afce94e5b7873e26
+Input revision: c7a671253dafccb57775e7094b86be84aac569f0
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 29 | 0 |
-| changed | 108 | 0 |
-| failed | 29 | 0 |
+| baseline-pass-needs-case | 20 | 0 |
+| changed | 109 | 0 |
+| failed | 22 | 0 |
 | never | 84 | 684 |
-| scoped-pass-needs-case | 6 | 0 |
-| stale | 3118 | 314 |
+| scoped-pass-needs-case | 22 | 0 |
+| stale | 3113 | 314 |
 
-Pending direct changes: 108
+Pending direct changes: 109
 
 ## Current failures and source-review blockers
-- feat:adaptive stratagem: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4.cases.ts
-- feat:ageless spirit: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:animal elocutionist: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:animal speaker: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:aquatic conversationalist: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:area armor: Error: Unsafe test path tests/rules-atomic-strike.primitive-spell-area.cases.ts
-- feat:break things!: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:clotting elixirs: Error: Unsafe test path tests/rules-alchemical-healing-doses.cases.ts
-- feat:combat assessment: Error: Unsafe test path tests/rules-atomic-strike.fighter-activities.cases.ts
-- feat:efficient alchemy (alchemist): Error: Unsafe test path tests/campaign-crafting.cases.ts
-- feat:guiding shot: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4-books.cases.ts
-- feat:healing bomb: Error: Unsafe test path tests/rules-native-mutagen-bestial.cases.ts
-- feat:larger than life (guardian): Error: Unsafe test path tests/rules-athletics-maneuvers.cases.ts
-- feat:long-distance taunt: Error: Unsafe test path tests/rules-atomic-strike.guardian-taunt.cases.ts
-- feat:not so fast!: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4.cases.ts
-- feat:phalanx formation: Error: Unsafe test path tests/rules-atomic-strike.guardian-taunt.cases.ts
-- feat:poison resistance: Error: Unsafe test path tests/integration-early-class-progression.druid.cases.ts
-- feat:proud nail: Error: Unsafe test path tests/rules-atomic-strike.guardian-taunt.cases.ts
-- feat:punishing shove: Error: Unsafe test path tests/rules-athletics-maneuvers.cases.ts
-- feat:raise haft: Error: Unsafe test path tests/early-class-feat-grants.cases.ts
-- feat:rapid assessment: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4.cases.ts
-- feat:revivifying mutagen: Error: Unsafe test path tests/rules-native-mutagen-bestial.cases.ts
-- feat:set-up strike: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4-books.cases.ts
-- feat:shield warfare: Error: Unsafe test path tests/rules-atomic-strike.fighter-activities.cases.ts
-- feat:shielded recovery: Error: Unsafe test path tests/character-inventory-combat.cases.ts
-- feat:shoulder check: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4-books.cases.ts
-- feat:tactical expansion: Error: Unsafe test path tests/integration-early-class-progression.commander.cases.ts
-- feat:taunting strike: Error: Unsafe test path tests/rules-atomic-strike.guardian-taunt.cases.ts
-- feat:unsteadying strike: Error: Unsafe test path tests/rules-atomic-strike.class-feats-l4-books.cases.ts
+- feat:ambush awareness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:empathy incarnate: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:everflowing revelry: Error: Unsafe test path tests/ancestry-faun-drink.cases.ts
+- feat:fearsense: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:fire savvy: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:friend of fear: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:friend to all: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:handy with your paws: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:improvised repair: Error: Unsafe test path tests/rules-atomic-strike.manipulate-sequence.cases.ts
+- feat:mighty dragonet: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:morph-risen: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:nocturnal charm: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:scamper underfoot: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:smoke through bamboo: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:speak with bats: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:terrain stalker: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:undead empathy: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:unwavering guide: Error: Unsafe test path tests/integration-early-class-progression.ranks-speed-and-initiative.cases.ts
+- feat:vandal: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:voice of the night: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:woodcraft: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- spell:gravity weapon: Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.
