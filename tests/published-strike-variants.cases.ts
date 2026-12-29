@@ -113,6 +113,26 @@ const strikeOnce=(a:Combatant,t:Combatant,id:string,d20:number,o:{slot?:string;d
  const run=dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeVariantRequest('one'+id+d20,'hero',id,'enemy',a.weapons[0].id,undefined,o.slot),0,geometry,{next:()=>{if(first){first=false;return (d20-0.5)/20;}return o.die??0.5;}});
  return {status:run.route.route==='resolver'?run.route.result.status:run.route.route,issues:JSON.stringify(run.route).slice(0,500),me:run.snapshot.state.find(c=>c.id==='hero')!,foe:run.snapshot.state.find(c=>c.id==='enemy')!};
 };
+// Shield Wallop requires a wielded shield and applies Stupefied after actual damage.
+{
+ const {lookupEquipmentByName}=await import('../src/lib/equipmentCompendium');
+ const boss=w({name:'Shield Boss',group:'shield',isRanged:false,damageType:'bludgeoning',equipmentSourceId:lookupEquipmentByName('Shield Boss')!.id});
+ const shield={name:'Tower Shield',equipmentSourceId:lookupEquipmentByName('Tower Shield')!.id,acBonus:2,hardness:5,maxHp:20,currentHp:20};
+ const a=who('Shield Wallop','Guardian',8,'Class',boss,{shieldHeld:true,shield,heldWeaponHands:{}});
+ const v=variant('Shield Wallop'),foe={...enemy,currentHp:100,maxHp:100,ac:25,conditions:[],resistances:[],weaknesses:[]};
+ assert.equal(v.issue(a,foe,boss),undefined);
+ assert.ok(v.issue({...a,shieldHeld:false},foe,boss));
+ assert.ok(v.issue(a,foe,sword));
+ assert.equal(v.onDamage!(a,false)[0].value,2);
+ assert.equal(v.onDamage!(a,true)[0].value,3);
+ const steel={...a,shield:{...shield,name:'Steel Shield',equipmentSourceId:lookupEquipmentByName('Steel Shield')!.id}};
+ assert.equal(v.onDamage!(steel,false)[0].value,1);
+ const hit=strikeOnce(a,foe,v.id,10);
+ assert.equal(hit.status,'completed',hit.issues);
+ assert.equal(hit.foe.conditions.find(c=>c.name==='Stupefied')?.value,2);
+ assert.equal(strikeOnce(a,foe,v.id,20).foe.conditions.find(c=>c.name==='Stupefied')?.value,3);
+ assert.equal(strikeOnce(a,{...foe,resistances:[{type:'bludgeoning',value:100}]},v.id,10).foe.conditions.some(c=>c.name==='Stupefied'),false);
+}
 // Slayer's Strike: an extra weapon die of vitality damage, and more on every later hit with that weapon.
 {
  const zombie={...enemy,traits:['undead'],currentHp:300,maxHp:300,ac:25,weaknesses:[],resistances:[]},a=who("Slayer's Strike",'Fighter',4,'Archetype',{...sword,damageDice:2}),id=variant("Slayer's Strike").id;

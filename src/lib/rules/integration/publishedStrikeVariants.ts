@@ -1,5 +1,6 @@
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {everstandGrip,isShieldAttachment} from '../../playerRules';
+import {shieldCanTakeCover} from '../../playerEquipmentRules';
 import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation,activeInnovationItemId} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {animistApparitions} from '../../animistApparitions';
@@ -27,7 +28,7 @@ interface PublishedStrike {
  id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'|'hitSave'|'fixedRangedFt'|'allDamageType'|'hitDamageChoice'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'onDamage'|'attackModifiers'|'targetAC'|'targetTakes'|'oncePerTurn'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'|'snapsAllyOut'|'afterStrike'|'outcomeConditions'|'hitSave'|'fixedRangedFt'|'allDamageType'|'hitDamageChoice'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -70,6 +71,9 @@ const rows:readonly PublishedStrike[]=[
  {id:'feats:YHeKwgJq1zkdcV0p',name:'Proud Nail',cost:1,traits:['flourish','guardian'],needs:(a,t,w)=>
   w.isRanged?'Requires a melee Strike':proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')>0?undefined:'Requires a taunted enemy Off-Guard for ignoring your Taunt',
   rest:{damage:(a,_w,t)=>({extraDice:proudNailStrikeExtraDice(a,t,'feats:YHeKwgJq1zkdcV0p')})}},
+ {id:'feats:Xik9lMAA4e5xFegM',name:'Shield Wallop',cost:1,traits:['flourish','guardian'],
+  needs:(a,_t,w)=>!a.shield||a.shieldHeld!==true?'Wield a shield':w.isRanged||!['Shield Bash','Shield Boss','Shield Spikes'].includes(weaponEquipmentSource(w)?.n??'')?'Strike with your shield bash, boss, or spikes':undefined,
+  rest:{onDamage:(a,critical)=>[{name:'Stupefied',value:(shieldCanTakeCover(a)?2:1)+(critical?1:0),sourceId:a.id,...untilYourNextTurn(a)}]}},
  {id:'feats:Um5owecqPW17dtl2',name:'Taunting Strike',cost:1,traits:['flourish','guardian'],needs:()=>undefined,
   rest:{afterStrike:{actionId:'actions:4DYFJ4TUsNkgFBDb',mode:'visual'}}},
  {id:'feats:gVXefUaMzg7S1vpm',name:'Knock Sense',cost:1,traits:['champion','fighter'],
