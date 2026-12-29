@@ -1,4 +1,4 @@
-import { SIZES, shrinkSizes } from './eidolonSizes';
+import { SIZES, SHRINK_DOWN, shrunkFrom, shrinkSizes } from './eidolonSizes';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, unseenStateFor } from '../combat/conditionState';
 import { canPlaceFootprint, creatureDistanceFt, footprintFits, footprintsOverlap,isNear} from '../combat/gridGeometry';
@@ -33,7 +33,7 @@ export const MANIFEST_EIDOLON = 'actions:n5vwBnLSlIXL9ptp';
 export const UNMANIFEST_EIDOLON = MANIFEST_EIDOLON + ':dismiss';
 export const DEFEND_SUMMONER = 'feats:xlparPCGhkgjdhx2';
 export const TANDEM_MOVEMENT = 'feats:qmx8QwVepqI9FqiD';
-export const SHRINK_DOWN = 'feats:RonS3ZJs4poFTckH';
+export { SHRINK_DOWN };
 export const SHRINK_DISMISS = SHRINK_DOWN + ':dismiss';
 export const GLIDER_FORM = 'feats:Bj0GvPgyPiC2kDH1';
 export { MELD_INTO_EIDOLON, SWARM_EIDOLON, isMeldedSummoner, isDispersedSwarm };
@@ -169,7 +169,6 @@ export function tandemMovement(state: readonly Combatant[], summoner: Combatant,
 
 // ---- Shrink Down
 
-const shrunkFrom = (c: Combatant): Size | undefined => SIZES.find((s) => 'from:' + s === exclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, SHRINK_DOWN)?.option);
 export const isShrunk = (c: Combatant): boolean => !!shrunkFrom(c);
 function fullSize(c: Combatant): Combatant {
   const size = shrunkFrom(c);
@@ -177,7 +176,7 @@ function fullSize(c: Combatant): Combatant {
 }
 export { shrinkSizes };
 export function shrinkDown(state: readonly Combatant[], eidolon: Combatant, mode: string | undefined): Combatant[] | string {
-  const summoner = state.find((c) => c.id === eidolon.masterCombatantId), size = shrinkSizes(eidolon).find((s) => s.key === mode)?.key as Size | undefined;
+  const summoner = state.find((c) => c.id === eidolon.masterCombatantId), size = shrinkSizes(eidolon,summoner).find((s) => s.key === mode)?.key as Size | undefined;
   if (!summoner || eidolon.companionKind !== 'eidolon' || !acquiredClassFeat(summoner, 'summoner', 'shrink down', 4)) return 'Shrink Down is not acquired';
   if (!size) return 'Choose a smaller size';
   const from = shrunkFrom(eidolon) ?? eidolon.size ?? 'Medium';

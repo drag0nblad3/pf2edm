@@ -551,6 +551,7 @@ const eidolonEvolutionRows=[
  {name:'Skilled Partner',id:'feats:xXHoyccK5ZG2AJKg',level:4},
  {name:'Magical Understudy',id:'feats:WfbmFsRxbVyzMmCz',level:2},
  {name:'Energy Resistance',id:'feats:lVXk0fhZqjqKilhB',level:8},
+ {name:'Hulking Size',id:'feats:H6qletvAJUCC1aIa',level:8},
 ] as const;
 /** The player's saved choice when taking the feat. */
 export const ADVANCED_WEAPONRY_TRAITS=['Disarm','Grapple','Nonlethal','Shove','Trip','Versatile B','Versatile P','Versatile S'] as const;
@@ -581,7 +582,7 @@ export function dualStudies(extra:string|undefined):{eidolon:SkillKey;summoner:S
  const [first,second]=extra?.split(' | ')??[],eidolon=skill(first,'Eidolon'),summoner=skill(second,'You');
  return eidolon&&summoner&&eidolon!==summoner?{eidolon,summoner}:undefined;
 }
-export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'|'skillRanks'|'feats'|'spellcasters'>>&{weapons?:WeaponAttack[]}{
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'|'skillRanks'|'feats'|'spellcasters'|'size'>>&{weapons?:WeaponAttack[]}{
  const base={speedFt:comp.speedFt,vision:comp.vision};
  if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
  const owned=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)?pc.feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
@@ -608,6 +609,7 @@ export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProf
  const immunities=[...(core==='air'?['fall-damage']:[]),...(preset.subtype==='Swarm Eidolon'?['grabbed','prone','restrained']:[])];
  return {speedFt,vision:expanded?'darkvision':base.vision,traits,skills,skillRanks,...(feats.length?{feats}:{}),...(magic?{spellcasters:[magic]}:{}),
   ...attacks,
+  ...(has(eidolonEvolutionRows[13])?{size:'Large' as const,weapons:(attacks.weapons??comp.weapons).map(w=>w.isRanged?w:{...w,reachFt:Math.max(10,w.reachFt)})}:{}),
   ...(resistances.length?{resistances}:{}),...(weaknesses.length?{weaknesses}:{}),
   ...(preset.subtype==='Undead Eidolon'?{voidHealing:true}:{}),
   ...(immunities.length?{immunities}:{}),
