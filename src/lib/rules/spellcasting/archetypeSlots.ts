@@ -1,3 +1,4 @@
+import {ownsGrantedMulticlassFeat} from '../../archetypeClassFeatSources';
 import {dragonArcanaAccess,resolveDragonArcanaSpell} from './dragonArcana';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import type {CharacterSheet,ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
@@ -50,7 +51,7 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  const extra=breadth[name]&&acquired(feats,breadth[name],level);
  const highest=Math.max(0,...Object.keys(slotsMax).map(Number));
  if(basic&&extra&&extra.level>base!.level&&distinct(dedication,base,extra)&&extra.slot!==expert?.slot&&extra.slot!==master?.slot)for(let r=1;r<=highest-2;r++)if(slotsMax[r])slotsMax[r]++;
- return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank,owner:name,fullList:basic&&['Animist','Cleric','Druid'].includes(name),cantripsPrepared:spec.cantripsPrepared??spec.cantripsKnown,signatureLimit:sc.castingType==='spontaneous'?(Number(basic&&level>=6)+Number(expertOwned)+Number(masterOwned)):0};
+ return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank,owner:name,fullList:name==='Druid'||basic&&['Animist','Cleric'].includes(name),cantripsPrepared:(spec.cantripsPrepared??spec.cantripsKnown)+(name==='Wizard'&&ownsGrantedMulticlassFeat({level,feats},'feats:A7ofsoPva0UtjqrX','Cantrip Expansion','wizard',2)?2:0),signatureLimit:sc.castingType==='spontaneous'?(Number(basic&&level>=6)+Number(expertOwned)+Number(masterOwned)):0};
 }
 export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:ReturnType<typeof reviewedArchetypeSlots>,after:ReturnType<typeof reviewedArchetypeSlots>,highlights:string[]):SpellcasterProfile{
  if(!before||!after||sc.fontSlots||sc.curriculum||sc.batterySlotRank)return sc;

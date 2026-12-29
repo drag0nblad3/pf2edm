@@ -90,7 +90,7 @@ export function acquireCastingDedication(pc:CharacterSheet,feat:CompendiumFeat,r
  const stat=(s:SpellcasterProfile):SpellcasterProfile=>({...s,proficiencyRank:rank,attackBonus:pc.attributes[s.ability]+pc.level+rank,spellDC:10+pc.attributes[s.ability]+pc.level+rank});
  const caster=stat({name:def.name+' ('+casting.tradition[0].toUpperCase()+casting.tradition.slice(1)+')',castingSource:'archetype',archetypeDedicationSourceId:feat.sourceId,...(picked.psi||feat.n==='Animist Dedication'?{}:{archetypeCantripAcquisition:true as const}),
   tradition:casting.tradition,castingType:casting.castingType,ability:casting.ability,proficiencyRank:rank,attackBonus:0,spellDC:0,slotsMax:{},slotsUsed:{},spells:picked.psi?[picked.psi]:[],
-  ...(casting.castingType==='prepared'?{preparationAccess:feat.n==='Animist Dedication'?'tradition' as const:'known' as const,preparedCantrips:[]}: {})});
+  ...(casting.castingType==='prepared'?{preparationAccess:['Animist Dedication','Druid Dedication'].includes(feat.n)?'tradition' as const:'known' as const,preparedCantrips:[]}: {})});
  const skills={...pc.skills};
  for(const key of Object.keys(skills) as SkillKey[]){
   const prior=skills[key],next=resolved.skillRanks[key];

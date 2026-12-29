@@ -108,6 +108,9 @@ const DRUID_ORDERS: DedicationOption[] = [
   { name: 'Leaf Order', skills: ['diplomacy'] },
   { name: 'Storm Order', skills: ['acrobatics'] },
   { name: 'Untamed Order', skills: ['intimidation'] },
+  { name: 'Flame Order', skills: ['acrobatics'] },
+  { name: 'Stone Order', skills: ['crafting'] },
+  { name: 'Wave Order', skills: ['medicine'] },
   { name: 'Cultivation Order', skills: ['crafting'] },
   { name: 'Spore Order', skills: ['intimidation'] },
 ];

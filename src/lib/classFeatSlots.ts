@@ -16,6 +16,8 @@ export const DRUID_ORDERS = {
   'Untamed Order': { skill: 'intimidation', feat: 'Untamed Form', spells: ['Untamed Shift', 'Untamed Form'], source: 'v0EjtiwdeMj8ykI0' },
   'Flame Order': { skill: 'acrobatics', feat: 'Fire Lung', spells: ['Wildfire'], source: 'NdeFvIXdHwKYLiUj' },
   'Stone Order': { skill: 'crafting', feat: 'Steadying Stone', spells: ['Crushing Ground'], source: 'fKTewWlYgFuhl4KA' },
+  'Cultivation Order': { skill: 'crafting', feat: 'Leshy Familiar', spells: ['Cornucopia'], companion: 'familiar', source: 'IiYUhFGqq2Nw0b5Y' },
+  'Spore Order': { skill: 'intimidation', feat: 'Leshy Familiar', spells: ['Mushroom Patch'], companion: 'familiar', source: 'X0k3njLOLX0322Po' },
   'Wave Order': { skill: 'medicine', feat: 'Shore Step', spells: ['Rising Surf'], source: 'FuUXyv2yBs7zRgqT' },
 } as const satisfies Record<string,{skill:SkillKey;feat:string;spells:readonly string[];companion?:'animal_companion'|'familiar';source:string}>;
 type DruidOrder = { skill:SkillKey;feat:string;spells:readonly string[];companion?:'animal_companion'|'familiar';source:string };
