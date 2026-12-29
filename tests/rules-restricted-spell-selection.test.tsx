@@ -18,7 +18,9 @@ assert.equal(resolveRestrictedSpellSelection({...wizard,subclassName:'School of 
 assert.equal(resolveRestrictedSpellSelection(cleric,token),undefined);
 assert.equal(resolveRestrictedSpellSelection(wizard,{...token,key:'forged'}),undefined);
 assert.equal(restrictedSpellSelectionOptions({...wizard,subclassName:'School of Unified Magical Theory'}).length,0);
-assert.equal(restrictedSpellSelectionOptions({...wizard,level:6}).length,0);
+assert.equal(restrictedSpellSelectionOptions({...wizard,level:6}).length,1);
+assert.equal(restrictedSpellSelectionOptions({...wizard,level:20}).length,1);
+assert.equal(restrictedSpellSelectionOptions({...wizard,level:21}).length,0);
 assert.equal(restrictedSpellSelectionOptions(createRecommendedDraft('Fighter',1)).length,0);
 const font=restrictedSpellSelectionOptions(cleric);
 assert.ok(font.length>29,'every pinned deity with a catalogued favored weapon');

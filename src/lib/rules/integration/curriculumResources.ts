@@ -10,8 +10,10 @@ import {fontSlotSpellAllowed} from './fontChoice';
 type CurriculumRow=readonly [string,string];
 type School={id:string;name:string;curriculum:Record<string,readonly CurriculumRow[]>|null};
 const schools=catalog.schools as unknown as readonly School[];
-export const REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL=8;
-const maxRank=Math.ceil(REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL/2);
+export const REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL=20;
+const maxRank=9;
+const ranksAt=(level:number)=>Array.from({length:Math.ceil(level/2)},(_,i)=>i+1);
+const ordinarySlots=(level:number,rank:number,rank10Capacity?:number)=>rank===10?(level===20&&rank10Capacity===2?2:1):level>=2*rank?3:2;
 export type CurriculumAcquisition={schoolId:string;revision:string;ownerId:string};
 const schoolFor=(id:string)=>schools.find(s=>s.id===id&&s.curriculum!==null);
 /** Exact base-rank curriculum names only. Heightened lower-rank admissions
@@ -49,19 +51,19 @@ export function curriculumSlot(sc:SpellcasterProfile,rank:number):boolean{
  * spell, no auto-granted spellbook contents, no guessed higher ranks. */
 export function installReviewedCurriculum(sc:SpellcasterProfile,level:number,acquisition:CurriculumAcquisition,
  ownerId:string,authorize:(choice:CurriculumAcquisition)=>boolean):SpellcasterProfile|undefined{
- if(!Number.isSafeInteger(level)||level<1||level>5||!ownerId||acquisition.ownerId!==ownerId||
+ if(!Number.isSafeInteger(level)||level<1||level>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||!ownerId||acquisition.ownerId!==ownerId||
   acquisition.revision!==catalog.revision||!schoolFor(acquisition.schoolId)||
   !authorize(acquisition)||sc.curriculum||sc.fontSlots||sc.castingType!=='prepared'||sc.tradition!=='arcane'||!sc.preparedSlots)return;
- const ranks=Array.from({length:Math.ceil(level/2)},(_,i)=>i+1);
+ const ranks=ranksAt(level);
  if(Object.keys(sc.slotsMax).length!==ranks.length||ranks.some(r=>{
-  const expected=level>=2*r?3:2;
+  const expected=ordinarySlots(level,r,sc.slotsMax[10]);
   return sc.slotsMax[r]!==expected||sc.preparedSlots?.[r]?.length!==expected||
     sc.preparedSlots[r].some(s=>s.font||s.curriculum)||
     sc.slotsUsed[r]!==sc.preparedSlots[r].filter(s=>s.expended).length;
  }))return;
  const slots:Record<number,PreparedSlot[]>={},max={...sc.slotsMax};
- for(const r of ranks){slots[r]=[...sc.preparedSlots[r],{spellName:null,expended:false,curriculum:true}];max[r]++;}
- return {...sc,slotsMax:max,preparedSlots:slots,curriculum:{...acquisition,ranks,cantripName:null}};
+ for(const r of ranks){slots[r]=[...sc.preparedSlots[r]];if(r<=maxRank){slots[r].push({spellName:null,expended:false,curriculum:true});max[r]++;}}
+ return {...sc,slotsMax:max,preparedSlots:slots,curriculum:{...acquisition,ranks:ranks.filter(r=>r<=maxRank),cantripName:null}};
 }
 /** Daily choice changes cannot restore an already expended slot. */
 export function prepareCurriculumSpell(sc:SpellcasterProfile,rank:number,name:string|null):SpellcasterProfile{
@@ -114,14 +116,14 @@ export function fillUnspentOrdinaryPreparations(sc:SpellcasterProfile):Spellcast
 export function curriculumProgressionValid(sc:SpellcasterProfile,level:number):boolean{
  if(!sc.curriculum||!curriculumShapeValid(sc)||sc.batterySlotRank!==undefined||
   !Number.isSafeInteger(level)||level<1||level>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL)return false;
- const ranks=Array.from({length:Math.ceil(level/2)},(_,i)=>i+1);
- return sc.curriculum.ranks.length===ranks.length&&
+ const ranks=ranksAt(level);
+ return sc.curriculum.ranks.length===Math.min(maxRank,ranks.length)&&
   Object.keys(sc.slotsMax).length===ranks.length&&
   Object.keys(sc.preparedSlots??{}).length===ranks.length&&
   ranks.every(r=>{
-   const expected=(level>=2*r?3:2)+1,list=sc.preparedSlots?.[r];
+   const expected=ordinarySlots(level,r,sc.slotsMax[10])+Number(r<=maxRank),list=sc.preparedSlots?.[r];
    return sc.slotsMax[r]===expected&&list?.length===expected&&
-    list.filter(s=>s.curriculum).length===1&&
+    list.filter(s=>s.curriculum).length===Number(r<=maxRank)&&
     sc.slotsUsed[r]===list.filter(s=>s.expended).length;
   });
 }
@@ -132,19 +134,19 @@ export function advanceReviewedCurriculum(previous:SpellcasterProfile,updated:Sp
  fromLevel:number,toLevel:number):SpellcasterProfile|undefined{
  if(toLevel!==fromLevel+1||toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||!curriculumProgressionValid(previous,fromLevel)||
   updated.castingType!=='prepared'||updated.tradition!=='arcane'||updated.name!==previous.name)return;
- const ranks=Array.from({length:Math.ceil(toLevel/2)},(_,i)=>i+1);
+ const ranks=ranksAt(toLevel);
  const slots:Record<number,PreparedSlot[]>={},max:Record<number,number>={},used:Record<number,number>={};
  for(const r of ranks){
   const old=previous.preparedSlots?.[r]??[],ordinary=old.filter(s=>!s.curriculum).map(s=>({...s}));
-  const count=toLevel>=2*r?3:2;
+  const count=ordinarySlots(toLevel,r);
   while(ordinary.length<count)ordinary.push({spellName:null,expended:false});
   const restricted=old.find(s=>s.curriculum);
-  slots[r]=[...ordinary,restricted?{...restricted}:{spellName:null,expended:false,curriculum:true}];
+  slots[r]=r<=maxRank?[...ordinary,restricted?{...restricted}:{spellName:null,expended:false,curriculum:true}]:ordinary;
   max[r]=slots[r].length;
   used[r]=slots[r].filter(s=>s.expended).length;
  }
  const next:SpellcasterProfile={...updated,slotsMax:max,slotsUsed:used,preparedSlots:slots,
-  curriculum:{...previous.curriculum!,ranks}};
+  curriculum:{...previous.curriculum!,ranks:ranks.filter(r=>r<=maxRank)}};
  return curriculumProgressionValid(next,toLevel)?next:undefined;
 }
 
@@ -156,14 +158,14 @@ export function resliceReviewedCurriculum(previous:SpellcasterProfile,incoming:S
   !Number.isSafeInteger(toLevel)||toLevel<1||toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||incoming.name!==previous.name||
   incoming.castingType!=='prepared'||incoming.tradition!=='arcane'||incoming.curriculum||
   incoming.fontSlots!==undefined||incoming.fontAcquisition||incoming.batterySlotRank!==undefined)return;
- const ranks=Array.from({length:Math.ceil(toLevel/2)},(_,i)=>i+1);
- if(Object.keys(incoming.slotsMax).length!==ranks.length||ranks.some(r=>incoming.slotsMax[r]!== (toLevel>=2*r?3:2))||
+ const ranks=ranksAt(toLevel);
+ if(Object.keys(incoming.slotsMax).length!==ranks.length||ranks.some(r=>incoming.slotsMax[r]!==ordinarySlots(toLevel,r,incoming.slotsMax[10]))||
   Object.values(incoming.preparedSlots??{}).some(list=>list.some(s=>s.font||s.curriculum||s.expended))||
   Object.values(incoming.slotsUsed).some(n=>n!==0))return;
  if(Object.entries(previous.preparedSlots??{}).some(([r,list])=>!ranks.includes(Number(r))&&list.some(s=>s.expended)))return;
  const slots:Record<number,PreparedSlot[]>={},max:Record<number,number>={},used:Record<number,number>={};
  const knows=(name:string|null,rank:number)=>name===null||incoming.spells.some(s=>s.name===name&&s.rank<=rank&&!s.isFocus&&!s.isInnate);
- const next:SpellcasterProfile={...incoming,curriculum:{...previous.curriculum!,ranks},preparedSlots:slots,slotsMax:max,slotsUsed:used,
+ const next:SpellcasterProfile={...incoming,curriculum:{...previous.curriculum!,ranks:ranks.filter(r=>r<=maxRank)},preparedSlots:slots,slotsMax:max,slotsUsed:used,
   preparedCantrips:previous.preparedCantrips?.filter(n=>knows(n,0))};
  if(!isCurriculumChoice(next,0,next.curriculum!.cantripName))next.curriculum={...next.curriculum!,cantripName:null};
  for(const r of ranks){
@@ -173,7 +175,7 @@ export function resliceReviewedCurriculum(previous:SpellcasterProfile,incoming:S
   const list:PreparedSlot[]=retained.map(s=>({...s,spellName:knows(s.spellName,preparedSlotRank(s,r))?s.spellName:null}));
   while(list.length<count)list.push({spellName:null,expended:false});
   const restricted=old.find(s=>s.curriculum);
-  list.push({curriculum:true,expended:restricted?.expended??false,
+  if(r<=maxRank)list.push({curriculum:true,expended:restricted?.expended??false,
    spellName:restricted&&isCurriculumChoice(next,r,restricted.spellName)?restricted.spellName:null});
   slots[r]=list;max[r]=list.length;used[r]=list.filter(s=>s.expended).length;
  }

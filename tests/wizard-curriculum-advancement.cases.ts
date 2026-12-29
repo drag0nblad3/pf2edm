@@ -37,5 +37,58 @@ for(const school of catalog.schools.filter(s=>s.curriculum!==null)){
    assert.equal(prepareCurriculumSpell(learned,4,rank4).preparedSlots?.[4].find(s=>s.curriculum)?.spellName,rank4);
   }
  }
- assert.equal(curriculumProgressionValid(actor.spellcasters[0],9),false);
+ assert.ok(curriculumProgressionValid(applyPf2eLevelUp(actor).spellcasters[0],9));
+}
+
+
+import {recommendedWizardBook,wizardInitialRankedBudget} from '../src/lib/rules/spellcasting/wizardSpellbook';
+import {buildReviewedRestrictedSpellCharacter} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {applyClassSpellRules} from '../src/lib/spellcasting';
+import {preparedBookRequirements,suggestPreparedBook,settlePreparedBook} from '../src/lib/campaigns/preparedBookAdvancement';
+import {blendChoices,givableRanks,giveUpSlot} from '../src/lib/rules/spellcasting/dailySlotUses';
+import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
+{
+ const school=catalog.schools.find(s=>s.name==='School of Battle Magic')!;
+ const draft={...createRecommendedDraft('Wizard',1),...recommendedWizardBook(1,school.name),subclassName:school.name,selectedFeats:[]};
+ const made=buildReviewedRestrictedSpellCharacter(draft,{kind:'curriculum',schoolId:school.id,revision:catalog.revision},a=>a);
+ assert.ok(made.ok);
+ let pc:CharacterSheet=made.sheet;
+ for(let level=2;level<=20;level++){
+  if(level>=18){
+   const req=preparedBookRequirements(pc,level);
+   assert.ok(req,'explicit advancement level '+level);
+   assert.equal(req.needsCurriculum,false);
+   const choices=suggestPreparedBook(req,level);
+   assert.ok(choices);
+   assert.ok(settlePreparedBook(req,{...req.pool,slotsMax:req.capacity},level,choices).ok);
+  }
+  const old=pc.spellcasters[0].spells.filter(s=>!s.isCantrip).length;
+  pc=applyPf2eLevelUp(pc);
+  const sc=pc.spellcasters[0];
+  assert.equal(pc.level,level);
+  assert.ok(curriculumProgressionValid(sc,level),'curriculum at level '+level);
+  assert.equal(sc.spells.filter(s=>!s.isCantrip).length,old+2+Number(level%2===1&&level<=17),'spellbook level '+level);
+  assert.ok(new Set(sc.spells.map(s=>s.name)).size===sc.spells.length);
+  if(level%2===1&&level<=17)assert.ok(curriculumChoices(sc,Math.ceil(level/2)).length>0);
+  if(level>=19){assert.equal(sc.slotsMax[10],1);assert.equal(sc.preparedSlots?.[10].some(s=>s.curriculum),false);}
+ }
+ const advanced=classifyImportedFeat('Advanced School Spell','Class',8);
+ const withAdvanced=reconcileClassFeatFocusGrants({...pc,feats:[...pc.feats,{...advanced,slot:'Class 8'}]});
+ assert.ok(withAdvanced.focusSpells.some(s=>s.name==='Energy Absorption'));
+ const might={...classifyImportedFeat("Archwizard's Might",'Class',20),slot:'Class 20'};
+ const before=pc.spellcasters[0],spent={...before,preparedSlots:{...before.preparedSlots!,10:before.preparedSlots![10].map(s=>({...s,expended:true}))},slotsUsed:{...before.slotsUsed,10:1}};
+ const empowered=applyClassSpellRules({...pc,spellcasters:[spent],feats:[...pc.feats,might]});
+ assert.equal(empowered.spellcasters[0].slotsMax[10],2);
+ assert.equal(empowered.spellcasters[0].slotsUsed[10],1);
+ assert.ok(curriculumProgressionValid(empowered.spellcasters[0],20));
+ assert.equal(applyClassSpellRules(empowered).spellcasters[0].slotsMax[10],2);
+ const final=empowered.spellcasters[0];
+ assert.equal(giveUpSlot(final,10,'staff'),final);
+ assert.ok(!givableRanks(final).includes(10));
+ assert.ok(blendChoices({...pc,wizardThesis:'Spell Blending'},final).every(b=>b.to<10&&b.from<10));
+ for(const level of [8,12,16,19,20]){
+  const book=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',level),...recommendedWizardBook(level,school.name),subclassName:school.name,selectedFeats:[]});
+  assert.equal(book.spellcasters[0].spells.filter(s=>!s.isCantrip).length,wizardInitialRankedBudget(level,school.name),'direct builder level '+level);
+ }
 }

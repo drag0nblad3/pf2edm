@@ -21,7 +21,7 @@ import { getStandardSlotsForRankAtLevel, getClassProgressionProfile, pinnedBound
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { cantripExpansionBonus } from './spellcasting';
 import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
-import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
+import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardRankedBookChoices } from './rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName } from './rulesFilter';
 import { ancestryFeatInnateCasters, adaptedCantripSpell, adaptiveAdeptSpell, withAdaptedCantrip, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
@@ -89,7 +89,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     const cantripMax=(cls.name === 'Psychic' ? 3 : 5)+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
     const wizard = cls.name==='Wizard';
     const magus=cls.name==='Magus';
-    const lowWizard = wizard && lvl<=3;
+    const lowWizard = wizard;
     const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
     // Witches know up to 10 cantrips in the familiar but prepare cantripMax.
     const knownCantripNames=magus?wizardBookChoices(draft.selectedCantrips,0,8):patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
@@ -107,15 +107,15 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       return [...new Map(names.map(n=>[n.trim().toLowerCase(),n])).values()]
         .filter(n=>n.trim().toLowerCase()!==granted?.toLowerCase()).slice(0,slotsMax[rank]??0);
     };
-    const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
+    const wizardRanks=lowWizard?wizardRankedBookChoices(lvl,draft.subclassName,[draft.selectedRank1Spells,draft.selectedRank2Spells,draft.selectedRank3Spells,draft.selectedRank4Spells??[],draft.selectedRank5Spells??[],draft.selectedRank6Spells??[],draft.selectedRank7Spells??[],draft.selectedRank8Spells??[],draft.selectedRank9Spells??[],draft.selectedRank10Spells??[]]):[];
     const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
       : mystery ? oracleRank(1,draft.selectedRank1Spells)
       : magus&&lvl===1?wizardBookChoices(draft.selectedRank1Spells,1,5)
-      : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
+      : lowWizard ? wizardRanks[0]
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
       : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
       : pickedRank(draft.selectedRank1Spells,1);
-    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : mystery ? oracleRank(2,draft.selectedRank2Spells) : lowWizard ? wizardRank2
+    const secondRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 2, lvl, draft.selectedRank2Spells) : mystery ? oracleRank(2,draft.selectedRank2Spells) : lowWizard ? wizardRanks[1]
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank2Spells,lvl,2) : pickedRank(draft.selectedRank2Spells,2);
     const resolved=(n:string,rank:number)=>resolveDragonArcanaSpell(owner,pool,n,rank)??resolveSpellEntry(n,rank,tradition,lvl);
     const spells: SpellEntry[] = [
@@ -123,9 +123,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...firstRankNames.map((n) => resolved(n,1)),
       ...(museSpell?[resolved(museSpell,1)]:[]),
       ...(maxRank >= 2 ? secondRankNames.map((n) => resolved(n,2)) : []),
-      ...(maxRank >= 3 ? (bloodline?sorcererGiftRepertoire(bloodline,3,lvl,draft.selectedRank3Spells):mystery?oracleRank(3,draft.selectedRank3Spells):pickedRank(draft.selectedRank3Spells,3)).map((n) => resolved(n,3)) : []),
-      ...(maxRank >= 4 ? (bloodline?sorcererGiftRepertoire(bloodline,4,lvl,draft.selectedRank4Spells ?? []):mystery?oracleRank(4,draft.selectedRank4Spells ?? []):pickedRank(draft.selectedRank4Spells ?? [],4)).map((n) => resolved(n,4)) : []),
-      ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolved(n,5)) : []),
+      ...(maxRank >= 3 ? (bloodline?sorcererGiftRepertoire(bloodline,3,lvl,draft.selectedRank3Spells):mystery?oracleRank(3,draft.selectedRank3Spells):lowWizard?wizardRanks[2]:pickedRank(draft.selectedRank3Spells,3)).map((n) => resolved(n,3)) : []),
+      ...(maxRank >= 4 ? (bloodline?sorcererGiftRepertoire(bloodline,4,lvl,draft.selectedRank4Spells ?? []):mystery?oracleRank(4,draft.selectedRank4Spells ?? []):lowWizard?wizardRanks[3]:pickedRank(draft.selectedRank4Spells ?? [],4)).map((n) => resolved(n,4)) : []),
+      ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):lowWizard?wizardRanks[4]:pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolved(n,5)) : []),
+      ...(wizard?wizardRanks.slice(5,maxRank).flatMap((names,i)=>names.map(n=>resolved(n,i+6))):[]),
     ];
 
     if(magus)for(const grant of magusStudiousBookGrants(draft.subclassName,lvl)??[]){
@@ -270,7 +271,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     const spell=reviewedWardenSpell(name,lvl);
     if(spell&&!focusSpells.some(s=>s.name===spell.name))focusSpells.push(spell);
   }
-  appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft),bardMuses:[draft.subclassName,additionalMuse??'']});
+  appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft),bardMuses:[draft.subclassName,additionalMuse??''],wizardSchool:draft.subclassName});
   if (cls.name==='Ranger'&&focusSpells.some(isWardenSpell)) {
     spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }

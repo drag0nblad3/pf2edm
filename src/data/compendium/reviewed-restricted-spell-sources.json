@@ -69,6 +69,52 @@
             "Weapon Storm",
             "spells:8M03UxGXjYyDFAoy"
           ]
+        ],
+        "5": [
+          [
+            "Howling Blizzard",
+            "spells:xxWhyl81w3ckslAU"
+          ],
+          [
+            "Impaling Spike",
+            "spells:oXeEbcUdgJGWHGEJ"
+          ]
+        ],
+        "6": [
+          [
+            "Chain Lightning",
+            "spells:TDNlDWbYb58Y55Da"
+          ],
+          [
+            "Disintegrate",
+            "spells:r7ihOgKv19eJQnik"
+          ]
+        ],
+        "7": [
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ],
+          [
+            "True Target",
+            "spells:AlbpWWN87yGegoAF"
+          ]
+        ],
+        "8": [
+          [
+            "Arctic Rift",
+            "spells:C2GYCH3TtUFqPfdX"
+          ],
+          [
+            "Desiccate",
+            "spells:M0jQlpQYUr0pp2Sv"
+          ]
+        ],
+        "9": [
+          [
+            "Falling Stars",
+            "spells:jrBa9deU2ULFWvSl"
+          ]
         ]
       }
     },
@@ -132,6 +178,52 @@
           [
             "Suggestion",
             "spells:qwlh6aDgi86U3Q7H"
+          ]
+        ],
+        "5": [
+          [
+            "Sending",
+            "spells:R9xqCBblkS5KE4y7"
+          ],
+          [
+            "Truespeech",
+            "spells:SwUiVavHKMWG7t5K"
+          ]
+        ],
+        "6": [
+          [
+            "Repulsion",
+            "spells:yrZA4k2VAqEP8xx7"
+          ],
+          [
+            "Spellwrack",
+            "spells:8Umt1AzYfFbC4fui"
+          ]
+        ],
+        "7": [
+          [
+            "Contingency",
+            "spells:WG91Z5TiR6oO5FOw"
+          ],
+          [
+            "Planar Seal",
+            "spells:XZE4BawIlTf88Yl9"
+          ]
+        ],
+        "8": [
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ],
+          [
+            "Unrelenting Observation",
+            "spells:y2cQYLr5mljDSu1G"
+          ]
+        ],
+        "9": [
+          [
+            "Detonate Magic",
+            "spells:kUSShxXzY1sPtJA0"
           ]
         ]
       }
@@ -198,6 +290,52 @@
             "Vision of Death",
             "spells:Jmxru8zMdYMRuO5n"
           ]
+        ],
+        "5": [
+          [
+            "Hallucination",
+            "spells:U58aQWJ47VrI36yP"
+          ],
+          [
+            "Illusory Scene",
+            "spells:Ucf8eynbZMfUucjE"
+          ]
+        ],
+        "6": [
+          [
+            "Never Mind",
+            "spells:5BbU1V6wGSGbrmRD"
+          ],
+          [
+            "Phantasmal Calamity",
+            "spells:0XP2XOxT9VSiXFDr"
+          ]
+        ],
+        "7": [
+          [
+            "Project Image",
+            "spells:0873MWM0qKDDv81O"
+          ],
+          [
+            "Warp Mind",
+            "spells:8kJbiBEjMWG4VUjs"
+          ]
+        ],
+        "8": [
+          [
+            "Disappearance",
+            "spells:wfleiawxsfhpRRwf"
+          ],
+          [
+            "Uncontrollable Dance",
+            "spells:Jvyy6oVIQsD34MHB"
+          ]
+        ],
+        "9": [
+          [
+            "Phantasmagoria",
+            "spells:MJx7DmjsWYzDZ3a4"
+          ]
         ]
       }
     },
@@ -257,6 +395,52 @@
           [
             "Unfettered Movement",
             "spells:aqRYNoSvxsVfqglH"
+          ]
+        ],
+        "5": [
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ],
+          [
+            "Wall of Stone",
+            "spells:kOa055FIrO9Smnya"
+          ]
+        ],
+        "6": [
+          [
+            "Disintegrate",
+            "spells:r7ihOgKv19eJQnik"
+          ],
+          [
+            "Wall of Force",
+            "spells:7Iela4GgVeO3LfAo"
+          ]
+        ],
+        "7": [
+          [
+            "Planar Palace",
+            "spells:vPWMEyVTreMOoFnm"
+          ],
+          [
+            "Retrocognition",
+            "spells:rsZ5c0AUyywe5yoK"
+          ]
+        ],
+        "8": [
+          [
+            "Earthquake",
+            "spells:x7SPrsRxGb2Vy2nu"
+          ],
+          [
+            "Pinpoint",
+            "spells:CeSh8QcVnqP5OlLj"
+          ]
+        ],
+        "9": [
+          [
+            "Foresight",
+            "spells:qsNeG9KZpODSACMq"
           ]
         ]
       }
@@ -318,6 +502,52 @@
             "Vapor Form",
             "spells:V8wXOsoejQhe6CyG"
           ]
+        ],
+        "5": [
+          [
+            "Elemental Form",
+            "spells:1K6AYGisvo9gqdhs"
+          ],
+          [
+            "Toxic Cloud",
+            "spells:MlpbeZ61Euhl0d60"
+          ]
+        ],
+        "6": [
+          [
+            "Cursed Metamorphosis",
+            "spells:dN8QBNuTiaBHCKUe"
+          ],
+          [
+            "Petrify",
+            "spells:znv4ECL7ZtuiagtA"
+          ]
+        ],
+        "7": [
+          [
+            "Duplicate Foe",
+            "spells:73rToy0v5Ra9NvL6"
+          ],
+          [
+            "Fiery Body",
+            "spells:XS7Wyh5YC0NWeWyB"
+          ]
+        ],
+        "8": [
+          [
+            "Desiccate",
+            "spells:M0jQlpQYUr0pp2Sv"
+          ],
+          [
+            "Monstrosity Form",
+            "spells:8AMvNVOUEtxBCDvJ"
+          ]
+        ],
+        "9": [
+          [
+            "Metamorphosis",
+            "spells:pswdik31kuHEvdno"
+          ]
         ]
       }
     },
@@ -377,6 +607,52 @@
           [
             "Translocate",
             "spells:VlNcjmYyu95vOUe8"
+          ]
+        ],
+        "5": [
+          [
+            "Banishment",
+            "spells:bay4AfSu2iIozNNW"
+          ],
+          [
+            "Invoke Spirits",
+            "spells:hghGRzOSzEl4UXdS"
+          ]
+        ],
+        "6": [
+          [
+            "Teleport",
+            "spells:69L70wKfGDY66Mk9"
+          ],
+          [
+            "Vampiric Exsanguination",
+            "spells:fd31tAHSSGXyOxW6"
+          ]
+        ],
+        "7": [
+          [
+            "Eclipse Burst",
+            "spells:0jadeyQIItIuRgeH"
+          ],
+          [
+            "Interplanar Teleport",
+            "spells:5bTt2CvYHPvaR7QQ"
+          ]
+        ],
+        "8": [
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ],
+          [
+            "Unrelenting Observation",
+            "spells:y2cQYLr5mljDSu1G"
+          ]
+        ],
+        "9": [
+          [
+            "Massacre",
+            "spells:10VcmSYNBrvBphu1"
           ]
         ]
       }
@@ -439,6 +715,52 @@
             "Outcast's Curse",
             "spells:KSAEhNfZyXMO7Z7V"
           ]
+        ],
+        "5": [
+          [
+            "Subconscious Suggestion",
+            "spells:GP3wewkQXEPrLxYj"
+          ],
+          [
+            "Wave of Despair",
+            "spells:GaRQlC9Yw1BGKHfN"
+          ]
+        ],
+        "6": [
+          [
+            "Dominate",
+            "spells:OsOhx3TGIZ7AhD0P"
+          ],
+          [
+            "Never Mind",
+            "spells:5BbU1V6wGSGbrmRD"
+          ]
+        ],
+        "7": [
+          [
+            "Contingency",
+            "spells:WG91Z5TiR6oO5FOw"
+          ],
+          [
+            "Puppet Strings",
+            "spells:mBYqtWpvOT4oBm4Q"
+          ]
+        ],
+        "8": [
+          [
+            "Dream Council",
+            "spells:rwCh2qTYPA44KEoK"
+          ],
+          [
+            "Hidden Mind",
+            "spells:C2w3YfBKjIRS07DP"
+          ]
+        ],
+        "9": [
+          [
+            "Telepathic Demand",
+            "spells:ItZgGznUBhgWBwFG"
+          ]
         ]
       }
     },
@@ -495,6 +817,52 @@
           [
             "Telepathy",
             "spells:HqTI6wRrck1YXp3F"
+          ]
+        ],
+        "5": [
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ],
+          [
+            "Searing Rain",
+            "spells:QYWhY5q9zKTk10ru"
+          ]
+        ],
+        "6": [
+          [
+            "Chain Lightning",
+            "spells:TDNlDWbYb58Y55Da"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ],
+          [
+            "Project Image",
+            "spells:0873MWM0qKDDv81O"
+          ]
+        ],
+        "8": [
+          [
+            "Arctic Rift",
+            "spells:C2GYCH3TtUFqPfdX"
+          ],
+          [
+            "Desiccate",
+            "spells:M0jQlpQYUr0pp2Sv"
+          ]
+        ],
+        "9": [
+          [
+            "Wrathful Storm",
+            "spells:yLJROsQtyrPIKcDx"
           ]
         ]
       }
@@ -557,6 +925,52 @@
             "Detect Scrying",
             "spells:AnWCohzPgK4L9GVl"
           ]
+        ],
+        "5": [
+          [
+            "Mind Probe",
+            "spells:9BnhadUO8FMLmeZ3"
+          ],
+          [
+            "Scouting Eye",
+            "spells:Ek5XI0aEdZhBgm21"
+          ]
+        ],
+        "6": [
+          [
+            "Scrying",
+            "spells:r784cIz17eWujtQj"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "Retrocognition",
+            "spells:rsZ5c0AUyywe5yoK"
+          ],
+          [
+            "True Target",
+            "spells:AlbpWWN87yGegoAF"
+          ]
+        ],
+        "8": [
+          [
+            "Disappearance",
+            "spells:wfleiawxsfhpRRwf"
+          ],
+          [
+            "Pinpoint",
+            "spells:CeSh8QcVnqP5OlLj"
+          ]
+        ],
+        "9": [
+          [
+            "Foresight",
+            "spells:qsNeG9KZpODSACMq"
+          ]
         ]
       }
     },
@@ -617,6 +1031,52 @@
           [
             "Liminal Doorway",
             "spells:OM5NeD7a1CYNqy8S"
+          ]
+        ],
+        "5": [
+          [
+            "Banishment",
+            "spells:bay4AfSu2iIozNNW"
+          ],
+          [
+            "Space Fold Gate",
+            "spells:CVyAG7mXrs868UyB"
+          ]
+        ],
+        "6": [
+          [
+            "Collective Transposition",
+            "spells:c3XygMbzrZMgV1y3"
+          ],
+          [
+            "Proximal Shift",
+            "spells:KESXD0D8XNDGzHBM"
+          ]
+        ],
+        "7": [
+          [
+            "Interplanar Teleport",
+            "spells:5bTt2CvYHPvaR7QQ"
+          ],
+          [
+            "Planar Palace",
+            "spells:vPWMEyVTreMOoFnm"
+          ]
+        ],
+        "8": [
+          [
+            "Stars of Another Sky",
+            "spells:o4ew3prcQTQ8suoa"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Resplendent Mansion",
+            "spells:KPDHmmjJiw7PhTYF"
           ]
         ]
       }
@@ -679,6 +1139,52 @@
             "Living Terrain",
             "spells:ygZHabZRS1ypucaw"
           ]
+        ],
+        "5": [
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ],
+          [
+            "Wall of Stone",
+            "spells:kOa055FIrO9Smnya"
+          ]
+        ],
+        "6": [
+          [
+            "Repulsion",
+            "spells:yrZA4k2VAqEP8xx7"
+          ],
+          [
+            "Wall of Force",
+            "spells:7Iela4GgVeO3LfAo"
+          ]
+        ],
+        "7": [
+          [
+            "Infinitesimal Collapse Field",
+            "spells:29tJyuEfFP43lMcM"
+          ],
+          [
+            "Planar Seal",
+            "spells:XZE4BawIlTf88Yl9"
+          ]
+        ],
+        "8": [
+          [
+            "Arctic Rift",
+            "spells:C2GYCH3TtUFqPfdX"
+          ],
+          [
+            "Earthbreaker Stride",
+            "spells:uZmUhjgqiX6d0Dv6"
+          ]
+        ],
+        "9": [
+          [
+            "Implosion",
+            "spells:4WS7HrFjwNvTn8T2"
+          ]
         ]
       }
     },
@@ -739,6 +1245,52 @@
           [
             "Translocate",
             "spells:VlNcjmYyu95vOUe8"
+          ]
+        ],
+        "5": [
+          [
+            "Hallucination",
+            "spells:U58aQWJ47VrI36yP"
+          ],
+          [
+            "Illusory Scene",
+            "spells:Ucf8eynbZMfUucjE"
+          ]
+        ],
+        "6": [
+          [
+            "Mislead",
+            "spells:WPXzPl7YbMEIGWfi"
+          ],
+          [
+            "Phantasmal Calamity",
+            "spells:0XP2XOxT9VSiXFDr"
+          ]
+        ],
+        "7": [
+          [
+            "Duplicate Foe",
+            "spells:73rToy0v5Ra9NvL6"
+          ],
+          [
+            "Project Image",
+            "spells:0873MWM0qKDDv81O"
+          ]
+        ],
+        "8": [
+          [
+            "Disappearance",
+            "spells:wfleiawxsfhpRRwf"
+          ],
+          [
+            "Unrelenting Observation",
+            "spells:y2cQYLr5mljDSu1G"
+          ]
+        ],
+        "9": [
+          [
+            "Phantasmagoria",
+            "spells:MJx7DmjsWYzDZ3a4"
           ]
         ]
       }
@@ -801,6 +1353,52 @@
             "Translocate",
             "spells:VlNcjmYyu95vOUe8"
           ]
+        ],
+        "5": [
+          [
+            "King's Castle",
+            "spells:vM8oBYaEPgEXBimM"
+          ],
+          [
+            "Magic Passage",
+            "spells:115Xp9E38CJENhNS"
+          ]
+        ],
+        "6": [
+          [
+            "Collective Transposition",
+            "spells:c3XygMbzrZMgV1y3"
+          ],
+          [
+            "Teleport",
+            "spells:69L70wKfGDY66Mk9"
+          ]
+        ],
+        "7": [
+          [
+            "Interplanar Teleport",
+            "spells:5bTt2CvYHPvaR7QQ"
+          ],
+          [
+            "Planar Seal",
+            "spells:XZE4BawIlTf88Yl9"
+          ]
+        ],
+        "8": [
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ],
+          [
+            "Sudden Transposition",
+            "spells:2DFtBRLyYMPrimp7"
+          ]
+        ],
+        "9": [
+          [
+            "Forest of Gates",
+            "spells:oKC36WjFD1jgqUN5"
+          ]
         ]
       }
     },
@@ -861,6 +1459,52 @@
           [
             "Suggestion",
             "spells:qwlh6aDgi86U3Q7H"
+          ]
+        ],
+        "5": [
+          [
+            "Imaginary Lockbox",
+            "spells:PERUlvKPtF7dMzN4"
+          ],
+          [
+            "Subconscious Suggestion",
+            "spells:GP3wewkQXEPrLxYj"
+          ]
+        ],
+        "6": [
+          [
+            "Repulsion",
+            "spells:yrZA4k2VAqEP8xx7"
+          ],
+          [
+            "Scrying",
+            "spells:r784cIz17eWujtQj"
+          ]
+        ],
+        "7": [
+          [
+            "Project Image",
+            "spells:0873MWM0qKDDv81O"
+          ],
+          [
+            "Retrocognition",
+            "spells:rsZ5c0AUyywe5yoK"
+          ]
+        ],
+        "8": [
+          [
+            "Disappearance",
+            "spells:wfleiawxsfhpRRwf"
+          ],
+          [
+            "Hidden Mind",
+            "spells:C2w3YfBKjIRS07DP"
+          ]
+        ],
+        "9": [
+          [
+            "Resplendent Mansion",
+            "spells:KPDHmmjJiw7PhTYF"
           ]
         ]
       }
@@ -923,6 +1567,52 @@
             "Weapon Storm",
             "spells:8M03UxGXjYyDFAoy"
           ]
+        ],
+        "5": [
+          [
+            "Impaling Spike",
+            "spells:oXeEbcUdgJGWHGEJ"
+          ],
+          [
+            "Wall of Stone",
+            "spells:kOa055FIrO9Smnya"
+          ]
+        ],
+        "6": [
+          [
+            "Field of Razors",
+            "spells:MLYTWHfewOpI3Cz7"
+          ],
+          [
+            "Petrify",
+            "spells:znv4ECL7ZtuiagtA"
+          ]
+        ],
+        "7": [
+          [
+            "Beheading Buzz Saw",
+            "spells:dKWc83KKiXoIJkhp"
+          ],
+          [
+            "Lifewood Cage",
+            "spells:HES5jvGiNZZnJycK"
+          ]
+        ],
+        "8": [
+          [
+            "Ferrous Form",
+            "spells:89Hj5QuqvcwVXcqj"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Resplendent Mansion",
+            "spells:KPDHmmjJiw7PhTYF"
+          ]
         ]
       }
     },
@@ -984,6 +1674,44 @@
             "Mirage",
             "spells:HBJPsonQnWcC3qdX"
           ]
+        ],
+        "5": [
+          [
+            "Shadow Blast",
+            "spells:IqJ9URobmJ9L9UBG"
+          ]
+        ],
+        "6": [
+          [
+            "Mislead",
+            "spells:WPXzPl7YbMEIGWfi"
+          ],
+          [
+            "Phantasmal Calamity",
+            "spells:0XP2XOxT9VSiXFDr"
+          ]
+        ],
+        "7": [
+          [
+            "Mask of Terror",
+            "spells:O6VQC1Bs4aSYDa6R"
+          ],
+          [
+            "Shadow Form",
+            "spells:4MoAAkdH7RV8BDy9"
+          ]
+        ],
+        "8": [
+          [
+            "Disappearance",
+            "spells:wfleiawxsfhpRRwf"
+          ]
+        ],
+        "9": [
+          [
+            "Phantasmagoria",
+            "spells:MJx7DmjsWYzDZ3a4"
+          ]
         ]
       }
     },
@@ -1044,6 +1772,52 @@
           [
             "Shape Stone",
             "spells:McnPlLFvKtQVXNcG"
+          ]
+        ],
+        "5": [
+          [
+            "Mind Probe",
+            "spells:9BnhadUO8FMLmeZ3"
+          ],
+          [
+            "Scouting Eye",
+            "spells:Ek5XI0aEdZhBgm21"
+          ]
+        ],
+        "6": [
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ],
+          [
+            "Wall of Force",
+            "spells:7Iela4GgVeO3LfAo"
+          ]
+        ],
+        "7": [
+          [
+            "Restore Ground",
+            "spells:ljo9CEmnCMZXqfOQ"
+          ],
+          [
+            "Retrocognition",
+            "spells:rsZ5c0AUyywe5yoK"
+          ]
+        ],
+        "8": [
+          [
+            "Pinpoint",
+            "spells:CeSh8QcVnqP5OlLj"
+          ],
+          [
+            "Unrelenting Observation",
+            "spells:y2cQYLr5mljDSu1G"
+          ]
+        ],
+        "9": [
+          [
+            "Metamorphosis",
+            "spells:pswdik31kuHEvdno"
           ]
         ]
       }
@@ -1107,6 +1881,56 @@
             "Flicker",
             "spells:zR67Rt3UMHKC5evy"
           ]
+        ],
+        "5": [
+          [
+            "Telekinetic Haul",
+            "spells:tpLTLbJUrYcMWGld"
+          ],
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ]
+        ],
+        "6": [
+          [
+            "Cursed Metamorphosis",
+            "spells:dN8QBNuTiaBHCKUe"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "Contingency",
+            "spells:WG91Z5TiR6oO5FOw"
+          ],
+          [
+            "Project Image",
+            "spells:0873MWM0qKDDv81O"
+          ],
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ]
+        ],
+        "8": [
+          [
+            "Pinpoint",
+            "spells:CeSh8QcVnqP5OlLj"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Detonate Magic",
+            "spells:kUSShxXzY1sPtJA0"
+          ]
         ]
       }
     },
@@ -1168,6 +1992,52 @@
           [
             "Confusion",
             "spells:LiGbewa9pO0yjbsY"
+          ]
+        ],
+        "5": [
+          [
+            "Scouting Eye",
+            "spells:Ek5XI0aEdZhBgm21"
+          ],
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ]
+        ],
+        "6": [
+          [
+            "Scrying",
+            "spells:r784cIz17eWujtQj"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "True Target",
+            "spells:AlbpWWN87yGegoAF"
+          ],
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ]
+        ],
+        "8": [
+          [
+            "Disappearance",
+            "spells:wfleiawxsfhpRRwf"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Foresight",
+            "spells:qsNeG9KZpODSACMq"
           ]
         ]
       }
@@ -1235,6 +2105,56 @@
             "Unfettered Movement",
             "spells:aqRYNoSvxsVfqglH"
           ]
+        ],
+        "5": [
+          [
+            "Magic Passage",
+            "spells:115Xp9E38CJENhNS"
+          ],
+          [
+            "Summon Dragon",
+            "spells:kghwmH3tQjMIhdH1"
+          ],
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ]
+        ],
+        "6": [
+          [
+            "Chain Lightning",
+            "spells:TDNlDWbYb58Y55Da"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "Planar Palace",
+            "spells:vPWMEyVTreMOoFnm"
+          ],
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ]
+        ],
+        "8": [
+          [
+            "Earthquake",
+            "spells:x7SPrsRxGb2Vy2nu"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Metamorphosis",
+            "spells:pswdik31kuHEvdno"
+          ]
         ]
       }
     },
@@ -1297,6 +2217,52 @@
             "Fly",
             "spells:A2JfEKe6BZcTG1S8"
           ]
+        ],
+        "5": [
+          [
+            "Elemental Form",
+            "spells:1K6AYGisvo9gqdhs"
+          ],
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ]
+        ],
+        "6": [
+          [
+            "Wall of Force",
+            "spells:7Iela4GgVeO3LfAo"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "Fiery Body",
+            "spells:XS7Wyh5YC0NWeWyB"
+          ],
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ]
+        ],
+        "8": [
+          [
+            "Monstrosity Form",
+            "spells:8AMvNVOUEtxBCDvJ"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Implosion",
+            "spells:4WS7HrFjwNvTn8T2"
+          ]
         ]
       }
     },
@@ -1358,6 +2324,56 @@
           [
             "Telepathy",
             "spells:HqTI6wRrck1YXp3F"
+          ]
+        ],
+        "5": [
+          [
+            "Mind Probe",
+            "spells:9BnhadUO8FMLmeZ3"
+          ],
+          [
+            "Truespeech",
+            "spells:SwUiVavHKMWG7t5K"
+          ],
+          [
+            "Control Water",
+            "spells:zfn5RqAdF63neqpP"
+          ]
+        ],
+        "6": [
+          [
+            "Mislead",
+            "spells:WPXzPl7YbMEIGWfi"
+          ],
+          [
+            "Truesight",
+            "spells:uqlxMQQeSGWEVjki"
+          ]
+        ],
+        "7": [
+          [
+            "Retrocognition",
+            "spells:rsZ5c0AUyywe5yoK"
+          ],
+          [
+            "Energy Aegis",
+            "spells:m2xFMNyQiUKQDRaj"
+          ]
+        ],
+        "8": [
+          [
+            "Hidden Mind",
+            "spells:C2w3YfBKjIRS07DP"
+          ],
+          [
+            "Quandary",
+            "spells:Oj1PJBMQD9vuwCv7"
+          ]
+        ],
+        "9": [
+          [
+            "Phantasmagoria",
+            "spells:MJx7DmjsWYzDZ3a4"
           ]
         ]
       }

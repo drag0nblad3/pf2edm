@@ -161,6 +161,12 @@ export interface CharacterBuilderDraft {
   selectedRank3Spells: string[];
   selectedRank4Spells?: string[];
   selectedRank5Spells?: string[];
+  selectedRank6Spells?: string[];
+  selectedRank7Spells?: string[];
+  selectedRank8Spells?: string[];
+  selectedRank9Spells?: string[];
+  selectedRank10Spells?: string[];
+
   attachCompanion: boolean;
   companionKind: CompanionKind;
   companionSubtype: string;
