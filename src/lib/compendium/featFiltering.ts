@@ -366,7 +366,7 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   if (lower === 'able to cast animate dead with a spell slot') {
     return { met: ctx.hasSummonUndeadSlot !== undefined ? ctx.hasSummonUndeadSlot : null, label: c };
   }
-  if (lower === 'familiar' || lower === 'you have a familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
+  if (lower === 'familiar' || lower === 'a familiar' || lower === 'you have a familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
   if (lower === 'animal companion') return { met: ctx.hasAnimalCompanion !== undefined ? ctx.hasAnimalCompanion : null, label: c };
   if (lower === 'you have a swim speed') return { met: ctx.hasSwimSpeed !== undefined ? ctx.hasSwimSpeed : null, label: c };
   if (lower.startsWith('permanent unarmed claw or talon attack')) {
