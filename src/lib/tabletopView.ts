@@ -12,11 +12,18 @@
 type CreatureSize='Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 
 export const TABLETOP_TILT_DEG = 36;
+export const STANDING_TABLETOP_TILT_DEG = 46;
 export const TABLETOP_PERSPECTIVE_PX = 1500;
 
 export type TabletopCamera = {tiltDeg: number; perspectivePx: number};
 export const FLAT_CAMERA: TabletopCamera = {tiltDeg: 0, perspectivePx: TABLETOP_PERSPECTIVE_PX};
 export const TABLETOP_CAMERA: TabletopCamera = {tiltDeg: TABLETOP_TILT_DEG, perspectivePx: TABLETOP_PERSPECTIVE_PX};
+export const STANDING_TABLETOP_CAMERA: TabletopCamera = {tiltDeg: STANDING_TABLETOP_TILT_DEG, perspectivePx: TABLETOP_PERSPECTIVE_PX};
+
+/** Camera for the current board view: flat overhead, tabletop, or a lower angle when pawns stand upright. */
+export function cameraForView(tabletop: boolean, standing: boolean): TabletopCamera {
+  return !tabletop ? FLAT_CAMERA : standing ? STANDING_TABLETOP_CAMERA : TABLETOP_CAMERA;
+}
 
 /**
  * Screen point (relative to the viewport's top-left) to the flat plane point

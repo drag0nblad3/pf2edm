@@ -31,8 +31,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
   const areas=useMemo(()=>buildBoardEffectAreas(visualActors,encounter,context.tileMap,context.darknessZones,context.dmMode),[visualActors,encounter,context.tileMap,context.darknessZones,context.dmMode]);
   const [showEffectAreas,setShowEffectAreas]=useState(()=>readMapPreference('effects',true,isBooleanPreference));
   const [showSight,setShowSight]=useState(()=>readMapPreference('sight',false,isBooleanPreference));
-  const [standing,setStanding]=useState(()=>readMapPreference('standing',false,isBooleanPreference));
-  useEffect(()=>writeMapPreference('standing',standing),[standing]);
+  const { standing, setStanding } = context;
   const threat=useThreatRange(context);
   const [richVfx,setRichVfx]=useState(()=>readMapPreference('richVfx',true,isBooleanPreference));
   useEffect(()=>writeMapPreference('effects',showEffectAreas),[showEffectAreas]);
@@ -162,7 +161,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
                 with the paper, so it must not take presses, or taps on some squares land on it instead. */}
             <div className="absolute inset-0 pointer-events-none" style={{perspective:context.camera.tiltDeg?context.camera.perspectivePx:undefined,perspectiveOrigin:'50% 50%'}}>
             <div className="absolute inset-0" style={{transformStyle:'preserve-3d',transformOrigin:'50% 50%',transform:context.camera.tiltDeg?`rotateX(${context.camera.tiltDeg}deg)`:undefined}}>
-            {context.camera.tiltDeg>0&&<div aria-hidden="true" ref={context.tableLayerRef} className="absolute will-change-transform pointer-events-none battle-table-wood" style={{inset:'calc(-60% - 900px) -60% -60% calc(-60% - 600px)'}}/>}
+            {context.camera.tiltDeg>0&&<div aria-hidden="true" ref={context.tableLayerRef} className="absolute will-change-transform pointer-events-none battle-table-wood" style={{inset:'calc(-90% - 900px) -90% -60% calc(-90% - 600px)'}}/>}
             {/* Map Stage */}
             <div
               ref={stageLayerRef}
