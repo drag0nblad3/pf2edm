@@ -2,6 +2,7 @@ const exact=(i,keys)=>i!==null&&typeof i==='object'&&!Array.isArray(i)&&Object.k
 const unitVector=v=>Array.isArray(v)&&v.length===2&&v.every(x=>[-1,0,1].includes(x))&&(v[0]!==0||v[1]!==0);
 const fail=()=>({code:'unsupported-input',message:'Expected bounded radial displacement or reviewed source-owned route'});
 export const movementContracts={
+ 'movement.teleport':i=>exact(i,['recipient','rangeFt','visibility'])&&i.recipient==='recipient'&&Number.isSafeInteger(i.rangeFt)&&i.rangeFt>0&&i.rangeFt<=500&&i.visibility==='visible'?{scope:'target',operation:'movement.teleport',data:i,requires:['geometry','visible-destination','owning-application']}:fail(),
  'movement.forced':i=>{
   // Farther while the creature is moved through water.
   if(i&&typeof i==='object'&&Object.hasOwn(i,'waterFeet')){

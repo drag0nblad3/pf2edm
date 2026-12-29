@@ -96,12 +96,14 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  const strikeWeaponId='weaponChoice' in row&&row.weaponChoice==='origin-held-weapon'?programChoice:undefined;
  if('weaponChoice' in row&&row.weaponChoice&&!chosenWeaponId&&!strikeWeaponId)return;
  // A caster-declared push direction is lowered into the program before binding.
+ const destinationKey='destinationChoice' in row&&row.destinationChoice==='visible-self-teleport'?programChoice:undefined;
+ if('destinationChoice' in row&&row.destinationChoice&&!destinationKey)return;
  const directionKey='directionChoice' in row&&row.directionChoice==='forced-movement'?programChoice:undefined;
  if('directionChoice' in row&&row.directionChoice&&!directionKey)return;
  const ordered=row.orderChoice==='command';
  const spellEffectCounteract='spellEffectCounteract' in row&&row.spellEffectCounteract===true;
  const counteractEffectId=spellEffectCounteract&&typeof programChoice==='string'&&programChoice.length>0?programChoice:undefined;
- const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenFoeId||chosenWeaponId||strikeWeaponId||directionKey||counteractEffectId||ordered)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenFoeId||chosenWeaponId||strikeWeaponId||directionKey||destinationKey||counteractEffectId||ordered)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
  const lowered='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):ordered?lowerCommandOrder(template,programChoice):template;
  const rider=inscriptionOf(spell.inscribedIn)?.rider;
  const steps=rider?withInscriptionRider(lowered,rider):activation?.seconds===undefined?lowered:withDuration(lowered,activation.seconds);

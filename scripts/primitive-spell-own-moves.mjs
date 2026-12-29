@@ -41,3 +41,28 @@ export function shelteringMistRows(sources,excluded,fingerprint,checkProgram){
   return row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles,directCondition:true,manualFollowups:['End one source of persistent acid, bleed, fire, poison or void damage on the target by hand.']});
  });
 }
+
+/** Project the single source-owned utility entry to shared native programs. */
+export function compiledUtilityRows(entries,sources,fingerprint,checkProgram){
+ return entries.flatMap(e=>{
+  const effect=e.actions?.[0]?.effects?.[0];if(!['spell.vigor-recovery','spell.visible-teleport','spell.fixed-rune'].includes(effect?.type))return [];
+  const s=sources.get(e.sourceId),sys=s.system,d=effect.data,manualFollowups=e.unresolvedClauses.filter(c=>c.startsWith('Not played: ')).map(c=>c.slice(12));
+  if(effect.type==='spell.fixed-rune'){
+   const profiles=allRanks(s,checkProgram,()=>[{primitive:'effect.weapon-property-rune',input:{recipient:'recipient',allowedRunes:[d.rune],potencyFloor:d.potencyFloor,metalTargetFormula:d.metalTargetFormula,durationRounds:d.rounds,expires:'origin-turn-start'}}]);
+   return [row(s,fingerprint,{rangeFt:d.rangeFt,rangeText:'touch',target:'ally',targetText:sys.target.value,profiles,directCondition:true,weaponChoice:'recipient-wielded-weapon',manualFollowups})];
+  }
+  if(effect.type==='spell.visible-teleport'){
+   const steps=[{primitive:'movement.teleport',input:{recipient:'recipient',rangeFt:d.rangeFt,visibility:d.visibility}}];checkProgram(steps,s.id,d.rank);
+   return [row(s,fingerprint,{target:'self',targetText:sys.target.value,profiles:{[String(d.rank)]:steps},directCondition:true,destinationChoice:'visible-self-teleport',manualFollowups})];
+  }
+  const options=['none',...d.recoveryTypes],profiles={},targetRanks={};
+  for(const {rank,formula} of d.ranks){
+   const hp={primitive:'vitality.temporary-hp',input:{recipient:'recipient',formula,duration:{value:d.rounds,unit:'round'},immunityRounds:d.immunityRounds}};
+   profiles[String(rank)]={alternatives:Object.fromEntries(options.map(type=>{
+    const steps=[hp,...(type==='none'?[]:[{primitive:'effect.assisted-persistent-recovery',input:{recipient:'recipient',damageType:type}}])];
+    checkProgram(steps,s.id,rank);return [type,steps];
+   }))};targetRanks[String(rank)]=1;
+  }
+  return [row(s,fingerprint,{target:'ally',targetText:sys.target.value,profiles,targetRanks,castChoice:{alternatives:options.map(key=>({key,sourceLabel:key==='none'?'Temporary HP only':'Assist persistent '+key+' recovery'}))}})];
+ });
+}
