@@ -5873,7 +5873,7 @@
     ]
   },
   {
-    "id": "spell-attack-response",
+    "id": "spell.attack-response",
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/attackResponseSpells.ts",
@@ -5885,7 +5885,7 @@
     ]
   },
   {
-    "id": "held-weapon-area-damage",
+    "id": "spell.held-weapon-area-damage",
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/weaponStrikeProgram.ts",
