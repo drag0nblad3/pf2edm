@@ -46,6 +46,18 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', target: 'self', traits: ['barbarian', 'druid'], cost: 0, triggered: true },
   // Ancestry reactions and a free action, asked for by the board right after their trigger (conditionResponses.ts)
   { id: 'feats:jnXNqqRT5Qhw5Zau', name: 'Savor the Hunt', target: 'self', traits: ['bugbear'], cost: 0, triggered: true },
+  { id: 'feats:Dc5hLCC2qxCDWjX5', name: 'Tip the Scales', target: 'self', traits: ['kobold'], cost: 0, triggered: true },
+  { id: 'feats:PncXj46fgSwTWRl6', name: 'Ankle Bite', target: 'self', traits: ['goblin'], cost: 0, triggered: true },
+  // Actions of ancestry feats and heritages (ancestryFeatActions.ts); a heritage's own are listed in ancestryActionIds.ts
+  { id: 'actions:hFRHPBj6wjAayNtW', name: 'Jinx', target: 'creature', traits: ['curse', 'occult'], cost: 2 },
+  { id: 'actions:ev8OHpBO3xq3Zt08', name: 'Tail Toxin', target: 'self', traits: ['kobold', 'poison'] },
+  { id: 'heritages:XeXWsvcWU3Zaj5WC', name: 'Chameleon Colors', target: 'self', traits: [] },
+  { id: 'feats:txgCXcNMDe9kO7N8', name: 'Vibrant Display', target: 'self', traits: ['gnome', 'mental', 'visual'] },
+  { id: 'feats:6k2wqSQrwThpW7mq', name: 'Fisheye', target: 'self', traits: ['gnome', 'manipulate'] },
+  { id: 'feats:rnEfO5eyRw7Fywzb', name: 'Tail Spin', target: 'creature', traits: ['attack', 'goblin'], cost: 2 },
+  { id: 'feats:U5FcfRvveTKtgebq', name: 'Torch Goblin', target: 'self', traits: ['goblin'] },
+  { id: 'feats:rLP6gkn74KxjqUz6', name: 'Glorious Gamtu', target: 'self', traits: ['goblin', 'occult'] },
+  { id: 'feats:rLP6gkn74KxjqUz6:hat-trick', name: 'Hat Trick', target: 'self', traits: ['illusion', 'magical', 'manipulate'], cost: 2 },
   { id: 'feats:VcnOEAM3UR7oS0D5', name: 'Razzle-Dazzle', target: 'self', traits: ['gnome'], cost: 0, triggered: true },
   { id: 'feats:d8lWzMTYq91wOgMN', name: 'Polymorphic Escape', target: 'self', traits: ['yaoguai'], cost: 0, triggered: true },
   { id: 'feats:AFEZ3PYAYCdyD1i9', name: 'Keep the Party Going', target: 'self', traits: ['emotion', 'faun', 'mental'], cost: 0, triggered: true },

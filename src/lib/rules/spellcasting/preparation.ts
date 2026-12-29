@@ -224,8 +224,9 @@ export function advanceKnownDivineFont(previous: SpellcasterProfile, ordinary: S
  * separate acquisition provenance rather than multiplying this grant. */
 export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>):number{
  const eligible=['bard','cleric','magus','oracle','psychic','sorcerer','witch','wizard','necromancer'];
- return eligible.includes(pc.className?.trim().toLowerCase()??'')&&(pc.level??0)>=2&&
-  pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&f.level>=2&&f.level<=(pc.level??0))?2:0;
+ // A heritage (Ambitious Human) can give it at level 1.
+ return eligible.includes(pc.className?.trim().toLowerCase()??'')&&
+  pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&(f.slot==='Heritage grant'||f.level>=2&&f.level<=(pc.level??0)))?2:0;
 }
 /** Prepared capacity plus separately acquired familiar benefit. */
 export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>, pool?: SpellcasterProfile): number {

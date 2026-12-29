@@ -10,6 +10,7 @@ export const DRAGONBLOOD_BREATH_FREQUENCY:AbilityFrequency={kind:'recharge',cloc
 /** Exact published, unconditional heritage grants in the pinned archive.
  * Direct general-feat acquisition needs its own independently reviewed root. */
 const diehardGrants=[
+ {ancestry:'human',heritage:'battle trained human (bb)',sourceId:'heritages:d7NC4C19AgkspQQg'},
  {ancestry:'orc',heritage:'hold scarred orc',sourceId:'heritages:MTTU2t7x6TjvUDnE'},
  {ancestry:'catfolk',heritage:'nine lives catfolk',sourceId:'heritages:hOPOyyt7qZXYYCOU'},
  {ancestry:'skeleton',heritage:'sturdy skeleton',sourceId:'heritages:P8Rl3dUsq8AzXLHC'},

@@ -1721,7 +1721,7 @@ import {
   assert.equal(applyTreatWoundsCohesionUpgrade(cohPc, 'criticalFailure').degree, 'failure');
 
   const unassumingHalf = makePc('unass-h', 'Halfling', 'Gutsy Halfling', ['Unassuming Dedication']);
-  assert.equal(ancestryDowntimeModifiers(unassumingHalf)[0]?.value, 1);
+  assert.equal(ancestryDowntimeModifiers({ id: 'unass-h', ancestry: 'Halfling', heritage: 'Gutsy Halfling', level: unassumingHalf.level, feats: unassumingHalf.feats! })[0]?.value, 1);
 
   const knowElf = makePc('know-e', 'Elf', 'Seer Elf', ['Know Your Own']);
   assert.equal(ancestryRecallKnowledgeDegree(knowElf, 'criticalFailure', ['elf']), 'failure');
@@ -1879,7 +1879,6 @@ import {
     catNapEligible,
     applyCatNap,
     ancestryRestBenefits,
-    junkTinkerCrafting,
     ancestrySustenanceProfile,
     shapechangersIntuitionTriggers,
     automaticCoverTracks,
@@ -2049,7 +2048,7 @@ import {
   assert.equal(arcaneCommunicationTelepathyFt(autoArcane, false), 0);
   assert.equal(arcaneCommunicationTelepathyFt(autoArcane, true), 10);
 
-  // Rest & Crafting: Cat Nap, Forge-Day's Rest, Native Waters, Junk Tinker
+  // Rest & Crafting: Cat Nap, Forge-Day's Rest, Native Waters
   const catPc = makePc('cf-cn', 'Catfolk', 'Jungle Catfolk', ['Cat Nap'], { level: 3, tempHp: 0 });
   assert.equal(catNapEligible(catPc, 100), true);
   const napped = applyCatNap(catPc, 100);
@@ -2066,9 +2065,6 @@ import {
   assert.equal(saltRest.bonusHpRecovered, 4);
   assert.equal(saltRest.doomedFatiguedReduction, 2);
   assert.equal(ancestryRestBenefits(nativeUndine, { waterBodyType: 'fresh' }).bonusHpRecovered, 0);
-
-  const goblinTinker = makePc('gb-jt', 'Goblin', 'Unbreakable Goblin', ['Junk Tinker']);
-  assert.equal(junkTinkerCrafting(goblinTinker)?.level0PriceMultiplier, 0.25);
 
   // Sustenance & senses/stealth/snow: Mental Sustenance, Sunlit Vitality, Shapechanger's Intuition, Shadow of the Wilds, Snow May
   const kashSust = makePc('ks-ms', 'Kashrishi', 'Athamasi', ['Mental Sustenance']);

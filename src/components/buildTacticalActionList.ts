@@ -1,3 +1,5 @@
+import { HAT_CONJURED, HAT_TRICK, heritageActions } from '../lib/rules/integration/ancestryActionIds';
+import { hasActorHeritage } from '../lib/ancestryHeritageRules';
 import {ALCHEMICAL_SHOT,RISKY_RELOAD} from '../lib/rules/combat/loadedShot';
 import React from 'react';
 import { Combatant, ImportedFeat } from '../types/pf2e';
@@ -28,11 +30,21 @@ const OWN_CONTROL = new Set<string | undefined>([
   'feats:xlparPCGhkgjdhx2', 'feats:qmx8QwVepqI9FqiD', 'feats:RonS3ZJs4poFTckH', // Defend Summoner, Tandem Movement, Shrink Down (with the eidolon)
   'feats:Bj0GvPgyPiC2kDH1', 'feats:s97nKj9Uye1KXr7A', // Glider Form, Meld into Eidolon (with the eidolon)
 ]);
+/** Cards for actions that no feat stands for: a heritage's own, and what a conjured hat can do. */
+export function grantedActionCards(actor: Combatant | undefined): ImportedFeat[] {
+  if (!actor || actor.side !== 'pc') return [];
+  const card = (id: string, name: string, actions: 1 | 2, traits: readonly string[], summary: string): ImportedFeat =>
+    ({ id: 'granted:' + id, publishedFeatSourceId: id, name, category: 'Ancestry', level: 1, actions, traits: [...traits], summary, rulesText: summary, combatActionKey: 'custom_active', ruleStatus: 'automated' });
+  return [
+    ...heritageActions.filter((h) => hasActorHeritage(actor, h.ancestry, h.heritage)).map((h) => card(h.id, h.name, h.actions, h.traits, h.summary)),
+    ...(actor.conditions.some((c) => c.name === HAT_CONJURED) ? [card(HAT_TRICK, 'Hat Trick', 2, ['illusion', 'magical', 'manipulate'], 'Tap your gamtu hat to turn invisible for 10 minutes, or until you use a hostile action. The hat is then gone.')] : []),
+  ];
+}
 const isImpulse = (f: ImportedFeat) => f.combatActionKey === 'elemental_blast' || !!f.traits?.some((t) => t.toLowerCase() === 'impulse');
 export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);
 export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,featQuery:ActionListQuery,spellQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>,castScene?:Combatant[]){
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions({...activeCombatant,castScene}) : [];
-  const playable = (activeCombatant?.feats ?? []).filter(
+  const playable = [...(activeCombatant?.feats ?? []), ...grantedActionCards(activeCombatant)].filter(
     (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey) && !hasOwnControl(f)
   );
   // Impulses are not spells in the rules, but they are picked and aimed beside them.

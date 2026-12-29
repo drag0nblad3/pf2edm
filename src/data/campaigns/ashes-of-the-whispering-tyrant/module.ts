@@ -18,8 +18,12 @@ import {
   ASHES_ACT1_ENCOUNTERS,
   ASHES_ACT1_HAZARDS,
   ASHES_ACT1_LOOT_CATALOG,
-  ASHES_MAPS,
 } from './mapsAndEncounters';
+import {
+  ASHES_BACKDROP_URIS,
+  resolveAshesNpcPortraitUri,
+} from './artMetadata';
+import { adjustAshesEncounter } from './encounterConsequences';
 import { ASHES_ACT1_EXPANDED_ENCOUNTERS } from './encountersAct1Expanded';
 import { ASHES_ACTS2TO3_EXPANDED_ENCOUNTERS } from './encountersActs2to3Expanded';
 import { ASHES_ACT4_EXPANDED_ENCOUNTERS } from './encountersAct4Expanded';
@@ -860,6 +864,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Session 0 Mentor & Watch-Commander of Lantern Watch',
     faction: 'Knights of Lastwall (Lantern Watch)',
     attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-ser-halden-kerr') ?? undefined,
     summary:
       'Quiet, weathered human shield-warden who prizes living border villagers over crumbling banners and commands Lantern Watch.',
     recognizedCharacters: {},
@@ -870,6 +875,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Relic Steward & Pharasmin Archivist',
     faction: 'Church of Pharasma',
     attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-warden-mirela') ?? undefined,
     summary:
       'Measured, dryly witty duskwalker cleric who safeguards fallen crusader keepsakes and decodes Whispering Way siphon ciphers.',
     recognizedCharacters: {},
@@ -880,6 +886,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Lantern Watch Quartermaster & Silver-Wright',
     faction: 'Lantern Watch Artisans',
     attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-tomas-graves') ?? undefined,
     summary:
       'Blunt dwarf runic smith smelling of coal and silver polish who keeps Lantern Watch’s lenses bright and handles level-appropriate crafting.',
     recognizedCharacters: {},
@@ -890,6 +897,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Ustalavic Palatine Council Magistrate',
     faction: 'Ustalavic Palatine Council',
     attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-lady-ilona-dracov') ?? undefined,
     summary:
       'Sharp velvet-gloved realist reluctant to provoke the Gravelands without ironclad proof—yet a decisive logistics ally once convinced.',
     recognizedCharacters: {},
@@ -900,6 +908,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Act I Antagonist · Whispering Way Cell Handler',
     faction: 'Cabal of the Second Fire',
     attitude: 'Hostile',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-brother-corvus-vael') ?? undefined,
     summary:
       'Smoothly pastoral circuit-priest masking a cold Whispering Way infiltrator draining Lastwall reliquaries inside Sallowfield Abbey.',
     recognizedCharacters: {},
@@ -910,6 +919,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Shudderwood Border Pack Alpha',
     faction: 'Shudderwood Border Packs',
     attitude: 'Unfriendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-varek') ?? undefined,
     summary:
       'Fierce, territorial werewolf alpha driven south by Whispering Way soul-trappers who honors blood-oaths if the party shatters the bone-totems.',
     recognizedCharacters: {},
@@ -920,6 +930,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Recurring Nemesis · Fallen Ozem Graveknight (Acts II–III)',
     faction: 'Cabal of the Second Fire',
     attitude: 'Hostile',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-sir-malrik') ?? undefined,
     summary:
       'Bitterly chivalric Graveknight still reciting twisted Lastwall oaths as he hunts Reforged Crusader Relics across Ustalav.',
     recognizedCharacters: {},
@@ -930,6 +941,7 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'The Seventh Lantern · Compromised Palatine Courier-Master (Acts I–IV)',
     faction: 'Cabal of the Second Fire',
     attitude: 'Hostile',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-cassian-vesper') ?? undefined,
     summary:
       'Smoothly deferential clerk inside Lady Dracov’s Lepidstadt courier vault who secretly operates notched Palatine Seal #19 for the Whispering Way.',
     recognizedCharacters: {},
@@ -940,8 +952,75 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
     role: 'Campaign Capstone Villain · Executor of the Second Fire',
     faction: 'Cabal of the Second Fire',
     attitude: 'Hostile',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-pale-regent') ?? undefined,
     summary:
       'Unnervingly polite Whispering Way arch-executor bearing a cracked Lastwall reliquary lantern and bone-white scythe beneath Gallowspire.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'sallowfield-reeve-voss',
+    name: 'Reeve Aldric Voss',
+    role: 'Sallowfield Parish Elder & Militia Bailiff',
+    faction: 'Ustalavic Palatine Council',
+    attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('sallowfield-reeve-voss') ?? undefined,
+    summary:
+      'Stubborn Ustalavic bailiff who bars Sallowfield’s iron shutters against both Whispering Way raiders and Lastwall requisitioners until the Wardens prove their word.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'sallowfield-sister-danica',
+    name: 'Sister Danica',
+    role: 'Sallowfield Gravedigger & Pharasmin Lay-Warden',
+    faction: 'Church of Pharasma',
+    attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('sallowfield-sister-danica') ?? undefined,
+    summary:
+      'Sharp-eyed gravedigger who tended Sallowfield’s burial yard alone through the fog and first noticed Brother Corvus never touched the chapel holy-water basin.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-brother-oren',
+    name: 'Brother Oren of Tamrivena',
+    role: 'Pharasmin Consecrated-Salt Courier',
+    faction: 'Church of Pharasma',
+    attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-brother-oren', 'Brother Oren') ?? undefined,
+    summary:
+      'Steady temple mule-driver who runs consecrated salt from Tamrivena to Lantern Watch and carried the compromised Palatine Seal #19 road-pass.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-henrik-solm',
+    name: 'Archivist-Clerk Henrik Solm',
+    role: 'Lepidstadt Palatine Ledger-Keeper',
+    faction: 'Ustalavic Palatine Council',
+    attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-henrik-solm', 'Henrik Solm') ?? undefined,
+    summary:
+      'Meticulous ink-stained customs archivist in Lepidstadt whose quiet devotion to spotless ledgers first uncovers House Evelina’s crimson waivers.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-countess-evelina',
+    name: 'Countess Evelina of Caliphas',
+    role: 'Act II Aristocratic Vampire Broker',
+    faction: 'House Evelina (Caliphas)',
+    attitude: 'Hostile',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-countess-evelina', 'Countess Evelina') ?? undefined,
+    summary:
+      'Velvet-gloved Caliphas vampire aristocrat laundering stolen Lastwall reliquaries to purchase safe passage from the Whispering Way—until Clerk Vesper betrays her.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-master-garin',
+    name: 'Master Garin of Vigil',
+    role: 'Rescued Lastwall Armorer & Consecrated Forge-Wright',
+    faction: 'Knights of Lastwall (Lantern Watch)',
+    attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-tomas-graves', 'Master Garin') ?? undefined,
+    summary:
+      'Stubborn Lastwall master smith freed from Carrion Hill’s flesh-grafting foundry who establishes Lantern Watch’s Consecrated Forge ahead of the Gravelands march.',
     recognizedCharacters: {},
   },
 ];
@@ -1020,7 +1099,7 @@ export const ASHES_AP_MODULE: AdventurePathModule<AshesApState> = {
       bodyFont: '"Plus Jakarta Sans", system-ui, sans-serif',
       monoFont: '"JetBrains Mono", ui-monospace, monospace',
     },
-    bannerImageUrl: ASHES_MAPS.gateCourtyard.url,
+    bannerImageUrl: ASHES_BACKDROP_URIS.lanternWatch,
   },
   terminology: {
     hubLabel: 'Lantern Watch',
@@ -1107,5 +1186,10 @@ export const ASHES_AP_MODULE: AdventurePathModule<AshesApState> = {
       description: 'Manage each hero’s salvaged Lastwall keepsake, Aspect bindings, and milestone-gated Minor -> Major -> Grand Relic Gifts.',
     },
   ],
+  adjustEncounter: adjustAshesEncounter,
+  presentation: {
+    resolveNpcPortrait: (_campaign, npcId, speakerName) =>
+      resolveAshesNpcPortraitUri(npcId, speakerName),
+  },
   equivalenceLedger: ASHES_EQUIVALENCE_LEDGER,
 };

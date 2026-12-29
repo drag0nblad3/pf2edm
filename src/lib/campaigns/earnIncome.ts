@@ -1,3 +1,4 @@
+import {ancestryDowntimeModifiers} from '../ancestryCombatPassives';
 import {acupunctureModifiers} from './acupuncture';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
@@ -53,7 +54,7 @@ export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeS
   if (skill.startsWith('lore:')) {
     const index = Number(skill.slice(5));
     const lore = Number.isSafeInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
-    return lore ? { key: skill, label: lore.name, modifier: explorationLoreModifier(pc,lore)+stackModifiers([...sessionSkillModifiers(pc,'lore'),...acupunctureModifiers(pc)]).total, profRank: lore.profRank,eligible:canAttemptSkillAction(pc,lore.profRank,2) } : undefined;
+    return lore ? { key: skill, label: lore.name, modifier: explorationLoreModifier(pc,lore)+stackModifiers([...sessionSkillModifiers(pc,'lore'),...acupunctureModifiers(pc),...ancestryDowntimeModifiers(pc)]).total, profRank: lore.profRank,eligible:canAttemptSkillAction(pc,lore.profRank,2) } : undefined;
   }
   if (!Object.hasOwn(incomeSkillRules,skill)) return undefined;
   const standard=skill as StandardIncomeSkill;
@@ -62,7 +63,7 @@ export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeS
   if(!entry)return undefined;
   // A feat substitution requires actual training, not a grant to attempt trained actions.
   if('source' in rule&&(!ownsActionSource(pc,rule.source)||entry.profRank<2))return undefined;
-  return {key:standard,label:rule.label,modifier:explorationSkillModifier(pc,standard)+stackModifiers([...sessionSkillModifiers(pc,standard),...acupunctureModifiers(pc)]).total,profRank:entry.profRank,eligible:canAttemptSkillAction(pc,entry.profRank,2)};
+  return {key:standard,label:rule.label,modifier:explorationSkillModifier(pc,standard)+stackModifiers([...sessionSkillModifiers(pc,standard),...acupunctureModifiers(pc),...ancestryDowntimeModifiers(pc)]).total,profRank:entry.profRank,eligible:canAttemptSkillAction(pc,entry.profRank,2)};
 }
 
 /** Trained Crafting, Performance and Lore options, best modifier first. */

@@ -31,6 +31,7 @@
   "exclude": [
     "src/components/DowntimeSceneView.tsx",
     "src/components/ReadMore.tsx",
+    "src/components/ResolvedArtImg.tsx",
     "src/components/StoryText.tsx"
   ]
 }

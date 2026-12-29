@@ -35,7 +35,7 @@ import {timedConsumableWaterBreathing} from '../integration/timedConsumableEffec
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep,reviewedClimbSpeed} from './movementTraversal';
-import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance,skillMovementHasFullSpeed} from './skillActionContributions';
+import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance,skillMovementHasFullSpeed,climbsStoneFaster} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt,activeClassStance } from '../../earlyClassFeatures';
@@ -188,6 +188,17 @@ function descends(path:readonly string[],tileMap:Map<string,GridTile>):boolean{
   const heights=path.map(k=>tileMap.get(k)?.elevationFt??0);
   return heights.some((h,i)=>i>0&&h<heights[i-1]);
 }
+/** Whether every rise and drop on this route is natural stone. */
+export function climbsOnlyStone(path:readonly string[],tileMap:Map<string,GridTile>):boolean{
+  const tiles=path.map(k=>tileMap.get(k)),changes=tiles.slice(1).flatMap((to,i)=>{
+    const from=tiles[i],rise=(to?.elevationFt??0)-(from?.elevationFt??0);
+    return rise?[(rise>0?to:from)?.naturalStone===true]:[];
+  });
+  return changes.length>0&&changes.every(Boolean);
+}
+/** The same actor, marked when this exact route climbs only natural stone. */
+export const climbForPath=(actor:Combatant,path:readonly string[]|undefined,mode:ReachableMovementMode,tileMap:Map<string,GridTile>):Combatant=>
+  mode==='climb'&&path&&climbsStoneFaster(actor)&&climbsOnlyStone(path,tileMap)?{...actor,climbRoute:'natural-stone'}:actor;
 /** The same actor with the skating bonus this exact route earns. */
 export function skateForPath(actor:Combatant,path:readonly string[]|undefined,mode:ReachableMovementMode,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>):Combatant{
   const skate=skatingBonus(actor.conditions);
@@ -222,6 +233,13 @@ export function computeReachableCells(
     const merged=reach(0);
     for(const [value,cells] of [[skate,reach(skate)],[2*skate,reach(2*skate)]] as const)for(const [key,cell] of cells)
       if(cell.cost<(merged.get(key)?.cost??Infinity)&&(value===skate||descends(cell.path,tileMap)))merged.set(key,cell);
+    return merged;
+  }
+  // Natural stone lets a Cavernstalker go further, on routes that climb nothing else.
+  if(mode==='climb'&&!actor.climbRoute&&climbsStoneFaster(actor)&&[...tileMap.values()].some(t=>t.naturalStone)){
+    const reach=(climbRoute:'natural-stone'|'other')=>computeReachableCells({...actor,climbRoute},encounter,tileMap,allCombatants,mode,customSpeedFt,horizontalFlightOnly,exactPath,stepDistanceFt,nowSeconds);
+    const merged=reach('other');
+    for(const [key,cell] of reach('natural-stone'))if(!merged.has(key)&&climbsOnlyStone(cell.path,tileMap))merged.set(key,cell);
     return merged;
   }
   // Use the same inherited movement permission as the transactional planner.

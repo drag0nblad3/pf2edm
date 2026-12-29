@@ -1,13 +1,14 @@
 import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_MAPS } from './maps';
+import { enrichSunboughEncounterTerrain } from './mapTerrain';
 
 /**
  * Single source of truth for all Book 1 tactical encounters in
  * Canopy of a Thousand Voices. Every spec uses pinned Foundry Monster Core IDs
  * and exact grid dimensions matching the bundled VTT battlemaps in SUNBOUGH_MAPS.
  */
-export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
+const RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
   dormBath: {
     id: 'sunbough-b1-dorm-bath',
     title: 'East Bathhouse Skirmish',
@@ -1264,6 +1265,17 @@ export const SUNBOUGH_BOOK1_ENCOUNTER_MAP = {
     ],
   },
 } as const satisfies Record<string, AdventurePathEncounterSpec>;
+
+export const SUNBOUGH_BOOK1_ENCOUNTER_MAP: {
+  readonly [K in keyof typeof RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP]: AdventurePathEncounterSpec;
+} = Object.fromEntries(
+  Object.entries(RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP).map(([key, spec]) => [
+    key,
+    enrichSunboughEncounterTerrain(spec),
+  ]),
+) as unknown as {
+  readonly [K in keyof typeof RAW_SUNBOUGH_BOOK1_ENCOUNTER_MAP]: AdventurePathEncounterSpec;
+};
 
 export const SUNBOUGH_BOOK1_ENCOUNTERS: readonly AdventurePathEncounterSpec[] = Object.values(
   SUNBOUGH_BOOK1_ENCOUNTER_MAP,

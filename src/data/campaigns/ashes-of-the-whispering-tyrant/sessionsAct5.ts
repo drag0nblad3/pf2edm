@@ -1,8 +1,8 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { ASHES_ACTS5TO7_ENCOUNTER_MAP } from './encountersActs5to7';
 import { ASHES_ACTS5TO7_EXPANDED_ENCOUNTER_MAP } from './encountersActs5to7Expanded';
-import { ASHES_MAPS } from './mapsAndEncounters';
 import {
   S17_DECK_RECON,
   S17_FLOTILLA_COUNCIL,
@@ -71,7 +71,7 @@ export const ASHES_SESSION_17_BLACK_SAILS: SessionModule = {
       type: 'conversation',
       title: 'Grapples Through the Lake Fog',
       location: 'Flagship Lantern’s Resolve · Main Deck',
-      backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+      backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
       npcId: 'ashes-npc-ser-halden-kerr',
       restAvailability: 'short_only',
       introNarration:
@@ -277,7 +277,7 @@ export const ASHES_SESSION_19_MASS_GRAVE_SIEGE: SessionModule = {
       type: 'exploration',
       title: 'The Trench of Silent Banners',
       location: 'Isle of Terror · Soul-Distillery Perimeter',
-      backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+      backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
       restAvailability: 'full',
       recommendLongRest: true,
       narration:

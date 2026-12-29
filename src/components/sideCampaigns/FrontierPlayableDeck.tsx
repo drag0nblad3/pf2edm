@@ -28,10 +28,13 @@ import {
   type SaveSlotId,
 } from '../../lib/campaigns/sideCampaignSaveManager';
 import { playSideCampaignSfx } from '../../lib/campaigns/sideCampaignSfx';
+import { hydrateSideCampaignEncounterSprites } from '../../data/sideCampaignSpriteAtlas';
 import type { CharacterSheet, CombatEncounterData } from '../../types/pf2e';
 import { InspectProvider } from '../InspectOverlay';
 import { TacticalCombatBoard } from '../TacticalCombatBoard';
+import { FrontierMysteriesPanel } from './FrontierMysteriesPanel';
 import { SideCampaignSaveBar } from './SideCampaignSaveBar';
+import { SideCampaignSpriteGallery } from './SideCampaignSpriteGallery';
 
 interface FrontierPlayableDeckProps {
   selectedSiteId: string;
@@ -109,35 +112,41 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
     setNotice(`Loaded ${slotId.replace('-', ' ').toUpperCase()}.`);
   };
 
-  const launchExpedition = () => {
+  const launchExpedition = async () => {
     const compiled = compileFrontierEncounter(state, {
       kind: 'expedition',
       siteId: selectedSite.id,
       resolvedMapImageUrl: expeditionMapSrc,
+    });
+    const hydrated = await hydrateSideCampaignEncounterSprites(compiled.encounter, 'frontier', {
+      regionId: selectedSite.regionId,
     });
     playSideCampaignSfx('warhorn');
     setActiveBattle({
       kind: 'expedition',
       targetId: selectedSite.id,
       targetLabel: compiled.targetLabel,
-      encounter: compiled.encounter,
+      encounter: hydrated,
       party: compiled.buffedParty,
     });
   };
 
-  const launchSiegeDefense = () => {
+  const launchSiegeDefense = async () => {
     const defense = defensesRaw.defenses[Math.min(defensesRaw.defenses.length - 1, Math.floor((state.partyLevel - 1) / 3))] ?? defensesRaw.defenses[0];
     const compiled = compileFrontierEncounter(state, {
       kind: 'siege',
       defenseId: defense.id,
       resolvedMapImageUrl: siegeMapSrc,
     });
+    const hydrated = await hydrateSideCampaignEncounterSprites(compiled.encounter, 'frontier', {
+      regionId: 'fort-wayfarer',
+    });
     playSideCampaignSfx('warhorn');
     setActiveBattle({
       kind: 'siege',
       targetId: defense.id,
       targetLabel: compiled.targetLabel,
-      encounter: compiled.encounter,
+      encounter: hydrated,
       party: compiled.buffedParty,
     });
   };
@@ -216,14 +225,18 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
-            onClick={launchExpedition}
+            onClick={() => {
+              void launchExpedition();
+            }}
             className="px-3.5 py-2 rounded border border-[#D4A24C] bg-[#D4A24C]/20 text-[#F8FAFC] font-semibold hover:bg-[#D4A24C]/35 whitespace-nowrap shrink-0"
           >
             Launch Expedition: {selectedSite.name}
           </button>
           <button
             type="button"
-            onClick={launchSiegeDefense}
+            onClick={() => {
+              void launchSiegeDefense();
+            }}
             className={`px-3 py-2 rounded border font-medium whitespace-nowrap shrink-0 ${
               hottestClock >= 5
                 ? 'border-[#F87171] bg-[#F87171]/20 text-[#FECACA]'
@@ -376,6 +389,24 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Campaign-Long Cross-Territory Mysteries & Relays */}
+      <FrontierMysteriesPanel
+        state={state}
+        onUpdateState={(next, msg) => {
+          setState(next);
+          setNotice(msg);
+        }}
+      />
+
+      {/* Frontier Tactical Enemy Standee Sheets */}
+      <SideCampaignSpriteGallery
+        campaignId="frontier"
+        accentClass="text-[#D4A24C]"
+        heading="Ashwater Marches — Tactical Enemy & Threat Standees"
+        subtitle="16 Frontier raider, blight, marsh, construct, arctic, and Hollow Star standees mapped by territory."
+        defaultCollapsed
+      />
     </section>
   );
 };

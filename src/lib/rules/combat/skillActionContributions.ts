@@ -1,4 +1,5 @@
 import {stanceClimbDegree} from '../../earlyClassFeatures';
+import {hasActorHeritage} from '../../ancestryHeritageRules';
 import {classFeatSwimCheckDegree} from './classFeatPassives';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -6,7 +7,7 @@ import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../.
 import type {NumericModifier} from '../resolution/modifiers';
 import links from '../../../data/compendium/feats-source-links.json';
 
-type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>&Partial<Pick<Combatant,'side'|'id'|'sourceCharacterId'|'conditions'|'skills'|'className'|'masterCombatantId'|'stanceState'>>;
+type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>&Partial<Pick<Combatant,'side'|'id'|'sourceCharacterId'|'conditions'|'skills'|'className'|'masterCombatantId'|'stanceState'|'playerAncestry'|'playerHeritage'|'versatileChoices'|'climbRoute'>>;
 type SkillContext={action:'demoralize'|'coerce';skill:SkillKey;physicalMenace:boolean;targetLevel:number;degree?:DegreeOfSuccess};
 type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStrength?:number;actions:readonly SkillContext['action'][];
  physicalMenace?:true;circumstance?:number;increased?:{rank:number;strength:number;value:number};ignoreLanguagePenalty?:true;
@@ -72,11 +73,16 @@ export function skillOutcomeMovementAllowance(actor:Owner,action:string,speed:nu
  if(skillMovementHasFullSpeed(actor,action))return speed;
  return Math.max(ordinary,...activeOutcomeMovementRules(actor,action).map(r=>Math.min(speed,ordinary+(r.extraFt[degree]??0))));
 }
+/** Cavernstalker Kobold (heritages:35k2aujXYvqUCSS1): natural stone is climbed at half Speed on a success, and at full
+ * Speed on a critical success or with Quick Climb. A climb Speed is unaffected. */
+export const climbsStoneFaster=(actor:Owner)=>actor.side==='pc'&&hasActorHeritage({...actor,side:'pc'},'Kobold','Cavernstalker Kobold');
 export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
  if(speed<=0)return 0;
  degree=stanceClimbDegree(actor,degree);
  const ordinary=5+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
- return skillOutcomeMovementAllowance(actor,'climb',speed,ordinary,degree);
+ const reached=skillOutcomeMovementAllowance(actor,'climb',speed,ordinary,degree);
+ if(actor.climbRoute!=='natural-stone'||!climbsStoneFaster(actor)||degree!=='success'&&degree!=='criticalSuccess')return reached;
+ return degree==='criticalSuccess'||activeOutcomeMovementRules(actor,'climb').length?speed:Math.max(reached,Math.floor(speed/10)*5);
 }
 
 /** Degree upgrade belongs to an actual Swim check, not to the actor's other

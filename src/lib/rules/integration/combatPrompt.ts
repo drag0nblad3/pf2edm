@@ -9,6 +9,7 @@ import {publishedReactionLabel} from './publishedReactions';
 import {WOUNDED_RAGE,woundedRageLabel} from './rage';
 import {INSTANT_BACKUP} from '../combat/loadedShot';
 import {FAKE_OUT} from './attackAid';
+import {featStepName} from './publishedScuttle';
 import {SAVE_REROLLS,saveAnswer,savePreparation} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'feats:F3FJal7SffTQlmFm':'Spell Retaliation (free action) — recharge Spellstrike',
@@ -109,8 +110,8 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  if(reroll?.item)return reroll.name+' (reaction, once per day) — reroll the save, keep the better result';
  if(reroll?.plain)return reroll.name+(reroll.luck?' (spends your '+reroll.luck+')':' (reaction, once per day)')+' — your ally rerolls the save';
  if(reroll)return reroll.name+' (reaction) — reroll the save with +1'+(reroll.keepsHigher?', keep the higher result':'');
- const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId,state.find(c=>c.id===choice.reactorId))??talismanActivationLabel(choice.actionId)??choice.actionId;
- if(['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
+ const base=labels[choice.actionId]??featStepName(choice.actionId)??publishedReactionLabel(choice.actionId,state.find(c=>c.id===choice.reactorId))??talismanActivationLabel(choice.actionId)??choice.actionId;
+ if(featStepName(choice.actionId)||['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }
  if(choice.actionId==='feats:l3YdGb3S9f4dVdUz'){

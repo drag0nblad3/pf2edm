@@ -10,6 +10,7 @@ import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import {ancestrySickenedRecoveryBonus} from '../../ancestryCombatPassives';
 import {ancestrySickenedRecoveryModifiers} from '../../ancestrySaveRules';
 import {recoveryTreatmentModifiers} from './externalRemedyDefinitions';
+import {markEscape} from './conditionResponses';
 import {recordContortionistEscape} from './feintAttackEffects';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
@@ -171,7 +172,12 @@ export function settleEscapeState(state:Combatant[],actorId:string,selected:Cond
  if(!actor)return state;
  if(selected.internalContainment&&(degree==='success'||degree==='criticalSuccess')){
   if(!actor.conditions.some(c=>JSON.stringify(c)===JSON.stringify(selected)))return state;
-  return releaseContainment(state,actorId,g,'escape')??state;
+  const released=releaseContainment(state,actorId,g,'escape');
+  return released?.map(c=>c.id===actorId?markEscape(c,context?.creatureId):c)??state;
  }
- return state.map(c=>c.id===actorId?settleEscapeConditions(c,selected,degree,context):c);
+ return state.map(c=>{
+  if(c.id!==actorId)return c;
+  const settled=settleEscapeConditions(c,selected,degree,context);
+  return degree==='success'||degree==='criticalSuccess'?markEscape(settled,context?.creatureId):settled;
+ });
 }

@@ -13,6 +13,7 @@ import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {settleRadialForcedMovement,forcedMovementPermission} from '../combat/legacyBoardMovement';
 import {publishedPushDistance,maneuverAthleticsActor,maneuverAthleticsBase} from './publishedManeuverSources';
+import {settleTorchContact} from './innerFireContact';
 import {IMPROVED_PUSH,isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {anchorAgainstPush,BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resolution/checks';
@@ -118,7 +119,9 @@ export function createRadialFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
    const window:RuleEvent={id:windowId,transactionId:event.transactionId,actorId:p.a.id,targetIds:[p.t.id],actionId:i.action.definition.id,type:'movement.leave',data:{window:'blade-brake',feet:degree==='criticalSuccess'?p.feet.critical:p.feet.success}};
    return {status:'pending',windowId,choices:[{id:JSON.stringify([windowId,p.t.id,BLADE_BRAKE]),eventId:windowId,reactorId:p.t.id,actionId:BLADE_BRAKE}],continuation:{degree},events:[event,window]};
   }
-  return {status:'continue',events:[event],changes:[change()],trace:[]};
+  // Pushing is a Shove; pulling is not.
+  const torch=p.direction==='away'?settleTorchContact(applyRadialFollowup(s,change(),g),{id:i.occurrenceId,rootId:i.action.context.instance!.rootId},p.a.id,p.t.id,degree,g.turnOwnerId,random):undefined;
+  return {status:'continue',events:[event,...torch?.events??[]],changes:[change(),...torch?.changes??[]],trace:[]};
  },resume(s,i,continuation,decision,random){
   const p=plan(s,i),saved=continuation as {degree?:unknown};
   if(!p||!saved||typeof saved!=='object'||!degrees.has(String(saved.degree))||decision.windowId!==i.occurrenceId+':blade-brake')throw Error('Invalid Blade Brake continuation');

@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK1_ENCOUNTER_MAP } from './encounters';
 import { SUNBOUGH_MAPS } from './maps';
+import { S3_BEETLE_CIPHER_PUZZLE } from './crossBookMysteries';
 
 /**
  * Book 1, Chapter 3: Stone-Cast Shadows & Campus Defense (Levels 3–4).
@@ -719,6 +720,7 @@ export const SUNBOUGH_SESSION_3_CAVERNS: SessionModule = {
           },
         },
       ],
+      optionalPuzzle: S3_BEETLE_CIPHER_PUZZLE,
       returnNodeId: 's3-caverns-hub',
       nextNodeId: 's3-warroom-combat',
       nextLabel: 'Push Through the Central Clay Crossroads',

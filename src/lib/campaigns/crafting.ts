@@ -1,3 +1,4 @@
+import {ancestryDowntimeModifiers} from '../ancestryCombatPassives';
 import {acupunctureModifiers} from './acupuncture';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,ProficiencyRank} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
@@ -122,7 +123,7 @@ function ordinaryCraftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const ordinary=toolkitCheckModifier(pc,'crafting',kit);
  const rank=pc.skills?.crafting?.profRank??0,specialty=projectSpecialty(pc,item);
  if(!craftable(item,pc))return ordinary;
- const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=acupunctureModifiers(pc);
+ const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=[...acupunctureModifiers(pc),...ancestryDowntimeModifiers(pc)];
  if(specialty&&rank>=2)
   extra.push({source:specialtySource,type:'circumstance',value:rank>=6?2:1});
  const dose=reviewedCraftConsumable(item,'craft-preview');
@@ -143,7 +144,7 @@ export function craftProjectStatistic(pc:CharacterSheet,item:EquipmentRecord):{s
  const rank=pc.skills?.crafting?.profRank??0,ordinary=ordinaryCraftProjectModifier(pc,item);
  const medicineRank=craftable(item,pc)?medicalCraftRank(pc,item):undefined;
  if(medicineRank!==undefined){
-  const modifier=challengeModifier(pc,'medicine')+stackModifiers(acupunctureModifiers(pc)).total;
+  const modifier=challengeModifier(pc,'medicine')+stackModifiers([...acupunctureModifiers(pc),...ancestryDowntimeModifiers(pc)]).total;
   if(Number.isSafeInteger(modifier)&&(![2,4,6,8].includes(rank)||modifier>ordinary))return {skill:'medicine',rank:medicineRank,modifier};
  }
  return {skill:'crafting',rank,modifier:ordinary};

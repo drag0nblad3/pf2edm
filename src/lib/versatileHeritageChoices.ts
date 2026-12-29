@@ -8,8 +8,14 @@ export const DRACONIC_EXEMPLARS=exemplars;
 export type DongunLoreOption='Engineering Lore'|'Explosive Lore'|'Firearm Lore';
 export type HoldMarkEmblem='burning-sun'|'deaths-head'|'defiled-corpse'|'empty-hand';
 export interface KoboldBenefactorChoice { shape:'line'|'cone'; damageType:string; save:'fortitude'|'reflex'|'will'; tradition:'arcane'|'divine'|'occult'|'primal' }
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;ceremonyOfTheEvenedHand?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string;toothAndClaw?:string;elementalWrathDamage?:'acid'|'cold'|'electricity'|'fire';animalSense?:'darkvision'|'low-light-vision'|'scent';naturalSense?:'darkvision'|'low-light-vision'|'scent'|'tremorsense'|'echolocation';dualbornElements?:readonly ('air'|'earth'|'fire'|'water')[];benefactorDamage?:'acid'|'cold'|'electricity'|'fire'|'sonic'|'poison'|'spirit'|'mental';dongunLores?:readonly DongunLoreOption[];holdMark?:HoldMarkEmblem;clanLore?:DwarfClanKey;freeHeartBackground?:string;adaptedCantrip?:{tradition:'arcane'|'divine'|'occult'|'primal';spell:string;/** The known cantrip a repertoire gives up for it. */replaces?:string};unconventionalWeapon?:string;samsaranWeapons?:readonly string[];dreamingHeirloomLores?:readonly [string,string];naturalMutagen?:NaturalMutagenKey;nativeWaters?:'fresh'|'salt';ancestralLinguisticsLanguage?:string;consultTheStarsSkill?:SkillKey;koboldBreathBenefactor?:KoboldBenefactorChoice;/** Answers to the choices the heritage publishes, joined as a feat's saved choices are. */heritage?:string}
+export interface VersatileChoices {/** Chosen of Lamashtu: the other goblin heritage. */lamashtuHeritage?:string;/** Cultural Adaptability: the adopted ancestry and the feat learned from it. */culturalFeat?:{ancestry:string;feat:string};/** Adaptive Adept: a cantrip or 1st-rank spell. */adaptiveAdept?:string;exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;ceremonyOfTheEvenedHand?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string;toothAndClaw?:string;elementalWrathDamage?:'acid'|'cold'|'electricity'|'fire';animalSense?:'darkvision'|'low-light-vision'|'scent';naturalSense?:'darkvision'|'low-light-vision'|'scent'|'tremorsense'|'echolocation';dualbornElements?:readonly ('air'|'earth'|'fire'|'water')[];benefactorDamage?:'acid'|'cold'|'electricity'|'fire'|'sonic'|'poison'|'spirit'|'mental';dongunLores?:readonly DongunLoreOption[];holdMark?:HoldMarkEmblem;clanLore?:DwarfClanKey;freeHeartBackground?:string;adaptedCantrip?:{tradition:'arcane'|'divine'|'occult'|'primal';spell:string;/** The known cantrip a repertoire gives up for it. */replaces?:string};unconventionalWeapon?:string;samsaranWeapons?:readonly string[];dreamingHeirloomLores?:readonly [string,string];naturalMutagen?:NaturalMutagenKey;nativeWaters?:'fresh'|'salt';ancestralLinguisticsLanguage?:string;consultTheStarsSkill?:SkillKey;koboldBreathBenefactor?:KoboldBenefactorChoice;/** Answers to the choices the heritage publishes, joined as a feat's saved choices are. */heritage?:string}
 export const ELF_ATAVISM_OPTIONS=['Cavern Elf','Arctic Elf','Desert Elf','Seer Elf','Whisper Elf'] as const;
+export const GOBLIN_HERITAGES=['Charhide Goblin','Dokkaebi Goblin','Irongut Goblin','Razortooth Goblin','Snow Goblin','Tailed Goblin','Treedweller Goblin','Unbreakable Goblin'] as const;
+/** What Cultural Adaptability can teach: customs and training that work for a body of any ancestry. */
+export const CULTURAL_FEATS:Readonly<Record<string,readonly string[]>>={
+ Dwarf:['Dwarven Lore','Dwarven Weapon Familiarity'],Elf:['Elven Lore','Elven Weapon Familiarity'],Gnome:['Gnome Weapon Familiarity'],
+ Goblin:['Burn It!','Goblin Lore','Goblin Song','Goblin Weapon Familiarity'],Leshy:['Leshy Lore'],Orc:['Orc Lore','Orc Weapon Familiarity'],
+};
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
  'Bestial Manifestation':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed','versatile p']},{name:'Hoof',die:6,type:'bludgeoning',traits:['finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['finesse','unarmed']},{name:'Tail',die:4,type:'bludgeoning',traits:['agile','finesse','unarmed']}]
@@ -133,10 +139,22 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
  if(ownedFixedAncestrySource(feats,20,{feat:'Consult the Stars',sourceId:'feats:NySPRgD0FjZY2QGs'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')&&choices?.consultTheStarsSkill&&CONSULT_THE_STARS_SKILLS.includes(choices.consultTheStarsSkill)){
   out.consultTheStarsSkill=choices.consultTheStarsSkill;
  }
- if(ownedFixedAncestrySource(feats,20,{feat:'Kobold Breath',sourceId:'feats:PPUNMjRLQYnmwQvF'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')&&choices?.koboldBreathBenefactor){
+ if([{feat:'Kobold Breath',sourceId:'feats:PPUNMjRLQYnmwQvF'},{feat:"Benefactor's Strike",sourceId:'feats:9tO7Kovo3Ugy0175'}].some(f=>ownedFixedAncestrySource(feats,20,f,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))&&choices?.koboldBreathBenefactor){
   const kb=choices.koboldBreathBenefactor;
   if((kb.shape==='line'||kb.shape==='cone')&&['fortitude','reflex','will'].includes(kb.save)&&['arcane','divine','occult','primal'].includes(kb.tradition)&&kb.damageType?.trim())
     out.koboldBreathBenefactor={...kb,damageType:kb.damageType.trim().toLowerCase()};
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Chosen of Lamashtu',sourceId:'feats:eVn6hBjNjTB4liKw'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const other=GOBLIN_HERITAGES.find(x=>x===choices?.lamashtuHeritage&&ancestryIdentity(x)!==h);
+  if(other)out.lamashtuHeritage=other;else issues.push('Choose another goblin heritage for Chosen of Lamashtu.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Cultural Adaptability',sourceId:'feats:Z56DtGBd3AcZOCeG'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const learned=choices?.culturalFeat;
+  if(learned&&Object.hasOwn(CULTURAL_FEATS,learned.ancestry)&&CULTURAL_FEATS[learned.ancestry].includes(learned.feat))out.culturalFeat={ancestry:learned.ancestry,feat:learned.feat};
+  else issues.push('Choose an ancestry and its feat for Cultural Adaptability.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Adaptive Adept',sourceId:'feats:DBWfPOYZaupwo3rz'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.adaptiveAdept?.trim())out.adaptiveAdept=choices.adaptiveAdept.trim();else issues.push('Choose an Adaptive Adept spell.');
  }
  const own=heritageChoice(undefined,heritage);
  if(own?.options.length){
@@ -160,4 +178,12 @@ export function actorDraconicResistance(actor:Combatant,source?:Combatant){
 export function elfAtavismHeritage(heritage:string,feats:readonly ImportedFeat[],choices?:VersatileChoices){
  const choice=resolveVersatileChoices(heritage,feats,choices).choices.elfAtavism;
  return ELF_ATAVISM_OPTIONS.find(x=>x===choice);
+}
+/** A second heritage that a feat gives: Elf Atavism, or Chosen of Lamashtu. */
+export function borrowedHeritage(heritage:string,feats:readonly ImportedFeat[],choices?:VersatileChoices):{ancestry:'Elf'|'Goblin';heritage:string}|undefined{
+ const elf=elfAtavismHeritage(heritage,feats,choices);
+ if(elf)return {ancestry:'Elf',heritage:elf};
+ if(!choices?.lamashtuHeritage)return;
+ const goblin=resolveVersatileChoices(heritage,feats,choices).choices.lamashtuHeritage;
+ return goblin?{ancestry:'Goblin',heritage:goblin}:undefined;
 }

@@ -1,3 +1,4 @@
+import {burningTorchGoblin} from '../lib/ancestryCombatPassives';
 import {CAST_WAITS,beginCastRequest} from '../lib/rules/integration/beginCast';
 import type {Combatant} from '../types/pf2e';
 import {applyRingBell,bellRingers,ringBellChange,ringBellResult} from '../lib/rules/integration/implementAdept';
@@ -325,6 +326,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
           return applyCombatConditionGrants(c,[kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,holdingReachFt:meleeReachFt(activeCombatant,weapon),durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'}]);
         }),target.id,10+getEffectiveSkill(activeCombatant,'athletics')));
+        if((deg==='success'||deg==='criticalSuccess')&&burningTorchGoblin(target))applyDamageToCombatant(activeCombatant.id,rollDie(6),'fire',false,'Torch Goblin',{attackerId:target.id});
         if(kind==='knockdown'&&deg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Knockdown');
         pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
         enemyStepDelayRef.current=900;return;

@@ -3,6 +3,7 @@ import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compile
 import { SUNBOUGH_BOOK3_ENCOUNTER_MAP } from './encountersBook3';
 import { SUNBOUGH_BOOK3_MAPS, SUNBOUGH_MAPS } from './maps';
 import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
+import { S11_BEETLE_TRIANGULATION_NODE } from './crossBookMysteries';
 
 /**
  * Book 3, Chapter 4: Julara's Plight & The Smuggler Caves Finale (Levels 11 -> 12).
@@ -246,8 +247,19 @@ export const SUNBOUGH_SESSION_11_JULARA_REBELLION: SessionModule = {
           targetNodeId: 's11-faction-imara',
           timeCostSegments: 1,
         },
+        {
+          id: 'lead-s11-beetle-triangulation',
+          title: 'Secret Lead · Chart-Table Audit: Triangulate the Beetle-Wing Supply Cove',
+          location: 'Hall of the Watchful Ibex · Coastal Chart Alcove',
+          category: 'Investigation',
+          description: 'Cross-reference Books 1–3 beetle-wing bearings on Julara’s harbor grid to intercept a Storm-Knight ritual shipment and shave 2 hours off Ajban’s Sacrifice Clock.',
+          targetNodeId: S11_BEETLE_TRIANGULATION_NODE.id,
+          timeCostSegments: 0,
+        },
       ],
     },
+
+    [S11_BEETLE_TRIANGULATION_NODE.id]: S11_BEETLE_TRIANGULATION_NODE,
 
     // Faction 1: Iron-Tail Smiths
     's11-faction-iron-tail': {

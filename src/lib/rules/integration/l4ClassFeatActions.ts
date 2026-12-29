@@ -121,6 +121,7 @@ import { grantedMoveOptions, playGrantedMove } from './delegatedTacticMovement';
 import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
+import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -418,7 +419,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries(SKILL_FEAT_ACTIONS).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);
@@ -426,6 +427,13 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return settled;
     },
   }])),
+  [CHAMELEON.id]: {
+    run(r) {
+      need(ownsChameleon(r.actor), 'This needs the chameleon gnome heritage');
+      r.note({ detail: '+2 circumstance bonus to Stealth checks while your surroundings stay as they are' });
+      return timed(r, r.state, r.actor.id, [chameleonGrant], 600);
+    },
+  },
   [GUARDIAN_FEAT_IDS.coveringStance]: {
     run(r) {
       guardianFeat(r, 'covering stance', 2);
@@ -1555,16 +1563,6 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const lore = (r.mode ?? 'General Lore').trim() || 'General Lore';
       r.note({ detail: `Temporarily trained in ${lore} for 10 minutes (or until critical failure)` });
       return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Eclectic Obsession', note: lore, durationRounds: 100, expiresAt: 'start', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
-    },
-  },
-  // Intuitive Illusions (L5 Gnome, free action 1/day at start of turn, prereq Illusion Sense): sustain an active illusion spell for free.
-  'feats:MwjnRpVn3br88Caj': {
-    run(r) {
-      owned(r, 'Ancestry');
-      need((r.actor.feats ?? []).some((f) => f.name.trim().toLowerCase() === 'illusion sense'), 'Intuitive Illusions requires Illusion Sense');
-      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
-      r.note({ detail: 'Sustains an active illusion spell as a free action at the start of turn' });
-      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Intuitive Illusions Sustained', durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
     },
   },
   // Cadence Call (L6 Marshal, 1/min, flourish): allies in marshal's aura become Quickened (Stride only) until end of their next turn.

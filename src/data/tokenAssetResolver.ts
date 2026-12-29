@@ -52,6 +52,7 @@ import {resolveEncounterTokenEarly} from './tokenAssetEncounterEarly';
 import {resolveEncounterTokenLate} from './tokenAssetEncounterLate';
 import {resolveHoldingTokenAsset} from './artHolding/tokenArtHolding';
 import {resolveEarlierActHoldingTokenAsset} from './artHolding/earlierActTokenArtHolding';
+import {resolveEnemySpriteUrl} from './enemySpriteMap';
 
 /**
  * Checks whether a portrait URL is legacy SVG code art so saved rosters
@@ -68,12 +69,16 @@ export function isLegacyCodeArtUrl(url?: string): boolean {
  * Returns undefined for custom/unmatched characters (never produces code-drawn art).
  */
 export function resolveGeneratedTokenUrl(input: {
+  compendiumId?: string;
   id?: string;
   name?: string;
   className?: string;
   traits?: string[];
   role?: string;
 }): string | undefined {
+  const mappedEnemySprite = resolveEnemySpriteUrl(input.compendiumId);
+  if (mappedEnemySprite) return mappedEnemySprite;
+
   const hay = `${input.id ?? ''} ${input.name ?? ''} ${input.className ?? ''} ${(input.traits ?? []).join(' ')} ${input.role ?? ''}`.toLowerCase();
 
   // All 14 Named Iconic PCs

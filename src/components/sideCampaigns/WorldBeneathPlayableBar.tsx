@@ -24,6 +24,7 @@ import {
   WORLD_BENEATH_STORAGE_KEY,
   type WorldBeneathDelveState,
 } from '../../lib/campaigns/worldBeneathDelveRuntime';
+import { hydrateSideCampaignEncounterSprites } from '../../data/sideCampaignSpriteAtlas';
 import type { CombatEncounterData } from '../../types/pf2e';
 import { InspectProvider } from '../InspectOverlay';
 import { TacticalCombatBoard } from '../TacticalCombatBoard';
@@ -117,17 +118,29 @@ export const WorldBeneathPlayableBar: React.FC<WorldBeneathPlayableBarProps> = (
 
   useEffect(() => {
     if (!pendingLaunch) return;
+    let alive = true;
+    const req = pendingLaunch;
+    const region = topologyRaw.regions.find((r) => r.id === req.regionId);
     const compiled = compileWorldBeneathEncounter(state, {
-      encounterId: pendingLaunch.encounterId,
-      encounterName: pendingLaunch.encounterName,
-      regionId: pendingLaunch.regionId,
-      intendedLevel: pendingLaunch.intendedLevel,
-      nominalXp: pendingLaunch.rewardXp,
+      encounterId: req.encounterId,
+      encounterName: req.encounterName,
+      regionId: req.regionId,
+      intendedLevel: req.intendedLevel,
+      nominalXp: req.rewardXp,
       resolvedMapImageUrl: targetMapSrc,
     });
-    playSideCampaignSfx('stoneLatch');
-    setActiveCombat({ request: pendingLaunch, encounter: compiled.encounter });
     onConsumePendingLaunch();
+    void hydrateSideCampaignEncounterSprites(compiled.encounter, 'world-beneath', {
+      regionId: req.regionId,
+      stratum: region?.darklandsStratum,
+    }).then((hydrated) => {
+      if (!alive) return;
+      playSideCampaignSfx('stoneLatch');
+      setActiveCombat({ request: req, encounter: hydrated });
+    });
+    return () => {
+      alive = false;
+    };
   }, [pendingLaunch, state, targetMapSrc, onConsumePendingLaunch]);
 
   const handleSelectSlot = (slotId: SaveSlotId) => {

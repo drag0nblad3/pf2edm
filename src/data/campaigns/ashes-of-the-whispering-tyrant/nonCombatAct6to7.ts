@@ -1,3 +1,4 @@
+import { ASHES_BACKDROP_URIS, resolveAshesNpcPortraitUri } from './artMetadata';
 import type {
   ChaseScene,
   ConversationScene,
@@ -7,7 +8,6 @@ import type {
   InfiltrationScene,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 import { S24_FIVEFOLD_MASTER_PUZZLE } from './crossActMysteries';
 
 /**
@@ -24,7 +24,7 @@ export const S20_COALITION_COUNCIL: InfluenceScene = {
   type: 'influence',
   title: 'Coalition on the Ash-Plains of Adorak',
   location: 'Adorak Frontier · Allied Camp Perimeter',
-  backdropUrl: ASHES_MAPS.milestoneCrossroads.url,
+  backdropUrl: ASHES_BACKDROP_URIS.adorakSeals,
   restAvailability: 'full',
   narration:
     'Beneath Gallowspire’s towering black silhouette, the air itself tastes of iron and old grave-dust. Ustalavic cavalry officers eye Shudderwood werewolf scouts warily across the trench fires while Palatine supply sergeants whisper of retreating before the ash-storms close in. Steady **Lady Ilona Dracov** and **Varek, Silver-Scarred Hunter** so the Grand Coalition locks ranks before you strike the fifth Consecration Site!',
@@ -36,6 +36,7 @@ export const S20_COALITION_COUNCIL: InfluenceScene = {
       id: 'ashes-npc-dracov-adorak',
       name: 'Lady Ilona Dracov',
       role: 'Ustalavic Expeditionary Commissioner',
+      portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-dracov-adorak') ?? undefined,
       appearance: 'Silver-haired magistrate in steel-trimmed Ustalavic riding coat gripping a sealed Lastwall banner-case.',
       perceptionDC: 36,
       willDC: 36,
@@ -70,6 +71,7 @@ export const S20_COALITION_COUNCIL: InfluenceScene = {
       id: 'ashes-npc-varek-adorak',
       name: 'Varek, Silver-Scarred Hunter',
       role: 'Shudderwood Pack Alpha & Frontier Scout',
+      portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-varek-adorak') ?? undefined,
       appearance: 'Broad-shouldered scarred woodsman with yellow predator eyes, wearing an ash-grey wolfskin mantle.',
       perceptionDC: 36,
       willDC: 35,
@@ -110,7 +112,7 @@ export const S21_TROPHY_INFILTRATION: InfiltrationScene = {
   type: 'infiltration',
   title: 'Silent Entry to the Ossuary Trophy Hall',
   location: 'Outer Gallowspire · Trophy Gallery Lock-Corridor',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.carrionOssuary,
   restAvailability: 'short_only',
   narration:
     'With the vestibule’s Banshee’s Symphony hushed, three tiers of obsidian display niches lead toward the Skulltaker’s inner gallery—guarded by heavy door-wardens and necromantic chime-locks. Execute a **PF2e Timed Infiltration** (earn **6 Infiltration Points**, keep **Gallery Awareness below 10**).\n\nA **Clean Infiltration** glides silently past the Obsidian Reliquary Door-Wardens completely, dropping your squad directly into the Skulltaker’s Trophy Hall with unlocked reliquary latches and 900 gp in reclaimed Ozem silver plate! Blowing cover awakens the door-wardens for an open lock-room battle.',
@@ -219,7 +221,7 @@ export const S22_ASSAULT_BRIEFING: ConversationScene = {
   type: 'conversation',
   title: 'Trumpets Before the Obsidian Spire',
   location: 'Grand Consecration Camp · Final Assault Staging Line',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.adorakSeals,
   npcId: 'ashes-npc-ser-halden-kerr',
   restAvailability: 'full',
   recommendLongRest: true,
@@ -298,7 +300,7 @@ export const S22_ECLIPSE_CHASE: ChaseScene = {
   type: 'chase',
   title: 'Sprint Beneath the Eclipse-Engine’s Arc',
   location: 'Gallowspire · Shattering Mid-Rampart Stair',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
   restAvailability: 'none',
   restReason: 'The rotating Eclipse-Engine directly overhead is sweeping emerald beams across the open stairs—reach the vaulted conduit gallery now!',
   narration:
@@ -361,7 +363,7 @@ export const S23_VAULT_APPROACH: ExplorationScene = {
   type: 'exploration',
   title: 'Passages of the Shifting Bell-Vault',
   location: 'Gallowspire Sub-Sanctum · Descending Obsidian Ring',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
   restAvailability: 'full',
   recommendLongRest: true,
   restReason: 'Calm Level 20 staging landing beneath the silenced Scythe-Gate before awakening the Ash Vault guardians.',
@@ -456,7 +458,7 @@ export const S23_EVE_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'One Last Watch Before the Second Fire',
   location: 'Gallowspire Sub-Sanctum · Inner Crucible Landing',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
   narration:
     'The twin draconic guardians lie silent behind you. Only one descent remains—down the final obsidian spiral to face the Pale Regent and snuff the chained emerald crystal forever. Through the clear silver resonance of all five reclaimed Consecration Sites, warm familiar voices reach your Level 20 Crusader Relics for one quiet farewell before the final battle.',
   nextNodeId: 'ashes-s23-debrief',
@@ -559,7 +561,7 @@ export const S24_CRUCIBLE_THRESHOLD: ExplorationScene = {
   type: 'exploration',
   title: 'Outer Ring of the Second Fire',
   location: 'Gallowspire Sub-Sanctum · Final Descent Threshold',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
   restAvailability: 'full',
   recommendLongRest: true,
   restReason: 'Final Level 20 Daily Preparations on the consecrated landing before stepping onto the Lower Spiral.',
@@ -618,7 +620,7 @@ export const S24_EPILOGUE_DAWN: DowntimeScene = {
   type: 'downtime',
   title: 'Dawn Over Lantern Watch · Campaign Epilogue',
   location: 'Lantern Watch & the Reclaimed Frontier · One Month Later',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
   narration:
     'A clear autumn morning breaks gold over Lantern Watch’s rebuilt curtain wall. For the first time in a generation, no grey mist rolls down from the western ridge—only clean pine wind and the distant bronze chimes of Sallowfield and Vigil answering each other across the border. Before closing the Level 1–20 Chronicle forever, share one final morning with the friends who walked every mile beside you.',
   nextNodeId: 'ashes-s24-debrief',

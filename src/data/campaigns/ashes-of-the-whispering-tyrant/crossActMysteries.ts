@@ -1,3 +1,4 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type {
   ChaseScene,
   ConversationScene,
@@ -5,7 +6,6 @@ import type {
   OptionalPuzzle,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 
 /**
  * Campaign-spanning multi-act mysteries, secret hub leads, master puzzles,
@@ -33,7 +33,7 @@ export const S5_LEAD_SEAL_AUDIT: ExplorationScene = {
   type: 'exploration',
   title: 'Audit of Palatine Seal #19 · The Seventh Lantern',
   location: 'Lepidstadt Palatine Hall · Sealed Diplomatic Pouch Vault',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
   narration:
     'Acting on the suspicious Palatine double-key countermark and Brother Corvus’s ciphered *PYRE* manifest naming *"Lantern Seven — Seal #19"*, you slip into the midnight diplomatic pouch room behind Lady Dracov’s chambers. Stacks of wax-stamped border dispatches sit beside a locked brass clerk’s strongbox bearing the monogram **C.V.**',
   allowExplorationActivityPick: false,
@@ -83,7 +83,7 @@ export const S7_VESPER_TRIBUNAL: ConversationScene = {
   type: 'conversation',
   title: 'Tribunal of the Seventh Lantern',
   location: 'Caliphas · Palatine Courier Vault (Before Dawn)',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
   npcId: 'ashes-npc-lady-ilona-dracov',
   restAvailability: 'short_only',
   introNarration:
@@ -170,7 +170,7 @@ export const S15_PHYLACTERY_COLLAPSE: ExplorationScene = {
   type: 'exploration',
   title: 'Countess Evelina’s Shadow-Debt · Shattering the Mirror-Ward',
   location: 'Vorath’s Undercroft · Outer Phylactery Resonance Ring',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.caliphasFoundry,
   restAvailability: 'none',
   restReason: 'The silver counter-key Evelina’s courier slipped into your hand is humming—crack Vorath’s outer phylactery ring before he rallies his choir!',
   narration:
@@ -209,7 +209,7 @@ export const S12_MALRIK_ASH_FUNERAL: ExplorationScene = {
   type: 'exploration',
   title: 'Ash-Funeral of the Third Sun-Lance',
   location: 'Broken Bridge to Vigil · Consecrated Center Pier',
-  backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+  backdropUrl: ASHES_BACKDROP_URIS.brokenBridge,
   restAvailability: 'short_only',
   narration:
     'Silence washes over the mist-filled gorge. Hearing the exact roll of four hundred Vigil citizens who escaped alive because he held this span—and confronted with proof of the Whispering Way’s false soul-rivet hammered into his dying chest—**Sir Malrik** lowers his greatsword.\n\nWith both iron gauntlets, the Graveknight grips the violet-glowing rivet bolted into his own breastplate and wrenches it free in a shower of blinding amber fire. Dropping to one knee before the ruined Ozem Bridge-Chapel, his voice echoes clear and human for the first time in years: *"Four hundred lived… then my watch is finally done. Carry our Third Bridge standard back into Vigil, Wardens—my men still wait in the dark beneath the square."*',
@@ -248,7 +248,7 @@ export const S13_LEAD_THIRD_BRIDGE: ConversationScene = {
   type: 'conversation',
   title: 'Muster of the Third Bridge Remnant',
   location: 'Ruins of Vigil · Sunken Sun-Lance Muster Crypt',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   introNarration:
     'The moment you carry Sir Malrik’s redeemed **Third Bridge Standard** past Vigil’s east gate, a faint silver trumpet answers from an iron cellar grate beneath Monument Row! Descending the ash-draped steps, you find twelve translucent, armor-clad spectral knights of the Third Sun-Lance standing silently at attention—not bound by Tar-Baphon, but waiting endlessly for their commander’s dismissal.',
   startTurnId: 'turn-s13-remnant',
@@ -290,7 +290,7 @@ export const S13_SLUICE_FLANK: ExplorationScene = {
   type: 'exploration',
   title: 'The Third Bridge Cathedral Flood-Sluice',
   location: 'Ruins of Vigil · Subterranean Sluice Tunnel',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -329,7 +329,7 @@ export const S17_CHART_DECISION: ConversationScene = {
   type: 'conversation',
   title: 'Course Across the Ashen Mere',
   location: 'Flagship Lantern’s Resolve · Wheelhouse Chart-Table',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   npcId: 'ashes-npc-captain-maren-vess',
   restAvailability: 'short_only',
   introNarration:
@@ -396,7 +396,7 @@ export const S17_REEF_CHASE: ChaseScene = {
   type: 'chase',
   title: 'Threading the Sunken Lantern Reef',
   location: 'Lake Encarthan · Submerged Crusade Wreck-Shoals',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'none',
   restReason: 'Razor-sharp granite teeth and skeletal wreck-masts scrape inches beneath your keel—keep ahead of the sweeping ghost-searchlights!',
   narration:
@@ -458,7 +458,7 @@ export const S17_STERN_SABOTAGE: ExplorationScene = {
   type: 'exploration',
   title: 'Silent Grapple Beneath the Marshal’s Stern-Castle',
   location: 'Enemy Black-Sail Flagship · Stern Powder-Deck & Anchor Well',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -573,7 +573,7 @@ export const S24_HARMONIC_BREACH: ExplorationScene = {
   type: 'exploration',
   title: 'The Fivefold Harmonic Breach',
   location: 'Gallowspire Sub-Sanctum · Shattered Outer Resonance Ring',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.gallowspireCrucible,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:

@@ -32,7 +32,7 @@ export const SUNBOUGH_MAPS = {
   campusOverview: {
     id: 'campus-overview',
     label: 'Sunbough Collegium Island Campus',
-    url: mapUrl('01_academy_island_campus_overview_3df8df9c.png'),
+    url: mapUrl('01_academy_island_campus_overview_3df8df9c.webp'),
     gridWidth: 18,
     gridHeight: 24,
     book: 1,
@@ -44,7 +44,7 @@ export const SUNBOUGH_MAPS = {
   spireDormitory: {
     id: 'spire-dormitory',
     label: 'Spire Dormitory & Twin Baths',
-    url: mapUrl('02_spire_dormitory_33x22_25cba821.png'),
+    url: mapUrl('02_spire_dormitory_33x22_25cba821.webp'),
     gridWidth: 33,
     gridHeight: 22,
     pxPerSquare: 40,
@@ -56,7 +56,7 @@ export const SUNBOUGH_MAPS = {
   storageBarn: {
     id: 'storage-barn',
     label: 'Sunbough Storage Barn',
-    url: mapUrl('03_storage_barn_12x16_1959e401.png'),
+    url: mapUrl('03_storage_barn_12x16_1959e401.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -68,7 +68,7 @@ export const SUNBOUGH_MAPS = {
   introductionCeremony: {
     id: 'introduction-ceremony',
     label: 'Keyhole Mosaic Dais (Introduction Ceremony)',
-    url: mapUrl('04_introduction_ceremony_12x16_1cff71ef.png'),
+    url: mapUrl('04_introduction_ceremony_12x16_1cff71ef.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -80,7 +80,7 @@ export const SUNBOUGH_MAPS = {
   scarletCaps: {
     id: 'scarlet-caps',
     label: 'Scarlet Cap Grove',
-    url: mapUrl('05_scarlet_caps_15x20_677be948.png'),
+    url: mapUrl('05_scarlet_caps_15x20_677be948.webp'),
     gridWidth: 15,
     gridHeight: 20,
     pxPerSquare: 60,
@@ -92,7 +92,7 @@ export const SUNBOUGH_MAPS = {
   auditorium: {
     id: 'auditorium',
     label: 'Tireless Auditorium (Masking Hall)',
-    url: mapUrl('06_auditorium_18x24_22aea9d4.png'),
+    url: mapUrl('06_auditorium_18x24_22aea9d4.webp'),
     gridWidth: 18,
     gridHeight: 24,
     pxPerSquare: 48,
@@ -104,7 +104,7 @@ export const SUNBOUGH_MAPS = {
   kitchen: {
     id: 'kitchen',
     label: 'Collegium Dining Hall Kitchen',
-    url: mapUrl('07_kitchen_12x16_1e222daa.png'),
+    url: mapUrl('07_kitchen_12x16_1e222daa.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -116,7 +116,7 @@ export const SUNBOUGH_MAPS = {
   stardayTournament: {
     id: 'starday-tournament',
     label: 'Sparring Field (Starday Bouts)',
-    url: mapUrl('08_starday_tournament_15x20_1629f9a6.png'),
+    url: mapUrl('08_starday_tournament_15x20_1629f9a6.webp'),
     gridWidth: 15,
     gridHeight: 20,
     pxPerSquare: 60,
@@ -128,7 +128,7 @@ export const SUNBOUGH_MAPS = {
   welcomeWalk: {
     id: 'welcome-walk',
     label: 'Welcome Walk Plaza',
-    url: mapUrl('09_welcome_walk_21x14_80917dcb.png'),
+    url: mapUrl('09_welcome_walk_21x14_80917dcb.webp'),
     gridWidth: 21,
     gridHeight: 14,
     pxPerSquare: 60,
@@ -140,7 +140,7 @@ export const SUNBOUGH_MAPS = {
   treeStumpLibrary: {
     id: 'tree-stump-library',
     label: 'Tree-Stump Library',
-    url: mapUrl('10_tree_stump_library_24x16_c8aaaeee.png'),
+    url: mapUrl('10_tree_stump_library_24x16_c8aaaeee.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 52,
@@ -152,7 +152,7 @@ export const SUNBOUGH_MAPS = {
   infestedCaverns: {
     id: 'infested-caverns',
     label: 'Under-Library Infested Caverns',
-    url: mapUrl('11_infested_caverns_24x32_d461c75c.png'),
+    url: mapUrl('11_infested_caverns_24x32_d461c75c.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -167,7 +167,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   canalCityOverview: {
     id: 'kafira-canal-city-overview',
     label: 'Kafira Ring-Canal Metropolis',
-    url: mapUrl('10_canal_city_overview_7852b1a8.png'),
+    url: mapUrl('10_canal_city_overview_7852b1a8.webp'),
     gridWidth: 18,
     gridHeight: 24,
     book: 2,
@@ -179,7 +179,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   storeroomWing: {
     id: 'clay-kiln-storeroom-wing',
     label: 'Old Storeroom Wing & Domed Laboratory',
-    url: mapUrl('01_hababe_building_27x18_d137d446.png'),
+    url: mapUrl('01_hababe_building_27x18_d137d446.webp'),
     gridWidth: 27,
     gridHeight: 18,
     pxPerSquare: 48,
@@ -191,7 +191,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   animalLot: {
     id: 'madas-animal-lot',
     label: 'Mada’s Wondrous Menagerie Yard',
-    url: mapUrl('02_the_animal_lot_30x20_edf34f4c.png'),
+    url: mapUrl('02_the_animal_lot_30x20_edf34f4c.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -203,7 +203,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   rethsShack: {
     id: 'rethors-gang-shack',
     label: 'Rethor’s Canal-Edge Gang Shack',
-    url: mapUrl('03_reths_shack_12x16_9ba54c94.png'),
+    url: mapUrl('03_reths_shack_12x16_9ba54c94.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -215,7 +215,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   carnivorousGardens: {
     id: 'carnivorous-gardens-court',
     label: 'The Carnivorous Gardens Conservatory',
-    url: mapUrl('04_carnivorous_gardens_12x16_8687332d.png'),
+    url: mapUrl('04_carnivorous_gardens_12x16_8687332d.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -227,7 +227,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   forcedMigration: {
     id: 'cascade-falls-drake-nest',
     label: 'Cascade Falls & Drake Rapids',
-    url: mapUrl('05_forced_migration_12x16_a0088624.png'),
+    url: mapUrl('05_forced_migration_12x16_a0088624.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -239,7 +239,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   woodcarversHouse: {
     id: 'gonas-woodcarver-yard',
     label: 'Woodcarver Gona’s Workshop & Yard',
-    url: mapUrl('06_woodcarvers_house_12x16_0d34ecc7.png'),
+    url: mapUrl('06_woodcarvers_house_12x16_0d34ecc7.webp'),
     gridWidth: 12,
     gridHeight: 16,
     pxPerSquare: 72,
@@ -251,7 +251,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   subterraneanHideout: {
     id: 'furnace-pot-cliffside-forge',
     label: 'Furnace-Pot Uba’s Cliffside Forge',
-    url: mapUrl('07_subterranean_hideout_30x20_bd8952f1.png'),
+    url: mapUrl('07_subterranean_hideout_30x20_bd8952f1.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -263,7 +263,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   thievesSwamp: {
     id: 'marsh-queen-thieves-swamp',
     label: 'Thieves’ Swamp & Marsh Queen’s Hall',
-    url: mapUrl('08_thieves_swamp_30x20_0799eadb.png'),
+    url: mapUrl('08_thieves_swamp_30x20_0799eadb.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -275,7 +275,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
   floodedManor: {
     id: 'asani-flooded-manor',
     label: 'Magistrate-Mayor Asani’s Flooded Manor',
-    url: mapUrl('09_flooded_manor_24x32_35b4a201.png'),
+    url: mapUrl('09_flooded_manor_24x32_35b4a201.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -290,7 +290,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   drownedReachesOverview: {
     id: 'drowned-reaches-overview',
     label: 'The Drowned Reaches & Silt-Red Lake Regional Map',
-    url: mapUrl('b3_01_drowned_reaches_overview.png'),
+    url: mapUrl('b3_01_drowned_reaches_overview.webp'),
     gridWidth: 18,
     gridHeight: 24,
     book: 3,
@@ -303,7 +303,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   runawayExperiment: {
     id: 'b3-runaway-experiment',
     label: 'Spire Dormitory West Wing (Runaway Experiment)',
-    url: mapUrl('b3_02_runaway_experiment_18x12.png'),
+    url: mapUrl('b3_02_runaway_experiment_18x12.webp'),
     gridWidth: 18,
     gridHeight: 12,
     pxPerSquare: 70,
@@ -316,7 +316,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   sparringAndStudy: {
     id: 'b3-sparring-and-study',
     label: 'Sunbough Sparring Field (Appraisal Duel)',
-    url: mapUrl('b3_03_sparring_and_study_18x12.png'),
+    url: mapUrl('b3_03_sparring_and_study_18x12.webp'),
     gridWidth: 18,
     gridHeight: 12,
     pxPerSquare: 70,
@@ -355,7 +355,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   ruinsOfRedSilt: {
     id: 'b3-ruins-of-red-silt',
     label: 'Ruins of Red-Silt & Volcanic Lakeshore (A1–A8)',
-    url: mapUrl('b3_06_ruins_of_red_silt_24x32.png'),
+    url: mapUrl('b3_06_ruins_of_red_silt_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -381,7 +381,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   undeadKnight: {
     id: 'b3-undead-knight',
     label: 'Giant Shell Savanna Clearing (Undead Knight)',
-    url: mapUrl('b3_08_undead_knight_18x12.png'),
+    url: mapUrl('b3_08_undead_knight_18x12.webp'),
     gridWidth: 18,
     gridHeight: 12,
     pxPerSquare: 70,
@@ -407,7 +407,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   raiderStragglers: {
     id: 'b3-raider-stragglers',
     label: 'Jungle Stepping-Stone Stream (Raider Stragglers)',
-    url: mapUrl('b3_10_raider_stragglers_18x12.png'),
+    url: mapUrl('b3_10_raider_stragglers_18x12.webp'),
     gridWidth: 18,
     gridHeight: 12,
     pxPerSquare: 70,
@@ -420,7 +420,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   baobabOrchard: {
     id: 'b3-baobab-orchard',
     label: 'Baobab Orchard Compound (B1–B6)',
-    url: mapUrl('b3_11_baobab_orchard_30x20.png'),
+    url: mapUrl('b3_11_baobab_orchard_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -433,7 +433,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   vacantEyeUpper: {
     id: 'b3-vacant-eye-upper',
     label: 'Prison of the Vacant Eye — Upper Level (C1–C11)',
-    url: mapUrl('b3_14_vacant_eye_upper_30x20.png'),
+    url: mapUrl('b3_14_vacant_eye_upper_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -459,7 +459,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   jularaTownOverview: {
     id: 'b3-julara-town-overview',
     label: 'Julara Storm-Lashed Cliff-Town Overview',
-    url: mapUrl('b3_16_julara_town_overview.png'),
+    url: mapUrl('b3_16_julara_town_overview.webp'),
     gridWidth: 24,
     gridHeight: 16,
     book: 3,
@@ -472,7 +472,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   jularaAlehouse: {
     id: 'b3-julara-alehouse',
     label: 'Julara Alehouse & Cellar Trapdoor (D1–D4)',
-    url: mapUrl('b3_12_julara_alehouse_30x20.png'),
+    url: mapUrl('b3_12_julara_alehouse_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
     pxPerSquare: 42,
@@ -514,7 +514,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   mzalaOverview: {
     id: 'b4-mzala-overview',
     label: 'Mzala Sun-Temple City Overview',
-    url: mapUrl('b4_01_mzala_city_overview.png'),
+    url: mapUrl('b4_01_mzala_city_overview.webp'),
     gridWidth: 18,
     gridHeight: 24,
     book: 4,
@@ -527,7 +527,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   welcomeGift: {
     id: 'b4-welcome-gift',
     label: 'The Gilded Mouse Circular Dormitory',
-    url: mapUrl('b4_02_welcome_gift_24x16.png'),
+    url: mapUrl('b4_02_welcome_gift_24x16.webp'),
     gridWidth: 24,
     gridHeight: 16,
     pxPerSquare: 52,
@@ -540,7 +540,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   eclipseGround: {
     id: 'b4-eclipse-ground',
     label: 'Shrine of the Eclipse — Ground Floor (A1–A7)',
-    url: mapUrl('b4_03_shrine_of_the_eclipse_ground_18x12.png'),
+    url: mapUrl('b4_03_shrine_of_the_eclipse_ground_18x12.webp'),
     gridWidth: 18,
     gridHeight: 12,
     pxPerSquare: 70,
@@ -553,7 +553,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   eclipseCrossSection: {
     id: 'b4-eclipse-cross-section',
     label: 'Shrine of the Eclipse — Subterranean Cutaway',
-    url: mapUrl('b4_04_shrine_of_the_eclipse_cross_section.png'),
+    url: mapUrl('b4_04_shrine_of_the_eclipse_cross_section.webp'),
     gridWidth: 24,
     gridHeight: 16,
     book: 4,
@@ -592,7 +592,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   junglePillars: {
     id: 'b4-jungle-pillars',
     label: 'Howling Canopy — Ancient Jungle Pillars',
-    url: mapUrl('b4_07_jungle_pillars_24x32.png'),
+    url: mapUrl('b4_07_jungle_pillars_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -605,7 +605,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   jungleOvergrowth: {
     id: 'b4-jungle-overgrowth',
     label: 'Howling Canopy — Blossoming Overgrowth',
-    url: mapUrl('b4_08_jungle_overgrowth_24x32.png'),
+    url: mapUrl('b4_08_jungle_overgrowth_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -618,7 +618,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   siegeVanguard: {
     id: 'b4-siege-vanguard',
     label: 'Osibura Outer Approach — Sol-King’s Vanguard',
-    url: mapUrl('b4_09_wakena_forces_24x32.png'),
+    url: mapUrl('b4_09_wakena_forces_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -631,7 +631,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   siegeSunSpires: {
     id: 'b4-siege-sunspires',
     label: 'Osibura Outer Wall — Attack of the Sun-Spires',
-    url: mapUrl('b4_10_attack_of_the_sun_spires_24x32.png'),
+    url: mapUrl('b4_10_attack_of_the_sun_spires_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -644,7 +644,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   siegePiercingWall: {
     id: 'b4-siege-piercing-wall',
     label: 'Breached Golden Ramparts — Piercing the Wall',
-    url: mapUrl('b4_11_piercing_the_wall_24x32.png'),
+    url: mapUrl('b4_11_piercing_the_wall_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -657,7 +657,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   siegeGoldenPlaza: {
     id: 'b4-siege-golden-plaza',
     label: 'Golden Fountain Plaza — Siege Finale',
-    url: mapUrl('b4_12_breaking_the_golden_blade_24x32.png'),
+    url: mapUrl('b4_12_breaking_the_golden_blade_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
     pxPerSquare: 36,
@@ -670,7 +670,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   osiburaOverview: {
     id: 'b4-osibura-overview',
     label: 'Osibura Hidden Golden City Overview',
-    url: mapUrl('b4_13_osibura_city_overview.png'),
+    url: mapUrl('b4_13_osibura_city_overview.webp'),
     gridWidth: 18,
     gridHeight: 24,
     book: 4,

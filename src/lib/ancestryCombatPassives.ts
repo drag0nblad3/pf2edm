@@ -58,6 +58,8 @@ const roots={
  pyrophilicRecovery:{feat:'Pyrophilic Recovery',sourceId:'feats:BF5B2kDrSruQpqgS',trait:'leshy',minimumLevel:1},
  vigorousHealth:{feat:'Vigorous Health',sourceId:'feats:D2tyUKQiDSq3JO1Z',trait:'hobgoblin',minimumLevel:1},
  serpentsTongue:{feat:"Serpent's Tongue",sourceId:'feats:roC6o0xJ8hDzHIWY',trait:'nagaji',minimumLevel:1},
+ benefactorsStrike:{feat:"Benefactor's Strike",sourceId:'feats:9tO7Kovo3Ugy0175',trait:'kobold',minimumLevel:5},
+ torchGoblin:{feat:'Torch Goblin',sourceId:'feats:U5FcfRvveTKtgebq',trait:'goblin',minimumLevel:5},
  benefactorsResistance:{feat:"Benefactor's Resistance",sourceId:'feats:DFSeNLLmFyUzprIx',trait:'kobold',minimumLevel:1},
  proximityAlert:{feat:'Proximity Alert',sourceId:'feats:enRKfPyCLU5FMUOX',trait:'android',minimumLevel:1},
  cynical:{feat:'Cynical',sourceId:'feats:Vxs9btOk61C7KpP2',trait:'azarketi',minimumLevel:1},
@@ -83,7 +85,6 @@ const roots={
  arcaneCommunication:{feat:'Arcane Communication',sourceId:'feats:Lb8mrOF3W2VGSOpA',trait:'automaton',minimumLevel:1},
  catNap:{feat:'Cat Nap',sourceId:'feats:zvtYsz9jk8tPvlpS',trait:'catfolk',minimumLevel:1},
  forgeDaysRest:{feat:"Forge-Day's Rest",sourceId:'feats:ZxiAMposVPDNPwxI',trait:'dwarf',minimumLevel:1},
- junkTinker:{feat:'Junk Tinker',sourceId:'feats:YMKtEoNwHKA713Cx',trait:'goblin',minimumLevel:1},
  mentalSustenance:{feat:'Mental Sustenance',sourceId:'feats:bLSd0y06QRjDYYMw',trait:'kashrishi',minimumLevel:1},
  sunlitVitality:{feat:'Sunlit Vitality',sourceId:'feats:aBCvQ1x4W9bsrYPJ',trait:'ardande',minimumLevel:1},
  shapechangersIntuition:{feat:"Shapechanger's Intuition",sourceId:'feats:nbWkPLiUxagX8dCw',trait:'kitsune',minimumLevel:1},
@@ -225,10 +226,17 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
  if(!weapon.traits.some(t=>t.toLowerCase()==='unarmed'))return [];
  const results:DamageComponent[]=[];
  if(owns(actor,roots.bloody)&&lethal)results.push({type:'bleed',formula:'1d4',category:'persistent'});
+ const breath=actor.versatileChoices?.koboldBreathBenefactor?.damageType;
+ if(breath&&owns(actor,roots.benefactorsStrike))results.push({type:breath,formula:'1',category:'persistent'});
  const heritage=actor.playerHeritage?.trim().toLowerCase();
  if(owns(actor,roots.fang)&&((heritage==='razortooth goblin'&&weapon.id==='ancestry-heritage-razortooth-jaws')||(heritage==='irongut goblin'&&weapon.id==='ancestry-feat-fang-sharpener-jaws'))&&Number.isSafeInteger(weaponDice)&&weaponDice>0)
  results.push({type:'bleed',formula:String(weaponDice),category:'persistent'});
  return results;
+}
+
+/** Torch Goblin, while its owner burns with persistent fire damage. */
+export function burningTorchGoblin(actor:Owner&Pick<Combatant,'conditions'>):boolean{
+ return actor.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType?.trim().toLowerCase()==='fire')&&owns(actor,roots.torchGoblin);
 }
 
 /** Only rolled Hide and Sneak; neither Stealth initiative nor a fixed check. */
@@ -457,9 +465,10 @@ export function applyTreatWoundsCohesionUpgrade<T extends Owner&Pick<Combatant,'
  return {actor:{...actor,daily:{...actor.daily,ancestryUses:[...new Set([...(actor.daily?.ancestryUses??[]),name])]}},degree:nextDegree};
 }
 /** Unassuming Dedication (feats:A1RzkLCj7mXJI1IY): +1 circumstance bonus to downtime activity checks. */
-export function ancestryDowntimeModifiers(actor:Owner):NumericModifier[]{
- return owns(actor,roots.unassumingDedication)?[modifier(roots.unassumingDedication,1)]:[];
+export function ancestryDowntimeModifiers(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):NumericModifier[]{
+ return owns(sheetOwner(pc),roots.unassumingDedication)?[modifier(roots.unassumingDedication,1)]:[];
 }
+const sheetOwner=(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):Owner=>({side:'pc',sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats});
 /** Know Your Own (feats:o4LycqplO14zn6It): Recall Knowledge critical failure about elves becomes failure. */
 export function ancestryRecallKnowledgeDegree(actor:Owner,degree:DegreeOfSuccess,topicTraits?:readonly string[]):DegreeOfSuccess{
  return degree==='criticalFailure'&&topicTraits?.some(t=>t.trim().toLowerCase()==='elf')&&owns(actor,roots.knowYourOwn)?'failure':degree;
@@ -551,11 +560,6 @@ export function ancestryRestBenefits(actor:Owner,opts:{restHours?:number;waterBo
   bonusHpRecovered:nativeMatch?Math.max(1,actor.level??1):0,
   doomedFatiguedReduction:nativeMatch?2:1,
  };
-}
-/** Junk Tinker (feats:YMKtEoNwHKA713Cx): Craft level-0 items at 1/4 Price (shoddy),
- * waive shoddy penalties on self-crafted items, and gain 1 extra day discount when Crafting. */
-export function junkTinkerCrafting(actor:Owner):{level0PriceMultiplier:0.25;ignoreSelfShoddyPenalty:true;extraDiscountDays:1}|undefined{
- return owns(actor,roots.junkTinker)?{level0PriceMultiplier:0.25,ignoreSelfShoddyPenalty:true,extraDiscountDays:1}:undefined;
 }
 /** Mental Sustenance (feats:bLSd0y06QRjDYYMw) & Sunlit Vitality (feats:aBCvQ1x4W9bsrYPJ). */
 export function ancestrySustenanceProfile(actor:Owner):{

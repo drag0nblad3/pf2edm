@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
 import { isCompanionSpriteUri, parseCompanionSpriteUri } from '../data/companionSpriteMetadata';
+import {
+  isAshesSpriteUri,
+  parseAshesSpriteUri,
+} from '../data/campaigns/ashes-of-the-whispering-tyrant/artMetadata';
+import {
+  isBestiarySpriteUri,
+  parseBestiarySpriteUri,
+} from '../data/bestiaryFallbackSpriteMetadata';
 import { currentArtUrl } from './savedArt';
 import { WOOD_STAIN_DISC_HUE, type WoodStain } from './tabletopView';
+
+function isVirtualSpriteUri(src?: string | null): boolean {
+  return Boolean(
+    src && (isCompanionSpriteUri(src) || isAshesSpriteUri(src) || isBestiarySpriteUri(src))
+  );
+}
 
 const transparentCache = new Map<string, string>();
 const inflightCache = new Map<string, Promise<string>>();
@@ -71,6 +85,38 @@ export function removeBackdropToTransparentPng(
       });
     inflightCache.set(srcUrl, spriteTask);
     return spriteTask;
+  }
+
+  const ashesSpriteId = parseAshesSpriteUri(srcUrl);
+  if (ashesSpriteId) {
+    const ashesTask = import('../data/campaigns/ashes-of-the-whispering-tyrant/artAtlas')
+      .then((m) => m.resolveAshesSpriteUrl(ashesSpriteId))
+      .then((out) => {
+        if (out) transparentCache.set(srcUrl, out);
+        return out ?? '';
+      })
+      .catch(() => '')
+      .finally(() => {
+        inflightCache.delete(srcUrl);
+      });
+    inflightCache.set(srcUrl, ashesTask);
+    return ashesTask;
+  }
+
+  const bestiarySpriteId = parseBestiarySpriteUri(srcUrl);
+  if (bestiarySpriteId) {
+    const bestiaryTask = import('../data/bestiaryFallbackSpriteAtlas')
+      .then((m) => m.resolveBestiarySpriteUrl(bestiarySpriteId))
+      .then((out) => {
+        if (out) transparentCache.set(srcUrl, out);
+        return out ?? '';
+      })
+      .catch(() => '')
+      .finally(() => {
+        inflightCache.delete(srcUrl);
+      });
+    inflightCache.set(srcUrl, bestiaryTask);
+    return bestiaryTask;
   }
 
   const tolerance = options?.tolerance ?? 36;
@@ -308,7 +354,7 @@ export function useTransparentTokenSrc(savedSrc?: string): string | undefined {
     if (!src || src.startsWith('data:image/svg+xml')) return undefined;
     const cached = transparentCache.get(src);
     if (cached) return cached;
-    return isCompanionSpriteUri(src) ? undefined : src;
+    return isVirtualSpriteUri(src) ? undefined : src;
   });
 
   useEffect(() => {
@@ -322,7 +368,7 @@ export function useTransparentTokenSrc(savedSrc?: string): string | undefined {
       return;
     }
     let alive = true;
-    setResolved(isCompanionSpriteUri(src) ? undefined : src);
+    setResolved(isVirtualSpriteUri(src) ? undefined : src);
     removeBackdropToTransparentPng(src).then((out) => {
       if (alive && out) setResolved(out);
     });
@@ -330,6 +376,46 @@ export function useTransparentTokenSrc(savedSrc?: string): string | undefined {
       alive = false;
     };
   }, [src]);
+
+  return resolved;
+}
+
+/**
+ * Resolves virtual `sprite://` URIs (e.g. `sprite://ashes/...` portraits and backdrops)
+ * into cached image data URLs while passing ordinary URLs through untouched without BFS cutout.
+ */
+export function useResolvedArtSrc(savedSrc?: string | null): string | undefined {
+  const src = currentArtUrl(savedSrc ?? undefined);
+  const virtual = isVirtualSpriteUri(src);
+  const [resolved, setResolved] = useState<string | undefined>(() => {
+    if (!src) return undefined;
+    if (!virtual) return src;
+    return transparentCache.get(src);
+  });
+
+  useEffect(() => {
+    if (!src) {
+      setResolved(undefined);
+      return;
+    }
+    if (!virtual) {
+      setResolved(src);
+      return;
+    }
+    const cached = transparentCache.get(src);
+    if (cached) {
+      setResolved(cached);
+      return;
+    }
+    let alive = true;
+    setResolved(undefined);
+    removeBackdropToTransparentPng(src).then((out) => {
+      if (alive && out) setResolved(out);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [src, virtual]);
 
   return resolved;
 }
