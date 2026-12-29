@@ -1,3 +1,7 @@
+import {executeEndTurn,endTurnRequest,resumeEndTurn,type NativeTurnGeometry} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {executeBasicAction,moveRequest,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {shieldBlockHardness} from '../src/lib/playerEquipmentRules';
+import {reconcileCreatedShield} from '../src/lib/rules/effects/createdArmor';
 import {projectTemporaryPropertyRunes} from '../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade';
 import {propertyRuneExtraDamage} from '../src/lib/rules/integration/propertyRuneRiders';
 // Headless execution of spells that are one save against a creature or an area
@@ -11,7 +15,7 @@ import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import {noteDealtDamage} from '../src/lib/rules/combat/dealtDamage';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
-import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {compiledAreaSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {psychicPsiNames,resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
@@ -438,6 +442,159 @@ export function checkFixedRuneSpellEntry(entry:CompiledEntry,doc:SourceDoc):Reac
    if(JSON.stringify(projectTemporaryPropertyRunes({...recipient,conditions:[]}).weapons)!==JSON.stringify(ally.weapons))throw Error('Rune survives removal');
    accepted++;
   }catch(error){failures.push(tradition+' R'+rank+' '+mode+': '+String(error));}
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+/** Shared turn-boundary effects: every source rank and tradition, graded
+ * duration, actual movement receipts, temporary item lifecycle, end-turn
+ * weapon history and target choice. Source values independently read below. */
+export function checkTurnBoundarySpellEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const failures:string[]=[];let trials=0,accepted=0;const sys=doc.system,kind=entry.actions[0].effects[0].type;
+ const geometry={encounter:{id:'turn-spell-fuzz',name:'Fuzz',gridWidth:30,gridHeight:30,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-boundary',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ const run=(label:string,fn:()=>void)=>{trials++;try{fn();accepted++;}catch(error){failures.push(label+': '+String(error));}};
+ const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
+ const setup=(rank:number,tradition:SpellEntry['tradition'])=>{
+  const spell=resolveSpellEntry(doc.name,rank,tradition,rank*2-1),w=weapon({id:'boundary-weapon',name:'Longsword',group:'sword',damageType:'slashing'}),other=weapon({id:'other-weapon',name:'Dagger',group:'knife',damageType:'piercing'});
+  const owner=person({id:geometry.turnOwnerId,side:'pc',level:rank*2-1,freeHands:2,initiative:30,spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'int',attackBonus:20,spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]} as SpellcasterProfile]});
+  const ally=person({id:'boundary-ally',side:'pc',x:1,initiative:20,weapons:[w,other],heldWeaponHands:{[w.id]:1,[other.id]:1},freeHands:0});
+  const foe=person({id:'boundary-enemy',side:'enemy',x:2,initiative:10});
+  const option=buildCastOptions(owner).find(o=>o.spell.publishedSpellSourceId===entry.sourceId);if(!option)throw Error('Missing cast option');
+  const req=(targetId:string,choice?:string)=>compiledEffectSpellRequest('boundary:'+doc.name+':'+rank,{actorId:owner.id,optionKey:option.key,rank,actionCost:kind==='spell.renewable-shield'?1:2,...(choice===undefined?{}:{programChoice:choice})},targetId);
+  const cast=(actors:Combatant[],targetId:string,random:number,choice?:string)=>{const snap=initialCombatantSnapshot(actors),r=executeCompiledEffectSpell(snap,req(targetId,choice),snap.revision,geometry,{next:()=>random});if(r.status!=='completed')throw Error('Cast '+r.status+' '+JSON.stringify('issues'in r?r.issues:[]));return r.snapshot.state;};
+  return {owner,ally,foe,w,other,req,cast};
+ };
+ const end=(state:Combatant[],id:string,round=1)=>{
+  const snap=initialCombatantSnapshot(state),g={turnOwnerId:id,round,encounterId:geometry.encounter.id,sizeGeometry:{encounter:geometry.encounter,tileMap:geometry.tileMap},auraGeometry:{encounter:geometry.encounter,lightSources:[],darknessZones:[]}} as NativeTurnGeometry;
+  return {result:executeEndTurn(snap,endTurnRequest('boundary:end:'+id+':'+round,id),g,snap.revision,{next:()=>0}),g};
+ };
+ for(const tradition of sys.traits.traditions as SpellEntry['tradition'][]){
+  for(let rank=sys.level.value;rank<=10;rank++){
+   if(rank===10){run(tradition+' R10 unauthorized slot',()=>{
+    const {owner,ally,foe,req,w}=setup(rank,tradition),snap=initialCombatantSnapshot([owner,ally,foe]),target=kind==='spell.action-obligation'?foe.id:kind==='spell.renewable-shield'?owner.id:ally.id;
+    const r=executeCompiledEffectSpell(snap,req(target,kind==='spell.weapon-end-turn-damage'?w.id:undefined),snap.revision,geometry,{next:()=>.5});
+    check(r.status==='rejected'&&JSON.stringify(r.snapshot.state)===JSON.stringify(snap.state),'Unauthorized rank-ten cast changed state');
+   });continue;}
+   if(kind==='spell.action-obligation'){
+    for(const [natural,rounds] of [[1,4],[10,2],[15,1],[20,0]])for(const move of ['none','step','stride','fly','swim'])run(tradition+' R'+rank+' '+natural+' '+move,()=>{
+     const {owner,foe,cast}=setup(rank,tradition),state=cast([owner,foe],foe.id,(natural-0.5)/20);
+     check(state[0].actionsRemaining===1&&state[1].currentHp===foe.currentHp,'Cast debit or immediate damage');
+     const marker=state[1].conditions.find(c=>c.actionObligation);check((marker?.durationRounds??0)===rounds,'Wrong save duration');
+     let next=state;if(move!=='none'&&rounds){
+      const water=move==='swim'?new Map([2,3].map(x=>[x+',0',{x,y:0,terrain:'water' as const}])):geometry.tileMap;
+      const snap=initialCombatantSnapshot(state.map(c=>c.id===foe.id?{...c,alternateSpeeds:{fly:25,swim:25}}:c)),moved=executeBasicAction(snap,moveRequest('boundary:move',foe.id,move as 'step'|'stride'|'fly'|'swim',3,0),snap.revision,{encounter:geometry.encounter,tileMap:water,strike:{...geometry,tileMap:water,turnOwnerId:foe.id},...(move==='swim'?{delegatedSwimActorId:foe.id}:{})});
+      check(moved.state.find(a=>a.id===foe.id)?.x===3,'Native movement did not execute');next=moved.state;
+      check(!!next.find(a=>a.id===foe.id)?.conditions.find(c=>c.actionObligation)?.actionObligation?.fulfilled===(['stride','fly','swim'].includes(move)),'Wrong activity receipt');
+     }
+     const {result}=end(next,foe.id);if(result.status!=='completed')throw Error('Turn end '+result.status+' '+JSON.stringify('issues'in result?result.issues:[]));
+     const recipient=result.snapshot.state.find(a=>a.id===foe.id)!;
+     check(recipient.currentHp===foe.currentHp-(rounds&&!['stride','fly','swim'].includes(move)?rank*2:0),'Incorrect recurring damage');
+     check((recipient.conditions.find(c=>c.actionObligation)?.durationRounds??0)===Math.max(0,rounds-1),'Wrong recipient-end expiry');
+    });
+   }else if(kind==='spell.renewable-shield'){
+    run(tradition+' R'+rank,()=>{
+     const {owner,foe,req,cast}=setup(rank,tradition),state=cast([owner,foe],owner.id,.5),a=state[0],hard=3+3*Math.floor((rank-1)/2),mark=a.conditions.find(c=>c.renewableShield);
+     check(a.actionsRemaining===2&&a.freeHands===1&&a.shield?.hardness===hard&&a.shield?.currentHp===1&&a.shield?.brokenThreshold===0&&a.shield.acBonus===2&&a.hasShieldBlock&&!!mark&&a.conditions.some(c=>c.name==='Shield Raised'),'Incorrect shield creation');
+     check(shieldBlockHardness(a,{damageType:'piercing'})===hard+2&&shieldBlockHardness(a,{damageType:'slashing'})===hard+2&&shieldBlockHardness(a,{damageType:'bludgeoning'})===hard,'Wrong contextual hardness');
+     const bad=initialCombatantSnapshot([{...owner,freeHands:0},foe]);check(executeCompiledEffectSpell(bad,req(owner.id),bad.revision,geometry,{next:()=>.5}).status==='rejected','Cast with occupied hands did not refuse');
+     const blade=weapon({id:'shield-test-blade',name:'Longsword',group:'sword',damageType:'slashing',attackBonus:30,damageDice:4,damageDie:8,damageBonus:8});
+     const striker={...foe,x:1,weapons:[blade],heldWeaponHands:{[blade.id]:1},freeHands:1},shielded={...a,reactionAvailable:true};
+     const strike=initialCombatantSnapshot([shielded,striker]),blow=strikeRequest('boundary:shield-block',striker.id,shielded.id,blade.id),g={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:striker.id}};
+     const hit=dispatchCombatAction(strike,blow,strike.revision,g,{next:()=>.9});
+     const pending=hit.snapshot.pending,choice=pending?.choices.find(c=>c.actionId==='reaction:shield-block');
+     check(!!pending&&!!choice,'Shield Block not offered for physical Strike');
+     const blocked=resumeCombatAction(hit.snapshot,{id:'boundary:block',transactionId:blow.id,windowId:pending!.windowId,choiceId:choice!.id},hit.snapshot.revision,g,{next:()=>.9});
+     const unblocked=resumeCombatAction(hit.snapshot,{id:'boundary:decline',transactionId:blow.id,windowId:pending!.windowId,choiceId:null},hit.snapshot.revision,g,{next:()=>.9});
+     check(!blocked.snapshot.pending&&!unblocked.snapshot.pending,'Shield Block did not settle');
+     const broken=reconcileCreatedShield(blocked.snapshot.state.find(c=>c.id===a.id)!);
+     check(broken.currentHp===unblocked.snapshot.state.find(c=>c.id===a.id)!.currentHp+hard+2&&!broken.reactionAvailable,'Shield Block did not prevent contextual Hardness or spend reaction');
+     check(!broken.shield&&broken.freeHands===2&&!broken.hasShieldBlock,'Broken shield did not free hand/grant');
+     // One owner start/end pair authorizes the next Sustain only.
+     const before=initialCombatantSnapshot([broken,foe]).state;
+     const first=tickConditionDurations(before,[owner.id],'end').combatants,second=tickConditionDurations(first,[owner.id],'start').combatants;
+     const renewed=planSustainCondition(second.map(c=>c.id===owner.id?{...c,actionsRemaining:3}:c),owner.id,owner.id,owner.id,'Renewable Shield',mark!.applicationId);
+     check(renewed?.[0].shield?.hardness===hard&&renewed[0].freeHands===1&&renewed[0].actionsRemaining===2&&renewed[0].conditions.some(c=>c.name==='Shield Raised'),'Sustain did not recreate and raise');
+     const expired=tickConditionDurations(second,[owner.id],'end').combatants.map(reconcileCreatedShield);
+     check(!expired[0].shield&&!expired[0].conditions.some(c=>c.renewableShield),'Unrenewed spell persisted');
+    });
+   }else if(kind==='spell.weapon-end-turn-damage'){
+    for(const count of [0,1,4,5,'real'] as const)run(tradition+' R'+rank+' hits '+count,()=>{
+     const {owner,ally,foe,w,other,cast}=setup(rank,tradition),turnId=JSON.stringify([1,ally.id]),prior={id:'prior',turnId,weaponId:w.id,targetId:foe.id,outcome:'success' as const};
+     const state=cast([owner,{...ally,weaponAttemptsThisTurn:[prior]},foe],ally.id,.5,w.id);
+     check(state[0].actionsRemaining===1&&state[1].conditions.some(c=>c.weaponEndTurnDamage&&c.weaponId===w.id),'Weapon marker/debit missing');
+     let acted=state;
+     if(count==='real'){
+      const snap=initialCombatantSnapshot(state),req=strikeRequest('boundary:actual-weapon-strike',ally.id,foe.id,w.id),g={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:ally.id}};
+      const r=dispatchCombatAction(snap,req,snap.revision,g,{next:()=>.9});
+      check(!r.snapshot.pending&&r.snapshot.state.find(c=>c.id===foe.id)!.currentHp<foe.currentHp,'Actual Strike did not hit');
+      acted=r.snapshot.state;
+     }
+     const attempts=[prior,...Array.from({length:typeof count==='number'?count:0},(_,i)=>({...prior,id:'new:'+i})),{...prior,id:'miss',outcome:'failure' as const},{...prior,id:'other',weaponId:other.id},{...prior,id:'reaction',turnId:'off-turn'}];
+     const {result,g}=end(count==='real'?acted:[state[0],{...state[1],weaponAttemptsThisTurn:attempts},state[2]],ally.id);
+     let done=result;
+     if(result.status==='pending'){
+      const chosen=result.snapshot.pending?.choices.find(c=>c.decisionTargetId===foe.id);
+      if(!chosen)throw Error('No adjacent choice');done=resumeEndTurn(result.snapshot,{id:'choose',transactionId:result.snapshot.pending!.request.id,windowId:result.snapshot.pending!.windowId,choiceId:chosen.id},g,result.snapshot.revision,{next:()=>0});
+     }
+     if(done.status!=='completed')throw Error('End turn '+done.status+' '+JSON.stringify('issues'in done?done.issues:[]));
+     check(done.snapshot.state.find(a=>a.id===foe.id)!.currentHp===acted.find(c=>c.id===foe.id)!.currentHp-Math.min(count==='real'?1:count,4)*Math.ceil(rank/2),'Incorrect capped sonic damage');
+     check(done.snapshot.state.find(a=>a.id===owner.id)!.currentHp===owner.currentHp,'Wrong recipient');
+    });
+   }
+  }
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+/** An optional cancellation must survive a declined roll and acquire immunity
+ * only on an accepted roll. Compare the actual dice and resource receipts. */
+export function checkMisfortuneCancellationEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const failures:string[]=[];let trials=0,accepted=0;
+ const sys=doc.system,rounds=Number(/^(\d+) minute$/.exec(sys.duration.value)?.[1])*10,immunity=Number(/temporarily immune to <em>[^<]+<\/em> for (\d+) minutes/.exec(sys.description.value)?.[1])*10;
+ const geometry={encounter:{id:'fortune-fuzz',name:'Fuzz',gridWidth:30,gridHeight:30,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-fortune',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
+ for(const tradition of sys.traits.traditions as SpellEntry['tradition'][])for(let rank=1;rank<=10;rank++)for(const answer of ['yes','no','no-misfortune','expired','other-fortune']){
+  trials++;
+  try{
+   const level=rank*2-1,spell=resolveSpellEntry(doc.name,0,tradition,level),w=weapon({id:'fortune-weapon',name:'Longsword',group:'sword',damageType:'slashing'}),actor=person({id:geometry.turnOwnerId,side:'pc',level,freeHands:1,reactionAvailable:true,weapons:[w],heldWeaponHands:{[w.id]:1},spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:20,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]} as SpellcasterProfile]}),enemy=person({id:'fortune-foe',side:'enemy',x:1});
+   const option=buildCastOptions(actor).find(o=>o.spell.publishedSpellSourceId===entry.sourceId);if(!option)throw Error('Missing cast option');
+   const castReq=(id:string)=>compiledEffectSpellRequest(id,{actorId:actor.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},actor.id);
+   const snap=initialCombatantSnapshot([actor,enemy]),cast=executeCompiledEffectSpell(snap,castReq('fortune:cast'),snap.revision,geometry,{next:()=>.5});
+   if(cast.status!=='completed')throw Error('Cast '+cast.status+' '+JSON.stringify('issues'in cast?cast.issues:[]));
+   const caster=cast.snapshot.state[0];
+   check(caster.actionsRemaining===1&&caster.conditions.some(c=>c.name==='Misfortune Cancellation'&&c.durationRounds===rounds&&c.value===immunity)&&!caster.conditions.some(c=>c.name==='Misfortune Cancellation Immunity'),'Incorrect grant or cast debit');
+   const aged=answer==='expired'?Array.from({length:rounds}).reduce<Combatant[]>((a)=>tickConditionDurations(a,[caster.id],'start').combatants,[caster,enemy])[0]:caster;
+   const before=initialCombatantSnapshot([{...aged,conditions:[...aged.conditions,...(answer==='no-misfortune'?[]:[{name:'Ill Omen' as const,value:1}]),...(answer==='other-fortune'?[{name:'Sure Strike' as const}]:[])]},enemy]);
+   const req=strikeRequest('fortune:strike',actor.id,enemy.id,w.id),g={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry};
+   let draws=0;const rng={next:()=>draws++===0?.8:0};
+   const hit=dispatchCombatAction(before,req,before.revision,g,rng),pending=hit.snapshot.pending,choice=pending?.choices.find(c=>c.actionId==='fortune:cancel-misfortune');
+   check(!!choice===(answer==='yes'||answer==='no'),'Wrong optional choice eligibility');
+   const finished=choice?resumeCombatAction(JSON.parse(JSON.stringify(hit.snapshot)),{id:'fortune:answer',transactionId:req.id,windowId:pending!.windowId,choiceId:answer==='yes'?choice.id:null},hit.snapshot.revision,g,rng):hit;
+   check(!finished.snapshot.pending,'Strike did not settle');
+   const after=finished.snapshot.state[0],roll=finished.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+   check(roll?.data.natural===(answer==='no'||answer==='expired'?1:17),'Wrong fortune/misfortune die');
+   check(after.reactionAvailable&&after.actionsRemaining===0&&!after.conditions.some(c=>c.name==='Misfortune Cancellation Active'),'Fortune spent reaction or left active marker');
+   check(after.conditions.some(c=>c.name==='Misfortune Cancellation')===(answer!=='yes'&&answer!=='expired'),'Grant was incorrectly consumed');
+   check(after.conditions.some(c=>c.name==='Misfortune Cancellation Immunity'&&c.durationRounds===immunity)===(answer==='yes'),'Immunity must follow acceptance only');
+   if(answer==='yes'){
+    const retry=initialCombatantSnapshot([{...after,actionsRemaining:3},finished.snapshot.state[1]]),again=executeCompiledEffectSpell(retry,castReq('fortune:recast'),retry.revision,geometry,{next:()=>.5});
+    check(again.status==='rejected'&&JSON.stringify(again.snapshot.state)===JSON.stringify(retry.state),'Immune recast changed state');
+   }
+   if(answer==='yes'||answer==='no'){
+    const attack=resolveSpellEntry(tradition==='divine'?'Divine Lance':'Phase Bolt',0,tradition,level),magic={...caster,actionsRemaining:3,conditions:[...caster.conditions,{name:'Ill Omen' as const,value:1}],spellcasters:[{...caster.spellcasters![0],spells:[spell,attack]}]},magicSnap=initialCombatantSnapshot([magic,enemy]),option=buildCastOptions(magic).find(o=>o.spell.name===attack.name);
+    if(!option)throw Error('Missing spell attack option');
+    const magReq=compiledEffectSpellRequest('fortune:spell-attack',{actorId:magic.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},enemy.id);
+    let draws=0;const rng={next:()=>draws++===0?.8:0},hit=executeCompiledEffectSpell(magicSnap,magReq,magicSnap.revision,geometry,rng);
+    if(hit.status!=='pending')throw Error('Spell attack did not offer fortune: '+hit.status+' '+JSON.stringify('issues'in hit?hit.issues:[]));
+    const choice=hit.snapshot.pending?.choices.find(c=>c.actionId==='fortune:cancel-misfortune');if(!choice)throw Error('No optional spell attack cancellation');
+    const done=resumeCompiledEffectSpell(JSON.parse(JSON.stringify(hit.snapshot)),{id:'fortune:spell-answer',transactionId:magReq.id,windowId:hit.snapshot.pending!.windowId,choiceId:answer==='yes'?choice.id:null},hit.snapshot.revision,geometry,rng);
+    if(done.status!=='completed')throw Error('Spell attack did not complete '+done.status);
+    const after=done.snapshot.state[0],roll=done.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+    check(roll?.data.natural===(answer==='yes'?17:1)&&after.attacksThisTurn===1&&after.actionsRemaining===1&&after.reactionAvailable,'Spell attack fortune or debit mismatch');
+    check(after.conditions.some(c=>c.name==='Misfortune Cancellation Immunity')===(answer==='yes')&&after.conditions.some(c=>c.name==='Misfortune Cancellation')===(answer==='no')&&!after.conditions.some(c=>c.name==='Misfortune Cancellation Active'),'Spell attack grant settlement mismatch');
+   }
+   accepted++;
+  }catch(e){failures.push(tradition+' R'+rank+' '+answer+': '+String(e));}
  }
  return {trials,accepted,disrupted:0,gaps:[],failures};
 }

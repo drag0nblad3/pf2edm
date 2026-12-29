@@ -55,6 +55,18 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    return offerMany('save',target.id,actionIds,target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
  };
  return {
+  /** An ordinary mandatory target decision uses the same deterministic replay
+   * transport, but is labeled and never spends a reaction. */
+  chooseDamageRecipient(actor:Combatant,targets:readonly Combatant[],label:string):string|undefined{
+   if(!targets.length)return;
+   if(targets.length===1)return targets[0].id;
+   if(actor.side!=='pc')return [...targets].sort((a,b)=>Number(a.side===actor.side)-Number(b.side===actor.side)||a.currentHp-b.currentHp||a.id.localeCompare(b.id))[0].id;
+   const windowId=prefix+':damage-window:'+(offset+index),event:RuleEvent={id:windowId,transactionId:request.id,actorId:actor.id,actionId:request.actionId,targetIds:targets.map(t=>t.id),type:'action.choice',data:{window:'end-turn-damage',label}};
+   const choices:ReactionChoice[]=targets.map(t=>({id:JSON.stringify([windowId,t.id]),eventId:windowId,reactorId:actor.id,actionId:'choice:damage-recipient',decisionLabel:label+' — '+t.name,decisionTargetId:t.id}));
+   const decision=decisions[index++];if(!decision)throw new NativeDamageWindow(event,choices[0],choices.slice(1));
+   const chosen=choices.find(c=>c.id===decision.choiceId);if(decision.windowId!==windowId||!chosen)throw Error('Damage recipient choice changed');
+   return chosen.decisionTargetId;
+  },
   chooseSaveBeforeRoll(target:Combatant,actionIds:readonly string[]){
    if(!actionIds.length||target.side!=='pc'||target.defeated)return null;
    if(actionIds.some(a=>!a.startsWith('reaction:')))throw Error('Invalid pre-save reaction alternatives');
@@ -221,7 +233,7 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&(e.data.window==='death-placement'&&e.data.death===true||e.data.window==='rapid-response')||e.type==='check.degree'&&e.data.window==='emotional-push'||e.type==='movement.leave'&&e.data.window==='blade-brake')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&(e.data.window==='hero'||e.data.window==='save-free-action'))||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
+ const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='action.choice'&&e.data.window==='end-turn-damage'||e.type==='creature.defeated'&&(e.data.window==='death-placement'&&e.data.death===true||e.data.window==='rapid-response')||e.type==='check.degree'&&e.data.window==='emotional-push'||e.type==='movement.leave'&&e.data.window==='blade-brake')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&(e.data.window==='hero'||e.data.window==='save-free-action'))||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }

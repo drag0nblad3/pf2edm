@@ -89,12 +89,17 @@ export function projectTemporaryPropertyRunes(actor:Combatant):Combatant{
 }
 /** Losing the chosen held weapon ends the effect, not merely hides it. */
 export function reconcileTemporaryPropertyRunes(actor:Combatant):Combatant{
- const conditions=actor.conditions.filter(c=>!c.propertyRuneGrant||c.propertyRuneGrant.unarmed||actor.weapons.some(w=>w.id===c.weaponId&&weaponHeld(actor,w)));
+ const conditions=actor.conditions.filter(c=>(!c.propertyRuneGrant&&!c.weaponEndTurnDamage)||c.propertyRuneGrant?.unarmed||actor.weapons.some(w=>w.id===c.weaponId&&weaponHeld(actor,w)));
  return conditions.length===actor.conditions.length?actor:{...actor,conditions};
 }
-interface WeaponGrant {readonly weaponId:string;readonly durationRounds:number;readonly mark:Pick<ConditionInstance,'name'|'value'|'weaponInfusion'|'propertyRuneGrant'>;readonly propertyChoice?:string;readonly allowedRunes?:string[]}
-type WeaponGrantKind='rune-upgrade'|'infusion'|'property';
+function endTurnInput(d:unknown):WeaponGrant|undefined{
+ if(!exact(d,['recipient','weaponId','perHit','maximumHits','damageType','durationRounds','expires'])||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||typeof d.perHit!=='number'||!Number.isSafeInteger(d.perHit)||d.perHit<1||d.perHit>5||d.maximumHits!==4||d.damageType!=='sonic'||d.durationRounds!==10||d.expires!=='origin-turn-start')return;
+ return {weaponId:d.weaponId,durationRounds:d.durationRounds,mark:{name:'Item Effect'},endTurn:{perHit:d.perHit,maximumHits:d.maximumHits,damageType:d.damageType}};
+}
+interface WeaponGrant {readonly weaponId:string;readonly durationRounds:number;readonly mark:Pick<ConditionInstance,'name'|'value'|'weaponInfusion'|'propertyRuneGrant'>;readonly propertyChoice?:string;readonly allowedRunes?:string[];readonly endTurn?:{perHit:number;maximumHits:number;damageType:'sonic'}}
+type WeaponGrantKind='rune-upgrade'|'infusion'|'property'|'end-turn-damage';
 const kinds:Readonly<Record<WeaponGrantKind,{readonly type:string;readonly input:(d:unknown)=>WeaponGrant|undefined}>>={
+ 'end-turn-damage':{type:'primitive.native-weapon-end-turn-damage',input:endTurnInput},
  'property':{type:'primitive.native-property-rune',input:propertyRuneInput},
  'rune-upgrade':{type:'primitive.native-weapon-rune-upgrade',input:runeInput},infusion:{type:'primitive.native-weapon-infusion',input:infusionInput}};
 /** Temporary fundamental runes, or a spell's infusion, on one weapon wielded by the willing recipient.
@@ -112,6 +117,7 @@ export function nativePrimitiveWeaponRuneUpgrade(lookup:(id:string)=>ActionDefin
   }
   const weapon=target.weapons.find(w=>w.id===i.weaponId);
   if(!weapon||!runicWeaponEligible(weapon)||!weaponReady(target,weapon))throw Error('The chosen weapon is not wielded by the recipient');
+  if(i.endTurn){const discharge=i.endTurn;return state.map(a=>a.id!==targetId?a:{...a,conditions:[...a.conditions.filter(c=>!(c.weaponEndTurnDamage?.sourceId===action.source.id&&c.weaponId===weapon.id)),{...i.mark,weaponId:weapon.id,sourceId:originId,applicationId:action.source.id,durationRounds:i.durationRounds,expiresOnId:originId,expiresAt:'start' as const,weaponEndTurnDamage:{...discharge,sourceId:action.source.id,label:action.source.name,excludedAttempts:(target.weaponAttemptsThisTurn??[]).map(h=>h.id)}}]});}
   const fixed=i.mark.propertyRuneGrant;
   if(fixed?.potencyFloor!==undefined){const projected=projectTemporaryPropertyRunes(target).weapons.find(w=>w.id===weapon.id)??weapon;
    if(!metalAuraWeapon(weapon)||!weaponAcceptsPropertyRune(weapon,lookupWeaponPropertyRune(fixed.rune)!)||!projected.propertyRunes.some(r=>normalizeWeaponPropertyRuneKey(r.name)===fixed.rune)&&projected.propertyRunes.length>=Math.max(weaponPotency(projected),fixed.potencyFloor))throw Error('Requires an explicitly metal weapon with capacity for the temporary rune');

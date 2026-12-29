@@ -1,3 +1,5 @@
+import {RENEWABLE_SHIELD,nativePrimitiveRenewableShield} from './nativePrimitiveRenewableShield';
+import {ACTION_OBLIGATION,nativePrimitiveActionObligation} from './nativePrimitiveActionObligation';
 import {HEAL_SOURCE} from './vitalityRiders';
 import {CHARMED_ISSUE,charmedBy} from '../combat/charmed';
 import {vanishedAtSpell} from './spellAnswer';
@@ -280,7 +282,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const ward=nativePrimitiveAttackWard(lookup,eligible,()=>castDC);
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
- const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion'),property=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'property');
+ const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible),infusion=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'infusion'),property=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'property'),endTurnWeapon=nativePrimitiveWeaponRuneUpgrade(lookup,eligible,'end-turn-damage');
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
  const guardianTree=nativePrimitiveGuardianTree(lookup,g,areaCells,castDC);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
@@ -291,6 +293,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
  const affliction=nativePrimitiveAffliction(lookup,eligible,g.nowSeconds);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
+ const renewableShield=nativePrimitiveRenewableShield(lookup,eligible,g.turnOwnerId);
+ const obligation=nativePrimitiveActionObligation(lookup,eligible);
  const forbidden=nativePrimitiveForbiddenThought(lookup,eligible,()=>castDC,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const grantedMove=nativePrimitiveGrantedMove(lookup,eligible,g,chosen.grantedMove);
  const grantedEscape=nativeGrantedEscape(lookup,eligible);
@@ -324,6 +328,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('condition.apply',condition.contract);
  native.register('affliction.expose',affliction.contract);
  native.register('condition.impalement',impalement.contract);
+ native.register('effect.renewable-shield',renewableShield.contract);
+ native.register('effect.action-obligation',obligation.contract);
  native.register('effect.forbidden-action',forbidden.contract);
  native.register(GRANTED_MOVE,grantedMove.contract);
  native.register(GRANTED_ESCAPE,grantedEscape.contract);
@@ -366,6 +372,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('effect.weapon-rune-upgrade',runes.contract);
  native.register('effect.weapon-infusion',infusion.contract);
  native.register('effect.weapon-property-rune',property.contract);
+ native.register('effect.weapon-end-turn-damage',endTurnWeapon.contract);
  native.register('terrain.zone',terrain.contract);
  native.register('object.guardian-tree',guardianTree.contract);
  native.register('counteract.light',lightCounteract.contract);
@@ -451,6 +458,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-condition':return condition.mutate(state,change);
    case NATIVE_AFFLICTION_CHANGE:return affliction.mutate(state,change);
    case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
+   case RENEWABLE_SHIELD:return renewableShield.mutate(state,change);
+   case ACTION_OBLIGATION:return obligation.mutate(state,change);
    case FORBIDDEN_LOCK_CHANGE:return forbidden.mutate(state,change);
    case FLANKING_ILLUSION_CHANGE:return illusion.mutate(state,change);
    case MAGIC_SENSE_CHANGE:return sense.mutate(state,change);
@@ -474,6 +483,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-next-attack-fortune':return fortune.mutate(state,change);
    case 'primitive.native-weapon-rune-upgrade':return runes.mutate(state,change);
    case 'primitive.native-weapon-infusion':return infusion.mutate(state,change);
+   case 'primitive.native-weapon-end-turn-damage':return endTurnWeapon.mutate(state,change);
    case 'primitive.native-property-rune':return property.mutate(state,change);
    case NATIVE_TERRAIN_CHANGE:return terrain.mutate(state,change);
    case SPELL_TREE_CHANGE:return guardianTree.mutate(state,change);

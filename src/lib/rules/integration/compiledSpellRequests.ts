@@ -1,3 +1,4 @@
+import {projectHeldWeaponAreaChoice} from '../../compendium/primitiveSpellDisplay';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import type {CastExecutionSelection} from './spellCastResources';
@@ -23,6 +24,7 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],published:SpellEntry,g:StrikeGeometry,shape?:SpellshapeChoice):ActionRequest|undefined{
  state=warpedState(state,selection.actorId,selection.warpFrom,g.tileMap);
  const caster=state.find(a=>a.id===selection.actorId);
+ published=projectHeldWeaponAreaChoice(published,selection.programChoice);
  const profile=caster&&primitiveSpellRow(published,caster,selection.actionCost,selection.programChoice);
  if(profile?.multiArea)return;
  const shapeKind=shape&&spellshapeKind(shape),spell=shape?shapeKind&&shapeSpell(published,shapeKind,selection.actionCost):published;

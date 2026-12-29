@@ -5823,5 +5823,77 @@
     "integrationEvidence": [
       "Selected held metal weapon; timed potency floor and fixed property rune including a metal-target damage die; no inventory mutation, capacity and material gates."
     ]
+  },
+  {
+    "id": "effect.action-obligation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveActionObligation.ts",
+      "symbol": "nativePrimitiveActionObligation"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Compiled action obligation, recipient turn movement receipts and nonlethal recurring damage via nativeTurnBoundary"
+    ]
+  },
+  {
+    "id": "effect.renewable-physical-shield",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveRenewableShield.ts",
+      "symbol": "nativePrimitiveRenewableShield"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Created shield profile, contextual hardness, broken shield and owner Sustain renewal"
+    ]
+  },
+  {
+    "id": "effect.weapon-end-turn-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "nativePrimitiveWeaponRuneUpgrade"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Held weapon successful Strike receipts, deterministic end-turn adjacent recipient choice and capped damage via nativeTurnBoundary"
+    ]
+  },
+  {
+    "id": "effect.optional-misfortune-cancellation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveNextAttackFortune.ts",
+      "symbol": "consumeMisfortuneCancellation"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Source-derived duration; optional pre-roll Strike and single-target native spell attack cancellation; immunity on acceptance, not cast; declined and expired cases verified."
+    ]
+  },
+  {
+    "id": "spell.attack-response",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/attackResponseSpells.ts",
+      "symbol": "attackResponseChoices"
+    },
+    "testCandidate": "scripts/fuzz-reaction-spells.ts",
+    "integrationEvidence": [
+      "Ordinary ranged Strike before-roll and positive physical damage after-hit windows"
+    ]
+  },
+  {
+    "id": "spell.held-weapon-area-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/weaponStrikeProgram.ts",
+      "symbol": "lowerWeaponAreaSteps"
+    },
+    "testCandidate": "scripts/fuzz-reaction-spells.ts",
+    "integrationEvidence": [
+      "Source-bound area save shared roll from held weapon die, grip, type and rank"
+    ]
   }
 ]

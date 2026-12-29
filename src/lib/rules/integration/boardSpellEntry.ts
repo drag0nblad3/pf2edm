@@ -33,7 +33,7 @@ import {openWitchPatronTrigger} from './witchPatronEffects';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
 import type { CastOption } from '../../spellcasting';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../../compendium/primitiveSpellDisplay';
-import {reactionSpellOf} from '../../compendium/reactionSpells';
+import {attackResponseSpellOf,reactionSpellOf} from '../../compendium/reactionSpells';
 import { planCastResources, type CastSelection } from './spellCastResources';
 import { resolveCastVariant, availableCastCosts } from './spellCastVariants';
 import { getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
@@ -102,7 +102,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     if(spell.publishedSpellSourceId==='spells:Yph1UqZU8vMc9bJG'){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Use the Entreat Spirit skill selector above the command deck; it verifies the bonded creature and pays resources atomically.'});return;
     }
-    if(reactionSpellOf(spell.publishedSpellSourceId)){
+    if(reactionSpellOf(spell.publishedSpellSourceId)||attackResponseSpellOf(spell.publishedSpellSourceId)){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This spell is a reaction. The game asks you when its trigger happens.'});return;
     }
     // A restricted point must pass the authoritative option/debit path.

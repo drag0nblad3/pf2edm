@@ -8,6 +8,8 @@ export type { Combatant } from './combatant';
 
 export type ConditionName =
   | 'Relic Gift'
+  | 'Renewable Shield'
+  | 'Action Obligation'
   | 'Anchor'
   | 'Spell Survivor'
   | 'Cooldown: Demonblood Frenzy'
@@ -73,6 +75,11 @@ export type ConditionName =
   | 'Song of Strength'
   | 'Uplifting Overture'
   | 'Hymn of Healing'
+  | 'Reactive Attack Penalty'
+  | 'Persistent Damage Weakness'
+  | 'Misfortune Cancellation'
+  | 'Misfortune Cancellation Active'
+  | 'Misfortune Cancellation Immunity'
   | 'Sure Strike'
   | 'Panache'
   | 'Raging'
@@ -373,6 +380,8 @@ export interface ConditionInstance {
   castWound?: { formula: string; type: string; multiplier: 1 | 2; cast?: true; paidAt?: number };
   /** The spell attack its holder repeats by Sustaining this effect. */
   repeatCast?: {/** The one creature a Sustain may affect again, once a round, with any choice. */targetId?:string;sourceId:string;/** Only the first Sustain of a turn repeats it. */onceATurn?:true;/** Repeated by an action of its own, once a turn: how many are left, the remaining rounds from which the next may come, and its traits. */casts?:{left:number;readyBelow:number;traits:readonly string[]};rank:number;casterIndex:number;choice?:string;tradition:import('./spells').SpellEntry['tradition']};
+  /** A source-owned activity requirement tracked independently each turn. */
+  actionObligation?: {sourceId:string;label:string;actions:readonly string[];formula:string;damageType:'mental';nonlethal:true;fulfilled:boolean};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
@@ -546,7 +555,9 @@ export interface ConditionInstance {
   /** Source declaration: successful renewal triggers the witch hex patron benefit. */
   sustainPatronTrigger?: true;
   /** Optional additional effect resolved by a source adapter, not a plain renewal. */
-  sustainBenefit?: 'refresh-temporary-hp'|'raise-shield';
+  sustainBenefit?: 'refresh-temporary-hp'|'raise-shield'|'renew-created-shield';
+  weaponEndTurnDamage?: {sourceId:string;label:string;perHit:number;maximumHits:number;damageType:'sonic';excludedAttempts:readonly string[]};
+  renewableShield?: {sourceId:string;name:string;hardness:number;acBonus:number;hp:number;hardnessBonus:number;bonusTypes:readonly string[]};
   /** Existing source-specific projection for witch hexes. */
   hexSustainRemaining?: number;
   hexSustainedThisTurn?: boolean;

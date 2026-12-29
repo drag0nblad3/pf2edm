@@ -57,7 +57,7 @@ export function createdArmorSpeedChange(actor:Wearer&Pick<Combatant,'armorCheck'
  return createdArmor(actor)&&strength!==undefined?speedLoss(coveringArmor(actor),strength)-speedLoss(actor.armorCheck,strength):0;
 }
 /** The hand that holds a created shield still counts as free for impulses. */
-export const freeForImpulses=(actor:Pick<Combatant,'shield'|'shieldHeld'>&{freeHands?:number}):boolean=>actor.freeHands!==0||!!actor.shield?.createdBy&&actor.shieldHeld===true;
+export const freeForImpulses=(actor:Pick<Combatant,'shield'|'shieldHeld'>&{freeHands?:number}):boolean=>actor.freeHands!==0||!!actor.shield?.createdBy&&CREATED_ARMOR_IDS.includes(actor.shield.createdBy)&&actor.shieldHeld===true;
 
 function withoutCreatedShield<T extends Grower>(actor:T):T{
  const shield=actor.shield;
@@ -66,7 +66,8 @@ function withoutCreatedShield<T extends Grower>(actor:T):T{
   ...(actor.shieldHeld&&actor.freeHands!==undefined?{freeHands:actor.freeHands+1}:{}),conditions:actor.conditions.filter(c=>c.name!=='Shield Raised')};
 }
 export function endCreatedArmor<T extends Grower>(actor:T):T{
- return {...withoutCreatedShield(actor),conditions:withoutCreatedShield(actor).conditions.filter(c=>!isCreated(c))};
+ const ended=actor.shield?.createdBy&&CREATED_ARMOR_IDS.includes(actor.shield.createdBy)?withoutCreatedShield(actor):actor;
+ return {...ended,conditions:ended.conditions.filter(c=>!isCreated(c))};
 }
 /** Rusted metal shatters under a critical hit. */
 export const shatterCreatedArmor=<T extends Grower>(actor:T):T=>createdArmor(actor)?.brittle?endCreatedArmor(actor):actor;
@@ -75,9 +76,9 @@ export function reconcileCreatedShield<T extends Grower>(actor:T):T{
  const shield=actor.shield;
  if(!shield?.createdBy)return actor;
  const intact=shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
- return intact&&actor.shieldHeld&&createdArmor(actor)?.sourceId===shield.createdBy?actor:withoutCreatedShield(actor);
+ return intact&&actor.shieldHeld&&(createdArmor(actor)?.sourceId===shield.createdBy||actor.conditions.some(c=>c.renewableShield?.sourceId===shield.createdBy))?actor:withoutCreatedShield(actor);
 }
-export const canCreateShield=(actor:Pick<Combatant,'shield'>&{freeHands?:number},sourceId:string)=>!!RULES[sourceId]?.shield&&(!actor.shield||!!actor.shield.createdBy)&&(actor.freeHands??0)>0;
+export const canCreateShield=(actor:Pick<Combatant,'shield'>&{freeHands?:number},sourceId:string)=>!!RULES[sourceId]?.shield&&(!actor.shield||!!actor.shield.createdBy&&CREATED_ARMOR_IDS.includes(actor.shield.createdBy))&&(actor.freeHands??0)>0;
 export function growArmor<T extends Grower&Pick<Combatant,'level'>>(before:T,sourceId:string,withShield:boolean,nowSeconds:number|undefined):T{
  const actor=endCreatedArmor(before),rule=RULES[sourceId],steps=Math.floor((actor.level-1)/3);
  const grown:T={...actor,conditions:[...actor.conditions,{name:'Created Armor',sourceId,...(rule.grown&&actor.level>=rule.grown.level?{value:2}:{}),...(nowSeconds===undefined?{}:{expiresAtSeconds:nowSeconds+CREATED_ARMOR_SECONDS})}]};
@@ -85,4 +86,15 @@ export function growArmor<T extends Grower&Pick<Combatant,'level'>>(before:T,sou
  const {name,equipmentSourceId,acBonus,hardness,hp}=rule.shield,maxHp=hp+4*steps;
  const shield:ShieldProfile={name,equipmentSourceId,acBonus,hardness:hardness+steps,maxHp,currentHp:maxHp,brokenThreshold:hp/2+2*steps,createdBy:sourceId,...(actor.hasShieldBlock?{}:{lendsShieldBlock:true as const})};
  return {...grown,shield,shieldHeld:true,hasShieldBlock:true,freeHands:Math.max(0,(actor.freeHands??2)-1)};
+}
+
+
+/** A source-owned temporary shield uses the same hand and item durability as
+ * other created shields; sustaining restores a destroyed shield, not HP on an intact one. */
+export function raiseRenewableShield(actor:Combatant,grant:ConditionInstance):Combatant{
+ const p=grant.renewableShield;if(!p)return actor;
+ actor=reconcileCreatedShield(actor);
+ if(actor.shield&&actor.shield.createdBy!==p.sourceId||!actor.shield&&(actor.freeHands??0)<1)return actor;
+ const shield:ShieldProfile=actor.shield??{name:p.name,acBonus:p.acBonus,hardness:p.hardness,maxHp:p.hp,currentHp:p.hp,brokenThreshold:0,createdBy:p.sourceId,conditionalHardness:{bonus:p.hardnessBonus,types:p.bonusTypes},...(actor.hasShieldBlock?{}:{lendsShieldBlock:true})};
+ return {...actor,shield,shieldHeld:true,hasShieldBlock:true,freeHands:actor.shield?actor.freeHands:Math.max(0,(actor.freeHands??0)-1),conditions:[...actor.conditions.filter(c=>c.name!=='Shield Raised'),{name:'Shield Raised',durationRounds:1,expiresOnId:actor.id,expiresAt:'start',sourceId:actor.id}]};
 }

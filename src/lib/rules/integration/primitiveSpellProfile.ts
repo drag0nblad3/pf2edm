@@ -13,13 +13,13 @@ import {itemActivationBound} from '../spellcasting/itemSpellActivation';
 import {isForbiddenThought} from '../spellcasting/forbiddenThought';
 import {spellManeuverOf} from '../spellcasting/spellManeuver';
 import {canRepeatCast} from './sustainedRepeat';
-import {projectPrimitiveSaveSpell,isPrimitiveInnateSaveSource,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasKindOnlyDamage,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveTimedPenalty,hasPrimitiveRecurringHealing,primitiveTargetMaximum,primitiveAreaSize,publishedPlacement} from '../../compendium/primitiveSpellDisplay';
+import {heldWeaponAreaSelection,projectHeldWeaponAreaChoice,projectPrimitiveSaveSpell,isPrimitiveInnateSaveSource,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasKindOnlyDamage,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveTimedPenalty,hasPrimitiveRecurringHealing,primitiveTargetMaximum,primitiveAreaSize,publishedPlacement} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
 import {isPsiProgram,psiFormOf,psiCantripName} from '../../compendium/psiForms';
 import {ownsPsiCantrip,isPsychicMainCaster} from '../spellcasting/psychicCantrips';
-import {lowerWeaponStrikeSteps} from './weaponStrikeProgram';
+import {lowerWeaponAreaSteps,lowerWeaponStrikeSteps} from './weaponStrikeProgram';
 import {parseReviewedMultiAreaLayout} from './atomicSpellTargetPlan';
 import {isMindGift} from '../spellcasting/energyConservation';
 import {shiftProgram,shiftSpellEnergy,shiftTraits} from '../spellcasting/spellEnergy';
@@ -67,6 +67,7 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  // A devotion touch row is a fixed one-action touch spell with physiology branches.
  const touch=!!vital&&'touch' in vital&&vital.touch===true;
 // Four contiguous squares (Grease) are placed as a 5-foot burst at a grid corner; the source has no area template.
+ const weaponArea=!!row&&'weaponArea' in row&&row.weaponArea===true;
  const baseArea=row&&'area' in row?row.area:undefined,actionTargets=!!row&&'actionTargets' in row&&row.actionTargets===true;
  const textualCone=!!row&&baseArea?.type==='cone'&&'rangeText' in row&&row.rangeText===baseArea.value+'-foot cone'&&row.targetText==='1 or more creatures';
  const activation=spell.itemActivation,repeat=spell.sustainedRepeat;
@@ -80,11 +81,11 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  // A class can grant a spell from another tradition's list (an animist's apparitions); it is then read from its own list.
  const native=row&&!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&caster.spellcasters?.some(sc=>sc.castingSource==='class'&&sc.tradition===spell.tradition&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId))?(row.traditions as readonly SpellEntry['tradition'][])[0]:undefined;
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||
-  hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital&&!touch?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:repeat?false:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!==(touch?'touch':'varies'):baseArea?(textualCone?!!hit.ar&&(hit.ar.t!==baseArea.type||hit.ar.v!==baseArea.value)||hit.rng!==row.rangeText:(row.areaSquare===true?!!hit.ar&&!publishedPlacement({...row,area:baseArea},hit):'contiguousSquares' in row&&row.contiguousSquares===4?!!hit.ar||baseArea.type!=='burst'||baseArea.value!==5:!publishedPlacement({...row,area:baseArea},hit))||!baseArea.heightFt&&(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':'')||spell.areaHeightFt!==baseArea.heightFt):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
+  hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital&&!touch?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:repeat?false:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!==(touch?'touch':'varies'):baseArea?(weaponArea?!!hit.ar||!!hit.rng:textualCone?!!hit.ar&&(hit.ar.t!==baseArea.type||hit.ar.v!==baseArea.value)||hit.rng!==row.rangeText:(row.areaSquare===true?!!hit.ar&&!publishedPlacement({...row,area:baseArea},hit):'contiguousSquares' in row&&row.contiguousSquares===4?!!hit.ar||baseArea.type!=='burst'||baseArea.value!==5:!publishedPlacement({...row,area:baseArea},hit))||!baseArea.heightFt&&(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':'')||spell.areaHeightFt!==baseArea.heightFt):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!native&&!grantOwned&&!('linkedRecipient' in row)&&!innate&&!isDirgeHarm(caster,spell)&&!isMindGift(caster,spell)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
- const rank=effectiveSpellRank(spell,caster.level),sized=baseArea&&primitiveAreaSize({...row,area:baseArea},rank),area=baseArea&&sized&&{...baseArea,value:sized.value},selected='castChoice' in row&&row.castChoice!==undefined,
+ const rank=effectiveSpellRank(spell,caster.level),sized=baseArea&&primitiveAreaSize({...row,area:baseArea},rank),area=baseArea&&sized&&(weaponArea&&heldWeaponAreaSelection(programChoice)?.shape==='emanation'?{...baseArea,type:'emanation',value:10}:{...baseArea,value:sized.value}),selected='castChoice' in row&&row.castChoice!==undefined,
   // Whom a save's choices reach is the same for all of them, so its targets are checked as any save's.
   selectedTargets=selected&&!hit.sv;
  const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;
@@ -104,7 +105,7 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  const spellEffectCounteract='spellEffectCounteract' in row&&row.spellEffectCounteract===true;
  const counteractEffectId=spellEffectCounteract&&typeof programChoice==='string'&&programChoice.length>0?programChoice:undefined;
  const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenFoeId||chosenWeaponId||strikeWeaponId||directionKey||destinationKey||counteractEffectId||ordered)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
- const lowered='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):ordered?lowerCommandOrder(template,programChoice):template;
+ const lowered=weaponArea?lowerWeaponAreaSteps(template,caster,strikeWeaponId,rank):'weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):ordered?lowerCommandOrder(template,programChoice):template;
  const rider=inscriptionOf(spell.inscribedIn)?.rider;
  const steps=rider?withInscriptionRider(lowered,rider):activation?.seconds===undefined?lowered:withDuration(lowered,activation.seconds);
  // A hostile attack variant (Ignition melee/ranged) is chosen per cast and
@@ -133,13 +134,14 @@ function publishedSpellRow(spell:SpellEntry,caster:Combatant,cost:number,program
  if(innate&&!saveProgram)return;
  if(saveProgram){
   const base=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:native??spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
-  const canonical=projectPrimitiveSaveSpell(grantOwned||isMindGift(caster,spell)?{...base,publishedSpellSourceId:row.sourceId}:base,hit,rank,grantOwned===true);
+  const projected=projectPrimitiveSaveSpell(grantOwned||isMindGift(caster,spell)?{...base,publishedSpellSourceId:row.sourceId}:base,hit,rank,grantOwned===true);
+  const canonical=projectHeldWeaponAreaChoice(projected,programChoice);
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,...(native?{tradition:native}:{}),ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(innate?{...canonical,innateUsesPerDay:spell.innateUsesPerDay}:canonical),projection(activation?{...spell,itemActivation:undefined,actions:canonical.actions}:{...spell,inscribedIn:undefined})))return;
  // A devotion touch row is the reviewed execution; the generic conversion's manual flag does not apply.
  }else if(spell.manualOnly&&!touch||spell.saveOutcomes)return;
  const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
- const nativeOnly=!!psiForm||!!row.castChoice?.decidedBy||!!activation||row.linkedCondition===true||row.delivery===true||'skillDiversion' in row&&row.skillDiversion===true||'directCondition' in row&&row.directCondition===true||'spellEffectCounteract' in row&&row.spellEffectCounteract===true||touch||!!multiArea||innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||!!spellManeuverOf(steps)||isForbiddenThought(row.sourceId)||hasPrimitiveForcedMovement(steps)||hasKindOnlyDamage(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||saveProgram&&hasPrimitiveTimedPenalty(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
+ const nativeOnly=weaponArea||!!psiForm||!!row.castChoice?.decidedBy||!!activation||row.linkedCondition===true||row.delivery===true||'skillDiversion' in row&&row.skillDiversion===true||'directCondition' in row&&row.directCondition===true||'spellEffectCounteract' in row&&row.spellEffectCounteract===true||touch||!!multiArea||innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||!!spellManeuverOf(steps)||isForbiddenThought(row.sourceId)||hasPrimitiveForcedMovement(steps)||hasKindOnlyDamage(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||saveProgram&&hasPrimitiveTimedPenalty(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void',castigation:undefined as Castigation|undefined,touch}:undefined;
  const emanation=!!vitality&&cost===3;

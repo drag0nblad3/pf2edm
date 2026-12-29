@@ -19,7 +19,7 @@ import {spendExtraSlot} from '../spellcasting/extraSlotCasting';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {curriculumChoices} from './curriculumResources';
 import {spendScrollDose,wandUseKey} from '../spellcasting/scrollCasting';
-import {allowsPrimitiveSpellEffectChoice,primitiveCastChoices,primitiveCastChoiceOptional,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {projectHeldWeaponAreaChoice,allowsPrimitiveSpellEffectChoice,primitiveCastChoices,primitiveCastChoiceOptional,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
 /** Magus archetype Spellstriker (feats:16QBDinolgG2M66d) can only recharge
@@ -59,7 +59,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
  if(slotted){
    if(!option.ranks.some(r=>r.rank===rank&&r.free>0))return {ok:false,reason:'unavailable'};
  }else if(rank!==(option.defaultRank??option.spell.rank))return {ok:false,reason:'invalid-rank'};
- const spell=slotted&&rank!==option.spell.rank?heightenSpell(option.spell,rank):option.spell;
+ const spell=projectHeldWeaponAreaChoice(slotted&&rank!==option.spell.rank?heightenSpell(option.spell,rank):option.spell,selection.programChoice);
  const resources:Resources=witchHex(spell)?{hexCastThisTurn:true}:{};
  if(option.bondedRecall){
    const caster=actor.spellcasters?.[option.casterIndex];

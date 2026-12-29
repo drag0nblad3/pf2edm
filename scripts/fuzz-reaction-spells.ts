@@ -118,3 +118,74 @@ export function checkReactionSpellEntry(entry:CompiledEntry,doc:SourceDoc,random
  const gaps=[...(accepted?[]:['never cast']),...(system.traits.value.includes('manipulate')&&!disrupted?['never disrupted']:[]),...wanted.filter(k=>!seen.has(k)).map(k=>'refusal not exercised: '+k)];
  return {trials:ran,accepted,disrupted,gaps,failures};
 }
+
+/** Exercise the shared before/after attack response window, independent of the compiler's degree table. */
+export function checkAttackResponseSpellEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const failures:string[]=[],base=Number(doc.system.level.value),before=base===1;
+ let trials=0,accepted=0;
+ for(const tradition of doc.system.traits.traditions)for(let rank=base;rank<=4;rank++)for(const natural of [1,10,15,20]){
+  trials++;
+  try{
+   const level=rank*2-1,spell=resolveSpellEntry(doc.name,rank,tradition,level);
+   if(spell.manualOnly||spell.actions!=='reaction')throw Error('cast not available');
+   const me=person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:2,y:2,ac:5,reactionAvailable:true,spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'cha',attackBonus:10,spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]} as unknown as SpellcasterProfile]});
+   const foe=person({id:'foe',side:'enemy',x:3,y:2,level,saves:{fortitude:10,reflex:10,will:10},weapons:[weapon({id:'blade',attackBonus:40,damageDie:6,damageDice:1,damageType:'slashing',isRanged:before,rangeIncrementFt:30})]});
+   const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:foe.id,defensiveWindows:true,outcomeWindows:true}} as unknown as GroundGeometry;
+   const request=strikeRequest('hit',foe.id,me.id,'blade');
+   let snapshot=initialCombatantSnapshot([me,foe]),taken=false,sequence:number[]=[];
+   const dice={next:()=>sequence.shift()??.9};
+   snapshot=dispatchCombatAction(snapshot,request,0,geometry,dice).snapshot;
+   for(let i=0;snapshot.pending;i++){
+    if(i>20)throw Error('reaction never settles');
+    const pending=snapshot.pending,choice=!taken?pending.choices.find(c=>c.actionId.startsWith('reaction:attack-response:')):undefined;
+    if(choice){taken=true;sequence=[.5,(natural-.5)/20];}
+    snapshot=resumeCombatAction(snapshot,{id:'d'+i,transactionId:request.id,windowId:pending.windowId,choiceId:choice?.id??null},snapshot.revision,geometry,dice).snapshot;
+   }
+   if(!taken)throw Error('response not offered');
+   const [caster,target]=snapshot.state as Combatant[];
+   if(caster.reactionAvailable||caster.spellcasters?.[0].slotsUsed?.[rank]!==1)throw Error('reaction/slot not debited');
+   const receipt=snapshot.receipts.at(-1)?.changes.find(c=>c.type==='strike.attack-response-spell'),degree=receipt?.data.degree;
+   if(degree!==({1:'criticalFailure',10:'failure',15:'success',20:'criticalSuccess'} as Record<number,string>)[natural])throw Error('unexpected save degree '+degree);
+   if(before){
+    if(target.conditions.some(c=>c.name==='Off-Guard')!==(degree!=='criticalSuccess'))throw Error('off-guard outcome');
+    if(target.conditions.some(c=>c.name==='Reactive Attack Penalty')!==(degree==='criticalFailure'))throw Error('penalty duration');
+   }else{
+    const bleed=target.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='bleed');
+    if(!!bleed!==(degree!=='criticalSuccess')||bleed&&bleed.damageFormula!==(2+2*Math.floor((rank-2)/2))+'d6')throw Error('bleed outcome');
+    if(degree==='failure'||degree==='criticalFailure'){
+     if(!target.conditions.some(c=>c.grantsWeakness?.type==='slashing')||!target.conditions.some(c=>c.grantsWeakness?.type==='piercing'))throw Error('weakness not applied');
+    }
+   }
+   accepted++;
+  }catch(error){failures.push(entry.sourceId+' '+tradition+' rank '+rank+' roll '+natural+': '+String(error));}
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+// Held weapon area programs must derive the shared roll from the selected
+// grip and heightening, and use the selected geometry, never from a client formula.
+import assert from 'node:assert/strict';
+import weaponAreaPrograms from '../src/data/compendium/primitive-spell-actions.json';
+import {casterWeaponChoices} from '../src/lib/rules/integration/weaponStrikeProgram';
+export function checkHeldWeaponAreaPrograms(){let trials=0;
+for(const row of weaponAreaPrograms.records.filter(r=>'weaponArea' in r&&r.weaponArea===true)){
+ for(const rank of [4,5])for(const hands of [1,2])for(const shape of ['cone','emanation'] as const){
+  const spell=resolveSpellEntry(row.name,rank,'arcane',2*rank-1);
+  const caster=person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level:2*rank-1,x:2,y:2,heldWeaponHands:{sword:hands},weapons:[weapon({id:'sword',group:'sword',damageDie:6,damageType:'slashing',damageDice:3,damageBonus:7,traits:['two-hand d10']})],spellcasters:[{name:'Fuzz',castingType:'spontaneous',ability:'int',attackBonus:10,tradition:'arcane',spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]} as SpellcasterProfile]});
+  const foe=person({id:'foe',side:'enemy',x:3,y:2,saves:{fortitude:10,reflex:10,will:10}});
+  const g={encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true} as GroundGeometry['strike'] & {};
+  const choice=JSON.stringify(['sword',shape]),option=buildCastOptions(caster)[0],selection={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const,programChoice:choice};
+  assert.ok(casterWeaponChoices(caster,option.spell).some(c=>c.key===choice));
+  const initial=initialCombatantSnapshot([caster,foe]);
+  const req=compiledAreaSpellRequest('weapon-area:'+rank+':'+hands+':'+shape,selection,shape==='cone'?{x:5,y:2}:undefined,initial.state,option.spell,g);
+  assert.ok(req);
+  const cast=executeCompiledEffectSpell(initial,req,0,g,{next:()=>.5});
+  assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+  const damage=foe.currentHp-cast.snapshot.state.find(c=>c.id===foe.id)!.currentHp;
+  assert.equal(damage,rank*(hands===2?6:4));
+  assert.equal(cast.snapshot.state.find(c=>c.id===caster.id)!.spellcasters?.[0].slotsUsed?.[rank],1);trials++;
+ }
+}
+return trials;
+}
+if(import.meta.main)console.log('Held-weapon area trials passed:',checkHeldWeaponAreaPrograms());

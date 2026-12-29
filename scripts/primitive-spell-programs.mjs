@@ -90,6 +90,12 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
   if(typeof review.attackWard==='string'){rows.push(attackWardProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.armedBonus==='string'){rows.push(armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.nextAttackFortune==='string'){rows.push(nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
+  if(review.weaponArea===true){
+   const text=sys.description.value;
+   requireThat(baseRank===4&&cost===2&&sys.defense?.save?.statistic==='reflex'&&!sys.area&&!Object.keys(sys.damage??{}).length&&sys.range.value===''&&sys.target.value===''&&text.includes('30-foot cone or 10-foot emanation')&&text.includes('four dice of damage')&&text.includes('same type as the weapon and uses the same die size')&&text.includes('Add another damage die.')&&Object.values(sys.overlays).some(o=>o.system.area.type==='cone'&&o.system.area.value===30),'Unsupported held-weapon area spell');
+   const profiles={};for(let rank=baseRank;rank<=10;rank++){const steps=buildSharedSaveSteps(rank+'d4','bludgeoning','reflex',undefined,false,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,area:{type:'cone',value:30},weaponChoice:'origin-held-weapon',weaponArea:true,profiles,manualFollowups:review.manualFollowups});continue;
+  }
   if(typeof review.weaponStrike==='string'){rows.push(weaponStrikeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.weaponRunes===true){rows.push(weaponRuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.weaponInfusion===true){rows.push(weaponInfusionProgramRow(s,effects,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
