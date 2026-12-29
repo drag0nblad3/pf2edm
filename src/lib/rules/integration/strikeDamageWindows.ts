@@ -1,3 +1,4 @@
+import {AFTER_ATTACK_RESPONSE} from './attackResponseSpells';
 import {WOUNDED_RAGE_WINDOW} from './rage';
 import {championTriggerData} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
@@ -40,7 +41,7 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
  // Finisher riders that depend on the settled damage (off-guard, Finishing Follow-Through).
  const aftermath=plan.targetId===input.targetId?planFinisherAftermath(input.instance.id+':finisher-aftermath',input.instance.actionId,target(state,plan.targetId),target(settled.state,plan.targetId),target(settled.state,input.instance.actorId),geometry.turnOwnerId):undefined;
  const done=aftermath?{...settled,changes:[...settled.changes,aftermath],state:applyStrikeChange(settled.state,aftermath,geometry.regeneration,geometry.encounter.id,geometry)}:settled;
- const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
+ const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>({...e,...(input.parentEventId?{parentEventId:input.parentEventId}:{}),...(e.type==='damage.after'&&e.actorId===input.instance.actorId&&e.targetIds[0]===input.targetId&&!plan.splashFollowup&&plan.packets.length>0&&plan.packets.every(p=>['piercing','slashing'].includes(p.type))?{data:{...e.data,bloodDamage:true}}:{})}))];
  // A direct ordinary lethal Strike settles first. Then the shared reaction
  // driver offers corpse-space creation; the damage is not replayed.
  const death=geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.ownedEntityStrikeActorId&&!input.activity&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&plan.targetId===input.targetId?ordinaryDeathEvent(state,done.state,input.instance,plan.targetId,plan.nonlethal===true):undefined;
@@ -103,7 +104,11 @@ export function youreNextWindow(state:readonly Combatant[],input:StrikeInput,geo
 /** An attack on an ally can provoke a retaliatory Strike even on a miss.
  * Only an actual native Strike may open this boundary. Paired activities
  * can carry their already-rolled damage to the parent after the response. */
-export function finishAllyAttackResponse(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,changes:readonly StateChange[],events:readonly RuleEvent[],collected?:PendingStrikeDamage):PhaseResult{
+export function finishAllyAttackResponse(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,changes:readonly StateChange[],events:readonly RuleEvent[],collected?:PendingStrikeDamage,skipAttackResponse=false):PhaseResult{
+ if(!skipAttackResponse&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE){
+  const damage=events.find(e=>e.type==='damage.after'&&e.actorId===input.instance.actorId&&e.targetIds[0]===input.targetId&&e.data.bloodDamage===true&&Number(e.data.amount)>0);
+  if(damage){const trigger=event(input,'damage.after',{window:AFTER_ATTACK_RESPONSE,weaponId:input.weaponId,amount:damage.data.amount,bloodDamage:true,responsePolicy:'first-accepted'});if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'after-attack-spell',input}),changes,events,trace:[]};}
+ }
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true);
  if(expiry.length){state=expiry.reduce((s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),[...state]);changes=[...changes,...expiry];}
  const carry=collected?{collected}:{};

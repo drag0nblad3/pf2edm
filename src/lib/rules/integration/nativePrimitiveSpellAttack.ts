@@ -1,3 +1,4 @@
+import {cancellationGrant,CANCEL_MISFORTUNE_ACTION,CANCEL_MISFORTUNE_WINDOW,CANCEL_MISFORTUNE_CHANGE,consumeMisfortuneCancellation} from './nativePrimitiveNextAttackFortune';
 import {guidedChoices,ampedGuidanceBonus,ampedGuidancePayment} from './ampedGuidance';
 import type {NumericModifier} from '../resolution/modifiers';
 import {spendEsotericWarden} from './priorityClassDefenses';
@@ -47,8 +48,8 @@ function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAut
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
-function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,originId:string,targetId:string,heroPoint:boolean,total:number):StateChange{
- return {id:v.occurrenceId+':attack',type,entityId:originId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,targetId,total,...(heroPoint?{heroPoint:true}:{})}};
+function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,originId:string,targetId:string,heroPoint:boolean,total:number,cancelMisfortune=false):StateChange{
+ return {id:v.occurrenceId+':attack',type,entityId:originId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,targetId,total,...(heroPoint?{heroPoint:true}:{}),...(cancelMisfortune?{cancelMisfortune:true}:{})}};
 }
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
@@ -66,17 +67,17 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode,data.offGuard,data.defense),data,instance};
  }
  /** The settled roll, after what surrounds the target (Trickster's Mirrors) had its say. */
- function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller){
-  const jinx=attackMisfortune(origin)&&!hasCondition(origin,'Sure Strike')?jinxedAttackChange(v.occurrenceId+':jinxed',origin,result.degree,die):undefined;
+ function finish(state:readonly Combatant[],v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,origin:Combatant,target:Combatant,result:ReturnType<typeof settle>['result'],heroPoint:boolean,events:RuleEvent[],die:DieRoller,cancelMisfortune=false){
+  const jinx=attackMisfortune(origin)&&!hasCondition(origin,'Sure Strike')&&!cancelMisfortune?jinxedAttackChange(v.occurrenceId+':jinxed',origin,result.degree,die):undefined;
   const defense=defended&&settleVesselDefense(state,{id:v.occurrenceId,rootId:instance.rootId},origin.id,target.id,result.degree,defended,die,false);
-  return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal),...(defense?.changes??[]),...(jinx?[jinx]:[])],trace:[],events:[...events,...(defense?.events??[]),...(jinx?[jinxedAttackEvent(origin,jinx,instance.rootId)]:[])]};
+  return {status:'continue' as const,outcome:defense?.intercepted?'failure' as const:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,heroPoint,result.rollTotal,cancelMisfortune),...(defense?.changes??[]),...(jinx?[jinx]:[])],trace:[],events:[...events,...(defense?.events??[]),...(jinx?[jinxedAttackEvent(origin,jinx,instance.rootId)]:[])]};
  }
  /** A failed roll may still be lifted by an ally's amped Guidance before it settles. */
- function conclude(state:readonly Combatant[],v:EffectInvocation,call:ReturnType<typeof invoke>,natural:number,heroPoint:boolean,events:RuleEvent[],die:DieRoller){
+ function conclude(state:readonly Combatant[],v:EffectInvocation,call:ReturnType<typeof invoke>,natural:number,heroPoint:boolean,events:RuleEvent[],die:DieRoller,cancelMisfortune=false){
   const {origin,target,authority,data,instance}=call,{result,event}=settle(origin,target,authority,data,instance,v,natural,'amped-guidance',':guidance');
   const choices=guidedChoices(state,origin.id,guided,event.id,result.degree,m=>settle(origin,target,authority,data,instance,v,natural,undefined,'',m).result.degree);
-  return choices.length?{status:'pending' as const,windowId:v.occurrenceId+':guidance',choices,continuation:{natural,guided:true,...(heroPoint?{heroPoint:true}:{})},changes:[],events:[...events,event],trace:[]}:
-   finish(state,v,instance,origin,target,result,heroPoint,events,die);
+  return choices.length?{status:'pending' as const,windowId:v.occurrenceId+':guidance',choices,continuation:{natural,guided:true,...(heroPoint?{heroPoint:true}:{}),...(cancelMisfortune?{cancelMisfortune:true}:{})},changes:[],events:[...events,event],trace:[]}:
+   finish(state,v,instance,origin,target,result,heroPoint,events,die,cancelMisfortune);
  }
  return {contract:{fanout:'independent',maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
   // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
@@ -89,6 +90,11 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-attack-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const call=invoke(state,v),{origin,target,authority,data,instance}=call;
+   const grant=cancellationGrant(origin);
+   if(grant&&!data.volley&&v.action.definition.source.kind==='spell'){
+    const id=v.occurrenceId+':cancel-misfortune',event:RuleEvent={id,type:'check.before',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',window:CANCEL_MISFORTUNE_WINDOW}};
+    return {status:'pending',windowId:id,choices:[{id:JSON.stringify([id,origin.id,CANCEL_MISFORTUNE_ACTION,grant.sourceId]),eventId:id,reactorId:origin.id,actionId:CANCEL_MISFORTUNE_ACTION}],continuation:json({cancelWindow:true}),changes:[],events:[event],trace:[]};
+   }
    const die=dieRollerFromRandom(random),first=checkedDie(die,20);
    // Sure Strike: roll twice and use the better result. It is already a
    // fortune effect, so no Hero Point reroll is offered on top of it.
@@ -98,22 +104,29 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    if(!sure&&!jinxed&&heroPointAvailable(origin)){
     const {event}=settle(origin,target,authority,data,instance,v,natural,'hero');
     const choice={id:JSON.stringify([event.id,origin.id,'hero-point']),eventId:event.id,reactorId:origin.id,actionId:HERO_POINT};
-    return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
+    return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:json({natural}),changes:[],events:[event],trace:[]};
    }
    const {event}=settle(origin,target,authority,data,instance,v,natural);
    return conclude(state,v,call,natural,false,[event],die);
   },
   resume(state,v,continuation,decision,random){
    const call=invoke(state,v),{origin,target,authority,data,instance}=call;
+   if(exact(continuation,['cancelWindow'])&&continuation.cancelWindow===true){
+    const grant=cancellationGrant(origin),window=v.occurrenceId+':cancel-misfortune',offered=JSON.stringify([window,origin.id,CANCEL_MISFORTUNE_ACTION,grant?.sourceId]);
+    if(!grant||data.volley||v.action.definition.source.kind!=='spell'||decision.windowId!==window||decision.choiceId!==null&&decision.choiceId!==offered)throw Error('Stale misfortune cancellation decision');
+    const die=dieRollerFromRandom(random),first=checkedDie(die,20),cancel=decision.choiceId!==null,natural=cancel?first:Math.min(first,checkedDie(die,20));
+    const {event}=settle(origin,target,authority,data,instance,v,natural);
+    return conclude(state,v,call,natural,false,[event],die,cancel);
+   }
    const held=isRecord(continuation)&&continuation.guided===true?continuation:undefined;
-   if(!exact(continuation,held?['natural','guided',...(held.heroPoint===true?['heroPoint']:[])]:['natural'])||typeof continuation.natural!=='number'||!Number.isSafeInteger(continuation.natural)||continuation.natural<1||continuation.natural>20)throw Error('Invalid Hero Point continuation');
+   if(!exact(continuation,held?['natural','guided',...(held.heroPoint===true?['heroPoint']:[]),...(held.cancelMisfortune===true?['cancelMisfortune']:[])]:['natural'])||typeof continuation.natural!=='number'||!Number.isSafeInteger(continuation.natural)||continuation.natural<1||continuation.natural>20)throw Error('Invalid Hero Point continuation');
    if(held){
-    const natural=continuation.natural,heroPoint=held.heroPoint===true,id=v.occurrenceId+':check:guidance',{result}=settle(origin,target,authority,data,instance,v,natural);
+    const natural=continuation.natural,heroPoint=held.heroPoint===true,cancel=held.cancelMisfortune===true,id=v.occurrenceId+':check:guidance',{result}=settle(origin,target,authority,data,instance,v,natural);
     const choice=decision.choiceId===null?undefined:guidedChoices(state,origin.id,guided,id,result.degree,m=>settle(origin,target,authority,data,instance,v,natural,undefined,'',m).result.degree).find(c=>c.id===decision.choiceId);
     if(decision.windowId!==v.occurrenceId+':guidance'||decision.choiceId!==null&&!choice)throw Error('Stale amped Guidance decision');
-    if(!choice)return finish(state,v,instance,origin,target,result,heroPoint,[],dieRollerFromRandom(random));
+    if(!choice)return finish(state,v,instance,origin,target,result,heroPoint,[],dieRollerFromRandom(random),cancel);
     const lifted=settle(origin,target,authority,data,instance,v,natural,undefined,':guided',ampedGuidanceBonus(state.find(a=>a.id===choice.reactorId)!));
-    const settled=finish(state,v,instance,origin,target,lifted.result,heroPoint,[lifted.event],dieRollerFromRandom(random));
+    const settled=finish(state,v,instance,origin,target,lifted.result,heroPoint,[lifted.event],dieRollerFromRandom(random),cancel);
     return {...settled,changes:[...settled.changes,ampedGuidancePayment(v.occurrenceId+':guidance',choice.reactorId,origin.id,id)]};
    }
    const window=v.occurrenceId+':hero',offered=JSON.stringify([v.occurrenceId+':check',origin.id,'hero-point']);
@@ -135,8 +148,8 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid attack parameters'};
  }},mutate(state,change){
   const d=change.data;
-  const heroPoint=isRecord(d)&&Object.hasOwn(d,'heroPoint'),total=isRecord(d)&&Object.hasOwn(d,'total');
-  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','targetId',...(heroPoint?['heroPoint']:[]),...(total?['total']:[])])||heroPoint&&d.heroPoint!==true||total&&!Number.isSafeInteger(d.total)||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
+  const cancel=isRecord(d)&&Object.hasOwn(d,'cancelMisfortune'),heroPoint=isRecord(d)&&Object.hasOwn(d,'heroPoint'),total=isRecord(d)&&Object.hasOwn(d,'total');
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','targetId',...(heroPoint?['heroPoint']:[]),...(total?['total']:[]),...(cancel?['cancelMisfortune']:[])])||cancel&&(d.cancelMisfortune!==true||heroPoint)||heroPoint&&d.heroPoint!==true||total&&!Number.isSafeInteger(d.total)||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const data=effect&&policy(effect.data);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');
@@ -144,12 +157,17 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   const debit=planCombatActionDebit(state,change.entityId,0,1,'ordinary');
   if(!debit)throw Error('Missing attack MAP debit');
   if(data.rangeMode==='melee')state=spendFlankingIllusion(state,String(d.targetId),change.entityId);
+  if(cancel){
+   const grant=cancellationGrant(state.find(a=>a.id===change.entityId)!);
+   if(!grant||data.volley||action.source.kind!=='spell')throw Error('Missing misfortune cancellation');
+   state=consumeMisfortuneCancellation(state,{id:change.id+':cancel',type:CANCEL_MISFORTUNE_CHANGE,entityId:change.entityId,source:{id:grant.sourceId!,kind:'spell',name:'Misfortune Cancellation'},data:{sourceId:grant.sourceId!,eventId:change.id}});
+  }
   const attacker=state.find(a=>a.id===change.entityId)!;
   return applyCombatActionDebit(state,debit).map(a=>{
    if(a.id===change.entityId){
     if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
     const used=spendAttackMisfortune(revealed(consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee')));
-    return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
+    return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(removeCondition(used.conditions,'Sure Strike'),'Misfortune Cancellation Active'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
    if(a.id===d.targetId){const used=spendEsotericWarden(spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker,state,data.rangeMode==='melee'),change.entityId,'ac');return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;

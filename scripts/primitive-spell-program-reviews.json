@@ -7004,6 +7004,15 @@
       "manualFollowups": [
         "The game does not check that the weapon is made of metal."
       ]
+    },
+    {
+      "sourceId": "spells:8M03UxGXjYyDFAoy",
+      "sourceFingerprint": "aa2bcf970cd28c8e3106433a979c217e2c08e8e153284619ffc33040cd6435f8",
+      "target": "enemy",
+      "weaponArea": true,
+      "manualFollowups": [
+        "Critical specialization on a critical failure is not automated."
+      ]
     }
   ]
 }

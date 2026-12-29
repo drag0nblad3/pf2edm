@@ -1,3 +1,4 @@
+import {raiseRenewableShield} from '../effects/createdArmor';
 import {giveGift,sustainGives} from './sustainedGifts';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {cannotAct,hasCondition} from '../combat/conditionState';
@@ -41,7 +42,7 @@ export interface SustainConditionChoice {
  targetId:string;targetName:string;name:ConditionName;/** What the buttons call it: its spell, or else the condition. */label:string;applicationId:string|null;key:string;patronTrigger:boolean;spell:boolean;
 }
 type SustainPredicate=(c:ConditionInstance)=>boolean;
-export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&c.repeatCast?.targetId===undefined&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0||c.sustainBenefit==='raise-shield')&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
+export const canRenewSustainCondition:SustainPredicate=c=>!c.auraSustain&&c.repeatCast?.targetId===undefined&&(!c.sustainBenefit||c.sustainBenefit==='refresh-temporary-hp'&&Number.isSafeInteger(c.value)&&c.value!>0||c.sustainBenefit==='raise-shield'||c.sustainBenefit==='renew-created-shield')&&(c.sustainClock!==undefined||c.hexSustainRemaining!==undefined);
 const defaultPredicate=canRenewSustainCondition;
 export const isSustainedSpellCondition=(c:ConditionInstance):boolean=>c.sustainSourceKind==='spell'||c.hexSustainRemaining!==undefined||c.hymnRoundsRemaining!==undefined;
 const selectionKey=(targetId:string,name:ConditionName,applicationId?:string)=>JSON.stringify([targetId,name,applicationId??null]);
@@ -119,7 +120,7 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
    if(next)refreshed.push(next);
    return next??k;
   });
-  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>condition.sustainBenefit==='raise-shield'?raiseLayeredShield(actor,condition,state.find(a=>a.id===sourceId)):grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
+  return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>condition.sustainBenefit==='renew-created-shield'?raiseRenewableShield(actor,condition):condition.sustainBenefit==='raise-shield'?raiseLayeredShield(actor,condition,state.find(a=>a.id===sourceId)):grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
  }),sourceId,application,'completed');
 }
 /** A dismissible effect with a plain countdown needs no Sustain clock to end. */

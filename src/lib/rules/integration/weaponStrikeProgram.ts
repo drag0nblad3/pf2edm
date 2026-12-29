@@ -1,4 +1,5 @@
-import {primitivePropertyRuneChoices} from '../../compendium/primitiveSpellDisplay';
+import {normalizeTraits} from '../traits/traitRegistry';
+import {primitivePropertyRuneChoices,requiresHeldWeaponAreaChoice,heldWeaponAreaSelection} from '../../compendium/primitiveSpellDisplay';
 import {propertyRuneGrantChoices} from './nativePrimitiveWeaponRuneUpgrade';
 import type {AttributeKey,Combatant,WeaponAttack} from '../../../types/pf2e';
 import {weaponReady} from '../../playerEquipmentRules';
@@ -87,5 +88,26 @@ export function wieldedDamageTypes(caster:Pick<Combatant,'weapons'>):string[]{
 /** Caster weapon selectors share the same legal choice projection. */
 export function casterWeaponChoices(a:Combatant,spell:import('../../../types/pf2e').SpellEntry){
  const runes=primitivePropertyRuneChoices(spell,a.level);
- return runes?propertyRuneGrantChoices(a,runes):weaponStrikeChoices(a);
+ return runes?propertyRuneGrantChoices(a,runes):requiresHeldWeaponAreaChoice(spell)?heldWeaponAreaChoices(a):weaponStrikeChoices(a);
+}
+
+/** Damage dice of a held weapon as wielded, not its striking-rune count or modifiers. */
+function heldAreaWeapon(a:Combatant,id:string|undefined){
+ const w=a.weapons.find(w=>w.id===id);
+ if(!w||unarmed(w)||!(a.heldWeaponHands?.[w.id])||!weaponReady(a,w))return;
+ const two=normalizeTraits(w.traits,'weapon').active.find(t=>t.id==='two-hand')?.parameter;
+ const die=a.heldWeaponHands?.[w.id]===2&&two?.kind==='dice'?two.sides:w.damageDie;
+ if(![4,6,8,10,12].includes(die)||!['bludgeoning','piercing','slashing'].includes(w.damageType))return;
+ return {w,die};
+}
+export function heldWeaponAreaChoices(a:Combatant){
+ return a.weapons.flatMap(w=>{const p=heldAreaWeapon(a,w.id);return p?(['cone','emanation'] as const).map(shape=>({key:JSON.stringify([w.id,shape]),sourceLabel:w.name+' (d'+p.die+' '+w.damageType+') — '+(shape==='cone'?'30-ft cone':'10-ft emanation')})):[];});
+}
+export function lowerWeaponAreaSteps(template:unknown,a:Combatant,id:string|undefined,rank:number){
+ const held=heldAreaWeapon(a,heldWeaponAreaSelection(id)?.weaponId);
+ if(!held||!Array.isArray(template)||template.length!==3)return;
+ const [amount,save,branch]=template as Leaf[];
+ const branches=branch.input.branches as Record<string,Leaf[]>;
+ if(amount.primitive!=='check.roll'||amount.input.formula!==rank+'d4'||save.primitive!=='check.roll'||branch.primitive!=='composition.branch'||!branches)return;
+ return [{...amount,input:{...amount.input,formula:rank+'d'+held.die}},save,{...branch,input:{...branch.input,branches:Object.fromEntries(Object.entries(branches).map(([d,leaves])=>[d,leaves.map(l=>({...l,input:{...l.input,type:held.w.damageType}}))]))}}];
 }

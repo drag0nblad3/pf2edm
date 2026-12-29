@@ -1,3 +1,4 @@
+import {satisfyActionObligations} from './nativePrimitiveActionObligation';
 import {markLanding,markMagic} from './conditionResponses';
 import {isWarpedMove,spendWarpedStride} from '../combat/warpStep';
 import {RIVER_BED,layRiverBed} from './riverBed';
@@ -354,9 +355,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y],
       board&&tiles?{encounter:board,tileMap:tiles}:undefined
     ).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c).map(c=>c.id===actor.id&&!(change.data.mode==='stride'&&waterSprintRank(actor))?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
-    if(actor.side!=='enemy')return moved;
+    const settled=(geometry?.turnOwnerId===actor.id||!!actor.masterCombatantId&&geometry?.turnOwnerId===actor.masterCombatantId)?moved.map(c=>c.id===actor.id?satisfyActionObligations(c,change.data.mode):c):moved;
+    if(actor.side!=='enemy')return settled;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
-    return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
+    return updateCombatantsWithEnemyIntel(settled,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
   }
   return state.map(c => {
     if(c.chargeStrike&&change.type==='action.spent'&&c.id===change.entityId&&change.source.id!=='basic:strike')c={...c,chargeStrike:undefined};

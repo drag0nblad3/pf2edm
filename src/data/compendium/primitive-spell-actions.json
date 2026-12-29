@@ -123276,6 +123276,507 @@
    ]
   },
   {
+   "sourceId": "spells:8M03UxGXjYyDFAoy",
+   "sourceFingerprint": "aa2bcf970cd28c8e3106433a979c217e2c08e8e153284619ffc33040cd6435f8",
+   "name": "Weapon Storm",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "",
+   "area": {
+    "type": "cone",
+    "value": 30
+   },
+   "weaponChoice": "origin-held-weapon",
+   "weaponArea": true,
+   "profiles": {
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "4d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "5d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "6d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "7d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "8d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "9d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "10d4",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "reflex",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "bludgeoning",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "manualFollowups": [
+    "Critical specialization on a critical failure is not automated."
+   ]
+  },
+  {
    "sourceId": "spells:mrDi3v933gsmnw25",
    "sourceFingerprint": "33fd3ced21f300d195bc5246ad665791ec4e31cc127645e9b8b1293d64326fd1",
    "name": "Telekinetic Maneuver",
@@ -244751,6 +245252,1444 @@
    "weaponChoice": "recipient-wielded-weapon",
    "manualFollowups": [
     "Unattended or transferred weapons, unknown weapon material, and weapons without a free property-rune slot are not offered."
+   ]
+  },
+  {
+   "sourceId": "spells:lmHmKGs1N3yNAvln",
+   "sourceFingerprint": "34b6619a02a6ea1ba545fba3ee16e69e2575d80d026abd9e38f11c501352df75",
+   "name": "Wash Your Luck",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "fortune",
+    "manipulate"
+   ],
+   "traditions": [
+    "divine",
+    "occult"
+   ],
+   "target": "self",
+   "rangeText": "",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.next-attack-fortune",
+      "input": {
+       "recipient": "self",
+       "grant": "Misfortune Cancellation",
+       "expires": "cancel-on-use",
+       "durationRounds": 10,
+       "immunityRounds": 100
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "manualFollowups": [
+    "Optional cancellation is offered for ordinary clearly observed weapon Strikes and single-target native spell attacks; saves, skill checks, attack volleys and special Strike variants are not played."
+   ]
+  },
+  {
+   "sourceId": "spells:nWrcBLML2mCZxW5v",
+   "sourceFingerprint": "6bae6e5109d6967b410377450409fb9338a55680ee34f3571f63f80a78b036d3",
+   "name": "Bone Shield",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "target": "self",
+   "rangeText": "",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 3,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 3,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 6,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 6,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 9,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 9,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 12,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 12,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 15,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.renewable-shield",
+      "input": {
+       "recipient": "recipient",
+       "hardness": 15,
+       "acBonus": 2,
+       "hp": 1,
+       "hardnessBonus": 2,
+       "bonusTypes": [
+        "piercing",
+        "slashing"
+       ],
+       "rounds": 10
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "manualFollowups": [
+    "The single physical shield slot is required; a second simultaneous shield is not offered."
+   ]
+  },
+  {
+   "sourceId": "spells:r8g7oSumKOHDqJsd",
+   "sourceFingerprint": "3845dfd534851dad779014de87a90d6621c55047ead2fb99286585cbdecf2873",
+   "name": "Agitate",
+   "publication": "Pathfinder Lost Omens Divine Mysteries",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "mental",
+    "nonlethal"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "2d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "2d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "2d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "4d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "4d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "4d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "6d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "6d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "6d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "8d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "8d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "8d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "10d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "10d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "10d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "12d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "12d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "12d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "14d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "14d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "14d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "16d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "16d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "16d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "18d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "18d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "18d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "20d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 1
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "20d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 2
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "effect.action-obligation",
+         "input": {
+          "recipient": "recipient",
+          "actions": [
+           "stride",
+           "fly",
+           "swim"
+          ],
+          "formula": "20d8",
+          "damageType": "mental",
+          "nonlethal": true,
+          "rounds": 4
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "manualFollowups": [
+    "Unusual GM-selected movement types are not offered."
+   ]
+  },
+  {
+   "sourceId": "spells:vtCCVe869shMCJMj",
+   "sourceFingerprint": "46529ff676c8a118610b1c4922937cac84ad0434f6bf905bfb73e6cd3eba4367",
+   "name": "Echoing Weapon",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "sonic"
+   ],
+   "traditions": [
+    "arcane",
+    "divine",
+    "occult"
+   ],
+   "rangeText": "touch",
+   "target": "ally",
+   "targetText": "1 weapon",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 1,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 1,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 2,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 2,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 3,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 3,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 4,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 4,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 5,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.weapon-end-turn-damage",
+      "input": {
+       "recipient": "recipient",
+       "perHit": 5,
+       "maximumHits": 4,
+       "damageType": "sonic",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "weaponChoice": "recipient-wielded-weapon",
+   "manualFollowups": [
+    "Unattended or transferred weapons are not offered."
    ]
   },
   {

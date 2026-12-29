@@ -71,6 +71,7 @@ export function shieldTakeCoverAC(actor:Pick<Combatant,'shield'|'shieldHeld'|'co
 export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>&Partial<Combatant>,attack:{damageType?:unknown;rangedWeapon?:unknown}):number{
  const base=effectiveShieldHardness(actor),shield=actor.shield;
  const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
+ if(shield?.conditionalHardness&&actor.shieldHeld!==false&&shield.conditionalHardness.types.includes(String(attack.damageType)))return base+shield.conditionalHardness.bonus;
  if(!shield||actor.shieldHeld===false||source?.type!=='shield'||source.n!==shield.name)return base;
  const type=attack.damageType;
  const matches=type==='bludgeoning'&&source.t.includes('deflecting-bludgeoning')||type==='slashing'&&source.t.includes('deflecting-slashing')||

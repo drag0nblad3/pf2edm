@@ -1,3 +1,4 @@
+import {attackResponseModifiers} from './attackResponseSpells';
 import {alternatingStrikeOpening,cuttingHeavenSource} from './handwrapsRunes';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
@@ -443,6 +444,7 @@ export function resolvePilotStrike(
     ...commonerMobModifiers(attacker,readState,'attack'),
     ...elementalResonanceModifiers(attacker,readState,weapon.traits,geometry.tileMap),
     ...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),
+    ...attackResponseModifiers(attacker,weaponId,weapon.isRanged),
     ...taunt.modifiers,
     ...compiledCandidates,
     ...projected.modifiers,
