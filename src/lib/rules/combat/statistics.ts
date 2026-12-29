@@ -260,7 +260,8 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
 export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:number,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
  const result=resolveCombatPerceptionCheck(c,context,extra);
  const rollTotal=natural+result.total;
- const degree:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
+ const rolled:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
+ const degree=result.automaticCriticalFailure?rolled:ownedCheckDegree(c,{kind:'perception',statistic:'perception',action:context.action,finding:context.findingConcealedObject?'concealed-object':undefined,targetTraits:context.targetTraits??context.seekTarget?.traits},rolled).degree;
  return {...result,natural,rollTotal,dc,degree};
 }
 /** Hunt Prey: Seek only. */

@@ -134551,6 +134551,189 @@
    "rangeText": "touch"
   },
   {
+   "sourceId": "spells:zR67Rt3UMHKC5evy",
+   "sourceFingerprint": "16811dd8364ad1ddf337bca98b9d743113dd0097f8adcdf7a4f4e2b47ed9b832",
+   "name": "Flicker",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "teleportation"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 5,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 5,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 8,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 8,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 11,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 11,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "all-damage",
+         "value": 14,
+         "exceptTypes": [
+          "force"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "",
+   "manualFollowups": [
+    "At the end of each of your turns, you automatically teleport 10 feet in a random direction, as determined by the GM.",
+    "You can Sustain the spell to teleport in this way."
+   ]
+  },
+  {
    "sourceId": "spells:AZKN2gnZSw2IHsQc",
    "sourceFingerprint": "4b4db303a8db9b1501ac8ab24271f85942de3cd99db2c795d19ecee1bb69aa2d",
    "name": "Shadow Strike",

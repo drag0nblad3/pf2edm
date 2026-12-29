@@ -108,7 +108,7 @@ const against=(m:Data)=>[
 ].filter(Boolean).map(x=>' '+x).join('');
 const every=(s:string)=>s==='all'||s==='any'?'all':words(s);
 const energy=(s:string)=>s==='all-damage'?'all damage':s==='attuned'?'the chosen energy':s==='not-attuned'?'the energies not chosen':words(s);
-const defends=(g:Data)=>(g.except?' (except '+list(g.except.map(words))+')':'')+(g.exceptMaterials?' (except '+list(g.exceptMaterials.map(words))+')':'');
+const defends=(g:Data)=>(g.except?' (except '+list(g.except.map(words))+')':'')+(g.exceptMaterials?' (except '+list(g.exceptMaterials.map(words))+')':'')+(g.exceptTypes?' (except '+list(g.exceptTypes.map(words))+')':'');
 const speedValue=(v:Data)=>typeof v==='number'?v+' ft':v==='land-speed'?'your land Speed':'half your land Speed';
 const readable=(s:string)=>words(s.replace(/^.*\.(?=[^.]+$)/,''));
 
@@ -138,6 +138,11 @@ function ruleText(r:Data):string{
   }
   // The spell is on the creature for rules that ask for it; the engine plays the rest itself.
   case 'SpellPresence':return 'Its other effects are offered while it lasts';
+  case 'RollOption':return r.option==='self:condition:off-guard:ignore:flanking'?'Not Off-Guard to creatures that flank you':upper(words(r.option??r.key));
+  case 'AdjustDegreeOfSuccess':{
+   const shifts=Object.entries(r.adjustment??{}).map(([from,dir])=>words(from)+' becomes '+words(String(dir)));
+   return 'On '+list([r.selector].flat().map(words))+to+', '+list(shifts);
+  }
   default:return upper(words(r.key));
  }
 }

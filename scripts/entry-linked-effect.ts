@@ -88,7 +88,7 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
   if(given)clause.given=[...clause.given??[],given];
   return true;
  };
- if(typeof value!=='number'&&key!=='Sense'&&key!=='BaseSpeed')return false;
+ if(typeof value!=='number'&&key!=='Sense'&&key!=='BaseSpeed'&&key!=='RollOption'&&key!=='AdjustDegreeOfSuccess')return false;
  if(key==='FlatModifier'){
   const when=circumstances(rule.predicate);
   if(!when||value===0)return false;
@@ -107,11 +107,13 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
   if(rule.exceptions!==undefined){
    const except=[rule.exceptions].flat();
    if(except.length!==1||typeof except[0]!=='string'||types.length!==1)return false;
-   return cut([new RegExp('\\b'+word+' '+value+' to (?:all )?'+words(types[0])+' damage,? \\(?except '+words(except[0])+'\\)?')]);
+   return cut([new RegExp('\\b'+word+' '+value+' to '+(types[0]==='all-damage'?'all': '(?:all )?'+words(types[0]))+' damage,? \\(?except '+words(except[0])+'\\)?')]);
   }
   return cut([new RegExp('\\b'+word+' '+value+'(?: (?:to|against))?\\b'),...types.map(t=>new RegExp('\\b'+(t==='electricity'?stem(t):words(t))+'(?: damage)?\\b'))])||
    types.length===1&&cut([new RegExp('\\b'+words(types[0])+' '+word+' '+value+'\\b')]);
  }
+ if(key==='RollOption'&&rule.option==='self:condition:off-guard:ignore:flanking')return rule.predicate===undefined&&cut([/\b(?:you|the subject) can't be flanked(?: for the spell's duration)?\b/]);
+ if(key==='AdjustDegreeOfSuccess'&&rule.selector==='perception'&&JSON.stringify(rule.predicate)==='["action:seek"]'&&(rule.adjustment as {success?:string}|undefined)?.success==='one-degree-better')return cut([/\b(?:in addition, )?when (?:you|the subject) succeeds? when seeking, (?:you|it) critically succeeds? instead\b/]);
  if(key==='DexterityModifierCap')return rule.predicate===undefined&&rule.selector===undefined&&cut([new RegExp('\\bmaximum dexterity modifier of \\+'+value+'\\b')]);
  if(key==='FastHealing')return rule.predicate===undefined&&rule.type===undefined&&cut([new RegExp('\\bfast healing '+value+'\\b')]);
  if(key==='Sense'&&rule.range!==undefined)return rule.predicate===undefined&&rule.acuity==='imprecise'&&typeof rule.range==='number'&&
