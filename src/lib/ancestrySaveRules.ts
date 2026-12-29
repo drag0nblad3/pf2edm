@@ -120,6 +120,13 @@ export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:D
  if(degree==='criticalFailure'&&matches.some(({row})=>row.fallback&&otherSuccessUpgrade({...actor,feats:(actor.feats??[]).filter(f=>f.publishedFeatSourceId!==row.sourceId&&f.sourceLink?.documentId!==row.sourceId)})))return 'failure';
  return degree;
 }
+/** Witch Warden (feats:u8gmBNHgb880vN3S) against a spell that a witch or hag cast; curses have a row of their own above. */
+export const castByWitch=(caster:Partial<Pick<Combatant,'traits'|'className'|'name'>>)=>!!caster.traits?.some(t=>/^(?:hag|witch)$/i.test(t.trim()))||/^witch$/i.test(caster.className??'')||/\bwitch\b/i.test(caster.name??'');
+const wardsWitches=(actor:Combatant,traits?:readonly string[])=>!observed(traits).has('curse')&&owned(actor).some(({row})=>row.sourceId==='feats:u8gmBNHgb880vN3S');
+export const witchSpellSaveModifiers=(actor:Combatant,traits:readonly string[]|undefined,witchSpell:boolean):NumericModifier[]=>
+ witchSpell&&wardsWitches(actor,traits)?[{source:'feats:u8gmBNHgb880vN3S',type:'circumstance',value:1}]:[];
+export const witchSpellSaveDegree=(actor:Combatant,degree:DegreeOfSuccess,traits:readonly string[]|undefined,witchSpell:boolean):DegreeOfSuccess=>
+ degree==='success'&&witchSpell&&wardsWitches(actor,traits)?'criticalSuccess':degree;
 /** Duck! (feats:VHOsMzpzQUX7AEau): a Reflex save against the area of a Huge or larger creature.
  * Only for a degree that nothing else changed, since two such changes never add up. */
 export function ancestryAreaSaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,originSize?:Combatant['size']):DegreeOfSuccess{

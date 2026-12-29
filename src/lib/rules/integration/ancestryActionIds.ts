@@ -5,6 +5,8 @@ export const HAT_CONJURED='Gamtu Hat';
 /** What whoever wears that hat can do with it. */
 export const HAT_TRICK='feats:rLP6gkn74KxjqUz6:hat-trick';
 /** Ankle Bite. */
+/** Tip the Scales, answered right after its owner Escapes. */
+export const ESCAPE_ANSWER='feats:Dc5hLCC2qxCDWjX5';
 export const GRABBED_ANSWER='feats:PncXj46fgSwTWRl6';
 /** Actions a heritage gives. No feat stands for them, so the board lists them from here. */
 export const heritageActions=[

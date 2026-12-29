@@ -2,7 +2,12 @@ import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/p
 import type {TimedGrant} from '../../compendium/compiledSpells';
 import type {SkillFeatAction} from './skillFeatActions';
 import type {StrikeGeometry} from './atomicStrike';
-import {GRABBED_ANSWER,HAT_CONJURED,HAT_TRICK,heritageActions,TAIL_TOXIN_READY} from './ancestryActionIds';
+import {ESCAPE_ANSWER,GRABBED_ANSWER,HAT_CONJURED,HAT_TRICK,heritageActions,TAIL_TOXIN_READY} from './ancestryActionIds';
+import {activateFisheye,fisheyeEligible} from '../../ancestryCombatPassives';
+import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {planSocialCheck,socialDegree,socialTotal} from './nativeSocialChecks';
+import {recordBasicFeint} from './feintAttackEffects';
+import {canRenewSustainCondition,isSustainedSpellCondition,refreshSelectedSustain,sustainConditionChoices} from './combatSustain';
 import {hasActorHeritage} from '../../ancestryHeritageRules';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {computeMAP} from '../../pf2eRules';
@@ -18,6 +23,9 @@ import {settleCombatConditionGrants,settleCombatConditionList} from './combatCon
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 import {takeConditionResponse} from './conditionResponses';
 import {resolveSpellDC} from './spellChecks';
+import {maneuverAtOnce} from './ordinaryAthleticsActions';
+import {computeReachableCells} from '../combat/reachability';
+import {safeDelegatedMove,strideAnswered} from './delegatedTacticMovement';
 import {strikeAtOnce} from './manipulateReactionDriver';
 import {strikePilotIssues} from './atomicStrike';
 import {weaponReady} from '../../playerEquipmentRules';
@@ -132,6 +140,46 @@ const hatTrick:SkillFeatAction={run(r){
  return settleCombatConditionGrants(bare,r.actor.id,[{name:'Invisible',value:1,sourceId:r.actor.id,applicationId:HAT_TRICK,durationRounds:100,expiresOnId:r.actor.id,expiresAt:'start'}]);
 }};
 
+/** Vibrant Display (feats:txgCXcNMDe9kO7N8, once every 10 minutes): one Feint against the Perception DC of every adjacent foe. */
+const VIBRANT_DISPLAY='feats:txgCXcNMDe9kO7N8';
+const vibrantDisplay:SkillFeatAction={run(r){
+ if(!owns(r.actor,VIBRANT_DISPLAY))return 'Vibrant Display is not acquired';
+ if(!timedActionReady(r.actor,VIBRANT_DISPLAY,clock(r.g),600))return 'Vibrant Display is usable once every 10 minutes';
+ const plans=r.state.filter(c=>c.side!==r.actor.side&&!c.defeated&&isNear(r.actor,c,5)&&!checkCreatureLine(r.actor,c,r.g.tileMap,5,true).blocked).flatMap(c=>planSocialCheck(r.state,r.actor,c,'feint',{},r.g)??[]);
+ if(!plans.length)return 'You need an adjacent foe to Feint against';
+ const natural=r.roll(20);
+ return patch(r.state,r.actor.id,c=>plans.reduce((me,plan)=>{
+  const degree=socialDegree(plan,natural);
+  r.note({detail:'Deception '+socialTotal(plan,natural)+' vs Perception DC '+plan.dc+' ('+plan.target.name+')',degree,targetId:plan.target.id});
+  return recordBasicFeint(me,plan.target.id,degree);
+ },spendTimedAction(c,VIBRANT_DISPLAY,clock(r.g),600)));
+}};
+
+/** Fisheye (feats:6k2wqSQrwThpW7mq, once per day): Breath Control for an hour, against smells too (ancestrySaveRules.ts). */
+const FISHEYE='feats:6k2wqSQrwThpW7mq';
+const fisheye:SkillFeatAction={run(r){
+ if(!fisheyeEligible(r.actor)||r.g.nowSeconds===undefined)return 'Fisheye is already used today';
+ r.note({detail:'Breath Control for 1 hour, against smells as well'});
+ return patch(r.state,r.actor.id,c=>activateFisheye(c,r.g.nowSeconds!));
+}};
+
+/** Intuitive Illusions (feats:MwjnRpVn3br88Caj, free, once per day, as your turn begins): Sustain an illusion spell. */
+const INTUITIVE_ILLUSIONS='feats:MwjnRpVn3br88Caj';
+const illusions=(r:Pick<Run,'actor'|'state'>)=>sustainConditionChoices(r.state,r.actor.id,c=>canRenewSustainCondition(c)&&isSustainedSpellCondition(c)).filter(c=>lookupCompendiumSpell(c.label)?.t.includes('illusion'));
+const intuitiveIllusions:SkillFeatAction={
+ nothing:'You have no illusion spell to Sustain',
+ modes:r=>illusions(r).map(c=>({key:c.key,label:c.label+' on '+c.targetName})),
+ run(r){
+  if(!owns(r.actor,INTUITIVE_ILLUSIONS))return 'Intuitive Illusions is not acquired';
+  if(!ready(r,INTUITIVE_ILLUSIONS))return 'Intuitive Illusions is already used today';
+  if(r.g.turnOwnerId!==r.actor.id||r.actor.mostRecentAction!==undefined&&r.actor.actionsRemaining<3)return 'Use it as your turn begins';
+  const chosen=illusions(r).find(c=>c.key===r.mode);
+  if(!chosen)return 'Choose an illusion spell';
+  r.note({detail:'Sustains '+chosen.label,targetId:chosen.targetId});
+  return spend(r.state,r,INTUITIVE_ILLUSIONS).map(c=>refreshSelectedSustain(c,r.actor.id,chosen.name,chosen.applicationId)??c);
+ },
+};
+
 /** Ankle Bite (feats:PncXj46fgSwTWRl6): a jaws Strike against whoever just grabbed you; a critical hit frees you. */
 const jawsOf=(a:Combatant)=>a.weapons.filter(w=>!w.isRanged&&/\bjaws\b/i.test(w.name)&&w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));
 const ankleBite:SkillFeatAction={
@@ -158,6 +206,40 @@ const ankleBite:SkillFeatAction={
  },
 };
 
+/** Tip the Scales (feats:Dc5hLCC2qxCDWjX5): right after an Escape, a reaction to Step, or to Shove or Trip whoever held you. */
+const escapeSteps=(r:Pick<Run,'actor'|'state'|'g'>)=>[...computeReachableCells(r.actor,r.g.encounter,r.g.tileMap,[...r.state],'step')].flatMap(([key,cell])=>{
+ const [x,y]=key.split(',').map(Number),route=safeDelegatedMove(r.state,r.actor.id,'step',x,y,r.g,cell.path,true);
+ return route?[{key,route}]:[];
+});
+const escapedHolder=(r:Pick<Run,'actor'|'state'>)=>r.state.find(c=>c.id!==r.actor.id&&!c.defeated&&hasScopedEffect(r.actor.sourceScopedEffects??[],{ownerId:r.actor.id,targetId:c.id,sourceId:ESCAPE_ANSWER,option:'escaped'}));
+const counters=[['shove','Shove'],['trip','Trip']] as const;
+const tipTheScales:SkillFeatAction={
+ modes:r=>{
+  const foe=escapedHolder(r);
+  return [...escapeSteps(r).map(({key})=>({key,label:'Step to '+key})),
+   ...(foe?counters.filter(([kind])=>maneuverAtOnce(r.state,r.actor.id,foe.id,kind,ESCAPE_ANSWER,r.g,{next:()=>0})).map(([key,name])=>({key,label:name+' '+foe.name})):[]),
+   {key:'skip',label:'Do not use it'}];
+ },
+ run(r){
+  const foe=escapedHolder(r),taken=takeConditionResponse(r.actor,ESCAPE_ANSWER,r.mode!=='skip',clock(r.g));
+  if(!taken)return 'Tip the Scales answers your own successful Escape';
+  const state=patch(r.state,r.actor.id,()=>taken.actor);
+  if(r.mode==='skip')return state;
+  const step=escapeSteps(r).find(s=>s.key===r.mode);
+  if(step){
+   r.note({detail:'Step to '+step.key});
+   const met=strideAnswered(state,r.actor.id,step.route,r.g,r.roll,ESCAPE_ANSWER);
+   met.told.forEach(r.note);
+   return met.state;
+  }
+  const kind=counters.find(([key])=>key===r.mode),answer=kind&&foe&&maneuverAtOnce(state,r.actor.id,foe.id,kind[0],ESCAPE_ANSWER,r.g,randomFromRoll(r.roll));
+  if(!kind||!foe||!answer)return 'Choose a square to Step to, or a Shove or Trip that is possible now';
+  const done=answer.roll();
+  r.note({detail:kind[1]+' '+(done.data.total??'')+' vs DC '+done.data.dc,degree:done.data.degree as DegreeOfSuccess,targetId:foe.id});
+  return done.state;
+ },
+};
+
 export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [JINX.id]:jinx,
  [TOXIN.id]:tailToxin,
@@ -165,7 +247,11 @@ export const ANCESTRY_FEAT_ACTIONS:Readonly<Record<string,SkillFeatAction>>={
  [TORCH_GOBLIN]:torchGoblin,
  [GAMTU]:gamtu,
  [HAT_TRICK]:hatTrick,
+ [VIBRANT_DISPLAY]:vibrantDisplay,
+ [FISHEYE]:fisheye,
+ [INTUITIVE_ILLUSIONS]:intuitiveIllusions,
  [GRABBED_ANSWER]:ankleBite,
+ [ESCAPE_ANSWER]:tipTheScales,
 };
 /** Chameleon Gnome: the map around a fight is one setting, so the colors fit until it ends or they are changed. */
 export const CHAMELEON=heritageRow('heritages:XeXWsvcWU3Zaj5WC');

@@ -176,10 +176,16 @@ function dailyLoreProjection(actor:DailyLoreOwner,lores:Lore[],intelligence:numb
  const trained={name,modifier:actor.level+2+intelligence!,profRank:2 as const};
  return matches.length?lores.map(l=>l===matches[0]?trained:l):[...lores,trained];
 }
+/** Eclectic Obsession (feats:0ihK3qYItmi8eVZs): trained in the Lore named by its effect. */
+function eclecticLore(actor:Pick<Combatant,'level'|'conditions'>,lores:Lore[],intelligence:number|undefined):Lore[]{
+ const named=(actor.conditions??[]).find(c=>c.name==='Eclectic Obsession')?.note,subject=named?mutagenLoreSubject(named):undefined;
+ if(!named||!subject||!Number.isSafeInteger(intelligence)||lores.some(l=>mutagenLoreSubject(l.name)===subject&&(l.profRank??0)>=2))return lores;
+ return [...lores.filter(l=>mutagenLoreSubject(l.name)!==subject),{name:named,modifier:actor.level+2+intelligence!,profRank:2 as const}];
+}
 export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterId'|'level'|'lores'|'conditions'|'playerAttributes'>&DailyLoreOwner){
  const intelligence=actor.playerAttributes?.int;
  const lores=projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence,lores:archetypeApparitionLores(actor,actor.lores??[],intelligence),conditions:actor.conditions??[]});
- return dailyLoreProjection(actor,lores,intelligence);
+ return dailyLoreProjection(actor,eclecticLore(actor,lores,intelligence),intelligence);
 }
 export function explorationTemporaryLores(actor:CharacterSheet){
  const intelligence=actor.attributes?.int;

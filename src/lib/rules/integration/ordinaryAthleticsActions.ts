@@ -15,6 +15,10 @@ import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
+import {ESCAPE_ANSWER} from './ancestryActionIds';
+import {tailedGoblinTrip} from '../../ancestryHeritageRules';
+import type {ActionInstance,RandomSource} from '../core/contracts';
+import {activityChildInvocation} from './activityChild';
 import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
@@ -112,6 +116,8 @@ const CONTAINING:Readonly<Record<string,{actions:readonly string[];part:PartOf}>
  // Flying Tackle, as a literal: the import cycle may reach this table first.
  'feats:zEvU1ZlqSsXNPghw':{actions:['basic:trip'],part:'tackle'},
  [SLAM_DOWN]:{actions:['basic:trip'],part:'slam'},
+ // Tip the Scales, inside the reaction that follows an Escape.
+ [ESCAPE_ANSWER]:{actions:['basic:shove','basic:trip'],part:true},
 };
 type PartOf=boolean|'slam'|'tackle';
 const partOf=(v:unknown):PartOf=>v==='slam'||v==='tackle'?v:v===true;
@@ -157,7 +163,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(rerollWindows&&devised===undefined)return;
  const reach=program?.rangeFt??(gust?10:ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:0));
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!program?.withoutHand&&!renewing&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
+ if(!weapon&&!program?.withoutHand&&!renewing&&availableHands(actor)<1&&!(partOfDash==='slam'&&actor.weapons.some(w=>twoHandedMelee(w)&&actor.heldWeaponHands?.[w.id]===2))&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)&&!tailedGoblinTrip(actor,kind)||(ranged||gust?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged&&!gust).blocked)return;
  if(!target.saves)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):kind==='grapple'?resolveAthleticsDefenseDC(target,'fortitude','grapple'):kind==='shove'?maneuverDefenseDC(target,'fortitude','shove'):maneuverDefenseDC(target,'reflex','disarm');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
@@ -322,5 +328,18 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   }
   return {status:'continue',changes:[settle],events,
    trace:[{phase:'effect',ruleId:d.id,outcome:'applied',detail:d.source.name+' '+(total??'flat check')+' vs DC '+dc+' ('+degree+')',source}]};
+ }};
+}
+
+/** One Shove or Trip that another action already paid for, rolled and settled at once. */
+export function maneuverAtOnce(state:readonly Combatant[],actorId:string,targetId:string,kind:'shove'|'trip',parentId:string,g:StrikeGeometry,random:RandomSource){
+ const definition=ordinaryAthleticsDefinitions.find(d=>d.id==='basic:'+kind)!;
+ const parent:ActionInstance={id:parentId+':'+actorId,rootId:parentId+':'+actorId,actorId,actionId:parentId,mode:'ordinary'};
+ const child=activityChildInvocation(parent,parent.id+':'+kind,definition,{}),invocation={...child,action:{...child.action,context:{...child.action.context,targetIds:[targetId]}}};
+ const handler=createOrdinaryAthleticsHandler(g);
+ if(handler.validate?.(state as Combatant[],invocation)?.length)return;
+ return {roll:()=>{
+  const settled=handler.begin(state as Combatant[],invocation,random),change=settled.changes![0];
+  return {state:applyOrdinaryAthleticsChange(state,change,g),data:change.data};
  }};
 }

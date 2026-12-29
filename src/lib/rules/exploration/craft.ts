@@ -10,6 +10,8 @@ export interface CraftTask {
  /** Daily material reduction earned by participating helpers. */
  helperDailyCopper?:number;
  degreeAdjustments?:readonly DegreeAdjustment[];
+ /** Days of cost reduction that take no time. */
+ savedDays?:number;
 }
 export function resolveCraftTask(task:CraftTask,roll:DieRoller){
  const {priceCopper,itemLevel,actorLevel,rank,modifier,dc,requestedDays}=task;
@@ -24,7 +26,7 @@ export function resolveCraftTask(task:CraftTask,roll:DieRoller){
  const completed=check.degree==='success'||check.degree==='criticalSuccess';
  if(!completed)return {...check,completed,daysSpent:setup,costCopper:check.degree==='criticalFailure'?Math.floor(materialCopper/10):0,materialCopper};
  const rateCopper=Math.round(earnIncomeDailyGp(actorLevel,rank,check.degree)*100)+helperRate;
- const remaining=priceCopper-materialCopper;
+ const saved=(task.savedDays??0)*rateCopper,remaining=Math.max(0,priceCopper-materialCopper-saved);
  const extra=Math.min(requestedDays-setup,Math.ceil(remaining/Math.max(1,rateCopper)));
- return {...check,completed,daysSpent:setup+extra,costCopper:Math.max(materialCopper,priceCopper-extra*rateCopper),materialCopper};
+ return {...check,completed,daysSpent:setup+extra,costCopper:Math.max(materialCopper,priceCopper-saved-extra*rateCopper),materialCopper};
 }
