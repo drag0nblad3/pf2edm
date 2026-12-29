@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Users, ScrollText, Swords, Plus, Eye, EyeOff } from 'lucide-react';
+import { Compass, Home, Users, ScrollText, Swords, Plus, Eye, EyeOff } from 'lucide-react';
 import { useDmMode } from '../lib/dmMode';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -24,15 +24,15 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const { dmMode, toggleDmMode } = useDmMode();
   const navItems: Array<{ id: AppView; label: string; mobileLabel: string; icon: React.ReactNode }> = [
-    { id: 'lodge', label: 'Grand Lodge', mobileLabel: 'Lodge', icon: <Compass className="w-5 h-5 md:w-4 md:h-4" /> },
-    { id: 'roster', label: 'Pathfinder Roster', mobileLabel: 'Roster', icon: <Users className="w-5 h-5 md:w-4 md:h-4" /> },
+    { id: 'lodge', label: 'Home', mobileLabel: 'Home', icon: <Home className="w-5 h-5 md:w-4 md:h-4" /> },
+    { id: 'roster', label: 'Roster', mobileLabel: 'Roster', icon: <Users className="w-5 h-5 md:w-4 md:h-4" /> },
     {
       id: 'session',
-      label: hasActiveSession ? 'Active Session' : 'Session Table',
+      label: hasActiveSession ? 'Active Session' : 'Session',
       mobileLabel: 'Session',
       icon: <ScrollText className="w-5 h-5 md:w-4 md:h-4" />,
     },
-    { id: 'arena', label: 'Flip-Mat Arena', mobileLabel: 'Arena', icon: <Swords className="w-5 h-5 md:w-4 md:h-4" /> },
+    { id: 'arena', label: 'Arena', mobileLabel: 'Arena', icon: <Swords className="w-5 h-5 md:w-4 md:h-4" /> },
   ];
 
   return (
@@ -54,7 +54,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 Wayfinder Chronicle
               </div>
               <div className="hidden lg:block text-[11px] text-[#9CA3AF] truncate max-w-[260px]">
-                {activeSlotName ? `Active Slot · ${activeSlotName}` : 'Pathfinder 2e Remastered · Absalom Campaign'}
+                {activeSlotName ? `Active · ${activeSlotName}` : 'Pathfinder 2e Remastered'}
               </div>
             </div>
           </button>
@@ -81,7 +81,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Install App (when eligible) + Primary CTA */}
+          {/* Zone 3: Install App (when eligible) + Quiet Utility Actions */}
           <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton />
             <button
@@ -106,10 +106,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onOpenImport}
-              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md border border-white/15 bg-white/5 hover:bg-white/10 hover:border-[#D4A24C]/50 text-[#D1D5DB] hover:text-[#F3F4F6] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
-              <span>Import Character</span>
+              <Plus className="w-3.5 h-3.5 text-[#D4A24C]" />
+              <span>Import Hero</span>
             </button>
           </div>
         </div>
