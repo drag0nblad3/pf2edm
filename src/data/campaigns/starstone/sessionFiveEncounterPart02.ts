@@ -60,11 +60,11 @@ function buildSignalCliffFlipMatTiles(): GridTile[] {
     [18, 9, 'Timber Sniper Barricade'], [19, 9, 'Timber Sniper Barricade'],
     [20, 9, 'Timber Sniper Barricade'], [21, 9, 'Timber Sniper Barricade'],
   ] as Array<[number, number, string]>) {
-    add({ x: cx, y: cy, terrain: 'cover', elevationFt: 10, blocksLight: false, label });
+    add({ x: cx, y: cy, terrain: 'cover', elevationFt: 10, naturalStone: true, blocksLight: false, label });
   }
   for (let x = 16; x <= 23; x++) {
     for (let y = 0; y <= 10; y++) {
-      add({ x, y, terrain: 'open', elevationFt: 10, label: 'Limestone Signal Cliff Ledge (+10 ft)' });
+      add({ x, y, terrain: 'open', elevationFt: 10, naturalStone: true, label: 'Limestone Signal Cliff Ledge (+10 ft)' });
     }
   }
 

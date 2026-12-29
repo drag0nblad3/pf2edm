@@ -9,6 +9,8 @@ import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, Suppor
 import type { ConditionName, ConditionInstance, EnemyAbility, EnemyStatblock, EnemyKnowledge, WornSaveState, WornSaveAcquisition, EidolonWeaponLink, WornSkillState, MonsterSaveRoot, DiehardAcquisition } from './combat';
 
 export interface Combatant {
+  /** What a route being measured climbs. Set only on a copy while reach is computed, never stored. */
+  climbRoute?: 'natural-stone'|'other';
   id: string;
   /** Encounter-only shared stance state, with actor-local turn sequence. */
   stanceState?: import('../../lib/rules/effects/stances').StanceState;

@@ -21322,6 +21322,13 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Illusory Disguise as a remembered face. Nothing in play reads whom a hero is disguised as."
+    },
+    {
+      "id": "feats:YMKtEoNwHKA713Cx",
+      "name": "Junk Tinker",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Improvised junk crafting and resale value are roleplay. User decision, 2026-12-28."
     }
   ],
   "clauseExclusions": [

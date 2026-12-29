@@ -1879,7 +1879,6 @@ import {
     catNapEligible,
     applyCatNap,
     ancestryRestBenefits,
-    junkTinkerDays,
     ancestrySustenanceProfile,
     shapechangersIntuitionTriggers,
     automaticCoverTracks,
@@ -2049,7 +2048,7 @@ import {
   assert.equal(arcaneCommunicationTelepathyFt(autoArcane, false), 0);
   assert.equal(arcaneCommunicationTelepathyFt(autoArcane, true), 10);
 
-  // Rest & Crafting: Cat Nap, Forge-Day's Rest, Native Waters, Junk Tinker
+  // Rest & Crafting: Cat Nap, Forge-Day's Rest, Native Waters
   const catPc = makePc('cf-cn', 'Catfolk', 'Jungle Catfolk', ['Cat Nap'], { level: 3, tempHp: 0 });
   assert.equal(catNapEligible(catPc, 100), true);
   const napped = applyCatNap(catPc, 100);
@@ -2066,9 +2065,6 @@ import {
   assert.equal(saltRest.bonusHpRecovered, 4);
   assert.equal(saltRest.doomedFatiguedReduction, 2);
   assert.equal(ancestryRestBenefits(nativeUndine, { waterBodyType: 'fresh' }).bonusHpRecovered, 0);
-
-  const goblinTinker = makePc('gb-jt', 'Goblin', 'Unbreakable Goblin', ['Junk Tinker']);
-  assert.equal(junkTinkerDays({ id: 'gb-jt', ancestry: 'Goblin', heritage: 'Unbreakable Goblin', level: goblinTinker.level, feats: goblinTinker.feats! }), 1);
 
   // Sustenance & senses/stealth/snow: Mental Sustenance, Sunlit Vitality, Shapechanger's Intuition, Shadow of the Wilds, Snow May
   const kashSust = makePc('ks-ms', 'Kashrishi', 'Athamasi', ['Mental Sustenance']);

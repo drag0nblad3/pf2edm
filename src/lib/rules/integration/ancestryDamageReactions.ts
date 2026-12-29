@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {hasActorHeritage} from '../../ancestryHeritageRules';
-import {applyUnexpectedShift,spendAncestryDailyUse,unexpectedShiftEligible} from '../../ancestryReactions';
+import {applyUnexpectedShift,rememberShiftedEffect,spendAncestryDailyUse,unexpectedShiftEligible} from '../../ancestryReactions';
 import type {RuleSource,StateChange} from '../core/contracts';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -34,15 +34,16 @@ export const UNEXPECTED_SHIFT='reaction:unexpected-shift';
 export const UNEXPECTED_SHIFT_PAYMENT='strike.unexpected-shift';
 const shift:RuleSource={id:'feats:AgR1OPBHDvwV5wKD',kind:'feat',name:'Unexpected Shift'};
 export {unexpectedShiftEligible};
-export function unexpectedShiftPayment(id:string,actor:Combatant,eventId:string,amount:number,natural:number):StateChange{
- return {id,type:UNEXPECTED_SHIFT_PAYMENT,entityId:actor.id,source:shift,data:{eventId,amount,natural,resistance:applyUnexpectedShift(actor,amount,natural).resistanceAll}};
+export function unexpectedShiftPayment(id:string,actor:Combatant,eventId:string,amount:number,natural:number,originId:string):StateChange{
+ return {id,type:UNEXPECTED_SHIFT_PAYMENT,entityId:actor.id,source:shift,data:{eventId,amount,natural,originId,resistance:applyUnexpectedShift(actor,amount,natural).resistanceAll}};
 }
 export function applyUnexpectedShiftPayment(state:readonly Combatant[],change:StateChange):Combatant[]{
- const {eventId,amount,natural,resistance}=change.data,actor=state.find(c=>c.id===change.entityId);
- if(change.type!==UNEXPECTED_SHIFT_PAYMENT||change.source.id!==shift.id||!actor||typeof eventId!=='string'||typeof amount!=='number'||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Unexpected Shift payment');
+ const {eventId,amount,natural,resistance,originId}=change.data,actor=state.find(c=>c.id===change.entityId);
+ if(change.type!==UNEXPECTED_SHIFT_PAYMENT||change.source.id!==shift.id||!actor||typeof eventId!=='string'||typeof originId!=='string'||typeof amount!=='number'||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Unexpected Shift payment');
  const result=applyUnexpectedShift(actor,amount,natural);
  if(result.resistanceAll!==resistance)throw Error('Unexpected Shift receipt mismatch');
- return state.map(c=>c===actor?result.actor:c);
+ const shifted=result.succeeded?rememberShiftedEffect(result.actor,state.find(c=>c.id===originId)):result.actor;
+ return state.map(c=>c===actor?shifted:c);
 }
 
 const L5_REV='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
