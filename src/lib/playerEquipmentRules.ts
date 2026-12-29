@@ -57,13 +57,18 @@ export function raiseShieldActionCost(actor:Pick<Combatant,'shield'|'shieldHeld'
  const hefty=heldShieldSource(actor)?.t.map(t=>/^hefty-(\d+)$/.exec(t)).find(Boolean);
  return hefty&&(recordedActorAttribute(actor,'str')??-Infinity)<Number(hefty[1])?2:1;
 }
+/** A source-linked shield's capability, independent of whether cover is currently raised. */
+export function shieldCanTakeCover(actor:Pick<Combatant,'shield'|'shieldHeld'>):boolean{
+ const source=heldShieldSource(actor);
+ return !!source&&!!lookupEquipmentSourceMechanics(source.id)?.sourceReferences?.includes('@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]');
+}
 /** A raised physical shield that explicitly grants greater AC with Take Cover.
  * This is an AC bonus, not independent terrain cover for Reflex or Hide. */
 export function shieldTakeCoverAC(actor:Pick<Combatant,'shield'|'shieldHeld'|'conditions'>):number{
  const source=heldShieldSource(actor),shield=actor.shield;
  if(!source||!shield||shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2))||
    !actor.conditions.some(c=>c.name==='Shield Raised')||!actor.conditions.some(c=>c.name==='Taking Cover'))return 0;
- return lookupEquipmentSourceMechanics(source.id)?.sourceReferences?.includes('@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]')?4:0;
+ return shieldCanTakeCover(actor)?4:0;
 }
 /** Deflecting is a contextual Hardness modifier, not a permanent shield stat.
  * The shared Strike damage window supplies the actual attack damage type and

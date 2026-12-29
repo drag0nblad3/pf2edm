@@ -63,6 +63,7 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,getEffectiveAC } from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
+import {allyShieldBlockFeat} from '../combat/spiritShields';
 import { shieldBlockHardness } from '../../playerRules';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
@@ -541,9 +542,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const link=reactionChanges.find(c=>c.type==='strike.lifelink'&&c.data.targetId===plan.targetId);
  if(link)return finishDamageAndSplash(state,phase.input,{...plan,lifelinkOwnerId:link.entityId},geometry,random);
  // An already-spent ordinary reaction is not proof of accepting a new shield window.
- const protector=t.mountedRiderId?target(state,t.mountedRiderId):undefined;
- const protectedMount=protector?.mountedOnId===t.id&&reactionChanges.some(c=>c.entityId===protector.id&&c.type==='strike.shield');
- const damageAccepted=protectedMount||reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
+ const protector=state.find(r=>r.id!==t.id&&reactionChanges.some(c=>c.entityId===r.id&&c.type==='strike.shield')&&(r.id===t.mountedRiderId&&r.mountedOnId===t.id||allyShieldBlockFeat(r,t)));
+ const damageAccepted=!!protector||reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
  // Keep original packets: settle IWR once, then apply hardness.
  if(!damageAccepted){const redirect=sacrificeWindow(state,phase.input,plan,geometry);if(redirect)return redirect;
    const mitigated=resolveCombatDamageMitigation(state,t,strikeDamageInput(plan,geometry.nowSeconds,geometry.tileMap));
@@ -554,7 +554,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&isMagicShieldHardness(phase.magicShieldHardness,magicPaid?.data.hardness)&&!hasCondition(t,'Magic Shield');
  if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
  const attack={damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon};
- const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?Number(magicPaid!.data.hardness):phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
+ const hardness=protector?shieldBlockHardness(protector,attack):damageAccepted?(magicBlocked?Number(magicPaid!.data.hardness):phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  const blocked={...plan,...block};
  const redirect=sacrificeWindow(state,phase.input,blocked,geometry);if(redirect)return redirect;

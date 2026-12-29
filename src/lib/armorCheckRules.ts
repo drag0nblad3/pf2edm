@@ -1,6 +1,7 @@
 import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
-import type {CharacterSheet,SkillKey} from '../types/pf2e';
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import type {CharacterSheet,SkillKey,Combatant} from '../types/pf2e';
 import {ensureCharacterInventory,normItemName,stripItemRunes} from './inventorySynthesis';
 import {lookupEquipment} from './equipmentCompendium';
 import {lookupCompendiumFeat} from './pf2eRulesCompendium';
@@ -73,7 +74,8 @@ export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfi
 
 /** Bulwark substitutes +3 for Dexterity, not an additional +3 bonus.
  * Only a rolled Reflex save against an explicitly damaging effect qualifies. */
-export function armorSaveCandidates(profile:ArmorCheckProfile|undefined,dex:number|undefined,save:string,damaging:boolean):NumericModifier[]{
- if(!profile?.bulwark||save!=='reflex'||!damaging||dex===undefined||!Number.isFinite(dex))return [];
- return [{source:profile.sourceId+':bulwark',type:'untyped',value:3-dex}];
+export function armorSaveCandidates(profile:ArmorCheckProfile|undefined,dex:number|undefined,save:string,damaging:boolean,owner?:Combatant):NumericModifier[]{
+ const mighty=!!owner&&ownsReviewedClassFeat(owner,{source:'feats:5TPKikTyN7lrCvzY',name:'Mighty Bulwark',className:'guardian',level:8},true);
+ if(!profile?.bulwark||save!=='reflex'||(!damaging&&!mighty)||dex===undefined||!Number.isFinite(dex))return [];
+ return [{source:profile.sourceId+':bulwark',type:'untyped',value:(mighty?4:3)-dex}];
 }
