@@ -35,7 +35,7 @@ import {nominalDamageMean} from '../resolution/damageFormula';
 import {applyDegreeAdjustments,applyIncapacitation,incapacitationEligibility,evaluateCheckDegree,multipleAttackPenalty,resolveD20,type D20Selection,type DieRoller,type DegreeAdjustment,type IncapacitationContext,type MAPCandidate} from '../resolution/checks';
 import {circumstancePenaltyAdjustments,stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 
-type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'|'itemActivation'>&Partial<Pick<SpellEntry,'name'|'publishedSpellSourceId'|'tradition'>>;
+type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'|'itemActivation'>&Partial<Pick<SpellEntry,'name'|'publishedSpellSourceId'|'tradition'|'focusRankLower'>>;
 type SaveModifierSource=Pick<SpellEntry,'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'|'saveOutcomes'>;
 const persistentTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // Bounded option domains: only projected target conditions and typed active persistence.
@@ -71,6 +71,7 @@ export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):num
  // Fixed item activations use their listed rank. Innate cantrips granted by
  // equipment follow the same automatic heightening as other cantrips.
  if(spell.itemActivation)return spell.itemActivation.mode==='innate-cantrip'||spell.itemActivation.mode==='spellheart'&&spell.isCantrip?Math.max(1,Math.ceil(casterLevel/2)):spell.itemActivation.rank;
+ if(spell.isFocus&&spell.focusRankLower&&!spell.isCantrip&&spell.rank!==0)return Math.max(1,Math.ceil(casterLevel/2)-spell.focusRankLower);
  if(spell.isCantrip||spell.rank===0||spell.isFocus)return Math.max(1,spell.rank,Math.ceil(casterLevel/2));
  return spell.rank;
 }

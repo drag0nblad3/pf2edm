@@ -259,18 +259,22 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
+  const lower=spell.isFocus&&spell.focusRankLower&&!spell.isCantrip?Math.max(1,Math.ceil(level/2)-spell.focusRankLower):undefined;
+  const resolveRank=lower!==undefined?Math.min(spell.rank,lower):spell.rank;
+  const resolveLevel=lower!==undefined?lower*2:level;
+  const keepLower=spell.focusRankLower?{focusRankLower:spell.focusRankLower}:{};
   // Re-resolve only exact published timed-buff roots. A stored manual flag
   // must not override a now-supported canonical rank profile. Other custom
   // or malformed profiles retain their existing fail-closed handling.
   if(spell.ruleStatus!=='custom'&&spell.manualOnly&&(isPlayedFromEntry(spell.publishedSpellSourceId)||requiresPrimitiveCastChoice(spell)||requiresPrimitiveActionTargets(spell))){
-    const canonical=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
+    const canonical=resolveSpellEntry(spell.name,resolveRank,spell.tradition,resolveLevel,spell.isFocus,spell.isInnate);
     if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&(canonical.rankProfiles||isPlayedFromEntry(canonical.publishedSpellSourceId)||requiresPrimitiveCastChoice(canonical)||requiresPrimitiveActionTargets(canonical)))
-      return {...canonical,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+      return {...canonical,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...keepLower};
   }
-  if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
+  if(spell.rankProfiles!==undefined)return {...materializeSpellRankProfile(spell,effectiveSpellRank(spell,level)),...keepLower};
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
-  const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!((isPlayedFromEntry(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
+  const refreshed=resolveSpellEntry(spell.name,resolveRank,spell.tradition,resolveLevel,spell.isFocus,spell.isInnate);
+  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...keepLower,...(spell.manualOnly&&!((isPlayedFromEntry(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */
@@ -300,13 +304,14 @@ export function signatureMinimumRank(spell:SpellEntry):number{
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
  if(spell.shiftedFrom&&spell.energyShift)return shiftSpellEnergy(heightenSpell(spell.shiftedFrom,rank),spell.energyShift);
  const result=preserveAcquiredSpellIdentity(spell,heightenSpellDisplay(spell,rank));
+ const keepLower=spell.focusRankLower?{focusRankLower:spell.focusRankLower}:{};
  // Rank projection cannot turn an acquisition with unresolved casting
  // restrictions into an executable ordinary spell.
- return spell.manualOnly?{...result,manualOnly:true}:result;
+ return spell.manualOnly?{...result,...keepLower,manualOnly:true}:{...result,...keepLower};
 }
 function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,rank);
-  if(rank<spell.rank&&!spell.isCantrip&&rank>=signatureMinimumRank(spell)){
+  if(rank<spell.rank&&!spell.isCantrip&&(rank>=signatureMinimumRank(spell)||spell.isFocus&&spell.ruleStatus!=='custom'&&rank>=1)){
     // Re-resolve instead of relabeling a higher-rank damage/effect payload.
     const scaled=resolveSpellEntry(spell.name,rank,spell.tradition,rank*2,spell.isFocus,spell.isInnate);
     return {...scaled,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
