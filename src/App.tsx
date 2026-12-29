@@ -131,9 +131,11 @@ export default function App() {
       (best, session) => (!best || session.sessionNumber < best.sessionNumber ? session : best),
       undefined,
     );
-    if (earliest?.levelRange) return earliest.levelRange;
+    if (earliest?.levelRange) {
+      return earliest.levelRange.min === 1 ? earliest.levelRange : null;
+    }
     const startLevel = getAdventurePathModule(target.campaignDefinitionId)?.startingLevel;
-    return typeof startLevel === 'number' ? { min: startLevel, max: startLevel } : null;
+    return startLevel === 1 ? { min: 1, max: 1 } : null;
   };
 
   const formatLevelRangeLabel = (range: { min: number; max: number }): string =>
