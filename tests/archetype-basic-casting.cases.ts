@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import type {CharacterSheet,SpellcasterProfile} from '../src/types/pf2e';
+import {cantripExpansionBonus} from '../src/lib/rules/spellcasting/preparation';
+import {classFeatSaveModifiers,ignoresClassFeatTerrain} from '../src/lib/rules/combat/classFeatPassives';
+import type {Combatant,GridTile} from '../src/types/pf2e';
 import {findDedication} from '../src/data/archetypes/dedications';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -7,6 +10,7 @@ import {acquireAdvancementFeat,advancementFeatCandidates,advancementFeatSlots} f
 import {applyBasicLevelFourSpellcasting,archetypeCasterEntitlement,archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
 
 export function runBasicCastingAcquisitionCases(base:CharacterSheet){
+ runDruidOrderFeatCases(base);
  const names=['Animist','Bard','Cleric','Druid','Necromancer','Oracle','Psychic','Sorcerer','Witch','Wizard'];
  const slots=advancementFeatSlots(base.className,4,true)!;
  const classSlot=slots.findIndex(s=>s.kind==='class'),freeSlot=slots.findIndex(s=>s.kind==='free-archetype');
@@ -63,6 +67,40 @@ export function runBasicCastingAcquisitionCases(base:CharacterSheet){
    const learned=acquireArchetypeSpell(projected.spellcasters[1],projected.feats,4,{},1,'Force Barrage');
    assert.equal(learned.spells[0]?.name,'Force Barrage');
    assert.equal(archetypeSpellChoices(learned,projected.feats,4,{})[0]?.remaining,1);
+   const arcana=lookupCompendiumFeat('Basic Arcana')!;
+   const extra=acquireAdvancementFeat(projected,{slotIndex:classSlot,sourceId:arcana.sourceId!,extra:'Cantrip Expansion'},true);
+   assert.ok(extra.ok,JSON.stringify(extra));
+   assert.equal(archetypeCasterEntitlement(extra.character,extra.character.spellcasters[1])?.cantripsPrepared,4);
+   assert.equal(archetypeCasterEntitlement(projected,projected.spellcasters[1])?.cantripsPrepared,2);
+   assert.equal(cantripExpansionBonus({...extra.character,className:'Cleric'}),0);
   }
  }
+}
+
+// Order membership is a prerequisite only; the dedication does not grant
+// the order's feat. Basic and Advanced Wilding grant the chosen source.
+export function runDruidOrderFeatCases(base:CharacterSheet){
+ const root={...classifyImportedFeat('Druid Dedication','Archetype',2,'Druidic order: Wave Order'),slot:'Free Archetype 2'};
+ const owner={...base,source:'builder' as const,level:4,feats:[root]};
+ const slot=advancementFeatSlots(owner.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+ const basic=lookupCompendiumFeat('Basic Wilding')!;
+ const choices=advancementFeatCandidates(owner,slot,[basic],true)[0]?.parameterChoices?.options??[];
+ assert.ok(choices.includes('Shore Step'));
+ assert.ok(!choices.includes('Storm Born'));
+ const picked=acquireAdvancementFeat(owner,{slotIndex:slot,sourceId:basic.sourceId!,extra:'Shore Step'},true);
+ assert.ok(picked.ok,JSON.stringify(picked));
+ const actor={...picked.character,side:'pc'} as unknown as Combatant;
+ const water={terrain:'water',shallowWater:true} as GridTile;
+ assert.ok(ignoresClassFeatTerrain(actor,water));
+ assert.ok(!ignoresClassFeatTerrain({...actor,feats:actor.feats!.filter(f=>f.id!==root.id)},water));
+ const later={...picked.character,level:8};
+ const advanced=lookupCompendiumFeat('Advanced Wilding')!;
+ const free=advancementFeatSlots(later.className,8,true)!.findIndex(s=>s.kind==='free-archetype');
+ const options=advancementFeatCandidates(later,free,[advanced],true)[0]?.parameterChoices?.options??[];
+ assert.ok(options.includes('Natural Swimmer'));
+ const poison=acquireAdvancementFeat(later,{slotIndex:free,sourceId:advanced.sourceId!,extra:'Poison Resistance'},true);
+ assert.ok(poison.ok,JSON.stringify(poison));
+ const withPoison={...poison.character,side:'pc'} as unknown as Combatant;
+ assert.ok(classFeatSaveModifiers(withPoison,['poison']).some(m=>m.source==='Poison Resistance'&&m.value===1));
+ assert.ok(!classFeatSaveModifiers({...withPoison,feats:withPoison.feats!.filter(f=>f.id!==poison.record.id)},['poison']).some(m=>m.source==='Poison Resistance'));
 }
