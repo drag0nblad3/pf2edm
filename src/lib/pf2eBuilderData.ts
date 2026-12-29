@@ -183,7 +183,29 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if(subconscious){addFeat(subconscious,'Feature',1);addFeat(PSYCHIC_SUBCONSCIOUS[subconscious].action,'Feature',1);}
   if (lvl >= 3 && (cls.name === 'Psychic' || cls.name === 'Oracle')) addFeat('Signature Spells','Feature',3);
-  if (cls.name === 'Alchemist') addFeat('Formula Book','Feature',1);
+  if (cls.name === 'Alchemist') {
+    addFeat('Formula Book','Feature',1);
+    if (lvl >= 5) {
+      const stamp = (name: string, level: number, sourceId: string) => {
+        addFeat(name, 'Feature', level);
+        const rec = feats.find(f => f.name === name && f.category === 'Feature' && f.level === level);
+        if (rec) { rec.publishedFeatSourceId = sourceId; rec.actions = 'passive'; }
+      };
+      stamp('Field Discovery', 5, 'class-features:IxxPEahbqXwIXum7');
+      if (researchField === 'Bomber') stamp('Field Discovery (Bomber)', 5, 'class-features:8QAFgy9U8PxEa7Dw');
+      else if (researchField === 'Chirurgeon') stamp('Field Discovery (Chirurgeon)', 5, 'class-features:qC0Iz6SlG2i9gv6g');
+      stamp('Powerful Alchemy', 5, 'class-features:7JK2a1D3VeWDcObo');
+    }
+    if (lvl >= 7) {
+      const stamp = (name: string, level: number, sourceId: string) => {
+        addFeat(name, 'Feature', level);
+        const rec = feats.find(f => f.name === name && f.category === 'Feature' && f.level === level);
+        if (rec) { rec.publishedFeatSourceId = sourceId; rec.actions = 'passive'; }
+      };
+      stamp('Will Expertise', 7, 'class-features:NhcF2CbXA8R1UCg4');
+      stamp('Alchemical Weapon Expertise', 7, 'class-features:4ocPy4O0OCLY0XCM');
+    }
+  }
   if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
   if (lvl>=3&&cls.name==='Monk') {
     addFeat('Incredible Movement','Feature',3);

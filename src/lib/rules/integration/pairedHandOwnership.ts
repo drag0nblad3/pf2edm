@@ -55,15 +55,18 @@ export function heldMeleePair(actor:Combatant):WeaponAttack[] {
 }
 
 import {equipmentWeaponRange,equipmentWeaponReload} from '../../equipmentCompendium';
-/** Reviewed Dual Thrower slice: ordinary one-handed ranged profiles with
- * exact published grip and reload, not expendable thrown items or 1+ hands.
- * The normal Strike admission and reload settlement still apply. */
+/** Dual Thrower: one-handed ranged weapons and genuine one-handed thrown
+ * weapons with exact published grip, range, reload and thrown trait parity. */
 function dualRangedHand(actor:Combatant,w:WeaponAttack):boolean{
  const source=w.equipmentSourceId?lookupEquipment(w.equipmentSourceId):undefined;
- return !!source&&source.type==='weapon'&&source.usage==='held-in-one-hand'&&
-  w.isRanged&&equipmentWeaponRange(source)===w.rangeIncrementFt&&equipmentWeaponReload(source)===w.reload&&
-  !source.t.some(t=>/^(thrown|bomb|consumable|repeating|capacity|double-barrel)(-|$)/.test(t))&&
-  !w.traits.some(t=>/^(thrown|bomb|consumable|repeating|capacity|double[ -]barrel)([ -]|$)/i.test(t.trim()))&&
+ if(!source||source.type!=='weapon'||source.usage!=='held-in-one-hand'||!w.isRanged)return false;
+ const sourceThrown=source.t.some(t=>/^thrown(-|$)/.test(t));
+ const weaponThrown=w.traits.some(t=>/^thrown([ -]|$)/i.test(t.trim()));
+ if(sourceThrown!==weaponThrown)return false;
+ const expectedRange=equipmentWeaponRange(source)??(sourceThrown?Number(source.t.find(t=>/^thrown-\d+$/.test(t))?.slice(7)??0)||undefined:undefined);
+ return expectedRange===w.rangeIncrementFt&&equipmentWeaponReload(source)===w.reload&&
+  !source.t.some(t=>/^(bomb|consumable|repeating|capacity|double-barrel)(-|$)/.test(t))&&
+  !w.traits.some(t=>/^(bomb|consumable|repeating|capacity|double[ -]barrel)([ -]|$)/i.test(t.trim()))&&
   weaponHands(w)===1&&weaponAttackHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&weaponReady(actor,w)&&
   (w.reload===0||w.loaded===true);
 }
