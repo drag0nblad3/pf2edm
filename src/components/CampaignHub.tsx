@@ -73,6 +73,8 @@ interface CampaignHubProps {
     subsystemId: string,
     action: { readonly type: string; readonly [key: string]: unknown },
   ) => { readonly ok: boolean; readonly message: string };
+  onOpenImport?: () => void;
+  onOpenArena?: () => void;
 }
 
 function useCampaignHubController({
@@ -308,14 +310,17 @@ function useCampaignHubController({
 }
 
 export type CampaignHubViewContext = ReturnType<typeof useCampaignHubController>;
+import { ArrowLeft } from 'lucide-react';
 import { CampaignHubHeader } from './CampaignHubHeader';
 import { CampaignHubWorkspace } from './CampaignHubWorkspace';
+import { FrontPageHome } from './FrontPageHome';
 import { SunboughCampusHub } from './ap/SunboughCampusHub';
 import { AshesBastionHub } from './ap/AshesBastionHub';
 import { getAdventurePathModule } from '../lib/campaigns/apFramework/registry';
 
 export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
   const context = useCampaignHubController(props);
+  const [homeMode, setHomeMode] = useState<'home' | 'hub'>('home');
   const apModule = getAdventurePathModule(props.campaign.campaignDefinitionId);
   const usesCampusHub = Boolean(
     apModule?.customModes?.some((m) => m.id === 'campus-hub' && m.replacesDefaultHub),
@@ -324,29 +329,56 @@ export const CampaignHub: React.FC<CampaignHubProps> = (props) => {
     apModule?.customModes?.some((m) => m.id === 'bastion-vigil' && m.replacesDefaultHub),
   );
 
+  if (homeMode === 'home') {
+    return (
+      <div className="max-w-[1040px] mx-auto px-2.5 md:px-5 py-2.5 md:py-5 pb-20 md:pb-10">
+        <FrontPageHome
+          context={context}
+          backup={props.backup}
+          onOpenHub={(initialTab) => {
+            if (initialTab) context.setLodgeTab(initialTab);
+            setHomeMode('hub');
+          }}
+          onOpenImport={props.onOpenImport}
+          onOpenArena={props.onOpenArena}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-[1440px] mx-auto px-2.5 md:px-5 py-2.5 md:py-3 pb-20 md:pb-8 space-y-3 md:space-y-4">
-          <CampaignHubHeader context={context} backup={props.backup}/>
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setHomeMode('home')}
+          className="inline-flex items-center gap-1.5 px-2.5 min-h-[36px] rounded-lg border border-white/15 bg-[#1A1F2B] hover:border-[#D4A24C]/60 text-xs font-semibold text-[#D1D5DB] hover:text-[#F3F4F6] cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#D4A24C]" />
+          <span>Back to Home</span>
+        </button>
+      </div>
+      <CampaignHubHeader context={context} backup={props.backup} />
 
-          {usesCampusHub && props.onDispatchApAction ? (
-            <SunboughCampusHub
-              campaign={props.campaign}
-              activeParty={props.activeParty}
-              onGoToRoster={props.onGoToRoster}
-              onStartSession={props.onStartSession}
-              onDispatchApAction={props.onDispatchApAction}
-            />
-          ) : usesBastionHub && props.onDispatchApAction ? (
-            <AshesBastionHub
-              campaign={props.campaign}
-              activeParty={props.activeParty}
-              onGoToRoster={props.onGoToRoster}
-              onStartSession={props.onStartSession}
-              onDispatchApAction={props.onDispatchApAction}
-            />
-          ) : (
-            <CampaignHubWorkspace context={context} backup={props.backup}/>
-          )}
+      {usesCampusHub && props.onDispatchApAction ? (
+        <SunboughCampusHub
+          campaign={props.campaign}
+          activeParty={props.activeParty}
+          onGoToRoster={props.onGoToRoster}
+          onStartSession={props.onStartSession}
+          onDispatchApAction={props.onDispatchApAction}
+        />
+      ) : usesBastionHub && props.onDispatchApAction ? (
+        <AshesBastionHub
+          campaign={props.campaign}
+          activeParty={props.activeParty}
+          onGoToRoster={props.onGoToRoster}
+          onStartSession={props.onStartSession}
+          onDispatchApAction={props.onDispatchApAction}
+        />
+      ) : (
+        <CampaignHubWorkspace context={context} backup={props.backup} />
+      )}
     </div>
   );
 };
