@@ -26,10 +26,11 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.milestoneCrossroads.url,
     naturalRegion: 'forest',
     terrainTiles: [
-      ...tileRect(0, 0, 5, 4, { terrain: 'difficult' }),
-      ...tileRect(15, 0, 5, 4, { terrain: 'difficult' }),
-      ...tileRect(7, 5, 3, 3, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 4, 3, { terrain: 'difficult', movementTerrainCause: 'underbrush', label: 'Dense pine verge' }),
+      ...tileRect(15, 0, 5, 3, { terrain: 'difficult', movementTerrainCause: 'underbrush', label: 'Dense pine verge' }),
+      ...tileRect(0, 11, 4, 3, { terrain: 'difficult', movementTerrainCause: 'underbrush', label: 'Roadside ditch brambles' }),
+      ...tileRect(7, 5, 3, 2, { terrain: 'cover', floorMaterial: 'wood', label: 'Splintered cargo cart' }),
+      ...tileRect(12, 5, 2, 2, { terrain: 'cover', floorMaterial: 'stone', label: 'Weathered border milestone' }),
     ],
     lightSources: [
       { id: 'ls-s1a-lantern', x: 3, y: 7, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Squad Road-Lantern' },
@@ -65,11 +66,18 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     ],
     lootDrops: [
       {
-        id: 'loot-s1a-elixir-of-life',
+        id: 'loot-s1a-elixir-minor',
         name: 'Elixir of Life (Minor)',
         gpValue: 3,
         equipmentSourceId: 'equipment:hDLbR56Id2OtU318',
         description: 'Tucked in a salvaged Pharasmin saddlebag dropped near the milestone ditch.',
+      },
+      {
+        id: 'loot-s1a-holy-water',
+        name: 'Holy Water',
+        gpValue: 3,
+        equipmentSourceId: 'equipment:z9T4c1hXwOotsMCp',
+        description: 'Wax-sealed Pharasmin flask recovered from the roadside shrine shelf.',
       },
     ],
   },
@@ -79,7 +87,7 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     title: 'Ghouls on the Salt-Wagon Trail',
     subtitle: 'Lantern Watch Southern Approach · Dusk Rearguard (Level 2)',
     description:
-      'As you haul the recovered salt casks back toward Lantern Watch at twilight, a hungry ghoul hunting pair and shambling border dead close on the outer ridge gate to cut off the convoy.',
+      'As you haul the recovered salt casks back toward Lantern Watch at twilight, a hungry ghoul hunting pair and a mire-hardened shambler close on the outer ridge gate to cut off the convoy.',
     intendedPartyLevel: 2,
     expectedSeverity: 'Moderate',
     gridWidth: ASHES_MAPS.gateCourtyard.gridWidth,
@@ -88,9 +96,11 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     naturalRegion: 'plains',
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(6, 10, 4, 1, { terrain: 'difficult' }),
+      ...tileRect(0, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West rampart wall' }),
+      ...tileRect(14, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East rampart wall' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'West courtyard parapet' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'East courtyard parapet' }),
+      ...tileRect(5, 10, 6, 1, { terrain: 'difficult', movementTerrainCause: 'mud', label: 'Churning salt-line mud trench' }),
     ],
     lightSources: [
       { id: 'ls-s1c-brazier-w', x: 6, y: 9, brightRadiusFt: 20, dimRadiusFt: 40, label: 'West Gate Brazier' },
@@ -119,10 +129,27 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
       },
       {
         id: 'ashes-s1c-shambler-1',
-        compendiumId: 'pathfinder-monster-core:Xo4IGzw28hivgMmM', // Zombie Shambler L-1 (15 XP at Party L2)
-        name: 'Mire-Soaked Shambler',
+        compendiumId: 'pathfinder-monster-core:Xo4IGzw28hivgMmM', // Elite Zombie Shambler L0 (20 XP -> 80 XP Moderate)
+        name: 'Mire-Hardened Shambler',
+        template: 'elite',
         spawnX: 7,
         spawnY: 10,
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s1c-soothing-tonic',
+        name: 'Soothing Tonic (Lesser)',
+        gpValue: 7,
+        equipmentSourceId: 'equipment:zA2UPGE9RYwlLPZJ',
+        description: 'Vial of herbal restorative handed down by the grateful Tamrivena carters.',
+      },
+      {
+        id: 'loot-s1c-ghost-charge',
+        name: 'Ghost Charge (Lesser)',
+        gpValue: 3,
+        equipmentSourceId: 'equipment:LNd5u19GqC51ngby',
+        description: 'Spare vitality bomb pulled from the watchtower gatehouse locker.',
       },
     ],
   },
@@ -133,7 +160,7 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     title: 'Watchers in the Parish Yews',
     subtitle: 'Sallowfield Chapel Yard · Outer Burial Wall (Level 2)',
     description:
-      'Beyond the iron lychgate, a bloated gravedigger corpse and two rusted burial guards tear loose from fresh earthen mounds to block the chapel steps.',
+      'Beyond the iron lychgate, a bloated gravedigger corpse and an iron-helm burial guard tear loose from fresh earthen mounds to block the chapel steps.',
     intendedPartyLevel: 2,
     expectedSeverity: 'Low',
     gridWidth: ASHES_MAPS.gateCourtyard.gridWidth,
@@ -141,8 +168,11 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(0, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West churchyard wall' }),
+      ...tileRect(14, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East churchyard wall' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Mossy headstone row' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'Mossy headstone row' }),
+      ...tileRect(6, 7, 4, 1, { terrain: 'difficult', movementTerrainCause: 'mud', label: 'Freshly dug burial earth' }),
     ],
     lightSources: [
       { id: 'ls-s2a-chapel', x: 7, y: 2, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Chapel Porch Lantern' },
@@ -163,10 +193,27 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
       },
       {
         id: 'ashes-s2a-skel-1',
-        compendiumId: 'pathfinder-monster-core:trchDxbDR2TiPMxT', // Skeleton Guard L-1 (15 XP at Party L2)
-        name: 'Churchyard Skeleton Guard',
+        compendiumId: 'pathfinder-monster-core:trchDxbDR2TiPMxT', // Elite Skeleton Guard L0 (20 XP -> 60 XP Low)
+        name: 'Iron-Helm Parish Skeleton',
+        template: 'elite',
         spawnX: 5,
         spawnY: 6,
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s2a-antidote',
+        name: 'Antidote (Lesser)',
+        gpValue: 3,
+        equipmentSourceId: 'equipment:ktjFOp3U0wQD9t0Z',
+        description: 'Sexton’s emergency apothecary flask found in the lychgate niche.',
+      },
+      {
+        id: 'loot-s2a-healing-minor',
+        name: 'Healing Potion (Minor)',
+        gpValue: 4,
+        equipmentSourceId: 'equipment:2RuepCemJhrpKKao',
+        description: 'Ruby parish tonic kept for frostbitten bell-ringers.',
       },
     ],
   },
@@ -184,9 +231,14 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.abbeyChancel.url,
     terrainTiles: [
-      ...tileRect(4, 5, 2, 7, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 7, { terrain: 'cover' }),
-      ...tileRect(7, 8, 4, 2, { terrain: 'difficult' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North nave wall' }),
+      ...tileRect(0, 1, 1, 16, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West nave wall' }),
+      ...tileRect(17, 1, 1, 16, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East nave wall' }),
+      ...tileRect(3, 3, 2, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Belfry stone column' }),
+      ...tileRect(13, 3, 2, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Belfry stone column' }),
+      ...tileRect(5, 11, 3, 1, { terrain: 'cover', floorMaterial: 'wood', label: 'Splintered oak pews' }),
+      ...tileRect(10, 11, 3, 1, { terrain: 'cover', floorMaterial: 'wood', label: 'Splintered oak pews' }),
+      ...tileRect(7, 8, 4, 2, { terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Fallen belfry plaster & planks' }),
     ],
     lightSources: [
       { id: 'ls-s2b-skull', x: 9, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Burning Belfry Skull' },
@@ -220,6 +272,35 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 8,
       },
     ],
+    objectives: [
+      {
+        id: 'obj-s2b-toll-parish-bell',
+        title: 'Toll the Consecrated Belfry Rope',
+        description:
+          'Haul the silver-threaded bell-rope beside the north chancel steps to ring a resonant Pharasmin peal that rattles the undead (Athletics or Religion DC 16).',
+        kind: 'interact_check',
+        x: 9,
+        y: 3,
+        rangeFt: 10,
+        skills: ['athletics', 'religion'],
+        dc: 16,
+        actions: 1,
+        requiredSuccesses: 1,
+        tacticalReward: 'enemies_frightened_1',
+        setsFlagOnComplete: 'ashes_s2_belfry_rung',
+        completionText:
+          'The bronze bell shudders overhead with a silver-clear chime, jarring cinders loose from the Flaming Skull!',
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s2b-oil-of-potency',
+        name: 'Oil of Potency',
+        gpValue: 7,
+        equipmentSourceId: 'equipment:j2CHumvbjmlLQX2i',
+        description: 'Consecrated weapon oil tucked beneath the cracked choir lectern.',
+      },
+    ],
   },
 
   s2OssuaryGallery: {
@@ -227,7 +308,7 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     title: 'Charnel Alcove Scrabblers',
     subtitle: 'Sallowfield Undercroft · Outer Ossuary Passage (Level 2)',
     description:
-      'Halfway down the limestone vault, an armored ghoul raider, a blistered festrog, and a severed crawling hand erupt from cracked burial niches before you reach the inner consecration chamber.',
+      'Halfway down the limestone vault, an armored ghoul raider, a blistered festrog, and a swollen severed hand erupt from cracked burial niches before you reach the inner consecration chamber.',
     intendedPartyLevel: 2,
     expectedSeverity: 'Moderate',
     gridWidth: ASHES_MAPS.sallowfieldCrypt.gridWidth,
@@ -236,12 +317,15 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(11, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(11, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North ossuary wall' }),
+      ...tileRect(0, 13, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'South ossuary wall' }),
+      ...tileRect(17, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East vault archway' }),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-alcove pillar' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-alcove pillar' }),
+      ...tileRect(8, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-alcove pillar' }),
+      ...tileRect(8, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-alcove pillar' }),
+      ...tileRect(11, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-alcove pillar' }),
+      ...tileRect(11, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Bone-alcove pillar' }),
     ],
     lightSources: [
       { id: 'ls-s2c-torch', x: 3, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Stairwell Brazier' },
@@ -269,10 +353,27 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
       },
       {
         id: 'ashes-s2c-hand',
-        compendiumId: 'pathfinder-monster-core:KH1GkazaI59zftst', // Crawling Hand L-1 (15 XP at Party L2)
-        name: 'Reliquary Crawling Hand',
+        compendiumId: 'pathfinder-monster-core:KH1GkazaI59zftst', // Elite Crawling Hand L0 (20 XP -> 80 XP Moderate)
+        name: 'Reliquary Strangler Hand',
+        template: 'elite',
         spawnX: 7,
         spawnY: 5,
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s2c-silver-salve',
+        name: 'Silver Salve',
+        gpValue: 6,
+        equipmentSourceId: 'equipment:8fbsKEEbZ0CfBMIr',
+        description: 'Tin of alchemical silver paste prized for facing Shudderwood lycanthropes and devils.',
+      },
+      {
+        id: 'loot-s2c-darkvision-lesser',
+        name: 'Darkvision Elixir (Lesser)',
+        gpValue: 6,
+        equipmentSourceId: 'equipment:88pGCHV0uKMskTVO',
+        description: 'Crypt-warden night-sight phial salvaged from a fallen Pharasmin niche.',
       },
     ],
   },
@@ -292,13 +393,13 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.shudderwoodClearing.url,
     naturalRegion: 'forest',
     terrainTiles: [
-      ...tileRect(18, 0, 3, 16, { terrain: 'water' }),
-      ...tileRect(9, 6, 4, 3, { terrain: 'cover' }),
-      ...tileRect(5, 3, 3, 2, { terrain: 'difficult' }),
-      ...tileRect(5, 11, 3, 2, { terrain: 'difficult' }),
+      ...tileRect(16, 0, 4, 16, { terrain: 'water', shallowWater: true, floorMaterial: 'stone', label: 'Shallow Shudderwood brook' }),
+      ...tileRect(9, 6, 4, 3, { terrain: 'cover', floorMaterial: 'wood', label: 'Fallen lightning-split spruce' }),
+      ...tileRect(5, 3, 3, 2, { terrain: 'difficult', movementTerrainCause: 'underbrush', label: 'Tangled fern & snare brush' }),
+      ...tileRect(5, 11, 3, 2, { terrain: 'difficult', movementTerrainCause: 'underbrush', label: 'Tangled fern & snare brush' }),
     ],
     lightSources: [
-      { id: 'ls-s3a-moon', x: 10, y: 7, brightRadiusFt: 15, dimRadiusFt: 40, label: 'Moonlit Timber Break' },
+      { id: 'ls-s3a-moon', x: 10, y: 7, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Moonlit Timber Break' },
     ],
     pcSpawns: [
       { x: 2, y: 7 },
@@ -336,6 +437,22 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 4,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s3a-healing-lesser',
+        name: 'Healing Potion (Lesser)',
+        gpValue: 12,
+        equipmentSourceId: 'equipment:e0vSAQfxhHauiAoD',
+        description: 'Woven willow-cased healing draught recovered from a trapped Shudderwood scout’s pack.',
+      },
+      {
+        id: 'loot-s3a-wayfinder',
+        name: 'Wayfinder',
+        gpValue: 28,
+        equipmentSourceId: 'equipment:gbwr57aT9ou8yKWT',
+        description: 'Silver-chased border compass engraved with Lastwall’s star-and-lantern crest.',
+      },
+    ],
   },
 
   // Session 4 (Level 4) — Midnight Abbey Siege / Act I Climax (4 combats total)
@@ -352,8 +469,10 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.gateCourtyard.url,
     terrainTiles: [
-      ...tileRect(4, 5, 3, 1, { terrain: 'cover' }),
-      ...tileRect(9, 5, 3, 1, { terrain: 'cover' }),
+      ...tileRect(0, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West cloister wall' }),
+      ...tileRect(14, 0, 2, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East cloister wall' }),
+      ...tileRect(4, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'West cloister balustrade' }),
+      ...tileRect(9, 5, 3, 1, { terrain: 'cover', floorMaterial: 'stone', label: 'East cloister balustrade' }),
     ],
     lightSources: [
       { id: 'ls-s4a-brazier-1', x: 6, y: 9, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Green-Salted Brazier' },
@@ -388,6 +507,15 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 5,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s4a-alchemists-fire-mod',
+        name: "Alchemist's Fire (Moderate)",
+        gpValue: 10,
+        equipmentSourceId: 'equipment:gWr4q4HiyGhETA8H',
+        description: 'Paired fire-flasks confiscated from the cloister pickets’ satchel.',
+      },
+    ],
   },
 
   s4RefectoryWardens: {
@@ -404,10 +532,14 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     backgroundMapUrl: ASHES_MAPS.sallowfieldCrypt.url,
     naturalRegion: 'underground',
     terrainTiles: [
-      ...tileRect(4, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(4, 9, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 3, 1, 2, { terrain: 'cover' }),
-      ...tileRect(8, 9, 1, 2, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North refectory wall' }),
+      ...tileRect(0, 13, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'South refectory wall' }),
+      ...tileRect(17, 1, 1, 12, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East stair bulkhead' }),
+      ...tileRect(4, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Refectory vault pillar' }),
+      ...tileRect(4, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Refectory vault pillar' }),
+      ...tileRect(8, 3, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Refectory vault pillar' }),
+      ...tileRect(8, 9, 1, 2, { terrain: 'cover', floorMaterial: 'stone', blocksLight: true, label: 'Refectory vault pillar' }),
+      ...tileRect(6, 6, 4, 2, { terrain: 'difficult', movementTerrainCause: 'mud', label: 'Ankle-deep cellar floodwater' }),
     ],
     lightSources: [
       { id: 'ls-s4b-skull', x: 13, y: 6, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Refectory Flaming Skull' },
@@ -441,6 +573,22 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
         spawnY: 6,
       },
     ],
+    lootDrops: [
+      {
+        id: 'loot-s4b-mistform-lesser',
+        name: 'Mistform Elixir (Lesser)',
+        gpValue: 18,
+        equipmentSourceId: 'equipment:GyO89RBVjAKFxsFm',
+        description: 'Smoky alchemical flask sealed inside the flooded monastery pantry.',
+      },
+      {
+        id: 'loot-s4b-darkvision-mod',
+        name: 'Darkvision Elixir (Moderate)',
+        gpValue: 11,
+        equipmentSourceId: 'equipment:Y8115p3cmQJBqk5d',
+        description: 'Cloister night-watch elixir ready for the chancel storm.',
+      },
+    ],
   },
 
   s4SacristyThieves: {
@@ -456,8 +604,13 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     backgroundMapUrl: ASHES_MAPS.abbeyChancel.url,
     terrainTiles: [
-      ...tileRect(4, 5, 2, 7, { terrain: 'cover' }),
-      ...tileRect(12, 5, 2, 7, { terrain: 'cover' }),
+      ...tileRect(0, 0, 18, 1, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'North sacristy wall' }),
+      ...tileRect(0, 1, 1, 16, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'West sacristy wall' }),
+      ...tileRect(17, 1, 1, 16, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'East sacristy wall' }),
+      ...tileRect(3, 3, 2, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Sacristy column' }),
+      ...tileRect(13, 3, 2, 2, { terrain: 'wall', floorMaterial: 'stone', blocksLight: true, label: 'Sacristy column' }),
+      ...tileRect(5, 11, 3, 1, { terrain: 'cover', floorMaterial: 'wood', label: 'Packed reliquary shipping crates' }),
+      ...tileRect(10, 11, 3, 1, { terrain: 'cover', floorMaterial: 'wood', label: 'Packed reliquary shipping crates' }),
     ],
     lightSources: [
       { id: 'ls-s4c-conduit', x: 9, y: 3, brightRadiusFt: 15, dimRadiusFt: 35, label: 'Emerald Chancel Glow' },
@@ -489,6 +642,35 @@ export const ASHES_ACT1_EXPANDED_ENCOUNTER_MAP = {
         name: 'Sacristy Ghoul Porter',
         spawnX: 11,
         spawnY: 7,
+      },
+    ],
+    objectives: [
+      {
+        id: 'obj-s4c-seize-manifest',
+        title: 'Seize the Sealed Caliphas Shipping Crate',
+        description:
+          'Wrench Evelina’s crimson-waxed dispatch lock open before the courier can burn the ledger inside (Thievery, Athletics, or Society DC 19).',
+        kind: 'interact_check',
+        x: 9,
+        y: 4,
+        rangeFt: 10,
+        skills: ['thievery', 'athletics', 'society'],
+        dc: 19,
+        actions: 1,
+        requiredSuccesses: 1,
+        tacticalReward: 'pc_blessed',
+        setsFlagOnComplete: 'ashes_s4_caliphas_manifest_seized',
+        completionText:
+          'You snatch the embossed Caliphas customs seal intact, steady your breathing, and press straight toward the chancel curtain!',
+      },
+    ],
+    lootDrops: [
+      {
+        id: 'loot-s4c-ghost-touch',
+        name: 'Ghost Touch',
+        gpValue: 75,
+        equipmentSourceId: 'equipment:JQdwHECogcTzdd8R',
+        description: 'Silver-etched Ghost Touch weapon runestone packed inside the stolen Pharasmin crate—invaluable against the chancel Shade ahead.',
       },
     ],
   },

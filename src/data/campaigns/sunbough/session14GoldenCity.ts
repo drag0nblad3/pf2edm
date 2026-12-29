@@ -2,6 +2,7 @@ import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { SUNBOUGH_BOOK4_ENCOUNTER_MAP } from './encountersBook4';
 import { SUNBOUGH_BOOK4_MAPS } from './maps';
+import { S14_IXAMA_CHIME_NODE } from './crossBookMysteries';
 
 /**
  * Book 4, Chapter 3A: The Golden City of Osibura (Level 14).
@@ -531,8 +532,19 @@ export const SUNBOUGH_SESSION_14_GOLDEN_CITY: SessionModule = {
           targetNodeId: 's14-stegosaurus-stampede',
           timeCostSegments: 1,
         },
+        {
+          id: 'lead-s14-ixama-chimes',
+          title: 'Secret Terrace · Living-Gold Chime Arch of Cloud Dragon Ixama',
+          location: 'Osibura · Upper Wind-Chime Arch',
+          category: 'Investigation',
+          description: 'Sound Cloud Dragon Ixama’s ascending four-tone cadence to charge Osibura’s acoustic ward against General Workana’s coming siege.',
+          targetNodeId: S14_IXAMA_CHIME_NODE.id,
+          timeCostSegments: 0,
+        },
       ],
     },
+
+    [S14_IXAMA_CHIME_NODE.id]: S14_IXAMA_CHIME_NODE,
 
     // ── 3A. BAZAAR OF FAVORS & OSIBURA PRACTICAL RESEARCH ──────────────────
     's14-bazaar-of-favors': {

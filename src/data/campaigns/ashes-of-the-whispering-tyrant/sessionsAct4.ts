@@ -1,8 +1,8 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
 import { ASHES_ACTS2TO4_ENCOUNTER_MAP } from './encountersActs2to4';
 import { ASHES_ACT4_EXPANDED_ENCOUNTER_MAP } from './encountersAct4Expanded';
-import { ASHES_MAPS } from './mapsAndEncounters';
 import {
   S13_LEAD_BANNERS,
   S13_LEAD_BELFRY,
@@ -72,7 +72,7 @@ export const ASHES_SESSION_13_BROKEN_BANNERS: SessionModule = {
       type: 'exploration',
       title: 'Gatehouse of the Shattered Wall',
       location: 'Ruins of Vigil · East Gate Arch',
-      backdropUrl: ASHES_MAPS.gateCourtyard.url,
+      backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
       restAvailability: 'full',
       narration:
         'Blasted stone banners hang crookedly over Vigil’s outer archway, where an inverted silver ward-hammer crackles with necrotic force (Hammer of Forbiddance).',
@@ -294,7 +294,7 @@ export const ASHES_SESSION_15_VORATH_VAULT: SessionModule = {
       type: 'exploration',
       title: 'Corridor of Scythe-Tracks',
       location: 'Vigil Undercroft · Vorath’s Entry Hall',
-      backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+      backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
       restAvailability: 'full',
       narration:
         'Slot-tracks scored into obsidian masonry glint with bone-edged pendulum scythes (Flensing Blades) leading straight into Magister Vorath’s glowing phylactery vault.',
@@ -428,7 +428,7 @@ export const ASHES_SESSION_16_WALL_BREAKER: SessionModule = {
       type: 'exploration',
       title: 'Tremors on the Forward Span',
       location: 'Vigil Bridgehead · Barricade Line',
-      backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+      backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
       restAvailability: 'full',
       recommendLongRest: true,
       narration:

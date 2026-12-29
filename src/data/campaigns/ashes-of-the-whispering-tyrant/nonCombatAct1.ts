@@ -1,3 +1,4 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type {
   ChaseScene,
   ConversationScene,
@@ -6,7 +7,6 @@ import type {
   OptionalPuzzle,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 
 /**
  * Rich non-combat scenes for Act I (Sessions 0-4, Levels 1-4):
@@ -19,7 +19,7 @@ export const S0_EVENING_WATCH_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'First Lanterns on the Wall',
   location: 'Lantern Watch · Chapel Hearth & Battlements',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
   narration:
     'With the breached salt-line mended and the fallen watchman laid to ash, night settles quietly over Lantern Watch. Amber wall-lanterns hiss against the damp fog. Before morning muster at Level 2, each volunteer has time for one quiet exchange along the battlements or inside the chapel hearth.',
   nextNodeId: 'ashes-s0-debrief',
@@ -138,7 +138,7 @@ export const S1_BONE_COURIER_CHASE: ChaseScene = {
   type: 'chase',
   title: 'Pursuit Through the Pine Mist',
   location: 'Tamrivena Eastern Road · Sallowfield Spur',
-  backdropUrl: ASHES_MAPS.milestoneCrossroads.url,
+  backdropUrl: ASHES_BACKDROP_URIS.tamrivenaRoad,
   restAvailability: 'none',
   restReason: 'A hooded Whispering Way runner bolted from the treeline with a stolen dispatch satchel—catch them before dusk!',
   narration:
@@ -254,7 +254,7 @@ export const S2_OSSUARY_PUZZLE_EXPLORATION: ExplorationScene = {
   type: 'exploration',
   title: 'Landing of the Three Hourglasses',
   location: 'Sallowfield Undercroft · Reliquary Landing',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.carrionOssuary,
   restAvailability: 'short_only',
   maxShortRests: 1,
   restReason: 'Brief breath at the limestone landing before pushing into the ossuary gallery.',
@@ -370,7 +370,7 @@ export const S3_SILVER_BRIEFING: ConversationScene = {
   type: 'conversation',
   title: 'Silver Edges & Wolf-Tracks',
   location: 'Lantern Watch · Smithy & Reliquary Porch',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
   npcId: 'ashes-npc-tomas-graves',
   restAvailability: 'full',
   introNarration:
@@ -478,7 +478,7 @@ export const S4_ACT1_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'Dawn Over the Ridge · Act I Complete',
   location: 'Lantern Watch Chapel-Keep · Courtyard & Chapel',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.lanternWatch,
   narration:
     'Rain clears into pale gold dawn as your squad rides back through Lantern Watch’s open portcullis carrying Sallowfield Abbey’s reclaimed reliquary sparks and Brother Corvus’s Lepidstadt ledger. A full week of refitting and consecration awaits before riding north into Ustalav’s counties. Spend a quiet evening with one of Lantern Watch’s pillars.',
   nextNodeId: 'ashes-s4-debrief',

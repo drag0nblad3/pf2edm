@@ -13,6 +13,7 @@
     "src/lib/campaigns/saveMigration.ts",
     "src/lib/campaigns/campaignStore.ts",
     "src/lib/campaigns/sessionPresentation.ts",
+    "src/lib/campaigns/frontierMysteries.ts",
     "src/lib/campaigns/frontierPlayableRuntime.ts",
     "src/lib/campaigns/worldBeneathDelveRuntime.ts",
     "src/lib/campaigns/sideCampaignSaveManager.ts",
@@ -25,6 +26,8 @@
   ],
   "exclude": [
     "src/data/campaigns/adventurersKit.ts",
+    "src/data/campaigns/ashes-of-the-whispering-tyrant/artAtlas.ts",
+    "src/data/campaigns/ashes-of-the-whispering-tyrant/artMetadata.ts",
     "src/data/campaigns/definitions.ts",
     "src/data/campaigns/starstone/chronicleBoon.ts",
     "src/data/campaigns/starstone/hazardPlacements.ts",

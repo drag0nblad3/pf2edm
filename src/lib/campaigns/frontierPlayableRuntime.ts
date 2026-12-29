@@ -10,6 +10,7 @@ import { FRONTIER_BATTLE_MAPS, type SideCampaignBattleMapEntry } from '../../dat
 import type { CharacterSheet, CombatEncounterData, EnemyStatblock, GridTile } from '../../types/pf2e';
 import { instantiateCreature, searchCreatures } from '../bestiary';
 import { buildDefaultTournamentParty, scalePartyForCircuitLevel } from './tournament/tournamentCareerStore';
+import { getFrontierMysteryBuffs } from './frontierMysteries';
 
 export const FRONTIER_STORAGE_KEY = 'pf2edm.frontier.sandbox.v1';
 
@@ -43,6 +44,8 @@ export interface FrontierCampaignState {
   readonly builtUpgradeIds: readonly string[];
   readonly threatClocks: Readonly<Record<string, number>>;
   readonly clearedSiegeIds: readonly string[];
+  readonly solvedMysteryIds?: readonly string[];
+  readonly failedMysteryAttempts?: Readonly<Record<string, number>>;
   readonly recentLog: readonly string[];
   readonly updatedAtIso: string;
 }
@@ -132,6 +135,8 @@ export function createFrontierCampaignState(charterName = 'Fort Wayfarer Charter
     builtUpgradeIds: ['watchtower-ring'],
     threatClocks: initialClocks,
     clearedSiegeIds: [],
+    solvedMysteryIds: [],
+    failedMysteryAttempts: {},
     recentLog: [
       'Week 1 (Spring): Fort Wayfarer charter established. Watchtower Signal Ring is operational.',
     ],
@@ -141,15 +146,17 @@ export function createFrontierCampaignState(charterName = 'Fort Wayfarer Charter
 
 export function getFortCombatBuffs(state: FrontierCampaignState): FrontierFortBuffSummary {
   const built = new Set(state.builtUpgradeIds);
-  const perceptionBonus = built.has('watchtower-ring') ? 2 : 0;
-  const expeditionTempHp = built.has('iron-forge-works') ? 3 : 0;
-  const siegeBonusTempHp = built.has('ballista-palisade') ? 4 : 0;
+  const mystery = getFrontierMysteryBuffs(state);
+  const perceptionBonus = (built.has('watchtower-ring') ? 2 : 0) + mystery.perceptionBonus;
+  const expeditionTempHp = (built.has('iron-forge-works') ? 3 : 0) + mystery.expeditionTempHp;
+  const siegeBonusTempHp = (built.has('ballista-palisade') ? 4 : 0) + mystery.siegeBonusTempHp;
   const freePostBattleHeal = built.has('field-infirmary');
   const labels: string[] = [];
-  if (perceptionBonus > 0) labels.push(`+${perceptionBonus} Initiative (Watchtower)`);
-  if (expeditionTempHp > 0) labels.push(`+${expeditionTempHp} Temp HP (Iron Forge)`);
-  if (siegeBonusTempHp > 0) labels.push(`+${siegeBonusTempHp} Siege Temp HP (Ballista Palisade)`);
+  if (built.has('watchtower-ring')) labels.push('+2 Initiative (Watchtower)');
+  if (built.has('iron-forge-works')) labels.push('+3 Temp HP (Iron Forge)');
+  if (built.has('ballista-palisade')) labels.push('+4 Siege Temp HP (Ballista Palisade)');
   if (freePostBattleHeal) labels.push('Free Return Heal (Infirmary)');
+  labels.push(...mystery.labels);
   return { perceptionBonus, expeditionTempHp, siegeBonusTempHp, freePostBattleHeal, labels };
 }
 
@@ -485,13 +492,14 @@ export function getFrontierEpilogueTracking(state: FrontierCampaignState) {
   const reclaimedCount = state.reclaimedSiteIds.length;
   const upgradeCount = state.builtUpgradeIds.length;
   const siegesWon = state.clearedSiegeIds.length;
+  const mysteryBonus = getFrontierMysteryBuffs(state).epilogueBonusPct;
   return endingsRaw.finaleEpilogues.map((ep, idx) => {
     const score =
       idx === 0
-        ? Math.min(100, reclaimedCount * 15 + upgradeCount * 15)
+        ? Math.min(100, reclaimedCount * 15 + upgradeCount * 15 + mysteryBonus)
         : idx === 1
-          ? Math.min(100, siegesWon * 30 + upgradeCount * 20)
-          : Math.min(100, reclaimedCount * 12 + state.week * 5);
+          ? Math.min(100, siegesWon * 30 + upgradeCount * 20 + mysteryBonus)
+          : Math.min(100, reclaimedCount * 12 + state.week * 5 + mysteryBonus);
     return {
       id: ep.id,
       title: ep.title,
@@ -516,7 +524,11 @@ export function deserializeFrontierState(raw: string): FrontierCampaignState | n
     ) {
       return null;
     }
-    return parsed as FrontierCampaignState;
+    return {
+      ...(parsed as FrontierCampaignState),
+      solvedMysteryIds: Array.isArray(parsed.solvedMysteryIds) ? parsed.solvedMysteryIds : [],
+      failedMysteryAttempts: parsed.failedMysteryAttempts ?? {},
+    };
   } catch {
     return null;
   }

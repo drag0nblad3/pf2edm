@@ -3,6 +3,7 @@ import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compile
 import { SUNBOUGH_BOOK2_ENCOUNTER_MAP } from './encountersBook2';
 import { SUNBOUGH_BOOK2_MAPS, SUNBOUGH_MAPS } from './maps';
 import { SUNBOUGH_TRAP_SCENES } from './trapScenes';
+import { S7_ARCHIVE_STRONGBOX_PUZZLE } from './crossBookMysteries';
 
 /**
  * Book 2, Chapter 3: The Flooded Manor, Ordeal of the Caustic Egg & Graduation (Levels 7 -> 8).
@@ -850,6 +851,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           },
         },
       ],
+      optionalPuzzle: S7_ARCHIVE_STRONGBOX_PUZZLE,
       returnNodeId: 's7-flooded-hall-hub',
       nextNodeId: 's7-leviathan-combat',
       nextLabel: 'Confront the Apex River-Leviathan in the Flooded Ballroom',

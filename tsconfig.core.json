@@ -21,9 +21,12 @@
     "src/data/campaigns/starstone/chronicleBoon.ts",
     "src/data/campaigns/starstone/hazardPlacements.ts",
     "src/data/campaigns/starstone/roadmap.ts",
+    "src/data/campaigns/ashes-of-the-whispering-tyrant/artAtlas.ts",
+    "src/data/campaigns/ashes-of-the-whispering-tyrant/artMetadata.ts",
     "src/data/campaigns/starstone/worldFlags*.ts",
     "src/components/DowntimeSceneView.tsx",
     "src/components/ReadMore.tsx",
+    "src/components/ResolvedArtImg.tsx",
     "src/components/StoryText.tsx"
   ],
   "exclude": [
@@ -34,6 +37,7 @@
     "src/lib/campaigns/saveMigration.ts",
     "src/lib/campaigns/campaignStore.ts",
     "src/lib/campaigns/sessionPresentation.ts",
+    "src/lib/campaigns/frontierMysteries.ts",
     "src/lib/campaigns/frontierPlayableRuntime.ts",
     "src/lib/campaigns/worldBeneathDelveRuntime.ts",
     "src/lib/campaigns/sideCampaignSaveManager.ts",

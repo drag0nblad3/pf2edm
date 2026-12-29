@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import hazardArchive from '../src/data/compendium/source-databases/hazards-001.json';
 import {
   AUTHORED_CAMPAIGN_DEFINITIONS,
@@ -9,6 +11,8 @@ import {
 } from '../src/data/campaigns/definitions';
 import { createCampaignState } from '../src/data/campaigns/factory';
 import { groupCampaignSaves } from '../src/data/campaigns/library';
+import { ASHES_AP_MODULE } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/module';
+import { ASHES_MAPS } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/mapsAndEncounters';
 import { searchCreatures } from '../src/lib/bestiary';
 import { searchEquipment } from '../src/lib/equipmentCompendium';
 import { validateBackupCampaign } from '../src/lib/deviceBackup';
@@ -19,6 +23,7 @@ import {
 } from '../src/lib/campaigns/sessionPresentation';
 import {
   auditAdventurePathModule,
+  compileAdventurePathCampaignState,
   compileEncounterSpec,
   dispatchApSubsystemAction,
   listAdventurePathModules,
@@ -484,4 +489,183 @@ assert.deepEqual(
   { customTrack: 4 },
 );
 
-console.log('Adventure Path framework contracts, subsystems, audit, isolation, and persistence passed');
+// 8. Ashes of the Whispering Tyrant (Sessions 0-9 / Levels 1-8 -> Level 9 readiness) regression contract.
+const ashesAudit = auditAdventurePathModule(ASHES_AP_MODULE);
+assert.equal(ashesAudit.valid, true, `Ashes AP audit failed: ${ashesAudit.errors.join('; ')}`);
+
+const ashesSessions0To9 = (ASHES_AP_MODULE.sessions ?? []).filter(
+  (session) => session.sessionNumber >= 0 && session.sessionNumber <= 9,
+);
+assert.equal(ashesSessions0To9.length, 10, 'Expected Sessions 0 through 9 in Ashes AP.');
+assert.deepEqual(
+  ashesSessions0To9.map((session) => session.advancementXp),
+  [1000, 500, 500, 1000, 1000, 500, 500, 1000, 1000, 1000],
+  'Expected exact PF2e 1000-XP-per-level milestones from L1 through L8 (advancing to L9 after S9).',
+);
+
+const s0To9Encounters = new Map<string, import('../src/types/pf2e').CombatEncounterData>();
+for (const session of ashesSessions0To9) {
+  for (const node of Object.values(session.nodes)) {
+    if (node.type === 'combat') {
+      s0To9Encounters.set(node.encounter.id, node.encounter);
+    }
+  }
+}
+assert.ok(
+  s0To9Encounters.size >= 29,
+  `Expected at least 29 combat encounters across S0-S9, got ${s0To9Encounters.size}`,
+);
+
+// Zero severity-mismatch warnings across S0-S9 encounters.
+for (const summary of ashesAudit.encounters) {
+  if (!s0To9Encounters.has(summary.id)) continue;
+  assert.equal(
+    summary.severityMatches,
+    true,
+    `Encounter ${summary.id} severity mismatch: expected ${summary.expectedSeverity}, computed ${summary.computedSeverity} (${summary.totalXp} XP)`,
+  );
+}
+
+// Verify all 5 dedicated S5-S9 battlemaps exist on disk and are referenced in S0-S9 encounters.
+const newS5ToS9MapUrls = [
+  ASHES_MAPS.lepidstadtAuction.url,
+  ASHES_MAPS.silverGlassFoundry.url,
+  ASHES_MAPS.evelinaSalon.url,
+  ASHES_MAPS.carrionHillOssuary.url,
+  ASHES_MAPS.ashMarkRoadAbbey.url,
+];
+for (const url of newS5ToS9MapUrls) {
+  assert.ok(
+    existsSync(path.join(process.cwd(), 'public', url.replace(/^\//, ''))),
+    `Missing bundled S5-S9 battlemap on disk: ${url}`,
+  );
+}
+
+const referencedS0To9Maps = new Set<string>();
+for (const [encounterId, enc] of s0To9Encounters.entries()) {
+  assert.ok(enc.backgroundMapUrl, `Encounter ${encounterId} missing backgroundMapUrl`);
+  referencedS0To9Maps.add(enc.backgroundMapUrl);
+  assert.ok(
+    existsSync(path.join(process.cwd(), 'public', enc.backgroundMapUrl.replace(/^\//, ''))),
+    `Encounter ${encounterId} references missing map file ${enc.backgroundMapUrl}`,
+  );
+  assert.ok(
+    (enc.lootDrops?.length ?? 0) > 0,
+    `Encounter ${encounterId} should award pinned ORC lootDrops.`,
+  );
+  for (const drop of enc.lootDrops ?? []) {
+    assert.ok(
+      typeof drop.name === 'string' && drop.name.length > 0 && typeof drop.gpValue === 'number' && drop.gpValue >= 0,
+      `Encounter ${encounterId} has invalid compiled lootDrop: ${JSON.stringify(drop)}`,
+    );
+  }
+  const spec = (ASHES_AP_MODULE.encounters ?? []).find((entry) => entry.id === encounterId);
+  assert.ok(spec, `Missing encounter spec ${encounterId} in ASHES_AP_MODULE.encounters`);
+  for (const drop of spec.lootDrops ?? []) {
+    assert.ok(typeof drop.id === 'string' && drop.id.length > 0, `Encounter spec ${encounterId} has lootDrop without id`);
+  }
+  for (const tile of enc.terrainTiles ?? []) {
+    assert.ok(
+      Number.isInteger(tile.x) &&
+        Number.isInteger(tile.y) &&
+        tile.x >= 0 &&
+        tile.x < enc.gridWidth &&
+        tile.y >= 0 &&
+        tile.y < enc.gridHeight &&
+        typeof tile.terrain === 'string' &&
+        tile.terrain.length > 0,
+      `Encounter ${encounterId} has invalid terrain tile: ${JSON.stringify(tile)}`,
+    );
+  }
+  for (const light of enc.lightSources ?? []) {
+    assert.ok(
+      typeof light.brightRadiusFt === 'number' &&
+        light.brightRadiusFt > 0 &&
+        typeof light.dimRadiusFt === 'number' &&
+        light.dimRadiusFt >= light.brightRadiusFt,
+      `Encounter ${encounterId} has invalid lightSource: ${JSON.stringify(light)}`,
+    );
+  }
+}
+for (const url of newS5ToS9MapUrls) {
+  assert.ok(referencedS0To9Maps.has(url), `New S5-S9 battlemap ${url} is not referenced by any S0-S9 encounter.`);
+}
+
+// Verify consecration, bastion upgrade, and Session 9 (Level 8) structure & debrief continuity flags.
+const findDebrief = (sessionNumber: number) => {
+  const session = ashesSessions0To9.find((s) => s.sessionNumber === sessionNumber);
+  assert.ok(session, `Missing Ashes session ${sessionNumber}`);
+  const debrief = Object.values(session.nodes).find((n) => n.type === 'debrief');
+  assert.ok(debrief && debrief.type === 'debrief', `Missing debrief node in session ${sessionNumber}`);
+  return { session, debrief };
+};
+
+assert.equal(findDebrief(2).debrief.setsFlag, 'ashes_consecration_site_1');
+assert.equal(findDebrief(6).debrief.setsFlag, 'ashes_upgrade_silvered_lanterns');
+assert.equal(findDebrief(8).debrief.setsFlag, 'ashes_consecration_site_2');
+const { session: session9, debrief: debrief9 } = findDebrief(9);
+assert.equal(debrief9.setsFlag, 'ashes_gravelands_foothold');
+assert.ok(Boolean(session9.nodes['ashes-s9-ash-squall-chase']), 'S9 missing Ash Squall chase');
+assert.ok(Boolean(session9.nodes['ashes-s9-forward-camp-downtime']), 'S9 missing Forward Camp downtime');
+assert.ok((session9.foreshadowingSeeds?.length ?? 0) >= 2, 'S9 missing foreshadowingSeeds');
+assert.ok((session9.reflectionQuestions?.length ?? 0) >= 2, 'S9 missing reflectionQuestions');
+const s9Base = s0To9Encounters.get('ashes-enc-s9-ash-mark-abbey');
+assert.ok(
+  s9Base?.objectives?.some((obj) => obj.id === 'obj-s9-plant-watch-banner'),
+  'S9 flagship encounter missing obj-s9-plant-watch-banner objective',
+);
+
+// Verify adjustEncounter tactical consequences for S4, S7, and S9.
+const ashesCampaignState = compileAdventurePathCampaignState(ASHES_AP_MODULE);
+const ashesModuleState = readApModuleState(ASHES_AP_MODULE, ashesCampaignState);
+assert.ok(ASHES_AP_MODULE.adjustEncounter, 'Ashes AP missing adjustEncounter');
+const adjustAshes = ASHES_AP_MODULE.adjustEncounter;
+
+const s4Base = s0To9Encounters.get('ashes-enc-s4-abbey-reliquary-climax');
+assert.ok(s4Base, 'Missing S4 flagship encounter');
+const s4Adjusted = adjustAshes(
+  ashesCampaignState,
+  ashesModuleState,
+  s4Base,
+  new Set(['ashes_s4_corvus_rattled', 'ashes_s4_cipher_decoded']),
+);
+const corvus = s4Adjusted.enemies.find((e) => e.id === 'ashes-s4-corvus-vael');
+assert.ok(
+  corvus?.startingConditions?.some((c) => c.name === 'Frightened' && c.value === 1) &&
+    corvus?.startingConditions?.some((c) => c.name === 'Stupefied' && c.value === 1),
+  'Expected Corvus to start Frightened 1 and Stupefied 1 when rattled.',
+);
+
+const s7Base = s0To9Encounters.get('ashes-enc-s7-evelina-tribunal');
+assert.ok(s7Base, 'Missing S7 flagship encounter');
+const s7BaseShutterDc = s7Base.objectives?.find((o) => o.id === 'obj-s7-shutter-curtains')?.dc ?? 0;
+const s7Adjusted = adjustAshes(
+  ashesCampaignState,
+  ashesModuleState,
+  s7Base,
+  new Set(['ashes_s7_shutters_prepped', 'ashes_upgrade_silvered_lanterns']),
+);
+const s7ShutterObj = s7Adjusted.objectives?.find((o) => o.id === 'obj-s7-shutter-curtains');
+assert.equal(s7ShutterObj?.dc, s7BaseShutterDc - 2);
+assert.equal(s7ShutterObj?.requiredSuccesses, 1);
+
+assert.ok(s9Base, 'Missing S9 flagship encounter');
+const s9BaseBannerDc = s9Base.objectives?.find((o) => o.id === 'obj-s9-plant-watch-banner')?.dc ?? 0;
+const s9Adjusted = adjustAshes(
+  ashesCampaignState,
+  ashesModuleState,
+  s9Base,
+  new Set(['ashes_s9_darts_disabled', 'ashes_s9_cenotaph_righted', 'ashes_s9_convoy_intact']),
+);
+const herexen = s9Adjusted.enemies.find((e) => e.id === 'ashes-s9-herexen');
+assert.ok(
+  herexen?.startingConditions?.some((c) => c.name === 'Off-Guard') &&
+    herexen?.startingConditions?.some((c) => c.name === 'Stupefied' && c.value === 1),
+  'Expected Herexen to start Off-Guard and Stupefied 1 when darts disabled and cenotaph righted.',
+);
+assert.equal(
+  s9Adjusted.objectives?.find((o) => o.id === 'obj-s9-plant-watch-banner')?.dc,
+  s9BaseBannerDc - 2,
+);
+
+console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes S0-S9, and persistence passed');

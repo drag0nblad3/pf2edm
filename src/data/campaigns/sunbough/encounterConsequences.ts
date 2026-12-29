@@ -98,13 +98,23 @@ export function adjustSunboughEncounter(
       });
       return { ...withEnemies(encounter, (enemy, index) => (index < garrison ? enemy : undefined)), severity, xpReward };
     }
+    case 'sunbough-b2-boss-salathar': {
+      return flags.has('s7_archive_strongbox_solved')
+        ? withEnemies(encounter, (enemy, index) => (index === 0
+          ? startsWith(enemy, [{ name: 'Frightened', value: 1 }, { name: 'Off-Guard' }])
+          : enemy))
+        : encounter;
+    }
     case 'sunbough-b3-ajban-climax': {
-      const boons = state ? sacrificeEmpowerment(ensureBook3State(state).sacrificeClockHours) : [];
+      const baseHours = state ? ensureBook3State(state).sacrificeClockHours : 0;
+      const adjustedHours = flags.has('s11_koride_route_triangulated') ? Math.max(0, baseHours - 2) : baseHours;
+      const boons = state ? sacrificeEmpowerment(adjustedHours) : [];
       return boons.length ? withEnemies(encounter, (enemy) => startsWith(enemy, boons)) : encounter;
     }
     case 'sunbough-b4-siege-wave4': {
       const banked = state ? computeCombatRuseTier(ensureBook4State(state).combatRusePoints).debuffValue : 0;
-      const value = Math.max(banked, flags.has('s12_workana_ruse_set') ? 1 : 0);
+      const baseValue = Math.max(banked, flags.has('s12_workana_ruse_set') ? 1 : 0);
+      const value = Math.min(4, baseValue + (flags.has('s14_ixama_chime_solved') ? 1 : 0));
       return value
         ? withEnemies(encounter, (enemy) => (enemy.id === 'b4-workana-siege'
           ? startsWith(enemy, [{ name: 'Clumsy', value }, { name: 'Enfeebled', value }]) : enemy))
@@ -120,8 +130,20 @@ export function adjustSunboughEncounter(
         ? { ...withEnemies(watched, (enemy) => (enemy.id === mate.id ? undefined : enemy)), severity: 'Moderate', drivenOffLevels: [mate.level] }
         : watched;
     }
+    case 'sunbough-b5-archlich-dwandor': {
+      return flags.has('s17_mirror_conduit_balanced')
+        ? withEnemies(encounter, (enemy, index) => (index === 0
+          ? startsWith(enemy, [{ name: 'Stupefied', value: 1 }, { name: 'Clumsy', value: 1 }])
+          : enemy))
+        : encounter;
+    }
     case 'sunbough-b5-bridge-sovereign':
       return bridgeFight(encounter);
+    case 'b6-mind-of-the-sovereign': {
+      return flags.has('s23_five_branches_chord_solved')
+        ? withEnemies(encounter, (enemy) => startsWith(enemy, [{ name: 'Enfeebled', value: 1 }, { name: 'Stupefied', value: 1 }]))
+        : encounter;
+    }
     default:
       return encounter;
   }

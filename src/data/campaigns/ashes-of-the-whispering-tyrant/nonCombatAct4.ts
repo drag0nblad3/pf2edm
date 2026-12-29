@@ -1,3 +1,4 @@
+import { ASHES_BACKDROP_URIS } from './artMetadata';
 import type {
   ChaseScene,
   ConversationScene,
@@ -7,7 +8,6 @@ import type {
   InfiltrationScene,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 
 /**
  * Rich non-combat scenes for Act IV (Sessions 13-16, Levels 11-13):
@@ -23,7 +23,7 @@ export const S13_VIGIL_RECON_HUB: HubScene = {
   type: 'hub',
   title: 'Echoes Inside the Shattered Wall',
   location: 'Ruins of Vigil · Outer Gatehouse Precinct',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'short_only',
   restReason: 'The Whispering Way’s parade-street patrol rotates in two hours—scout smart before forcing the barricade.',
   narration:
@@ -81,7 +81,7 @@ export const S13_LEAD_SURVIVORS: ConversationScene = {
   type: 'conversation',
   title: 'Voices Beneath the East Cistern',
   location: 'Vigil East Cistern · Collapsed Cellar',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   introNarration:
     'Beneath a cracked iron manhole, two gaunt human scouts in faded Lastwall blue raise battered crossbows—then lower them in disbelief at the sight of your glowing Crusader Relics.',
   startTurnId: 'turn-s13-scouts',
@@ -118,7 +118,7 @@ export const S13_LEAD_BANNERS: ExplorationScene = {
   type: 'exploration',
   title: 'Colonnade of Fallen Standards',
   location: 'Monument Plaza · Outer Colonnade',
-  backdropUrl: ASHES_MAPS.gateCourtyard.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   narration:
     'Shattered marble plinths cradle torn gold-and-blue standards half-buried in pale ash. Heavy armored footprints circle the square just beyond the broken pillars.',
   allowExplorationActivityPick: false,
@@ -149,7 +149,7 @@ export const S13_LEAD_BELFRY: ExplorationScene = {
   type: 'exploration',
   title: 'Listening from the Watch-Arch',
   location: 'Vigil Watch-Arch · High Parapet',
-  backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   narration:
     'High above the fog-shrouded roofs, a solitary muffled chime carries across the ruins—three slow tolls, a pause, then two bright notes.',
   allowExplorationActivityPick: false,
@@ -181,7 +181,7 @@ export const S14_BELFRY_CLIMB_CHASE: ChaseScene = {
   type: 'chase',
   title: 'Race Up the Collapsing Bell-Stair',
   location: 'Vigil Cathedral · Cracking Spiral Spire',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'none',
   restReason: 'Famine-daemons overhead are hammering the upper belfry trapdoor—climb before the stone spiral gives way!',
   narration:
@@ -297,7 +297,7 @@ export const S14_SOUL_BELL_PUZZLE: ExplorationScene = {
   type: 'exploration',
   title: 'Ringing Loft of the Bronze Soul-Bell',
   location: 'Vigil Cathedral · Mid-Tower Chime Rack',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -379,7 +379,7 @@ export const S14_ARCHIVIST_CONVERSATION: ConversationScene = {
   type: 'conversation',
   title: 'Keepers of the Unbroken Bell',
   location: 'Vigil Cathedral · Cleared Belfry Crown',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   introNarration:
     'The iron floor-hatch bangs open and four soot-streaked Pharasmin archivists climb blinking into the grey daylight, led by silver-haired Archivist-Cantor Olena clutching an oiled parchment tube.',
   startTurnId: 'turn-s14-olena',
@@ -448,7 +448,7 @@ export const S15_SCRYING_INFILTRATION: InfiltrationScene = {
   type: 'infiltration',
   title: 'Blind Spots of the Lich’s Scrying Gallery',
   location: 'Vorath’s Undercroft · Outer Scrying Cloister',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'short_only',
   narration:
     'Beyond the sputtering soul-furnace, rotating emerald scrying-lenses sweep a vaulted obsidian hall patrolled by bone-masked inquisitors. Execute a **PF2e Timed Infiltration** (earn **6 Infiltration Points**, keep **Vault Awareness below 10**).\n\nA **Clean Infiltration** slips completely past the Scrying-Lens Inquisitors straight to Magister Vorath’s phylactery curtain with his containment counter-notes and 260 gp in lich-gold! Blowing cover snaps the emerald lenses onto your squad and triggers the Scrying-Lens Inquisitors battle.',
@@ -556,7 +556,7 @@ export const S15_VORATH_PARLEY: ConversationScene = {
   type: 'conversation',
   title: 'The Seal-Shatterer’s Bargain',
   location: 'Vorath’s Undercroft · Phylactery Sanctuary',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'none',
   restReason: 'Magister Vorath’s floating phylactery prism is already humming with green lightning.',
   introNarration:
@@ -661,7 +661,7 @@ export const S16_SIEGE_RALLY: ExplorationScene = {
   type: 'exploration',
   title: 'Five Minutes Between Siege Waves',
   location: 'Vigil Bridgehead · Burning East Curtain Wall',
-  backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ruinsOfVigil,
   restAvailability: 'short_only',
   maxShortRests: 1,
   restReason: 'Ten frantic minutes while the enemy sappers drag siege-ramps out of the fog—patch the line fast!',
@@ -719,7 +719,7 @@ export const S16_ACT4_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'Lanterns on the Ashen Mere · Act IV Complete',
   location: 'Lake Encarthan · Allied Flotilla Staging Pier',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   narration:
     'The shattered bones of the Vigil Wall-Breaker lie cold behind you. Down on the slate shingle of Lake Encarthan, twelve Ustalavic, Lastwall, and Nirmathi war-galleys rock gently at anchor, amber lanterns reflected like falling stars on black water. Tomorrow the flotilla sails straight for the Isle of Terror. Spend a quiet evening on the pier before embarkation.',
   nextNodeId: 'ashes-s16-debrief',
