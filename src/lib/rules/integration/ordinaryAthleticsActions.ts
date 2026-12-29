@@ -26,7 +26,7 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
 import {athleticsTargetSizeAllowed,maneuverConditions,targetHasDisarmableWeapon,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
-import {classFeatHarderFall,classFeatCrushingGrabDamage,classFeatPunishingShoveDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
+import {athleticsMapCandidates,classFeatHarderFall,classFeatCrushingGrabDamage,classFeatPunishingShoveDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
 import {isOffGuardAgainst} from '../combat/defensiveGeometry';
 import {sneakAttackProfile} from './sneakAttack';
 import {twoHandedMelee} from './haftStriker';
@@ -170,7 +170,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const hasAthletics=Number.isFinite(actor.skills?.athletics)||(actor.skills!==undefined&&enemyUnlistedSkillBase(actor,'athletics')!==undefined);
  if(assured&&!fixed||!hasAthletics&&!gust||!Number.isSafeInteger(dc))return;
  const bravado=!gust&&swashbucklerBravado(actor,kind);
- const map=computeMAP(actor.attacksThisTurn-(partOfDash==='slam'?1:0),weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id);
+ const map=computeMAP(actor.attacksThisTurn-(partOfDash==='slam'?1:0),weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id,athleticsMapCandidates(actor,weapon));
  const item=maneuverWeaponItemModifier(weapon,kind);
  const modifier=gust?resolveSpellAttackModifier(actor,pool!.attackBonus,{onOwnTurn:g.turnOwnerId===actor.id,attribute:pool!.ability,guidance:true,effectClock:combatEffectClock(state,g),extra:monsterHunterCandidates(actor,'Monster Hunter',target.id)}).total:resolveTargetedCombatSkillCheck(actor,'athletics',target,kind,[
   ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},

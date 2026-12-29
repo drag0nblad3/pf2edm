@@ -10,6 +10,7 @@ import { aimAreaAbility } from '../src/lib/rules/integration/playerSaveAbilities
 import { computeReachableCells } from '../src/lib/rules/combat/reachability';
 import { reconcileCombatMutation } from '../src/lib/rules/integration/combatMutationReconciliation';
 import { getEffectiveAC, resolveAthleticsDefenseDC, resolveEffectiveSave } from '../src/lib/rules/combat/statistics';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { effectiveRageVision } from '../src/lib/playerBarbarianRules';
 import { mountRequest } from '../src/lib/rules/integration/mountAction';
@@ -150,6 +151,21 @@ const use = (state: Parameters<typeof act>[0], actorId: string, id: string, mode
   assert.equal(small.at(eid.id).size, 'Small');
   assert.throws(() => use([me, eid], eid.id, SHRINK_DOWN, 'Tiny'));
   assert.equal(use(small.state, eid.id, SHRINK_DISMISS).at(eid.id).size, eid.size ?? 'Medium');
+}
+{
+  const [,large]=bonded(8,'Beast Eidolon',{selectedFeats:['Hulking Size']});
+  assert.equal(large.size,'Large');
+  assert.equal(meleeReachFt(large),10);
+  const [me,native]=bonded(8,'Beast Eidolon',{selectedFeats:['Shrink Down','Miniaturize']});
+  const eid={...native,size:'Large' as const,weapons:native.weapons.map(w=>({...w,reachFt:10}))};
+  const small=use([me,eid],eid.id,SHRINK_DOWN,'Small').at(eid.id);
+  assert.equal(meleeReachFt(small,small.weapons[0]),5);
+  const tiny=use([me,eid],eid.id,SHRINK_DOWN,'Tiny');
+  assert.equal(tiny.at(eid.id).size,'Tiny');
+  assert.equal(meleeReachFt(tiny.at(eid.id),eid.weapons[0]),0);
+  const restored=use(tiny.state,eid.id,SHRINK_DISMISS).at(eid.id);
+  assert.equal(restored.size,'Large');
+  assert.equal(meleeReachFt(restored,restored.weapons[0]),10);
 }
 {
   // Reactive Dismissal: the blow is lessened by twice the summoner's level, and the eidolon stays away a while.

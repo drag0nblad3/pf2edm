@@ -482,9 +482,9 @@ export function initializeEncounterWithExploration(
       const masterId = `comb-pc-${pc.id}`;
       for (const comp of pc.companions.map(bardedProfile)) {
         if(comp.stabled&&comp.kind==='animal_companion')continue;
-        const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
         const {weapons:evolvedWeapons,...evolution}=nativeEidolonEvolutionStats(pc,comp);
+        const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), evolution.size??comp.size);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;

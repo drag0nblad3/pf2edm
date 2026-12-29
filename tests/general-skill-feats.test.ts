@@ -383,6 +383,12 @@ const run=(state:Combatant[],actionId:string,targets:string[],patch:{mode?:strin
 {
  const base=createStarterRoster()[0],planner={...base,level:7,currentHp:20,feats:[...base.feats,feat('Prescient Planner','General'),feat('Prescient Consumable','General')]} as CharacterSheet;
  const potion=plannerGear(planner).find(o=>o.name==='Healing Potion (Minor)')!;
+ const predictive={...classifyImportedFeat('Predictive Purchase (Investigator)','Class',6),slot:'Class Feat 6'};
+ const investigator={...base,level:6,className:'Investigator',currentHp:20,feats:[predictive]} as CharacterSheet;
+ assert.ok(plannerGear(investigator).some(o=>o.id===potion.id),'Predictive Purchase grants consumables a level early');
+ assert.ok(producePlannedGear(investigator,undefined,100,potion.id,'s1',1000).ok);
+ assert.equal(plannerGear({...investigator,level:5}).some(o=>o.id===potion.id),false);
+ assert.equal(plannerGear({...investigator,feats:[{...predictive,sourceLink:undefined,publishedFeatSourceId:'feats:wrong'}]}).some(o=>o.id===potion.id),false);
  assert.ok(potion);
  assert.equal(plannerGear({...planner,level:6}).some(o=>o.id===potion.id),false);
  assert.ok(plannerGear(planner).every(o=>o.rarity==='common'&&o.level<=3));

@@ -8,6 +8,9 @@ import {raiseSymbolSaveDegree} from '../integration/raiseSymbol';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
+import type {MAPCandidate} from '../resolution/checks';
+import {availableHands} from '../../playerEquipmentRules';
+import {hasTrait,normalizeTraits} from '../traits/traitRegistry';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {exclusiveScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
@@ -330,4 +333,13 @@ export function fixedAreaACModifiers(recipient:Combatant,state:readonly Combatan
   const center={x,y,zFt:getTileElevationFt(x,y,tiles),size:'Medium'};
   return creatureDistanceFt(center,recipient)<=spec.radiusFt&&!checkCreatureLine(center,recipient,tiles).blocked;
  }))?[{source:spec.name,type:'status' as const,value:spec.bonus}]:[]);
+}
+
+/** Agile Maneuvers applies only to attack-trait Athletics maneuvers. */
+export function athleticsMapCandidates(actor:Combatant,weapon?:WeaponAttack):MAPCandidate[]{
+ const feat={source:'feats:Ba6SLqAghsZgqhua',name:'Agile Maneuvers',className:'swashbuckler',level:6};
+ if(!ownsReviewedClassFeat(actor,feat,true))return [];
+ const attack=weapon??(availableHands(actor)>0?actor.weapons.find(w=>!w.isRanged&&w.name.trim().toLowerCase()==='fist'&&hasTrait(normalizeTraits(w.traits,'weapon'),'unarmed')):undefined);
+ const agile=!!attack&&hasTrait(normalizeTraits(attack.traits,'weapon'),'agile');
+ return [{sourceId:feat.source,penalty:agile&&actor.conditions.some(c=>c.name==='Panache')?-3:-4}];
 }
