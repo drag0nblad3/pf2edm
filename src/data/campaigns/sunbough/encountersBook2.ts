@@ -1,6 +1,7 @@
 import { acceptSurrender, calmFoes } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK2_MAPS } from './maps';
+import { enrichSunboughEncounterTerrain } from './mapTerrain';
 
 /**
  * Single source of truth for all 23 Book 2 tactical encounters in
@@ -9,7 +10,7 @@ import { SUNBOUGH_BOOK2_MAPS } from './maps';
  * exact PF2e XP threat math, and calibrated coordinates matching the 10 uploaded
  * Book 2 VTT maps in SUNBOUGH_BOOK2_MAPS.
  */
-export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
+const RAW_SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
   // ── SESSION 4 · CHAPTER 1: THE LEARNED ONE RETURNS (LEVEL 4) ─────────────
 
   terracottaSentinels: {
@@ -1956,6 +1957,17 @@ export const SUNBOUGH_BOOK2_ENCOUNTER_MAP = {
     ],
   },
 } as const satisfies Record<string, AdventurePathEncounterSpec>;
+
+export const SUNBOUGH_BOOK2_ENCOUNTER_MAP: {
+  readonly [K in keyof typeof RAW_SUNBOUGH_BOOK2_ENCOUNTER_MAP]: AdventurePathEncounterSpec;
+} = Object.fromEntries(
+  Object.entries(RAW_SUNBOUGH_BOOK2_ENCOUNTER_MAP).map(([key, spec]) => [
+    key,
+    enrichSunboughEncounterTerrain(spec),
+  ]),
+) as unknown as {
+  readonly [K in keyof typeof RAW_SUNBOUGH_BOOK2_ENCOUNTER_MAP]: AdventurePathEncounterSpec;
+};
 
 export const SUNBOUGH_BOOK2_ENCOUNTERS: readonly AdventurePathEncounterSpec[] = Object.values(
   SUNBOUGH_BOOK2_ENCOUNTER_MAP,

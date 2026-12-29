@@ -26,6 +26,7 @@ import { CombatActionFilter, PinButton } from './CombatActionFilter';
 import {
   buildFeatInspect,
 } from './InspectOverlay';
+import { RelicPowerControls } from './RelicPowerControls';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}) {
@@ -35,6 +36,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
+                            <RelicPowerControls context={context}/>
                             <MedicVisitControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <RevivalControls key={'revival:'+activeCombatant.id} context={context}/>
                             <ExemplarSparkActions context={context}/>

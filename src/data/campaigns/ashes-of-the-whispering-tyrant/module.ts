@@ -957,6 +957,39 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
       'Unnervingly polite Whispering Way arch-executor bearing a cracked Lastwall reliquary lantern and bone-white scythe beneath Gallowspire.',
     recognizedCharacters: {},
   },
+  {
+    id: 'sallowfield-reeve-voss',
+    name: 'Reeve Aldric Voss',
+    role: 'Sallowfield Parish Elder & Militia Bailiff',
+    faction: 'Ustalavic Palatine Council',
+    attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('sallowfield-reeve-voss') ?? undefined,
+    summary:
+      'Stubborn Ustalavic bailiff who bars Sallowfield’s iron shutters against both Whispering Way raiders and Lastwall requisitioners until the Wardens prove their word.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'sallowfield-sister-danica',
+    name: 'Sister Danica',
+    role: 'Sallowfield Gravedigger & Pharasmin Lay-Warden',
+    faction: 'Church of Pharasma',
+    attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('sallowfield-sister-danica') ?? undefined,
+    summary:
+      'Sharp-eyed gravedigger who tended Sallowfield’s burial yard alone through the fog and first noticed Brother Corvus never touched the chapel holy-water basin.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-brother-oren',
+    name: 'Brother Oren of Tamrivena',
+    role: 'Pharasmin Consecrated-Salt Courier',
+    faction: 'Church of Pharasma',
+    attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-brother-oren', 'Brother Oren') ?? undefined,
+    summary:
+      'Steady temple mule-driver who runs consecrated salt from Tamrivena to Lantern Watch and carried the compromised Palatine Seal #19 road-pass.',
+    recognizedCharacters: {},
+  },
 ];
 
 const ASHES_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [

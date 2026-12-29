@@ -16,6 +16,11 @@ const SCENES:Record<string,readonly string[]>={
  mzala:['s12-kiruka-and-pillars','s12-mbele-and-wekes','s12-radiant-pride-meet','s12-temba-and-zubar','s12-wakena-audience'],
  osibura:['s14-nemesis-well-scene','s14-osibura-reception','s15-siege-council','s15-wave4-workana-parley'],
  selda:['s18-selda-feud-choice'],
+ 'lantern-watch':['ashes-s0-orientation','ashes-s0-courtyard','ashes-s0-relic-rite','ashes-s0-evening-watch','ashes-s1-briefing','ashes-s3-silver-briefing','ashes-s4-act1-downtime','ashes-s6-tomas-briefing','ashes-s6-forge-evening','ashes-s8-act2-downtime'],
+ sallowfield:['ashes-s2-parish-influence'],
+ lepidstadt:['ashes-s5-palatine-influence','ashes-s5-lepidstadt-hub','ashes-s5-lead-university','ashes-s5-lead-undertaker','ashes-s5-lead-bidder-pass','ashes-s5-lead-seal-audit'],
+ caliphas:['ashes-s7-evelina-parley','ashes-s7-vesper-tribunal'],
+ 'carrion-hill':['ashes-s8-catacomb-seal'],
 };
 const byScene=new Map(Object.entries(SCENES).flatMap(([settlement,ids])=>ids.map(id=>[id,settlement] as const)));
 export const settledSceneIds=[...byScene.keys()];

@@ -5,6 +5,7 @@ import type {
   EnemyStatblock,
 } from '../../../types/pf2e';
 import { isAshesSpriteUri, resolveAshesCreatureSpriteUri } from './artMetadata';
+import { projectAshesRelicCombatGrants } from './relicRuntime';
 import type { AshesApState } from './types';
 
 function withEnemies(
@@ -61,17 +62,30 @@ function ensureAshesSprites(encounter: CombatEncounterData): CombatEncounterData
 
 /**
  * Pure pre-combat consequence resolver for Ashes of the Whispering Tyrant.
- * Ensures every creature binds its bespoke gothic sprite URI and translates
- * investigation, puzzle, chase, infiltration, parley, and bastion-upgrade choices
- * across Sessions 0-9 into tangible PF2e tactical advantages.
+ * Ensures every creature binds its bespoke gothic sprite URI, projects awakened
+ * Reforged Crusader Relics onto party combatants, and translates investigation,
+ * puzzle, chase, infiltration, parley, and bastion-upgrade choices into live
+ * PF2e tactical advantages.
  */
 export function adjustAshesEncounter(
-  _campaign: CampaignState,
+  campaign: CampaignState,
   state: AshesApState | null,
   encounter: CombatEncounterData,
   flags: ReadonlySet<string>,
 ): CombatEncounterData {
-  const base = ensureAshesSprites(encounter);
+  const relicProjection = projectAshesRelicCombatGrants(campaign.roster, state);
+  const base: CombatEncounterData = {
+    ...ensureAshesSprites(encounter),
+    ...(Object.keys(relicProjection.partyStartingConditions).length > 0
+      ? { partyStartingConditions: relicProjection.partyStartingConditions }
+      : {}),
+    ...(Object.keys(relicProjection.partyStartingResistances).length > 0
+      ? { partyStartingResistances: relicProjection.partyStartingResistances }
+      : {}),
+    ...(Object.keys(relicProjection.partyRelicPowers).length > 0
+      ? { partyRelicPowers: relicProjection.partyRelicPowers }
+      : {}),
+  };
   const hasSilveredLanterns =
     Boolean(state?.bastionUpgrades.includes('silvered-lanterns')) ||
     flags.has('ashes_upgrade_silvered_lanterns');
