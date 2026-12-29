@@ -4,6 +4,7 @@ import {inventoryEncumbrance,characterBulkProjection} from '../inventoryEncumbra
 import {searchEquipment,equipmentMerchantType,orcFirst} from '../equipmentCompendium';
 import {recordedCompendiumBulk} from '../inventorySynthesis';
 import {merchantCatalog,type MerchantOffer} from '../merchantStock';
+import {ownsReviewedClassFeat} from '../rules/imports/reviewedClassFeatOwnership';
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import {OUTLASTS_REST,absoluteActionReady,spendAbsoluteAction} from '../rules/integration/timedActionCooldown';
 import {merchantCopper} from './merchantAccounting';
@@ -13,12 +14,14 @@ import {merchantCopper} from './merchantAccounting';
  * shop is the lodge at its end. */
 export const PRESCIENT_PLANNER='feats:bh2jHyyYrkLMsIdX';
 export const PRESCIENT_CONSUMABLE='feats:lHFz4MmebvPqTb0A';
-export const ownsPrescientConsumable=(pc:CharacterSheet)=>ownsPrescientPlanner(pc)&&ownsLowLevelSource(pc,PRESCIENT_CONSUMABLE,7,'General');
+// Predictive Purchase grants both benefits at 6, including the earlier consumable access.
+const predictivePurchase=(pc:CharacterSheet)=>ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:QSuwyX84U26OLzZI',name:'Predictive Purchase (Investigator)',className:'investigator',level:6},true);
+export const ownsPrescientConsumable=(pc:CharacterSheet)=>ownsPrescientPlanner(pc)&&(predictivePurchase(pc)||ownsLowLevelSource(pc,PRESCIENT_CONSUMABLE,7,'General'));
 const EXPEDITION=365*86400;
 const KINDS=new Set(['equipment','backpack','book']);
 const EXCLUDED=new Set(['alchemical','arcane','artifact','consumable','cursed','divine','grafted','intelligent','invested','magical','occult','poison','precious','primal','staff','tattoo','wand']);
 const key=(sessionId:string)=>OUTLASTS_REST+PRESCIENT_PLANNER+':'+sessionId;
-export const ownsPrescientPlanner=(pc:CharacterSheet)=>ownsLowLevelSource(pc,PRESCIENT_PLANNER,3,'General');
+export const ownsPrescientPlanner=(pc:CharacterSheet)=>predictivePurchase(pc)||ownsLowLevelSource(pc,PRESCIENT_PLANNER,3,'General');
 export const plannerReady=(pc:CharacterSheet,daily:DailyResources|undefined,sessionId:string,nowSeconds:number|undefined)=>
  ownsPrescientPlanner(pc)&&pc.currentHp>0&&absoluteActionReady(daily,key(sessionId),nowSeconds,EXPEDITION);
 type Gear=Extract<MerchantOffer,{kind:'equipment'}>;

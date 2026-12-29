@@ -1,3 +1,4 @@
+import {athleticsMapCandidates} from '../src/lib/rules/combat/classFeatPassives';
 import {ownedAttackMapCandidates} from '../src/lib/rules/imports/ownedCheckRules';
 import {computeMAP} from '../src/lib/pf2eRules';
 import assert from 'node:assert/strict';
@@ -610,3 +611,14 @@ console.log("Champion's reaction: native damage window, resistance, Retributive 
   assert.ok(!strike(other,critSeed).snapshot.pending?.choices.some(c=>c.actionId==='reaction:clever-gambit'),'needs identification, the feat, the Mastermind racket and a reaction');
 }
 console.log('Clever Gambit: identified by Recall Knowledge, critical damaging Strike, chosen Step or Stride free of the target\'s reactions');
+
+{
+ const agile=classifyImportedFeat('Agile Maneuvers','Class',6);
+ const swash={...hero,level:6,className:'Swashbuckler',feats:[agile],conditions:[{name:'Panache'}]} as Combatant;
+ const weapon={...hero.weapons[0],traits:['Agile']};
+ assert.equal(computeMAP(2,weapon.traits,false,athleticsMapCandidates(swash,weapon)),-6);
+ assert.equal(computeMAP(1,[],false,athleticsMapCandidates(swash,{...weapon,traits:[]})),-4);
+ assert.equal(computeMAP(2,weapon.traits,false,athleticsMapCandidates({...swash,conditions:[]},weapon)),-8);
+ assert.equal(athleticsMapCandidates({...swash,level:5},weapon).length,0);
+ assert.equal(athleticsMapCandidates({...swash,feats:[{...agile,publishedFeatSourceId:'feats:wrong'}]},weapon).length,0);
+}

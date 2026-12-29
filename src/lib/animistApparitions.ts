@@ -38,6 +38,7 @@ function grantedSpell(row:{name:string;sourceId:string;rank:number},level:number
 const repertoireGrants=[
  {feat:{source:'feats:8Y9DCalsSnXHDCeV',name:'Embodiment of the Balance',className:'animist',level:2},spells:[{name:'Heal',sourceId:'spells:rfZpqmj0AIIdkVIs',rank:1},{name:'Harm',sourceId:'spells:wdA52JJnsuQWeyqz',rank:1}]},
  {feat:{source:'feats:zKUtZxlQw5jWnX9z',name:'Walk the Wilds',className:'animist',level:4},spells:[{name:'Animal Form',sourceId:'spells:wp09USMB3GIW1qbp',rank:2}]},
+ {feat:{source:'feats:LoK6iI2f8ziSxFaU',name:'Wind Seeker',className:'animist',level:8},spells:[{name:'Aerial Form',sourceId:'spells:NzXpEzcZAjuDTZjK',rank:4}]},
 ] as const;
 function apparitionFeatSpells(level:number,feats:readonly ImportedFeat[]):SpellEntry[]{
  return repertoireGrants.flatMap(g=>ownsReviewedClassFeat({side:'pc',className:'Animist',level,feats},g.feat,true)

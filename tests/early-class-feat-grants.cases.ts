@@ -251,6 +251,12 @@ assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).senseRanges?.scent,30
  assert.deepEqual(nativeEidolonEvolutionStats(advanced,eidolon!).resistances,[{type:'fire',value:8},{type:'cold',value:8}]);
  assert.deepEqual(nativeEidolonEvolutionStats({...advanced,level:7},eidolon!).resistances,[{type:'fire',value:3},{type:'cold',value:3}]);
  assert.equal(nativeEidolonEvolutionStats({...advanced,feats:[resistance]},eidolon!).resistances,undefined);
+ const hulking=evolve('Hulking Size',8), large=nativeEidolonEvolutionStats({...advanced,feats:[...advanced.feats,hulking]},eidolon!);
+ assert.equal(large.size,'Large');
+ assert.ok(large.weapons!.filter(w=>!w.isRanged).every(w=>w.reachFt>=10));
+ assert.equal(large.weapons!.find(w=>w.isRanged)?.reachFt,ranged.reachFt);
+ assert.equal(nativeEidolonEvolutionStats({...advanced,level:7,feats:[hulking]},eidolon!).size,undefined);
+ assert.equal(nativeEidolonEvolutionStats({...advanced,feats:[{...hulking,publishedFeatSourceId:'feats:wrong'}]},eidolon!).size,undefined);
 
  assert.equal(nativeEidolonEvolutionStats({...owner,feats:[evolve('Energy Heart',1)]},eidolon!).weapons,undefined,'nothing without a choice');
 }
