@@ -550,6 +550,8 @@ const eidolonEvolutionRows=[
  {name:'Dual Studies',id:'feats:2Lcwqwq8CF40TYHd',level:1},
  {name:'Skilled Partner',id:'feats:xXHoyccK5ZG2AJKg',level:4},
  {name:'Magical Understudy',id:'feats:WfbmFsRxbVyzMmCz',level:2},
+ {name:'Energy Resistance',id:'feats:lVXk0fhZqjqKilhB',level:8},
+ {name:'Hulking Size',id:'feats:H6qletvAJUCC1aIa',level:8},
 ] as const;
 /** The player's saved choice when taking the feat. */
 export const ADVANCED_WEAPONRY_TRAITS=['Disarm','Grapple','Nonlethal','Shove','Trip','Versatile B','Versatile P','Versatile S'] as const;
@@ -558,7 +560,7 @@ export const ENERGY_HEART_TYPES=['Acid','Cold','Electricity','Fire'] as const;
 export const ENERGY_HEART_OPTIONS=['Primary','Secondary'].flatMap(a=>ENERGY_HEART_TYPES.map(t=>a+' attack: '+t));
 export const RANGED_COMBATANT_TYPES=['Acid','Bludgeoning','Cold','Electricity','Fire','Piercing','Slashing','Spirit','Vitality','Void'] as const;
 /** Energy Heart, Dual Energy Heart, Ranged Combatant and Bloodletting Claws. */
-function evolvedEidolonAttacks(level:number,comp:CompanionProfile,heart:string|undefined,second:string|undefined,ranged:string|undefined,claws:boolean,weaponry:string|undefined):{weapons?:WeaponAttack[];resistances?:Combatant['resistances']}{
+function evolvedEidolonAttacks(level:number,comp:CompanionProfile,heart:string|undefined,second:string|undefined,ranged:string|undefined,claws:boolean,weaponry:string|undefined,fullResistance=false):{weapons?:WeaponAttack[];resistances?:Combatant['resistances']}{
  const [slot,type]=ENERGY_HEART_OPTIONS.some(o=>o===heart)?heart!.toLowerCase().split(' attack: '):[],other=type&&ENERGY_HEART_TYPES.some(t=>t===second&&t.toLowerCase()!==type)?second!.toLowerCase():undefined;
  const shot=RANGED_COMBATANT_TYPES.some(t=>t===ranged)?ranged!.toLowerCase():undefined,stats=eidolonBaseStatistics(comp,level);
  const [learned,trait]=ADVANCED_WEAPONRY_OPTIONS.some(o=>o===weaponry)?weaponry!.split(' attack: '):[];
@@ -572,7 +574,7 @@ function evolvedEidolonAttacks(level:number,comp:CompanionProfile,heart:string|u
  if(shot&&stats&&primary)weapons.push({...primary,id:primary.id.replace(/-1$/,'-ranged'),name:'Ranged '+shot+' attack',attackBonus:primary.attackBonus-eidolonAttackBonus(stats,primary.traits)+stats.mods.dex+level+stats.rank.attack,damageDie:4,damageType:shot,
   damageBonus:primary.damageBonus-stats.mods.str+Math.floor(stats.mods.str/2),isRanged:true,rangeIncrementFt:30,traits:['Magical','Propulsive','Unarmed']});
  const half=Math.max(1,Math.floor(level/2));
- return {weapons,...(type?{resistances:[type,...(other?[other]:[])].map(t=>({type:t,value:half}))}:{})};
+ return {weapons,...(type?{resistances:[type,...(other?[other]:[])].map(t=>({type:t,value:fullResistance?level:half}))}:{})};
 }
 /** The recorded pair of Dual Studies: "Eidolon: skill | You: skill". */
 export function dualStudies(extra:string|undefined):{eidolon:SkillKey;summoner:SkillKey}|undefined{
@@ -580,13 +582,13 @@ export function dualStudies(extra:string|undefined):{eidolon:SkillKey;summoner:S
  const [first,second]=extra?.split(' | ')??[],eidolon=skill(first,'Eidolon'),summoner=skill(second,'You');
  return eidolon&&summoner&&eidolon!==summoner?{eidolon,summoner}:undefined;
 }
-export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'|'skillRanks'|'feats'|'spellcasters'>>&{weapons?:WeaponAttack[]}{
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'|'weaknesses'|'immunities'|'voidHealing'>&Partial<Pick<Combatant,'skills'|'skillRanks'|'feats'|'spellcasters'|'size'>>&{weapons?:WeaponAttack[]}{
  const base={speedFt:comp.speedFt,vision:comp.vision};
  if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
  const owned=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)?pc.feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
  f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id)):undefined;
  const has=(row:typeof eidolonEvolutionRows[number])=>!!owned(row);
- const attacks=evolvedEidolonAttacks(pc.level,comp,owned(eidolonEvolutionRows[4])?.extra,owned(eidolonEvolutionRows[5])?.extra,owned(eidolonEvolutionRows[6])?.extra,has(eidolonEvolutionRows[7]),owned(eidolonEvolutionRows[8])?.extra);
+ const attacks=evolvedEidolonAttacks(pc.level,comp,owned(eidolonEvolutionRows[4])?.extra,owned(eidolonEvolutionRows[5])?.extra,owned(eidolonEvolutionRows[6])?.extra,has(eidolonEvolutionRows[7]),owned(eidolonEvolutionRows[8])?.extra,has(eidolonEvolutionRows[12]));
  const stats=eidolonBaseStatistics(comp,pc.level)!,{preset,mods}=stats,core=preset.subtype==='Elemental Eidolon'?comp.eidolonBuild?.core??'fire':undefined,water=core==='water';
  const expanded=has(eidolonEvolutionRows[1]),amphibious=water||has(eidolonEvolutionRows[2]),vibration=has(eidolonEvolutionRows[3]),half=Math.max(1,Math.floor(pc.level/2));
  // A water eidolon starts amphibious but slow on land; Amphibious Form gives that Speed back.
@@ -607,6 +609,7 @@ export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProf
  const immunities=[...(core==='air'?['fall-damage']:[]),...(preset.subtype==='Swarm Eidolon'?['grabbed','prone','restrained']:[])];
  return {speedFt,vision:expanded?'darkvision':base.vision,traits,skills,skillRanks,...(feats.length?{feats}:{}),...(magic?{spellcasters:[magic]}:{}),
   ...attacks,
+  ...(has(eidolonEvolutionRows[13])?{size:'Large' as const,weapons:(attacks.weapons??comp.weapons).map(w=>w.isRanged?w:{...w,reachFt:Math.max(10,w.reachFt)})}:{}),
   ...(resistances.length?{resistances}:{}),...(weaknesses.length?{weaknesses}:{}),
   ...(preset.subtype==='Undead Eidolon'?{voidHealing:true}:{}),
   ...(immunities.length?{immunities}:{}),

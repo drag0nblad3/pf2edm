@@ -161,6 +161,17 @@ assert.equal(animist.focusSpells.length,1);
  const wrong={...staged,feats:[...baseline.feats,...picked.map(f=>({...f,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}))]};
  assert.equal(reconcileAnimistFeatRepertoire(wrong),wrong);
 }
+{
+ const draft=createRecommendedDraft('Animist',8);
+ const base=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+ const wind={...classifyAnimistFeat('Wind Seeker','Class',8),slot:'Class Feat 8'};
+ const granted=reconcileAnimistFeatRepertoire({...base,feats:[...base.feats,wind]});
+ const pool=(pc:typeof base)=>pc.spellcasters.find(s=>s.name==='Apparition (Divine)')!;
+ assert.equal(pool(granted).spells.filter(s=>s.publishedSpellSourceId==='spells:NzXpEzcZAjuDTZjK').length,1);
+ assert.ok(pool(granted).signatureSpells?.includes('Aerial Form'));
+ assert.deepEqual(pool(granted).slotsMax,pool(base).slotsMax);
+ assert.equal(reconcileAnimistFeatRepertoire(granted),granted);
+}
 const attuned=animistAdvanceIds(animist,2);
 assert.ok(attuned);
 const nextAnimist=advanceAnimistPools(animist,2,attuned,animist.attributes.wis);

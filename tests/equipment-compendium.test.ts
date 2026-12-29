@@ -220,6 +220,12 @@ import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
  assert.equal(armorSaveCandidates(profile,4,'reflex',true)[0].value,-1);
  assert.deepEqual(armorSaveCandidates(profile,1,'reflex',false),[]);
  assert.deepEqual(armorSaveCandidates(profile,1,'fortitude',true),[]);
+ const guardian={side:'pc',className:'Guardian',level:8,feats:[{id:'feats:5TPKikTyN7lrCvzY',name:'Mighty Bulwark',level:8,category:'Class'}]} as unknown as import('../src/types/pf2e').Combatant;
+ assert.equal(armorSaveCandidates(profile,1,'reflex',false,guardian)[0].value,3);
+ assert.equal(armorSaveCandidates(profile,5,'reflex',true,guardian)[0].value,-1);
+ assert.deepEqual(armorSaveCandidates(profile,1,'reflex',false,{...guardian,level:7}),[]);
+ assert.deepEqual(armorSaveCandidates(profile,1,'will',true,guardian),[]);
+
 }
 
 // Reviewed consumable effects share the ordinary typed modifier and elapsed clock primitives.

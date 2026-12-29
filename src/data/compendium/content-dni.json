@@ -21329,6 +21329,48 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Improvised junk crafting and resale value are roleplay. User decision, 2026-12-28."
+    },
+    {
+      "id": "spells:zvKWclOZ7A53DObE",
+      "name": "Clairvoyance",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Creates an invisible floating eye outside line of sight/effect for free-form remote scouting."
+    },
+    {
+      "id": "spells:TUj8eugNqAvB1vVR",
+      "name": "Creation",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Conjures arbitrary player-specified earthen, plant, wood, or metal objects."
+    },
+    {
+      "id": "spells:Uqj344bezBq3ESdq",
+      "name": "Nightmare",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "10-minute planetary-range sleep curse that triggers the next time the target sleeps off-map."
+    },
+    {
+      "id": "spells:McnPlLFvKtQVXNcG",
+      "name": "Shape Stone",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Shapes stone into arbitrary player-chosen geometry."
+    },
+    {
+      "id": "spells:HqTI6wRrck1YXp3F",
+      "name": "Telepathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Open-ended two-way telepathic dialogue; no authored telepathic dialogue branches."
+    },
+    {
+      "id": "spells:OsrtOeG0TvDNnEFH",
+      "name": "Safeguard Secret",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Player-chosen secret topic with GM-adjudicated social/interrogation checks."
     }
   ],
   "clauseExclusions": [

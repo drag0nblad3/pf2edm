@@ -9,7 +9,7 @@ import {monkManeuverWeapon} from '../lib/rules/combat/monkManeuverWeapon';
 import {stanceFeintDefense} from '../lib/earlyClassFeatures';
 import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingResistance';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
-import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
+import {athleticsMapCandidates,classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
 import {tailedGoblinTrip} from '../lib/ancestryHeritageRules';
@@ -88,8 +88,9 @@ export function executeLegacyBoardSkill(ports:Ports,
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1,giftPaying(activeCombatant,kind)?kind:'ordinary')) return;
-    if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
+    const maneuver=['trip','shove','reposition','grapple','disarm'].includes(kind);
+    if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1,maneuver||giftPaying(activeCombatant,kind)?kind:'ordinary')) return;
+    if(assuranceSkill&&(!canPay(activeCombatant,1,maneuver?kind:'ordinary')||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
     if(raisedItemActivation&&kind!=='feint')return;
@@ -386,7 +387,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!staffAcrobatWaivesHand(activeCombatant,kind)&&!tailedGoblinTrip(activeCombatant,kind)&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
     if(kind==='reposition'){
-      if(!canPay(activeCombatant,1)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
+      if(!canPay(activeCombatant,1,kind)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
       if(!repositionKey){setRepositionDraft({actorId:activeCombatant.id,targetId:target.id,assuranceSkill});setMoveMode('none');return;}
       if(repositionDraft?.actorId!==activeCombatant.id||repositionDraft.targetId!==target.id||repositionDraft.assuranceSkill!==assuranceSkill)return;
       repositionPath=repositionOptions(activeCombatant,target,maneuverReachFt,10,combatants,encounter,tileMap).find(p=>tileKey(p.x,p.y)===repositionKey);
@@ -396,7 +397,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const isFlurryTarget =
       activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
     const mapPenalty = isAttackManeuver
-      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? [], isFlurryTarget)
+      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? [], isFlurryTarget, athleticsMapCandidates(activeCombatant,traitWeapon))
       : 0;
     const ordinarySkill: SkillKey = kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
     const maneuverSkill=assuranceSkill?ordinarySkill:bestBamboozlingSkill(activeCombatant,kind,bardSkillForAction(activeCombatant,kind,ordinarySkill,choosePerformance));
@@ -416,7 +417,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
 
-    spendActions(activeCombatant.id, 1, isAttackManeuver ? 1 : 0);
+    spendActions(activeCombatant.id, 1, isAttackManeuver ? 1 : 0,isAttackManeuver?kind:'ordinary');
 
     // Consume Aided bonus & track Demoralize immunity
     setCombatants((prev) =>

@@ -1,7 +1,7 @@
-import {readMapPreference,writeMapPreference,isZoomPreference} from '../lib/battleMapPreferences';
+import {readMapPreference,writeMapPreference,isBooleanPreference,isZoomPreference} from '../lib/battleMapPreferences';
 import React, { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CombatEncounterData } from '../types/pf2e';
-import { FLAT_CAMERA, TABLETOP_CAMERA, normalTurn, screenToPlane, turnPoint, unturnPoint, type MapTurn } from '../lib/tabletopView';
+import { cameraForView, normalTurn, screenToPlane, turnPoint, unturnPoint, type MapTurn } from '../lib/tabletopView';
 
 export const MIN_TILE_PX = 12;
 export const MAX_TILE_PX = 64;
@@ -49,12 +49,14 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   useEffect(()=>{const timer=setTimeout(()=>writeMapPreference('zoom',tilePx),450);return ()=>clearTimeout(timer);},[tilePx]);
   // Tabletop view: the map is a tilted sheet of paper. Camera math stays in
   // flat plane coordinates; screen input is converted with screenToPlane.
-  const [tabletop, setTabletop] = useState<boolean>(()=>readMapPreference('tabletop',true,(v):v is boolean=>typeof v==='boolean'));
+  const [tabletop, setTabletop] = useState<boolean>(()=>readMapPreference('tabletop',true,isBooleanPreference));
   useEffect(()=>writeMapPreference('tabletop',tabletop),[tabletop]);
+  const [standing, setStanding] = useState<boolean>(()=>readMapPreference('standing',false,isBooleanPreference));
+  useEffect(()=>writeMapPreference('standing',standing),[standing]);
   /** Whether planning a move marks where enemies could attack in melee. */
-  const [showThreat, setShowThreat] = useState<boolean>(()=>readMapPreference('threat',true,(v):v is boolean=>typeof v==='boolean'));
+  const [showThreat, setShowThreat] = useState<boolean>(()=>readMapPreference('threat',true,isBooleanPreference));
   useEffect(()=>writeMapPreference('threat',showThreat),[showThreat]);
-  const camera = tabletop ? TABLETOP_CAMERA : FLAT_CAMERA;
+  const camera = cameraForView(tabletop, standing);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
 
@@ -480,5 +482,5 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   };
 
   useEffect(() => () => { cancelCameraAnimation(true); window.clearTimeout(settleTimer.current); }, []);
-  return { mapTurn, turnMap, toMapPlane, viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
+  return { mapTurn, turnMap, toMapPlane, viewportRef, tilePx, getCameraView, watchCamera, boardLayerRef, tableLayerRef, squareAt, tabletop, setTabletop, standing, setStanding, showThreat, setShowThreat, camera, dragStateRef, centerCameraOn, focusActionAndReturn, zoomBy, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
 }

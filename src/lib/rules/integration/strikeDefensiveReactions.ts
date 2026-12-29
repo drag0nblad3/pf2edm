@@ -37,6 +37,7 @@ import {YOURE_NEXT,YOURE_NEXT_WINDOW,youreNextCandidates,youreNextChange} from '
 import {RAPID_RESPONSE,RAPID_RESPONSE_WINDOW,rapidResponseCandidates,rapidResponseChange} from './rapidResponse';
 import {CLEVER_GAMBIT,CLEVER_GAMBIT_WINDOW,cleverGambitCandidates,cleverGambitChange} from './cleverGambit';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
+import {allyShieldBlockFeat} from '../combat/spiritShields';
 import {guardianRestrictedReactionEligible} from './guardianReactionTime';
 import {guardianRedirectCandidates,guardianRedirectChange,INTERCEPT_ATTACK} from './guardianActions';
 import {phaseFamiliarCandidate,phaseFamiliarReactionChange} from './witchHexEffects';
@@ -166,6 +167,9 @@ function ownDefensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geo
  // Guardian's Deflection: an ally of the target deflects a hit the +2 would turn.
  const allyDeflections:ReactionChoice[]=trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.plusTwoCircumstanceChanges===true?state.filter(r=>r.id!==t.id&&hasActionGrant(r,GUARDIANS_DEFLECTION)&&!cannotAct(r)).filter(r=>guardiansDeflectionEligible(r,t,a,getTargetVisibilityState(r,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden',true))
   .map(r=>({id:JSON.stringify([trigger.id,r.id,'guardians-deflection']),eventId:trigger.id,reactorId:r.id,actionId:GUARDIANS_DEFLECTION})):[];
+ // An adjacent Shield Warden or the owner of a Greater Security companion
+ // shield spends their own reaction; their physical shield receives damage.
+ if(trigger.data.window==='damage'&&t.side==='pc')allyDeflections.push(...state.filter(r=>allyShieldBlockFeat(r,t)&&shieldReady(r)&&!cannotAct(r)&&!hasCondition(r,'Confused')&&hasActionGrant(r,'reaction:shield-block')&&physicalAmount(trigger,r)>0&&(canOfferReaction(r)||guardianRestrictedReactionEligible(r,{id:'reaction:shield-block',traits:[]},geometry.encounter.id))).map(r=>({id:JSON.stringify([trigger.id,r.id,'ally-shield-block']),eventId:trigger.id,reactorId:r.id,actionId:'reaction:shield-block'})));
  // A Shield spell answers by its caster's reaction, whoever holds the shield.
  const spellBlocks:ReactionChoice[]=trigger.data.window==='damage'&&t.side==='pc'&&Array.isArray(trigger.data.packets)&&
    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))?

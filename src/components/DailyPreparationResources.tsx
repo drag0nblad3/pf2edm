@@ -25,7 +25,7 @@ import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/p
 import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 import {hasQuickAlchemy} from '../lib/rules/integration/alchemistActions';
-import { canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
+import { specializedFamiliarGrant, canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, canAddFamiliarDailyChoice, leshySecretChoices, LESHY_SECRET_ABILITIES, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities().flatMap(a =>
   a.n === 'Fast Movement' ? speedChoices.map(n=>({...a,n})) :
@@ -94,13 +94,17 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
         const chosen = fam.dailyAbilities ?? [];
+        const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
+        const secrets=leshySecretChoices(owner);
+        const ordinaryCount=chosen.filter(n=>!LESHY_SECRET_ABILITIES.includes(n)).length;
+        const permanent = specializedFamiliarGrant({...pc,feats:draft.feats})?.permanent ?? [];
         const fixedPatron=pc.className.toLowerCase()==='witch'?witchPatron(pc.subclass):undefined;
         const q = famSearch.toLowerCase();
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#E5B85C]">
-                {fam.name}’s abilities today ({chosen.length}/{opts.familiarAbilityCount})
+                {fam.name}’s abilities today ({ordinaryCount}/{opts.familiarAbilityCount}{secrets.length>0?' + '+(chosen.some(n=>LESHY_SECRET_ABILITIES.includes(n))?1:0)+'/1 Leshy secret':''})
               </span>
               <input
                 type="search"
@@ -111,6 +115,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               />
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
+              {permanent.length>0&&<span className="block mb-1">Always granted: {permanent.join(', ')} (not a daily pick).</span>}
               {fixedPatron&&<span className="block mb-1">Always granted: {fixedPatron.familiarAbility} (not a daily pick).</span>}
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
@@ -121,6 +126,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
               {FAMILIAR_ABILITIES.filter((a) => (!['Elemental','Skilled','Resistance','Damage Avoidance'].includes(a.n) || chosen.includes(a.n)) &&
                 (a.n!=='Mask Freeze'||canPrepareMaskFreeze({...pc,feats:draft.feats})||chosen.includes(a.n))&&
+                (!LESHY_SECRET_ABILITIES.includes(a.n)||secrets.includes(a.n)||chosen.includes(a.n))&&
                 (!q || a.n.toLowerCase().includes(q) || chosen.includes(a.n))).map((a) => {
                 const on = chosen.includes(a.n);
                 return (
@@ -129,7 +135,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     type="button"
                     title={a.d}
                     disabled={!on && ((a.n==='Mask Freeze'&&!canPrepareMaskFreeze({...pc,feats:draft.feats}))||(a.n==='Medic'&&highestSlotRank(pc)<3)||(a.n==='Lab Assistant'&&!hasQuickAlchemy({...pc,feats:draft.feats}))||(a.n==='Extra Alchemy'&&pc.className.toLowerCase()!=='alchemist')||
-                      (a.n==='Extra Vial'&&!daily.vials)||(a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || chosen.length >= opts.familiarAbilityCount || !familiarAbilityAvailable(a.n,chosen,pc.level))}
+                      (a.n==='Extra Vial'&&!daily.vials)||(a.n==='Familiar Focus' && !(pc.focusPointsMax>0)) || !canAddFamiliarDailyChoice(owner,chosen,a.n,opts.familiarAbilityCount))}
                     onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
                     className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
                       on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'

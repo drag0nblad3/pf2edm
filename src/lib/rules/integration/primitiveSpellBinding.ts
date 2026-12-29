@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {RENEWABLE_SHIELD,nativePrimitiveRenewableShield} from './nativePrimitiveRenewableShield';
 import {ACTION_OBLIGATION,nativePrimitiveActionObligation} from './nativePrimitiveActionObligation';
 import {HEAL_SOURCE} from './vitalityRiders';
@@ -249,7 +250,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const blessed=source.id===HEAL_SOURCE&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   const healer=state.find(a=>a.id===originId)!;
   return Math.max(sorcerousPotency(healer,plan.castKind,rank),channelersStanceHealingBonus(healer,spell,rank),meddlingSpellDamage(healer,rank))+(source.id===HEAL_SOURCE?wieldedHealSpellBonus(healer,plan.castKind):0)+blessed;
- },(state,originId,_recipient,_source,formula)=>{
+ },(state,originId,recipientId,source,formula)=>{
+  const caster=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
+  if(source.id==='spells:zNN9212H2FGfM7VS'&&formula===String(6*rank)&&caster&&recipient?.isMount&&recipient.masterCombatantId===caster.id&&ownsReviewedClassFeat(caster,{source:'feats:LnSMRHjMArCkE4w1',name:'Heal Mount',className:'champion',level:8},true))return String(10*rank);
   if(!profile.vitality||profile.vitality.touch)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
   if(!actor||!formula.startsWith(base))throw Error('Unbound vitality healing formula');
@@ -314,7 +317,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(worseTraits&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return;
   const recipientTraits=new Set((target.traits??[]).map(t=>t.toLowerCase()));
   const worse=!!worseTraits&&(worseTraits.any?.some(t=>recipientTraits.has(t))||worseTraits.all?.every(t=>recipientTraits.has(t)));
-  return {ordinaryRollAuthorized:true,dc,spellProfile:spell,responseWindows:g.outcomeWindows===true,adjustments:{effectClock:combatEffectClock(state,g),...(worse?{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}:{})},extra:cover?[{source:'area:cover',type:'circumstance' as const,value:cover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
+  const spellProfile=row.saveModifiers?{...spell,saveModifiers:[...(spell.saveModifiers??[]),...row.saveModifiers]}:spell;
+  return {ordinaryRollAuthorized:true,dc,spellProfile,responseWindows:g.outcomeWindows===true,adjustments:{effectClock:combatEffectClock(state,g),...(worse?{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}:{})},extra:cover?[{source:'area:cover',type:'circumstance' as const,value:cover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
  },g);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();

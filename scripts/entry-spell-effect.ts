@@ -125,7 +125,7 @@ function settle({slug,img:_img,...raw}:Rule,rank:number,choice:Choice|undefined,
    continue;
   }
   const filled=fill(v),number=['value','diceNumber','range'].includes(k)&&typeof filled==='string'&&!filled.includes('@actor')?resolveFoundryFormula(filled,{'item:level':rank}):undefined;
-  out[k]=number?.ok?number.value:filled;
+  out[k==='adjusment'&&raw.key==='AdjustDegreeOfSuccess'?'adjustment':k]=number?.ok?number.value:filled;
   // A formula that comes to nothing at this rank is a benefit not gained yet.
   if(number?.ok&&number.value===0)return;
  }
@@ -243,7 +243,7 @@ export function grantsOf({predicate,fromEquipment,...rule}:Readonly<Record<strin
  }
  if(typeof value!=='number')return;
  if(key==='DexterityModifierCap')return predicate===undefined&&rule.selector===undefined&&value>=0?[{kind:'dexterity-cap',value}]:undefined;
- if(key==='Resistance'||key==='Weakness')return predicate===undefined?[type].flat().map(damageType=>({kind:'damage-defense',defense:key.toLowerCase(),damageType:String(damageType),value,...(exceptions===undefined?{}:{exceptMaterials:exceptions as Json})})):undefined;
+ if(key==='Resistance'||key==='Weakness')return predicate===undefined?[type].flat().map(damageType=>({kind:'damage-defense',defense:key.toLowerCase(),damageType:String(damageType),value,...(exceptions===undefined?{}:String(damageType)==='all-damage'?{exceptTypes:exceptions as Json}:{exceptMaterials:exceptions as Json})})):undefined;
  if(key==='FastHealing')return predicate===undefined&&type===undefined?[{kind:'fast-healing',value}]:undefined;
  if(key!=='FlatModifier'||!['status','circumstance','item'].includes(String(type)))return;
  const selectors:readonly string[]|undefined=literalModifier(rule,undefined,['attack'])?.selectors;
@@ -269,6 +269,8 @@ function playedAsPublished(rule:Rule):boolean{
  const {key,value,predicate,type}=rule,to=[rule.selector].flat().map(String);
  if(key==='ItemAlteration')return alters.includes(String(rule.property))&&(rule.itemId==='xxxxxxFISTxxxxxx'||rule.itemId==='{item|id}'||['["item:category:unarmed"]','["item:slug:xxxxxxFISTxxxxxx"]'].includes(JSON.stringify(predicate)));
  if(predicate!==undefined&&!knowable(predicate))return false;
+ if(key==='RollOption')return predicate===undefined&&rule.option==='self:condition:off-guard:ignore:flanking';
+ if(key==='AdjustDegreeOfSuccess')return to.every(s=>checks.includes(s))&&!!rule.adjustment&&typeof rule.adjustment==='object'&&!Array.isArray(rule.adjustment);
  if(key==='Sense')return ['scent','tremorsense'].includes(to[0])?typeof rule.range==='number'&&rule.acuity==='imprecise':rule.range===undefined&&['low-light-vision','greater-darkvision'].includes(to[0]);
  if(key==='BaseSpeed')return ['climb','swim','fly'].includes(to[0])&&/^(?:floor|round)\(@actor\.system\.movement\.speeds\.land\.value\/2\)$/.test(String(value));
  if(key==='FlatModifier'){

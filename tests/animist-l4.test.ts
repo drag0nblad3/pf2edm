@@ -1,3 +1,5 @@
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {consumeTurnStartTrigger} from '../src/lib/rules/integration/turnStartTriggers';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -111,6 +113,19 @@ function cast(b:Board,state:Combatant[],name:string,target:string,actionCost:1|2
  for(const [kind,ok] of [['basic:step',true],['strike',true],['basic:recall-knowledge',true],['cast-a-spell',true],['basic:sustain',true],[CIRCLE_OF_SPIRITS,true],['basic:stride',false],['ordinary',false],['basic:raise-shield',false],['basic:demoralize',false]] as const)
   assert.equal(!!planCombatActionDebit(state,me.id,1,0,kind),ok,kind);
  assert.ok(!combatReactionEligible({...me,reactionAvailable:true})&&combatReactionEligible({...b.caster,reactionAvailable:true}));
+ const trained={...me,level:8,feats:[...me.feats!,{...classifyImportedFeat('Instinctive Maneuvers','Class',8),slot:'Class Feat 8'}]};
+ const trainedState=state.map(c=>c.id===me.id?trained:c);
+ for(const kind of ['basic:grapple','basic:reposition','basic:shove','basic:trip'] as const){
+  assert.ok(planCombatActionDebit(trainedState,me.id,1,0,kind),kind);
+  assert.equal(resolveCombatSkillCheck(trained,'athletics',[],'rolled-skill',kind).total-resolveCombatSkillCheck({...trained,sourceScopedEffects:[]},'athletics',[],'rolled-skill',kind).total,2);
+ }
+ assert.equal(planCombatActionDebit(trainedState,me.id,1,0,'basic:disarm'),null);
+ const emptyHands=trainedState.map(c=>c.id===me.id?{...c,heldWeaponHands:{},freeHands:2,shieldHeld:false}:c);
+ const trip=play(b,emptyHands,ordinaryAthleticsRequest('instinctive-trip',me.id,b.foe.id,'trip'));
+ assert.equal(trip&&who(trip,me.id).actionsRemaining,2,'a real allowed maneuver spends one action');
+
+ assert.equal(planCombatActionDebit(trainedState.map(c=>c.id===me.id?{...trained,level:7}:c),me.id,1,0,'basic:trip'),null);
+
  const weapon=me.weapons.find(w=>!w.isRanged)!;
  assert.ok(play(b,state,strikeRequest('hit',me.id,b.foe.id,weapon.id)),'Strikes');
  const plan=(name:string,pool:string)=>{const o=option(me,name,pool);return planCastResources(me,{actorId:me.id,optionKey:o.key,rank:o.defaultRank??o.spell.rank}).ok;};

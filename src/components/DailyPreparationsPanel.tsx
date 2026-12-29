@@ -36,11 +36,11 @@ import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integrat
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
-import { listFamiliarAbilities, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { listFamiliarAbilities, lookupCompendiumSpell, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
-import { canPrepareMaskFreeze, removeFamiliarChoice } from '../lib/characterCompanionStats';
+import { canPrepareMaskFreeze, canAddFamiliarDailyChoice, removeFamiliarChoice } from '../lib/characterCompanionStats';
 import { advancedAlchemyCapacity, advancedAlchemyPicks } from '../lib/alchemistClass';
 import { realignCantrip, realignedCantrip } from '../lib/ancestryHeritageRules';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
@@ -168,7 +168,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       if (!fam) return prev;
       const list = fam.dailyAbilities ?? [];
       if(name==='Mask Freeze'&&!list.includes(name)&&!canPrepareMaskFreeze({...pc,feats:prev[pc.id].feats}))return prev;
-      const next = list.includes(name) ? removeFamiliarChoice(list,name) : list.length >= limit ? list : [...list, name];
+      const next = list.includes(name) ? removeFamiliarChoice(list,name) : !canAddFamiliarDailyChoice({...pc,feats:prev[pc.id].feats,spellcasters:prev[pc.id].spellcasters},list,name,limit) ? list : [...list, name];
       comps[famIndex] = { ...fam, dailyAbilities: next };
       // Apply what the abilities do (Spell Battery slot, Tough, Fast Movement, Darkvision) right away.
       const applied = applyFamiliarAbilities({ ...pc, spellcasters: prev[pc.id].spellcasters, companions: comps });
@@ -353,7 +353,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               {fullList
-                ? `Prepares from every ${sc.tradition} spell. Common spells are shown by default; uncommon ones need GM access.`
+                ? `Prepares from every ${sc.tradition} spell. A lower-rank spell in a higher slot is heightened. Common spells are shown by default; uncommon ones need GM access.`
                 : `Prepares from ${/witch/i.test(`${sc.name} ${pc.className}`) ? 'the familiar’s spells' : 'the spellbook'} (${book.length} spells). A spell in a higher slot is heightened.`}
             </p>
             {(sc.fontSlots ?? 0) > 0 && (
@@ -507,10 +507,13 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                         </div>
                       );
                     }
+                    const effectiveSlotRank = preparedSlotRank(slot, rank);
+                    const baseSpellRank = slot.spellName ? lookupCompendiumSpell(slot.spellName)?.r : undefined;
+                    const isHeightenedSlot = baseSpellRank !== undefined && baseSpellRank > 0 && baseSpellRank < effectiveSlotRank;
                     return (
                       <div
                         key={si}
-                        className={`flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${
+                        className={`flex items-center gap-1 rounded-md border px-2 py-1.5 min-h-[38px] text-xs ${
                           isEditing ? 'border-[#D4A24C]' : 'border-white/10'
                         } bg-[#11141B]`}
                       >
@@ -521,19 +524,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                             setEditingSlot(isEditing ? null : ref);
                             setBookSearch('');
                           }}
-                          className="flex-1 min-w-0 text-left truncate"
+                          className="flex-1 min-w-0 text-left truncate flex items-center gap-1"
                         >
                           {slot.spellName ? (
-                            <span className="text-[#F3F4F6]">{slot.spellName}</span>
+                            <span className="text-[#F3F4F6] truncate">{slot.spellName}</span>
                           ) : (
-                            <span className="text-[#6B7280] italic">Empty slot — choose a spell</span>
+                            <span className="text-[#6B7280] italic truncate">Empty slot — choose a spell</span>
                           )}
-                          {slot.blendedRank !== undefined && <span className="ml-1 text-[10px] text-[#E5B85C]">blended, rank {slot.blendedRank}</span>}
-                          {slot.expended && <span className="ml-1 text-[10px] text-[#9CA3AF]">(cast)</span>}
+                          {isHeightenedSlot && <span className="text-[10px] text-[#E5B85C] shrink-0">↑ from R{baseSpellRank}</span>}
+                          {slot.blendedRank !== undefined && <span className="text-[10px] text-[#E5B85C] shrink-0">blended, R{slot.blendedRank}</span>}
+                          {slot.expended && <span className="text-[10px] text-[#9CA3AF] shrink-0">(cast)</span>}
                         </button>
                         {slot.spellName && !slot.expended && (
-                          <button type="button" onClick={() => setSlot(ref, null)} className="p-0.5 text-[#6B7280] hover:text-[#E26A66]" title="Empty this slot">
-                            <X className="w-3 h-3" />
+                          <button type="button" onClick={() => setSlot(ref, null)} className="p-1.5 -mr-1 text-[#6B7280] hover:text-[#E26A66]" title="Empty this slot">
+                            <X className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -557,7 +561,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                       </div>}
                     <SpellBrowser
                       key={`${ci}-${rank}-${editingSlot.slot}`}
-                      title={`Prepare a rank ${rank} slot`}
+                      title={rank > 1 ? `Prepare a rank ${rank} slot (lower ranks heighten to R${rank})` : `Prepare a rank ${rank} slot`}
                       preset={{
                         traditions: [sc.tradition === 'innate' ? 'arcane' : sc.tradition],
                         ranks: Array.from({ length: rank }, (_, i) => i + 1),
@@ -586,7 +590,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                           value={bookSearch}
                           onChange={(e) => setBookSearch(e.target.value)}
                           placeholder="Search spellbook"
-                          className="w-full pl-6 pr-2 py-1 min-h-[32px] rounded bg-[#11141B] border border-white/15 text-[11px] text-[#F3F4F6]"
+                          className="w-full pl-6 pr-2 py-1 min-h-[36px] rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                         />
                       </div>
                       <div className="max-h-56 overflow-y-auto space-y-0.5">
@@ -601,12 +605,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                                 setSlot(editingSlot, s.name);
                                 setEditingSlot(null);
                               }}
-                              className="w-full text-left px-2 py-1.5 min-h-[32px] rounded hover:bg-white/5 text-[11px] text-[#F3F4F6] flex items-center justify-between gap-2"
+                              className="w-full text-left px-2 py-1.5 min-h-[38px] rounded hover:bg-white/5 text-xs text-[#F3F4F6] flex items-center justify-between gap-2"
                             >
                               <span className="truncate"><SupportDot kind="spell" name={s.name}/> {s.name}</span>
-                              <span className="text-[10px] text-[#9CA3AF] shrink-0">
-                                R{s.rank}
-                                {s.rank < slotRank ? ` → heightened to ${slotRank}` : ''}
+                              <span className="text-[10px] shrink-0 tabular-nums">
+                                <span className="text-[#9CA3AF]">R{s.rank}</span>
+                                {s.rank < slotRank && <span className="text-[#E5B85C]"> → heighten R{slotRank}</span>}
                               </span>
                             </button>
                           ))}

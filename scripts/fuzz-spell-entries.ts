@@ -76,7 +76,7 @@ function pinned(option:Option,rank:number,land:number):{table:Table;healing:numb
    if(name!==everySpeed&&!statistics.includes(name))return;
    if(value<0)sums.set(name+' '+c,value);else best(name+' '+c,value);
   }else if(rule.key==='Resistance'||rule.key==='Weakness')for(const type of [rule.type??[]].flat())for(const d of damageTypes)for(const m of materials)
-   if((type===d||type==='physical'&&physical.has(d))&&![rule.exceptions??[]].flat().includes(m))best('damage '+d+' '+m,rule.key==='Weakness'?-value:value);
+   if((type===d||type==='physical'&&physical.has(d)||type==='all-damage')&&![rule.exceptions??[]].flat().includes(m)&&!(type==='all-damage'&&[rule.exceptions??[]].flat().includes(d)))best('damage '+d+' '+m,rule.key==='Weakness'?-value:value);
    else if(type===d&&rule.exceptions)return;
   if(rule.key==='Weakness')for(const type of [rule.type??[]].flat())for(const m of materials)sums.set('damage '+type+' '+m,-value);
   if(!['FastHealing','FlatModifier','Resistance','Weakness'].includes(rule.key))return;

@@ -9,7 +9,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {giftPaying} from './sustainedGifts';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {settleAncestryRecallRewards} from './ancestryRecallRewards';
-import {clueInBonus,spendClueIn} from './investigatorLead';
+import {clueInBonus,spendClueIn,sharedClueActive} from './investigatorLead';
 import {inspectionAvailable,spendInspection} from './investigatorInspection';
 import {settleRecallAid} from './familiarAid';
 import {impreciseArchetypeSense,checkCreatureLine} from '../combat/visibility';
@@ -22,6 +22,7 @@ import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf
 import {invisibleState,invisibleUnseenFor,settleInvisibleSeek} from './wispVisibility';
 import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
 import {resolveCombatPerceptionCheck,resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
+import {ownedCheckDegree} from '../imports/ownedCheckRules';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
@@ -124,7 +125,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     }
     if(clueHelper&&clueBonus&&encounterClock){
       setCombatants(prev=>prev.map(c=>c.id===clueHelper.id?spendClueIn(c,activeCombatant,target,encounterClock,tileMap):c));
-      pushLog({actorName:clueHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' gains a +'+clueBonus+' circumstance bonus to this investigation check.'});
+      pushLog({actorName:clueHelper.name,side:'pc',action:sharedClueActive(clueHelper,target,'recall-knowledge',encounterClock)?'Clue Them All In':'Clue In (Reaction)',detail:activeCombatant.name+' gains a +'+clueBonus+' circumstance bonus to this investigation check.'});
     }
     if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1,0,aid?KNOW_YOUR_ENEMY_ID:'recall-knowledge');
     playSfx('click');
@@ -190,7 +191,7 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
     if(clueHelperId&&kind!=='seek')return;
     const seekHelper=clueHelperId&&combatants.find(c=>c.id===clueHelperId);
     const seekLead=seekHelper&&combatants.find(c=>c.id===seekHelper.investigationTargetId);
-    const seekClue=seekHelper&&seekLead&&encounterClock?clueInBonus(seekHelper,activeCombatant,seekLead,encounterClock,tileMap):0;
+    const seekClue=seekHelper&&seekLead&&encounterClock?clueInBonus(seekHelper,activeCombatant,seekLead,encounterClock,tileMap,'seek'):0;
     if(clueHelperId&&!seekClue)return;
     if(inspection&&(kind!=='seek'||useAssurance||!inspectReady||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'seek')))return;
     if(activeActionsRemaining<1&&!inspection&&!(kind==='recall'&&giftPaying(activeCombatant,'recall-knowledge'))&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!(inspectReady||automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length)))return;
@@ -264,7 +265,8 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
         const clue=seekLead&&foe.id===seekLead.id?seekClue:0;
         const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock,bonus).total,total=natural+modifier;
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
-        return {onlyImprecise,clue,modifier,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
+        const degree=ownedCheckDegree(activeCombatant,{kind:'perception',statistic:'perception',action:'seek',targetTraits:foe.traits,targetLevel:foe.level},evaluateDegreeOfSuccess(natural,total,dc)).degree;
+        return {onlyImprecise,clue,modifier,total,dc,degree};
       };
       offerGuidance(activeCombatant,{label:'Seek',secret:true},bonus=>hiddenFoes.some(foe=>{const plain=look(foe);return !!plain&&failed(plain.degree)&&look(foe,bonus)?.degree!==plain.degree;}),bonus=>{
       let revealed = 0;
@@ -274,8 +276,8 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
         if(!seen)continue;
         const {onlyImprecise,clue,modifier,total,dc,degree}=seen;
         if(clue&&seekHelper&&encounterClock){
-          setCombatants(prev=>prev.map(c=>c.id===seekHelper.id?spendClueIn(c,activeCombatant,foe,encounterClock,tileMap):c));
-          pushLog({actorName:seekHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' receives investigation assistance on Seek.'});
+          setCombatants(prev=>prev.map(c=>c.id===seekHelper.id?spendClueIn(c,activeCombatant,foe,encounterClock,tileMap,'seek'):c));
+          pushLog({actorName:seekHelper.name,side:'pc',action:sharedClueActive(seekHelper,foe,'seek',encounterClock)?'Clue Them All In':'Clue In (Reaction)',detail:activeCombatant.name+' receives investigation assistance on Seek.'});
         }
         const dark=!!invisibleState(foe);
         seekRolls.push(`${foe.name}: ${formatSecretRollText({natural,modifier,total,dc,degree})}`);

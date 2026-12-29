@@ -3929,6 +3929,38 @@
      }
     }
    ]
+  },
+  "spells:4y2DMq9DV5HvmnxC": {
+   "flavor": [
+    "Your hand glows with impossible colors from beyond the stars, and your touch saps both color and vitality from the living."
+   ],
+   "unplayed": [
+    "The target is also filled with listlessness and ennui.",
+    "For 1 round, if the target tries to use a move action, it must succeed at a Will save against your spell DC or the action is lost; this effect has the mental and emotion traits."
+   ]
+  },
+  "spells:IKBjimvThvQIu2sO": {
+   "flavor": [
+    "You draw upon your past experiences of betrayal to plant thoughts of a friend turning on them in a creature's mind."
+   ],
+   "unplayed": [
+    "The source of its fear is its allies, and it can't reduce its frightened condition while it's within 10 feet of an ally.",
+    "It can't move closer to its allies while frightened."
+   ]
+  },
+  "spells:ykyKclKTCMp2SFXa": {
+   "flavor": [
+    "Eyes form across the touched creature's body, allowing it to see in all directions at once."
+   ]
+  },
+  "spells:zR67Rt3UMHKC5evy": {
+   "flavor": [
+    "You flicker quickly between your current plane and another."
+   ],
+   "unplayed": [
+    "At the end of each of your turns, you automatically teleport 10 feet in a random direction, as determined by the GM.",
+    "You can Sustain the spell to teleport in this way."
+   ]
   }
  }
 }

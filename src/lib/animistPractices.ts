@@ -23,7 +23,7 @@ const practiceFeats={
  relinquishControl:{id:RELINQUISH_CONTROL,name:'Relinquish Control',practice:'class-features:k6c2gesVQ8QuEWGm',cost:'free'},
 } as const;
 export type PracticeFeat=keyof typeof practiceFeats;
-type Owner={id?:string;className?:string;level?:number;feats?:readonly ImportedFeat[];side?:string;masterCombatantId?:string};
+type Owner={id?:string;className?:string;level?:number;feats?:readonly ImportedFeat[];side?:Combatant['side'];masterCombatantId?:string};
 const isAnimist=(a:Owner)=>a.className?.trim().toLowerCase()==='animist'&&(a.side===undefined||a.side==='pc')&&!a.masterCombatantId;
 function grantedByPractice(a:Owner,key:PracticeFeat):boolean{
  const row=practiceFeats[key];
@@ -64,14 +64,15 @@ type ControlOwner=Partial<Pick<Combatant,'id'|'sourceScopedEffects'>>;
 export const relinquishedControl=(a:ControlOwner):boolean=>
  !!a.id&&hasScopedEffect(a.sourceScopedEffects??[],{ownerId:a.id,targetId:a.id,sourceId:RELINQUISH_CONTROL,option:'active'});
 // Which spell is cast or sustained is settled where the spell is known.
+const MANEUVERS=new Set(['grapple','reposition','shove','trip']);
 const PERMITTED=new Set(['recall-knowledge','step','strike','cast-a-spell','sustain']);
 const APPARITION_ACTIONS=new Set([CIRCLE_OF_SPIRITS,RELINQUISH_CONTROL,'feats:vgR68JyGFRCcTSew','feat:apparitions-enhancement',SPIRITUAL_EXPANSION,'feats:qcILhNRHqIbW3xRN']);
 /** Only vessel spells can be Sustained while the apparition holds control. */
 export const relinquishedCastIssue=(a:ControlOwner&Pick<Combatant,'spellcasters'>,cast:ApparitionCast):boolean=>
  relinquishedControl(a)&&!(cast.kind==='repeat'?isVesselSpell(cast.spell):isApparitionCast(a,cast));
 /** The apparition only takes these actions while it holds control. */
-export const relinquishedActionIssue=(a:ControlOwner,actionId:string,traits:readonly string[]=[]):string|undefined=>
- !relinquishedControl(a)||PERMITTED.has(actionId.trim().toLowerCase().replace(/^basic:/,''))||APPARITION_ACTIONS.has(actionId)||traits.some(t=>t.toLowerCase()==='apparition')?undefined:
+export const relinquishedActionIssue=(a:ControlOwner&Owner,actionId:string,traits:readonly string[]=[]):string|undefined=>
+ !relinquishedControl(a)||PERMITTED.has(actionId.trim().toLowerCase().replace(/^basic:/,''))||MANEUVERS.has(actionId.trim().toLowerCase().replace(/^basic:/,''))&&ownsReviewedClassFeat(a,{source:'feats:wLOt3Ejz3fLLRIqH',name:'Instinctive Maneuvers',className:'animist',level:8},true)||APPARITION_ACTIONS.has(actionId)||traits.some(t=>t.toLowerCase()==='apparition')?undefined:
   'Your apparition only lets you Recall Knowledge, Step, Strike, or use its own magic';
 const influences=new WeakMap<object,boolean>();
 /** An effect that gives Controlled or otherwise dictates what a creature does. */

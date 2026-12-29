@@ -1,3 +1,6 @@
+import {athleticsMapCandidates} from '../src/lib/rules/combat/classFeatPassives';
+import {ownedAttackMapCandidates} from '../src/lib/rules/imports/ownedCheckRules';
+import {computeMAP} from '../src/lib/pf2eRules';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
@@ -124,6 +127,19 @@ import {enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
  const half=miss.damage!.data.packets as unknown as {amount:number;precision?:number;type:string}[];
  assert.ok(half[0].amount>=1&&half[0].amount<=6&&half[0].precision===half[0].amount&&half[0].type==='piercing','failure: half of 2d6 as precision weapon damage');
  assert.equal(miss.foe.currentHp,100-half[0].amount);
+ const advanced={...swash,level:8,feats:[...swash.feats!,{...classifyImportedFeat('Precise Finisher','Class',6),slot:'Class Feat 6'},{...classifyImportedFeat('Combination Finisher','Class',6),slot:'Class Feat 8'}]};
+ const map=(actor:Combatant,weapon:typeof rapier,finisher:boolean,attacks:number)=>computeMAP(attacks,weapon.traits,false,ownedAttackMapCandidates(actor,weapon,finisher));
+ assert.equal(map(advanced,rapier,true,1),-4);
+ assert.equal(map(advanced,rapier,true,2),-8);
+ const agile={...rapier,traits:[...rapier.traits,'Agile']};
+ assert.equal(map(advanced,agile,true,1),-3);
+ assert.equal(map(advanced,agile,true,2),-6);
+ assert.equal(map(advanced,rapier,false,1),-5);
+ assert.equal(map({...advanced,level:5},rapier,true,1),-5);
+ const full=find('failure',advanced,foe,CONFIDENT_FINISHER);
+ const normal=find('failure',{...advanced,feats:advanced.feats.filter(f=>f.name!=='Precise Finisher')},foe,CONFIDENT_FINISHER);
+ assert.equal(Math.floor(Number(full.damage!.data.amount)/2),normal.damage!.data.amount,'full precision on same failure roll');
+
  const fumble=find('criticalFailure',swash,{...foe,ac:40} as Combatant,CONFIDENT_FINISHER);
  assert.equal(fumble.damage,undefined,'no failure effect on a critical failure');
  assert.equal(fumble.hero.finisherUsed,true);
@@ -595,3 +611,14 @@ console.log("Champion's reaction: native damage window, resistance, Retributive 
   assert.ok(!strike(other,critSeed).snapshot.pending?.choices.some(c=>c.actionId==='reaction:clever-gambit'),'needs identification, the feat, the Mastermind racket and a reaction');
 }
 console.log('Clever Gambit: identified by Recall Knowledge, critical damaging Strike, chosen Step or Stride free of the target\'s reactions');
+
+{
+ const agile=classifyImportedFeat('Agile Maneuvers','Class',6);
+ const swash={...hero,level:6,className:'Swashbuckler',feats:[agile],conditions:[{name:'Panache'}]} as Combatant;
+ const weapon={...hero.weapons[0],traits:['Agile']};
+ assert.equal(computeMAP(2,weapon.traits,false,athleticsMapCandidates(swash,weapon)),-6);
+ assert.equal(computeMAP(1,[],false,athleticsMapCandidates(swash,{...weapon,traits:[]})),-4);
+ assert.equal(computeMAP(2,weapon.traits,false,athleticsMapCandidates({...swash,conditions:[]},weapon)),-8);
+ assert.equal(athleticsMapCandidates({...swash,level:5},weapon).length,0);
+ assert.equal(athleticsMapCandidates({...swash,feats:[{...agile,publishedFeatSourceId:'feats:wrong'}]},weapon).length,0);
+}

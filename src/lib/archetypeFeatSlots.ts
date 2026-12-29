@@ -1,3 +1,4 @@
+import {isRepeatableCreatedCasterGrant} from './archetypeClassFeatSources';
 import { auditClassFeatSlots, type ClassFeatSelection } from './classFeatSlots';
 import { freeArchetypeRestriction, type FreeArchetypeRule } from './rules/core/campaignArchetypePolicy';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -54,8 +55,8 @@ export function auditArchetypeSlots(draft: ArchetypeDraft, contextAt: (level: nu
     const context = contextAt(pick.level, accepted);
     const owned = new Set([...context.owned, ...accepted.map(p=>canonicalFeatName(p.name))]);
     const result = checkFeatEligibility(feat,{...context,owned},{slotLevel:pick.level,...(pick.route==='free'?{freeArchetype}:{})});
-    // Repeatable choices need a distinct selection payload; the current draft is name-only.
-    if (accepted.some(p=>canonicalFeatName(p.name)===canonicalFeatName(pick.name))) {
+    // The two caster grants have slot-keyed child selections; other repeated names remain unsupported here.
+    if (!isRepeatableCreatedCasterGrant(feat)&&accepted.some(p=>canonicalFeatName(p.name)===canonicalFeatName(pick.name))) {
       reject(pick.name,pick.route,pick.index,'Duplicate archetype selection.'); continue;
     }
     if (result.status === 'blocked') { blocked.push({...pick,reasons:result.reasons}); continue; }

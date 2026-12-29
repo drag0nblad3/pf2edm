@@ -34,7 +34,7 @@ function condition(c:Data):string{
   rounds===1&&c.expiresOn?'until the '+c.expiresAt+' of '+(c.expiresOn==='caster'?'the user’s':'its')+' next turn':
   rounds?'for '+spanText(rounds*6)+(rounds>1&&c.expiresOn==='caster'&&c.expiresAt!=='start'?' (user’s turn)':''):
   c.until?sharedEnds[c.until]:c.oneRound?'for 1 round':c.untilEndOfAttackerNextTurn?'until the end of your next turn':'';
- const bound=c.while??c.expiresWhileCondition,permanent=['Blinded','Deafened','Dazzled'].includes(c.name)&&!lasting&&!bound&&!c.whileInAura&&!c.held&&!c.expiresWithPersistentType;
+ const bound=c.while??c.expiresWhileCondition,permanent=['Blinded','Deafened','Dazzled','Enfeebled','Clumsy','Stupefied'].includes(c.name)&&!lasting&&!bound&&!c.whileInAura&&!c.held&&!c.expiresWithPersistentType;
  return [c.name+(c.value?' '+c.value:''),lasting,bound&&'while '+bound,c.whileInAura&&'while in the aura'+(c.lingersRounds?' and '+spanText(c.lingersRounds*6)+' after':''),permanent&&'permanently'].filter(Boolean).join(' ')+(c.ifAlready?' ('+c.ifAlready+' instead if it already is)':'')+
   (c.compelledApproach?' and must move closer'+(c.compelledApproach.avoidWater?', though not into water':'')+(c.compelledApproach.endsWhenAttacked?', off-guard, until attacked by it':''):'')+
   (c.critFailureDurationRounds?' ('+spanText(c.critFailureDurationRounds*6)+' on a critical failure)':'')+
@@ -108,7 +108,7 @@ const against=(m:Data)=>[
 ].filter(Boolean).map(x=>' '+x).join('');
 const every=(s:string)=>s==='all'||s==='any'?'all':words(s);
 const energy=(s:string)=>s==='all-damage'?'all damage':s==='attuned'?'the chosen energy':s==='not-attuned'?'the energies not chosen':words(s);
-const defends=(g:Data)=>(g.except?' (except '+list(g.except.map(words))+')':'')+(g.exceptMaterials?' (except '+list(g.exceptMaterials.map(words))+')':'');
+const defends=(g:Data)=>(g.except?' (except '+list(g.except.map(words))+')':'')+(g.exceptMaterials?' (except '+list(g.exceptMaterials.map(words))+')':'')+(g.exceptTypes?' (except '+list(g.exceptTypes.map(words))+')':'');
 const speedValue=(v:Data)=>typeof v==='number'?v+' ft':v==='land-speed'?'your land Speed':'half your land Speed';
 const readable=(s:string)=>words(s.replace(/^.*\.(?=[^.]+$)/,''));
 
@@ -138,6 +138,11 @@ function ruleText(r:Data):string{
   }
   // The spell is on the creature for rules that ask for it; the engine plays the rest itself.
   case 'SpellPresence':return 'Its other effects are offered while it lasts';
+  case 'RollOption':return r.option==='self:condition:off-guard:ignore:flanking'?'Not Off-Guard to creatures that flank you':upper(words(r.option??r.key));
+  case 'AdjustDegreeOfSuccess':{
+   const shifts=Object.entries(r.adjustment??{}).map(([from,dir])=>words(from)+' becomes '+words(String(dir)));
+   return 'On '+list([r.selector].flat().map(words))+to+', '+list(shifts);
+  }
   default:return upper(words(r.key));
  }
 }
@@ -252,7 +257,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'spell.attack':(d,rank)=>{const r=atRank(d.ranks,rank);return ['Rank '+r.rank+' · '+d.rangeMode+' spell attack within '+d.rangeFt+' ft',r.formula+' '+r.type+' damage on a hit; double on a critical hit',r.failure?'Half damage on a failure':'No damage on a failure',d.pull&&'Optional pull: up to '+d.pull.success+' ft on a hit, '+d.pull.criticalSuccess+' ft on a critical hit',r.condition&&r.condition.name+' '+r.condition.value+' for '+plural(r.condition.rounds,'round')+' on '+(r.condition.onFailure?'any result except critical failure':'a hit')];},
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
-  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,spares:d.spares,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),gainLine(d.gain),d.effectTraits&&'It is also '+list(d.effectTraits.map((t:string)=>'a '+t+' effect'),'and'),d.draws&&'Those nearer to the center move first',d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
+  return ['Rank '+r.rank,choiceLine(d),...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,spares:d.spares,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...escapeLines(r),...(d.saveModifiers??[]).map((m:Data)=>amount(m.type,m.value)+' to the save for '+list(m.whenAny.map((w:string)=>words(w.replace(/^self:(?:trait|condition):/,''))),'or')),gainLine(d.gain),d.effectTraits&&'It is also '+list(d.effectTraits.map((t:string)=>'a '+t+' effect'),'and'),d.draws&&'Those nearer to the center move first',d.basic&&!r.damage.length&&'Basic save',d.first&&'Also '+d.first.formula+' '+d.first.type+' damage, whatever the save',...(d.affliction?afflictionLines(d.affliction):[])];
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);

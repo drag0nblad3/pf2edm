@@ -164,6 +164,16 @@ import {clueInBonus,spendClueIn} from '../src/lib/rules/integration/investigator
  const reset={...investigator,daily:spent.daily};
  assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:699},tiles),0);
  assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:700},tiles),1);
+ const veteran={...investigator,level:8,feats:[...investigator.feats!,{...classifyImportedFeat('Clue Them All In','Class',8),slot:'Class Feat 8'}]};
+ const shared=spendClueIn(veteran,ally,target,clock,tiles);
+ const other={...ally,id:'other-ally'};
+ assert.equal(shared.reactionAvailable,false);
+ assert.equal(clueInBonus(shared,other,target,{...clock,nowSeconds:105},tiles),1);
+ assert.equal(spendClueIn(shared,other,target,{...clock,nowSeconds:105},tiles),shared,'no second reaction or cooldown payment');
+ assert.equal(clueInBonus(shared,other,target,{...clock,nowSeconds:106},tiles),0);
+ assert.equal(clueInBonus(shared,other,target,clock,tiles,'seek'),0);
+ assert.equal(clueInBonus(shared,other,target,{...clock,encounterId:'different'},tiles),0);
+
 }
 
 import {lookupEquipment} from '../src/lib/equipmentCompendium';

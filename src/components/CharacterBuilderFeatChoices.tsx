@@ -1,3 +1,4 @@
+import { createdCasterClassFeatChoices, createdCasterClassFeatOptions } from '../lib/archetypeBasicClassFeats';
 import { commanderExpansionOptions, TACTICAL_EXPANSION } from '../lib/commanderTactics';
 import { esotericSpellOptions } from '../lib/archetypeDomainInnateFollowups';
 import { createdDevotionOptions } from '../lib/archetypeLevelFourExistingGrants';
@@ -149,6 +150,17 @@ function ClassFeatChoices({context}:{context:CharacterBuilderViewContext}){
 function ArchetypeFeatChoices({context}:{context:CharacterBuilderViewContext}){
   const { draft, setDraft, livePreview, dedicationPreview, bonusSkillFeatOptions } = context;
   return (<>
+              {createdCasterClassFeatChoices(livePreview).map(({record,feat}) => (
+                <label key={record.id} className="block text-xs text-[#E5B85C]">
+                  {record.name} ({record.slot}) — granted class feat
+                  <select className="w-full px-3 py-2 mt-1 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                    value={record.extra ?? ''}
+                    onChange={e=>{const choice=e.target.value||undefined;setDraft(prev=>({...prev,dedicationChoices:{...prev.dedicationChoices,[record.slot!]:{feat:choice}}}));}}>
+                    <option value="">Choose a class feat</option>
+                    {Array.from(new Set([...(record.extra?[record.extra]:[]),...createdCasterClassFeatOptions(livePreview,record,feat)])).map(option=><option key={option} value={option}>{supportMark('feat',option.split(' | ')[0])}{option}</option>)}
+                  </select>
+                </label>
+              ))}
               {createdDevotionOptions(livePreview).length > 0 && (
                 <label className="block text-xs text-[#E5B85C]">
                   Devout Magic — devotion spell your deity allows
