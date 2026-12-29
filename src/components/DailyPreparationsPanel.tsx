@@ -40,7 +40,7 @@ import { listFamiliarAbilities, lookupCompendiumSpell, normalizeRulesName } from
 import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
-import { canPrepareMaskFreeze, removeFamiliarChoice } from '../lib/characterCompanionStats';
+import { canPrepareMaskFreeze, canAddFamiliarDailyChoice, removeFamiliarChoice } from '../lib/characterCompanionStats';
 import { advancedAlchemyCapacity, advancedAlchemyPicks } from '../lib/alchemistClass';
 import { realignCantrip, realignedCantrip } from '../lib/ancestryHeritageRules';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
@@ -168,7 +168,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       if (!fam) return prev;
       const list = fam.dailyAbilities ?? [];
       if(name==='Mask Freeze'&&!list.includes(name)&&!canPrepareMaskFreeze({...pc,feats:prev[pc.id].feats}))return prev;
-      const next = list.includes(name) ? removeFamiliarChoice(list,name) : list.length >= limit ? list : [...list, name];
+      const next = list.includes(name) ? removeFamiliarChoice(list,name) : !canAddFamiliarDailyChoice({...pc,feats:prev[pc.id].feats,spellcasters:prev[pc.id].spellcasters},list,name,limit) ? list : [...list, name];
       comps[famIndex] = { ...fam, dailyAbilities: next };
       // Apply what the abilities do (Spell Battery slot, Tough, Fast Movement, Darkvision) right away.
       const applied = applyFamiliarAbilities({ ...pc, spellcasters: prev[pc.id].spellcasters, companions: comps });

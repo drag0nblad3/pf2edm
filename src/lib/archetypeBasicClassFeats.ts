@@ -12,7 +12,8 @@ import { ANIMAL_COMPANION_PRESETS, createAnimalCompanion, createFamiliar, projec
 import { applyGrantedClassFeatFocus } from './rules/spellcasting/archetypeChosenFocus';
 import { projectClassFeatLores } from './rules/exploration/skillTrainingFeats';
 
-import { basicClassFeatRoots, advancedClassFeatRoots, type BasicClassFeatRow } from './archetypeClassFeatSources';
+import { DRUID_ORDERS } from './druidOrderSources';
+import { basicClassFeatRoots, advancedClassFeatRoots, multiclassDruidExplorations, grantedMulticlassFeatRecords, DRUID_EXPLORER_SOURCE, DRUID_ORDER_MAGIC_SOURCE, type BasicClassFeatRow } from './archetypeClassFeatSources';
 
 type ResolvedClassFeatRow = BasicClassFeatRow & {
   readonly minLevel: 4 | 6;
@@ -82,19 +83,39 @@ export function basicClassFeatOptions(pc: CharacterSheet, feat: CompendiumFeat):
     ctx.owned.add(normalizeRulesName(option));
     if (row.classTrait === 'druid' && ['Cultivation Order', 'Spore Order'].includes(option)) ctx.owned.add('leaf order');
   }
+  const explorations = row.classTrait==='druid'?multiclassDruidExplorations(pc):[];
+  for(const {name} of explorations){
+    ctx.owned.add(normalizeRulesName(name));
+    if(['Cultivation Order','Spore Order'].includes(name))ctx.owned.add('leaf order');
+  }
   const kineticElements = row.classTrait === 'kineticist' ? knownKineticElements([pc.subclass ?? '', ...pc.specials]) : [];
 
   const animalId = 'feats:f2Pl5dWEL9ZvEyI1';
   const animals = (pc.companions ?? []).filter(c => c.kind === 'animal_companion' && !c.purchasedMount);
   const familiar = (pc.companions ?? []).some(c => c.kind === 'familiar');
+  const animalChoices = () => animals.length ? [] : ANIMAL_COMPANION_PRESETS.filter(p => (p.minLevel ?? 1) <= pc.level && !/access/i.test(p.note ?? '')).map(p=>p.subtype);
+  const leshyChoices = (orderName:string|undefined) => familiar ? [] : (option==='Spore Order'||orderName==='Spore Order')?['Fungus']:['Plant','Fungus'];
   const choiceOptions = (f: CompendiumFeat): string[] | undefined => {
     if (!['wizard', 'druid'].includes(row.classTrait)) return;
     switch (f.sourceId) {
-      case animalId: return animals.length ? [] : ANIMAL_COMPANION_PRESETS.filter(p => (p.minLevel ?? 1) <= pc.level && !/access/i.test(p.note ?? '')).map(p => f.n + ' | ' + p.subtype);
-      case 'feats:7y1BCJLrdk9mKXlc': return familiar ? [] : (option === 'Spore Order' ? ['Fungus'] : ['Plant', 'Fungus']).map(v => f.n + ' | ' + v);
+      case animalId: return animalChoices().map(p => f.n + ' | ' + p);
+      case 'feats:7y1BCJLrdk9mKXlc': return leshyChoices(option).map(v => f.n + ' | ' + v);
       case 'feats:bcxIg7wi8ZAhvhOD': return row.classTrait === 'wizard' && familiar ? [] : [f.n];
       case 'feats:yozSCfdLFHVBbTxj': return animals.length === 1 && animals[0].companionGrantSourceId === animalId ? [f.n] : [];
       case 'feats:N7dTFxpjXGn4ddq8': return familiar ? [f.n] : [];
+      case DRUID_EXPLORER_SOURCE:
+        if(!option||!def?.option?.choices.some(c=>c.name===option))return [];
+        return Object.entries(DRUID_ORDERS).flatMap(([name,order])=>{
+          if(name===option||explorations.some(x=>x.name===name)||owned.has(canonicalFeatName(order.feat)))return [];
+          const source=lookupCompendiumFeat(order.feat);
+          if(source?.sourceId!==order.featSource||isDniCompendiumFeat(source))return [];
+          const choices=order.feat==='Animal Companion'?animalChoices():order.feat==='Leshy Familiar'?leshyChoices(name):[''];
+          return choices.map(v=>f.n+' | '+name+(v?': '+v:''));
+        });
+      case DRUID_ORDER_MAGIC_SOURCE:{
+        const taken=grantedMulticlassFeatRecords(pc,DRUID_ORDER_MAGIC_SOURCE,'Order Magic','druid',4);
+        return explorations.filter(x=>!taken.some(t=>t.extra===x.name)&&!pc.focusSpells.some(s=>s.name===x.order.spells[0])).map(x=>f.n+' | '+x.name);
+      }
       default: return undefined;
     }
   };
@@ -102,7 +123,7 @@ export function basicClassFeatOptions(pc: CharacterSheet, feat: CompendiumFeat):
     .filter((f) => {
       if (!f.sourceId || f.c !== 'class' || f.l < 1 || f.l > maxChildLevel || !f.t.includes(row.classTrait)) return false;
       if (f.ra && f.ra !== 'common' || isDniCompendiumFeat(f)) return false;
-      if (nameCounts.get(normalizeRulesName(f.n)) !== 1 || owned.has(canonicalFeatName(f.n))) return false;
+      if (nameCounts.get(normalizeRulesName(f.n)) !== 1 || (owned.has(canonicalFeatName(f.n)) && ![DRUID_EXPLORER_SOURCE,DRUID_ORDER_MAGIC_SOURCE].includes(f.sourceId))) return false;
       if (childNeedsSubChoice(f) && choiceOptions(f) === undefined) return false;
       if (f.t.includes('impulse')) {
         const elems = Object.keys(blastElements).filter((e) => f.t.includes(e));
@@ -129,16 +150,27 @@ export function acquireBasicClassFeat(pc: CharacterSheet, feat: CompendiumFeat, 
     slot: 'Granted by ' + feat.n,
   };
   let next: CharacterSheet = { ...pc, feats: [...pc.feats, granted] };
-  const source = child.publishedFeatSourceId;
-  if (source === 'feats:f2Pl5dWEL9ZvEyI1' && choice) {
-    next = {...next, companions:[...(next.companions ?? []), {...createAnimalCompanion(choice, pc.level), id: granted.id + ':animal', companionGrantSourceId: source}]};
+  let effectChild=granted;
+  if(child.publishedFeatSourceId===DRUID_EXPLORER_SOURCE){
+    const [orderName,subchoice]=choice?.split(': ')??[];
+    const order=DRUID_ORDERS[orderName as keyof typeof DRUID_ORDERS];
+    if(!order)return;
+    const orderFeat=classifyImportedFeat(order.feat,'Class',record.level,subchoice);
+    if(orderFeat.publishedFeatSourceId!==order.featSource)return;
+    effectChild={...orderFeat,id:granted.id+':grant:'+order.featSource,slot:'Granted by Order Explorer'};
+    next={...next,feats:[...next.feats,effectChild]};
+  }
+  const source = effectChild.publishedFeatSourceId;
+  const effectChoice=effectChild.extra;
+  if (source === 'feats:f2Pl5dWEL9ZvEyI1' && effectChoice) {
+    next = {...next, companions:[...(next.companions ?? []), {...createAnimalCompanion(effectChoice, pc.level), id: effectChild.id + ':animal', companionGrantSourceId: source}]};
   } else if (source === 'feats:yozSCfdLFHVBbTxj') {
     next = {...next, companions:next.companions?.map(c => c.companionGrantSourceId === 'feats:f2Pl5dWEL9ZvEyI1' ? rescaleCompanionToLevel(c, pc.level, pc.maxHp, pc.ac, true) : c)};
   } else if (source === 'feats:7y1BCJLrdk9mKXlc' || source === 'feats:bcxIg7wi8ZAhvhOD' && row.classTrait === 'wizard') {
-    const familiar = {...createFamiliar(pc.level, pc.ac), id: granted.id + ':familiar', familiarGrantSourceId: source};
+    const familiar = {...createFamiliar(pc.level, pc.ac), id: effectChild.id + ':familiar', familiarGrantSourceId: source};
     next = {...next, companions:[...(next.companions ?? []), projectClassFamiliarProfile(familiar, next.className, next.level, next.feats)]};
   }
-  const withFocus = applyGrantedClassFeatFocus(next, granted);
+  const withFocus = applyGrantedClassFeatFocus(next, effectChild);
   if (!withFocus) return;
   next = withFocus;
   next = reconcileClassFeatSkillGrants(projectClassSkillFloors(next, pc.level));

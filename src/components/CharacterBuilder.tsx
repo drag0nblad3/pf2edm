@@ -1,3 +1,4 @@
+import {isRepeatableCreatedCasterGrant} from '../lib/archetypeClassFeatSources';
 import {createdCasterClassFeatChoices} from '../lib/archetypeBasicClassFeats';
 import {TACTICAL_EXPANSION,expandedCommanderTacticNames} from '../lib/commanderTactics';
 import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
@@ -408,7 +409,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   /** Take a feat, or replace the only pick when its type has a single, filled slot. Returns whether it was taken. */
   const pickFeat = (picked: string): boolean => {
     const name = picked.trim();
-    if (!name || draft.selectedFeats.includes(name)) return false;
+    if (!name || draft.selectedFeats.includes(name)&&!isRepeatableCreatedCasterGrant(lookupCompendiumFeat(name))) return false;
     const option = optionFeat(name);
     if (option) { setFeatError(null); setFeatPrompt(option); return false; }
     const issue = selectionIssue(name);

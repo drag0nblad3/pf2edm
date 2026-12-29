@@ -1,4 +1,4 @@
-import {ownsGrantedMulticlassFeat} from './archetypeClassFeatSources';
+import {grantedMulticlassFeatRecords} from './archetypeClassFeatSources';
 import {ownsReviewedClassFeat,type ReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownsSpiritFamiliar} from './animistPractices';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
@@ -20,12 +20,10 @@ const specializedFamiliarRows:readonly SpecializedFamiliarRow[]=[
 export function specializedFamiliarGrant(owner:Pick<CharacterSheet,'level'>&Partial<Pick<CharacterSheet,'className'|'feats'>>){
  const subject={...owner,side:'pc' as const};
  const leshy={source:'feats:7y1BCJLrdk9mKXlc',name:'Leshy Familiar',className:'druid',level:1};
- if(ownsGrantedMulticlassFeat(owner,leshy.source,leshy.name,leshy.className,leshy.level)){
-  const child=owner.feats?.find(f=>f.publishedFeatSourceId===leshy.source);
-  if(child?.extra==='Plant'||child?.extra==='Fungus'){
-   const enhanced=['druid','wizard'].some(className=>ownsReviewedClassFeat(subject,{source:'feats:N7dTFxpjXGn4ddq8',name:'Enhanced Familiar',className,level:2},true));
-   return {base:leshy,subtype:'Leshy',choices:2,permanent:[child.extra],selectable:enhanced?4:2};
-  }
+ const child=grantedMulticlassFeatRecords(owner,leshy.source,leshy.name,leshy.className,leshy.level)[0];
+ if(child?.extra==='Plant'||child?.extra==='Fungus'){
+  const enhanced=['druid','wizard'].some(className=>ownsReviewedClassFeat(subject,{source:'feats:N7dTFxpjXGn4ddq8',name:'Enhanced Familiar',className,level:2},true));
+  return {base:leshy,subtype:'Leshy',choices:2,permanent:[child.extra],selectable:enhanced?4:2};
  }
  const row=specializedFamiliarRows.find(r=>ownsReviewedClassFeat(subject,r.base,true));
  if(!row)return;
@@ -167,4 +165,18 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
      swim: amphibious ? fam.speedFt : undefined,
    },
  };
+}
+
+/** Restricted bonus choices have their own entitlement, not an extra generic slot. */
+export const LESHY_SECRET_ABILITIES:readonly string[]=['Grasping Tendrils','Purify Air','Verdant Burst'];
+export function leshySecretChoices(owner:Pick<CharacterSheet,'className'|'level'|'feats'|'spellcasters'>):string[]{
+ if(!ownsReviewedClassFeat({...owner,side:'pc'},{source:'feats:baz18CdB13DVMHV9',name:'Leshy Familiar Secrets',className:'druid',level:4},true))return [];
+ const ranked=(owner.spellcasters??[]).some(sc=>sc.castingType!=='innate'&&sc.castingSource!=='focus'&&sc.castingSource!=='items'&&Object.entries(sc.slotsMax??{}).some(([rank,count])=>Number(rank)>=2&&count>0));
+ return LESHY_SECRET_ABILITIES.filter(name=>!isDniFamiliarAbility(name)&&(name!=='Verdant Burst'||ranked));
+}
+export function canAddFamiliarDailyChoice(owner:Pick<CharacterSheet,'className'|'level'|'feats'|'spellcasters'>,chosen:readonly string[],name:string,ordinaryLimit:number):boolean{
+ const permanent=specializedFamiliarGrant(owner)?.permanent??[];
+ if(isDniFamiliarAbility(name)||chosen.includes(name)||permanent.includes(name))return false;
+ if(LESHY_SECRET_ABILITIES.includes(name))return leshySecretChoices(owner).includes(name)&&!chosen.some(n=>LESHY_SECRET_ABILITIES.includes(n));
+ return chosen.filter(n=>!LESHY_SECRET_ABILITIES.includes(n)).length<ordinaryLimit&&familiarAbilityAvailable(name,[...chosen,...permanent],owner.level);
 }
