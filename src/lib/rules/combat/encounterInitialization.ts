@@ -159,7 +159,7 @@ export function initializeEncounterWithExploration(
     const apConditions = encounter.partyStartingConditions?.[pc.id];
     if (apConditions?.length) {
       for (const cond of apConditions) {
-        conditions = addOrUpdateCondition(conditions, { ...cond });
+        conditions.push({ ...cond });
       }
     }
     if (startBlessed) {
