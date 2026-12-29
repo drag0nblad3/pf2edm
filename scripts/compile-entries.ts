@@ -27,6 +27,7 @@ import {spellBenefit,withoutForms} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
 import {readSpellAffliction} from './entry-spell-affliction';
 import {spellCasts} from './entry-spell-casts';
+import {readGradedAttackCasts} from './entry-spell-attack';
 import {readSpellArea,readSpellGround} from './entry-spell-area';
 import {spellChoices} from './entry-spell-choices';
 import {readReactionSpell} from './entry-spell-reaction';
@@ -221,6 +222,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
 
  const benefit=d.type==='spell'?borrowedForms(d,source,override,clauses.get(d.id)??[],spellNamed)??(override?.native?linkedSpell(d,linked,source,override,clauses.get(d.id)??[],spellNamed):formSpell(d,spellEffects.filter(e=>e.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')),source,override,clauses.get(d.id)??[])??auraSpell(d,source,override,clauses.get(d.id)??[],spellEffects)??(linked?reactionSpell(d,linked,source,override,clauses.get(d.id)??[])??linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[],spellEffects)):undefined;
  if(benefit)return {...base,...benefit};
+ const strikes=d.type==='spell'&&!override&&!clauses.has(d.id)?readGradedAttackCasts(d):undefined;
+ if(strikes)return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(strikes.some(c=>c.pull)?[notPlayed+'Pull distance is selected before the attack rather than after its outcome.']:[])],actions:strikes.map(({cost,...data})=>({id:d.id+'/action:'+cost,source,traits:{action:[...new Set<string>(system.traits.value)].sort().map(id=>({id}))},costs:[{id:d.id+'/cost:'+cost,resource:'actions',amount:cost}],target:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/attack:'+cost,type:'spell.attack',data:data as unknown as EffectDefinition['data']}],automation:'automated'}))};
  // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
  const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
  if(held){
@@ -921,7 +924,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['strike.resolve','check.skill-action','movement.fly','spell.timed-benefit','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['strike.resolve','check.skill-action','movement.fly','spell.timed-benefit','spell.attack','spell.save','spell.area','spell.ground','spell.aura','spell.reaction','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

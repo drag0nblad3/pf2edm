@@ -331,3 +331,42 @@ function checkSpellSaveCount(entry:CompiledEntry,doc:SourceDoc,random:RandomSour
  const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,...(cost>1||!counted?['too few actions']:[]),...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(grounded?['in the air']:[]),...(published(doc,base).damage.length>1?['immune to one type']:[]),...(sickness?['the whole course']:[]),...(published(doc,base).degrees.some(d=>d.drawn)?['drawn','no room at the center']:tall?['at its top','over its top']:[]),...(published(doc,base).more?['the kind','another kind']:[]),...(published(doc,base).silver?['weak to silver']:[]),...(choice!==undefined?[fact?'a choice nobody has':'no choice made']:[]),...(spared?['immune by trait',...(spared[2]?['immune by kind']:[])]:[]),...(also?['immune to '+also]:[]),...(sap?['one that does not live']:[]),...(drain?['nothing to drain']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets',...(published(doc,base).sustained?['one Sustain for several']:[])]:[]),...(published(doc,base).sustained?labels.map(l=>'sustained after '+l):[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }
+
+/** Graded spell attacks: independent expectations from the source's printed
+ * hit/miss text and action overlays. Check every rank, action mode and degree. */
+export function checkSpellAttackEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const {system}=doc,base=Number(system.level.value),html=String(system.description.value),pull=/On a hit, you deal @Damage\[\d+d\d+\[(\w+)\]\] damage, and the target is pulled up to (\d+) feet toward you\. On a critical hit, you deal double the damage, and the target is pulled up to (\d+) feet toward you/.exec(html),type=pull?.[1]??/On a success, you deal (\w+) damage/.exec(html)?.[1],overlays=Object.values(system.overlays??{}) as {system:Record<string,any>}[];
+ const failures:string[]=[];let trials=0,accepted=0;
+ const g={encounter:{id:'attack-fuzz',name:'Fuzz',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-attack',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ for(const tradition of system.traits.traditions as ('arcane'|'divine'|'occult')[])for(let rank=base;rank<=10;rank++)for(const cost of (pull?[Number(system.time.value)]:[1,2,3]) as (1|2|3)[]){
+  const over=pull?system:overlays.find(o=>o.system.time?.value===String(cost))?.system,[id]=Object.keys(over?.damage??{}),formula=over?.damage?.[id]?.formula,step=over?.heightening?.damage?.[id],dice=Number(/^\d+/.exec(formula??'')?.[0])+(rank-base)*Number(/^\d+/.exec(step??'')?.[0]);
+  const die=Number(/d(\d+)$/.exec(formula??'')?.[1]),range=pull?Number(/^\d+/.exec(system.range.value)?.[0]):cost===3?Number(/attacks a target within (\d+) feet/.exec(html)?.[1]):5,condition=cost>1&&/on a hit, it becomes @UUID\[[^\]]+\.Enfeebled\]\{Enfeebled 1\} for 1 round/.test(html),missHalf=cost===3&&html.includes('half damage on a failure (but not a critical failure)'),missCondition=cost===3&&html.includes('Unless you critically fail, the target becomes enfeebled 1 for 1 round');
+  const spell=resolveSpellEntry(doc.name,rank,tradition,rank*2-1),caster=person({id:'comb-pc-attack',side:'pc',level:rank*2-1,freeHands:2,spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:20,spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]} as SpellcasterProfile]});
+  const option=buildCastOptions(caster).find(o=>o.spell.publishedSpellSourceId===entry.sourceId);
+  for(const feet of pull?Array.from({length:1+Number(pull[3])/5},(_,i)=>i*5):[0])for(const [ac,mult,weak] of [[41,0,false],[35,missHalf ? .5 : 0,missCondition],[28,1,condition],[20,2,condition]] as const){
+   trials++;
+   try{
+    if(!option||!type||!Number.isFinite(dice)||!Number.isFinite(range))throw Error('Missing published action mode');
+    const foe=person({id:'foe',side:'enemy',ac,x:range/5,currentHp:5000,maxHp:5000,immunities:['bludgeoning']});
+    const initial=initialCombatantSnapshot([caster,foe]),request=compiledEffectSpellRequest('graded-attack:'+trials,{actorId:caster.id,optionKey:option.key,rank,actionCost:cost,...(pull?{programChoice:'pull-'+feet}:{})},foe.id);
+    const result=executeCompiledEffectSpell(initial,request,initial.revision,g,{next:()=>.45});
+    if(rank===10&&base<10){if(result.status==='completed'||JSON.stringify(result.snapshot.state)!==JSON.stringify(initial.state))throw Error('illegal rank-ten cast changed state');continue;}
+    if(result.status!=='completed')throw Error('cast '+result.status+': '+JSON.stringify('issues'in result?result.issues:[]));
+    const [owner,target]=result.snapshot.state,damage=Math.floor(dice*(Math.floor(.45*die)+1)*mult);
+    if(owner.actionsRemaining!==3-cost||owner.spellcasters?.[0].slotsUsed[rank]!==1||owner.attacksThisTurn!==1||target.currentHp!==5000-damage)throw Error('incorrect damage, MAP or debit');
+    if(pull&&target.x!==foe.x-Math.min(feet,mult===2?Number(pull[3]):mult===1?Number(pull[2]):0)/5)throw Error('incorrect optional pull: '+target.x);
+    const debuff=target.conditions.find(c=>c.name==='Enfeebled');
+    if(weak?debuff?.value!==1||debuff.durationRounds!==1:!!debuff)throw Error('incorrect condition');
+    const events=result.snapshot.receipts.at(-1)?.events??[];
+    if(mult&& !events.some(e=>e.type==='damage.after'&&(e.data as {damageType?:string}).damageType===type))throw Error('incorrect damage type');
+    accepted++;
+    for(const bad of [{...foe,x:range/5+1}]){
+     // Out of reach must not consume an action, slot or attack.
+     const outside=initialCombatantSnapshot([caster,bad]),denied=executeCompiledEffectSpell(outside,request,outside.revision,g,{next:()=>.45});
+     if(denied.status==='completed'||JSON.stringify(denied.snapshot.state)!==JSON.stringify(outside.state))throw Error('out-of-range cast changed state');
+    }
+   }catch(error){failures.push(`${entry.sourceId} ${tradition} rank ${rank} cost ${cost} AC ${ac}: ${String(error)}`);}
+  }
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}

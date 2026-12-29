@@ -134050,6 +134050,4872 @@
    "rangeText": "touch"
   },
   {
+   "sourceId": "spells:AZKN2gnZSw2IHsQc",
+   "sourceFingerprint": "4b4db303a8db9b1501ac8ab24271f85942de3cd99db2c795d19ecee1bb69aa2d",
+   "name": "Shadow Strike",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 4,
+   "cantrip": false,
+   "focus": false,
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "cost": 3,
+   "rangeFt": 30,
+   "target": "enemy",
+   "targetText": "1 creature",
+   "traits": [
+    "attack",
+    "concentrate",
+    "manipulate",
+    "void"
+   ],
+   "profiles": {
+    "4": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "pull-0": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 5
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-15": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 15
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "pull-20": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 10
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "11d10",
+               "type": "void"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "movement.forced",
+            "input": {
+             "recipient": "recipient",
+             "direction": "toward",
+             "feet": 20
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "variantRanges": {
+    "pull-0": 30,
+    "pull-5": 30,
+    "pull-10": 30,
+    "pull-15": 30,
+    "pull-20": 30
+   },
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "pull-0",
+      "sourceLabel": "No pull"
+     },
+     {
+      "key": "pull-5",
+      "sourceLabel": "Pull up to 5 feet"
+     },
+     {
+      "key": "pull-10",
+      "sourceLabel": "Pull up to 10 feet"
+     },
+     {
+      "key": "pull-15",
+      "sourceLabel": "Pull up to 15 feet"
+     },
+     {
+      "key": "pull-20",
+      "sourceLabel": "Pull up to 20 feet"
+     }
+    ]
+   },
+   "manualFollowups": [
+    "Pull distance is selected before the attack rather than after its outcome."
+   ]
+  },
+  {
+   "sourceId": "spells:IRCUS6oX4SaiSMqF",
+   "sourceFingerprint": "3703cbf03846d3ce30f49c2d11eb17068ee5ddc4063b9aa4db2c8fd8087ccb52",
+   "name": "Soul Cutter",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 3,
+   "cantrip": false,
+   "focus": false,
+   "traditions": [
+    "divine",
+    "occult"
+   ],
+   "cost": 1,
+   "rangeFt": 5,
+   "target": "enemy",
+   "targetText": "1 creature",
+   "traits": [
+    "attack",
+    "concentrate",
+    "manipulate",
+    "sanctified",
+    "spirit"
+   ],
+   "profiles": {
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll"
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d6",
+             "type": "spirit"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "actionCasts": [
+    {
+     "cost": 1,
+     "rangeFt": 5,
+     "target": "enemy",
+     "targetText": "1 creature",
+     "traits": [
+      "attack",
+      "concentrate",
+      "manipulate",
+      "sanctified",
+      "spirit"
+     ],
+     "profiles": {
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "3d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "3d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "4d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "5d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "7d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "9d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "cost": 2,
+     "rangeFt": 5,
+     "target": "enemy",
+     "targetText": "1 creature",
+     "traits": [
+      "attack",
+      "concentrate",
+      "manipulate",
+      "sanctified",
+      "spirit"
+     ],
+     "profiles": {
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "melee"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "cost": 3,
+     "rangeFt": 30,
+     "target": "enemy",
+     "targetText": "1 creature",
+     "traits": [
+      "attack",
+      "concentrate",
+      "manipulate",
+      "sanctified",
+      "spirit"
+     ],
+     "profiles": {
+      "3": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "6d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "4": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "8d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "5": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "10d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "6": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "12d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "7": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "14d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "8": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "16d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "9": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "18d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "10": [
+       {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+         "kind": "attack",
+         "statistic": "spell-attack",
+         "actor": "origin",
+         "rangeMode": "ranged"
+        }
+       },
+       {
+        "primitive": "composition.branch",
+        "input": {
+         "on": "attack-degree",
+         "branches": {
+          "criticalFailure": [],
+          "failure": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 0.5,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "success": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 1,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ],
+          "criticalSuccess": [
+           {
+            "primitive": "damage.combat-application",
+            "input": {
+             "recipient": "recipient",
+             "packets": [
+              {
+               "formula": "20d6",
+               "type": "spirit"
+              }
+             ],
+             "multiplier": 2,
+             "rounding": "whole-roll"
+            }
+           },
+           {
+            "primitive": "condition.apply",
+            "input": {
+             "recipient": "recipient",
+             "conditionId": "conditions:MIRkyAjyBeXivMa7",
+             "name": "Enfeebled",
+             "value": 1,
+             "duration": {
+              "value": 1,
+              "unit": "round"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
    "sourceId": "spells:06pzGkKTyPE3tHR8",
    "sourceFingerprint": "9d797c1586d8fa8cb096d3e96674437b70c1e471b8fe43897315eb9c54bf919e",
    "name": "Gravity Well",
