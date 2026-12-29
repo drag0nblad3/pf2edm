@@ -96,14 +96,17 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 const castCosts=availableCastCosts(sp,activeCombatant.level);
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
                                 const chosen = opt.ranks.find((r) => r.rank === chosenRank);
+                                const baseRank = opt.ranks[0]?.rank ?? opt.spell.rank;
+                                const isHeightenedChoice = chosenRank !== undefined && chosenRank > baseRank;
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
+                                const cantripRank = Math.max(1, Math.ceil(activeCombatant.level / 2));
                                 const badge =
                                   opt.bondedRecall ? `R${opt.defaultRank} · ${activeCombatant.daily?.arcaneBond?.familiarId?'Drain Familiar':'Drain Bonded Item'}` :
                                   opt.extraSlotSource ? `R${opt.defaultRank} · Bonus slot · ${opt.remaining} left` :
-                                  opt.psiAmp ? `${opt.ampFeat ?? 'Amp'} · ${opt.remaining} FP` : opt.kind === 'cantrip'
-                                    ? 'C'
+                                  opt.psiAmp ? `${opt.ampFeat ?? 'Amp'} · R${cantripRank} · ${opt.remaining} FP` : opt.kind === 'cantrip'
+                                    ? `C · R${cantripRank}`
                                     : opt.kind === 'focus'
-                                    ? 'Focus'
+                                    ? `Focus · R${sp.rank}`
                                     : opt.kind === 'innate'
                                     ? (opt.remaining===Infinity?'Innate · manual uses':`Innate · ${opt.remaining} left`)
                                     : opt.kind === 'scroll'
@@ -118,7 +121,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
                                     ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} ${opt.preparedPool === 'divine-font' ? 'font' : opt.preparedPool === 'curriculum' ? 'curriculum' : 'prep'}`
-                                    : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
+                                    : `R${chosenRank}${isHeightenedChoice ? ' ↑' : ''} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
                                 // A scroll or wand still in the pack is drawn from here.
                                 const stowedSource=opt.usable||opt.remaining<1?undefined:activeCombatant.carriedItems?.find(i=>!activeCombatant.heldItemHands?.[i.id]&&(opt.scrollItemId?i.consumableId===opt.scrollItemId:opt.wandItemId===i.id));
                                 const isPending = pendingSpellCast?.spell.name === sp.name;
@@ -126,12 +129,12 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                   <div
                                     key={opt.key}
                                     {...spLp}
-                                    className={`px-2 py-1.5 rounded-lg bg-[#11141B] border border-white/10 text-xs flex items-center justify-between gap-1.5 ${
+                                    className={`px-2 py-1.5 rounded-lg bg-[#11141B] border border-white/10 text-xs flex flex-wrap items-center justify-between gap-1.5 ${
                                       opt.usable ? '' : 'opacity-50'
                                     }`}
                                   >
                                     <PinButton pinned={pinnedSet.has(`spell:${sp.name}`)} onToggle={() => togglePin(`spell:${sp.name}`)} />
-                                    <div className="min-w-0 flex-1">
+                                    <div className="min-w-[140px] flex-1">
                                       <div className="flex items-center gap-1.5">
                                         <span className="font-semibold text-[#F3F4F6] truncate"><SupportDot kind="spell" name={sp.name}/> {sp.name}{energyShiftLabel(sp)}</span>
                                         {sp.manualOnly && <span className="text-[10px] text-[#E5B85C]">Manual</span>}
@@ -140,34 +143,41 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                       </div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">{sp.description}</div>
                                     </div>
+                                    <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto shrink-0 max-w-full">
                                     {opt.ranks.length > 1 && (
-                                      <select
-                                        value={chosenRank}
+                                      <label
                                         onClick={(e) => e.stopPropagation()}
-                                        onChange={(e) => setCastRankChoice((prev) => ({ ...prev, [opt.key]: Number(e.target.value) }))}
                                         title="Cast from a higher slot to heighten"
-                                        className="px-1 py-1 min-h-[32px] rounded bg-[#1A1F2B] border border-white/15 text-[10px] text-[#F3F4F6] shrink-0"
+                                        className="inline-flex items-center gap-1 text-[10px] text-[#9CA3AF] shrink-0"
                                       >
-                                        {opt.ranks.map((r) => (
-                                          <option key={r.rank} value={r.rank} disabled={r.free === 0}>
-                                            R{r.rank} ({r.free})
-                                          </option>
-                                        ))}
-                                      </select>
+                                        <span className={isHeightenedChoice ? 'text-[#E5B85C] font-medium' : ''}>{isHeightenedChoice ? 'Heighten' : 'Rank'}</span>
+                                        <select
+                                          aria-label={`Cast rank for ${sp.name}`}
+                                          value={chosenRank}
+                                          onChange={(e) => setCastRankChoice((prev) => ({ ...prev, [opt.key]: Number(e.target.value) }))}
+                                          className="px-1.5 py-1 min-h-[36px] rounded bg-[#1A1F2B] border border-[#E5B85C]/40 text-[11px] text-[#F3F4F6] tabular-nums"
+                                        >
+                                          {opt.ranks.map((r) => (
+                                            <option key={r.rank} value={r.rank} disabled={r.free === 0}>
+                                              R{r.rank}{r.rank > baseRank ? ' ↑' : ''} ({r.free})
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
                                     )}
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
-                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 min-h-[34px] text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&ownsSpellshape(activeCombatant,'Harmonize')&&(
-                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,2)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{harmonize:true});}}>Harmonize + Cast</button>
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,2)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 min-h-[34px] text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{harmonize:true});}}>Harmonize + Cast</button>
                                     )}
                                     {!spellstrikeTarget&&supportsFortissimo(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='fortissimo composition'&&o.usable)&&(
-                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{fortissimo:true});}}>Fortissimo + Cast</button>
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 min-h-[34px] text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{fortissimo:true});}}>Fortissimo + Cast</button>
                                     )}
                                     {extendsBoost(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name==='Extend Boost'&&o.usable)&&(
-                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{extendBoost:true});}}>Extend Boost + Cast</button>
+                                      <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||reachSpellActive} className="px-2 py-1 min-h-[34px] text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{extendBoost:true});}}>Extend Boost + Cast</button>
                                     )}
-                                    {!spellstrikeTarget?.mode&&choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="max-w-[33%] min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
+                                    {!spellstrikeTarget?.mode&&choiceOptions&&<select aria-label={namesPrimitiveFoe(sp)?"Enemy warded against":secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-w-[120px] max-w-full sm:max-w-[180px] min-h-[36px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
                                       <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":pushChoice?"Choose push direction":forms?"Choose form":benefits?"Choose benefit":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary||pushChoice||forms||benefits?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
                                     {isVar&&!stowedSource ? (
@@ -207,6 +217,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                         {spellstrikeTarget?(spellstrikeTarget.mode==='swipe'?'Channel 3◆':'Channel 2◆'):sp.manualOnly ? (typeof sp.actions === 'number' ? `Manual ${sp.actions}◆` : 'Rules') : isPending ? 'Target…' : `Cast ${sp.actions}◆`}
                                       </button>
                                     )}
+                                    </div>
                                   </div>
                                 );
                               })
