@@ -61,6 +61,75 @@ const ACTIVE_POWER_META: Readonly<
   'relic-metal-g-ozem-bastion': { targetKind: 'self', rangeFt: 0 },
 };
 
+export type AshesEscalationPhase =
+  | 'act1-border-watch'
+  | 'act2-county-intrigue'
+  | 'act3-gravelands-crusade';
+
+export interface AshesEscalationSummary {
+  readonly phase: AshesEscalationPhase;
+  readonly label: string;
+  readonly subtitle: string;
+  readonly sealChordTier: 0 | 1 | 2;
+  readonly sealChordBenefit: string;
+}
+
+/**
+ * Derive the current campaign escalation phase from persistent world flags and
+ * consecrated sites so Bastion/Watch-Table mechanics and combat resonance evolve
+ * organically from Border Survival (Act I) -> County Intrigue (Act II) ->
+ * Gravelands Crusade (Act III+).
+ */
+export function deriveAshesEscalationPhase(
+  worldFlags: readonly string[],
+  state: AshesApState | null,
+): AshesEscalationSummary {
+  const flags = new Set(worldFlags);
+  const sites = state?.consecratedSites.length ?? 0;
+  const sealChordTier: 0 | 1 | 2 = sites >= 4 ? 2 : sites >= 2 ? 1 : 0;
+  const sealChordBenefit =
+    sealChordTier === 2
+      ? 'Fivefold Seal-Chord (Grand Resonance): +1 status to saves vs void/death/undead & Resistance 5 void'
+      : sealChordTier === 1
+        ? 'Fivefold Seal-Chord (Iron & Silver Resonance): +1 status to saves vs void/death/undead'
+        : 'Purify 2 Consecration Sites to awaken Fivefold Seal-Chord combat resonance.';
+
+  if (
+    sites >= 2 ||
+    flags.has('ashes_consecration_site_2') ||
+    flags.has('ashes_carrion_hill_cleared')
+  ) {
+    return {
+      phase: 'act3-gravelands-crusade',
+      label: 'Phase III · Gravelands Crusade',
+      subtitle: 'Forward refuges, Sir Malrik’s oath, and Fivefold Seal-Chord attunement',
+      sealChordTier,
+      sealChordBenefit,
+    };
+  }
+  if (
+    sites >= 1 ||
+    flags.has('ashes_consecration_site_1') ||
+    flags.has('ashes_corvus_defeated') ||
+    flags.has('ashes_lepidstadt_charter')
+  ) {
+    return {
+      phase: 'act2-county-intrigue',
+      label: 'Phase II · Counties of Lantern & Fog',
+      subtitle: 'Palatine warrants, Seventh Lantern counter-espionage, and Caliphas leverage',
+      sealChordTier,
+      sealChordBenefit,
+    };
+  }
+  return {
+    phase: 'act1-border-watch',
+    label: 'Phase I · The Ash-Line Watch',
+    subtitle: 'Border survival, salt-line upkeep, and parish defense on Lantern Watch ridge',
+    sealChordTier,
+    sealChordBenefit,
+  };
+}
+
 /**
  * Pure projection from awakened Reforged Crusader Relics in `AshesApState`
  * into native PF2e `ConditionInstance` (`EffectCheckModifier`), resistances,
@@ -77,10 +146,14 @@ export function projectAshesRelicCombatGrants(
   const partyStartingConditions: Record<string, ConditionInstance[]> = {};
   const partyStartingResistances: Record<string, { type: string; value: number }[]> = {};
   const partyRelicPowers: Record<string, ActiveRelicPowerSpec[]> = {};
+  const sitesCount = state.consecratedSites.length;
+  const hasScoutStables = state.bastionUpgrades.includes('scout-stables');
 
   for (const pc of party) {
     const relic: CharacterRelicRecord | undefined = state.characterRelics[pc.id];
-    if (!relic || relic.awakenedGiftIds.length === 0) continue;
+    if (!relic || (relic.awakenedGiftIds.length === 0 && sitesCount < 2 && !hasScoutStables)) {
+      continue;
+    }
 
     const checkModifiers: EffectCheckModifier[] = [];
     const resistances = new Map<string, number>();
@@ -91,6 +164,30 @@ export function projectAshesRelicCombatGrants(
       const prev = resistances.get(type) ?? 0;
       if (value > prev) resistances.set(type, value);
     };
+
+    if (sitesCount >= 2) {
+      checkModifiers.push({
+        kind: 'check',
+        selector: 'save',
+        type: 'status',
+        value: 1,
+        anyEffectTraits: ['void', 'death', 'undead'],
+      });
+      activeNotes.push(`Fivefold Seal-Chord (${sitesCount}/5 sites: +1 status saves vs void/death/undead)`);
+    }
+    if (sitesCount >= 4) {
+      addResistance('void', 5);
+      activeNotes.push('Grand Seal-Chord (resist 5 void)');
+    }
+    if (hasScoutStables) {
+      checkModifiers.push({
+        kind: 'check',
+        selector: 'perception',
+        type: 'circumstance',
+        value: 1,
+      });
+      activeNotes.push('Ash-Line Scout Stables (+1 circumstance Perception)');
+    }
 
     for (const giftId of relic.awakenedGiftIds) {
       const gift = GIFT_BY_ID.get(giftId);

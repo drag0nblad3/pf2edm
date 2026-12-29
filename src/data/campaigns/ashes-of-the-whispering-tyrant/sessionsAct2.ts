@@ -1,6 +1,7 @@
 import { ASHES_BACKDROP_URIS, resolveAshesNpcPortraitUri } from './artMetadata';
 import type { SessionModule } from '../../../types/pf2e';
 import { compileEncounterSpec } from '../../../lib/campaigns/apFramework/compiler';
+import { ASHES_MAPS } from './mapsAndEncounters';
 import { ASHES_ACTS2TO4_ENCOUNTER_MAP } from './encountersActs2to4';
 import { ASHES_ACTS2TO3_EXPANDED_ENCOUNTER_MAP } from './encountersActs2to3Expanded';
 import {
@@ -56,6 +57,20 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
       requiresFlag: 'ashes_s5_vesper_die_found',
       priority: 14,
       dmNote: 'Connects S5 Secret Hub Lead straight into the S7 Evelina/Vesper Tribunal branch.',
+    },
+    {
+      id: 'refl-s5-palatine-politics',
+      question:
+        'In Lepidstadt, fallen Lastwall saints were being auctioned behind velvet curtains while magistrates debated legal niceties. How does stepping from border survival into Ustalavic county politics test your squad’s patience?',
+      priority: 10,
+      dmNote: 'Highlights Act II’s tonal shift from frontier watch to urban counter-espionage.',
+    },
+    {
+      id: 'refl-s5-evelina-shadow',
+      question:
+        'Every trail out of the auction vault leads to Countess Evelina’s Caliphas estate—an aristocratic vampire court with deep roots in Ustalav. Will you walk through her doors with a magistrate’s warrant, or by midnight stealth?',
+      priority: 8,
+      dmNote: 'Sets up Session 7’s Caliphas estate infiltration.',
     },
   ],
   startNodeId: 'ashes-s5-palatine-influence',
@@ -173,9 +188,56 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
       location: 'Lepidstadt Auction Annex · Lower Corridor',
       backdropUrl: ASHES_BACKDROP_URIS.lepidstadtHall,
       narration:
-        'Gas-lamps hiss above velvet auction banners lining the cellar hall. A tall silver-framed mirror flickers with cold spectral reflections ahead of the reliquary vault doors.',
+        'Gas-lamps hiss above velvet auction banners lining the cellar hall. A tall silver-framed mirror flickers with cold spectral reflections ahead of the reliquary vault doors, while numbered ebony bidding paddles and charred shipping tags clutter the clerk’s velvet desk.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
+      mapConfig: {
+        mapImageUrl: ASHES_MAPS.lepidstadtAuction.url,
+        aspectRatio: '18 / 14',
+        widthFt: 90,
+        heightFt: 70,
+        startXPct: 14,
+        startYPct: 50,
+        ambientHint: 'Candlelit Palatine vault benches flank a silver-framed north mirror alcove and the eastern velvet-draped reliquary plinth.',
+        markers: [
+          {
+            id: 'mk-s5-mirror',
+            label: 'Silver-Framed Mirror Alcove',
+            subtitle: 'Spectral Reflection Haunt',
+            kind: 'skill_check',
+            xPct: 48,
+            yPct: 18,
+            hotspotId: 'hs-s5-spectral-mirror',
+          },
+          {
+            id: 'mk-s5-desk',
+            label: 'Velvet Bidding Desk',
+            subtitle: 'House Evelina Promissory Notes',
+            kind: 'skill_check',
+            xPct: 68,
+            yPct: 68,
+            hotspotId: 'hs-s5-bidding-ledger',
+          },
+          {
+            id: 'mk-s5-paddle',
+            label: 'Ebony Bidder’s Paddle #7',
+            subtitle: 'Venedaemon Soul-Broker Cipher',
+            kind: 'skill_check',
+            xPct: 36,
+            yPct: 58,
+            hotspotId: 'hs-s5-daemon-paddle',
+          },
+          {
+            id: 'mk-s5-malrik-tag',
+            label: 'Charred Wax Casket Tag',
+            subtitle: 'Sir Malrik’s Ash-Mark Seal',
+            kind: 'skill_check',
+            xPct: 80,
+            yPct: 44,
+            hotspotId: 'hs-s5-malrik-tag',
+          },
+        ],
+      },
       hotspots: [
         {
           id: 'hs-s5-spectral-mirror',
@@ -204,6 +266,33 @@ export const ASHES_SESSION_5_LEPIDSTADT_AUCTION: SessionModule = {
             success: 'The promissory note bears the crest of Countess Evelina’s Caliphas estate.',
             failure: 'Coded merchant initials obscure the buyer until the auction broker is confronted.',
             criticalFailure: 'An ink-ward smudges the page, leaving only the smell of Caliphas rose-wax.',
+          },
+        },
+        {
+          id: 'hs-s5-daemon-paddle',
+          label: 'Inspect the brimstone-warm ebony bidding paddle (#7)',
+          description: 'Read the infernal-daemonic appraisal notes scratched beneath the lacquer (Occultism or Arcana DC 20).',
+          skill: 'occultism',
+          dc: 20,
+          setFlagOnSuccess: 'ashes_s5_daemon_weakness_known',
+          outcomes: {
+            criticalSuccess: 'The Venedaemon broker hates cold iron and consecrated silver—and its private escrow circle collapses the instant its bidding ledger is disrupted.',
+            success: 'The notes confirm the broker is a Venedaemon bound by contract to stay near the skull-caskets.',
+            failure: 'Fine ash smears across your thumb without yielding the daemon’s true name.',
+          },
+        },
+        {
+          id: 'hs-s5-malrik-tag',
+          label: 'Examine the charred wax transit tag on the outer reliquary crate',
+          description: 'Check the courier origin stamp on the three Lastwall skull-caskets (Society or Religion DC 19).',
+          skill: 'religion',
+          dc: 19,
+          setFlagOnSuccess: 'ashes_s5_malrik_seal_logged',
+          goldFoundGp: 24,
+          outcomes: {
+            criticalSuccess: 'Beneath Sir Malrik’s scorched iron crest lies a faint Pharasmin benediction—someone tried to bless these crates even while shipping them! You also recover 24 gp in unclaimed customs escrows.',
+            success: 'The transit tag confirms the skull-caskets came straight from Vigil’s broken outer wall, along with 24 gp in customs silver.',
+            failure: 'Soot flakes away from the brittle wax.',
           },
         },
       ],
@@ -254,7 +343,34 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
     'Fight through a 3-combat haunted industrial clear at an abandoned Caliphas silver-glass foundry—breaking slag-yard cinder hounds, annealing-vault phantoms, and a furious Poltergeist—to win silvered lenses for Lantern Watch.',
   continuityNotes:
     'Completing the kiln objective unlocks Lantern Watch’s `silvered-lanterns` Bastion Upgrade, bolstering wall morale.',
-  foreshadowingSeeds: [],
+  foreshadowingSeeds: [
+    {
+      id: 'ashes-seed-brek-foundry-ledger',
+      title: 'Master Brek’s Last Annealing Order',
+      hintText:
+        'Master Brek’s final furnace ledger records a forced order of green-tinted necromantic lenses shipped west toward Carrion Hill two days before his kiln exploded.',
+      originSession: 6,
+      status: 'seeded',
+      triggerFlag: 'ashes_s6_foundry_cleared',
+    },
+  ],
+  reflectionQuestions: [
+    {
+      id: 'refl-s6-brek-craft',
+      question:
+        'Master Brek died refusing to grind necromantic lenses for the Whispering Way, and now his tempered silver-glass burns bright along Lantern Watch’s battlements. What debt do the living owe to artisans who held the line without ever lifting a sword?',
+      requiresFlag: 'ashes_upgrade_silvered_lanterns',
+      priority: 12,
+      dmNote: 'Grounds Lantern Watch’s Silvered Lanterns upgrade in personal sacrifice.',
+    },
+    {
+      id: 'refl-s6-watch-fortress',
+      question:
+        'With silvered lenses cutting twenty paces deeper through the fog, Lantern Watch is no longer just a desperate ruin—it is becoming a true bastion. What does seeing the ridge grow brighter mean to your hero?',
+      priority: 8,
+      dmNote: 'Connects Bastion Upgrades to campaign escalation.',
+    },
+  ],
   startNodeId: 'ashes-s6-tomas-briefing',
   authoredBy: 'builtin',
   createdAt: '2026-12-26T00:00:00.000Z',
@@ -268,7 +384,7 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
       npcId: 'ashes-npc-tomas-graves',
       restAvailability: 'full',
       introNarration:
-        'Tomas "Cinder" Vane wipes soot across his leather apron and holds up a cracked amber bullseye lens.',
+        'Rain hisses against the iron chimney of Lantern Watch’s smithy. Tomas "Cinder" Vane wipes soot across his leather apron and holds up a cracked amber bullseye lens against the forge glow, his usually gruff voice unexpectedly quiet.',
       startTurnId: 'turn-tomas',
       returnNodeId: 'ashes-s6-yard-combat',
       nextNodeId: 'ashes-s6-yard-combat',
@@ -280,11 +396,77 @@ export const ASHES_SESSION_6_LANTERN_MAKERS_DEBT: SessionModule = {
           text: '"Ordinary glass fogs up the moment Gravelands mist hits the curtain wall. Old Master Brek’s silver-glass foundry outside Caliphas still has a rack of true silvered blanks cooling in the undercroft—if you can settle the glass-geist tearing the place apart."',
           options: [
             {
+              id: 'opt-s6-ask-brek',
+              label: '"What happened to Master Brek, Tomas? You speak of him like old kin."',
+              nextTurnId: 'turn-brek-story',
+              outcomes: {
+                success: 'Tomas sets the cracked lens down gently beside his tongs. "Brek taught me how to silver parabolic mirrors before Vigil fell. When Whispering Way agents came demanding necromantic lenses for Carrion Hill, he vented his own kiln rather than hand over his molds."',
+              },
+            },
+            {
               id: 'opt-s6-accept',
               label: '"Keep the wall mounts ready, Tomas—we’ll bring back those silver lenses intact."',
+              choice: {
+                id: 'ashes_s6_foundry_approach',
+                value: 'pragmatic_salvage',
+                summary: 'Committed to recovering Master Brek’s silver-glass lenses cleanly for Lantern Watch.',
+                traits: ['pragmatic', 'resolute'],
+                note: '{pc} promised Tomas to bring back the silvered blanks intact.',
+                dmHook: 'Tomas respects the squad’s crisp focus on garrison readiness.',
+              },
               concludesConversation: true,
               outcomes: {
                 success: '"Watch the flying shards, and cool the annealing kiln before the geist cracks the rack!"',
+              },
+            },
+          ],
+        },
+        'turn-brek-story': {
+          id: 'turn-brek-story',
+          speakerName: 'Tomas "Cinder" Vane',
+          speakerRole: 'Lantern Watch Quartermaster & Smith',
+          text: '"That fury rattling the annealing floor isn’t just malice—it’s an old master still trying to keep grave-robbers away from his life’s work. Tell me how you’ll handle him when those glass shards start flying."',
+          options: [
+            {
+              id: 'opt-s6-honor-brek',
+              label: '"We’ll speak his name, cool his kiln, and carry his craft onto Lantern Watch’s walls in honor."',
+              tone: 'Compassionate',
+              skill: 'religion',
+              dc: 18,
+              choice: {
+                id: 'ashes_s6_foundry_approach',
+                value: 'honor_artisan',
+                summary: 'Vowed to calm Master Brek’s restless shade with Pharasmin dignity and honor his craft.',
+                traits: ['compassionate', 'devout'],
+                note: '{pc} vowed to lay Master Brek’s spirit to rest with dignity.',
+                dmHook: 'Tomas carves Brek’s makers-mark onto Lantern Watch’s new rampart shutters.',
+              },
+              concludesConversation: true,
+              outcomes: {
+                criticalSuccess: 'Tomas blinks away forge-smoke and presses his own brass kiln-key into your palm. "Tell him Cinder sent you—that’ll steady his kiln-dampers."',
+                success: '"Thank you. Give an old dwarf smith a clean send-off, and bring those lenses home."',
+                failure: '"Keep your shields up all the same—grief turns sharp once a kiln goes cold."',
+              },
+            },
+            {
+              id: 'opt-s6-banish-geist',
+              label: '"Restless dead are still a threat to the living—we’ll banish the haunt and secure the glass."',
+              tone: 'Resolute',
+              skill: 'intimidation',
+              dc: 18,
+              choice: {
+                id: 'ashes_s6_foundry_approach',
+                value: 'banish_cleanly',
+                summary: 'Chose a disciplined, unsentimental exorcism of the Silver-Glass Foundry.',
+                traits: ['resolute', 'pragmatic'],
+                note: '{pc} insisted on banishing the foundry haunt cleanly before salvaging the lenses.',
+                dmHook: 'Tomas nods grimly—he understands border necessity.',
+              },
+              concludesConversation: true,
+              outcomes: {
+                criticalSuccess: '"Fair enough—Brek himself would’ve respected a clean hand over hesitation. Watch the annealing vents."',
+                success: '"Do what you must—just keep those six silvered blanks whole."',
+                failure: '"Mind the shards, then. Glass cuts deeper than rust."',
               },
             },
           ],
@@ -384,6 +566,20 @@ export const ASHES_SESSION_7_EVELINA_TRIBUNAL: SessionModule = {
       priority: 16,
       dmNote: 'Major Act II branching reflection feeding directly into S15 Vorath and S20 Dracov.',
     },
+    {
+      id: 'refl-s7-velvet-court',
+      question:
+        'Countess Evelina tried to buy survival from the Whispering Way with stolen Lastwall bones—and still found herself marked for liquidation by Seal #19. What does her fate say about anyone in Ustalav trying to bargain with the Tyrant’s shadow?',
+      priority: 11,
+      dmNote: 'Reinforces Act II gothic political horror theme.',
+    },
+    {
+      id: 'refl-s7-carrion-smiths',
+      question:
+        'Her shipping ledger confirms living Lastwall armorers are chained beneath Carrion Hill right now. Heading into those tunnels, are you marching to punish the cabal—or to bring Vigil’s last smiths home alive?',
+      priority: 8,
+      dmNote: 'Sets up Session 8’s rescue stakes.',
+    },
   ],
   alternateRoutes: [
     {
@@ -421,9 +617,56 @@ export const ASHES_SESSION_7_EVELINA_TRIBUNAL: SessionModule = {
       backdropUrl: ASHES_BACKDROP_URIS.caliphasFoundry,
       restAvailability: 'short_only',
       narration:
-        'Beeswax candles drip down gilt sconces along House Evelina’s marble gallery. Soft funeral humming vibrates from the ancestral portraits (Ghostly Choir) while servants lock the iron shutters against approaching dawn.',
+        'Beeswax candles drip down gilt sconces along House Evelina’s marble gallery. Soft funeral humming vibrates from the ancestral portraits (Ghostly Choir) while servants lock the iron shutters against approaching dawn and a silver chime-clock ticks down the final hour of night.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
+      mapConfig: {
+        mapImageUrl: ASHES_MAPS.evelinaSalon.url,
+        aspectRatio: '18 / 14',
+        widthFt: 90,
+        heightFt: 70,
+        startXPct: 50,
+        startYPct: 86,
+        ambientHint: 'Checkered marble reflects crimson velvet drapes along the western dawnlight windows and a raised northern obsidian dais.',
+        markers: [
+          {
+            id: 'mk-s7-choir',
+            label: 'Mourning Ancestral Portraits',
+            subtitle: 'Ghostly Choir Haunt',
+            kind: 'skill_check',
+            xPct: 78,
+            yPct: 52,
+            hotspotId: 'hs-s7-ghostly-choir',
+          },
+          {
+            id: 'mk-s7-shutters',
+            label: 'Western Velvet Drapes',
+            subtitle: 'Iron Dawnlight Counterweights',
+            kind: 'skill_check',
+            xPct: 16,
+            yPct: 48,
+            hotspotId: 'hs-s7-shutter-locks',
+          },
+          {
+            id: 'mk-s7-codicil',
+            label: 'Velvet Dispatch Tray',
+            subtitle: 'Notched Seal #19 Pouch',
+            kind: 'skill_check',
+            xPct: 56,
+            yPct: 36,
+            hotspotId: 'hs-s7-vesper-codicil',
+          },
+          {
+            id: 'mk-s7-dawn-clock',
+            label: 'Silver Horizon Chime-Clock',
+            subtitle: 'Minutes Until Caliphas Sunrise',
+            kind: 'skill_check',
+            xPct: 38,
+            yPct: 64,
+            hotspotId: 'hs-s7-dawn-clock',
+          },
+        ],
+      },
       hotspots: [
         {
           id: 'hs-s7-ghostly-choir',
@@ -468,6 +711,20 @@ export const ASHES_SESSION_7_EVELINA_TRIBUNAL: SessionModule = {
             success:
               'You recover an unsigned Seal #19 order marking House Evelina for liquidation once the Carrion Hill shipment clears.',
             failure: 'The velvet pouch holds only routine Caliphas customs tallies.',
+          },
+        },
+        {
+          id: 'hs-s7-dawn-clock',
+          label: 'Check the silver horizon chime-clock and blood-tithe vault',
+          description: 'Gauge how soon Caliphas sunrise hits the western windows and inspect the tribute tray beside it (Crafting or Perception DC 20).',
+          skill: 'crafting',
+          dc: 20,
+          setFlagOnSuccess: 'ashes_s7_dawn_timed',
+          goldFoundGp: 32,
+          outcomes: {
+            criticalSuccess: 'Sunrise clears the harbor mist in twelve minutes—and tucked beneath the clock’s silver pendulum rest 32 gp in confiscated Lastwall signet-bullion.',
+            success: 'You confirm dawn breaks within a quarter-hour and recover 32 gp in silver tribute coin.',
+            failure: 'The clock’s muffled chime gives little hint of the cloud-cover outside.',
           },
         },
       ],
@@ -541,7 +798,17 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
     'Descend beneath Carrion Hill for an intense 4-combat catacomb dungeon crawl—clearing sinking-shaft scavengers, bone-chute wraiths, the flesh-grafting guard room, and the Cabal Reliquary-Reaper’s manufactory—to free captive smiths and claim Consecration Site 2.',
   continuityNotes:
     'Claiming Consecration Site 2 (`ashes_consecration_site_2`) awakens Fivefold Seal-Chord Tone II (Iron), prepares the party for Level 8 entry into the Gravelands in Act III, and strengthens Gallowspire’s assault.',
-  foreshadowingSeeds: [],
+  foreshadowingSeeds: [
+    {
+      id: 'ashes-seed-malrik-march-order',
+      title: 'Sir Malrik’s Ash-Mark March Order',
+      hintText:
+        'A soot-stained command scroll signed by Sir Malrik orders all Whispering Way cells to fall back across the Gravelands border toward the Broken Bridge.',
+      originSession: 8,
+      status: 'seeded',
+      triggerFlag: 'ashes_carrion_hill_cleared',
+    },
+  ],
   reflectionQuestions: [
     {
       id: 'refl-s8-malrik-rivet',
@@ -550,6 +817,21 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
       requiresFlag: 'ashes_malrik_clue_2_rivet',
       priority: 15,
       dmNote: 'Foreshadows the Session 12 Sir Malrik Redemption Reckoning branch.',
+    },
+    {
+      id: 'refl-s8-seal-chord-iron',
+      question:
+        'With Consecration Site 2 ringing Tone II (Iron), every hero’s Crusader Relic hums in harmony with Sallowfield and Carrion Hill alike. How has your character changed since first inheriting a tarnished keepsake on a foggy ridge?',
+      requiresFlag: 'ashes_consecration_site_2',
+      priority: 12,
+      dmNote: 'Marks the Act II -> Act III Fivefold Seal-Chord mechanical escalation.',
+    },
+    {
+      id: 'refl-s8-crossing-cairns',
+      question:
+        'Tomorrow you leave Ustalav’s counties behind and cross the scorched milestone cairns into the Gravelands proper. What keeps your squad steady when the living border falls behind you?',
+      priority: 9,
+      dmNote: 'Bridges Act II finale into Act III Gravelands Crusade.',
     },
   ],
   startNodeId: 'ashes-s8-catacomb-seal',
@@ -565,9 +847,65 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
       restAvailability: 'full',
       recommendLongRest: true,
       narration:
-        'Iron chains rattle behind a soot-blackened stone doorway beneath Carrion Hill. Glowing crimson runes pulse across the lintel (Pharaoh’s Ward), guarding the echoing smith-prison inside.',
+        'Iron chains rattle behind a soot-blackened stone doorway beneath Carrion Hill. Glowing crimson runes pulse across the lintel (Pharaoh’s Ward), guarding the echoing smith-prison inside while sulfur steam vents along the eastern vat pipes.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
+      mapConfig: {
+        mapImageUrl: ASHES_MAPS.carrionHillOssuary.url,
+        aspectRatio: '18 / 14',
+        widthFt: 90,
+        heightFt: 70,
+        startXPct: 14,
+        startYPct: 50,
+        ambientHint: 'Chains sway from bone-alcove pillars above green brimstone grafting vats and the eastern Pharasmin consecration dais.',
+        markers: [
+          {
+            id: 'mk-s8-ward',
+            label: 'Crimson Lintel Ward',
+            subtitle: 'Pharaoh’s Ward Glyph',
+            kind: 'skill_check',
+            xPct: 24,
+            yPct: 48,
+            hotspotId: 'hs-s8-ossuary-ward',
+          },
+          {
+            id: 'mk-s8-manifest',
+            label: 'Prisoner-Intake Clip',
+            subtitle: 'Captive Lastwall Smiths',
+            kind: 'skill_check',
+            xPct: 42,
+            yPct: 30,
+            hotspotId: 'hs-s8-smith-tags',
+          },
+          {
+            id: 'mk-s8-apothecary',
+            label: 'Fallen Pillar Niche',
+            subtitle: 'Pharasmin Antiplague Cache',
+            kind: 'skill_check',
+            xPct: 36,
+            yPct: 72,
+            hotspotId: 'hs-s8-carrion-apothecary',
+          },
+          {
+            id: 'mk-s8-rivet',
+            label: 'Cracked Soul-Rivet Mold',
+            subtitle: 'Specimen M-3 · Broken Bridge',
+            kind: 'skill_check',
+            xPct: 68,
+            yPct: 44,
+            hotspotId: 'hs-s8-malrik-rivet-mold',
+          },
+          {
+            id: 'mk-s8-valve',
+            label: 'Brimstone Vat Vent Valve',
+            subtitle: 'Master Garin’s Chalk Tally',
+            kind: 'skill_check',
+            xPct: 78,
+            yPct: 66,
+            hotspotId: 'hs-s8-vat-valve',
+          },
+        ],
+      },
       hotspots: [
         {
           id: 'hs-s8-ossuary-ward',
@@ -625,6 +963,19 @@ export const ASHES_SESSION_8_CARRION_HILL: SessionModule = {
             success:
               'You confirm the cabal forged an artificial **soul-rivet** to bind Sir Malrik’s mind against his true Lastwall oath.',
             failure: 'Scorched iron slag coats the inner runes of the casting mold.',
+          },
+        },
+        {
+          id: 'hs-s8-vat-valve',
+          label: 'Check Master Garin’s chalk tally beside the brimstone vat valve',
+          description: 'Read the Lastwall armorer’s hidden hammer-marks and bleed pressure off the necromantic vats (Crafting or Thievery DC 22).',
+          skill: 'crafting',
+          dc: 22,
+          setFlagOnSuccess: 'ashes_s8_vat_pressure_bled',
+          outcomes: {
+            criticalSuccess: 'You bleed the sulfur manifold silently—Master Garin’s chalk tally confirms the smiths hid spare silver tongs inside the east cage and are ready to help unbolt the dais!',
+            success: 'Bleeding the valve thins the caustic fog in the lower foundry and confirms the smiths are alive and alert.',
+            failure: 'Rusted iron groans under your grip before you ease off to stay quiet.',
           },
         },
       ],
