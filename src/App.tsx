@@ -767,6 +767,14 @@ export default function App() {
               onRestoreCampaignBackup={handleRestoreCampaignBackup}
               onSyncBlueprintsToLevel={handleSyncPartyBlueprintsToLevel}
               onDispatchApAction={handleDispatchApAction}
+              onOpenImport={() => {
+                if (settlementBusy.current) return;
+                setOpenImportModal(true);
+                setActiveView('roster');
+              }}
+              onOpenArena={() => {
+                if (!settlementBusy.current) setActiveView('arena');
+              }}
             />
           )}
 
