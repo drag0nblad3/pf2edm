@@ -22,6 +22,7 @@ import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf
 import {invisibleState,invisibleUnseenFor,settleInvisibleSeek} from './wispVisibility';
 import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
 import {resolveCombatPerceptionCheck,resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
+import {ownedCheckDegree} from '../imports/ownedCheckRules';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
@@ -264,7 +265,8 @@ export function createBoardSecretChecks({ offerGuidance=(_ally,_shown,_turns,set
         const clue=seekLead&&foe.id===seekLead.id?seekClue:0;
         const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock,bonus).total,total=natural+modifier;
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
-        return {onlyImprecise,clue,modifier,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
+        const degree=ownedCheckDegree(activeCombatant,{kind:'perception',statistic:'perception',action:'seek',targetTraits:foe.traits,targetLevel:foe.level},evaluateDegreeOfSuccess(natural,total,dc)).degree;
+        return {onlyImprecise,clue,modifier,total,dc,degree};
       };
       offerGuidance(activeCombatant,{label:'Seek',secret:true},bonus=>hiddenFoes.some(foe=>{const plain=look(foe);return !!plain&&failed(plain.degree)&&look(foe,bonus)?.degree!==plain.degree;}),bonus=>{
       let revealed = 0;

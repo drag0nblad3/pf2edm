@@ -9,7 +9,8 @@ import type {CompiledEffectClockContext} from '../src/lib/rules/effects/compiled
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
 import {runningModifiers} from '../src/lib/rules/imports/liveEffectRules';
 import {resolveSpellAttackModifier,resolveSpellDC} from '../src/lib/rules/integration/spellChecks';
-import {getEffectiveAttackBonus,maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {getEffectiveAttackBonus,maneuverDefenseDC,resolveCombatPerceptionCheck,resolveCombatSkillCheck,resolveRolledPerceptionCheck} from '../src/lib/rules/combat/statistics';
+import {isFlankedBy} from '../src/lib/rules/combat/defensiveGeometry';
 import {derivedSpeedFraction} from '../src/lib/rules/combat/derivedSpeeds';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
@@ -68,7 +69,9 @@ const number=(v:unknown,rank:number,level:number,land:number)=>{
 const plainRow:Readonly<Record<string,string>>={'weapon-attack-roll':'to hit with sword','unarmed-attack-roll':'to hit with fist','weapon-damage':'damage bonus sword','unarmed-damage':'damage bonus fist'};
 const plainly=['weapon-attack-roll','unarmed-attack-roll','weapon-damage','unarmed-damage','spell-attack','spell-dc'];
 export const isPublished=(r:Rule):boolean=>lendsMartial(r)||r.key==='FlatModifier'&&[r.selector].flat().every(s=>plainly.includes(s))||['ItemAlteration','DamageDice','Strike','TempHP'].includes(r.key)||r.key==='Sense'&&!['darkvision','greater-darkvision'].includes(r.selector)||
- r.key==='BaseSpeed'&&r.selector==='swim'||r.key==='FlatModifier'&&(r.predicate!==undefined||r.selector==='damage');
+ r.key==='BaseSpeed'&&r.selector==='swim'||r.key==='FlatModifier'&&(r.predicate!==undefined||r.selector==='damage')||
+ r.key==='RollOption'&&r.option==='self:condition:off-guard:ignore:flanking'||
+ r.key==='AdjustDegreeOfSuccess'&&[r.selector].flat().includes('perception')&&JSON.stringify(r.predicate)==='["action:seek"]';
 
 const fist=(level:number):WeaponAttack=>{
  const rank=getClassWeaponRank(className,level,'unarmed','brawling');
@@ -84,11 +87,17 @@ const strikeRow=(w:{damageDice:number;damageDie:number;damageType:string;attackB
  'strike '+w.damageDice+'d'+w.damageDie+' '+w.damageType+' +'+w.attackBonus+' reach '+(w.reachFt??5)+' '+[...new Set(w.traits.map(t=>t.toLowerCase()))].filter(t=>t!=='magical').sort().join('/');
 const diceRow=(on:string,d:{count:number;sides:number;type:string;category:string;criticalOnly:boolean})=>'dice '+on+' '+d.count+'d'+d.sides+' '+d.type+' '+d.category+(d.criticalOnly?' on a critical hit':'');
 const target={traits:['humanoid']};
+/** Two opposite melee foes to test whether the creature can be flanked. */
+const flanker=(id:string,x:number,y:number,side:'pc'|'enemy'):Combatant=>({id,name:id,side,x,y,size:'Medium',level:4,hp:30,currentHp:30,maxHp:30,tempHp:0,ac:18,perception:10,speed:25,actionsRemaining:3,reactionAvailable:true,defeated:false,conditions:[],traits:['humanoid'],saves:{fortitude:8,reflex:8,will:8},skills:{},weapons:[sword]} as unknown as Combatant);
 /** What the creature has now that it did not have before. */
 export function publishedChanges(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext):Rows{
  const read=(c:Combatant):Rows=>{
   if(reconcileMutagenWeapons(c)!==c)throw Error('its Strikes do not match its running spells');
-  const armed=projectWornFundamentalMirror(c),rows:Rows={'temporary Hit Points':c.tempHp,'low-light vision':Number(effectiveRageVision(c)==='low-light'),'swim speed':reviewedSwimSpeed(c)===undefined&&derivedSpeedFraction(c,'swim')===undefined?0:movementAllowanceFt(c,[c],'swim')};
+  const foeSide=c.side==='pc'?'enemy':'pc',left=flanker('flank-left',c.x-1,c.y,foeSide),right=flanker('flank-right',c.x+1,c.y,foeSide);
+  const seer=c.perception===undefined?{...c,perception:10}:c,seekMod=resolveCombatPerceptionCheck(seer,{action:'seek',effectClock:clock}).total;
+  const armed=projectWornFundamentalMirror(c),rows:Rows={'temporary Hit Points':c.tempHp,'low-light vision':Number(effectiveRageVision(c)==='low-light'),'swim speed':reviewedSwimSpeed(c)===undefined&&derivedSpeedFraction(c,'swim')===undefined?0:movementAllowanceFt(c,[c],'swim'),
+   'not flanked':Number(!isFlankedBy(c,left,[c,left,right])),
+   'seek success->crit':Number(resolveRolledPerceptionCheck(seer,10,10+seekMod,{action:'seek',effectClock:clock}).degree==='criticalSuccess')};
   for(const sense of ['scent','tremorsense'] as const)rows[sense]=ownedRuleSenseRange(c,sense)??0;
   for(const [skill,action] of checks)rows['check '+skill+' '+action]=resolveCombatSkillCheck(c,skill,[],'rolled-skill',action,undefined,clock).total;
   for(const [save,action] of defenses)rows['dc '+save+' '+action]=maneuverDefenseDC(c,save,action);
@@ -124,6 +133,12 @@ export function publishedExpected(rules:readonly Rule[],rank:number,level:number
   if(!isPublished(r)&&r.key!=='FlatModifier'||r.key==='Strike'||r.key==='ItemAlteration')continue;
   // Darkvision sees everything low-light vision does.
   if(r.key==='Sense'&&r.selector==='low-light-vision'&&rules.some(o=>o.key==='Sense'&&o.selector==='darkvision'))continue;
+  if(r.key==='RollOption'&&r.option==='self:condition:off-guard:ignore:flanking'){put('not flanked',1);continue;}
+  if(r.key==='AdjustDegreeOfSuccess'){
+   const adj=r.adjustment??r.adjusment;
+   if(adj?.success==='one-degree-better'||adj?.all==='one-degree-better')put('seek success->crit',1);
+   continue;
+  }
   // The sword's own bonus is below what training would give it from some level on.
   if(lendsMartial(r)){add('to hit with sword',Math.max(0,level+getClassWeaponRank(className,level,'simple','club')-(sword.attackBonus-str)));continue;}
   const value=number(r.value??r.range??r.diceNumber,rank,level,land);
