@@ -30,7 +30,7 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
     'Orbital Ley-Conduit Bulkhead', 'Golden Azlanti Harmonium Wall', 'Starlight Organ Colonnade', 'Silver Geometry Colonnade', 'Sub-Cathedral Crystal Bulkhead', 'Submerged Azlanti Bulkhead Wall',
     'Iron-Reinforced Rail Depot Wall', 'Geometric Brass Boundary Wall', 'Abyssal Pressure-Dome Bulkhead', 'Gilded Brass Auction Hall Wall', 'Pressurized Steam Boiler', 'Venting Steam Furnace', 'Iron Vault Wall',
   ]],
-  [{ material: 'iron', heightFt: 10, bars: true }, ['Wrought-Iron Estate Fence']],
+  [{ material: 'iron', heightFt: 10, bars: true }, ['Wrought-Iron Estate Fence', 'East chute grate']],
   [{ material: 'iron', heightFt: 5 }, ['Office Mezzanine Rail']],
   [{ material: 'wood' }, [
     'Transfer House Timber Wall', 'Timber Crane Housing', 'Interior Timber Partition', 'Timber & Plaster Partition', 'Southern Lockup Partition', 'Foyer Arch Partition', 'Bonded Customs Shed Wall',
@@ -38,7 +38,10 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
   ]],
   [{ material: 'wood', heightFt: 10 }, ['Ancient Golden Briar Wall', 'Living Evergreen Hedge Wall']],
   [{ material: 'stone', heightFt: 5 }, ['Starlit Chasm Balustrade', 'Starstone Chasm Parapet', 'Crenellated Sea-Tower Parapet']],
-  [{ material: 'stone', heightFt: 10 }, ['Bonded yard wall', 'Broken Angel Statue', 'Sparring Ring Pillar']],
+  [{ material: 'stone', heightFt: 10 }, [
+    'Bonded yard wall', 'Broken Angel Statue', 'Sparring Ring Pillar',
+    'East churchyard wall', 'West churchyard wall', 'East foundry yard wall', 'West foundry yard wall',
+  ]],
   [{ material: 'stone', heightFt: 15 }, ['Lodge Courtyard Wall']],
   [{ material: 'stone', heightFt: 20 }, [
     'Watch-Fort North Rampart', 'West Bastion Wall', 'East Bastion Wall', 'Bastion Curtain Wall', 'West rampart wall', 'East rampart wall', 'South Siege Wall', 'Siege Gatehouse Wall',
@@ -48,6 +51,7 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
   ]],
   [{ material: 'crumbling', heightFt: 15 }, [
     'Ruined Curtain Wall', 'Ruined Watch-Tower Wall', 'Broken Gatehouse Wall', 'Ruined SW Bastion Tower', 'Ruined NW Bastion Tower', 'Collapsed NE Watch-Tower', 'Collapsed Turret', 'SE Ruined Watchtower', 'Broken Bastion',
+    'Ruined east abbey wall', 'Ruined north abbey wall', 'Ruined west abbey wall',
   ]],
   [{ material: 'stone' }, [
     'Hieroglyphic Sandstone Crypt Wall', 'Gilded Pharaonic Sanctum Wall', 'Sandstone Colonnade Perimeter Wall', 'Hieroglyphic Spire Enclosure Wall', 'Buried Sky-Observatory Dome Wall', 'Nexus Antechamber Colonnade',
@@ -62,6 +66,13 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
     'Lighthouse buttress', 'Obsidian trophy pillar', 'Vault Foundation Wall', 'Southwest nave wall', 'Southeast nave wall', 'Estate Gatehouse Wing', 'Inner Strongbox Masonry Partition', 'Obsidian conduit pillar', 'Central Masonry Spine',
     'Northwest fluted column', 'Northeast fluted column', 'Center-west fluted column', 'Center-east fluted column', 'Southwest fluted column', 'Southeast fluted column', 'Foundry brick pillar', 'Bone-chained pillar', 'Scroll-vault pillar',
     'Runed obsidian column', 'Cellar Retaining Wall', 'Cellar Vault Partition', 'Stone Structure', 'Arena Wall',
+    'Belfry stone column', 'East annex brickwork', 'West annex brickwork', 'East cloister wall', 'West cloister wall', 'East manor wall', 'West manor wall',
+    'East nave wall', 'North nave wall', 'West nave wall', 'East portrait wall', 'North portrait wall', 'East sacristy wall', 'North sacristy wall', 'West sacristy wall', 'Sacristy column',
+    'East stair bulkhead', 'East tunnel bulkhead', 'East vault archway', 'East window wall', 'Iron-chained stone pillar', 'Smoldering brick kiln',
+    'North bone wall & smith cages', 'North bone-alcove wall & prisoner cages', 'North bone-chute wall', 'South bone wall', 'South bone-alcove wall', 'South bone-chute wall',
+    'North catacomb wall', 'South catacomb wall', 'North refectory wall', 'South refectory wall',
+    'Southeast sideboard wall', 'Southwest sideboard wall', 'Southeast vault wall', 'Southwest vault wall',
+    'Western curtained gothic windows', 'Western curtained windows',
   ]],
 ];
 const byLabel: ReadonlyMap<string, MapWallKind> = new Map(kinds.flatMap(([kind, labels]) => labels.map((label) => [label, kind] as const)));

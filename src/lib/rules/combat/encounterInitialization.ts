@@ -156,6 +156,12 @@ export function initializeEncounterWithExploration(
     if (chronicleBoon) {
       conditions.push(chronicleBoon);
     }
+    const apConditions = encounter.partyStartingConditions?.[pc.id];
+    if (apConditions?.length) {
+      for (const cond of apConditions) {
+        conditions.push({ ...cond });
+      }
+    }
     if (startBlessed) {
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }
@@ -369,7 +375,11 @@ export function initializeEncounterWithExploration(
       speedFt: nativeArmorSpeed(pc,armorCheck),
       ...(armorCheck?{armorCheck}:{}),
       ...(armorPropertyRunes.length?{wornArmorPropertyRunes:armorPropertyRunes}:{}),
-      resistances: [...characterAncestryResistances(pc),...ownedArmorSpecializationResistances(pc)],
+      resistances: [
+        ...characterAncestryResistances(pc),
+        ...ownedArmorSpecializationResistances(pc),
+        ...(encounter.partyStartingResistances?.[pc.id] ?? []),
+      ],
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
