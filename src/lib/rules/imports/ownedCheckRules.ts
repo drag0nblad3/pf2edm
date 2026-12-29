@@ -1,7 +1,9 @@
 import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey,WeaponAttack} from '../../../types/pf2e';
 import type {RuleContext,RuleElement,RuleSource} from '../core/contracts';
+import {isDniFeat} from '../../compendium/contentDni';
+import {relinquishedControl} from '../../animistPractices';
 import {RuleRegistry} from '../core/ruleRegistry';
-import type {DegreeAdjustment} from '../resolution/checks';
+import type {DegreeAdjustment,MAPCandidate} from '../resolution/checks';
 import {adjustNumericModifiers,type NumericModifier,type NumericModifierAdjustment} from '../resolution/modifiers';
 import {acquiredClassFeatureEdges,passiveClassEdgeFeat} from '../../compendium/classFeatureIdentity';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
@@ -60,10 +62,13 @@ export interface OwnedCheck extends CheckFacts {
  /** Options that the action being used turns on. */
  active?:ReadonlySet<string>;
  targetVoidHealing?:boolean;
+ /** Trusted action classification for the current Strike. */
+ finisher?:boolean;
 }
 export type OwnedCheckOwner=FeatOwner&LiveEffectOwner&Omit<CreatureOwner,'id'|'side'>&Pick<OriginOwner,'subclass'|'specials'|'versatileChoices'>&{
  spellcasting?:{fontAcquisition?:{deityId:string}};
  size?:Combatant['size'];
+ sourceScopedEffects?:Combatant['sourceScopedEffects'];
  traits?:readonly string[];
  conditions?:readonly {name:string;value?:number}[];
  persistentConditions?:readonly {name:string;value?:number}[];
@@ -138,6 +143,9 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  if(head==='action'&&second!=='trait'&&!tail)return action===undefined?undefined:action===second;
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
  if(option==='check:type:saving-throw')return check.kind==='save'||check.kind==='defense';
+ if(option==='finisher')return check.finisher;
+ if(option==='agile')return check.weapon?check.weapon.traits.some(t=>slugify(t)==='agile'):undefined;
+ if(option==='self:effect:relinquish-control')return owner.id?relinquishedControl(owner):undefined;
  if(option==='unarmed')return check.weapon?(check.weapon.traits??[]).some(t=>slugify(t)==='unarmed'):undefined;
  // An initiative roll also names its statistic by itself.
  if(check.initiative&&!second&&initiativeStatistics.has(option))return check.statistic===option;
@@ -242,7 +250,7 @@ function ancestryHolds(owner:OwnedCheckOwner,feat:NonNullable<FeatOwner['feats']
   (owner.feats??[]).some(f=>{const adopted=adoptedAncestryChoice(f.name)??(/^adopted ancestry$/i.test(f.name.trim())?f.extra:undefined);return !!adopted&&traits.some(t=>lower(t)===lower(adopted));});
 }
 const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess','BaseSpeed','Sense','ActiveEffectLike',
- 'Resistance','Weakness','Immunity','DamageDice','AdjustStrike','ItemAlteration','CriticalSpecialization','FastHealing']);
+ 'Resistance','Weakness','Immunity','DamageDice','AdjustStrike','ItemAlteration','CriticalSpecialization','FastHealing','MultipleAttackPenalty']);
 /** Conditions the printed text states but the Foundry predicate leaves to the
  * table. They join the predicate, so one that no consumer can state yet keeps
  * the source silent instead of granting more than the text does. */
@@ -369,6 +377,18 @@ export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedC
   if(rule.ignored===true||rule.key==='RollOption'||![...active.active!].some(o=>JSON.stringify(rule.predicate??[]).includes(JSON.stringify(o)))||holds(r,owner,active)!==true)return [];
   return [{rule,id:record.id,name:record.name,selectors:selectors(rule),states:(p:unknown)=>truth(p,owner,active),
    number:(value:unknown)=>settledValue(r,owner,stated(owner,typeof value==='string'&&check.weaponDice?value.replace(/@weapon\.system\.damage\.dice/g,String(check.weaponDice)):value))}];
+ });
+}
+/** Source-owned MAP alternatives, scoped to the actual attack and weapon.
+ * A missing fact never grants a penalty reduction. */
+export function ownedAttackMapCandidates(owner:OwnedCheckOwner,weapon:WeaponAttack,finisher:boolean):MAPCandidate[]{
+ const check:OwnedCheck={kind:'skill',statistic:'athletics',weapon,finisher};
+ return ownedRules(owner).flatMap(r=>{
+  const rule=r.rule;
+  if(rule.key!=='MultipleAttackPenalty'||isDniFeat(r.record.name,r.record.id)||!only(rule,['key','selector','predicate','value','ignored'])||
+   rule.selector!=='attack'||holds(r,owner,check)!==true)return [];
+  const penalty=settledValue(r,owner,rule.value);
+  return penalty!==undefined&&penalty<0?[{sourceId:r.record.id+'/rule:'+r.index,penalty}]:[];
  });
 }
 /** Typed damage modifiers of one Strike, with adjustments of the same slug. */

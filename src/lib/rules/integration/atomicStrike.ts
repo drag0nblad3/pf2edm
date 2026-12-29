@@ -1,3 +1,4 @@
+import {ownedAttackMapCandidates} from '../imports/ownedCheckRules';
 import {attackResponseModifiers} from './attackResponseSpells';
 import {alternatingStrikeOpening,cuttingHeavenSource} from './handwrapsRunes';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -44,7 +45,7 @@ import {MORTAL_VOW_SOURCE,mortalVowDamage,duelistDamage,slayerFollowUp} from './
 import {weaponInfusionDamage} from '../combat/weaponInfusions';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
-import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
+import {IMPALING_FINISHER,finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,confidentFailureDivisor,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
 import {extravagantParryBonus} from '../../playerRules';
 import {heldItemAttackChange,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {internalStrikeIssue} from './internalContainment';
@@ -435,12 +436,12 @@ export function resolvePilotStrike(
  const map=mode==='reaction'&&!actsOnOwnerTurn(attacker,geometry.turnOwnerId)?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const lizard=draftAssist(readState,attacker.id,target);
-  const attackBonus=(late:readonly NumericModifier[]=[])=>getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
+  const attackBonus=(late:readonly NumericModifier[]=[])=>getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:[...ownedAttackMapCandidates(attacker,weapon,finisherIds.includes(instance.actionId)||instance.actionId===IMPALING_FINISHER),...((instance.actionId===FORCE_FLING?forceFlingMapCandidate(
     attacker,
     target,
     weapon,
     geometry
-  ):undefined,damageTypeChoice:options.damageTypeChoice??strikeDamageType(attacker,weapon,target),effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options.nonlethal,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:variant?.suppresses?[...options.checkContributions?.modifierAdjustments??[],...variant.suppresses.map(source=>({id:variant.id+':'+source,priority:60,target:{source},mode:'suppress' as const,reason:variant.source.name}))]:options.checkContributions?.modifierAdjustments,extraModifiers:[
+  ):undefined)??[])],damageTypeChoice:options.damageTypeChoice??strikeDamageType(attacker,weapon,target),effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options.nonlethal,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:variant?.suppresses?[...options.checkContributions?.modifierAdjustments??[],...variant.suppresses.map(source=>({id:variant.id+':'+source,priority:60,target:{source},mode:'suppress' as const,reason:variant.source.name}))]:options.checkContributions?.modifierAdjustments,extraModifiers:[
     ...commonerMobModifiers(attacker,readState,'attack'),
     ...elementalResonanceModifiers(attacker,readState,weapon.traits,geometry.tileMap),
     ...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),
@@ -823,11 +824,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  }
  // Failure effects that deal half of a precision dice pool: Certain
  // Stratagem and Confident Finisher (each halved separately).
- const missPools=[certainStratagemDice(attacker,useInt,check.degree),confidentFailureDice(attacker,instance.actionId,check.degree)].filter(n=>n>0);
+ const missPools=[{dice:certainStratagemDice(attacker,useInt,check.degree),divisor:2},{dice:confidentFailureDice(attacker,instance.actionId,check.degree),divisor:confidentFailureDivisor(attacker)}].filter(p=>p.dice>0);
  // Weapon adept: Implement's Interruption still grazes on a failure.
  const graze=check.degree==='failure'&&instance.mode==='reaction'&&instance.id.includes(IMPLEMENTS_INTERRUPTION)?weaponAdeptMissDamage(attacker):0;
  if((missPools.length||graze)&&!coatingSparesTarget(attacker,weaponId,target.traits)&&(!splash||attacker.side==='pc')){
-   const amount=missPools.reduce((sum,dice)=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/2),0)+graze;
+   const amount=missPools.reduce((sum,{dice,divisor})=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/divisor),0)+graze;
    if(amount>0){
      const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount-graze}];
      const damagePlan:PendingStrikeDamage={

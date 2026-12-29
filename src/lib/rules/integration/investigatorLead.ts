@@ -1,3 +1,5 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {refreshScopedEffect,scopedEffectActivity} from '../effects/sourceScopedEffects';
 import {ownsInvestigationFeat,investigationFeatBindings} from './investigatorFeatContributions';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {GridTile} from '../../../types/pf2e';
@@ -42,19 +44,28 @@ export function investigationSaveModifiers(actor:Combatant,originId:string|undef
 }
 
 const CLUE_IN='actions:25WDi1cVUrW92sUj';
+const CLUE_ALL={source:'feats:264KzmKMK4zqi6AR',name:'Clue Them All In',className:'investigator',level:8};
+type ClueCheck='recall-knowledge'|'seek';
+const clueScope=(investigator:Combatant,target:Combatant,check:ClueCheck,clock:AbilityClock)=>({ownerId:investigator.id,sourceId:CLUE_ALL.source,targetId:target.id,option:JSON.stringify([clock.encounterId,check])});
+export function sharedClueActive(investigator:Combatant,target:Combatant,check:ClueCheck,clock:AbilityClock):boolean{
+ return ownsReviewedClassFeat(investigator,CLUE_ALL,true)&&scopedEffectActivity(investigator.sourceScopedEffects??[],clueScope(investigator,target,check,clock),clock)===true;
+}
 const clueReaction={id:CLUE_IN,traits:['auditory','linguistic'],reaction:true} as const;
 /** Only an actual relevant rolled check may request help. Speech is the
  * supported communication mode; no arbitrary attack/save bonus or global aura. */
-export function clueInBonus(investigator:Combatant,recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>):number{
+export function clueInBonus(investigator:Combatant,recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>,check:ClueCheck='recall-knowledge'):number{
  if(investigator.id===recipient.id||recipient.side!=='pc'||recipient.defeated||target.side!=='enemy'||target.defeated||
-    cannotAct(investigator)||isDniFeat('Clue In',CLUE_IN)||!canTellMonsterHunter(investigator,recipient)||
-    checkCreatureLine(investigator,recipient,tiles).blocked||
-    !combatReactionEligible(investigator,{...clueReaction,traits:[...clueReaction.traits]})||!timedActionReady(investigator,CLUE_IN,clock,600))return 0;
+    isDniFeat('Clue In',CLUE_IN)||!canTellMonsterHunter(investigator,recipient)||checkCreatureLine(investigator,recipient,tiles).blocked)return 0;
+ if(sharedClueActive(investigator,target,check,clock))return investigationCheckModifier(investigator,target.id);
+ if(cannotAct(investigator)||!combatReactionEligible(investigator,{...clueReaction,traits:[...clueReaction.traits]})||!timedActionReady(investigator,CLUE_IN,clock,600))return 0;
  return investigationCheckModifier(investigator,target.id);
 }
-export function spendClueIn(investigator:Combatant,recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>):Combatant{
- if(!clueInBonus(investigator,recipient,target,clock,tiles))throw Error('Clue In unavailable');
- return spendTimedAction(spendCombatReaction(investigator,{...clueReaction,traits:[...clueReaction.traits]}),CLUE_IN,clock,600);
+export function spendClueIn(investigator:Combatant,recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>,check:ClueCheck='recall-knowledge'):Combatant{
+ if(!clueInBonus(investigator,recipient,target,clock,tiles,check))throw Error('Clue In unavailable');
+ if(sharedClueActive(investigator,target,check,clock))return investigator;
+ const spent=spendTimedAction(spendCombatReaction(investigator,{...clueReaction,traits:[...clueReaction.traits]}),CLUE_IN,clock,600);
+ if(!ownsReviewedClassFeat(investigator,CLUE_ALL,true)||!Number.isSafeInteger(clock.nowSeconds)||clock.nowSeconds!<0)return spent;
+ return {...spent,sourceScopedEffects:refreshScopedEffect(spent.sourceScopedEffects??[],clueScope(investigator,target,check,clock),{kind:'elapsed',expiresAtSeconds:clock.nowSeconds!+6})};
 }
 export function clueInOptions(state:readonly Combatant[],recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>){
  return state.flatMap(c=>{const bonus=clueInBonus(c,recipient,target,clock,tiles);return bonus?[{id:c.id,name:c.name,bonus}]:[];});
