@@ -1337,6 +1337,8 @@ export const SUNBOUGH_AP_MODULE: AdventurePathModule<SunboughApState> = {
   presentation: {
     resolveNpcPortrait: (_campaign, npcId, speakerName) =>
       resolveSunboughNpcPortrait(npcId, speakerName),
+    canAccessOutfitter: (_campaign, _sessionNumber, currentNode) =>
+      currentNode.type === 'hub' || currentNode.type === 'conversation',
   },
   equivalenceLedger: SUNBOUGH_EQUIVALENCE_LEDGER,
 };

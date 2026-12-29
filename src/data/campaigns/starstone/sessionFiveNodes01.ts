@@ -110,6 +110,7 @@ export const nodes: Record<string, SessionNode> = {
           dc: 19,
           alternateLore: { names: ['Gozreh', 'Ocean', 'Fishing'], dc: 17 },
           setFlagOnSuccess: 's5_gozreh_omen',
+          extraFlagsOnSuccess: ['s5_otari_buoy_clue'],
           noticesSeedId: 'seed-s5-otari-buoy',
           outcomes: {
             criticalSuccess:

@@ -483,6 +483,7 @@ export interface ExplorationHotspot {
   /** Choosing this sets off the scene's trap. */
   springsTrap?: true;
   setFlagOnSuccess?: string;
+  extraFlagsOnSuccess?: string[];
   noticesSeedId?: string;
   lootFound?: { name: string; gpValue: number; description: string; equipmentSourceId?: string };
   /** The failure text still hands over the loot; only the flag needs a success. */

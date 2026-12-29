@@ -74,7 +74,7 @@ export function draftFinaleScenes(session: SessionModule): void {
         { ...finish('remember_azlant', 'Describe recovering the Prime Harmonic Cipher to protect others', 'The chronicler recognizes the deed and opens the memorial passage.'),
           requiresFlag: 's19_prime_cipher_claimed', setsFlag: respected },
         { ...finish('remember_vault', 'Describe the defense of the Vault of Keys', 'The chronicler recognizes the defense of the Lodge and opens the passage.'),
-          requiresFlag: 's21_climax_victory', setsFlag: respected },
+          requiresFlag: 's21_vault_of_keys_saved', setsFlag: respected },
         { ...finish('oath_check', 'Explain your oath to the Society (Diplomacy)', 'The echoes accept your explanation and let you pass.'),
           skill: 'diplomacy', dc: 38, setsFlag: respected,
           outcomes: { success: 'The echoes accept your explanation and let you pass.', failure: 'The echoes demand a demonstration of skill in the outer court.' } },

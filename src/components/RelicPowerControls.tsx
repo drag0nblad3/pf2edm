@@ -54,7 +54,7 @@ export function RelicPowerControls({ context }: { context: TacticalBoardViewCont
       </div>
       <div className="space-y-1">
         {powers.map((power) => {
-          const useKey = `${activeCombatant.id}:${power.id}`;
+          const useKey = `${encounter.id}:${activeCombatant.id}:${power.id}`;
           const alreadyUsed = usedKeys.has(useKey);
           const enoughActions = activeActionsRemaining >= power.actionCost;
           const needsEnemy = power.targetKind === 'enemy';

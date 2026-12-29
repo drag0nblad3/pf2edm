@@ -35,7 +35,7 @@ export const ASHES_SESSION_13_BROKEN_BANNERS: SessionModule = {
   subtitle: 'Act IV, Chapter 1 · Outer Wards of Ruined Vigil (Level 11)',
   golarionRegion: 'Ruins of Vigil · Outer Gatehouse & Parade Street',
   levelRange: { min: 11, max: 11 },
-  advancementXp: 550,
+  advancementXp: 1000,
   downtimeDays: 3,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -257,7 +257,7 @@ export const ASHES_SESSION_15_VORATH_VAULT: SessionModule = {
   subtitle: 'Act IV, Chapter 3 · Dismantling the Lich’s Relay (Level 12)',
   golarionRegion: 'Ruins of Vigil · Subterranean Phylactery Vault',
   levelRange: { min: 12, max: 12 },
-  advancementXp: 600,
+  advancementXp: 500,
   downtimeDays: 4,
   ventureCaptain: 'Warden-Confessor Mirela Vance',
   summary:
@@ -411,7 +411,7 @@ export const ASHES_SESSION_16_WALL_BREAKER: SessionModule = {
   subtitle: 'Act IV Finale · Holding the Forward Bridgehead (Level 13)',
   golarionRegion: 'Ruins of Vigil · Forward Bridgehead',
   levelRange: { min: 13, max: 13 },
-  advancementXp: 700,
+  advancementXp: 1000,
   downtimeDays: 7,
   ventureCaptain: 'Ser Halden Kerr',
   summary:

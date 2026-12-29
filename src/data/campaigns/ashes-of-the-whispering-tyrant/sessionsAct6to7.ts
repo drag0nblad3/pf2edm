@@ -28,7 +28,7 @@ export const ASHES_SESSION_20_ADORAK_SEAL: SessionModule = {
   subtitle: 'Act VI, Chapter 1 · Consecration Site 5 & Grand Relic Awakening (Level 17)',
   golarionRegion: 'Adorak · Outer Ash-Ring Seal-Stones',
   levelRange: { min: 17, max: 17 },
-  advancementXp: 700,
+  advancementXp: 1000,
   downtimeDays: 2,
   ventureCaptain: 'Warden-Confessor Mirela Vance',
   summary:
@@ -157,7 +157,7 @@ export const ASHES_SESSION_21_SKULLTAKER_GALLERY: SessionModule = {
   subtitle: 'Act VI, Chapter 2 (Side) · Reclaiming Stolen Hero-Reliquaries (Level 18)',
   golarionRegion: 'Outer Gallowspire · Ossuary Trophy Gallery',
   levelRange: { min: 18, max: 18 },
-  advancementXp: 650,
+  advancementXp: 1000,
   downtimeDays: 1,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -263,7 +263,7 @@ export const ASHES_SESSION_22_ECLIPSE_RAMPARTS: SessionModule = {
   subtitle: 'Act VI Finale · Storming Gallowspire’s Threshold (Level 19)',
   golarionRegion: 'Gallowspire · Terraced Approach & Sub-Sanctum Doors',
   levelRange: { min: 19, max: 19 },
-  advancementXp: 800,
+  advancementXp: 1000,
   downtimeDays: 1,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -409,7 +409,7 @@ export const ASHES_SESSION_23_ASH_VAULT: SessionModule = {
   subtitle: 'Act VII, Chapter 1 · Twin Draconic Guardians (Level 20)',
   golarionRegion: 'Gallowspire Sub-Sanctum · Bell-Vault',
   levelRange: { min: 20, max: 20 },
-  advancementXp: 700,
+  advancementXp: 1000,
   downtimeDays: 0,
   ventureCaptain: 'Warden-Confessor Mirela Vance',
   summary:
