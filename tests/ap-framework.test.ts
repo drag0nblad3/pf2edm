@@ -13,7 +13,10 @@ import { createCampaignState } from '../src/data/campaigns/factory';
 import { groupCampaignSaves } from '../src/data/campaigns/library';
 import { ASHES_AP_MODULE } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/module';
 import { ASHES_MAPS } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/mapsAndEncounters';
-import { executeAshesRelicPower } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
+import {
+  deriveAshesEscalationPhase,
+  executeAshesRelicPower,
+} from '../src/data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
 import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
 import { isClassifiedWall } from '../src/data/mapWalls';
 import { registerBuiltInAdventurePaths } from '../src/data/campaigns/registerBuiltInAdventurePaths';
@@ -878,4 +881,62 @@ for (const npc of SUNBOUGH_AP_MODULE.knownNpcs ?? []) {
   assert.ok(npc.portraitUrl, `Expected Sunbough NPC ${npc.id} to have a portraitUrl`);
 }
 
-console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes S0-S9, relics, Sunbough terrain/portraits, and persistence passed');
+// Ashes Act II escalation phases, Fivefold Seal-Chord resonance, and Act II narrative depth.
+assert.equal(deriveAshesEscalationPhase([], null).phase, 'act1-border-watch');
+assert.equal(deriveAshesEscalationPhase(['ashes_corvus_defeated'], null).phase, 'act2-county-intrigue');
+assert.equal(deriveAshesEscalationPhase(['ashes_consecration_site_2'], null).phase, 'act3-gravelands-crusade');
+
+const site2Res = dispatchApSubsystemAction(
+  ASHES_AP_MODULE,
+  relicCampaign,
+  'bastion-vigilance-and-consecration',
+  { type: 'consecrate-site', siteId: 'carrion-hill-ossuary' },
+);
+assert.equal(site2Res.ok, true);
+const stablesRes = dispatchApSubsystemAction(
+  ASHES_AP_MODULE,
+  site2Res.campaign,
+  'bastion-vigilance-and-consecration',
+  { type: 'install-upgrade', upgradeId: 'scout-stables' },
+);
+assert.equal(stablesRes.ok, true);
+const escalatedEncounter = adjustApEncounter(
+  ASHES_AP_MODULE,
+  stablesRes.campaign,
+  s0SkirmishNode.encounter,
+  [],
+);
+const escalatedHero = initializeCombatants(stablesRes.campaign.roster, escalatedEncounter, []).find(
+  (c) => c.sourceCharacterId === relicHero.id,
+);
+const escalatedRelicCond = escalatedHero?.conditions.find((c) => c.name === 'Relic Gift');
+assert.ok(
+  escalatedRelicCond?.checkModifiers?.some(
+    (m) => m.selector === 'save' && m.type === 'status' && m.value === 1 && m.anyEffectTraits?.includes('undead'),
+  ),
+  'Expected 2 Consecration Sites to awaken Fivefold Seal-Chord +1 status save vs undead/void/death',
+);
+assert.ok(
+  escalatedRelicCond?.checkModifiers?.some(
+    (m) => m.selector === 'perception' && m.type === 'circumstance' && m.value === 1,
+  ),
+  'Expected Scout Stables bastion upgrade to project +1 circumstance Perception',
+);
+
+for (const session of (ASHES_AP_MODULE.sessions ?? []).filter((s) => s.sessionNumber >= 5 && s.sessionNumber <= 8)) {
+  assert.ok(
+    (session.reflectionQuestions?.length ?? 0) >= 2,
+    `Expected Act II session ${session.id} to have at least 2 reflection questions`,
+  );
+  for (const node of Object.values(session.nodes)) {
+    if (node.type === 'exploration' && node.mapConfig) {
+      const hsIds = new Set(node.hotspots.map((h) => h.id));
+      for (const m of node.mapConfig.markers) {
+        if (m.hotspotId) assert.ok(hsIds.has(m.hotspotId), `Broken marker ${m.id} in ${node.id}`);
+      }
+    }
+  }
+}
+assert.ok((ASHES_AP_MODULE.knownNpcs?.length ?? 0) >= 15, 'Expected expanded Act I+II Ashes NPC cast (>= 15)');
+
+console.log('Adventure Path framework contracts, subsystems, audit, isolation, Ashes Acts I-II escalation & relics, Sunbough terrain/portraits, and persistence passed');

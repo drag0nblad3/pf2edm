@@ -990,6 +990,39 @@ const ASHES_KNOWN_NPCS: readonly KnownNpcRecord[] = [
       'Steady temple mule-driver who runs consecrated salt from Tamrivena to Lantern Watch and carried the compromised Palatine Seal #19 road-pass.',
     recognizedCharacters: {},
   },
+  {
+    id: 'ashes-npc-henrik-solm',
+    name: 'Archivist-Clerk Henrik Solm',
+    role: 'Lepidstadt Palatine Ledger-Keeper',
+    faction: 'Ustalavic Palatine Council',
+    attitude: 'Indifferent',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-henrik-solm', 'Henrik Solm') ?? undefined,
+    summary:
+      'Meticulous ink-stained customs archivist in Lepidstadt whose quiet devotion to spotless ledgers first uncovers House Evelina’s crimson waivers.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-countess-evelina',
+    name: 'Countess Evelina of Caliphas',
+    role: 'Act II Aristocratic Vampire Broker',
+    faction: 'House Evelina (Caliphas)',
+    attitude: 'Hostile',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-countess-evelina', 'Countess Evelina') ?? undefined,
+    summary:
+      'Velvet-gloved Caliphas vampire aristocrat laundering stolen Lastwall reliquaries to purchase safe passage from the Whispering Way—until Clerk Vesper betrays her.',
+    recognizedCharacters: {},
+  },
+  {
+    id: 'ashes-npc-master-garin',
+    name: 'Master Garin of Vigil',
+    role: 'Rescued Lastwall Armorer & Consecrated Forge-Wright',
+    faction: 'Knights of Lastwall (Lantern Watch)',
+    attitude: 'Friendly',
+    portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-tomas-graves', 'Master Garin') ?? undefined,
+    summary:
+      'Stubborn Lastwall master smith freed from Carrion Hill’s flesh-grafting foundry who establishes Lantern Watch’s Consecrated Forge ahead of the Gravelands march.',
+    recognizedCharacters: {},
+  },
 ];
 
 const ASHES_EQUIVALENCE_LEDGER: readonly AdventurePathEquivalenceRecord[] = [
