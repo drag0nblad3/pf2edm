@@ -1,5 +1,5 @@
 import {executeEndTurn,endTurnRequest,resumeEndTurn,type NativeTurnGeometry} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {executeBasicAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {executeBasicAction,moveRequest,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {shieldBlockHardness} from '../src/lib/playerEquipmentRules';
 import {reconcileCreatedShield} from '../src/lib/rules/effects/createdArmor';
 import {projectTemporaryPropertyRunes} from '../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade';
@@ -476,18 +476,19 @@ export function checkTurnBoundarySpellEntry(entry:CompiledEntry,doc:SourceDoc):R
     check(r.status==='rejected'&&JSON.stringify(r.snapshot.state)===JSON.stringify(snap.state),'Unauthorized rank-ten cast changed state');
    });continue;}
    if(kind==='spell.action-obligation'){
-    for(const [natural,rounds] of [[1,4],[10,2],[15,1],[20,0]])for(const move of ['none','step','stride'])run(tradition+' R'+rank+' '+natural+' '+move,()=>{
+    for(const [natural,rounds] of [[1,4],[10,2],[15,1],[20,0]])for(const move of ['none','step','stride','fly','swim'])run(tradition+' R'+rank+' '+natural+' '+move,()=>{
      const {owner,foe,cast}=setup(rank,tradition),state=cast([owner,foe],foe.id,(natural-0.5)/20);
      check(state[0].actionsRemaining===1&&state[1].currentHp===foe.currentHp,'Cast debit or immediate damage');
      const marker=state[1].conditions.find(c=>c.actionObligation);check((marker?.durationRounds??0)===rounds,'Wrong save duration');
      let next=state;if(move!=='none'&&rounds){
-      const snap=initialCombatantSnapshot(state),moved=executeBasicAction(snap,moveRequest('boundary:move',foe.id,move as 'step'|'stride',3,0),snap.revision,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:foe.id}});
+      const water=move==='swim'?new Map([2,3].map(x=>[x+',0',{x,y:0,terrain:'water' as const}])):geometry.tileMap;
+      const snap=initialCombatantSnapshot(state.map(c=>c.id===foe.id?{...c,alternateSpeeds:{fly:25,swim:25}}:c)),moved=executeBasicAction(snap,moveRequest('boundary:move',foe.id,move as 'step'|'stride'|'fly'|'swim',3,0),snap.revision,{encounter:geometry.encounter,tileMap:water,strike:{...geometry,tileMap:water,turnOwnerId:foe.id},...(move==='swim'?{delegatedSwimActorId:foe.id}:{})});
       check(moved.state.find(a=>a.id===foe.id)?.x===3,'Native movement did not execute');next=moved.state;
-      check(!!next.find(a=>a.id===foe.id)?.conditions.find(c=>c.actionObligation)?.actionObligation?.fulfilled===(move==='stride'),'Wrong activity receipt');
+      check(!!next.find(a=>a.id===foe.id)?.conditions.find(c=>c.actionObligation)?.actionObligation?.fulfilled===(['stride','fly','swim'].includes(move)),'Wrong activity receipt');
      }
      const {result}=end(next,foe.id);if(result.status!=='completed')throw Error('Turn end '+result.status+' '+JSON.stringify('issues'in result?result.issues:[]));
      const recipient=result.snapshot.state.find(a=>a.id===foe.id)!;
-     check(recipient.currentHp===foe.currentHp-(rounds&&move!=='stride'?rank*2:0),'Incorrect recurring damage');
+     check(recipient.currentHp===foe.currentHp-(rounds&&!['stride','fly','swim'].includes(move)?rank*2:0),'Incorrect recurring damage');
      check((recipient.conditions.find(c=>c.actionObligation)?.durationRounds??0)===Math.max(0,rounds-1),'Wrong recipient-end expiry');
     });
    }else if(kind==='spell.renewable-shield'){
@@ -496,7 +497,17 @@ export function checkTurnBoundarySpellEntry(entry:CompiledEntry,doc:SourceDoc):R
      check(a.actionsRemaining===2&&a.freeHands===1&&a.shield?.hardness===hard&&a.shield?.currentHp===1&&a.shield?.brokenThreshold===0&&a.shield.acBonus===2&&a.hasShieldBlock&&!!mark&&a.conditions.some(c=>c.name==='Shield Raised'),'Incorrect shield creation');
      check(shieldBlockHardness(a,{damageType:'piercing'})===hard+2&&shieldBlockHardness(a,{damageType:'slashing'})===hard+2&&shieldBlockHardness(a,{damageType:'bludgeoning'})===hard,'Wrong contextual hardness');
      const bad=initialCombatantSnapshot([{...owner,freeHands:0},foe]);check(executeCompiledEffectSpell(bad,req(owner.id),bad.revision,geometry,{next:()=>.5}).status==='rejected','Cast with occupied hands did not refuse');
-     const broken=reconcileCreatedShield({...a,shield:{...a.shield!,currentHp:0}});
+     const blade=weapon({id:'shield-test-blade',name:'Longsword',group:'sword',damageType:'slashing',attackBonus:30,damageDice:4,damageDie:8,damageBonus:8});
+     const striker={...foe,x:1,weapons:[blade],heldWeaponHands:{[blade.id]:1},freeHands:1},shielded={...a,reactionAvailable:true};
+     const strike=initialCombatantSnapshot([shielded,striker]),blow=strikeRequest('boundary:shield-block',striker.id,shielded.id,blade.id),g={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:striker.id}};
+     const hit=dispatchCombatAction(strike,blow,strike.revision,g,{next:()=>.9});
+     const pending=hit.snapshot.pending,choice=pending?.choices.find(c=>c.actionId==='reaction:shield-block');
+     check(!!pending&&!!choice,'Shield Block not offered for physical Strike');
+     const blocked=resumeCombatAction(hit.snapshot,{id:'boundary:block',transactionId:blow.id,windowId:pending!.windowId,choiceId:choice!.id},hit.snapshot.revision,g,{next:()=>.9});
+     const unblocked=resumeCombatAction(hit.snapshot,{id:'boundary:decline',transactionId:blow.id,windowId:pending!.windowId,choiceId:null},hit.snapshot.revision,g,{next:()=>.9});
+     check(!blocked.snapshot.pending&&!unblocked.snapshot.pending,'Shield Block did not settle');
+     const broken=reconcileCreatedShield(blocked.snapshot.state.find(c=>c.id===a.id)!);
+     check(broken.currentHp===unblocked.snapshot.state.find(c=>c.id===a.id)!.currentHp+hard+2&&!broken.reactionAvailable,'Shield Block did not prevent contextual Hardness or spend reaction');
      check(!broken.shield&&broken.freeHands===2&&!broken.hasShieldBlock,'Broken shield did not free hand/grant');
      // One owner start/end pair authorizes the next Sustain only.
      const before=initialCombatantSnapshot([broken,foe]).state;
@@ -507,19 +518,26 @@ export function checkTurnBoundarySpellEntry(entry:CompiledEntry,doc:SourceDoc):R
      check(!expired[0].shield&&!expired[0].conditions.some(c=>c.renewableShield),'Unrenewed spell persisted');
     });
    }else if(kind==='spell.weapon-end-turn-damage'){
-    for(const count of [0,1,4,5])run(tradition+' R'+rank+' hits '+count,()=>{
+    for(const count of [0,1,4,5,'real'] as const)run(tradition+' R'+rank+' hits '+count,()=>{
      const {owner,ally,foe,w,other,cast}=setup(rank,tradition),turnId=JSON.stringify([1,ally.id]),prior={id:'prior',turnId,weaponId:w.id,targetId:foe.id,outcome:'success' as const};
      const state=cast([owner,{...ally,weaponAttemptsThisTurn:[prior]},foe],ally.id,.5,w.id);
      check(state[0].actionsRemaining===1&&state[1].conditions.some(c=>c.weaponEndTurnDamage&&c.weaponId===w.id),'Weapon marker/debit missing');
-     const attempts=[prior,...Array.from({length:count},(_,i)=>({...prior,id:'new:'+i})),{...prior,id:'miss',outcome:'failure' as const},{...prior,id:'other',weaponId:other.id},{...prior,id:'reaction',turnId:'off-turn'}];
-     const {result,g}=end([state[0],{...state[1],weaponAttemptsThisTurn:attempts},state[2]],ally.id);
+     let acted=state;
+     if(count==='real'){
+      const snap=initialCombatantSnapshot(state),req=strikeRequest('boundary:actual-weapon-strike',ally.id,foe.id,w.id),g={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:ally.id}};
+      const r=dispatchCombatAction(snap,req,snap.revision,g,{next:()=>.9});
+      check(!r.snapshot.pending&&r.snapshot.state.find(c=>c.id===foe.id)!.currentHp<foe.currentHp,'Actual Strike did not hit');
+      acted=r.snapshot.state;
+     }
+     const attempts=[prior,...Array.from({length:typeof count==='number'?count:0},(_,i)=>({...prior,id:'new:'+i})),{...prior,id:'miss',outcome:'failure' as const},{...prior,id:'other',weaponId:other.id},{...prior,id:'reaction',turnId:'off-turn'}];
+     const {result,g}=end(count==='real'?acted:[state[0],{...state[1],weaponAttemptsThisTurn:attempts},state[2]],ally.id);
      let done=result;
      if(result.status==='pending'){
       const chosen=result.snapshot.pending?.choices.find(c=>c.decisionTargetId===foe.id);
       if(!chosen)throw Error('No adjacent choice');done=resumeEndTurn(result.snapshot,{id:'choose',transactionId:result.snapshot.pending!.request.id,windowId:result.snapshot.pending!.windowId,choiceId:chosen.id},g,result.snapshot.revision,{next:()=>0});
      }
      if(done.status!=='completed')throw Error('End turn '+done.status+' '+JSON.stringify('issues'in done?done.issues:[]));
-     check(done.snapshot.state.find(a=>a.id===foe.id)!.currentHp===foe.currentHp-Math.min(count,4)*Math.ceil(rank/2),'Incorrect capped sonic damage');
+     check(done.snapshot.state.find(a=>a.id===foe.id)!.currentHp===acted.find(c=>c.id===foe.id)!.currentHp-Math.min(count==='real'?1:count,4)*Math.ceil(rank/2),'Incorrect capped sonic damage');
      check(done.snapshot.state.find(a=>a.id===owner.id)!.currentHp===owner.currentHp,'Wrong recipient');
     });
    }
