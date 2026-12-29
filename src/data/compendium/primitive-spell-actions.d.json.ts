@@ -75,6 +75,7 @@ export interface Program {
   publication: string;
   rangeFt: number;
   rangeText?: string;
+  saveModifiers?: Array<{ type: 'status' | 'circumstance' | 'item'; value: number; whenAny: Array<string>; }>;
   secondaryRecipient?: string;
   selfHealing?: boolean;
   sharedTargets?: number;

@@ -14,7 +14,7 @@ import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 /** One thing a timed benefit gives, from a spell or an activated item. */
 export type TimedGrant=
  |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance'|'item';readonly value:number;readonly traits?:readonly string[]}
- |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness'|'immunity';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
+ |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness'|'immunity';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[];readonly exceptTypes?:readonly string[]}
  |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed';/** The land Speed, up to `feet`. */readonly atMost?:'land-speed'}
  |{readonly kind:'concealed'}
  |{readonly kind:'sense';readonly sense:'darkvision'}
