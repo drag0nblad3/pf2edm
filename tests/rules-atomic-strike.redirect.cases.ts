@@ -116,6 +116,15 @@ assert.equal(blockActor.currentHp,declineActor.currentHp+5);
 assert.equal(guardianRestrictedReactionEligible(blockActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),false);
 assert.equal(guardianRestrictedReactionEligible(declineActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),true);
 assert.equal(declineActor.shield?.currentHp,100);
+const quickBlock={...restrictedBlocker,className:'Champion',level:8,firstTurnStarted:true,conditions:[{name:'Shield Raised' as const}],feats:[{id:'feats:pRqcm5P2ZFihSpVI',name:'Quick Shield Block',level:8,category:'Class'}] as Combatant['feats']};
+const quickReady=grantGuardianInitiativeReactions(quickBlock,clock.encounterId);
+const qb={id:'reaction:shield-block',traits:[]};
+assert.ok(guardianRestrictedReactionEligible(quickReady,qb,clock.encounterId));
+assert.equal(guardianRestrictedReactionEligible(quickReady,reactionAction,clock.encounterId),false);
+assert.equal(guardianRestrictedReactionEligible(grantGuardianInitiativeReactions({...quickBlock,firstTurnStarted:false},clock.encounterId),qb,clock.encounterId),false);
+const quickSpent=spendGuardianRestrictedReaction(quickReady,qb,clock.encounterId);
+assert.equal(guardianRestrictedReactionEligible(quickSpent,qb,clock.encounterId),false);
+
 
 
 // The linked defensive ephemeral modifier is applied to the actual enemy

@@ -82,6 +82,30 @@ const feat=(name:string,extra?:string)=>({id:'feat-'+name+(extra??''),name,categ
  const base=compiledEffectSpellRequest('mercy-body',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:1},ally.id);
  assert.equal(previewCompiledEffectSpell(initial,{...base,choices:{...base.choices,devotionFeat:{kind:'mercy',condition:'Sickened'}}},spellGeometry).allowed,false);
 }
+// Greater devotion choices use the same cast, save, and counteract owners.
+{
+ const caster={...champion('Touch of the Void',8),feats:[feat('Cruelty'),{...feat('Greater Cruelty'),id:'feats:u2rvvAqZBugZgcYg',level:8}]};
+ const foe={...saveEnemy,id:'greater-cruelty-foe',x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,traits:['humanoid'],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const state=cast(caster,foe.id,[foe],()=>.01,'greater-cruelty',{kind:'cruelty',condition:'Stupefied'});
+ assert.equal(state.find(c=>c.id===foe.id)!.conditions.find(c=>c.name==='Stupefied')?.value,2);
+ assert.equal(state.find(c=>c.id===foe.id)!.conditions.some(c=>c.name==='Enfeebled'),false);
+ const {mercyConditions,devotionFeatIssue}=await import('../src/lib/rules/integration/devotionFeats');
+ assert.ok(devotionFeatIssue([{...caster,feats:[feat('Cruelty')]},foe],caster.id,'spells:jFmWSIpJGGebim6y',[foe.id],{kind:'cruelty',condition:'Clumsy'},1));
+ const healer={...champion('Lay on Hands',8),feats:[feat('Mercy','Mercy of the Mind'),{...feat('Greater Mercy'),id:'feats:kZdcoaTD849QalR9',level:8}]};
+ assert.ok(mercyConditions(healer).includes('Slowed'));
+ assert.ok(mercyConditions(healer).includes('Confused'));
+ assert.ok(!mercyConditions(healer).includes('Drained'));
+ const ally={...foe,id:'greater-mercy-ally',side:'pc' as const,conditions:[{name:'Slowed' as const,value:1,sourceId:'slow',applicationId:'slow-1',counteractTarget:{kind:'spell' as const,rank:1,dc:12}}]};
+ const healed=cast(healer,ally.id,[ally],()=>.95,'greater-mercy',{kind:'mercy',condition:'Slowed'}).find(c=>c.id===ally.id)!;
+ assert.equal(healed.conditions.some(c=>c.name==='Slowed'),false);
+}
+{
+ const caster={...champion('Lay on Hands',8),feats:[{...feat('Heal Mount'),id:'feats:LnSMRHjMArCkE4w1',level:8}]};
+ const mount={...saveEnemy,id:'healing-mount',side:'pc' as const,x:caster.x+1,y:caster.y,traits:['animal'],isMount:true,masterCombatantId:caster.id,currentHp:1,maxHp:100,tempHp:0,conditions:[]};
+ assert.equal(cast(caster,mount.id,[mount],()=>.95,'heal-own-mount').find(c=>c.id===mount.id)!.currentHp,41);
+ const other={...mount,masterCombatantId:'other-owner'};
+ assert.equal(cast(caster,other.id,[other],()=>.95,'heal-other-mount').find(c=>c.id===other.id)!.currentHp,25);
+}
 // Mercy against creature abilities: a creature effect's level and DC, and a creature's hold (its Escape DC).
 {
  const caster={...champion('Lay on Hands',4),feats:[feat('Mercy','Mercy of the Body'),feat('Mercy','Mercy of Grace'),feat('Mercy','Mercy of the Mind')]};

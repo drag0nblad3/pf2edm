@@ -531,7 +531,7 @@ export function resolveRolledEffectSave(
    coveringArmor(c),
    c.playerAttributes?.dex,
    save,
-   contributions.damaging===true
+   contributions.damaging===true,c
  ),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
