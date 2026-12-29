@@ -16,7 +16,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
   raidoKaanParley: {
     id: 'sunbough-b5-raido-kaan',
     title: 'Diplomatic Dilemma: Sovereign Dragon Raido-Kaan',
-    subtitle: 'Book 5, Session 16 · Sunbough Ceremonial Courtyard (24×32)',
+    subtitle: 'Book 5, Session 16 · Magaambya Ceremonial Courtyard (24×32)',
     description:
       'Ancient sovereign dragon Raido-Kaan descends into the Collegium courtyard demanding the central fragment of the Soulkeeping Scepter. If Lore-Keeper Asunna’s diplomacy collapses, the golden-scaled visitor tests the cohort in open battle!',
     intendedPartyLevel: 15,
@@ -61,7 +61,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'loot-b5-raido-kaan-parley-gorget-of-the-primal-roar',
         name: 'Gorget of the Primal Roar',
         gpValue: 1250,
-        description: 'Once worn by a Ten-Warriors champion. The wardens of the Crimson Gate will know whose it was.',
+        description: 'Once worn by a Ten Magic Warriors champion. The wardens of the Crimson Gate will know whose it was.',
         equipmentSourceId: 'equipment:WYg2dZ8UK1N3rpgs',
       },
     ],
@@ -111,10 +111,10 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
 
   kafiraNoodleAmbush: {
     id: 'sunbough-b5-noodle-ambush',
-    title: 'Kafira Noodle Bombs: Gimmerling Saboteurs',
-    subtitle: 'Book 5, Session 16 · Kafira Canal-Market Plaza (18×24)',
+    title: 'Nantambu Noodle Bombs: Gimmerling Saboteurs',
+    subtitle: 'Book 5, Session 16 · Nantambu Canal-Market Plaza (18×24)',
     description:
-      'At the final rigged alchemical noodle cart in Kafira’s bustling market square, four laughing fey saboteurs leap from canvas awnings to keep the fuse burning!',
+      'At the final rigged alchemical noodle cart in Nantambu’s bustling market square, four laughing fey saboteurs leap from canvas awnings to keep the fuse burning!',
     intendedPartyLevel: 15,
     expectedSeverity: 'Low',
     gridWidth: SUNBOUGH_BOOK5_MAPS.kafiraNoodleStreets.gridWidth,
@@ -167,7 +167,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'loot-b5-boots-of-speed',
         name: 'Boots of Speed (Coach Mafika’s Gratitude)',
         gpValue: 3000,
-        description: 'Gifted by Coach Mafika and Kafira’s grateful noodle vendors when all three carts are saved without casualties.',
+        description: 'Gifted by Coach Mafika and Nantambu’s grateful noodle vendors when all three carts are saved without casualties.',
       },
     ],
   },
@@ -1036,7 +1036,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
         id: 'loot-b5-skartik-vault',
         name: 'Four Tuned Sand-Skimmers, 14 Days Fuel & Cantina Weapon Vault',
         gpValue: 8200,
-        description: 'Everything needed to race across Akitra’s four desert legs and overtake The Mandibles of Ruin!',
+        description: 'Everything needed to race across Akiton’s four desert legs and overtake The Mandibles of Ruin!',
       },
     ],
   },
@@ -1630,7 +1630,7 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     title: 'Bridge Finale (D8): The Sovereign of Biting Swarms',
     subtitle: 'Book 5 Finale · Mandibles of Ruin Bridge (24×36)',
     description:
-      'Beneath the blazing crimson sky of Akitra, the robed Sovereign of Biting Swarms commands twin Soulshredder Cannons and Crimson Devotees on the armored bridge—while the First Sun-Mage dismantles bridge wards and stands ready to deflect a fatal blow! Break a cannon and the spirit drawn from it is slowed; destroy the cannon and the spirit is gone. The ship falls with its Sovereign. Remember: deal area damage at 0 HP to shatter the Sovereign’s Discorporate swarm!',
+      'Beneath the blazing crimson sky of Akiton, the robed Sovereign of Biting Swarms commands twin Soulshredder Cannons and Crimson Devotees on the armored bridge—while Old-Mage Jatembe dismantles bridge wards and stands ready to deflect a fatal blow! Break a cannon and the spirit drawn from it is slowed; destroy the cannon and the spirit is gone. The ship falls with its Sovereign. Remember: deal area damage at 0 HP to shatter the Sovereign’s Discorporate swarm!',
     intendedPartyLevel: 17,
     expectedSeverity: 'Severe',
     gridWidth: SUNBOUGH_BOOK5_MAPS.mandiblesLowerDeck.gridWidth,
@@ -1695,9 +1695,9 @@ export const SUNBOUGH_BOOK5_ENCOUNTER_MAP = {
     lootDrops: [
       {
         id: 'loot-b5-sovereign-regalia',
-        name: 'Sovereign’s Crimson Staff, Planar Return Key & First Sun-Mage’s Gratitude',
+        name: 'Sovereign’s Crimson Staff, Planar Return Key & Old-Mage Jatembe’s Gratitude',
         gpValue: 18000,
-        description: 'Crashes The Mandibles of Ruin into the Chitin Hivelands and carries the First Sun-Mage safely home to confront the Caustic Egg in Book 6!',
+        description: 'Crashes The Mandibles of Ruin into the Chitin Hivelands and carries Old-Mage Jatembe safely home to confront the Caustic Egg in Book 6!',
       },
     ],
   },

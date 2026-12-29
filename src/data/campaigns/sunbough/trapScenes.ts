@@ -283,7 +283,7 @@ export const SUNBOUGH_TRAP_SCENES = {
   alehouseStingerWard: trapScene({
     id: 's11-stinger-ward',
     title: 'The Cellar Trapdoor',
-    location: 'Julara Alehouse · Northeast Storeroom',
+    location: 'Jula Alehouse · Northeast Storeroom',
     backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaAlehouse.url,
     narration:
       'The trapdoor has an iron ring, a century of beer stains, and a circle of fresh violet runes. There is dried blood on the ring itself, and a single small hole punched clean through the plank beside it.',
@@ -328,7 +328,7 @@ export const SUNBOUGH_TRAP_SCENES = {
   noodleCart: trapScene({
     id: 's16-rigged-noodle-cart',
     title: 'The Missing Noodle Cart',
-    location: 'Kafira · A Quiet Canal Landing',
+    location: 'Nantambu · A Quiet Canal Landing',
     backdropUrl: SUNBOUGH_BOOK5_MAPS.kafiraNoodleStreets.url,
     narration:
       'Coach Mafika’s noodle cart is back at the bottom of a quiet landing: rainbow paint, brass bell, and a smell of ginger. The ginger is right. The smell of lamp oil underneath it is not, and somebody has painted the menu with the wrong number of dumplings.',

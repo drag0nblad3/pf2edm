@@ -53,7 +53,7 @@ export const S3_BEETLE_CIPHER_PUZZLE: OptionalPuzzle = {
       'Notched jade wax-stamp linking the campus tremors to an unknown collector smuggling a caustic specimen.',
   },
   solveNarration:
-    'BEETLE EGG! The shifted margin code snaps clear: someone using a beetle-wing cipher secretly redirected the subterranean tremors to distract campus faculty while smuggling a "caustic egg" out of the Old Storeroom Wing. You pocket the emerald seal—ready to cross-check it in Kafira.',
+    'BEETLE EGG! The shifted margin code snaps clear: someone using a beetle-wing cipher secretly redirected the subterranean tremors to distract campus faculty while smuggling a "caustic egg" out of the Old Storeroom Wing. You pocket the emerald seal—ready to cross-check it in Nantambu.',
   failNarration:
     'The green-ink shorthand resists your hurried decoding, leaving the outside patron’s trail cold for now.',
 };
@@ -102,7 +102,7 @@ export const S7_ARCHIVE_STRONGBOX_PUZZLE: OptionalPuzzle = {
   bypassDc: 24,
   maxAttempts: 3,
   failureHint:
-    'Trace the conspiracy from Book 1 to Kafira: Emerald Serpent wax, Beetle-Wing correspondent, and the relocated Caustic Egg.',
+    'Trace the conspiracy from Book 1 to Nantambu: Emerald Serpent wax, Beetle-Wing correspondent, and the relocated Caustic Egg.',
   setsFlagOnSolve: 's7_archive_strongbox_solved',
   lootReward: {
     name: 'Salathar’s Ward-Breaker Seal & Egg Manifest (180 gp)',
@@ -111,7 +111,7 @@ export const S7_ARCHIVE_STRONGBOX_PUZZLE: OptionalPuzzle = {
       'Counter-signed shipping ledger and disruption charm that strips High Speaker Salathar’s opening ritual poise in the manor climax.',
   },
   solveNarration:
-    'Three brass tumblers click open! Inside lie Salathar’s ward-counter keys and a damp shipping docket tracing the Caustic Egg west toward the Drowned Reaches—exposing the High Speaker’s ritual defenses before you storm his sanctum!',
+    'Three brass tumblers click open! Inside lie Salathar’s ward-counter keys and a damp shipping docket tracing the Caustic Egg west toward the Sodden Lands—exposing the High Speaker’s ritual defenses before you storm his sanctum!',
   failNarration:
     'Saltwater swells the brass tumblers shut; High Speaker Salathar’s sanctum wards will stand at full strength.',
 };
@@ -119,15 +119,15 @@ export const S7_ARCHIVE_STRONGBOX_PUZZLE: OptionalPuzzle = {
 export const S11_KORIDE_ROUTE_PUZZLE: OptionalPuzzle = {
   id: 'puz-sunbough-s11-beetle-triangulation',
   title: 'Triangulating the Beetle-Wing Supply Drop',
-  subtitle: 'Arc 1 Finale · Drowned Reaches Smuggling Grid (Books 1-3)',
+  subtitle: 'Arc 1 Finale · Sodden Lands Smuggling Grid (Books 1-3)',
   prompt:
-    'Across the Hall of the Watchful Ibex’s coastal chart, three intercepted storm-lantern bearings converge on the exact headland cove where the Knights of the Squall receive illicit ritual shipments funded under the beetle-wing cipher. Pinpoint the hidden cove before Ajban’s midnight sacrifices finish.',
+    'Across the Hall of the Watchful Ibex’s coastal chart, three intercepted storm-lantern bearings converge on the exact headland cove where the Knights of Abendego receive illicit ritual shipments funded under the beetle-wing cipher. Pinpoint the hidden cove before Ajban’s midnight sacrifices finish.',
   mechanic: {
     kind: 'triangulation',
     size: 5,
     bearings: [
       {
-        name: 'Red-Silt Beacon',
+        name: 'Bloodsalt Beacon',
         x: 1,
         y: 2,
         dx: 1,
@@ -136,7 +136,7 @@ export const S11_KORIDE_ROUTE_PUZZLE: OptionalPuzzle = {
         direction: 'East',
       },
       {
-        name: 'Kituva Cliff-Marker',
+        name: 'Kiutu Cliff-Marker',
         x: 3,
         y: 0,
         dx: 0,
@@ -145,7 +145,7 @@ export const S11_KORIDE_ROUTE_PUZZLE: OptionalPuzzle = {
         direction: 'South',
       },
       {
-        name: 'Julara Harbor Spire',
+        name: 'Jula Harbor Spire',
         x: 1,
         y: 4,
         dx: 1,
@@ -158,15 +158,15 @@ export const S11_KORIDE_ROUTE_PUZZLE: OptionalPuzzle = {
   clueFlags: [
     {
       flag: 's3_beetle_cipher_decoded',
-      hint: 'Red-Silt Beacon bearing: Due East from (1, 2).',
+      hint: 'Bloodsalt Beacon bearing: Due East from (1, 2).',
     },
     {
       flag: 's7_archive_strongbox_solved',
-      hint: 'Kituva Cliff-Marker bearing: Due South from (3, 0).',
+      hint: 'Kiutu Cliff-Marker bearing: Due South from (3, 0).',
     },
     {
       flag: 's11_ally_iron_tail_smiths',
-      hint: 'Julara Harbor Spire bearing: Northeast from (1, 4).',
+      hint: 'Jula Harbor Spire bearing: Northeast from (1, 4).',
     },
   ],
   dials: [],
@@ -180,7 +180,7 @@ export const S11_KORIDE_ROUTE_PUZZLE: OptionalPuzzle = {
     name: 'Intercepted Storm-Knight Ritual Coffer (260 gp)',
     gpValue: 260,
     description:
-      'Seized supply crate delaying Ajban’s ritual timetable by 2 full hours and confirming the coastal broker’s tie to Sunbough.',
+      'Seized supply crate delaying Ajban’s ritual timetable by 2 full hours and confirming the coastal broker’s tie to Magaambya.',
   },
   solveNarration:
     'Dead-on! Rebel skiffs intercept the midnight barge at Cove (3, 2), dumping two crates of blood-incense into the surf—shaving two crucial hours off Ajban’s Sacrifice Clock and securing a coffer of silvered storm-trade coin!',
@@ -196,14 +196,14 @@ export const S11_BEETLE_TRIANGULATION_NODE: ExplorationScene = {
   backdropUrl: SUNBOUGH_BOOK3_MAPS.jularaTownOverview.url,
   restAvailability: 'short_only',
   narration:
-    'Pinned beside Father Heverin’s weathered harbor map are three damp coastal dispatch slips stamped with the same tiny beetle-wing sigil you first encountered beneath Sunbough’s Tree-Stump Library. Intersect the three lantern bearings to raid the Knights of the Squall’s ritual supply barge before dawn!',
+    'Pinned beside Father Heverin’s weathered harbor map are three damp coastal dispatch slips stamped with the same tiny beetle-wing sigil you first encountered beneath Magaambya’s Tree-Stump Library. Intersect the three lantern bearings to raid the Knights of Abendego’s ritual supply barge before dawn!',
   allowExplorationActivityPick: false,
   minHotspotsRequired: 1,
   minHotspotsHint: 'Verify the harbor tide tables or triangulate the smuggling cove on the chart puzzle.',
   hotspots: [
     {
       id: 'hs-s11-tide-logs',
-      label: 'Cross-check Julara’s harbor tide logs against the beetle-wing slips',
+      label: 'Cross-check Jula’s harbor tide logs against the beetle-wing slips',
       description:
         'Confirm which coastal headland can hide a shallow-draft barge at low tide (Society or Survival DC 27).',
       skill: 'society',
@@ -231,7 +231,7 @@ export const S14_IXAMA_CHIME_PUZZLE: OptionalPuzzle = {
   title: 'The Living-Gold Chime Arch of Cloud Dragon Ixama',
   subtitle: 'Arc 2 · Five Masks of Ixama (Book 3 -> Book 4 Siege Payoff)',
   prompt:
-    'Beneath Osibura’s sunlit terrace hangs an antique four-bar arch of living gold cast in Cloud Dragon Ixama’s memory. Strike the four resonant tones in the exact cadence of a Sunbough day—Dawn, Monsoon, Canopy, Sun—to awaken the terrace’s ancient acoustic barrier before General Workana’s war-horns sound.',
+    'Beneath Osibu’s sunlit terrace hangs an antique four-bar arch of living gold cast in Cloud Dragon Ixama’s memory. Strike the four resonant tones in the exact cadence of a Magaambya day—Dawn, Monsoon, Canopy, Sun—to awaken the terrace’s ancient acoustic barrier before General Workana’s war-horns sound.',
   mechanic: {
     kind: 'melody',
     notes: [
@@ -245,15 +245,15 @@ export const S14_IXAMA_CHIME_PUZZLE: OptionalPuzzle = {
   clueFlags: [
     {
       flag: 's8_ixama_awakened',
-      hint: 'Red-Silt Mosaic: Ixama’s greeting hymn rises cleanly from Dawn through Monsoon and Canopy to the high Sun.',
+      hint: 'Bloodsalt Mosaic: Ixama’s greeting hymn rises cleanly from Dawn through Monsoon and Canopy to the high Sun.',
     },
     {
       flag: 's11_koride_route_triangulated',
-      hint: 'Julara Archivist Note: The four living-gold bars ring in ascending harmonic order.',
+      hint: 'Jula Archivist Note: The four living-gold bars ring in ascending harmonic order.',
     },
     {
       flag: 's12_workana_ruse_set',
-      hint: 'Mzala Embassy Intel: General Workana’s armored vanguard hates sudden acoustic disorientation.',
+      hint: 'Mzali Embassy Intel: General Workana’s armored vanguard hates sudden acoustic disorientation.',
     },
   ],
   dials: [],
@@ -266,19 +266,19 @@ export const S14_IXAMA_CHIME_PUZZLE: OptionalPuzzle = {
     name: 'Living-Gold Chime Tuning-Fork (340 gp)',
     gpValue: 340,
     description:
-      'Resonant Osibura terrace chime that disrupts General Workana’s siege wave and rings true in Book 6’s Sun-Circle.',
+      'Resonant Osibu terrace chime that disrupts General Workana’s siege wave and rings true in Book 6’s Sun-Circle.',
   },
   solveNarration:
-    'DAWN — MONSOON — CANOPY — SUN! A shimmering chord rolls down Osibura’s vine terraces, charging the stone perimeter with Cloud Dragon Ixama’s protective echo—ready to rattle General Workana’s siege vanguard when battle joins!',
+    'DAWN — MONSOON — CANOPY — SUN! A shimmering chord rolls down Osibu’s vine terraces, charging the stone perimeter with Cloud Dragon Ixama’s protective echo—ready to rattle General Workana’s siege vanguard when battle joins!',
   failNarration:
-    'The living-gold bars answer with a muted thrum; Osibura’s defenders must face the coming siege without the ancient acoustic barrier.',
+    'The living-gold bars answer with a muted thrum; Osibu’s defenders must face the coming siege without the ancient acoustic barrier.',
 };
 
 export const S14_IXAMA_CHIME_NODE: ExplorationScene = {
   id: 's14-ixama-chime-lead',
   type: 'exploration',
   title: 'Hidden Terrace · Living-Gold Chimes of Ixama',
-  location: 'The Golden City of Osibura · Upper Wind-Chime Arch',
+  location: 'The Golden City of Osibu · Upper Wind-Chime Arch',
   backdropUrl: SUNBOUGH_BOOK4_MAPS.osiburaOverview.url,
   restAvailability: 'short_only',
   narration:
@@ -309,7 +309,7 @@ export const S14_IXAMA_CHIME_NODE: ExplorationScene = {
   optionalPuzzle: S14_IXAMA_CHIME_PUZZLE,
   returnNodeId: 's14-osibura-hub',
   nextNodeId: 's14-osibura-hub',
-  nextLabel: 'Return to Osibura’s Living-Gold Terraces',
+  nextLabel: 'Return to Osibu’s Living-Gold Terraces',
 };
 
 export const S17_MIRROR_CONDUIT_PUZZLE: OptionalPuzzle = {
@@ -358,57 +358,57 @@ export const S23_FIVE_BRANCHES_MASTER_PUZZLE: OptionalPuzzle = {
   title: 'The Concord Seal of the Five Branches',
   subtitle: 'Campaign-Long Master Puzzle (Books 1 -> 6 Finale Payoff)',
   prompt:
-    'As the First Sun-Mage’s light-net tightens above the Sun-Circle, five ancient plinths etched with the crests of Sunbough’s Five Branches flare awake around the threshold. Align each Branch with its true virtue gathered across your Level 1–20 journey to strike the **Harmonic Mandate** straight into the Mind of the Sovereign!',
+    'As Old-Mage Jatembe’s light-net tightens above the Sun-Circle, five ancient plinths etched with the crests of Magaambya’s Five Branches flare awake around the threshold. Align each Branch with its true virtue gathered across your Level 1–20 journey to strike the **Harmonic Mandate** straight into the Mind of the Sovereign!',
   clueFlags: [
     {
       flag: 's3_beetle_cipher_decoded',
-      hint: 'Book 1 (Cascade Weavers): The first plinth answers to "Imagination".',
+      hint: 'Book 1 (Cascade Bearers): The first plinth answers to "Imagination".',
     },
     {
       flag: 's7_archive_strongbox_solved',
-      hint: 'Book 2 (Verdant Canopy): The second plinth answers to "Camaraderie".',
+      hint: 'Book 2 (Emerald Boughs): The second plinth answers to "Camaraderie".',
     },
     {
       flag: 's11_koride_route_triangulated',
-      hint: 'Book 3 (Monsoon Scribes): The third plinth answers to "Adaptability".',
+      hint: 'Book 3 (Rain-Scribes): The third plinth answers to "Adaptability".',
     },
     {
       flag: 's14_ixama_chime_solved',
-      hint: 'Book 4 (Sunstorm Wardens): The fourth plinth answers to "Valor".',
+      hint: 'Book 4 (Tempest-Sun Mages): The fourth plinth answers to "Valor".',
     },
     {
       flag: 's17_mirror_conduit_balanced',
-      hint: 'Book 5 (Chroniclers’ Hearth): The fifth plinth answers to "Knowledge".',
+      hint: 'Book 5 (Uzunjati): The fifth plinth answers to "Knowledge".',
     },
   ],
   dials: [
     {
       id: 'dial-s23-cascade',
-      label: 'Plinth I · Cascade Weavers',
+      label: 'Plinth I · Cascade Bearers',
       options: ['Imagination', 'Dominion', 'Silence'],
       correctOption: 'Imagination',
     },
     {
       id: 'dial-s23-verdant',
-      label: 'Plinth II · Verdant Canopy',
+      label: 'Plinth II · Emerald Boughs',
       options: ['Solitude', 'Camaraderie', 'Obedience'],
       correctOption: 'Camaraderie',
     },
     {
       id: 'dial-s23-monsoon',
-      label: 'Plinth III · Monsoon Scribes',
+      label: 'Plinth III · Rain-Scribes',
       options: ['Rigidity', 'Fury', 'Adaptability'],
       correctOption: 'Adaptability',
     },
     {
       id: 'dial-s23-sunstorm',
-      label: 'Plinth IV · Sunstorm Wardens',
+      label: 'Plinth IV · Tempest-Sun Mages',
       options: ['Valor', 'Caution', 'Apathy'],
       correctOption: 'Valor',
     },
     {
       id: 'dial-s23-chroniclers',
-      label: 'Plinth V · Chroniclers’ Hearth',
+      label: 'Plinth V · Uzunjati',
       options: ['Forgetting', 'Secrecy', 'Knowledge'],
       correctOption: 'Knowledge',
     },
@@ -417,7 +417,7 @@ export const S23_FIVE_BRANCHES_MASTER_PUZZLE: OptionalPuzzle = {
   bypassDc: 42,
   maxAttempts: 3,
   failureHint:
-    'Match each of the Five Branches to its founding virtue: Cascade Weavers (Imagination), Verdant Canopy (Camaraderie), Monsoon Scribes (Adaptability), Sunstorm Wardens (Valor), Chroniclers’ Hearth (Knowledge).',
+    'Match each of the Five Branches to its founding virtue: Cascade Bearers (Imagination), Emerald Boughs (Camaraderie), Rain-Scribes (Adaptability), Tempest-Sun Mages (Valor), Uzunjati (Knowledge).',
   setsFlagOnSolve: 's23_five_branches_chord_solved',
   lootReward: {
     name: 'Concord Seal of the Five Branches (2,200 gp)',
@@ -488,14 +488,14 @@ export const SUNBOUGH_CROSS_BOOK_MYSTERY_FLAGS: Readonly<Record<string, WorldFla
     flag: 's11_koride_route_triangulated',
     title: 'Beetle-Wing Smuggling Cove Triangulated',
     category: 'intel',
-    summary: 'Pinpointed the midnight supply cove feeding the Knights of the Squall’s ritual barge in Julara.',
+    summary: 'Pinpointed the midnight supply cove feeding the Knights of Abendego’s ritual barge in Jula.',
     rippleEffect: 'Shaves 2 hours off Ajban’s Sacrifice Clock before the Book 3 climax and unlocks Book 6 Concord clues.',
   },
   s14_ixama_chime_solved: {
     flag: 's14_ixama_chime_solved',
     title: 'Living-Gold Chimes of Ixama Tuned',
     category: 'relic',
-    summary: 'Played Cloud Dragon Ixama’s ascending four-tone chord atop Osibura’s hidden wind-chime arch.',
+    summary: 'Played Cloud Dragon Ixama’s ascending four-tone chord atop Osibu’s hidden wind-chime arch.',
     rippleEffect: 'Imposes extra acoustic disorientation on General Workana during the Golden Siege and unlocks Book 6 Concord clues.',
   },
   s17_mirror_conduit_balanced: {
@@ -509,7 +509,7 @@ export const SUNBOUGH_CROSS_BOOK_MYSTERY_FLAGS: Readonly<Record<string, WorldFla
     flag: 's23_five_branches_chord_solved',
     title: 'Concord Seal of the Five Branches Awakened',
     category: 'relic',
-    summary: 'Aligned all Five Branches of the Sunbough Collegium at the Sun-Circle threshold before entering the Sovereign’s mind.',
+    summary: 'Aligned all Five Branches of the Magaambya at the Sun-Circle threshold before entering the Sovereign’s mind.',
     rippleEffect: 'Starts Hunger, Insects, and Immortality Enfeebled 1 & Stupefied 1 in the Level 20 finale.',
   },
 };

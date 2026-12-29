@@ -92,7 +92,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-medium text-[#D49226]">
-              Book 6 · Shadows of the Sovereign Hive (Levels 18–20 · Sessions 20–23)
+              Book 6 · Shadows of the Ancients (Levels 18–20 · Sessions 20–23)
             </div>
             <h3
               className="text-xl font-bold text-[#F4F1E8]"
@@ -900,7 +900,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
                   className="px-3 py-1.5 rounded-lg bg-[#1E7F5C] hover:bg-[#23936B] disabled:opacity-45 text-xs font-semibold text-[#F8FAF8] cursor-pointer"
                 >
                   {b6.alumniReinforcementsSummoned
-                    ? 'Sunbough Alumni Rallied!'
+                    ? 'Magaambya Alumni Rallied!'
                     : 'Sound Whistle Tower Horn (Rally Alumni)'}
                 </button>
               </div>
@@ -1051,7 +1051,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
                     Enforced Sabbatical &amp; Supervised Restitution
                   </option>
                   <option value="civic-restitution">
-                    Civic Restitution Rebuilding Sunbough &amp; Kafira
+                    Civic Restitution Rebuilding Magaambya &amp; Nantambu
                   </option>
                   <option value="compassionate-leniency">
                     Compassionate Leniency Under High Sun-Warden Oversight
@@ -1061,7 +1061,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
 
               <div className="space-y-1.5">
                 <label className="block text-xs text-[#A8B5AD]" htmlFor="dedicated-hall">
-                  Dedicate Rebuilt Sunbough Collegium Hall
+                  Dedicate Rebuilt Magaambya Hall
                 </label>
                 <input
                   id="dedicated-hall"
@@ -1088,7 +1088,7 @@ export const SunboughBook6AncientsPanel: React.FC<Props> = ({
               {b6.epilogueSealed
                 ? `Epilogue Sealed — "${b6.namedCampusHall}" Dedicated Forever`
                 : b6.sovereignMindPurged
-                  ? 'Seal Grand Campaign Epilogue (Complete Canopy of a Thousand Voices)'
+                  ? 'Seal Grand Campaign Epilogue (Complete Strength of Thousands)'
                   : 'Purge All 3 Aspects in Mind of the Sovereign to Seal Epilogue'}
             </button>
           </div>

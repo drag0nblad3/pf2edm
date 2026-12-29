@@ -31,7 +31,7 @@ const FEY_VOLLEY: TurnEndVolley = {
   label: 'Spears and Stones from the Fey', packets: [{ formula: '2d8', type: 'bludgeoning' }, { formula: '2d8', type: 'piercing' }],
 };
 /** Freed but still half a spirit, he can reach the bridge only for a moment. */
-const FIRST_SUN_MAGE: OldNemesis = { name: 'The First Sun-Mage', flatDc: 11, willDc: 44 };
+const FIRST_SUN_MAGE: OldNemesis = { name: 'Old-Mage Jatembe', flatDc: 11, willDc: 44 };
 
 /** The queen is off the ship by now, so he has to draw each spirit out of its
  * cannon himself: one at once, the other when it falls or he is badly hurt. */

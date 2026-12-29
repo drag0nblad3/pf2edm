@@ -466,6 +466,64 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core:BWm17BRQYGMLqtNe', 'low_giant_scorpion', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:KCVKMVYRuq6huXGz', 'low_giant_scorpion', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:6K4RWus85o8iqy0t', 'low_grizzly_bear', 'bespoke'),
+  // Strength of Thousands Books 1–2 (Kindled Magic & Spoken on the Song Wind)
+  bestiarySheetRow('strength-of-thousands-bestiary:1EvapUGyK4aG29Co', 'fb_humanoid_bandit', 'shared'), // Bara the Bully
+  bestiarySheetRow('pathfinder-monster-core:mX47c0W9rizbmMBM', 'low_cockatrice', 'shared'), // Basilisk
+  bestiarySheetRow('strength-of-thousands-bestiary:LZTr8YH6JGRGc8Fz', 'fb_construct_golem', 'shared'), // Bramble Champion Construct
+  bestiarySheetRow('pathfinder-monster-core:sldauWtSyK4JEiRl', 'fb_vermin_centipede', 'shared'), // Centipede Swarm
+  bestiarySheetRow('pathfinder-monster-core:y2w2jjs2O3gP0H5v', 'low_serpentfolk', 'shared'), // Elite Syrith the Many-Faced
+  bestiarySheetRow('pathfinder-monster-core-2:pzCgOvNPish9QlTC', 'low_viper', 'shared'), // Emperor Cobra
+  bestiarySheetRow('pathfinder-monster-core:vN2alMciNlKpBpKN', 'low_ogre_warrior', 'shared'), // Fireskin Minotaur
+  bestiarySheetRow('strength-of-thousands-bestiary:ErJQcWKeBm1aZ7Np', 'fb_kin_boggard', 'shared'), // Frog-Kin Skirmisher
+  bestiarySheetRow('strength-of-thousands-bestiary:bhmO8fRIHvD7b1lk', 'fb_humanoid_artisan', 'shared'), // Furnace-Pot Uba
+  bestiarySheetRow('pathfinder-monster-core:NRBgcu0LkXXp8mtp', 'fb_vermin_centipede', 'shared'), // Giant Centipede
+  bestiarySheetRow('pathfinder-monster-core-2:8abNns0wcbPMYpRD', 'fb_vermin_wasp', 'shared'), // Giant Dragonfly
+  bestiarySheetRow('strength-of-thousands-bestiary:TQyF26t10xdoqPWp', 'fb_vermin_beetle', 'shared'), // Giant Goliath Beetle
+  bestiarySheetRow('strength-of-thousands-bestiary:U6LMDSZqlzAap72K', 'fb_vermin_wasp', 'shared'), // Giant Mining Bee
+  bestiarySheetRow('strength-of-thousands-bestiary:z5hb3oj58QKMfGPk', 'fb_vermin_centipede', 'shared'), // Giant Silverfish
+  bestiarySheetRow('strength-of-thousands-bestiary:CUkPnLXw1H0e5NMe', 'fb_vermin_wasp', 'shared'), // Giant Tsetse Fly
+  bestiarySheetRow('strength-of-thousands-bestiary:u9QNYbml4fF3htyZ', 'fb_fey_gremlin', 'shared'), // Gnagrif
+  bestiarySheetRow('pathfinder-bestiary-2:V6OBYa51VcehPj22', 'low_gutter_ooze', 'shared'), // Gray Ooze
+  bestiarySheetRow('strength-of-thousands-bestiary:6RJ0yESu2Bp2KDbw', 'fb_aberration_tentacle', 'shared'), // Great Grodair
+  bestiarySheetRow('pathfinder-monster-core:gWgMg7cARqOe82O6', 'low_hippogriff', 'shared'), // Griffon
+  bestiarySheetRow('pathfinder-monster-core-2:peCOXs71JT57JLsn', 'fb_aberration_tentacle', 'shared'), // Grodair
+  bestiarySheetRow('strength-of-thousands-bestiary:M2YAGc36xzy8SAL7', 'fb_kin_boggard', 'shared'), // Grub the Jinxer / Marsh Jinxer
+  bestiarySheetRow('feybound-bestiary:BbIyNJDPkGKLK0Rt', 'fb_fey_gremlin', 'shared'), // Havvix
+  bestiarySheetRow('pathfinder-monster-core:lFDYJOIp2knQ0IRY', 'fb_fey_gremlin', 'shared'), // Jinkin
+  bestiarySheetRow('pathfinder-monster-core:aYDbWuOj66nve8r4', 'low_river_drake', 'shared'), // Jungle Drake
+  bestiarySheetRow('pathfinder-npc-core:thDJ5N0wUvI1JOa6', 'fb_humanoid_knight', 'shared'), // Kaelen's Guard
+  bestiarySheetRow('strength-of-thousands-bestiary:l6EuZR6zCdqyCywW', 'fb_humanoid_bandit', 'shared'), // Kolb the Smiler
+  bestiarySheetRow('strength-of-thousands-bestiary:zgd9SvS7CyWTHlBs', 'fb_fey_redcap', 'shared'), // Kurshkin
+  bestiarySheetRow('strength-of-thousands-bestiary:lCvJquCqvZJVnafy', 'fb_kin_boggard', 'shared'), // Lady Frog-Foot
+  bestiarySheetRow('strength-of-thousands-bestiary:uCmJpDlKY4s9CBiC', 'fb_kin_lizardfolk', 'shared'), // Loka the Cook
+  bestiarySheetRow('strength-of-thousands-bestiary:VUad8HXC87nC9OrZ', 'low_gutter_ooze', 'shared'), // Mutated Sewer Ooze
+  bestiarySheetRow('strength-of-thousands-bestiary:6pPolNZycfDiOl2I', 'fb_humanoid_archer', 'shared'), // Nair of the Long Knife
+  bestiarySheetRow('pathfinder-bestiary:uQBOJfjtzEXvpLQz', 'fb_ooze_gelatinous', 'shared'), // Ochre Jelly
+  bestiarySheetRow('strength-of-thousands-bestiary:uO8X1xEciIBuiL1C', 'low_giant_gecko', 'shared'), // Old Thrasher
+  bestiarySheetRow('strength-of-thousands-bestiary:gOiaU4B29galdmu2', 'fb_fey_gremlin', 'shared'), // Pugwampi
+  bestiarySheetRow('strength-of-thousands-bestiary:9J0htPG44kLwWFcj', 'fb_humanoid_elf_bard', 'shared'), // Quick Sefi
+  bestiarySheetRow('strength-of-thousands-bestiary:ooMCMjhvmIsOghH1', 'fb_kin_lizardfolk', 'shared'), // Rethor
+  bestiarySheetRow('strength-of-thousands-bestiary:0Ve1reLmo36JXnCT', 'fb_beast_monstrous', 'shared'), // River Leviathan
+  bestiarySheetRow('strength-of-thousands-bestiary:j1UkNX6saQfgGZpf', 'low_serpentfolk', 'shared'), // Salathar
+  bestiarySheetRow('pathfinder-bestiary-2:7UBCht1tQfeba2Ih', 'fb_construct_golem', 'shared'), // Scowling Wood Golem
+  bestiarySheetRow('strength-of-thousands-bestiary:91gGjbogGut3S3pg', 'fb_fey_gremlin', 'shared'), // Scrit
+  bestiarySheetRow('strength-of-thousands-bestiary:vVjsaFfYREz7bflO', 'low_serpentfolk', 'shared'), // Serpentfolk Granitescale
+  bestiarySheetRow('strength-of-thousands-bestiary:WMeRC4WHogtHXnGG', 'low_serpentfolk', 'shared'), // Serpentfolk Venom Caller
+  bestiarySheetRow('strength-of-thousands-bestiary:rGZsMD3loampnRRo', 'fb_construct_golem', 'shared'), // Shieldbearer Construct
+  bestiarySheetRow('strength-of-thousands-bestiary:NufNRseaGG62SrjR', 'fb_construct_animated', 'shared'), // Sicklehand Construct
+  bestiarySheetRow('strength-of-thousands-bestiary:rSCb5qmvljAHZ65d', 'fb_vermin_centipede', 'shared'), // Silverfish Swarm
+  bestiarySheetRow('strength-of-thousands-bestiary:rtEPMrf6yPf8lsHp', 'fb_planar_demon', 'shared'), // Skreek
+  bestiarySheetRow('strength-of-thousands-bestiary:TAUFXoZgSrZwQsor', 'fb_construct_animated', 'shared'), // Spellskein
+  bestiarySheetRow('pathfinder-monster-core:SipdgBCL7XuuEjn6', 'low_hyena', 'shared'), // Spotted Fist
+  bestiarySheetRow('strength-of-thousands-bestiary:AYHh9p9ZJFM0ELK1', 'fb_beast_monstrous', 'shared'), // Storm-Beast
+  bestiarySheetRow('pathfinder-bestiary-3:ULfACJrDBnZLNBKj', 'fb_construct_golem', 'shared'), // Terra-Cotta Soldier
+  bestiarySheetRow('strength-of-thousands-bestiary:caOhluoshxMJwGoE', 'fb_humanoid_mage', 'shared'), // The Basalt Shade
+  bestiarySheetRow('pathfinder-monster-core:JGwKk83oX4gTGlqe', 'low_catfolk_pouncer', 'shared'), // Tiger
+  bestiarySheetRow('strength-of-thousands-bestiary:QkT3Yr6mdnhVNJE8', 'fb_plant_fungus', 'shared'), // Umbo the Toadstool-Keeper
+  bestiarySheetRow('strength-of-thousands-bestiary:FlnxHvFneYttMJ7y', 'fb_fey_redcap', 'shared'), // Urbel the Beast-Driver
+  bestiarySheetRow('pathfinder-monster-core-2:GOQPbXk8HZDypZzd', 'fb_ooze_gelatinous', 'shared'), // Verdurous Ooze
+  bestiarySheetRow('strength-of-thousands-bestiary:JajzgeWF1H0Ks6ON', 'fb_dragon_wyvern', 'shared'), // Vesper-Scale
+  bestiarySheetRow('strength-of-thousands-bestiary:pjnTEh0NVd1DB6jI', 'fb_kin_boggard', 'shared'), // Yoru
 ];
 
 export const ENEMY_SPRITE_ENTRIES: readonly EnemySpriteEntry[] = Object.freeze([

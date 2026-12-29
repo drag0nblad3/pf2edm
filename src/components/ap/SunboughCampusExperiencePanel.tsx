@@ -43,7 +43,7 @@ interface SunboughCampusExperiencePanelProps {
 const ETHOS_LABELS = [
   { key: 'peacemaker' as const, label: 'Peacemaker', hint: 'At 3+: −1 DC on nonlethal/calm objectives' },
   { key: 'archivist' as const, label: 'Archivist', hint: 'Uncovers library & mystery threads' },
-  { key: 'protector' as const, label: 'Protector', hint: 'Steadies Kafira & Spire defenses' },
+  { key: 'protector' as const, label: 'Protector', hint: 'Steadies Nantambu & Spire defenses' },
   { key: 'trickster' as const, label: 'Trickster', hint: 'Clever pranks & Tall Tails flair' },
 ];
 
@@ -151,7 +151,7 @@ export const SunboughCampusExperiencePanel: React.FC<SunboughCampusExperiencePan
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#D49226] inline-flex items-center gap-1.5">
               <BookOpen className="w-4 h-4" />
-              Sunbough Living Yearbook
+              Magaambya Living Yearbook
             </h3>
             <span className="text-[11px] text-[#A8B5AD]">Recorded each time a Term Month turns</span>
           </div>
@@ -197,7 +197,7 @@ export const SunboughCampusExperiencePanel: React.FC<SunboughCampusExperiencePan
             )}
           </div>
           <p className="text-xs text-[#A8B5AD]">
-            Frame your next session or Kafira commission through a House’s philosophy — projected live into opening encounters.
+            Frame your next session or Nantambu commission through a House’s philosophy — projected live into opening encounters.
           </p>
           <div className="grid gap-1.5">
             {HOUSE_APPROACH_SPECS.map((house) => {
@@ -455,7 +455,7 @@ export const SunboughCampusExperiencePanel: React.FC<SunboughCampusExperiencePan
           <div className="rounded-xl bg-[#1B241F] border border-[#314239] p-4 space-y-3">
             <h3 className="text-sm font-bold text-[#F4F1E8] inline-flex items-center gap-1.5">
               <MessageSquareQuote className="w-4 h-4 text-[#D49226]" />
-              Tall Tails Pavilion Stage & Kafira Rumor Board
+              Tall Tails Pavilion Stage & Nantambu Rumor Board
             </h3>
 
             {/* Interactive 3-Round Tall Tails Stage */}
@@ -524,11 +524,11 @@ export const SunboughCampusExperiencePanel: React.FC<SunboughCampusExperiencePan
             {/* Quiet Mystery Corkboard (Book 2 clues pinned automatically as commissions finish) */}
             <div className="space-y-1.5 pt-1 border-t border-[#314239]/70">
               <div className="text-[11px] font-semibold text-[#A8B5AD]">
-                Kafira Quiet Mystery Board ({pinnedClues.length} / {KAFIRA_MYSTERY_THREADS.length} threads pinned)
+                Nantambu Quiet Mystery Board ({pinnedClues.length} / {KAFIRA_MYSTERY_THREADS.length} threads pinned)
               </div>
               {pinnedClues.length === 0 ? (
                 <p className="text-[11px] text-[#8FA197]">
-                  Complete Kafira civic commissions to pin unexplained canal sightings leading to Mayor Asani’s Flooded Manor.
+                  Complete Nantambu civic commissions to pin unexplained canal sightings leading to Mayor Asani’s Flooded Manor.
                 </p>
               ) : (
                 <ul className="space-y-1">

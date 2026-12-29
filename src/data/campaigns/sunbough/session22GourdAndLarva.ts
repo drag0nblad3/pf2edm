@@ -9,7 +9,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
   sessionNumber: 22,
   title: 'Gourd Fortress, Acid Lakeshore & The Hatching Larva',
   subtitle: 'Book 6, Act III · Fable Climax, Level 20 Masks & Coming Late Rescues (Levels 19–20)',
-  golarionRegion: 'Endless Table (Gourd Fortress & Acid Lakeshore) · Sunbough Collegium',
+  golarionRegion: 'Endless Table (Gourd Fortress & Acid Lakeshore) · Magaambya',
   levelRange: { min: 19, max: 20 },
   advancementXp: 500,
   downtimeDays: 2,
@@ -77,10 +77,10 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
       id: 's22-halaka-stitch-and-rescues',
       type: 'conversation',
       title: 'Shadow-Stitching, Level-20 Masks & Coming Late Timed Rescues',
-      location: 'Halaka’s Cottage (C2) -> Protea Pavilion (B8) -> Sunbough Canals',
+      location: 'Halaka’s Cottage (C2) -> Protea Pavilion (B8) -> Magaambya Canals',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.acidLakeshore.url,
       introNarration:
-        'Back beneath the Potted Plant, **Norn Halaka** weaves all eight recovered shadows into luminous silk ribbons and presses **Golden Fate Beads** into your palms! Touching the towering amber shell shatters the **Caustic Egg**—returning your cohort to **Protea Pavilion** at **Level 20** with awakened **Masks of the Sun-Warriors**, just as a gargantuan emerald larva erupts across Sunbough and three distress flares ignite simultaneously!',
+        'Back beneath the Potted Plant, **Norn Halaka** weaves all eight recovered shadows into luminous silk ribbons and presses **Golden Fate Beads** into your palms! Touching the towering amber shell shatters the **Caustic Egg**—returning your cohort to **Protea Pavilion** at **Level 20** with awakened **Masks of the Sun-Warriors**, just as a gargantuan emerald larva erupts across Magaambya and three distress flares ignite simultaneously!',
       startTurnId: 'turn-s22-stitch-1',
       returnNodeId: 's22-debrief',
       nextNodeId: 's22-debrief',
@@ -88,7 +88,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
         'turn-s22-stitch-1': {
           id: 'turn-s22-stitch-1',
           speakerName: 'Norn Halaka & High Sun-Warden Oyambe',
-          speakerRole: 'Endless Table Weaver & Head of Sunbough Collegium',
+          speakerRole: 'Endless Table Weaver & Head of Magaambya',
           text: '"Every classmate’s shadow is whole—and your masks blaze with the Ten Sun-Warriors’ capstone might! Now choose your sprint order fast: **Instructor Izenna & the 4 Dignitaries** in the collapsing Guest Quarters, **Master Tahenka’s 9 initiates** on the flooding Acid Canal Island, and **Quartermaster Skrit** guarding three *True Elixirs of Life* in the Powderpile!"',
           options: [
             {
@@ -131,7 +131,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
       id: 's22-debrief',
       type: 'debrief',
       title: 'Session 22 Complete · Level 20 Sun-Warriors Awakened!',
-      location: 'Sunbough Collegium · Central Promenade',
+      location: 'Magaambya · Central Promenade',
       xpAward: 500,
       // 25000 gp for the party of four.
       goldAwardPerPc: 6250,
@@ -143,7 +143,7 @@ export const SUNBOUGH_SESSION_22_GOURD_AND_LARVA: SessionModule = {
       chronicleSummary:
         'Completed Session 22 (Gourd Fortress, Acid Lakeshore & The Hatching Larva): recovered all 8/8 shadows and the Staff of the Magi, shattered the Caustic Egg at Level 20, awakened the Masks of the Sun-Warriors, and completed the three timed campus rescues.',
       nextArcTeaser:
-        'Next in Chapter 23 (The Unfurling, The Sun-Circle & Mind of the Sovereign): defend Sunbough zone by zone, then end the Sovereign’s threat inside its own mind.',
+        'Next in Chapter 23 (The Unfurling, The Sun-Circle & Mind of the Sovereign): defend Magaambya zone by zone, then end the Sovereign’s threat inside its own mind.',
     },
   },
 };

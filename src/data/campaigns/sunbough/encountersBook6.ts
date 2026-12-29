@@ -1118,7 +1118,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     ambientLight: 'bright',
     terrainTiles: [],
     description:
-      'Four wereant disciples and a cloud of biting ants sweep in over the rooftops from every side. The First Sun-Mage stands helpless in the ritual; they cannot be harmed, so the hive turns on you. Somebody inside the Circle must keep the ritual going each round.',
+      'Four wereant disciples and a cloud of biting ants sweep in over the rooftops from every side. Old-Mage Jatembe stands helpless in the ritual; they cannot be harmed, so the hive turns on you. Somebody inside the Circle must keep the ritual going each round.',
     creatures: [],
     authoredCreatures: [
       ritualForce('disciple', 'b6-w1-1', 'Wereant Disciple North', 18, 2),
@@ -1190,7 +1190,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     ambientLight: 'dim',
     terrainTiles: [],
     description:
-      'The ultimate Level-20 finale of Canopy of a Thousand Voices! Vanquish the warring Aspects of Hunger (L19), Insects (L20), and Immortality (L21) along the surreal acid shoreline to birth the gentle Caustic Guardian!',
+      'The ultimate Level-20 finale of Strength of Thousands! Vanquish the warring Aspects of Hunger (L19), Insects (L20), and Immortality (L21) along the surreal acid shoreline to birth the gentle Caustic Guardian!',
     creatures: [
       {
         id: 'b6-asp-hunger',

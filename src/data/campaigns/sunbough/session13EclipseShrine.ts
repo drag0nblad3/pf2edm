@@ -28,7 +28,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
   sessionNumber: 13,
   title: 'Raising the Sun (Shrine of the Eclipse)',
   subtitle: 'Book 4, Chapter 2 · Three-Floor Temple, Gambula, Sir Umanda, Dajerma’s Apotheosis & Golden Map',
-  golarionRegion: 'Hilltop Mzala-Jimbua & The Subterranean Shrine of the Eclipse',
+  golarionRegion: 'Hilltop Mzali-Jimbua & The Subterranean Shrine of the Eclipse',
   levelRange: { min: 13, max: 14 },
   advancementXp: 1000,
   downtimeDays: 14,
@@ -36,9 +36,9 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Rebel Lieutenant Sewel & Speaker Kiruka',
   summary:
-    'Trek to the ruined hilltop temple of Mzala-Jimbua, forge an alliance with Rebel Lieutenant Sewel and Gambula of the Reeds, descend through two interlocking subterranean floors lit by the Twilight and Midday Lanterns, free the imprisoned eclipse goddess Dajerma beneath a shattered skylight, brave the Azure Worms guarding Archive A23 to recover the Tablets of Fire and the Golden Plate Map of Osibura, and lock in Mzala’s open-gate reforms!',
+    'Trek to the ruined hilltop temple of Mzali-Jimbua, forge an alliance with Rebel Lieutenant Sewel and Gambula of the Reeds, descend through two interlocking subterranean floors lit by the Twilight and Midday Lanterns, free the imprisoned eclipse goddess Dajerma beneath a shattered skylight, brave the Azure Worms guarding Archive A23 to recover the Tablets of Fire and the Golden Plate Map of Osibu, and lock in Mzali’s open-gate reforms!',
   continuityNotes:
-    'Pays off Session 12’s Radiant Pride alliance (Sewel), Wakena’s Royal Commission, and Chronicler Wekes’s lantern clues—while planting Gambula’s spear-volley support, Dajerma’s Total Solar Eclipse miracle (Session 15 Wave 5!), and the Golden Plate Map launching Session 14.',
+    'Pays off Session 12’s Radiant Pride alliance (Sewel), Walkena’s Royal Commission, and Chronicler Wekes’s lantern clues—while planting Gambula’s spear-volley support, Dajerma’s Total Solar Eclipse miracle (Session 15 Wave 5!), and the Golden Plate Map launching Session 14.',
   foreshadowingSeeds: [
     {
       id: 'seed-b4-dajerma-eclipse',
@@ -51,9 +51,9 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     },
     {
       id: 'seed-b4-osibura-golden-map',
-      title: 'The Golden Plate Map of Osibura',
+      title: 'The Golden Plate Map of Osibu',
       hintText:
-        'Etched beside the Tablets of Fire in Archive A23, a shimmering golden map charts a hidden sanctuary city deep inside the Howling Canopy—far from Sol-King Wakena’s grasp.',
+        'Etched beside the Tablets of Fire in Archive A23, a shimmering golden map charts a hidden sanctuary city deep inside the Howling Canopy—far from Child-God Walkena’s grasp.',
       originSession: 13,
       status: 'seeded',
       triggerFlag: 's13_golden_map_found',
@@ -63,7 +63,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     {
       id: 'refl-s13-dajerma-skylight',
       question:
-        'Pulling down Chamber A16’s ancient carved ceiling let living sunlight and moonlight wash over a goddess imprisoned for centuries. How did witnessing Dajerma’s Apotheosis reshape your view of Mzala’s forgotten faiths?',
+        'Pulling down Chamber A16’s ancient carved ceiling let living sunlight and moonlight wash over a goddess imprisoned for centuries. How did witnessing Dajerma’s Apotheosis reshape your view of Mzali’s forgotten faiths?',
       requiresFlag: 's13_dajerma_ascended',
       priority: 15,
       dmNote: 'Celebrates Chapter 2’s centerpiece environmental climax & Sir Umanda’s peaceful release.',
@@ -78,7 +78,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     {
       id: 'refl-s13-golden-map-secret',
       question:
-        'Returning the four Tablets of Fire locked in Mzala’s open-gate reforms—yet keeping the Golden Plate Map of Osibura out of Wakena’s war-room meant hiding a monumental discovery. Do you feel justified in keeping Osibura’s secret?',
+        'Returning the four Tablets of Fire locked in Mzali’s open-gate reforms—yet keeping the Golden Plate Map of Osibu out of Walkena’s war-room meant hiding a monumental discovery. Do you feel justified in keeping Osibu’s secret?',
       requiresFlag: 's13_golden_map_found',
       priority: 13,
       dmNote: 'Bridges Chapter 2 cleanly into Chapter 3’s expedition.',
@@ -109,7 +109,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       id: 's13-jimbua-ambush',
       type: 'combat',
       victoryFlag: 's13_jimbua_ambush_won',
-      title: 'Mzala-Jimbua Courtyard: Grave Karina Ambush',
+      title: 'Mzali-Jimbua Courtyard: Grave Karina Ambush',
       location: 'Shrine of the Eclipse · Ground Floor Ruined Colonnade (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK4_ENCOUNTER_MAP.graveDangers),
       allowPostCombatRecovery: true,
@@ -120,10 +120,10 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       id: 's13-sewel-parley',
       type: 'conversation',
       title: 'Chamber A4 Sanctuary: Rebel Lieutenant Sewel',
-      location: 'Mzala-Jimbua · Ground Floor Hidden Camp',
+      location: 'Mzali-Jimbua · Ground Floor Hidden Camp',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseCrossSection.url,
       introNarration:
-        'Dust settles across the shattered temple pews as a weathered stone door cracks ajar inside **Chamber A4**. Standing beside three cautious **Radiant Pride** scouts is **Rebel Lieutenant Sewel**, brass spear leveled—until she catches sight of your Sunbough spirit masks and the deep carved stairwell plunging beneath the hillside!',
+        'Dust settles across the shattered temple pews as a weathered stone door cracks ajar inside **Chamber A4**. Standing beside three cautious **Radiant Pride** scouts is **Rebel Lieutenant Sewel**, brass spear leveled—until she catches sight of your Magaambya spirit masks and the deep carved stairwell plunging beneath the hillside!',
       startTurnId: 'turn-s13-sewel-1',
       returnNodeId: 's13-level1-hub',
       nextNodeId: 's13-level1-hub',
@@ -132,7 +132,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'turn-s13-sewel-1',
           speakerName: 'Rebel Lieutenant Sewel',
           speakerRole: 'Radiant Pride Field Scout',
-          text: '"Hold right there! Sol-King Wakena’s Jackal Guards never brave the Karinas up here—which means either you’re Sihara’s new Sunbough friends, or you’re very lost diplomats. Why are you digging beneath Mzala-Jimbua?"',
+          text: '"Hold right there! Child-God Walkena’s Jackal Guards never brave the Karinas up here—which means either you’re Sihara’s new Magaambya friends, or you’re very lost diplomats. Why are you digging beneath Mzali-Jimbua?"',
           options: [
             {
               id: 'opt-s13-sew-pride-sign',
@@ -368,7 +368,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           options: [
             {
               id: 'opt-s13-gam-nature',
-              label: '[Nature] Kneel respectfully beside the spring, offer fresh Sunbough seed-blessings, and ask Gambula’s leave to pass peacefully! (Peaceful Bypass)',
+              label: '[Nature] Kneel respectfully beside the spring, offer fresh Magaambya seed-blessings, and ask Gambula’s leave to pass peacefully! (Peaceful Bypass)',
               skill: 'nature',
               dc: 30,
               setsFlag: 's13_gambula_allied',
@@ -484,7 +484,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
           id: 'turn-s13-umanda-1',
           speakerName: 'Sir Umanda',
           speakerRole: 'Last Oath-Bound Guardian of the Eclipse Shrine',
-          text: '"Halt, travelers of the living bough. For three hundred years I have guarded my lady’s prison against looters and Wakena’s pyre-priests alike. Her mind now fractures in endless darkness beyond that arch. Prove your hearts are worthy—by oath or by steel—before you step into Dajerma’s sanctuary!"',
+          text: '"Halt, travelers of the living bough. For three hundred years I have guarded my lady’s prison against looters and Walkena’s pyre-priests alike. Her mind now fractures in endless darkness beyond that arch. Prove your hearts are worthy—by oath or by steel—before you step into Dajerma’s sanctuary!"',
           options: [
             {
               id: 'opt-s13-uma-sense',
@@ -512,7 +512,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Sir Umanda drops to one knee, lowering his greatsword across his palms! *"Then go in grace, champions of Sunbough—bring back the sky to my Lady!"* He steps aside cleanly and gifts his **Eclipse Signet**! (Full 80 XP Honorable Bypass!)',
+                  'Sir Umanda drops to one knee, lowering his greatsword across his palms! *"Then go in grace, champions of Magaambya—bring back the sky to my Lady!"* He steps aside cleanly and gifts his **Eclipse Signet**! (Full 80 XP Honorable Bypass!)',
                 success:
                   'Moved by your solemn vow, Sir Umanda unbars the rotunda arch without shedding blood, praying you restore the sky to Dajerma! (Full 80 XP Honorable Bypass!)',
                 failure:
@@ -521,7 +521,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
             },
             {
               id: 'opt-s13-uma-diplomacy',
-              label: '[Diplomacy] Tell Sir Umanda about Sewel and the Radiant Pride keeping Dajerma’s memory alive in Mzala above! (Honorable Bypass)',
+              label: '[Diplomacy] Tell Sir Umanda about Sewel and the Radiant Pride keeping Dajerma’s memory alive in Mzali above! (Honorable Bypass)',
               skill: 'diplomacy',
               dc: 32,
               setsFlag: 's13_umanda_honor_pass',
@@ -570,7 +570,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       location: 'Level 1 · Inner Eclipse Sanctuary',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.eclipseLevel1.url,
       introNarration:
-        'A circular canal rings the heart of **Chamber A16**. Above, hairline shafts of true highland sky pierce a cracked carved stone dome sealed by Wakena’s masons centuries ago. Below floats the agonized, shadow-scorched aspect of **Dajerma, Sun-Mother of Eclipses**—blinding solar rings and ink-black lunar arcs whipping uncontrollably around her weeping form!',
+        'A circular canal rings the heart of **Chamber A16**. Above, hairline shafts of true highland sky pierce a cracked carved stone dome sealed by Walkena’s masons centuries ago. Below floats the agonized, shadow-scorched aspect of **Dajerma, Sun-Mother of Eclipses**—blinding solar rings and ink-black lunar arcs whipping uncontrollably around her weeping form!',
       startTurnId: 'turn-s13-daj-1',
       returnNodeId: 's13-dajerma-combat',
       nextNodeId: 's13-dajerma-combat',
@@ -828,24 +828,24 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
     's13-archive-and-return': {
       id: 's13-archive-and-return',
       type: 'conversation',
-      title: 'Archive A23 & Return to Mzala: Tablets of Fire & The Golden Map',
-      location: 'Archive A23 -> Mzala Throne Hall of Burning Gold',
+      title: 'Archive A23 & Return to Mzali: Tablets of Fire & The Golden Map',
+      location: 'Archive A23 -> Mzali Throne Hall of Burning Gold',
       backdropUrl: SUNBOUGH_BOOK4_MAPS.mzalaOverview.url,
       introNarration:
-        'Inside quiet **Archive A23**, four blazing basalt **Tablets of Fire** rest beside the golden **Midday Lantern**—and tucked behind a secret carved ledger lies a dazzling **Golden Plate Map** charting a hidden sanctuary city called **Osibura**, cradled deep inside the **Howling Canopy**! Two days later, you stride back through Mzala’s gates as cheering crowds line the avenues and **Sol-King Wakena** awaits atop the Pyramid.',
+        'Inside quiet **Archive A23**, four blazing basalt **Tablets of Fire** rest beside the golden **Midday Lantern**—and tucked behind a secret carved ledger lies a dazzling **Golden Plate Map** charting a hidden sanctuary city called **Osibu**, cradled deep inside the **Howling Canopy**! Two days later, you stride back through Mzali’s gates as cheering crowds line the avenues and **Child-God Walkena** awaits atop the Pyramid.',
       startTurnId: 'turn-s13-ret-1',
       returnNodeId: 's13-debrief',
       nextNodeId: 's13-debrief',
       turns: {
         'turn-s13-ret-1': {
           id: 'turn-s13-ret-1',
-          speakerName: 'Sol-King Wakena & Speaker Kiruka',
-          speakerRole: 'Royal Court of Mzala',
-          text: 'Wakena rises from his golden throne as the four **Tablets of Fire** gleam before him. *"You kept your word, Sunbough envoys—Mzala’s gates open to your Collegium today! Tell me, though... was anything else written in that buried vault beneath the hills?"*',
+          speakerName: 'Child-God Walkena & Speaker Kiruka',
+          speakerRole: 'Royal Court of Mzali',
+          text: 'Walkena rises from his golden throne as the four **Tablets of Fire** gleam before him. *"You kept your word, Magaambya envoys—Mzali’s gates open to your Collegium today! Tell me, though... was anything else written in that buried vault beneath the hills?"*',
           options: [
             {
               id: 'opt-s13-ret-sense',
-              label: '[Secret Sense Motive] Read the sudden, razor-sharp hunger behind Wakena’s casual question about "anything else" in Archive A23!',
+              label: '[Secret Sense Motive] Read the sudden, razor-sharp hunger behind Walkena’s casual question about "anything else" in Archive A23!',
               dc: 32,
               isSecret: true,
               checkAction: 'sense-motive',
@@ -853,55 +853,55 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
               setsFlag: 's13_wakena_osibura_hunger',
               outcomes: {
                 criticalSuccess:
-                  'Wakena has hunted rumors of the Golden City of **Osibura** for a century—if you hand him the Golden Plate Map, he will immediately march Spear-Marshal Workana’s army to conquer it! Keeping the map hidden buys Osibura precious warning time!',
+                  'Walkena has hunted rumors of the Golden City of **Osibu** for a century—if you hand him the Golden Plate Map, he will immediately march Spear-Marshal Workana’s army to conquer it! Keeping the map hidden buys Osibu precious warning time!',
                 success:
-                  'Danger! Wakena’s eyes burn with conquest rather than scholarly curiosity—protect the Golden Plate Map at all costs!',
+                  'Danger! Walkena’s eyes burn with conquest rather than scholarly curiosity—protect the Golden Plate Map at all costs!',
                 failure:
-                  'Wakena’s golden mask of royal dignity hides his true ambition.',
+                  'Walkena’s golden mask of royal dignity hides his true ambition.',
               },
             },
             {
               id: 'opt-s13-ret-keep-map',
-              label: '[Deception] Present all four Tablets of Fire with full ceremonial honor while smoothly keeping the Golden Plate Map of Osibura hidden!',
+              label: '[Deception] Present all four Tablets of Fire with full ceremonial honor while smoothly keeping the Golden Plate Map of Osibu hidden!',
               skill: 'deception',
               dc: 31,
               setsFlag: 's13_golden_map_found',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Wakena accepts the four Tablets in triumph and seals Mzala’s **Open-Gate Policy Reforms** into permanent law—never suspecting the Golden Plate Map tucked safely inside your Sunbough pack! (Yet a shadow in the shadows—Temba Safu’s crows or an intercepted whisper—still hints Wakena’s scouts are searching the Howling Canopy!)',
+                  'Walkena accepts the four Tablets in triumph and seals Mzali’s **Open-Gate Policy Reforms** into permanent law—never suspecting the Golden Plate Map tucked safely inside your Magaambya pack! (Yet a shadow in the shadows—Temba Safu’s crows or an intercepted whisper—still hints Walkena’s scouts are searching the Howling Canopy!)',
                 success:
-                  'The Tablets satisfy Wakena’s commission completely! Mzala’s reforms take effect immediately while your cohort quietly prepares to race ahead to **Osibura**!',
+                  'The Tablets satisfy Walkena’s commission completely! Mzali’s reforms take effect immediately while your cohort quietly prepares to race ahead to **Osibu**!',
                 failure:
-                  'Wakena narrows his burning eyes for a long, tense breath before waving you dismissed—you lock in Mzala’s reforms, yet you know his spies will soon catch the scent of the Howling Canopy!',
+                  'Walkena narrows his burning eyes for a long, tense breath before waving you dismissed—you lock in Mzali’s reforms, yet you know his spies will soon catch the scent of the Howling Canopy!',
               },
             },
             {
               id: 'opt-s13-ret-diplomacy-deflect',
-              label: '[Diplomacy] Pivot smoothly to celebrating Mzala’s historic open-gate reforms and Speaker Kiruka’s treaty while Lore-Keeper Tunde secures the Golden Plate Map!',
+              label: '[Diplomacy] Pivot smoothly to celebrating Mzali’s historic open-gate reforms and Speaker Kiruka’s treaty while Lore-Keeper Tunde secures the Golden Plate Map!',
               skill: 'diplomacy',
               dc: 31,
               setsFlag: 's13_golden_map_found',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Cheers from Mbele Numbari, Wekes, and the Four Pillars sweep the hall—locking in your reforms while keeping Osibura’s coordinates safe in Sunbough hands!',
+                  'Cheers from Mbele Numbari, Wekes, and the Four Pillars sweep the hall—locking in your reforms while keeping Osibu’s coordinates safe in Magaambya hands!',
                 failure:
-                  'Wakena signs the open-gate edict coolly, his gaze lingering suspiciously on your travel satchels.',
+                  'Walkena signs the open-gate edict coolly, his gaze lingering suspiciously on your travel satchels.',
               },
             },
             {
               id: 'opt-s13-ret-warn-kiruka',
-              label: '[Society / Stealth] Seal the treaty publicly, then meet Speaker Kiruka privately at dusk to leave your six Sunbough delegates safe before setting out for Osibura!',
+              label: '[Society / Stealth] Seal the treaty publicly, then meet Speaker Kiruka privately at dusk to leave your six Magaambya delegates safe before setting out for Osibu!',
               skill: 'stealth',
               dc: 30,
               setsFlag: 's13_golden_map_found',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Kiruka silently presses fresh jungle provisions into your hands: *"Go swiftly, friends of Sunbough—whatever golden refuge lies beyond the canopy, reach it before Workana’s banners do!"*',
+                  'Kiruka silently presses fresh jungle provisions into your hands: *"Go swiftly, friends of Magaambya—whatever golden refuge lies beyond the canopy, reach it before Workana’s banners do!"*',
                 failure:
-                  'You slip out of Mzala’s eastern gate before dawn, clutching the Golden Plate Map toward the Howling Canopy!',
+                  'You slip out of Mzali’s eastern gate before dawn, clutching the Golden Plate Map toward the Howling Canopy!',
               },
             },
           ],
@@ -914,7 +914,7 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       id: 's13-debrief',
       type: 'debrief',
       title: 'Session 13 Complete — Shrine of the Eclipse & Dajerma’s Apotheosis (Level 14)!',
-      location: 'Eastern Rim of Mzala · Trail to the Howling Canopy',
+      location: 'Eastern Rim of Mzali · Trail to the Howling Canopy',
       xpAward: 1000,
       // 3200 gp for the party of four.
       goldAwardPerPc: 800,
@@ -922,11 +922,11 @@ export const SUNBOUGH_SESSION_13_ECLIPSE_SHRINE: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's13_golden_map_found',
       baseSummary:
-        'Your cohort ascends to **Level 14**! You braved all three tiers of the **Shrine of the Eclipse**, forged alliances with **Rebel Lieutenant Sewel** and **Gambula of the Reeds**, honored **Sir Umanda**, shattered Chamber A16’s stone ceiling to witness **Dajerma’s Glorious Apotheosis**, defeated the **Azure Worms** guarding Archive A23, and returned the four **Tablets of Fire** to lock in **Mzala’s historic open-gate reforms**.\n\nNow the **Golden Plate Map** glows softly in your hands—pointing deep into the ancient **Howling Canopy** toward the hidden **Golden City of Osibura** in **Session 14**!',
+        'Your cohort ascends to **Level 14**! You braved all three tiers of the **Shrine of the Eclipse**, forged alliances with **Rebel Lieutenant Sewel** and **Gambula of the Reeds**, honored **Sir Umanda**, shattered Chamber A16’s stone ceiling to witness **Dajerma’s Glorious Apotheosis**, defeated the **Azure Worms** guarding Archive A23, and returned the four **Tablets of Fire** to lock in **Mzali’s historic open-gate reforms**.\n\nNow the **Golden Plate Map** glows softly in your hands—pointing deep into the ancient **Howling Canopy** toward the hidden **Golden City of Osibu** in **Session 14**!',
       chronicleSummary:
-        'Completed Session 13 (Raising the Sun): allied with Rebel Lieutenant Sewel and Gambula of the Reeds, resolved Sir Umanda’s trial, shattered Chamber A16’s skylight to trigger Dajerma’s Apotheosis, recovered the Twilight & Midday Lanterns, defeated the Azure Worms, returned the 4 Tablets of Fire to lock in Mzala’s reforms, secured the Golden Plate Map of Osibura, and reached Level 14.',
+        'Completed Session 13 (Raising the Sun): allied with Rebel Lieutenant Sewel and Gambula of the Reeds, resolved Sir Umanda’s trial, shattered Chamber A16’s skylight to trigger Dajerma’s Apotheosis, recovered the Twilight & Midday Lanterns, defeated the Azure Worms, returned the 4 Tablets of Fire to lock in Mzali’s reforms, secured the Golden Plate Map of Osibu, and reached Level 14.',
       nextArcTeaser:
-        'Next in Chapter 14 (The Golden City of Osibura): the Golden Plate Map charts a hidden trail through the Howling Canopy.',
+        'Next in Chapter 14 (The Golden City of Osibu): the Golden Plate Map charts a hidden trail through the Howling Canopy.',
     },
   },
 };
