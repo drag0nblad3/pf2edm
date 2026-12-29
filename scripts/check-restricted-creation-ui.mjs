@@ -113,11 +113,11 @@ try{
  const dialogs=[];
  page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss();});
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
- await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Campaign Front Page'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
  const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
  const openBuilder=async(name,className)=>{
-  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Roster',exact:true}).click();
   await page.getByRole('button',{name:'Build Character',exact:true}).click();
   await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);
   await page.getByRole('button',{name:/^Class/}).click();
@@ -168,7 +168,7 @@ try{
  assert.equal(sheet.spellcasters[0].preparedSlots[1].filter(s=>s.curriculum).length,1);
  assert.deepEqual(dialogs,[],'no approval prompt');
  await page.reload({waitUntil:'networkidle',timeout:60000});
- await page.getByRole('navigation',{name:'Grand Lodge Campaign Sections'}).waitFor({timeout:30000});
+ await page.getByRole('navigation',{name:'Campaign Front Page'}).waitFor({timeout:30000});
  const restored=await readCampaign();
  assert.deepEqual(restored.restrictedSpellJournal,saved.restrictedSpellJournal);
  assert.deepEqual(restored.roster.find(c=>c.id===sheet.id).spellcasters[0].curriculum,sheet.spellcasters[0].curriculum);

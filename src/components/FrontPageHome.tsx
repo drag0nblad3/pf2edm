@@ -338,7 +338,7 @@ export function FrontPageHome({
               </button>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <nav aria-label="Campaign Front Page" className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onOpenHub('desk')}
@@ -359,7 +359,7 @@ export function FrontPageHome({
                   {pendingLevelCount > 0 ? `${accent.prepLabel} (${pendingLevelCount}↑)` : accent.prepLabel}
                 </span>
               </button>
-            </div>
+            </nav>
           </div>
         </div>
       </section>
