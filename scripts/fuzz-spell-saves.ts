@@ -1,3 +1,5 @@
+import {projectTemporaryPropertyRunes} from '../src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade';
+import {propertyRuneExtraDamage} from '../src/lib/rules/integration/propertyRuneRiders';
 // Headless execution of spells that are one save against a creature or an area
 // (slice 4.2). A real caster casts the published spell at every rank through the
 // native transaction. What each degree of success must do is worked out here
@@ -19,7 +21,7 @@ import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '
 import minds from '../src/data/compendium/psychic-mind-schedules.json';
 import type {SourceDoc} from './compile-entries';
 import {compiledSustainChoices,planLiveCompiledSustain,planSustainCondition,sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
-import {person,type ReactionResult} from './fuzz-reaction-entries';
+import {person,weapon,type ReactionResult} from './fuzz-reaction-entries';
 import {checkCourse,publishedSpellAffliction} from './fuzz-poison-entries';
 
 type Packet=readonly [amount:string,type:string];
@@ -367,6 +369,75 @@ export function checkSpellAttackEntry(entry:CompiledEntry,doc:SourceDoc):Reactio
     }
    }catch(error){failures.push(`${entry.sourceId} ${tradition} rank ${rank} cost ${cost} AC ${ac}: ${String(error)}`);}
   }
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+/** Utility cases read the published numbers independently of their IR and
+ * exercise the full cast transaction rather than the compiler's own values. */
+export function checkSpellUtilityEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const sys=doc.system,text=String(sys.description.value),vigor=/gains (\d+)d(\d+) temporary Hit Points, which last for (\d+) minute.*immune to the temporary Hit Points.*for (\d+) minutes.*persistent (\w+) or (\w+) damage.*Heightened \(\+1\)<\/strong> The amount of temporary Hit Points granted increases by (\d+)d\2/s.exec(text);
+ const failures:string[]=[];let trials=0,accepted=0;
+ const geometry={encounter:{id:'utility-fuzz',name:'Fuzz',gridWidth:30,gridHeight:30,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-utility',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ const run=(label:string,fn:()=>void)=>{trials++;try{fn();accepted++;}catch(error){failures.push(label+': '+String(error));}};
+ const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
+ const setup=(rank:number,tradition:SpellEntry['tradition'])=>{
+  const level=rank*2-1,spell=resolveSpellEntry(doc.name,vigor?0:rank,tradition,level),actor=person({id:'comb-pc-utility',side:'pc',level,freeHands:2,spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:20,spellDC:25,slotsMax:vigor?{}:{[rank]:1},slotsUsed:{},spells:[spell]} as SpellcasterProfile]}),option=buildCastOptions(actor).find(o=>o.spell.publishedSpellSourceId===entry.sourceId)!;
+  if(!option)throw Error('Missing published cast option');
+  return {actor,option,request:(name:string,target:string,choice?:string)=>compiledEffectSpellRequest('utility:'+name,{actorId:actor.id,optionKey:option.key,rank:vigor?option.defaultRank??option.spell.rank:rank,actionCost:2,...(choice===undefined?{}:{programChoice:choice})},target)};
+ };
+ for(const tradition of sys.traits.traditions as SpellEntry['tradition'][]){
+  if(vigor){
+   for(let rank=1;rank<=10;rank++)for(const choice of ['none',vigor[5],vigor[6]])for(const random of [.1,.9])run(tradition+' R'+rank+' '+choice+' '+random,()=>{
+    const {actor,request}=setup(rank,tradition),ally=person({id:'utility-ally',side:'pc',x:1,conditions:[vigor[5],vigor[6],'bleed'].map(type=>({name:'Persistent Damage' as const,damageType:type as never,damageFormula:'1d6'}))}),snapshot=initialCombatantSnapshot([actor,ally]),roll=()=>random,cast=executeCompiledEffectSpell(snapshot,request('first',ally.id,choice),snapshot.revision,geometry,{next:roll});
+    if(cast.status!=='completed')throw Error('Cast '+cast.status+' '+JSON.stringify('issues' in cast?cast.issues:[]));
+    const [owner,recipient]=cast.snapshot.state,expected=(Number(vigor[1])+(rank-1)*Number(vigor[7]))*(Math.floor(random*Number(vigor[2]))+1);
+    check(owner.actionsRemaining===1&&recipient.tempHp===expected,'Incorrect cast debit or temporary HP');
+    check(recipient.temporaryHpTurnDuration?.remaining===Number(vigor[3])*10&&recipient.sourceScopedEffects?.[0]?.duration.kind==='turns'&&recipient.sourceScopedEffects[0].duration.remaining===Number(vigor[4])*10,'Incorrect HP or immunity lifetime');
+    check(recipient.conditions.length===(choice!=='none'&&random>.5?2:3)&&recipient.conditions.some(c=>c.damageType==='bleed'),'Incorrect single recovery');
+    // Renew resources for another round, but retain the recipient's immunity
+    // after the previous HP pool was lost. An assisted recovery still works.
+    const other=choice===vigor[5]?vigor[6]:vigor[5],retry=initialCombatantSnapshot([{...owner,actionsRemaining:3},{...recipient,tempHp:0,temporaryHpSource:undefined,temporaryHpTurnDuration:undefined}]),again=executeCompiledEffectSpell(retry,request('again',ally.id,other),retry.revision,{...geometry,round:2},{next:()=>.9});
+    if(again.status!=='completed')throw Error('Recast '+again.status);
+    check(again.snapshot.state[1].tempHp===0&&again.snapshot.state[0].actionsRemaining===1,'Immunity must suppress only HP');
+    check(!again.snapshot.state[1].conditions.some(c=>c.damageType===other),'Immune creature must still get assistance');
+    check(JSON.stringify(again.snapshot.state[1].sourceScopedEffects)===JSON.stringify(recipient.sourceScopedEffects),'Immunity may not refresh');
+   });
+  }else{
+   const range=Number(/^\d+/.exec(sys.range.value)?.[0]),base=Number(sys.level.value);
+   for(const [choice,want,caseName] of [[range/5+',0',true,'at range'],['2,0',true,'near'],['1,0',false,'occupied'],['0,0',false,'same'],[(range/5+1)+',0',false,'far'],['-1,0',false,'malformed'],[undefined,false,'missing']] as const)run(tradition+' '+caseName,()=>{
+    const {actor,request}=setup(base,tradition),foe=person({id:'utility-foe',side:'enemy',x:1}),snapshot=initialCombatantSnapshot([actor,foe]),cast=executeCompiledEffectSpell(snapshot,request(caseName,actor.id,choice),snapshot.revision,geometry,{next:()=>.9});
+    if(want){if(cast.status!=='completed')throw Error('Cast '+cast.status+' '+JSON.stringify('issues' in cast?cast.issues:[]));const a=cast.snapshot.state[0];check(a.x===Number(choice?.split(',')[0])&&a.actionsRemaining===1&&a.spellcasters?.[0].slotsUsed[base]===1,'Incorrect placement or slot debit');}
+    else check(cast.status==='rejected'&&JSON.stringify(cast.snapshot.state)===JSON.stringify(snapshot.state),'Illegal teleport changed state');
+   });
+  }
+ }
+ return {trials,accepted,disrupted:0,gaps:[],failures};
+}
+
+// A source-linked fixed rune upgrade and damage die against metal. The same
+// projected weapon is the one that ordinary Strike damage reads.
+export function checkFixedRuneSpellEntry(entry:CompiledEntry,doc:SourceDoc):ReactionResult{
+ const sys=doc.system,html=String(sys.description.value),m=/becomes a <em>\+(\d+) (\w+) weapon<\/em>.*damage die from the <em>\2<\/em> rune is 1d(\d+)/.exec(html),base=Number(sys.level.value);
+ const failures:string[]=[];let trials=0,accepted=0;
+ const g={encounter:{id:'fixed-rune-fuzz',name:'Fuzz',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-fixed',defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
+ for(const tradition of sys.traits.traditions as SpellEntry['tradition'][])for(let rank=base;rank<=10;rank++)for(const mode of ['metal','nonmetal','far','full','higher'] as const){
+  trials++;
+  try{
+   if(!m)throw Error('Unread source rune');const potency=Number(m[1]),spell=resolveSpellEntry(doc.name,rank,tradition,rank*2-1),caster=person({id:'comb-pc-fixed',side:'pc',level:rank*2-1,freeHands:2,spellcasters:[{name:'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:20,spellDC:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]} as SpellcasterProfile]});
+   const option=buildCastOptions(caster).find(o=>o.spell.publishedSpellSourceId===entry.sourceId);if(!option)throw Error('Missing spell option');
+   const item=weapon({id:'fixed-metal-weapon',group:'sword',traits:mode==='nonmetal'?[]:['metal'],damageSourceInventory:{materials:[mode==='nonmetal'?'wood':'steel']},potency:mode==='full'?1:mode==='higher'?2:0,propertyRunes:mode==='full'?[{name:'Flaming'}]:[]}),unchosen=weapon({id:'other-weapon'}),ally=person({id:'fixed-ally',side:'pc',x:mode==='far'?2:1,weapons:[item,unchosen]}),start=initialCombatantSnapshot([caster,ally]),request=compiledEffectSpellRequest('fixed:'+trials,{actorId:caster.id,optionKey:option.key,rank,actionCost:2,programChoice:item.id},ally.id);
+   const result=executeCompiledEffectSpell(start,request,start.revision,g,{next:()=>.9}),legal=(mode==='metal'||mode==='higher')&&(rank<10||base===10);
+   if(!legal){if(result.status==='completed'||JSON.stringify(result.snapshot.state)!==JSON.stringify(start.state))throw Error('Illegal rune cast changed state');accepted++;continue;}
+   if(result.status!=='completed')throw Error('Cast '+result.status+' '+JSON.stringify('issues' in result?result.issues:[]));
+   const [owner,recipient]=result.snapshot.state,read=projectTemporaryPropertyRunes(recipient).weapons,chosen=read[0],rune=chosen.propertyRunes.find(r=>r.name.toLowerCase()===m[2]);
+   if(owner.actionsRemaining!==1||owner.spellcasters?.[0].slotsUsed[rank]!==1||chosen.potency!==Math.max(potency,item.potency??0)||chosen.attackBonus!==item.attackBonus+Math.max(0,potency-(item.potency??0))||chosen.damageDice!==item.damageDice||JSON.stringify(recipient.weapons)!==JSON.stringify(ally.weapons)||JSON.stringify(read[1])!==JSON.stringify(unchosen)||!rune)throw Error('Wrong rune, potency, slot debit or inventory mutation');
+   const ordinary=propertyRuneExtraDamage(rune,chosen,person({id:'ordinary',side:'enemy'})),metal=propertyRuneExtraDamage(rune,chosen,person({id:'metal',side:'enemy',traits:['metal']}));
+   if(ordinary[0]?.formula!=='1d6'||metal[0]?.formula!=='1d'+m[3]||metal[0]?.type!=='electricity')throw Error('Incorrect elemental die');
+   const marker=recipient.conditions.find(c=>c.propertyRuneGrant);if(marker?.durationRounds!==10||marker.expiresOnId!==caster.id||marker.weaponId!==item.id)throw Error('Incorrect grant ownership or expiry');
+   if(JSON.stringify(projectTemporaryPropertyRunes({...recipient,conditions:[]}).weapons)!==JSON.stringify(ally.weapons))throw Error('Rune survives removal');
+   accepted++;
+  }catch(error){failures.push(tradition+' R'+rank+' '+mode+': '+String(error));}
  }
  return {trials,accepted,disrupted:0,gaps:[],failures};
 }

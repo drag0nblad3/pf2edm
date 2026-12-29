@@ -75,12 +75,13 @@ const leafContracts={
   const fail=()=>problem('unsupported-input','Expected reviewed temporary HP amount and duration');
   if(d!==null&&(!exact(d,['value','unit'])||!integer(rounds)||rounds<1||rounds>4800))return fail();
   const base={scope:'target',operation:'vitality.temporary-hp',requires:['temporary-hp-policy','duration-policy','owning-application']};
-  if(exact(i,['recipient','formula','duration'])&&['origin','recipient'].includes(i.recipient)&&formula(i.formula))return {...base,data:{recipient:i.recipient,rounds,formula:i.formula}};
+  if(exact(i,['recipient','formula','duration'],['immunityRounds'])&&['origin','recipient'].includes(i.recipient)&&formula(i.formula)&&(i.immunityRounds===undefined||i.recipient==='recipient'&&integer(i.immunityRounds)&&i.immunityRounds>=1&&i.immunityRounds<=4800))return {...base,data:{recipient:i.recipient,rounds,formula:i.formula,...(i.immunityRounds===undefined?{}:{immunityRounds:i.immunityRounds})}};
   // Dice for the caster, once for each living creature the action reaches.
   if(i.per==='living-target'&&exact(i,['recipient','formula','per','duration'])&&i.recipient==='origin'&&formula(i.formula))return {...base,scope:'action',data:{recipient:'origin',rounds,formula:i.formula,per:i.per}};
   if(!exact(i,['recipient','valueBinding','duration'],['multiplier','damageType','when'])||i.when!==undefined&&i.when!=='recipient-at-0-hp'||i.damageType!==undefined&&(i.valueBinding!=='prior-damage'||!damageTypes.includes(i.damageType))||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage','prior-total-hp-lost'].includes(i.valueBinding)||i.multiplier!==undefined&&i.multiplier!==.5)return fail();
   return {...base,data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage'+(i.damageType?'-'+i.damageType:''):i.valueBinding==='prior-capped-damage'?'capped-damage':i.valueBinding==='prior-total-hp-lost'?'total-hp-lost':'hp-lost',...(i.multiplier?{multiplier:i.multiplier}:{}),...(i.when?{when:i.when}:{})},requires:['prior-native-amount',...base.requires],input:{kind:'damage-amount',explicit:true}};
  },
+ 'effect.assisted-persistent-recovery':i=>exact(i,['recipient','damageType'])&&i.recipient==='recipient'&&['acid','fire'].includes(i.damageType)?{scope:'target',operation:'effect.assisted-persistent-recovery',data:i,requires:['persistent-recovery-policy','roll-identity','owning-application']}:problem('unsupported-input','Expected a single persistent damage type and recipient'),
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
    !['owning-spell','owning-ability','owning-effect','owning-source-review'].includes(i.sourceBinding)||

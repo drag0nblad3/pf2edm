@@ -244533,6 +244533,880 @@
    ]
   },
   {
+   "sourceId": "spells:VlNcjmYyu95vOUe8",
+   "sourceFingerprint": "64a95508673d88b4e8b55f2cbb6547bef184a74f3f251f391779c8d6c1721fdd",
+   "name": "Translocate",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "teleportation"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "movement.teleport",
+      "input": {
+       "recipient": "recipient",
+       "rangeFt": 120,
+       "visibility": "visible"
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "destinationChoice": "visible-self-teleport",
+   "manualFollowups": [
+    "Rank 5 off-map travel and its immunity are not offered.",
+    "Teleporting with a carried creature is refused before spending the spell rather than losing it."
+   ]
+  },
+  {
+   "sourceId": "spells:fkUCvynklBGb4LaI",
+   "sourceFingerprint": "2ac8ad711b6116d7afd6546a0aa19bd55aaf1dcc3aaf07b68c03d577c5f4670d",
+   "name": "Conductive Weapon",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "electricity",
+    "manipulate",
+    "metal"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "rangeText": "touch",
+   "target": "ally",
+   "targetText": "1 metal weapon that is unattended or is wielded by you or a willing ally",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.weapon-property-rune",
+      "input": {
+       "recipient": "recipient",
+       "allowedRunes": [
+        "shock"
+       ],
+       "potencyFloor": 1,
+       "metalTargetFormula": "1d12",
+       "durationRounds": 10,
+       "expires": "origin-turn-start"
+      }
+     }
+    ]
+   },
+   "directCondition": true,
+   "weaponChoice": "recipient-wielded-weapon",
+   "manualFollowups": [
+    "Unattended or transferred weapons, unknown weapon material, and weapons without a free property-rune slot are not offered."
+   ]
+  },
+  {
+   "sourceId": "spells:zhDIiQlJmrd4UDNC",
+   "sourceFingerprint": "9758a4029bb6420958cc0188c8c288b0707a30c3f5af2617314e33380c281a82",
+   "name": "Rousing Splash",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [
+    "divine",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "1d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "1d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "1d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "2": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "2d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "2d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "2d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "3d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "3d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "3d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "4d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "4d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "4d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "5d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "5d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "5d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "6d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "6d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "6d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "7d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "7d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "7d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "8d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "8d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "8d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "9d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "9d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "9d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "none": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "10d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       }
+      ],
+      "acid": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "10d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "acid"
+        }
+       }
+      ],
+      "fire": [
+       {
+        "primitive": "vitality.temporary-hp",
+        "input": {
+         "recipient": "recipient",
+         "formula": "10d4",
+         "duration": {
+          "value": 10,
+          "unit": "round"
+         },
+         "immunityRounds": 100
+        }
+       },
+       {
+        "primitive": "effect.assisted-persistent-recovery",
+        "input": {
+         "recipient": "recipient",
+         "damageType": "fire"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "targetRanks": {
+    "1": 1,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1
+   },
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "none",
+      "sourceLabel": "Temporary HP only"
+     },
+     {
+      "key": "acid",
+      "sourceLabel": "Assist persistent acid recovery"
+     },
+     {
+      "key": "fire",
+      "sourceLabel": "Assist persistent fire recovery"
+     }
+    ]
+   }
+  },
+  {
    "sourceId": "spells:D442XMADp01qJ7Cs",
    "sourceFingerprint": "e892869081384e6211c8b9b7ebaa0d020f4c285b35386a3ba99fa3b21d235e4e",
    "name": "Mindlink",

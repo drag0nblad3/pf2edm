@@ -22,16 +22,17 @@ export function selectPrimitiveSpellProgram(row,rank,choice){
 }
 export function primitiveRankTargetMaximum(row,rank){
  if(!object(row)||!Number.isSafeInteger(rank)||rank<1||rank>10||row.targetRanks===undefined)return;
- if(!object(row.targetRanks)||!Number.isSafeInteger(row.baseRank)||row.baseRank<1||row.baseRank>10||
-    Object.keys(row.targetRanks).length!==11-row.baseRank)return;
+ const base=row.cantrip===true&&row.baseRank===0?1:row.baseRank;
+ if(!object(row.targetRanks)||!Number.isSafeInteger(base)||base<1||base>10||
+    Object.keys(row.targetRanks).length!==11-base)return;
  let prior=0;
- for(let r=row.baseRank;r<=10;r++){
+ for(let r=base;r<=10;r++){
   if(!Object.hasOwn(row.targetRanks,String(r)))return;
   const max=row.targetRanks[String(r)];
   if(!Number.isSafeInteger(max)||max<1||max>10||max<prior)return;
   prior=max;
  }
- return rank>=row.baseRank?row.targetRanks[String(rank)]:undefined;
+ return rank>=base?row.targetRanks[String(rank)]:undefined;
 }
 /** @param {{rangeFt:number;farther?:{rank:number;rangeFt:number}}} row @param {number} rank */
 export const deliveryRangeFt=(row,rank)=>row.farther&&rank>=row.farther.rank?row.farther.rangeFt:row.rangeFt;
