@@ -5787,5 +5787,41 @@
     "integrationEvidence": [
       "Spell Swipe and Expansive Spellstrike reuse native direct-save settlement and combine damage on hit targets"
     ]
+  },
+  {
+    "id": "effect.assisted-persistent-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitivePersistentRecovery.ts",
+      "symbol": "nativePrimitivePersistentRecovery"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Source-owned spell assistance for a selected active fire/acid condition, existing assisted recovery DC, round limit and atomic transaction; verified alongside separately scoped temporary HP immunity."
+    ]
+  },
+  {
+    "id": "movement.visible-self-teleport",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveTeleport.ts",
+      "symbol": "nativePrimitiveTeleport"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Source-owned visible self teleport binds the board square, checks geometry and settles through the shared placement kernel; illegal destinations retain actions and slots."
+    ]
+  },
+  {
+    "id": "effect.temporary-fixed-property-rune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponRuneUpgrade.ts",
+      "symbol": "projectTemporaryPropertyRunes"
+    },
+    "testCandidate": "scripts/fuzz-spell-saves.ts",
+    "integrationEvidence": [
+      "Selected held metal weapon; timed potency floor and fixed property rune including a metal-target damage die; no inventory mutation, capacity and material gates."
+    ]
   }
 ]

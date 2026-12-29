@@ -4,7 +4,8 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
-import {runicWeaponEligible} from '../../playerRules';
+import {metalAuraWeapon} from './kineticistAuraJunctions';
+import {runicWeaponEligible,weaponPotency} from '../../playerRules';
 import {weaponHeld,weaponReady} from '../../playerEquipmentRules';
 
 import {projectHandwraps,isUnarmedWeapon} from './handwrapsRunes';
@@ -58,19 +59,29 @@ export function propertyRuneGrantChoices(actor:Combatant,allowedRunes:readonly s
  }));
 }
 function propertyRuneInput(d:unknown):WeaponGrant|undefined{
- if(!exact(d,propertyKeys)||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||!Array.isArray(d.allowedRunes)||!d.allowedRunes.every(isNonemptyString)||d.expires!=='origin-turn-start'||!Number.isSafeInteger(d.durationRounds)||Number(d.durationRounds)<=0)return;
+ if(!isRecord(d))return;
+ const matches=(keys:string[])=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+ const fixed=matches([...propertyKeys,'potencyFloor','metalTargetFormula']);
+ if(!fixed&&!matches(propertyKeys)||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||!Array.isArray(d.allowedRunes)||!d.allowedRunes.every(isNonemptyString)||d.expires!=='origin-turn-start'||!Number.isSafeInteger(d.durationRounds)||Number(d.durationRounds)<=0)return;
+ if(fixed){const rune=d.allowedRunes[0];if(d.allowedRunes.length!==1||!lookupWeaponPropertyRune(rune)||typeof d.potencyFloor!=='number'||![1,2,3].includes(d.potencyFloor)||typeof d.metalTargetFormula!=='string'||!/^1d(?:6|8|10|12)$/.test(d.metalTargetFormula))return;return {weaponId:d.weaponId,durationRounds:Number(d.durationRounds),mark:{name:'Item Effect',propertyRuneGrant:{rune,potencyFloor:d.potencyFloor,metalTargetFormula:d.metalTargetFormula}}};}
  const selected=decodeRuneChoice(d.weaponId);
  if(!selected||!d.allowedRunes.includes(selected.rune)||!lookupWeaponPropertyRune(selected.rune))return;
  return {weaponId:selected.weaponId,durationRounds:Number(d.durationRounds),mark:{name:'Item Effect',propertyRuneGrant:{rune:selected.rune,...(selected.suppress?{suppress:selected.suppress}:{}),...(selected.unarmed?{unarmed:true as const}:{})}},propertyChoice:d.weaponId,allowedRunes:d.allowedRunes};
 }
 /** A timed projection never alters etched runes or the underlying inventory. */
 export function projectTemporaryPropertyRunes(actor:Combatant):Combatant{
- const markers=actor.conditions.filter(c=>c.name==='Item Effect'&&c.propertyRuneGrant&&c.sourceId===actor.id&&c.applicationId&&c.durationRounds!==undefined&&c.durationRounds>0);
+ const markers=actor.conditions.filter(c=>c.name==='Item Effect'&&c.propertyRuneGrant&&(c.sourceId===actor.id||c.propertyRuneGrant.potencyFloor!==undefined)&&c.applicationId&&c.durationRounds!==undefined&&c.durationRounds>0);
  if(!markers.length)return actor;
  const weapons=actor.weapons.map(w=>markers.reduce((current,marker)=>{
   const g=marker.propertyRuneGrant!,spec=lookupWeaponPropertyRune(g.rune);
   if(!spec||(g.unarmed?!isUnarmedWeapon(w):marker.weaponId!==w.id||!weaponHeld(actor,w)))return current;
   if(g.unarmed?!handwrapsAcceptsPropertyRune(spec):!weaponAcceptsPropertyRune(w,spec))return current;
+  if(g.potencyFloor!==undefined){
+   if(!metalAuraWeapon(w))return current;const potency=Math.max(weaponPotency(current),g.potencyFloor),existing=current.propertyRunes.find(r=>normalizeWeaponPropertyRuneKey(r.name)===spec.key);
+   if(!existing&&current.propertyRunes.length>=potency)return current;
+   const enhanced={...(existing??weaponPropertyRuneEntry(spec)),metalTargetFormula:g.metalTargetFormula};
+   return {...current,potency,attackBonus:current.attackBonus+potency-weaponPotency(current),propertyRunes:existing?current.propertyRunes.map(r=>r===existing?enhanced:r):[...current.propertyRunes,enhanced]};
+  }
   const retained=current.propertyRunes.filter(r=>normalizeWeaponPropertyRuneKey(r.name)!==g.suppress);
   return retained.some(r=>normalizeWeaponPropertyRuneKey(r.name)===spec.key)?current:{...current,propertyRunes:[...retained,weaponPropertyRuneEntry(spec)]};
  },w));
@@ -101,6 +112,11 @@ export function nativePrimitiveWeaponRuneUpgrade(lookup:(id:string)=>ActionDefin
   }
   const weapon=target.weapons.find(w=>w.id===i.weaponId);
   if(!weapon||!runicWeaponEligible(weapon)||!weaponReady(target,weapon))throw Error('The chosen weapon is not wielded by the recipient');
+  const fixed=i.mark.propertyRuneGrant;
+  if(fixed?.potencyFloor!==undefined){const projected=projectTemporaryPropertyRunes(target).weapons.find(w=>w.id===weapon.id)??weapon;
+   if(!metalAuraWeapon(weapon)||!weaponAcceptsPropertyRune(weapon,lookupWeaponPropertyRune(fixed.rune)!)||!projected.propertyRunes.some(r=>normalizeWeaponPropertyRuneKey(r.name)===fixed.rune)&&projected.propertyRunes.length>=Math.max(weaponPotency(projected),fixed.potencyFloor))throw Error('Requires an explicitly metal weapon with capacity for the temporary rune');
+   return state.map(a=>a.id!==targetId?a:{...a,conditions:[...a.conditions.filter(c=>!(c.propertyRuneGrant&&c.applicationId===action.source.id&&c.weaponId===weapon.id)),{...i.mark,weaponId:i.weaponId,sourceId:originId,applicationId:action.source.id,durationRounds:i.durationRounds,expiresOnId:originId,expiresAt:'start' as const}]});
+  }
   const conditions=[...target.conditions.filter(k=>!(k.name===i.mark.name&&k.weaponId===i.weaponId&&k.weaponInfusion?.name===i.mark.weaponInfusion?.name)),{...i.mark,weaponId:i.weaponId,durationRounds:i.durationRounds,expiresOnId:originId,expiresAt:'start' as const}];
   return state.map(a=>a.id===targetId?{...a,conditions}:a);
  }
