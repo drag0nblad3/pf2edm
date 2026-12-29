@@ -31,7 +31,7 @@ export const hasOwnBook6Art = (map: SunboughMapSpec): boolean => map.url.startsW
 export const SUNBOUGH_MAPS = {
   campusOverview: {
     id: 'campus-overview',
-    label: 'Sunbough Collegium Island Campus',
+    label: 'Magaambya Island Campus',
     url: mapUrl('01_academy_island_campus_overview_3df8df9c.webp'),
     gridWidth: 18,
     gridHeight: 24,
@@ -55,7 +55,7 @@ export const SUNBOUGH_MAPS = {
   },
   storageBarn: {
     id: 'storage-barn',
-    label: 'Sunbough Storage Barn',
+    label: 'Magaambya Storage Barn',
     url: mapUrl('03_storage_barn_12x16_1959e401.webp'),
     gridWidth: 12,
     gridHeight: 16,
@@ -166,7 +166,7 @@ export const SUNBOUGH_MAPS = {
 export const SUNBOUGH_BOOK2_MAPS = {
   canalCityOverview: {
     id: 'kafira-canal-city-overview',
-    label: 'Kafira Ring-Canal Metropolis',
+    label: 'Nantambu Ring-Canal Metropolis',
     url: mapUrl('10_canal_city_overview_7852b1a8.webp'),
     gridWidth: 18,
     gridHeight: 24,
@@ -174,7 +174,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
     chapter: 0,
     isOverview: true,
     summary:
-      'Concentric ring-canal river-city of Kafira circling the central island of the Sunbough Collegium, complete with radial bridges, harbor market canal, western docks, and southeastern lake.',
+      'Concentric ring-canal river-city of Nantambu circling the central island of the Magaambya, complete with radial bridges, harbor market canal, western docks, and southeastern lake.',
   },
   storeroomWing: {
     id: 'clay-kiln-storeroom-wing',
@@ -289,7 +289,7 @@ export const SUNBOUGH_BOOK2_MAPS = {
 export const SUNBOUGH_BOOK3_MAPS = {
   drownedReachesOverview: {
     id: 'drowned-reaches-overview',
-    label: 'The Drowned Reaches & Silt-Red Lake Regional Map',
+    label: 'The Sodden Lands & Silt-Red Lake Regional Map',
     url: mapUrl('b3_01_drowned_reaches_overview.webp'),
     gridWidth: 18,
     gridHeight: 24,
@@ -298,7 +298,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
     isOverview: true,
     originalGrid: 'Overview (18x24)',
     summary:
-      'Storm-lashed western frontier spanning volcanic Silt-Red Lake, the Ruins of Red-Silt, Kituva river village, the Baobab Plains, the Prison of the Vacant Eye, and coastal cliff-town Julara.',
+      'Storm-lashed western frontier spanning volcanic Silt-Red Lake, the Ruins of Bloodsalt, Kiutu river village, the Baobab Plains, the Prison of the Vacant Eye, and coastal cliff-town Jula.',
   },
   runawayExperiment: {
     id: 'b3-runaway-experiment',
@@ -315,7 +315,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   },
   sparringAndStudy: {
     id: 'b3-sparring-and-study',
-    label: 'Sunbough Sparring Field (Appraisal Duel)',
+    label: 'Magaambya Sparring Field (Appraisal Duel)',
     url: mapUrl('b3_03_sparring_and_study_18x12.webp'),
     gridWidth: 18,
     gridHeight: 12,
@@ -354,7 +354,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   },
   ruinsOfRedSilt: {
     id: 'b3-ruins-of-red-silt',
-    label: 'Ruins of Red-Silt & Volcanic Lakeshore (A1–A8)',
+    label: 'Ruins of Bloodsalt & Volcanic Lakeshore (A1–A8)',
     url: mapUrl('b3_06_ruins_of_red_silt_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
@@ -415,7 +415,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
     chapter: 2,
     originalGrid: '18x12 (1x native — swap fixed, exact 70px grid)',
     summary:
-      'Palm-fringed creek crossed by three boulder fords where four Knights of the Squall stragglers ambush trackers along the trail toward the Vacant Eye.',
+      'Palm-fringed creek crossed by three boulder fords where four Knights of Abendego stragglers ambush trackers along the trail toward the Vacant Eye.',
   },
   baobabOrchard: {
     id: 'b3-baobab-orchard',
@@ -458,7 +458,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
   },
   jularaTownOverview: {
     id: 'b3-julara-town-overview',
-    label: 'Julara Storm-Lashed Cliff-Town Overview',
+    label: 'Jula Storm-Lashed Cliff-Town Overview',
     url: mapUrl('b3_16_julara_town_overview.webp'),
     gridWidth: 24,
     gridHeight: 16,
@@ -467,11 +467,11 @@ export const SUNBOUGH_BOOK3_MAPS = {
     isOverview: true,
     originalGrid: 'Overview (24x16)',
     summary:
-      'Cliff-top maritime town split by turquoise waterfalls into Trader’s Landing, The Granaries (Hall of the Watchful Ibex & Iron-Tail Forge), and The Claw (Julara Alehouse & Sea-Drake Coil).',
+      'Cliff-top maritime town split by turquoise waterfalls into Trader’s Landing, The Granaries (Hall of the Watchful Ibex & Iron-Tail Forge), and The Claw (Jula Alehouse & Sea-Drake Coil).',
   },
   jularaAlehouse: {
     id: 'b3-julara-alehouse',
-    label: 'Julara Alehouse & Cellar Trapdoor (D1–D4)',
+    label: 'Jula Alehouse & Cellar Trapdoor (D1–D4)',
     url: mapUrl('b3_12_julara_alehouse_30x20.webp'),
     gridWidth: 30,
     gridHeight: 20,
@@ -493,7 +493,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
     chapter: 4,
     originalGrid: '30x20 -> 36x24 (regenerated gridless expansion)',
     summary:
-      'Expanded 180x120-foot gridless red-rock cavern network beneath Julara Alehouse with 20-foot corridors, wide central Cargo Cavern (E3–E4), spacious Camp & Spring Grotto (E5–E6), and pillared Sacrifice Vault (E7–E8).',
+      'Expanded 180x120-foot gridless red-rock cavern network beneath Jula Alehouse with 20-foot corridors, wide central Cargo Cavern (E3–E4), spacious Camp & Spring Grotto (E5–E6), and pillared Sacrifice Vault (E7–E8).',
   },
 } as const satisfies Record<string, SunboughMapSpec>;
 
@@ -513,7 +513,7 @@ export const SUNBOUGH_BOOK3_MAPS = {
 export const SUNBOUGH_BOOK4_MAPS = {
   mzalaOverview: {
     id: 'b4-mzala-overview',
-    label: 'Mzala Sun-Temple City Overview',
+    label: 'Mzali Sun-Temple City Overview',
     url: mapUrl('b4_01_mzala_city_overview.webp'),
     gridWidth: 18,
     gridHeight: 24,
@@ -548,7 +548,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
     chapter: 2,
     originalGrid: '18x12 (1x native — exact 70px grid)',
     summary:
-      'Sunlit hilltop decoy shrine with flanking pew aisles, twin reliquary wings, altar sanctuary (A4), and hidden twin staircases descending beneath the ruined village of Mzala-Jimbua.',
+      'Sunlit hilltop decoy shrine with flanking pew aisles, twin reliquary wings, altar sanctuary (A4), and hidden twin staircases descending beneath the ruined village of Mzali-Jimbua.',
   },
   eclipseCrossSection: {
     id: 'b4-eclipse-cross-section',
@@ -600,7 +600,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
     chapter: 3,
     originalGrid: '12x16 -> 24x32 (clean 2x / 10-ft drawn square)',
     summary:
-      '120x160-foot moss-draped pillar colonnade in the Howling Canopy (exact 2× subdivision of 12×16) giving ample room for Canopy Brawler grappling bouts and four Gold Defenders guarding the approaches to Osibura.',
+      '120x160-foot moss-draped pillar colonnade in the Howling Canopy (exact 2× subdivision of 12×16) giving ample room for Canopy Brawler grappling bouts and four Gold Defenders guarding the approaches to Osibu.',
   },
   jungleOvergrowth: {
     id: 'b4-jungle-overgrowth',
@@ -617,7 +617,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
   },
   siegeVanguard: {
     id: 'b4-siege-vanguard',
-    label: 'Osibura Outer Approach — Sol-King’s Vanguard',
+    label: 'Osibu Outer Approach — Sol-King’s Vanguard',
     url: mapUrl('b4_09_wakena_forces_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
@@ -626,11 +626,11 @@ export const SUNBOUGH_BOOK4_MAPS = {
     chapter: 4,
     originalGrid: '12x16 -> 24x32 (clean 2x / 10-ft drawn square)',
     summary:
-      '120x160-foot sun-bleached clearing outside Osibura’s perimeter dominated by an ancient banyan root-net and flanking boulders where the Sol-King’s elite Sun-Vanguard captains open the siege.',
+      '120x160-foot sun-bleached clearing outside Osibu’s perimeter dominated by an ancient banyan root-net and flanking boulders where the Sol-King’s elite Sun-Vanguard captains open the siege.',
   },
   siegeSunSpires: {
     id: 'b4-siege-sunspires',
-    label: 'Osibura Outer Wall — Attack of the Sun-Spires',
+    label: 'Osibu Outer Wall — Attack of the Sun-Spires',
     url: mapUrl('b4_10_attack_of_the_sun_spires_24x32.webp'),
     gridWidth: 24,
     gridHeight: 32,
@@ -639,7 +639,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
     chapter: 4,
     originalGrid: '12x16 -> 24x32 (clean 2x / 10-ft drawn square)',
     summary:
-      '120x160-foot terracotta approach facing Osibura’s curved golden rampart (exact 2× subdivision of 12×16) so three Gargantuan Living Sun-Spires can maneuver and fire solar beams cleanly.',
+      '120x160-foot terracotta approach facing Osibu’s curved golden rampart (exact 2× subdivision of 12×16) so three Gargantuan Living Sun-Spires can maneuver and fire solar beams cleanly.',
   },
   siegePiercingWall: {
     id: 'b4-siege-piercing-wall',
@@ -652,7 +652,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
     chapter: 4,
     originalGrid: '12x16 -> 24x32 (clean 2x / 10-ft drawn square)',
     summary:
-      '120x160-foot rubble-strewn breach in Osibura’s golden curtain wall framed by flanking terrace rooftops where Twice-Honored Spirits rain seventh-rank lightning onto advancing siege engines.',
+      '120x160-foot rubble-strewn breach in Osibu’s golden curtain wall framed by flanking terrace rooftops where Twice-Honored Spirits rain seventh-rank lightning onto advancing siege engines.',
   },
   siegeGoldenPlaza: {
     id: 'b4-siege-golden-plaza',
@@ -665,11 +665,11 @@ export const SUNBOUGH_BOOK4_MAPS = {
     chapter: 4,
     originalGrid: '12x16 -> 24x32 (clean 2x / 10-ft drawn square)',
     summary:
-      '120x160-foot grand central fountain crossroads of Osibura (exact 2× subdivision of 12×16)—setting for the confrontation with Spear-Marshal Workana and the climactic battle against the Avatar of Sol-King Wakena.',
+      '120x160-foot grand central fountain crossroads of Osibu (exact 2× subdivision of 12×16)—setting for the confrontation with Spear-Marshal Workana and the climactic battle against the Avatar of Child-God Walkena.',
   },
   osiburaOverview: {
     id: 'b4-osibura-overview',
-    label: 'Osibura Hidden Golden City Overview',
+    label: 'Osibu Hidden Golden City Overview',
     url: mapUrl('b4_13_osibura_city_overview.webp'),
     gridWidth: 18,
     gridHeight: 24,
@@ -692,7 +692,7 @@ export const SUNBOUGH_BOOK4_MAPS = {
 export const SUNBOUGH_BOOK5_MAPS = {
   courtyardParley: {
     id: 'b5-courtyard-parley',
-    label: 'Sunbough Ceremonial Courtyard (Dragon Parley)',
+    label: 'Magaambya Ceremonial Courtyard (Dragon Parley)',
     url: mapUrl('b5_01_courtyard_parley_24x32.jpg'),
     gridWidth: 24,
     gridHeight: 32,
@@ -718,7 +718,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
   },
   kafiraNoodleStreets: {
     id: 'b5-kafira-noodle-streets',
-    label: 'Kafira Canal-Market Plaza (Noodle Bomb Ambush)',
+    label: 'Nantambu Canal-Market Plaza (Noodle Bomb Ambush)',
     url: mapUrl('b5_03_kafira_noodle_streets_18x24.jpg'),
     gridWidth: 18,
     gridHeight: 24,
@@ -727,7 +727,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
     chapter: 1,
     originalGrid: '13x17 -> 18x24 gridless (5-ft urban market boulevard)',
     summary:
-      'Sunlit Kafira market boulevard with flanking side alleys and three rigged alchemical street-food noodle carts where four Gimmerling saboteurs strike.',
+      'Sunlit Nantambu market boulevard with flanking side alleys and three rigged alchemical street-food noodle carts where four Gimmerling saboteurs strike.',
   },
   deepCanopyClearing: {
     id: 'b5-deep-canopy-clearing',
@@ -779,7 +779,7 @@ export const SUNBOUGH_BOOK5_MAPS = {
     chapter: 2,
     originalGrid: '27x18 -> 30x20 gridless (exact 6-room subterranean blueprint)',
     summary:
-      'Red-rock subterranean observatory on Akitra featuring the octagonal Mind-Sage library (B1), widened L-corridor (B2), four-basin alcove (B3), vault (B4), alien botanical gardens with twin cyan pools (B5), and canyon entryway (B6).',
+      'Red-rock subterranean observatory on Akiton featuring the octagonal Mind-Sage library (B1), widened L-corridor (B2), four-basin alcove (B3), vault (B4), alien botanical gardens with twin cyan pools (B5), and canyon entryway (B6).',
   },
   tanTaknaCamp: {
     id: 'b5-tan-takna-camp',
@@ -1009,7 +1009,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
     chapter: 3,
     originalGrid: '13x17 -> 24x32 gridless (custom redraw — 5-ft scale)',
     summary:
-      'Sunbough Shifting Greenhouse under siege: garden beds (H1), Advancing Acid Pool in the northwest (H2), shattered glass conservatory (H3), and northern supply bay (H4).',
+      'Magaambya Shifting Greenhouse under siege: garden beds (H1), Advancing Acid Pool in the northwest (H2), shattered glass conservatory (H3), and northern supply bay (H4).',
   },
   roofAndSky: {
     id: 'b6-roof-and-sky',
@@ -1061,7 +1061,7 @@ export const SUNBOUGH_BOOK6_MAPS = {
     chapter: 3,
     originalGrid: '26x18 @ 10-ft sq -> 36x24 gridless (custom redraw — 5-ft scale)',
     summary:
-      'Grand circular lawn ringed by sandstone paths around Sunbough’s glowing crystalline octagonal gazebo where the First Sun-Mage channels the 3-wave containment ritual.',
+      'Grand circular lawn ringed by sandstone paths around Magaambya’s glowing crystalline octagonal gazebo where Old-Mage Jatembe channels the 3-wave containment ritual.',
   },
   mindOfSovereign: {
     id: 'b6-mind-of-sovereign',

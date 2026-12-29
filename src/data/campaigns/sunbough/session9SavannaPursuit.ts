@@ -23,9 +23,9 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
   id: 'sunbough-s9-savanna-pursuit',
   schemaVersion: 2,
   sessionNumber: 9,
-  title: 'Vanished Villagers & Savanna Scale-Lords',
-  subtitle: 'Book 3, Chapter 2 · Kituva Raid, Baobab Plains & Baobab Orchard',
-  golarionRegion: 'Kituva, Baobab Plains & Baobab Orchard',
+  title: 'Vanished Villagers & Terwa Lords',
+  subtitle: 'Book 3, Chapter 2 · Kiutu Raid, Baobab Plains & Baobab Orchard',
+  golarionRegion: 'Kiutu, Baobab Plains & Baobab Orchard',
   levelRange: { min: 9, max: 10 },
   advancementXp: 1000,
   downtimeDays: 3,
@@ -33,15 +33,15 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Elder Star-Reader Zirra & Scout-Leader Krezak',
   summary:
-    'Race back to smoke-wreathed Kituva after raiders abduct Kolnaka and dozens of villagers, track their trail across the storm-swept Baobab Plains past a swooping Kongamato and Graveknight Bharla Sajor, forge a historic alliance with the Savanna Scale-Lords by mentoring prodigy Vesk, and liberate the Baobab Orchard slave-waystation to learn the location of the Prison of the Vacant Eye!',
+    'Race back to smoke-wreathed Kiutu after raiders abduct Kolnaka and dozens of villagers, track their trail across the storm-swept Baobab Plains past a swooping Kongamato and Graveknight Bharla Sajor, forge a historic alliance with the Terwa Lords by mentoring prodigy Vesk, and liberate the Baobab Orchard slave-waystation to learn the location of the Prison of the Vacant Eye!',
   continuityNotes:
-    'Directly honors your Session 8 Kituva Restoration choices and Iboka decision, determines whether Graveknight Bharla’s armor is permanently destroyed before the Scale-Lords camp, and sets up Prodigy Vesk’s endorsement and "A Gift Foretold" payoffs for Session 11’s Julara Rebellion.',
+    'Directly honors your Session 8 Kiutu Restoration choices and Iboka decision, determines whether Graveknight Bharla’s armor is permanently destroyed before the Scale-Lords camp, and sets up Prodigy Vesk’s endorsement and "A Gift Foretold" payoffs for Session 11’s Jula Rebellion.',
   foreshadowingSeeds: [
     {
       id: 'seed-b3-vacant-eye-skull',
       title: 'The Cyclops-Skull Mountain of the Vacant Eye',
       hintText:
-        'Captured Knights of the Squall stragglers confess that Kituva’s healthiest captives were marched north to a hollow skull-shaped crag ruled by a past-seeing cyclops historian named Halbrix Far-Sight.',
+        'Captured Knights of Abendego stragglers confess that Kiutu’s healthiest captives were marched north to a hollow skull-shaped crag ruled by a past-seeing cyclops historian named Halbrix Far-Sight.',
       originSession: 9,
       status: 'seeded',
       triggerFlag: 's9_vacant_eye_located',
@@ -50,7 +50,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       id: 'seed-b3-gift-foretold',
       title: 'A Gift Foretold by Star-Reader Zirra',
       hintText:
-        'Elder Star-Reader Zirra prophesied that a humble keepsake given freely along your road will return tenfold when Julara’s storm reaches its zenith.',
+        'Elder Star-Reader Zirra prophesied that a humble keepsake given freely along your road will return tenfold when Jula’s storm reaches its zenith.',
       originSession: 9,
       status: 'seeded',
       triggerFlag: 's9_gift_foretold_active',
@@ -60,17 +60,17 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     {
       id: 'refl-s9-kituva-aftermath',
       question:
-        'Seeing the smoke over Kituva proved that quiet groundwork during peacetime saves lives when storms strike. What lingered most with you among the stilt-houses before you took the northern trail?',
+        'Seeing the smoke over Kiutu proved that quiet groundwork during peacetime saves lives when storms strike. What lingered most with you among the stilt-houses before you took the northern trail?',
       priority: 15,
-      dmNote: 'Reflects the Session 8 -> Session 9 Kituva Restoration payoff.',
+      dmNote: 'Reflects the Session 8 -> Session 9 Kiutu Restoration payoff.',
     },
     {
       id: 'refl-s9-vesk-mentorship',
       question:
-        'Sponsoring Prodigy Vesk to study at Sunbough opened a bridge between Kafira’s river-college and the proud Savanna Scale-Lords. What makes Vesk different from the initiates you first met back on campus?',
+        'Sponsoring Prodigy Vesk to study at Magaambya opened a bridge between Nantambu’s river-college and the proud Terwa Lords. What makes Vesk different from the initiates you first met back on campus?',
       requiresFlag: 's9_vesk_endorsed',
       priority: 14,
-      dmNote: 'Highlights the flagship Savanna Scale-Lords diplomacy hub.',
+      dmNote: 'Highlights the flagship Terwa Lords diplomacy hub.',
     },
     {
       id: 'refl-s9-mercy-river',
@@ -113,33 +113,33 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-kituva-aftermath': {
       id: 's9-kituva-aftermath',
       type: 'conversation',
-      title: 'Smoke Over Kituva — Aftermath of the Squall Raid',
-      location: 'Kituva River Village · Silt-Red Lake',
+      title: 'Smoke Over Kiutu — Aftermath of the Squall Raid',
+      location: 'Kiutu River Village · Silt-Red Lake',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
       introNarration:
-        'You reach **Kituva** at sunrise to find charred reed-roofs and heavy boot-tracks cutting north into the tall golden grass of the **Baobab Plains**. Thanks to whatever repairs your cohort completed during downtime, weeping survivors emerge from stilt shelters to grip your hands—**Kolnaka** and over a dozen village craftspeople were bound and marched north by black-cloaked **Knights of the Squall** led by a towering armored undead knight! *(If Iboka stayed in Kituva during Session 8, she fought fiercely beside her father until taken captive too; if she remained with your expedition, she stands pale and steel-eyed at your shoulder, swearing to bring Kolnaka home!)*',
+        'You reach **Kiutu** at sunrise to find charred reed-roofs and heavy boot-tracks cutting north into the tall golden grass of the **Baobab Plains**. Thanks to whatever repairs your cohort completed during downtime, weeping survivors emerge from stilt shelters to grip your hands—**Kolnaka** and over a dozen village craftspeople were bound and marched north by black-cloaked **Knights of Abendego** led by a towering armored undead knight! *(If Iboka stayed in Kiutu during Session 8, she fought fiercely beside her father until taken captive too; if she remained with your expedition, she stands pale and steel-eyed at your shoulder, swearing to bring Kolnaka home!)*',
       startTurnId: 'turn-s9-kituva-1',
       returnNodeId: 's9-kongamato-approach',
       nextNodeId: 's9-kongamato-approach',
       turns: {
         'turn-s9-kituva-1': {
           id: 'turn-s9-kituva-1',
-          speakerName: 'Kituva Survivors & Onyija',
+          speakerName: 'Kiutu Survivors & Onyija',
           speakerRole: 'Post-Raid Triage & Pursuit Council',
           text: '"They spoke of taking captives up past the old baobab orchard toward a stone face in the cliffs! Tell us what to do with the wounded, Lore-Speakers—and promise you’ll bring Kolnaka back!"',
           options: [
             {
               id: 'opt-s9-kituva-heal',
-              label: '[Medicine / Healing] Treat the burned fishers swiftly and leave Onyija, Dario, and your student cohort behind to guard and mend Kituva.',
+              label: '[Medicine / Healing] Treat the burned fishers swiftly and leave Onyija, Dario, and your student cohort behind to guard and mend Kiutu.',
               skill: 'medicine',
               dc: 24,
               stayOnTurn: true,
               setsFlag: 's9_kituva_tended',
               outcomes: {
                 criticalSuccess:
-                  'Every wounded villager stabilizes cleanly; Onyija salutes with fierce calm: "Not another raider sets foot on these boards while your class holds Kituva. Go bring Kolnaka home!"',
+                  'Every wounded villager stabilizes cleanly; Onyija salutes with fierce calm: "Not another raider sets foot on these boards while your class holds Kiutu. Go bring Kolnaka home!"',
                 success:
-                  'Your field bandages ease the worst burns while your students take confident command of Kituva’s watch.',
+                  'Your field bandages ease the worst burns while your students take confident command of Kiutu’s watch.',
                 failure:
                   'Your remedies help the elders rest comfortably as your students form a protective ring around the village.',
               },
@@ -147,7 +147,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             {
               id: 'opt-s9-kituva-fortified-bonus',
               label: '[Session 8 Continuity] Check the hidden reed-skiffs and warning bells you built during downtime for eyewitness clues!',
-              topicTag: 'Fortified Kituva Payoff',
+              topicTag: 'Fortified Kiutu Payoff',
               requiresFlag: 's8_kituva_fortified',
               stayOnTurn: true,
               setsFlag: 's9_raider_count_known',
@@ -166,14 +166,14 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               setsFlag: 's9_trail_locked',
               outcomes: {
                 success:
-                  'Clear trail! Heavy armored hoofprints veer northeast toward a dry gully, while the main captive column heads north across the **Savanna Scale-Lords’** ancestral grazing belt.',
+                  'Clear trail! Heavy armored hoofprints veer northeast toward a dry gully, while the main captive column heads north across the **Terwa Lords’** ancestral grazing belt.',
                 failure:
                   'The wide trampled grass leads unmistakably north into the Baobab Plains.',
               },
             },
             {
               id: 'opt-s9-kituva-iboka-vow',
-              label: '[Mentorship] Reassure Iboka (or swear upon her folded Sunbough ribbon if she was taken) that no student or neighbor will be left behind.',
+              label: '[Mentorship] Reassure Iboka (or swear upon her folded Magaambya ribbon if she was taken) that no student or neighbor will be left behind.',
               tone: 'Compassionate',
               concludesConversation: true,
               setsFlag: 's9_pursuit_begun',
@@ -184,7 +184,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             },
             {
               id: 'opt-s9-kituva-pursue',
-              label: 'Leave your cohort securing Kituva and strike north at full speed along the raiders’ trail!',
+              label: 'Leave your cohort securing Kiutu and strike north at full speed along the raiders’ trail!',
               tone: 'Urgent',
               concludesConversation: true,
               setsFlag: 's9_pursuit_begun',
@@ -295,7 +295,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       location: 'Baobab Plains Clearing (18×12)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.undeadKnight.url,
       introNarration:
-        'Ahead, crimson lightning flickers across a wind-scoured clearing littered with sun-bleached tortoise shells. Standing motionless beside a scorched mile-marker is **Bharla Sajor**—a terrifying **Graveknight** clad in blackened storm-plate, left behind as the Knights of the Squall’s lethal rearguard to butcher any pursuers from Kituva!',
+        'Ahead, crimson lightning flickers across a wind-scoured clearing littered with sun-bleached tortoise shells. Standing motionless beside a scorched mile-marker is **Bharla Sajor**—a terrifying **Graveknight** clad in blackened storm-plate, left behind as the Knights of Abendego’s lethal rearguard to butcher any pursuers from Kiutu!',
       startTurnId: 'turn-s9-bharla-1',
       returnNodeId: 's9-bharla-combat',
       nextNodeId: 's9-bharla-combat',
@@ -304,7 +304,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           id: 'turn-s9-bharla-1',
           speakerName: 'Bharla Sajor, Graveknight of the Squall',
           speakerRole: 'Undead Rearguard Commander',
-          text: 'Violet sparks hiss through Bharla’s visor grille: "So the river-school sends teachers after sheep! My commander **Ajban Kimora** promised me worthy steel before Julara’s storm breaks—come let my armor drink your spells!"',
+          text: 'Violet sparks hiss through Bharla’s visor grille: "So the river-school sends teachers after sheep! My commander **Ajban Kimora** promised me worthy steel before Jula’s storm breaks—come let my armor drink your spells!"',
           options: [
             {
               id: 'opt-s9-bharla-rk',
@@ -316,7 +316,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               setsFlag: 's9_knows_graveknight_rejuv',
               outcomes: {
                 criticalSuccess:
-                  'CRITICAL INSIGHT! A Graveknight’s soul is bound inside its cursed armor—if you only slay her body and leave the plate intact, she will rejuvenate within days and hunt you straight to the Savanna Scale-Lords’ camp! You MUST purify and shatter her armor after defeating her!',
+                  'CRITICAL INSIGHT! A Graveknight’s soul is bound inside its cursed armor—if you only slay her body and leave the plate intact, she will rejuvenate within days and hunt you straight to the Terwa Lords’ camp! You MUST purify and shatter her armor after defeating her!',
                 success:
                   'Graveknights channel elemental ruin and reform inside their armor unless the plate is ritually consecrated and destroyed after battle!',
                 failure:
@@ -332,7 +332,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               setsFlag: 's9_bharla_taunted',
               outcomes: {
                 success:
-                  'Bharla’s gauntlets clench in fury: "Honor is what survives the hurricane! When the Four-Faced Shadow wakes beneath Julara, all the Drowned Reaches will kneel!" You just confirmed **Julara** as the cult’s true seat!',
+                  'Bharla’s gauntlets clench in fury: "Honor is what survives the hurricane! When the Four-Faced Shadow wakes beneath Jula, all the Sodden Lands will kneel!" You just confirmed **Jula** as the cult’s true seat!',
                 failure:
                   'Bharla answers only with a chilling metallic laugh, raising her jagged greatsword.',
               },
@@ -384,7 +384,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       title: 'The Blackened Plate — Fate of Bharla’s Armor',
       location: 'Baobab Plains Clearing',
       introNarration:
-        'Bharla Sajor’s skeletal frame crumbles to ash inside her scorching **blackened full plate**—yet even empty, the breastplate hums with a faint, ominous violet heartbeat. What do you do with her cursed armor before continuing north to the Savanna Scale-Lords’ camp?',
+        'Bharla Sajor’s skeletal frame crumbles to ash inside her scorching **blackened full plate**—yet even empty, the breastplate hums with a faint, ominous violet heartbeat. What do you do with her cursed armor before continuing north to the Terwa Lords’ camp?',
       startTurnId: 'turn-s9-bharla-post-1',
       returnNodeId: 's9-bharla-vengeance-intro',
       nextNodeId: 's9-bharla-vengeance-intro',
@@ -397,7 +397,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           options: [
             {
               id: 'opt-s9-bharla-destroy-religion',
-              label: '[Religion / Consecrate] Perform a Sunbough purification rite and shatter every cursed plate over a cleansing fire so Bharla can NEVER rejuvenate!',
+              label: '[Religion / Consecrate] Perform a Magaambya purification rite and shatter every cursed plate over a cleansing fire so Bharla can NEVER rejuvenate!',
               skill: 'religion',
               dc: 25,
               setsFlag: 's9_bharla_armor_destroyed',
@@ -431,7 +431,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 success:
-                  'You sprint northward toward the Savanna Scale-Lords’ lookout hill—unaware that faint purple lightning is already knitting new sinew inside the empty helm behind you...',
+                  'You sprint northward toward the Terwa Lords’ lookout hill—unaware that faint purple lightning is already knitting new sinew inside the empty helm behind you...',
               },
             },
             {
@@ -458,9 +458,9 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       id: 's9-bharla-vengeance-intro',
       type: 'conversation',
       title: 'Midnight Alarm: Bharla Sajor’s Vengeance!',
-      location: 'Savanna Scale-Lords Hilltop Perimeter',
+      location: 'Terwa Lords Hilltop Perimeter',
       introNarration:
-        'Just as you reach the lantern-lit perimeter of the **Savanna Scale-Lords’** camp, a bone-chilling war-cry splits the dusk! Rejuvenated inside her unshattered armor, **Bharla Sajor** charges up the savanna slope with shrieking storm-wights at her heels—forcing you to fight shoulder-to-shoulder beside **Scout-Leader Krezak’s** Scale-Kin warriors!',
+        'Just as you reach the lantern-lit perimeter of the **Terwa Lords’** camp, a bone-chilling war-cry splits the dusk! Rejuvenated inside her unshattered armor, **Bharla Sajor** charges up the savanna slope with shrieking storm-wights at her heels—forcing you to fight shoulder-to-shoulder beside **Scout-Leader Krezak’s** Scale-Kin warriors!',
       startTurnId: 'turn-s9-veng-1',
       returnNodeId: 's9-bharla-vengeance-combat',
       nextNodeId: 's9-bharla-vengeance-combat',
@@ -468,7 +468,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
         'turn-s9-veng-1': {
           id: 'turn-s9-veng-1',
           speakerName: 'Scout-Leader Krezak',
-          speakerRole: 'Savanna Scale-Lords Sentinel',
+          speakerRole: 'Terwa Lords Sentinel',
           text: '"By the Ancestor-Stars, that iron corpse followed your scent straight to our tents! Hold the west flank with my spearmen—we’ll shatter her armor to filings when she falls this time!"',
           options: [
             {
@@ -493,7 +493,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             },
             {
               id: 'opt-s9-veng-rally',
-              label: '[Diplomacy] Call out clear Sunbough ward-signals so Krezak’s archers coordinate clean volleys with your spells!',
+              label: '[Diplomacy] Call out clear Magaambya ward-signals so Krezak’s archers coordinate clean volleys with your spells!',
               tone: 'Tactical',
               concludesConversation: true,
               outcomes: {
@@ -524,7 +524,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       type: 'combat',
       victoryFlag: 's9_bharla_vengeance_combat_won',
       title: 'Allied Camp Defense: Bharla’s Vengeance',
-      location: 'Savanna Scale-Lords Perimeter (18×12)',
+      location: 'Terwa Lords Perimeter (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.bharlaVengeanceCamp),
       allowPostCombatRecovery: true,
       nextNodeId: 's9-scale-lords-hub',
@@ -534,11 +534,11 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-scale-lords-hub': {
       id: 's9-scale-lords-hub',
       type: 'conversation',
-      title: 'Savanna Scale-Lords Camp: Krezak, Zirra & Prodigy Vesk',
-      location: 'Savanna Scale-Lords Star-Hill Encampment',
+      title: 'Terwa Lords Camp: Krezak, Zirra & Prodigy Vesk',
+      location: 'Terwa Lords Star-Hill Encampment',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
       introNarration:
-        'Atop a breeze-swept ridge encircled by painted hide pavilions and carved bone star-wheels gathers a proud enclave of the **Savanna Scale-Lords** (Scale-Kin star-readers and swift savanna warriors). **Scout-Leader Krezak** stands tall beside serene, amber-eyed **Elder Star-Reader Zirra**—while at the edge of the firelight sits bright-scaled young **Prodigy Vesk**, tracing glowing star-constellations in red sand with uncanny natural magic.',
+        'Atop a breeze-swept ridge encircled by painted hide pavilions and carved bone star-wheels gathers a proud enclave of the **Terwa Lords** (Scale-Kin star-readers and swift savanna warriors). **Scout-Leader Krezak** stands tall beside serene, amber-eyed **Elder Star-Reader Zirra**—while at the edge of the firelight sits bright-scaled young **Prodigy Vesk**, tracing glowing star-constellations in red sand with uncanny natural magic.',
       startTurnId: 'turn-s9-sl-1',
       returnNodeId: 's9-orchard-hub',
       nextNodeId: 's9-orchard-path-combat',
@@ -546,8 +546,8 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
         'turn-s9-sl-1': {
           id: 'turn-s9-sl-1',
           speakerName: 'Elder Star-Reader Zirra & Scout-Leader Krezak',
-          speakerRole: 'Savanna Scale-Lords Council',
-          text: 'Zirra inclines her crested head gracefully: "Greetings, Sunbough Lore-Speakers. Our scouts watched the Knights of the Squall drag Kituva’s people past our ridge toward the **Baobab Orchard**—and north beyond that toward a skull-faced mountain. Why should the Savanna Scale-Lords bleed beside river-city scholars?"',
+          speakerRole: 'Terwa Lords Council',
+          text: 'Zirra inclines her crested head gracefully: "Greetings, Magaambya Lore-Speakers. Our scouts watched the Knights of Abendego drag Kiutu’s people past our ridge toward the **Baobab Orchard**—and north beyond that toward a skull-faced mountain. Why should the Terwa Lords bleed beside river-city scholars?"',
           options: [
             {
               id: 'opt-s9-sl-diplomacy',
@@ -558,16 +558,16 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               setsFlag: 's9_scale_lords_allied',
               outcomes: {
                 criticalSuccess:
-                  'Krezak strikes his spear-butt against the earth in emphatic approval: "Finally, Kafira’s scholars speak to us as proud peers! Our outriders will map every trail to the Baobab Orchard—and if you prove worthy mentors to our young star-prodigy, our warriors will march all the way to Julara!"',
+                  'Krezak strikes his spear-butt against the earth in emphatic approval: "Finally, Nantambu’s scholars speak to us as proud peers! Our outriders will map every trail to the Baobab Orchard—and if you prove worthy mentors to our young star-prodigy, our warriors will march all the way to Jula!"',
                 success:
                   'Elder Zirra smiles warmly: "Your respect speaks louder than iron. We grant your cohort safe passage, fresh guides to the Baobab Orchard, and our watchful friendship."',
                 failure:
-                  'Krezak crosses his scaled arms cautiously: "Fine words—show us what Sunbough teachers truly value by speaking with young Vesk first."',
+                  'Krezak crosses his scaled arms cautiously: "Fine words—show us what Magaambya teachers truly value by speaking with young Vesk first."',
               },
             },
             {
               id: 'opt-s9-sl-vesk-test',
-              label: '[Mentorship · Prodigy Vesk] Sit beside young Vesk, evaluate his natural star-magic, and offer him a formal Sunbough Collegium faculty endorsement!',
+              label: '[Mentorship · Prodigy Vesk] Sit beside young Vesk, evaluate his natural star-magic, and offer him a formal Magaambya faculty endorsement!',
               skill: 'arcana',
               dc: 25,
               stayOnTurn: true,
@@ -575,14 +575,14 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               choice: {
                 id: 's9_vesk_mentorship',
                 value: 'endorsed_for_sunbough',
-                summary: 'Evaluated Prodigy Vesk’s stellar gift and granted him formal Lore-Speaker endorsement to attend Sunbough—winning Scale-Lords military aid for Julara!',
+                summary: 'Evaluated Prodigy Vesk’s stellar gift and granted him formal Lore-Speaker endorsement to attend Magaambya—winning Scale-Lords military aid for Jula!',
                 traits: ['mentorship', 'diplomatic', 'scholarly'],
               },
               outcomes: {
                 criticalSuccess:
-                  'Vesk weaves a miniature golden aurora between your palms! Elder Zirra’s eyes shine with rare pride: "Our greatest gift leaves for Kafira’s brightest halls—and in return, **Savanna Scale-Lords warriors WILL march to Julara’s cliff-gates** whenever you raise the signal!"',
+                  'Vesk weaves a miniature golden aurora between your palms! Elder Zirra’s eyes shine with rare pride: "Our greatest gift leaves for Nantambu’s brightest halls—and in return, **Terwa Lords warriors WILL march to Jula’s cliff-gates** whenever you raise the signal!"',
                 success:
-                  'Vesk beams from ear to ear as you stamp his Sunbough letter of recommendation. Krezak clasps your forearm: "Teach him well, Lore-Speakers—our spears now stand behind your rebellion!"',
+                  'Vesk beams from ear to ear as you stamp his Magaambya letter of recommendation. Krezak clasps your forearm: "Teach him well, Lore-Speakers—our spears now stand behind your rebellion!"',
                 failure:
                   'Vesk stumbles slightly during the complex rune test, yet your patient coaching wins Zirra’s deep trust—granting both Vesk’s endorsement and Scale-Lords backing!',
               },
@@ -595,7 +595,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               setsFlag: 's9_gift_foretold_active',
               outcomes: {
                 success:
-                  'Zirra cradles your humble gift beneath the star-wheel and presses a braided gold-and-amber cord into your palm: "Remember this night when the storm-cliff shakes in Julara—what is given without grasping returns when hope runs thinnest!" *(Activates Session 11 Gift Foretold payoff!)*',
+                  'Zirra cradles your humble gift beneath the star-wheel and presses a braided gold-and-amber cord into your palm: "Remember this night when the storm-cliff shakes in Jula—what is given without grasping returns when hope runs thinnest!" *(Activates Session 11 Gift Foretold payoff!)*',
               },
             },
             {
@@ -608,7 +608,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               setsFlag: 's9_halbrix_rumor_heard',
               outcomes: {
                 success:
-                  'Zirra quietly confides that the cyclops ruling that mountain—**Halbrix Far-Sight**—was once a lonely scholar obsessed with First-Eye Empire star charts before the Knights of the Squall bribed her with ancient relics. "A fellow scholar might reach her conscience where steel fails..."',
+                  'Zirra quietly confides that the cyclops ruling that mountain—**Halbrix Far-Sight**—was once a lonely scholar obsessed with First-Eye Empire star charts before the Knights of Abendego bribed her with ancient relics. "A fellow scholar might reach her conscience where steel fails..."',
                 failure:
                   'Zirra’s serene expression reveals only that the road north grows darker after the Baobab Orchard.',
               },
@@ -628,7 +628,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           id: 'turn-s9-sl-2',
           speakerName: 'Scout-Leader Krezak',
           speakerRole: 'Baobab Orchard Perimeter',
-          text: '"Ahead lies the Baobab Orchard—six clear zones around the farmstead and stone barn. Our trackers spotted five escaped Kituva villagers hiding in the northeast shed while raiders patrol the well. How do you strike?"',
+          text: '"Ahead lies the Baobab Orchard—six clear zones around the farmstead and stone barn. Our trackers spotted five escaped Kiutu villagers hiding in the northeast shed while raiders patrol the well. How do you strike?"',
           options: [
             {
               id: 'opt-s9-sl-stealth-orchard',
@@ -704,7 +704,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       restAvailability: 'short_only',
       maxShortRests: 2,
       narration:
-        'Orderly rows of towering baobab trees frame a commandeered farmstead, a stone well, a locked northeast prisoner shed where **five escaped Kituva villagers** huddle quietly, and an L-shaped stone barn smelling of bog-rot and wet reeds. Clear both pockets of occupiers, free the survivors, and push north across the river ford!',
+        'Orderly rows of towering baobab trees frame a commandeered farmstead, a stone well, a locked northeast prisoner shed where **five escaped Kiutu villagers** huddle quietly, and an L-shaped stone barn smelling of bog-rot and wet reeds. Clear both pockets of occupiers, free the survivors, and push north across the river ford!',
       maxTimeSegments: 2,
       minTimeSegmentsRequired: 1,
       segmentMinutes: 20,
@@ -713,7 +713,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       leads: [
         {
           id: 'lead-s9-orchard-sentries',
-          title: 'Farmstead & Northeast Shed (B1–B4) · Defeat Sentries & Free 5 Kituva Villagers',
+          title: 'Farmstead & Northeast Shed (B1–B4) · Defeat Sentries & Free 5 Kiutu Villagers',
           location: 'Baobab Orchard Yard & Shed',
           category: 'Optional Combat',
           description: 'Deal with the marsh giant and the Mire-Toads around the shed, then clear the farmhouse behind it.',
@@ -746,19 +746,19 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
     's9-orchard-villagers-freed': {
       id: 's9-orchard-villagers-freed',
       type: 'conversation',
-      title: 'Five Escaped Kituva Villagers Freed!',
+      title: 'Five Escaped Kiutu Villagers Freed!',
       location: 'Baobab Orchard · Northeast Prisoner Shed',
       introNarration:
-        'You snap the iron padlock on the northeast shed, and **five trembling Kituva villagers** spill into the sunlight weeping with relief! Scale-Kin outriders emerge quietly from the orchard tree-line to escort them safely back to Kituva.',
+        'You snap the iron padlock on the northeast shed, and **five trembling Kiutu villagers** spill into the sunlight weeping with relief! Scale-Kin outriders emerge quietly from the orchard tree-line to escort them safely back to Kiutu.',
       startTurnId: 'turn-s9-vill-1',
       returnNodeId: 's9-orchard-hub',
       nextNodeId: 's9-farmhouse-combat',
       turns: {
         'turn-s9-vill-1': {
           id: 'turn-s9-vill-1',
-          speakerName: 'Freed Kituva Villagers',
+          speakerName: 'Freed Kiutu Villagers',
           speakerRole: 'Rescued Captives',
-          text: '"Thank the Sunbough! The main column marched Kolnaka and the rest across the river ford barely two hours ago—and beware the giant frog-priest holed up in the stone barn, he pretends to beg for mercy right before unleashing lightning!"',
+          text: '"Thank the Magaambya! The main column marched Kolnaka and the rest across the river ford barely two hours ago—and beware the giant frog-priest holed up in the stone barn, he pretends to beg for mercy right before unleashing lightning!"',
           options: [
             {
               id: 'opt-s9-vill-heal',
@@ -798,7 +798,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'An elder squeezes your wrist through tears: "Kolnaka sang Kituva river-hymns the whole march to keep the children calm—and Iboka dropped red-clay beads along every bend north toward the cliff-prison!"',
+                  'An elder squeezes your wrist through tears: "Kolnaka sang Kiutu river-hymns the whole march to keep the children calm—and Iboka dropped red-clay beads along every bend north toward the cliff-prison!"',
                 failure:
                   'They wipe their eyes gratefully and point straight toward the northern river ford.',
               },
@@ -932,7 +932,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       location: 'Turquoise Savanna River Ford (24×16)',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.crossingTheRiver.url,
       introNarration:
-        'North of the orchard, the raiders’ tracks plunge directly across a shimmering turquoise river ford. Thrashing waist-deep in the central sandbar is a colossal **Huge Behemoth Hippopotamus**—bellowing in agony with a barbed black-iron Knights of the Squall boar-spear lodged painfully behind its shoulder!',
+        'North of the orchard, the raiders’ tracks plunge directly across a shimmering turquoise river ford. Thrashing waist-deep in the central sandbar is a colossal **Huge Behemoth Hippopotamus**—bellowing in agony with a barbed black-iron Knights of Abendego boar-spear lodged painfully behind its shoulder!',
       startTurnId: 'turn-s9-hippo-1',
       returnNodeId: 's9-hippo-combat',
       nextNodeId: 's9-hippo-combat',
@@ -967,7 +967,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             },
             {
               id: 'opt-s9-hippo-nature',
-              label: '[Nature / Animal Empathy] Speak calmly in primal tones, offering sweet baobab fruit from the orchard to prove you are Sunbough friends!',
+              label: '[Nature / Animal Empathy] Speak calmly in primal tones, offering sweet baobab fruit from the orchard to prove you are Magaambya friends!',
               skill: 'nature',
               dc: 25,
               setsFlag: 's9_hippo_healed',
@@ -1024,7 +1024,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       id: 's9-stragglers-combat',
       type: 'combat',
       victoryFlag: 's9_stragglers_combat_won',
-      title: 'Stepping-Stone Creek: Knights of the Squall Stragglers',
+      title: 'Stepping-Stone Creek: Knights of Abendego Stragglers',
       location: 'Palm-Fringed Creek Crossing (18×12)',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK3_ENCOUNTER_MAP.raiderStragglers),
       allowPostCombatRecovery: true,
@@ -1035,7 +1035,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       id: 's9-stragglers-interrogation',
       type: 'conversation',
       title: 'Interrogating the Stragglers: Road to the Vacant Eye',
-      location: 'Northern Creek Crossing · Foothills of the Drowned Reaches',
+      location: 'Northern Creek Crossing · Foothills of the Sodden Lands',
       backdropUrl: SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.url,
       introNarration:
         'As the final storm-cloaked brute yields beside the stepping-stones, you unroll his oilskin dispatch map—revealing a jagged crag carved like a colossal one-eyed skull barely half a day’s climb north: **The Prison of the Vacant Eye**!',
@@ -1047,7 +1047,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
           id: 'turn-s9-inter-1',
           speakerName: 'Captured Squall Straggler',
           speakerRole: 'Surrendered Raider',
-          text: '"Alright, alright—don’t fry me! We were marching the Kituva captives up to the **Prison of the Vacant Eye** so **Warden Yonsa** and the cyclops oracle **Halbrix Far-Sight** can hold ’em until Boss **Ajban Kimora** calls for ’em in **Julara**!"',
+          text: '"Alright, alright—don’t fry me! We were marching the Kiutu captives up to the **Prison of the Vacant Eye** so **Warden Yonsa** and the cyclops oracle **Halbrix Far-Sight** can hold ’em until Boss **Ajban Kimora** calls for ’em in **Jula**!"',
           options: [
             {
               id: 'opt-s9-inter-entrances',
@@ -1067,7 +1067,7 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             },
             {
               id: 'opt-s9-inter-mercy',
-              label: '[Compassionate Mercy] Offer fair treatment under Kafira law if he gives you the cult’s current Eye Ledge password and surrenders peacefully to Krezak’s patrols.',
+              label: '[Compassionate Mercy] Offer fair treatment under Nantambu law if he gives you the cult’s current Eye Ledge password and surrenders peacefully to Krezak’s patrols.',
               skill: 'diplomacy',
               dc: 25,
               setsFlag: 's9_vacant_eye_password',
@@ -1081,14 +1081,14 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
             },
             {
               id: 'opt-s9-inter-sense',
-              label: '[Sense Motive] Check whether Kolnaka and the Kituva captives are still alive inside the Vacant Eye right now.',
+              label: '[Sense Motive] Check whether Kolnaka and the Kiutu captives are still alive inside the Vacant Eye right now.',
               dc: 24,
               isSecret: true,
               checkAction: 'sense-motive',
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'He isn’t lying—most captives are still being sorted at the Vacant Eye right now, though the first small batch may already be slated for transfer forty miles north to Julara!',
+                  'He isn’t lying—most captives are still being sorted at the Vacant Eye right now, though the first small batch may already be slated for transfer forty miles north to Jula!',
                 failure:
                   'His eyes dart nervously toward the looming storm-peaks to the north.',
               },
@@ -1121,9 +1121,9 @@ export const SUNBOUGH_SESSION_9_SAVANNA_PURSUIT: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's9_vacant_eye_located',
       baseSummary:
-        'You have completed **Book 3, Chapter 2 (*Vanished Villagers*)** and reached **Level 10**! Five Kituva villagers are already riding home under Scale-Kin escort, the proud **Savanna Scale-Lords** stand beside Sunbough, and the trail of **Kolnaka** and the Knights of the Squall leads straight up the rain-slick cliffs to the **Prison of the Vacant Eye**!',
+        'You have completed **Book 3, Chapter 2 (*Vanished Villagers*)** and reached **Level 10**! Five Kiutu villagers are already riding home under Scale-Kin escort, the proud **Terwa Lords** stand beside Magaambya, and the trail of **Kolnaka** and the Knights of Abendego leads straight up the rain-slick cliffs to the **Prison of the Vacant Eye**!',
       chronicleSummary:
-        'Completed Book 3, Chapter 2 (Vanished Villagers & Savanna Scale-Lords): tended Kituva after the raid, crossed the Baobab Plains past the Kongamato and Graveknight Bharla Sajor, allied with the Savanna Scale-Lords & Prodigy Vesk, liberated the Baobab Orchard, and tracked the captives to the Prison of the Vacant Eye (Level 10).',
+        'Completed Book 3, Chapter 2 (Vanished Villagers & Terwa Lords): tended Kiutu after the raid, crossed the Baobab Plains past the Kongamato and Graveknight Bharla Sajor, allied with the Terwa Lords & Prodigy Vesk, liberated the Baobab Orchard, and tracked the captives to the Prison of the Vacant Eye (Level 10).',
       nextArcTeaser:
         'Next in Chapter 10 (Prison of the Vacant Eye): find a way into the skull-shaped cyclops mountain, and free Iboka, Gully and the remaining captives.',
     },

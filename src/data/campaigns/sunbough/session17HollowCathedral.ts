@@ -35,9 +35,9 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
   createdAt: '2026-12-25T00:00:00.000Z',
   ventureCaptain: 'Warder-Chief Mponda, Instructor Izenna & Master Tahenka',
   summary:
-    'Storm the black-stone Cathedral of the Hollow beside the Crimson Gate: outwit or shatter twin demiliches Murad & Spira, free ghost scholar Cantor Tollven from the Entropy Choir, navigate the Flensing Chute crypt and Quelaunt laboratory, confront or bargain with Marshal Taonor atop undead dragon Cinder-Eater, defeat Arch-Lich Dwandor beneath his Darkside Mirror, destroy his hidden soul-cage page inside the Grimoire of Unknown Necessities, and weave the Level 8 Rite of the Crimson Gate to cross onto the red sands of Akitra at Level 16!',
+    'Storm the black-stone Cathedral of the Hollow beside the Crimson Gate: outwit or shatter twin demiliches Murad & Spira, free ghost scholar Cantor Tollven from the Entropy Choir, navigate the Flensing Chute crypt and Quelaunt laboratory, confront or bargain with Marshal Taonor atop undead dragon Cinder-Eater, defeat Arch-Lich Dwandor beneath his Darkside Mirror, destroy his hidden soul-cage page inside the Grimoire of Unknown Necessities, and weave the Level 8 Rite of the Crimson Gate to cross onto the red sands of Akiton at Level 16!',
   continuityNotes:
-    'Fulfills Warder-Chief Mponda’s Session 16 bargain, rewards Preparatory Research on the Crimson Gate with a +2 ritual bonus, and lands the cohort at Level 16 in the Hall of Clarity on Akitra for Session 18.',
+    'Fulfills Warder-Chief Mponda’s Session 16 bargain, rewards Preparatory Research on the Crimson Gate with a +2 ritual bonus, and lands the cohort at Level 16 in the Hall of Clarity on Akiton for Session 18.',
   foreshadowingSeeds: [
     {
       id: 'seed-b5-soul-page-destroyed',
@@ -50,7 +50,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
     },
     {
       id: 'seed-b5-akitra-arrival',
-      title: 'Footprints on the Red Horizon',
+      title: 'Footprints on the Red Star',
       hintText:
         'Stepping through the humming crimson monoliths drops the cohort into thin air, one-third gravity, and the hovering gaze of the Mind-Sages of Ashoka.',
       originSession: 17,
@@ -72,7 +72,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
         'As the six crimson monoliths ignited and the Riverlands vanished behind a curtain of ruby starlight, what single promise did your character make before stepping onto another world?',
       requiresFlag: 's17_arrived_akitra',
       priority: 14,
-      dmNote: 'Marks the iconic planar crossing to Akitra.',
+      dmNote: 'Marks the iconic planar crossing to Akiton.',
     },
   ],
   alternateRoutes: [
@@ -226,7 +226,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
           id: 'turn-s17-a7-1',
           speakerName: 'Marshal Taonor',
           speakerRole: 'Reluctant Guardian of the Inner Sanctum',
-          text: '"Another band of Sunbough heroes? Listen well before my steed tears your throats: I despise Dwandor’s Hollow Maw fanatics as much as you do. Let me fly free with Cinder-Eater, and I will hand you **Spell-Cleaver** AND tell you where the lich hid his **soul-cage**!"',
+          text: '"Another band of Magaambya heroes? Listen well before my steed tears your throats: I despise Dwandor’s Hollow Maw fanatics as much as you do. Let me fly free with Cinder-Eater, and I will hand you **Spell-Cleaver** AND tell you where the lich hid his **soul-cage**!"',
           options: [
             {
               id: 'opt-s17-a7-bargain',
@@ -322,18 +322,18 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
             },
             {
               id: 'opt-s17-rite-arcana',
-              label: '[Arcana / Nature DC 38] Lead the Level 8 Rite of the Crimson Gate (with Preparatory Research bonus) and step across to Akitra!',
+              label: '[Arcana / Nature DC 38] Lead the Level 8 Rite of the Crimson Gate (with Preparatory Research bonus) and step across to Akiton!',
               skill: 'arcana',
               dc: 38,
               setsFlag: 's17_arrived_akitra',
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'Flawless planar resonance! The six magnetic monoliths sing in crimson harmony, opening a crystal-clear doorway straight onto the ochre sands of **Akitra, the Red Horizon** (+80 XP)!',
+                  'Flawless planar resonance! The six magnetic monoliths sing in crimson harmony, opening a crystal-clear doorway straight onto the ochre sands of **Akiton, the Red Star** (+80 XP)!',
                 success:
                   'Ruby light cascades across the plateau as the **Crimson Gate** stabilizes—leaving the Riverlands behind, your cohort steps onto another planet (+80 XP)!',
                 failure:
-                  'A brief temporal eddy flickers at the threshold before Mponda’s ward-staves steady the arch—carrying you safely across onto Akitra’s crimson stone!',
+                  'A brief temporal eddy flickers at the threshold before Mponda’s ward-staves steady the arch—carrying you safely across onto Akiton’s crimson stone!',
               },
             },
           ],
@@ -346,7 +346,7 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       id: 's17-debrief',
       type: 'debrief',
       title: 'Session 17 Complete — Beyond the Crimson Gate (Level 16!)',
-      location: 'Akitra (The Red Horizon) · Hall of Clarity Threshold',
+      location: 'Akiton (The Red Star) · Hall of Clarity Threshold',
       xpAward: 500,
       // 7500 gp for the party of four.
       goldAwardPerPc: 1875,
@@ -356,9 +356,9 @@ export const SUNBOUGH_SESSION_17_HOLLOW_CATHEDRAL: SessionModule = {
       baseSummary:
         'You have cleansed the **Cathedral of the Hollow**, broken **Arch-Lich Dwandor’s** soul-cage, honored **Warder-Chief Mponda’s** pact, and stepped through the **Crimson Gate** at **Level 16**!\n\nInstantly your breath thins in crisp, chill air while every footstep springs lightly in **one-third gravity**. Ahead rises a gleaming red-stone observatory humming with psychic force-wards—the **Hall of Clarity**, where the floating **Mind-Sages of Ashoka** await your arrival in **Session 18**!',
       chronicleSummary:
-        'Completed Session 17 (Cathedral of the Hollow & Opening the Gate): overcame twin demiliches Murad & Spira, freed Cantor Tollven, resolved Marshal Taonor & Cinder-Eater, destroyed Arch-Lich Dwandor and his hidden grimoire soul-cage page, cast the Rite of the Crimson Gate, and arrived on Akitra at Level 16.',
+        'Completed Session 17 (Cathedral of the Hollow & Opening the Gate): overcame twin demiliches Murad & Spira, freed Cantor Tollven, resolved Marshal Taonor & Cinder-Eater, destroyed Arch-Lich Dwandor and his hidden grimoire soul-cage page, cast the Rite of the Crimson Gate, and arrived on Akiton at Level 16.',
       nextArcTeaser:
-        'Next in Chapter 18 (Hall of Clarity & the Selda Feud): find your footing in Akitra’s thin air, and secure Sand-Skimmers from a frontier town split by a feud.',
+        'Next in Chapter 18 (Hall of Clarity & the Selda Feud): find your footing in Akiton’s thin air, and secure Sand-Skimmers from a frontier town split by a feud.',
     },
   },
 };

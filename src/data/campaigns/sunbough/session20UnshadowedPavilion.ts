@@ -9,38 +9,38 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
   schemaVersion: 2,
   sessionNumber: 20,
   title: 'Grand Ceremony, The Barb & Unshadowed Protea Pavilion',
-  subtitle: 'Book 6, Act I · Shadows of the Sovereign Hive (Levels 18–19)',
-  golarionRegion: 'The Sunbough Collegium · The Barb & Protea Pavilion',
+  subtitle: 'Book 6, Act I · Shadows of the Ancients (Levels 18–19)',
+  golarionRegion: 'The Magaambya · The Barb & Protea Pavilion',
   levelRange: { min: 18, max: 19 },
   advancementXp: 1000,
   downtimeDays: 4,
   authoredBy: 'builtin',
   createdAt: '2026-12-25T00:00:00.000Z',
   foreshadowingSeeds: [],
-  ventureCaptain: 'The First Sun-Mage & High Sun-Warden Oyambe',
+  ventureCaptain: 'Old-Mage Jatembe & High Sun-Warden Oyambe',
   summary:
-    'Celebrate the First Sun-Mage’s homecoming with the Grand Ceremony, Renaming Ritual, and Building Bridges Dignitary Luncheon — before green caustic smoke rises over The Barb, Unshadowed classmates barricade Protea Pavilion, and the pulsing Caustic Egg draws the cohort onto the Endless Table.',
+    'Celebrate Old-Mage Jatembe’s homecoming with the Grand Ceremony, Renaming Ritual, and Building Bridges Dignitary Luncheon — before green caustic smoke rises over The Barb, Unshadowed classmates barricade Protea Pavilion, and the pulsing Caustic Egg draws the cohort onto the Endless Table.',
   continuityNotes:
-    'Opens Book 6 (Shadows of the Sovereign Hive) immediately after the First Sun-Mage’s homecoming. Tracks Beaded Bracelet charms, 4-dignitary Influence Luncheon rewards, nonlethal mercy toward all 5 Unshadowed targets (+160 Mercy XP), and Koride’s lucid humility warning before entering the Endless Table.',
+    'Opens Book 6 (Shadows of the Ancients) immediately after Old-Mage Jatembe’s homecoming. Tracks Beaded Bracelet charms, 4-dignitary Influence Luncheon rewards, nonlethal mercy toward all 5 Unshadowed targets (+160 Mercy XP), and Koride’s lucid humility warning before entering the Endless Table.',
   startNodeId: 's20-ceremony-and-luncheon',
   nodes: {
     's20-ceremony-and-luncheon': {
       id: 's20-ceremony-and-luncheon',
       type: 'conversation',
       title: 'Grand Ceremony, Renaming Ritual & Building Bridges Luncheon',
-      location: 'Sunbough Grand Courtyard & Banquet Terrace',
+      location: 'Magaambya Grand Courtyard & Banquet Terrace',
       backdropUrl: SUNBOUGH_BOOK6_MAPS.proteaGrounds.url,
       introNarration:
-        'Golden banners ripple above the canals of Sunbough as **The First Sun-Mage** returns home after centuries beyond the Crimson Gate. **Coach Mafika** clasps Sun Beads onto your wrists while **Magistrate-Mayor Asani**, **Father Heverin Dagamba**, **Warder-Chief Mponda**, and **Oracle Umanja** gather for the Building Bridges Luncheon—just before emerald fumes erupt above **The Barb**!',
+        'Golden banners ripple above the canals of Magaambya as **Old-Mage Jatembe** returns home after centuries beyond the Crimson Gate. **Coach Mafika** clasps Sun Beads onto your wrists while **Magistrate-Mayor Asani**, **Father Heverin Dagamba**, **Warder-Chief Mponda**, and **Oracle Umanja** gather for the Building Bridges Luncheon—just before emerald fumes erupt above **The Barb**!',
       startTurnId: 'turn-s20-ceremony-1',
       returnNodeId: 's20-venom-pool',
       nextNodeId: 's20-venom-pool',
       turns: {
         'turn-s20-ceremony-1': {
           id: 'turn-s20-ceremony-1',
-          speakerName: 'The First Sun-Mage & Coach Mafika',
-          speakerRole: 'Founder of Sunbough & House Warden',
-          text: '"Today we bestow your **Sun-Warrior names** and **Beaded Bracelets**—yet emerald smoke already climbs above **The Barb**, where **Dario**, **Ndali**, and **Zahir** were studying **Instructor Koride’s** sealed wing. Show our four visiting dignitaries Sunbough’s finest poise, then race to rescue your classmates!"',
+          speakerName: 'Old-Mage Jatembe & Coach Mafika',
+          speakerRole: 'Founder of Magaambya & House Warden',
+          text: '"Today we bestow your **Sun-Warrior names** and **Beaded Bracelets**—yet emerald smoke already climbs above **The Barb**, where **Dario**, **Ndali**, and **Zahir** were studying **Instructor Koride’s** sealed wing. Show our four visiting dignitaries Magaambya’s finest poise, then race to rescue your classmates!"',
           options: [
             {
               id: 'opt-s20-ceremony-showcase',
@@ -51,7 +51,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
               concludesConversation: true,
               outcomes: {
                 criticalSuccess:
-                  'A thunderous ovation echoes across Sunbough! Coach Mafika awards both the Sun Bead and Crimson Ceremony Bead as all four dignitaries pledge their full backing.',
+                  'A thunderous ovation echoes across Magaambya! Coach Mafika awards both the Sun Bead and Crimson Ceremony Bead as all four dignitaries pledge their full backing.',
                 success:
                   'Your Renaming Ritual rings cleanly across the courtyard—Beaded Bracelets secured, you dash toward the smoke curling over The Barb!',
                 failure:
@@ -98,7 +98,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
         'turn-s20-protea-1': {
           id: 'turn-s20-protea-1',
           speakerName: 'Dario Cipher & Ndali Whisperbone',
-          speakerRole: 'Rescued Sunbough Classmates',
+          speakerRole: 'Rescued Magaambya Classmates',
           text: '"Wait—**Kweku**, **Sadia**, **Kess**, **Torin**, and **Instructor Koride** aren’t themselves! Something tore their shadows away! Please subdue them **nonlethally** if you can—we can still save every one of them!"',
           options: [
             {
@@ -196,7 +196,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
         'turn-s20-egg-1': {
           id: 'turn-s20-egg-1',
           speakerName: 'Lucid Instructor Koride',
-          speakerRole: 'Unshadowed Sunbough Researcher',
+          speakerRole: 'Unshadowed Magaambya Researcher',
           text: '"I was arrogant… I thought I could tame the egg alone, and **Ravelthread** tore my pride and your friends’ shadows straight into the miniature world inside! Step gently toward the shell—save them before it hatches!"',
           options: [
             {
@@ -231,7 +231,7 @@ export const SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's20_entered_endless_table',
       baseSummary:
-        'You celebrated the First Sun-Mage’s homecoming with the **Grand Ceremony**, **Renaming Ritual**, and **Building Bridges Luncheon**, rescued **Dario**, **Ndali**, and **Zahir** from **The Barb**, overcame the Unshadowed guardians of **Protea Pavilion**, and crossed the **Caustic Egg’s** ward onto **The Endless Table** at **Level 19**!',
+        'You celebrated Old-Mage Jatembe’s homecoming with the **Grand Ceremony**, **Renaming Ritual**, and **Building Bridges Luncheon**, rescued **Dario**, **Ndali**, and **Zahir** from **The Barb**, overcame the Unshadowed guardians of **Protea Pavilion**, and crossed the **Caustic Egg’s** ward onto **The Endless Table** at **Level 19**!',
       chronicleSummary:
         'Completed Session 20 (Grand Ceremony, The Barb & Unshadowed Protea Pavilion): received Sun-Warrior names and Beaded Bracelets, influenced visiting dignitaries, rescued three classmates in The Barb, confronted the five Unshadowed inside Protea Pavilion, and stepped into the Caustic Egg at Level 19.',
       nextArcTeaser:

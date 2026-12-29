@@ -18,15 +18,15 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
   id: 'sunbough-s6-trials-of-kafira',
   schemaVersion: 2,
   sessionNumber: 6,
-  title: 'Trials of Kafira (Civic Board II)',
+  title: 'Trials of Nantambu (Civic Board II)',
   subtitle: 'Book 2, Chapter 2B · Furnace-Pot Uba, Cascade Falls, Thieves’ Swamp & Woodcarver Gona',
-  golarionRegion: 'Kafira Outer Ring, Northwest Cliffs, Cascade Falls & Thieves’ Swamp',
+  golarionRegion: 'Nantambu Outer Ring, Northwest Cliffs, Cascade Falls & Thieves’ Swamp',
   levelRange: { min: 6, max: 7 },
   advancementXp: 1000,
   downtimeDays: 7,
   ventureCaptain: 'High Chronicler Sefu & Bell-Captain Ayo',
   summary:
-    'Tackle Kafira’s four escalating outer-ward crises: parley with cheated pyromancer Furnace-Pot Uba inside his cliffside forge, relocate nesting Jungle Drakes at Cascade Falls without bloodshed, arrest Marsh Queen Lady Frog-Foot alive in Thieves’ Swamp to hear her shocking testimony about Magistrate-Mayor Asani, and rescue Woodcarver Gona from a serpentfolk assassin!',
+    'Tackle Nantambu’s four escalating outer-ward crises: parley with cheated pyromancer Furnace-Pot Uba inside his cliffside forge, relocate nesting Jungle Drakes at Cascade Falls without bloodshed, arrest Marsh Queen Lady Frog-Foot alive in Thieves’ Swamp to hear her shocking testimony about Magistrate-Mayor Asani, and rescue Woodcarver Gona from a serpentfolk assassin!',
   continuityNotes:
     'Follows up on the bismuth leopard from Commission 5, the sun-chisel clue from Session 4’s Wood Construct, and the Marsh Queen’s frog-kin lockpick from Mada’s Menagerie. Unlocks Session 7’s night infiltration of Magistrate-Mayor Asani’s Flooded Manor.',
   foreshadowingSeeds: [
@@ -53,7 +53,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
     {
       id: 'refl-s6-uba-mercy',
       question:
-        'Furnace-Pot Uba’s bitterness began with a genuine injustice—a brilliant artisan turned away from the Collegium and cheated on a forge contract. Did your cohort fight fire with fire, or prove Sunbough owns up to its mistakes?',
+        'Furnace-Pot Uba’s bitterness began with a genuine injustice—a brilliant artisan turned away from the Collegium and cheated on a forge contract. Did your cohort fight fire with fire, or prove Magaambya owns up to its mistakes?',
       requiresFlag: 's6_uba_resolved_peacefully',
       priority: 14,
       dmNote: 'Celebrates peaceful sponsorship/restitution resolution with Furnace-Pot Uba.',
@@ -61,7 +61,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
     {
       id: 'refl-s6-kriki-mercy',
       question:
-        'Calling the Marsh Queen by her true name—Kriki—and honoring the Chime-Ringer nonlethal warrant turned a ruthless syndicate boss into Kafira’s star witness. When is mercy stronger than punishment?',
+        'Calling the Marsh Queen by her true name—Kriki—and honoring the Chime-Ringer nonlethal warrant turned a ruthless syndicate boss into Nantambu’s star witness. When is mercy stronger than punishment?',
       requiresFlag: 's6_kriki_redeemed',
       priority: 13,
       dmNote: 'Highlights the nonlethal Marsh Queen redemption arc.',
@@ -69,7 +69,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
     {
       id: 'refl-s6-drakes-moved',
       question:
-        'Relocating two fierce Jungle Drakes and their clutch of three eggs across Cascade Falls took patience, courage, and empathy. How does protecting Kafira’s wild neighbors reflect the Collegium’s oldest vows?',
+        'Relocating two fierce Jungle Drakes and their clutch of three eggs across Cascade Falls took patience, courage, and empathy. How does protecting Nantambu’s wild neighbors reflect the Collegium’s oldest vows?',
       requiresFlag: 's6_drakes_relocated',
       priority: 11,
       dmNote: 'Rewards nonlethal environmental stewardship at Cascade Falls.',
@@ -119,11 +119,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       id: 's6-escalation-briefing',
       type: 'conversation',
       title: 'Scorched Letters on the Welcome Arch',
-      location: 'The Sunbough Collegium · Welcome Arch Courtyard',
+      location: 'The Magaambya · Welcome Arch Courtyard',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'full',
       introNarration:
-        'Dawn breaks over Sunbough Island to the acrid tang of alchemical phosphorus. Overnight, someone burned three-foot-tall glowing letters across the sandstone lintel of the Welcome Arch: **"PAY YOUR DEBTS, HIGH CROWS."**\n\nBeneath the smoldering stone, **High Chronicler Sefu**, **Bell-Captain Ayo**, and **Lore-Keeper Tunde Osei** spread four urgent dispatches across a folding table—every single thread from Book 2’s first civic term suddenly snapping taut at once.',
+        'Dawn breaks over Magaambya Island to the acrid tang of alchemical phosphorus. Overnight, someone burned three-foot-tall glowing letters across the sandstone lintel of the Welcome Arch: **"PAY YOUR DEBTS, HIGH CROWS."**\n\nBeneath the smoldering stone, **High Chronicler Sefu**, **Bell-Captain Ayo**, and **Lore-Keeper Tunde Osei** spread four urgent dispatches across a folding table—every single thread from Book 2’s first civic term suddenly snapping taut at once.',
       startTurnId: 'turn-s6-council-1',
       returnNodeId: 's6-trials-hub',
       nextNodeId: 's6-trials-hub',
@@ -194,7 +194,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               setsFlag: 's6_council_tension_read',
               outcomes: {
                 criticalSuccess:
-                  'You catch Ayo’s fingers tightening over his brass baton whenever civic funding comes up: all three leaders secretly suspect someone high inside Kafira’s own municipal office is engineering these crises to keep Sunbough distracted!',
+                  'You catch Ayo’s fingers tightening over his brass baton whenever civic funding comes up: all three leaders secretly suspect someone high inside Nantambu’s own municipal office is engineering these crises to keep Magaambya distracted!',
                 success:
                   'Beneath their calm poise, you sense real unease—these four crises struck too cleanly in sequence to be simple coincidence.',
                 failure:
@@ -203,7 +203,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-s6-deploy',
-              label: 'Accept all four civic warrants and prepare to depart for Kafira’s outer ring.',
+              label: 'Accept all four civic warrants and prepare to depart for Nantambu’s outer ring.',
               nextTurnId: 'turn-s6-council-2',
               outcomes: {
                 success:
@@ -216,8 +216,8 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
         'turn-s6-council-2': {
           id: 'turn-s6-council-2',
           speakerName: 'Bell-Captain Ayo',
-          speakerRole: 'Watch Coordinator · Kafira Chime-Ringers',
-          text: '"Speak with **Professor Hissara** before heading out to Cascade Falls—and remember, Kafira measures heroes by how many lives they save, not how many graves they dig."',
+          speakerRole: 'Watch Coordinator · Nantambu Chime-Ringers',
+          text: '"Speak with **Professor Hissara** before heading out to Cascade Falls—and remember, Nantambu measures heroes by how many lives they save, not how many graves they dig."',
           options: [
             {
               id: 'opt-s6-ask-gona',
@@ -226,7 +226,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'Ayo nods respectfully: "Old Gona is one of Kafira’s finest joiners—built half the east-ring canal shutters himself. If his apprentice’s sun-chisel showed up on a hostile construct inside Sunbough, somebody paid for secret woodwork without telling the master."',
+                  'Ayo nods respectfully: "Old Gona is one of Nantambu’s finest joiners—built half the east-ring canal shutters himself. If his apprentice’s sun-chisel showed up on a hostile construct inside Magaambya, somebody paid for secret woodwork without telling the master."',
               },
             },
             {
@@ -241,11 +241,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-s6-go-hub',
-              label: 'Open the Trials of Kafira map and choose your first commission.',
+              label: 'Open the Trials of Nantambu map and choose your first commission.',
               concludesConversation: true,
               outcomes: {
                 success:
-                  'Your cohort sets out past the sunlit stone gates into Kafira’s outer wilds.',
+                  'Your cohort sets out past the sunlit stone gates into Nantambu’s outer wilds.',
               },
             },
           ],
@@ -258,13 +258,13 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
     's6-trials-hub': {
       id: 's6-trials-hub',
       type: 'hub',
-      title: 'Trials of Kafira · Outer Ring & Wilds',
-      location: 'Kafira Outer Ring, Cliffs, Falls & Marsh',
+      title: 'Trials of Nantambu · Outer Ring & Wilds',
+      location: 'Nantambu Outer Ring, Cliffs, Falls & Marsh',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'full',
       restReason: 'Rest and resupply between outer-city expeditions back at Spire Dormitory.',
       narration:
-        'Beyond Kafira’s outer stone wall, four high-stakes trials test everything your cohort has learned as Level 6 Conversants: **Furnace-Pot Uba’s Cliffside Forge** to the northwest, **Cascade Falls’ Nesting Jungle Drakes** to the southeast, **Lady Frog-Foot’s Thieves’ Swamp** to the northeast, and **Woodcarver Gona’s Workshop** inside the northern ring—where the final thread to Magistrate-Mayor Asani awaits!',
+        'Beyond Nantambu’s outer stone wall, four high-stakes trials test everything your cohort has learned as Level 6 Conversants: **Furnace-Pot Uba’s Cliffside Forge** to the northwest, **Cascade Falls’ Nesting Jungle Drakes** to the southeast, **Lady Frog-Foot’s Thieves’ Swamp** to the northeast, and **Woodcarver Gona’s Workshop** inside the northern ring—where the final thread to Magistrate-Mayor Asani awaits!',
       maxTimeSegments: 4,
       minTimeSegmentsRequired: 4,
       segmentMinutes: 240,
@@ -327,7 +327,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             xPct: 54,
             yPct: 46,
             npcName: 'Professor Hissara',
-            npcRole: 'Faculty Historian · Sunbough Collegium',
+            npcRole: 'Faculty Historian · Magaambya',
             inlineDialogue: {
               greeting:
                 'Professor Hissara, an immaculate bronze-scaled lizardfolk historian carrying rolled treaty scrolls, greets you with a crisp nod. "Thank you for answering my letter about dear old **Herder Ibi** out at Cascade Falls! Two Jungle Drakes built a stick nest atop the southeast river crag—and Ibi refuses to let hunters butcher them because they’re guarding three unhatched eggs!"',
@@ -351,7 +351,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
                   setsFlag: 's6_hissara_dragon_tip',
                   outcomes: {
                     success:
-                      'Hissara chuckles warmly: "Ah, river dragons! Fiercely proud, utterly addicted to fine poetry, bright silk ribbons, and getting their names written into Sunbough’s Great Chronicle. Flatter their pedigree and you’ll cross Dragonfly Bridge with dry boots!"',
+                      'Hissara chuckles warmly: "Ah, river dragons! Fiercely proud, utterly addicted to fine poetry, bright silk ribbons, and getting their names written into Magaambya’s Great Chronicle. Flatter their pedigree and you’ll cross Dragonfly Bridge with dry boots!"',
                     failure:
                       'Hissara notes simply: "Never talk down to a river dragon—they remember slights longer than crocodiles remember prey."',
                   },
@@ -368,11 +368,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
                 },
                 {
                   id: 'inl-hissara-treaties',
-                  label: 'Ask how Sunbough’s earliest founders kept peace between Kafira’s canals and the surrounding wilds.',
+                  label: 'Ask how Magaambya’s earliest founders kept peace between Nantambu’s canals and the surrounding wilds.',
                   stayOnTurn: true,
                   outcomes: {
                     success:
-                      'Hissara unrolls a bronze-trimmed scroll: "By remembering Kafira sits inside the river’s valley, not above it. Every wild neighbor you relocate in peace strengthens the Collegium’s oldest oath."',
+                      'Hissara unrolls a bronze-trimmed scroll: "By remembering Nantambu sits inside the river’s valley, not above it. Every wild neighbor you relocate in peace strengthens the Collegium’s oldest oath."',
                   },
                 },
               ],
@@ -528,9 +528,9 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           setFlagOnSuccess: 's6_uba_contract_evidence',
           outcomes: {
             success:
-              'Explosive proof!! The forged "Sunbough Collegium Cancellation Order" that ruined Uba’s forge business wasn’t signed by the faculty at all—it carries a tiny emerald **serpent-knot counter-mark** in the corner! Someone intentionally provoked Uba to attack Sunbough!',
+              'Explosive proof!! The forged "Magaambya Cancellation Order" that ruined Uba’s forge business wasn’t signed by the faculty at all—it carries a tiny emerald **serpent-knot counter-mark** in the corner! Someone intentionally provoked Uba to attack Magaambya!',
             failure:
-              'You make out Uba’s bitter margin notes about a canceled 150 gp Sunbough commission, though the forged wax seal is too scorched to decode.',
+              'You make out Uba’s bitter margin notes about a canceled 150 gp Magaambya commission, though the forged wax seal is too scorched to decode.',
           },
         },
       ],
@@ -597,11 +597,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-uba-grievance',
           speakerName: 'Furnace-Pot Uba',
           speakerRole: 'Cheated Master Pyromancer',
-          text: '"Three years ago your precious examiners called my kiln formulas \'crude canal tricks\'! Then last month a velvet-gloved messenger cancels my entire 150 gp Sunbough crucible order without a copper of kill-fee—leaving me facing debtors’ court! Why shouldn’t I scorch your Welcome Arch right back?!"',
+          text: '"Three years ago your precious examiners called my kiln formulas \'crude canal tricks\'! Then last month a velvet-gloved messenger cancels my entire 150 gp Magaambya crucible order without a copper of kill-fee—leaving me facing debtors’ court! Why shouldn’t I scorch your Welcome Arch right back?!"',
           options: [
             {
               id: 'opt-uba-show-forgery',
-              label: '[Evidence!] Hold up the charred cancellation order and point out the emerald serpent-knot forgery mark—Sunbough never canceled your kiln contract!',
+              label: '[Evidence!] Hold up the charred cancellation order and point out the emerald serpent-knot forgery mark—Magaambya never canceled your kiln contract!',
               topicTag: 'Forged Contract',
               requiresFlag: 's6_uba_contract_evidence',
               skill: 'diplomacy',
@@ -628,7 +628,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
                 criticalSuccess:
-                  'You spot the exact dual-draft stoneware bellows design immediately—and Uba’s eyes widen in stunned pride! "Wait... you actually READ my heat-curve?! Not one pompous examiner at Sunbough even bothered to look!"',
+                  'You spot the exact dual-draft stoneware bellows design immediately—and Uba’s eyes widen in stunned pride! "Wait... you actually READ my heat-curve?! Not one pompous examiner at Magaambya even bothered to look!"',
                 success:
                   'Recognizing his genuine engineering brilliance visibly melts half his defensive armor; he motions the Hellcat to sit back on its haunches.',
                 failure:
@@ -655,7 +655,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-uba-society-debt',
-              label: '[Society] Acknowledge Kafira’s brutal debtors’ courts and offer Sunbough legal witness to audit whoever swindled his kiln contract.',
+              label: '[Society] Acknowledge Nantambu’s brutal debtors’ courts and offer Magaambya legal witness to audit whoever swindled his kiln contract.',
               topicTag: 'Civic Law',
               skill: 'society',
               dc: 28,
@@ -663,16 +663,16 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               nextTurnId: 'turn-uba-resolution',
               outcomes: {
                 criticalSuccess:
-                  'Uba’s shoulders sag an inch as the legal lifeline registers: "A formal collegial audit freezes debtors’ court for ninety days... you actually know Kafira guild law?! Talk fast—I’m listening!"',
+                  'Uba’s shoulders sag an inch as the legal lifeline registers: "A formal collegial audit freezes debtors’ court for ninety days... you actually know Nantambu guild law?! Talk fast—I’m listening!"',
                 success:
-                  'Citing Kafira’s artisan grievance statute catches his full attention; he sets one palm calmly atop Ember’s mane.',
+                  'Citing Nantambu’s artisan grievance statute catches his full attention; he sets one palm calmly atop Ember’s mane.',
                 failure:
                   'Uba scoffs bitterly—"Guild clerks only answer to gold!"—still hovering between parley and sparks.',
               },
             },
             {
               id: 'opt-uba-demand-surrender',
-              label: 'Order Uba to drop the fire-pot immediately and answer for vandalizing Sunbough’s Welcome Arch!',
+              label: 'Order Uba to drop the fire-pot immediately and answer for vandalizing Magaambya’s Welcome Arch!',
               tone: 'Stern',
               nextTurnId: 'turn-uba-fight-trigger',
               outcomes: {
@@ -687,11 +687,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-uba-resolution',
           speakerName: 'Furnace-Pot Uba',
           speakerRole: 'Master Pyromancer · Listening Closely',
-          text: 'Uba sets the glowing clay fire-pot carefully onto his stone anvil and wipes soot from his brow. "All right, Conversants—say you’re right and some scaly manipulator forged that order. Still leaves me bankrupt by Sundown and locked out of Sunbough’s libraries forever. What are YOU offering?"',
+          text: 'Uba sets the glowing clay fire-pot carefully onto his stone anvil and wipes soot from his brow. "All right, Conversants—say you’re right and some scaly manipulator forged that order. Still leaves me bankrupt by Sundown and locked out of Magaambya’s libraries forever. What are YOU offering?"',
           options: [
             {
               id: 'opt-uba-sponsor-admission',
-              label: '[Provisional Admission Sponsorship!] Present Lore-Keeper Tunde’s signed Provisional Admission Sponsorship—invite Uba to join Sunbough as a Visiting Fire-Craft Artisan!',
+              label: '[Provisional Admission Sponsorship!] Present Lore-Keeper Tunde’s signed Provisional Admission Sponsorship—invite Uba to join Magaambya as a Visiting Fire-Craft Artisan!',
               tone: 'Inspiring',
               requiresFlag: 's6_uba_archive_read',
               concludesConversation: true,
@@ -699,7 +699,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               choice: {
                 id: 's6_uba_outcome',
                 value: 'sponsored_admission',
-                summary: 'Exposed the forged cancellation and sponsored Furnace-Pot Uba for provisional Sunbough visiting artisan standing—avoiding bloodshed completely.',
+                summary: 'Exposed the forged cancellation and sponsored Furnace-Pot Uba for provisional Magaambya visiting artisan standing—avoiding bloodshed completely.',
                 traits: ['empathetic', 'diplomatic'],
               },
               outcomes: {
@@ -730,7 +730,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-uba-craft-partnership',
-              label: '[Crafting] Offer to co-author a kiln-baffle treatise with Uba for Sunbough’s Flame-Vigil scholars—clearing his name and commissioning his crucibles directly!',
+              label: '[Crafting] Offer to co-author a kiln-baffle treatise with Uba for Magaambya’s Flame-Vigil scholars—clearing his name and commissioning his crucibles directly!',
               tone: 'Scholarly',
               skill: 'crafting',
               dc: 24,
@@ -739,7 +739,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               choice: {
                 id: 's6_uba_outcome',
                 value: 'artisan_fellowship',
-                summary: 'Co-authored a fire-craft partnership with Furnace-Pot Uba, turning a bitter standoff into a Sunbough artisan fellowship.',
+                summary: 'Co-authored a fire-craft partnership with Furnace-Pot Uba, turning a bitter standoff into a Magaambya artisan fellowship.',
                 traits: ['scholarly', 'empathetic'],
               },
               outcomes: {
@@ -793,7 +793,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           options: [
             {
               id: 'opt-uba-last-chance',
-              label: '[Diplomacy DC 28] Shout one final offer—that Sunbough wants the forger who robbed him, not Uba’s blood!',
+              label: '[Diplomacy DC 28] Shout one final offer—that Magaambya wants the forger who robbed him, not Uba’s blood!',
               tone: 'Urgent',
               skill: 'diplomacy',
               dc: 28,
@@ -861,12 +861,12 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-uba-sponsor-guild',
-              label: 'Offer Sunbough sponsorship to reopen Uba’s kiln legally inside Kafira once the plot is exposed.',
+              label: 'Offer Magaambya sponsorship to reopen Uba’s kiln legally inside Nantambu once the plot is exposed.',
               tone: 'Kind',
               nextTurnId: 'turn-uba-wrap-2',
               outcomes: {
                 success:
-                  'Uba’s soot-streaked shoulders relax for the first time in months—"You mean that? Then my fire-craft stands at Sunbough’s call, Conversants."',
+                  'Uba’s soot-streaked shoulders relax for the first time in months—"You mean that? Then my fire-craft stands at Magaambya’s call, Conversants."',
               },
             },
             {
@@ -901,22 +901,22 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-uba-wrap-2',
           speakerName: 'Furnace-Pot Uba',
           speakerRole: 'Reconciled Master Artisan',
-          text: '"Go catch whoever forged that serpent-knot order, Conversants—and next term, come try my new kiln-fired stoneware glaze at Sunbough!"',
+          text: '"Go catch whoever forged that serpent-knot order, Conversants—and next term, come try my new kiln-fired stoneware glaze at Magaambya!"',
           options: [
             {
               id: 'opt-uba-wrap-done',
-              label: 'Shake hands warmly as future Sunbough colleagues and return to Kafira (120 XP Diplomatic Victory)!',
+              label: 'Shake hands warmly as future Magaambya colleagues and return to Nantambu (120 XP Diplomatic Victory)!',
               tone: 'Warm',
               concludesConversation: true,
               setsFlag: 's6_forge_complete',
               outcomes: {
                 success:
-                  'Commission 7 (Fiery Debt) resolved peacefully with zero bloodshed—and Furnace-Pot Uba pledges his kiln to Sunbough!',
+                  'Commission 7 (Fiery Debt) resolved peacefully with zero bloodshed—and Furnace-Pot Uba pledges his kiln to Magaambya!',
               },
             },
             {
               id: 'opt-uba-wrap-swift',
-              label: 'Tuck Uba’s signed writ into your satchel and hurry straight back to Kafira’s canals to trace the forger!',
+              label: 'Tuck Uba’s signed writ into your satchel and hurry straight back to Nantambu’s canals to trace the forger!',
               tone: 'Focused',
               concludesConversation: true,
               setsFlag: 's6_forge_complete',
@@ -939,7 +939,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.forgeFurnacePotUba),
       victoryFlag: 's6_forge_complete',
       victoryNarration:
-        'As the embers die down across the cavern floor, Furnace-Pot Uba slumps groaning beside his quenched anvil—and drops the scorched **emerald-sealed cancellation order** that tricked him into targeting Sunbough. Bell-Captain Ayo’s watch boat arrives to escort him safely to municipal court. (Commission 7 Complete!)',
+        'As the embers die down across the cavern floor, Furnace-Pot Uba slumps groaning beside his quenched anvil—and drops the scorched **emerald-sealed cancellation order** that tricked him into targeting Magaambya. Bell-Captain Ayo’s watch boat arrives to escort him safely to municipal court. (Commission 7 Complete!)',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-trials-hub',
     },
@@ -954,7 +954,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.forcedMigration.url,
       restAvailability: 'short_only',
       introNarration:
-        'Mist rainbows arch above the roaring turquoise cascade where wooden grazing fences meet a mossy rock outcrop. Atop the eastern ledge, **two emerald-scaled Jungle Drakes** hiss fiercely over a woven stick nest cradling **three speckled amber eggs**—while elderly **Herder Ibi** waves frantically from behind a boulder clutching a padded willow basket and a cheerfully bleating spotted goat!\n\n"Oh thank the spirits—Professor Hissara sent Sunbough scholars instead of trophy hunters!" Ibi calls over the waterfall. "The poor mother drake has a nasty barbed poacher-bolt lodged in her left wing—she’s only snapping at my goats because she’s terrified for her clutch!"',
+        'Mist rainbows arch above the roaring turquoise cascade where wooden grazing fences meet a mossy rock outcrop. Atop the eastern ledge, **two emerald-scaled Jungle Drakes** hiss fiercely over a woven stick nest cradling **three speckled amber eggs**—while elderly **Herder Ibi** waves frantically from behind a boulder clutching a padded willow basket and a cheerfully bleating spotted goat!\n\n"Oh thank the spirits—Professor Hissara sent Magaambya scholars instead of trophy hunters!" Ibi calls over the waterfall. "The poor mother drake has a nasty barbed poacher-bolt lodged in her left wing—she’s only snapping at my goats because she’s terrified for her clutch!"',
       startTurnId: 'turn-falls-plan',
       returnNodeId: 's6-trials-hub',
       nextNodeId: 's6-drakes-combat',
@@ -984,7 +984,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-falls-sense-nest',
-              label: '[Sense Motive/Nature] Study the drakes’ defensive posture to see why they nested so close to Kafira’s pasture.',
+              label: '[Sense Motive/Nature] Study the drakes’ defensive posture to see why they nested so close to Nantambu’s pasture.',
               topicTag: 'Drake Behavior',
               skill: 'nature',
               dc: 20,
@@ -1172,7 +1172,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.forcedMigration.url,
       restAvailability: 'short_only',
       introNarration:
-        'Back beside the grazing fences, **Herder Ibi** presses warm spiced goat-cheese flatbread and the drakes’ gifted **River Opal (100 gp)** into your hands. "Wait till Professor Hissara hears how gently Sunbough Conversants handled this—not one feather harmed!"',
+        'Back beside the grazing fences, **Herder Ibi** presses warm spiced goat-cheese flatbread and the drakes’ gifted **River Opal (100 gp)** into your hands. "Wait till Professor Hissara hears how gently Magaambya Conversants handled this—not one feather harmed!"',
       startTurnId: 'turn-falls-wrap-1',
       returnNodeId: 's6-trials-hub',
       nextNodeId: 's6-trials-hub',
@@ -1181,11 +1181,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-falls-wrap-1',
           speakerName: 'Herder Ibi',
           speakerRole: 'Grateful Goat-Herder',
-          text: '"Before you head back down the canal road—should I send word to Professor Hissara’s Verdant Canopy naturalists to map the drakes’ new upriver canyon, or keep the ridge quiet so trophy-hunters never bother their nest?"',
+          text: '"Before you head back down the canal road—should I send word to Professor Hissara’s Emerald Boughs naturalists to map the drakes’ new upriver canyon, or keep the ridge quiet so trophy-hunters never bother their nest?"',
           options: [
             {
               id: 'opt-falls-sanctuary-note',
-              label: 'Register the upriver ridge with Sunbough’s Verdant Canopy as a protected nesting sanctuary.',
+              label: 'Register the upriver ridge with Magaambya’s Emerald Boughs as a protected nesting sanctuary.',
               tone: 'Scholarly',
               nextTurnId: 'turn-falls-wrap-2',
               outcomes: {
@@ -1211,7 +1211,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               setsFlag: 's6_poacher_bolt_checked',
               outcomes: {
                 success:
-                  'You turn the waxed fletching in the sunlight: greenish marsh-reed resin and barbed frog-bone points—the exact handiwork of Thieves’ Swamp smugglers trying to drive wild beasts onto Kafira’s outskirts!',
+                  'You turn the waxed fletching in the sunlight: greenish marsh-reed resin and barbed frog-bone points—the exact handiwork of Thieves’ Swamp smugglers trying to drive wild beasts onto Nantambu’s outskirts!',
               },
             },
             {
@@ -1230,11 +1230,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-falls-wrap-2',
           speakerName: 'Herder Ibi',
           speakerRole: 'Grateful Goat-Herder',
-          text: '"My flock is safe, the eggs will hatch in peace upriver, and Kafira’s wild sky stays whole. Safe travels back to the canals, friends!"',
+          text: '"My flock is safe, the eggs will hatch in peace upriver, and Nantambu’s wild sky stays whole. Safe travels back to the canals, friends!"',
           options: [
             {
               id: 'opt-falls-wrap-done',
-              label: 'Share a warm slice of spiced flatbread with Ibi and return to Kafira (80 XP Ecological Honors)!',
+              label: 'Share a warm slice of spiced flatbread with Ibi and return to Nantambu (80 XP Ecological Honors)!',
               tone: 'Warm',
               concludesConversation: true,
               setsFlag: 's6_falls_complete',
@@ -1268,7 +1268,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.cascadeJungleDrakes),
       victoryFlag: 's6_falls_complete',
       victoryNarration:
-        'Driven off Herder Ibi’s pastures, the bruised drakes flap reluctantly upriver while Ibi carefully transports their unharmed eggs in his willow basket so they’ll settle far from Kafira’s grazing trails. (Commission 8 Complete!)',
+        'Driven off Herder Ibi’s pastures, the bruised drakes flap reluctantly upriver while Ibi carefully transports their unharmed eggs in his willow basket so they’ll settle far from Nantambu’s grazing trails. (Commission 8 Complete!)',
       allowPostCombatRecovery: true,
       nextNodeId: 's6-trials-hub',
     },
@@ -1297,7 +1297,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.thievesSwamp.url,
       restAvailability: 'short_only',
       narration:
-        'Rotting timber boardwalks wind between cypress hummocks and murky emerald channels outside Kafira’s northeast sewer outflow. Beneath the first sagging footbridge glides a colossal scarred swamp lizard—**Old Thrasher**, Lady Frog-Foot’s prized lagoon guardian! Across the central mudflat rises **Dragonfly Bridge**, where a shimmering bronze-green river dragon coils lazily atop a dry mossy plinth.',
+        'Rotting timber boardwalks wind between cypress hummocks and murky emerald channels outside Nantambu’s northeast sewer outflow. Beneath the first sagging footbridge glides a colossal scarred swamp lizard—**Old Thrasher**, Lady Frog-Foot’s prized lagoon guardian! Across the central mudflat rises **Dragonfly Bridge**, where a shimmering bronze-green river dragon coils lazily atop a dry mossy plinth.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Sound a two-tone brass swamp whistle to pacify Old Thrasher—or scout the boardwalk before crossing!',
@@ -1376,7 +1376,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.thievesSwamp.url,
       restAvailability: 'short_only',
       introNarration:
-        'Perched dramatically atop the mossy arch of **Dragonfly Bridge**—flanked by two nervous amphibious swamp-guards—reclines **Vesper-Scale**, an iridescent river dragon wearing three stolen silk ribbons braided around her horns! She fans her glittering wings and inspects her reflection in a pocket mirror.\n\n*"Halt, dry-booted scholars!"* Vesper-Scale purrs imperiously. *"Lady Frog-Foot pays me twenty gleaming baubles a week to keep noisy watch-dogs off her octagonal hall. Unless you’ve brought a poem worthy of my scales—or a much juicier piece of Kafira gossip—prepare to swim!"*',
+        'Perched dramatically atop the mossy arch of **Dragonfly Bridge**—flanked by two nervous amphibious swamp-guards—reclines **Vesper-Scale**, an iridescent river dragon wearing three stolen silk ribbons braided around her horns! She fans her glittering wings and inspects her reflection in a pocket mirror.\n\n*"Halt, dry-booted scholars!"* Vesper-Scale purrs imperiously. *"Lady Frog-Foot pays me twenty gleaming baubles a week to keep noisy watch-dogs off her octagonal hall. Unless you’ve brought a poem worthy of my scales—or a much juicier piece of Nantambu gossip—prepare to swim!"*',
       startTurnId: 'turn-vesper-flatter',
       returnNodeId: 's6-trials-hub',
       nextNodeId: 's6-swamp-court-combat',
@@ -1406,7 +1406,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-vesper-diplomacy',
-              label: '[Diplomacy] Warn Vesper-Scale that Lady Frog-Foot’s serpentfolk employers are about to cut ties—and promise Sunbough won’t confiscate her silk ribbons if she steps aside!',
+              label: '[Diplomacy] Warn Vesper-Scale that Lady Frog-Foot’s serpentfolk employers are about to cut ties—and promise Magaambya won’t confiscate her silk ribbons if she steps aside!',
               tone: 'Clever',
               skill: 'diplomacy',
               dc: 22,
@@ -1416,7 +1416,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
                 success:
                   'Vesper-Scale narrows her amber eyes shrewdly—"Hmph. Those scaly messengers DID smell awful, and my silk ribbons ARE irreplaceable. Fine—handle Frog-Foot yourselves; I’m taking an early nap!"',
                 failure:
-                  '"Nice bluff, Sunbough! My contract says bite first and ask questions later!"',
+                  '"Nice bluff, Magaambya! My contract says bite first and ask questions later!"',
               },
             },
             {
@@ -1430,7 +1430,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               setsFlag: 's6_vesper_vanity_read',
               outcomes: {
                 criticalSuccess:
-                  'Zero real loyalty! She is bored stiff out in the damp reeds, resents Frog-Foot’s stingy trinkets, and melts instantly at flattery about her noble draconic pedigree or Sunbough chronicling!',
+                  'Zero real loyalty! She is bored stiff out in the damp reeds, resents Frog-Foot’s stingy trinkets, and melts instantly at flattery about her noble draconic pedigree or Magaambya chronicling!',
                 success:
                   'She clearly treats guard duty as a tedious side-gig—appeal to her vanity or self-interest and she’ll gladly step aside.',
                 failure:
@@ -1439,7 +1439,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-vesper-arcana-lineage',
-              label: '[Arcana] Praise the rare bronze-iridescent resonance of her river-dragon scales and offer to record her lineage in Sunbough’s Great Chronicle!',
+              label: '[Arcana] Praise the rare bronze-iridescent resonance of her river-dragon scales and offer to record her lineage in Magaambya’s Great Chronicle!',
               tone: 'Scholarly',
               skill: 'arcana',
               dc: 21,
@@ -1464,7 +1464,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               setsFlag: 's6_vesper_charmed',
               outcomes: {
                 success:
-                  'Vesper-Scale’s pupils dilate with greed—"DOUBLE silk?! Boys, watch the mud, I’ve got a far better appointment in Kafira!" She leaps skyward, leaving the bewildered swamp-guards scrambling back!',
+                  'Vesper-Scale’s pupils dilate with greed—"DOUBLE silk?! Boys, watch the mud, I’ve got a far better appointment in Nantambu!" She leaps skyward, leaving the bewildered swamp-guards scrambling back!',
                 failure:
                   'Vesper-Scale narrows her slits skeptically: "Nice try, scholars—nobody pays double at the Crane without a golden writ!"',
               },
@@ -1561,7 +1561,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.thievesSwamp.url,
       restAvailability: 'short_only',
       introNarration:
-        'Sitting upright against a cypress pillar with her blade kicked clear, **Lady Frog-Foot** glares up at your cohort. "Go on then, Sunbough heroes—drag me to Kafira’s galleys. I’ve got nothing to say to gilded academy brats."',
+        'Sitting upright against a cypress pillar with her blade kicked clear, **Lady Frog-Foot** glares up at your cohort. "Go on then, Magaambya heroes—drag me to Nantambu’s galleys. I’ve got nothing to say to gilded academy brats."',
       startTurnId: 'turn-kriki-name',
       returnNodeId: 's6-trials-hub',
       nextNodeId: 's6-trials-hub',
@@ -1616,7 +1616,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-kriki-society-clemency',
-              label: '[Society/Law] Cite Kafira’s Chime-Ringer Witness Charter—testifying against foreign infiltrators commutes prison time into supervised civic work!',
+              label: '[Society/Law] Cite Nantambu’s Chime-Ringer Witness Charter—testifying against foreign infiltrators commutes prison time into supervised civic work!',
               tone: 'Lawful',
               skill: 'society',
               dc: 24,
@@ -1625,12 +1625,12 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               choice: {
                 id: 's6_kriki_outcome',
                 value: 'civic_witness_charter',
-                summary: 'Invoked Kafira’s Witness Charter to win Kriki’s sworn testimony and commute her sentence into civic restitution.',
+                summary: 'Invoked Nantambu’s Witness Charter to win Kriki’s sworn testimony and commute her sentence into civic restitution.',
                 traits: ['lawful', 'merciful'],
               },
               outcomes: {
                 criticalSuccess:
-                  'Her brows arch in genuine respect: "A scholarly crew that actually knows Kafira’s municipal charters? Put Ayo’s wax seal on that promise, and I’ll hand you the biggest snake in the city!"',
+                  'Her brows arch in genuine respect: "A scholarly crew that actually knows Nantambu’s municipal charters? Put Ayo’s wax seal on that promise, and I’ll hand you the biggest snake in the city!"',
                 success:
                   'Recognizing a solid legal lifeline when she hears one, she tilts her head and agrees to testify in full.',
                 failure:
@@ -1667,7 +1667,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               choice: {
                 id: 's6_kriki_outcome',
                 value: 'coerced_confession',
-                summary: 'Pressured Lady Frog-Foot into exposing the emerald-sealed impostor in Kafira’s east ring.',
+                summary: 'Pressured Lady Frog-Foot into exposing the emerald-sealed impostor in Nantambu’s east ring.',
                 traits: ['stern', 'direct'],
               },
               outcomes: {
@@ -1705,12 +1705,12 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               setsFlag: 's6_kriki_leopard_intel',
               outcomes: {
                 success:
-                  'Kriki shakes her head: "No, Kaelen was just a desperate gambler offloading his brother’s keepsake. The impostor Mayor asked me to buy up shimmering magic curios across Kafira—he’s obsessed with some glowing relic back on Sunbough Island."',
+                  'Kriki shakes her head: "No, Kaelen was just a desperate gambler offloading his brother’s keepsake. The impostor Mayor asked me to buy up shimmering magic curios across Nantambu—he’s obsessed with some glowing relic back on Magaambya Island."',
               },
             },
             {
               id: 'opt-kriki-promise-crew',
-              label: '[Merciful] Promise Bell-Captain Ayo will extend fair nonlethal parole to her surrendered marsh-runners too—and decide Kriki’s future in Kafira.',
+              label: '[Merciful] Promise Bell-Captain Ayo will extend fair nonlethal parole to her surrendered marsh-runners too—and decide Kriki’s future in Nantambu.',
               tone: 'Compassionate',
               nextTurnId: 'turn-kriki-future',
               outcomes: {
@@ -1735,11 +1735,11 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-kriki-future',
           speakerName: 'Kriki (Formerly Lady Frog-Foot)',
           speakerRole: 'Star Witness · Crossroads of Redemption',
-          text: 'Holding out her wrists calmly for Bell-Captain Ayo’s bronze civic cuffs, Kriki meets your gaze squarely: **"My syndicate is finished the moment I testify against the serpent wearing Asani’s face. My marsh-runners know every floodgate, culvert, and canal blind-spot in Kafira. What do you recommend to Bell-Captain Ayo and High Chronicler Sefu when we reach the watch-house?"**',
+          text: 'Holding out her wrists calmly for Bell-Captain Ayo’s bronze civic cuffs, Kriki meets your gaze squarely: **"My syndicate is finished the moment I testify against the serpent wearing Asani’s face. My marsh-runners know every floodgate, culvert, and canal blind-spot in Nantambu. What do you recommend to Bell-Captain Ayo and High Chronicler Sefu when we reach the watch-house?"**',
           options: [
             {
               id: 'opt-kriki-future-scouts',
-              label: '[Civic Watch Pact] Recommend Kriki and her surrendered runners serve out restorative parole as Chime-Ringer flood scouts mapping Kafira’s outer marshes!',
+              label: '[Civic Watch Pact] Recommend Kriki and her surrendered runners serve out restorative parole as Chime-Ringer flood scouts mapping Nantambu’s outer marshes!',
               tone: 'Inspiring',
               concludesConversation: true,
               setsFlag: 's6_swamp_complete',
@@ -1752,12 +1752,12 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               },
               outcomes: {
                 success:
-                  'A genuine, fierce grin breaks across Kriki’s face: "Paid honest copper to keep snakes out of MY marshes? Ayo’s got himself the sharpest scouts in Kafira!" You return the bismuth leopard to Jeweler Toku (granting Cinder-Whisker eternal peace!) and race to warn Woodcarver Gona! (Commission 9 Complete!)',
+                  'A genuine, fierce grin breaks across Kriki’s face: "Paid honest copper to keep snakes out of MY marshes? Ayo’s got himself the sharpest scouts in Nantambu!" You return the bismuth leopard to Jeweler Toku (granting Cinder-Whisker eternal peace!) and race to warn Woodcarver Gona! (Commission 9 Complete!)',
               },
             },
             {
               id: 'opt-kriki-future-sunbough',
-              label: '[Restorative Mentorship] Ask High Chronicler Sefu to sponsor Kriki’s civic rehabilitation—putting her street smarts to work protecting Kafira’s flood-orphans.',
+              label: '[Restorative Mentorship] Ask High Chronicler Sefu to sponsor Kriki’s civic rehabilitation—putting her street smarts to work protecting Nantambu’s flood-orphans.',
               tone: 'Compassionate',
               concludesConversation: true,
               setsFlag: 's6_swamp_complete',
@@ -1765,7 +1765,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
               choice: {
                 id: 's6_kriki_future',
                 value: 'orphan_advocate',
-                summary: 'Sponsored Kriki’s restorative rehabilitation under High Chronicler Sefu to protect Kafira’s dockside flood-orphans.',
+                summary: 'Sponsored Kriki’s restorative rehabilitation under High Chronicler Sefu to protect Nantambu’s dockside flood-orphans.',
                 traits: ['compassionate', 'restorative'],
               },
               outcomes: {
@@ -1793,7 +1793,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
             },
             {
               id: 'opt-kriki-future-court',
-              label: '[Strict Rule of Law] Keep her testimony strictly sealed for Kafira’s magistrates—let full municipal court weigh her sentence fairly alongside her cooperation.',
+              label: '[Strict Rule of Law] Keep her testimony strictly sealed for Nantambu’s magistrates—let full municipal court weigh her sentence fairly alongside her cooperation.',
               tone: 'Lawful',
               concludesConversation: true,
               setsFlag: 's6_swamp_complete',
@@ -1820,7 +1820,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       id: 's6-woodcarver-visit',
       type: 'conversation',
       title: 'Woodcarver Gona’s Sun-Chisel Blueprints',
-      location: 'Kafira North Ring · Woodcarver Gona’s House & Yard',
+      location: 'Nantambu North Ring · Woodcarver Gona’s House & Yard',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.woodcarversHouse.url,
       restAvailability: 'short_only',
       introNarration:
@@ -1911,7 +1911,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
           id: 'turn-gona-ambush-go',
           speakerName: 'Hooded Serpentfolk-Hired Assassin',
           speakerRole: 'Silencer · Bearing Emerald Serpent-Knot Writ',
-          text: '"The Mirror-Tongue leaves no loose threads in Kafira—hand over those blueprints and the old man!"',
+          text: '"The Mirror-Tongue leaves no loose threads in Nantambu—hand over those blueprints and the old man!"',
           options: [
             {
               id: 'opt-gona-intimidate-killer',
@@ -1957,7 +1957,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       id: 's6-woodcarver-ambush-combat',
       type: 'combat',
       title: 'Ambush at Woodcarver Gona’s House',
-      location: 'Kafira North Ring · Woodcarver Gona’s Courtyard',
+      location: 'Nantambu North Ring · Woodcarver Gona’s Courtyard',
       restAvailability: 'short_only',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.woodcarverAmbush),
       victoryFlag: 's6_woodcarver_saved',
@@ -1973,7 +1973,7 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       id: 's6-debrief',
       type: 'debrief',
       title: 'All Ten Commissions Resolved — Level 7 Reached!',
-      location: 'The Sunbough Collegium · Council of Five Houses',
+      location: 'The Magaambya · Council of Five Houses',
       xpAward: 1000,
       // 450 gp for the party of four.
       goldAwardPerPc: 112.5,
@@ -1981,9 +1981,9 @@ export const SUNBOUGH_SESSION_6_TRIALS_OF_KAFIRA: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's6_chapter2b_done',
       baseSummary:
-        'Every single civic commission across Kafira’s concentric canals has been answered! From Furnace-Pot Uba’s cliffside kiln and Cascade Falls’ relocated Jungle Drakes to Kriki’s stunning sworn confession and the assassin’s **Serpent-Knot Writ** naming **"Salathar the Mirror-Tongue,"** the whole conspiracy now stands exposed.\n\n**High Chronicler Sefu**, **Lore-Keeper Tunde Osei**, and **Bell-Captain Ayo** commend your cohort to **Level 7**—equipping you for tomorrow night’s decisive infiltration of **Magistrate-Mayor Asani’s Flooded Manor**!',
+        'Every single civic commission across Nantambu’s concentric canals has been answered! From Furnace-Pot Uba’s cliffside kiln and Cascade Falls’ relocated Jungle Drakes to Kriki’s stunning sworn confession and the assassin’s **Serpent-Knot Writ** naming **"Salathar the Mirror-Tongue,"** the whole conspiracy now stands exposed.\n\n**High Chronicler Sefu**, **Lore-Keeper Tunde Osei**, and **Bell-Captain Ayo** commend your cohort to **Level 7**—equipping you for tomorrow night’s decisive infiltration of **Magistrate-Mayor Asani’s Flooded Manor**!',
       chronicleSummary:
-        'Completed Book 2, Chapter 2B (Trials of Kafira): resolved Furnace-Pot Uba’s Fiery Debt, relocated Cascade Falls’ Jungle Drakes, arrested Lady Frog-Foot (Kriki) in Thieves’ Swamp, rescued Woodcarver Gona, recovered the Flooded Manor key, and advanced to Level 7.',
+        'Completed Book 2, Chapter 2B (Trials of Nantambu): resolved Furnace-Pot Uba’s Fiery Debt, relocated Cascade Falls’ Jungle Drakes, arrested Lady Frog-Foot (Kriki) in Thieves’ Swamp, rescued Woodcarver Gona, recovered the Flooded Manor key, and advanced to Level 7.',
       nextArcTeaser:
         'Next in Chapter 7 (The Flooded Manor & Graduation): the writ names Salathar the Mirror-Tongue, and the trail ends at Magistrate-Mayor Asani’s flooded canal estate.',
     },

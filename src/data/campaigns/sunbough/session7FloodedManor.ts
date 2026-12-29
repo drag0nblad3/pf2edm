@@ -23,7 +23,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
   sessionNumber: 7,
   title: 'The Flooded Manor & Graduation',
   subtitle: 'Book 2 Finale · Chapter 3 Climax, Caustic Egg & Lore-Speaker Elevation',
-  golarionRegion: 'Asani’s Flooded Manor & The Sunbough Collegium · Kafira',
+  golarionRegion: 'Asani’s Flooded Manor & The Magaambya · Nantambu',
   levelRange: { min: 7, max: 8 },
   advancementXp: 1000,
   downtimeDays: 14,
@@ -37,7 +37,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       id: 'seed-b2-caustic-egg-relocated',
       title: 'The Relocated Caustic Egg',
       hintText:
-        'Instructor Koride’s impervious, acid-weeping insect relic—coveted by serpentfolk spies across two entire books—is bound for secure archival relocation under Council watch, hinting at an older hive-bound intelligence waiting beyond Kafira.',
+        'Instructor Koride’s impervious, acid-weeping insect relic—coveted by serpentfolk spies across two entire books—is bound for secure archival relocation under Council watch, hinting at an older hive-bound intelligence waiting beyond Nantambu.',
       originSession: 7,
       status: 'seeded',
       triggerFlag: 's7_koride_resolved',
@@ -46,7 +46,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       id: 'seed-b2-lore-speaker-obelisk',
       title: 'Names Carved Into the Lore-Speaker Obelisk',
       hintText:
-        'Graduating as full Lore-Speakers authorizes your cohort to lead younger initiates on field expeditions beyond Kafira in Book 3 (Hurricane’s Howl).',
+        'Graduating as full Lore-Speakers authorizes your cohort to lead younger initiates on field expeditions beyond Nantambu in Book 3 (Hurricane’s Howl).',
       originSession: 7,
       status: 'seeded',
       triggerFlag: 's7_graduation_complete',
@@ -56,7 +56,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
     {
       id: 'refl-s7-salathar-identity',
       question:
-        'In the northern illusory suite, Salathar had worn Magistrate-Mayor Asani’s mask so thoroughly that he lost track of where his own schemes ended and Asani’s civic pride began. What did shattering the Mirror-Tongue’s false face reveal about the difference between a Sunbough spirit mask and a deceptive disguise?',
+        'In the northern illusory suite, Salathar had worn Magistrate-Mayor Asani’s mask so thoroughly that he lost track of where his own schemes ended and Asani’s civic pride began. What did shattering the Mirror-Tongue’s false face reveal about the difference between a Magaambya spirit mask and a deceptive disguise?',
       requiresFlag: 's7_salathar_defeated',
       priority: 15,
       dmNote: 'Connects Book 1 spirit-mask symbolism with Book 2’s Confuse Identity climax.',
@@ -72,7 +72,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
     {
       id: 'refl-s7-grodair-tales',
       question:
-        'Even in the middle of a flooded serpentfolk stronghold, pausing to share stories with three river-fey Grodairs won friends instead of corpses. Which moment in Book 2 best captured the spirit of a Sunbough scholar?',
+        'Even in the middle of a flooded serpentfolk stronghold, pausing to share stories with three river-fey Grodairs won friends instead of corpses. Which moment in Book 2 best captured the spirit of a Magaambya scholar?',
       requiresFlag: 's7_grodairs_befriended',
       priority: 11,
       dmNote: 'Celebrates peaceful Folklorist roleplay in the Flooded Manor.',
@@ -80,7 +80,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
     {
       id: 'refl-s7-graduation-vow',
       question:
-        'Standing before the Lore-Speaker Obelisk with all nine Spire Dormitory classmates, your mentors, and the grateful citizens of Kafira—what is the first lesson you hope to teach the next generation of initiates?',
+        'Standing before the Lore-Speaker Obelisk with all nine Spire Dormitory classmates, your mentors, and the grateful citizens of Nantambu—what is the first lesson you hope to teach the next generation of initiates?',
       priority: 8,
       dmNote: 'Launches the party into Book 3 faculty mentorship at Level 8.',
     },
@@ -113,7 +113,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       id: 's7-manor-briefing',
       type: 'conversation',
       title: 'Lanterns Over the Breached Canal Wall',
-      location: 'Kafira East Ring · Outside Asani’s Flooded Manor',
+      location: 'Nantambu East Ring · Outside Asani’s Flooded Manor',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.floodedManor.url,
       restAvailability: 'full',
       recommendLongRest: true,
@@ -153,12 +153,12 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               setsFlag: 's7_watch_coordinated',
               outcomes: {
                 success:
-                  'Ayo taps his brass signal horn: "Two boats sit shadowed beneath the east garden willow. If you slip Magistrate-Mayor Asani out the secret side stairwell, flash a blue lantern twice—we’ll spirit him straight to Sunbough Island!"',
+                  'Ayo taps his brass signal horn: "Two boats sit shadowed beneath the east garden willow. If you slip Magistrate-Mayor Asani out the secret side stairwell, flash a blue lantern twice—we’ll spirit him straight to Magaambya Island!"',
               },
             },
             {
               id: 'opt-s7-sense-sefu-egg',
-              label: '[Sense Motive] Read High Chronicler Sefu’s tense silence—ask if he suspects what relic on Sunbough drew Salathar to Kafira.',
+              label: '[Sense Motive] Read High Chronicler Sefu’s tense silence—ask if he suspects what relic on Magaambya drew Salathar to Nantambu.',
               topicTag: 'Sense Motive',
               dc: 22,
               isSecret: true,
@@ -169,7 +169,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
                 criticalSuccess:
                   'Sefu’s eyes flick briefly toward Instructor Koride’s distant domed lab across the canal: "I have my fears, Conversants—fears I pray are wrong. Bring me every ledger Salathar keeps upstairs before we accuse a colleague without iron proof."',
                 success:
-                  'You sense Sefu already worries a secret inside Sunbough itself baited this whole conspiracy—confirming why capturing Salathar’s council journal matters so deeply.',
+                  'You sense Sefu already worries a secret inside Magaambya itself baited this whole conspiracy—confirming why capturing Salathar’s council journal matters so deeply.',
                 failure:
                   'High Chronicler Sefu’s weathered expression stays serene as ancient sandstone, keeping your focus squarely on tonight’s rescue.',
               },
@@ -204,8 +204,8 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         'turn-s7-plan-2': {
           id: 'turn-s7-plan-2',
           speakerName: 'Bell-Captain Ayo',
-          speakerRole: 'Watch Coordinator · Kafira Chime-Ringers',
-          text: '"One long chime from the roof parapet when the manor is clear, Conversants—Kafira stands behind you!"',
+          speakerRole: 'Watch Coordinator · Nantambu Chime-Ringers',
+          text: '"One long chime from the roof parapet when the manor is clear, Conversants—Nantambu stands behind you!"',
           options: [
             {
               id: 'opt-s7-stealth-entry',
@@ -252,7 +252,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.floodedManor.url,
       restAvailability: 'short_only',
       introNarration:
-        'A warm limestone foyer stretches behind the southern double doors, lined with cedar benches on the west, salon tables on the east, and a curved turquoise reflecting pool shimmering straight ahead. Three immaculately dressed "manor retainers" wearing wide-brimmed feathered caps step smoothly forward—yet the water rushing loudly beyond the glass archway behind them smells sharply of river mud and reptile musk!\n\n"Good evening, esteemed Sunbough Conversants!" the head butler announces in an eerily sibilant cadence. "Regrettably, Magistrate-Mayor Asani is hosting a private civic gala upstairs while plumbers mend a minor fountain leak. Do return on Fireday!"',
+        'A warm limestone foyer stretches behind the southern double doors, lined with cedar benches on the west, salon tables on the east, and a curved turquoise reflecting pool shimmering straight ahead. Three immaculately dressed "manor retainers" wearing wide-brimmed feathered caps step smoothly forward—yet the water rushing loudly beyond the glass archway behind them smells sharply of river mud and reptile musk!\n\n"Good evening, esteemed Magaambya Conversants!" the head butler announces in an eerily sibilant cadence. "Regrettably, Magistrate-Mayor Asani is hosting a private civic gala upstairs while plumbers mend a minor fountain leak. Do return on Fireday!"',
       startTurnId: 'turn-g2-bluff',
       returnNodeId: 's7-manor-entrance-combat',
       nextNodeId: 's7-manor-entrance-combat',
@@ -300,7 +300,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-g2-society-etiquette',
-              label: '[Society] Call out their glaring Kafira protocol blunder—Magistrate-Mayor Asani NEVER holds closed galas on Fireday eve!',
+              label: '[Society] Call out their glaring Nantambu protocol blunder—Magistrate-Mayor Asani NEVER holds closed galas on Fireday eve!',
               tone: 'Scholarly',
               skill: 'society',
               dc: 21,
@@ -655,7 +655,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               nextTurnId: 'turn-grodair-lore',
               outcomes: {
                 criticalSuccess:
-                  'The three Grodairs trill in delighted three-part harmony! "Manners worthy of the Old River! Pull up a floating stool, Sunbough friends!"',
+                  'The three Grodairs trill in delighted three-part harmony! "Manners worthy of the Old River! Pull up a floating stool, Magaambya friends!"',
                 success:
                   'Honoring old river-fey protocol wins immediate smiles and relaxed tentacles all around the bobbing desk.',
                 failure:
@@ -664,7 +664,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-grodair-society-ballad',
-              label: '[Society] Recognize the classic Kafira Clever Heron folktale and chime in on the traditional chorus refrain right on beat!',
+              label: '[Society] Recognize the classic Nantambu Clever Heron folktale and chime in on the traditional chorus refrain right on beat!',
               tone: 'Clever',
               skill: 'society',
               dc: 22,
@@ -674,7 +674,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
                 criticalSuccess:
                   'The smallest Grodair leaps three feet out of the turquoise water cheering! "THEY KNOW THE THIRD VERSE!! Oh, best night since the floodgates broke!"',
                 success:
-                  'Hitting the traditional Kafira refrain on cue wins warm applause and an eager invitation to trade manor secrets!',
+                  'Hitting the traditional Nantambu refrain on cue wins warm applause and an eager invitation to trade manor secrets!',
                 failure:
                   '"No, no, the heron steals the MOON, not the mango!!" the lead Grodair groans, bristling indignantly!',
               },
@@ -719,7 +719,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               setsFlag: 's7_grodair_mirror_tip',
               outcomes: {
                 success:
-                  'All three Grodairs giggle behind their tentacles: "He argues with HIMSELF! One minute hissing about some spicy glowing bug-egg, the next scolding phantom guests about Kafira’s canal paving! Poor mad snake forgot which skin is really his!"',
+                  'All three Grodairs giggle behind their tentacles: "He argues with HIMSELF! One minute hissing about some spicy glowing bug-egg, the next scolding phantom guests about Nantambu’s canal paving! Poor mad snake forgot which skin is really his!"',
               },
             },
             {
@@ -993,7 +993,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorUpperMeeting),
       victoryFlag: 's7_g8_cleared',
       victoryNarration:
-        'Quiet returns to the dry marble Meeting Hall around the round council table! From the defeated Venom-Caller’s belt you seize two game-changing items:\n\n1. **A Heavy Bronze Bedroom Key** labeled *"Asani — G10"* (unlocking the northeast chamber where the real Magistrate-Mayor is held!).\n2. **A Locked Iron Serpentfolk Journal**, whose decoded margins expose why the entire conspiracy invaded Kafira: **Salathar ("The Mirror-Tongue")** is hunting an ultra-corrosive insect relic—**"The Caustic Egg"**—kept secretly inside **Instructor Koride’s** domed lab on Sunbough Island!',
+        'Quiet returns to the dry marble Meeting Hall around the round council table! From the defeated Venom-Caller’s belt you seize two game-changing items:\n\n1. **A Heavy Bronze Bedroom Key** labeled *"Asani — G10"* (unlocking the northeast chamber where the real Magistrate-Mayor is held!).\n2. **A Locked Iron Serpentfolk Journal**, whose decoded margins expose why the entire conspiracy invaded Nantambu: **Salathar ("The Mirror-Tongue")** is hunting an ultra-corrosive insect relic—**"The Caustic Egg"**—kept secretly inside **Instructor Koride’s** domed lab on Magaambya Island!',
       allowPostCombatRecovery: true,
       nextNodeId: 's7-guest-room-combat',
     },
@@ -1035,7 +1035,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.floodedManor.url,
       restAvailability: 'short_only',
       introNarration:
-        'Turning the bronze key in the northeast lock swings open a dry, tidy bedchamber with a crimson-draped bed and barred cedar shutters. Instantly, a heavy brass candlestick whistles past your ear and clangs off the doorframe! Standing defensively behind a mahogany chest—gaunt, rumpled, and blazing with fierce civic dignity—is the **true Magistrate-Mayor Asani**!\n\n"BACK OFF, YOU SCALY TRICKSTERS!!" Asani shouts hoarsely, gripping a broken chair leg. "Three times this week that mirror-faced snake sent illusions pretending to be rescue guards just to squeeze more civic passwords out of me! Stand right on that rug and prove you’re flesh-and-blood Sunbough Conversants!"',
+        'Turning the bronze key in the northeast lock swings open a dry, tidy bedchamber with a crimson-draped bed and barred cedar shutters. Instantly, a heavy brass candlestick whistles past your ear and clangs off the doorframe! Standing defensively behind a mahogany chest—gaunt, rumpled, and blazing with fierce civic dignity—is the **true Magistrate-Mayor Asani**!\n\n"BACK OFF, YOU SCALY TRICKSTERS!!" Asani shouts hoarsely, gripping a broken chair leg. "Three times this week that mirror-faced snake sent illusions pretending to be rescue guards just to squeeze more civic passwords out of me! Stand right on that rug and prove you’re flesh-and-blood Magaambya Conversants!"',
       startTurnId: 'turn-asani-proof',
       returnNodeId: 's7-flooded-hall-hub',
       nextNodeId: 's7-flooded-hall-hub',
@@ -1043,12 +1043,12 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         'turn-asani-proof': {
           id: 'turn-asani-proof',
           speakerName: 'Magistrate-Mayor Asani',
-          speakerRole: 'Imprisoned Civic Leader of Kafira (G10)',
-          text: '"Talk fast! If you really serve Kafira alongside Bell-Captain Ayo and High Chronicler Sefu, tell me something NO serpentfolk illusionist would ever bother knowing!"',
+          speakerRole: 'Imprisoned Civic Leader of Nantambu (G10)',
+          text: '"Talk fast! If you really serve Nantambu alongside Bell-Captain Ayo and High Chronicler Sefu, tell me something NO serpentfolk illusionist would ever bother knowing!"',
           options: [
             {
               id: 'opt-asani-chime-proof',
-              label: '[Diplomacy] Ring your bronze Chime-Ringer token, show your spirit masks, and recount how your cohort repaired Amadi’s levee and saved Kafira’s buskers!',
+              label: '[Diplomacy] Ring your bronze Chime-Ringer token, show your spirit masks, and recount how your cohort repaired Amadi’s levee and saved Nantambu’s buskers!',
               tone: 'Sincere',
               skill: 'diplomacy',
               dc: 23,
@@ -1056,9 +1056,9 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               nextTurnId: 'turn-asani-secret',
               outcomes: {
                 criticalSuccess:
-                  'Asani drops the chair leg with a trembling sigh of overwhelming relief! "Master Potter Amadi’s kiln levee... AND my own Chime-Ringers’ bronze tone! Thank the river-winds—REAL Sunbough Conversants! Come here quickly before Salathar hears us!"',
+                  'Asani drops the chair leg with a trembling sigh of overwhelming relief! "Master Potter Amadi’s kiln levee... AND my own Chime-Ringers’ bronze tone! Thank the river-winds—REAL Magaambya Conversants! Come here quickly before Salathar hears us!"',
                 success:
-                  'Seeing genuine canal mud on your boots and hearing the exact names of Kafira’s artisans convinces Asani completely!',
+                  'Seeing genuine canal mud on your boots and hearing the exact names of Nantambu’s artisans convinces Asani completely!',
                 failure:
                   'Still wary, Asani steps forward to poke your shoulder with the chair leg—then exhales laughing when you don’t dissolve into illusion mist!',
               },
@@ -1085,16 +1085,16 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               setsFlag: 's7_asani_state_read',
               outcomes: {
                 criticalSuccess:
-                  'Salathar didn’t merely lock him away—the impostor kept interrogating him with phantom rescues to harvest Kafira’s civic trivia! Tangible warmth, real food/water, or specific neighborhood details will shatter his doubt instantly!',
+                  'Salathar didn’t merely lock him away—the impostor kept interrogating him with phantom rescues to harvest Nantambu’s civic trivia! Tangible warmth, real food/water, or specific neighborhood details will shatter his doubt instantly!',
                 success:
-                  'Beneath his fierce posture, Asani is starving for proof that real friends from Kafira finally breached the manor.',
+                  'Beneath his fierce posture, Asani is starving for proof that real friends from Nantambu finally breached the manor.',
                 failure:
                   'His eyes dart suspiciously across every shadow in the doorframe, braced for another illusion.',
               },
             },
             {
               id: 'opt-asani-medicine-aid',
-              label: '[Medicine] Set down a fresh Sunbough honey-water canteen and clean herbal lint—real warmth and real water no serpent illusion can fake!',
+              label: '[Medicine] Set down a fresh Magaambya honey-water canteen and clean herbal lint—real warmth and real water no serpent illusion can fake!',
               tone: 'Compassionate',
               skill: 'medicine',
               dc: 23,
@@ -1102,7 +1102,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               nextTurnId: 'turn-asani-secret',
               outcomes: {
                 criticalSuccess:
-                  'Asani catches the cool canteen, takes one cautious sip of sweet Sunbough spiced honey-water, and nearly sags with relief: "Real ginger-honey from the Collegium kitchens... illusions never get the spice right! Thank you, friends!"',
+                  'Asani catches the cool canteen, takes one cautious sip of sweet Magaambya spiced honey-water, and nearly sags with relief: "Real ginger-honey from the Collegium kitchens... illusions never get the spice right! Thank you, friends!"',
                 success:
                   'Real water and gentle medical care melt his defenses completely as he lowers the broken chair leg.',
                 failure:
@@ -1111,7 +1111,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-asani-society-oath',
-              label: '[Society] Recite Kafira’s municipal canal-charter oath and name his favorite quiet terrace overlooking the Golden Crane!',
+              label: '[Society] Recite Nantambu’s municipal canal-charter oath and name his favorite quiet terrace overlooking the Golden Crane!',
               tone: 'Scholarly',
               skill: 'society',
               dc: 23,
@@ -1121,7 +1121,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
                 success:
                   'A genuine, warm laugh breaks across Asani’s gaunt face: "Nobody outside the inner ward council knows where I drink evening tea—you truly ARE Sefu’s finest Conversants!"',
                 failure:
-                  'Though you stumble on one archaic clause, your earnest familiarity with Kafira’s wards convinces him you’re no illusion.',
+                  'Though you stumble on one archaic clause, your earnest familiarity with Nantambu’s wards convinces him you’re no illusion.',
               },
             },
           ],
@@ -1130,8 +1130,8 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         'turn-asani-secret': {
           id: 'turn-asani-secret',
           speakerName: 'Magistrate-Mayor Asani',
-          speakerRole: 'Freed Magistrate-Mayor of Kafira',
-          text: 'Asani grips your sleeve urgently and whispers the decisive weakness of **Salathar the Mirror-Tongue**:\n\n**"Listen closely!! That creature has studied my speeches, worn my face, and ruled my city so obsessively for months that his mind is fracturing! When he locks himself inside the northern suite (G11) hosting imaginary gala guests, he suffers bouts of *Confuse Identity*—genuinely forgetting whether he is Salathar the Serpentfolk Mastermind OR Magistrate-Mayor Asani! If you challenge his civic vows, name the people of Kafira he claims to love, and shatter his mirror-illusion to his face, his psychic focus will crack wide open!"**',
+          speakerRole: 'Freed Magistrate-Mayor of Nantambu',
+          text: 'Asani grips your sleeve urgently and whispers the decisive weakness of **Salathar the Mirror-Tongue**:\n\n**"Listen closely!! That creature has studied my speeches, worn my face, and ruled my city so obsessively for months that his mind is fracturing! When he locks himself inside the northern suite (G11) hosting imaginary gala guests, he suffers bouts of *Confuse Identity*—genuinely forgetting whether he is Salathar the Serpentfolk Mastermind OR Magistrate-Mayor Asani! If you challenge his civic vows, name the people of Nantambu he claims to love, and shatter his mirror-illusion to his face, his psychic focus will crack wide open!"**',
           options: [
             {
               id: 'opt-asani-ask-memories',
@@ -1152,7 +1152,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               setsFlag: 's7_asani_egg_heard',
               outcomes: {
                 success:
-                  'Asani frowns darkly: "Once, while pacing outside my door, he muttered that whoever wakes the *amber hive-queen sleeping inside that acid shell* can humble Sunbough’s five Houses in a single season! You MUST confront Instructor Koride the moment he falls!"',
+                  'Asani frowns darkly: "Once, while pacing outside my door, he muttered that whoever wakes the *amber hive-queen sleeping inside that acid shell* can humble Magaambya’s five Houses in a single season! You MUST confront Instructor Koride the moment he falls!"',
               },
             },
             {
@@ -1204,7 +1204,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.floodedManor.url,
       restAvailability: 'none',
       introNarration:
-        'Swinging wide the double mahogany doors to **Room G11** reveals a breathtaking—and deeply unsettling—mirage! Though the grand northern hall is bare save for a roaring hearth, two gilded armchairs, and a giant leopard-pelt rug, shimmering illusory party-goers in silk gala robes clink phantom wineglasses while invisible harps play!\n\nStanding before the hearth mirror wearing **Magistrate-Mayor Asani’s** immaculate ceremonial sash, **Salathar the Mirror-Tongue** turns smoothly with a dazzling smile—only for his golden serpent eyes to flicker vertically behind the illusion! *"Ah! My favorite Sunbough Conversants! Welcome to Kafira’s Victory Gala—why look so grim when our beloved canals have never shone brighter?!"*',
+        'Swinging wide the double mahogany doors to **Room G11** reveals a breathtaking—and deeply unsettling—mirage! Though the grand northern hall is bare save for a roaring hearth, two gilded armchairs, and a giant leopard-pelt rug, shimmering illusory party-goers in silk gala robes clink phantom wineglasses while invisible harps play!\n\nStanding before the hearth mirror wearing **Magistrate-Mayor Asani’s** immaculate ceremonial sash, **Salathar the Mirror-Tongue** turns smoothly with a dazzling smile—only for his golden serpent eyes to flicker vertically behind the illusion! *"Ah! My favorite Magaambya Conversants! Welcome to Nantambu’s Victory Gala—why look so grim when our beloved canals have never shone brighter?!"*',
       startTurnId: 'turn-salathar-1',
       returnNodeId: 's7-salathar-combat',
       nextNodeId: 's7-salathar-combat',
@@ -1213,11 +1213,11 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           id: 'turn-salathar-1',
           speakerName: 'Salathar the Mirror-Tongue ("Magistrate-Mayor Asani")',
           speakerRole: 'Serpentfolk Mastermind · Fractured Persona (G11)',
-          text: 'He raises a shimmering illusory goblet toward an empty chair: *"Come, join our toast to Kafira’s prosperity—wait... no, NO, why am I toasting warm-bloods?! I am... I am the Magistrate-Mayor! No—the Caustic Egg belongs to the Coil!!"* His face ripples violently between Asani’s dignified features and sleek emerald serpent scales!',
+          text: 'He raises a shimmering illusory goblet toward an empty chair: *"Come, join our toast to Nantambu’s prosperity—wait... no, NO, why am I toasting warm-bloods?! I am... I am the Magistrate-Mayor! No—the Caustic Egg belongs to the Coil!!"* His face ripples violently between Asani’s dignified features and sleek emerald serpent scales!',
           options: [
             {
               id: 'opt-salathar-confuse-identity',
-              label: '[Exploit Confuse Identity!] Hold up the real Mayor’s Signet and challenge him on Kafira’s civic oaths—force Asani’s stolen pride to collide with Salathar’s serpent schemes!',
+              label: '[Exploit Confuse Identity!] Hold up the real Mayor’s Signet and challenge him on Nantambu’s civic oaths—force Asani’s stolen pride to collide with Salathar’s serpent schemes!',
               topicTag: 'Confuse Identity',
               requiresFlag: 's7_asani_rescued',
               skill: 'diplomacy',
@@ -1228,7 +1228,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
                 criticalSuccess:
                   'DEVASTATING PSYCHIC BACKLASH!! Salathar clutches both temples screaming as his entire illusory gala shatters into glittering dust! "Wait—if Asani is free, then WHO signed the levee repairs?! Who wept at the Tall Tails ballad?! GET OUT OF MY HEAD, ASANI!!" His fractured concentration leaves him staggered and off-balance!',
                 success:
-                  'Salathar recoils sharply as the phantom harp strings snap! "Stop speaking his name!! I perfected his voice—I AM better at governing Kafira than he ever was—NO!!"',
+                  'Salathar recoils sharply as the phantom harp strings snap! "Stop speaking his name!! I perfected his voice—I AM better at governing Nantambu than he ever was—NO!!"',
                 failure:
                   'With a furious hiss, Salathar forces his illusion mask back into place, yet his eyes still twitch erratically!',
               },
@@ -1269,7 +1269,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-salathar-performance-mirror',
-              label: '[Performance] Step smoothly into his phantom gala raising an imaginary toast to "the Greatest Mayor Kafira Never Elected"—turning his own theater into a psychic snare!',
+              label: '[Performance] Step smoothly into his phantom gala raising an imaginary toast to "the Greatest Mayor Nantambu Never Elected"—turning his own theater into a psychic snare!',
               tone: 'Storyteller',
               skill: 'performance',
               dc: 25,
@@ -1277,7 +1277,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
                 criticalSuccess:
-                  'Pure Folklorist mastery! Salathar instinctively bows to your mocking ovation—then shrieks in fury as he realizes he just thanked Sunbough scholars in Asani’s voice! Half the phantom ballroom shatters in blue sparks!',
+                  'Pure Folklorist mastery! Salathar instinctively bows to your mocking ovation—then shrieks in fury as he realizes he just thanked Magaambya scholars in Asani’s voice! Half the phantom ballroom shatters in blue sparks!',
                 success:
                   'Caught mid-bow between villainous grandeur and civic pride, Salathar loses control of his invisible harpists as the room fractures!',
                 failure:
@@ -1301,7 +1301,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-salathar-intimidation-unmask',
-              label: '[Intimidation] Step cleanly onto the leopard-pelt rug and name every ally who defied him—Furnace-Pot Uba, Kriki, Woodcarver Gona, and Kafira itself!',
+              label: '[Intimidation] Step cleanly onto the leopard-pelt rug and name every ally who defied him—Furnace-Pot Uba, Kriki, Woodcarver Gona, and Nantambu itself!',
               tone: 'Bold',
               skill: 'intimidation',
               dc: 23,
@@ -1309,7 +1309,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               nextTurnId: 'turn-salathar-mirror-break',
               outcomes: {
                 success:
-                  'Every name lands like a hammer blow! Salathar’s golden pupils narrow in stunned fury—"Frog-Foot betrayed me?! Uba laid down his pots?! No—Kafira was MINE to shape!"',
+                  'Every name lands like a hammer blow! Salathar’s golden pupils narrow in stunned fury—"Frog-Foot betrayed me?! Uba laid down his pots?! No—Nantambu was MINE to shape!"',
                 failure:
                   'Salathar bares twin dripping fangs with a chilling smile: "Then you’ve gathered all my loose ends neatly into one room!"',
               },
@@ -1325,7 +1325,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           options: [
             {
               id: 'opt-salathar-mirror-empathy',
-              label: '[Diplomacy · Appeal to Asani’s Pride] "You wore a good man’s mask so long it taught you what Kafira deserves—put down the staff before you hurt the city you tried to rule!"',
+              label: '[Diplomacy · Appeal to Asani’s Pride] "You wore a good man’s mask so long it taught you what Nantambu deserves—put down the staff before you hurt the city you tried to rule!"',
               tone: 'Empathetic',
               skill: 'diplomacy',
               dc: 22,
@@ -1339,11 +1339,11 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               },
               outcomes: {
                 criticalSuccess:
-                  'Salathar’s knees buckle as a choking sob tears from his scaly throat—"Kafira’s lanterns really ARE beautiful from the balcony..."—shattering his psychic focus completely right before his serpent instinct surges back!',
+                  'Salathar’s knees buckle as a choking sob tears from his scaly throat—"Nantambu’s lanterns really ARE beautiful from the balcony..."—shattering his psychic focus completely right before his serpent instinct surges back!',
                 success:
                   'Your quiet words cut straight through his arrogance; his illusion flickers wildly as his two minds collide!',
                 failure:
-                  '"Pity from Sunbough brats?! Never!" he snarls, smashing his mirror-staff against the hearthstone!',
+                  '"Pity from Magaambya brats?! Never!" he snarls, smashing his mirror-staff against the hearthstone!',
               },
             },
             {
@@ -1415,13 +1415,13 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-salathar-mirror-truth',
-              label: '[Spirit Mask Contrast] Raise your own carved Sunbough spirit masks: "Our masks reveal who we strive to become—yours only hollow out who you were!"',
+              label: '[Spirit Mask Contrast] Raise your own carved Magaambya spirit masks: "Our masks reveal who we strive to become—yours only hollow out who you were!"',
               tone: 'Principled',
               nextTurnId: 'turn-salathar-2',
               choice: {
                 id: 's7_salathar_climax_tactic',
                 value: 'sunbough_mask_philosophy',
-                summary: 'Contrasted Sunbough’s honest spirit masks against Salathar’s hollow deceptions.',
+                summary: 'Contrasted Magaambya’s honest spirit masks against Salathar’s hollow deceptions.',
                 traits: ['principled', 'inspiring'],
               },
               outcomes: {
@@ -1436,11 +1436,11 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           id: 'turn-salathar-2',
           speakerName: 'Salathar the Mirror-Tongue (Unmasked)',
           speakerRole: 'Serpentfolk Mastermind · Final Climax',
-          text: 'The last shimmering shreds of the false gala collapse around the hearth! Towering in glistening emerald scales with arcane lightning dancing across his fangs, Salathar hisses through a splitting headache: **"Enough masquerades!! Whether I wear the Mayor’s sash or my own ancient coils, Sunbough’s little Conversants end right here on this rug!"**',
+          text: 'The last shimmering shreds of the false gala collapse around the hearth! Towering in glistening emerald scales with arcane lightning dancing across his fangs, Salathar hisses through a splitting headache: **"Enough masquerades!! Whether I wear the Mayor’s sash or my own ancient coils, Magaambya’s little Conversants end right here on this rug!"**',
           options: [
             {
               id: 'opt-salathar-press-fracture',
-              label: '[Press the Fracture] "If any piece of you still believes you’re Kafira’s Mayor—lay down your mirror-staff and answer to the Chime-Ringers!"',
+              label: '[Press the Fracture] "If any piece of you still believes you’re Nantambu’s Mayor—lay down your mirror-staff and answer to the Chime-Ringers!"',
               topicTag: 'Final Appeal',
               stayOnTurn: true,
               setsFlag: 's7_salathar_identity_cracked',
@@ -1462,7 +1462,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-salathar-nonlethal-vow',
-              label: 'Signal your cohort to bring Salathar down alive if possible so Kafira’s courts expose the whole Coil cell!',
+              label: 'Signal your cohort to bring Salathar down alive if possible so Nantambu’s courts expose the whole Coil cell!',
               tone: 'Principled',
               concludesConversation: true,
               outcomes: {
@@ -1494,7 +1494,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.manorBossSalathar),
       victoryFlag: 's7_salathar_defeated',
       victoryNarration:
-        'With a final echoing hiss, **Salathar the Mirror-Tongue** crashes across the leopard-pelt rug—his illusion-woven mirror staff clattering harmlessly into the hearth ashes! From the roof parapet, you ring **Bell-Captain Ayo’s** bronze chime once, long and clear, and cheers erupt across Kafira’s moonlit canal bridges!\n\nYet one urgent reckoning remains before sunrise: the locked iron journal in your pack proved Salathar flooded an entire district hunting **Instructor Koride’s Caustic Egg** inside Sunbough Island!',
+        'With a final echoing hiss, **Salathar the Mirror-Tongue** crashes across the leopard-pelt rug—his illusion-woven mirror staff clattering harmlessly into the hearth ashes! From the roof parapet, you ring **Bell-Captain Ayo’s** bronze chime once, long and clear, and cheers erupt across Nantambu’s moonlit canal bridges!\n\nYet one urgent reckoning remains before sunrise: the locked iron journal in your pack proved Salathar flooded an entire district hunting **Instructor Koride’s Caustic Egg** inside Magaambya Island!',
       allowPostCombatRecovery: true,
       nextNodeId: 's7-koride-confrontation',
     },
@@ -1505,7 +1505,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       id: 's7-koride-confrontation',
       type: 'conversation',
       title: 'The Ordeal of the Caustic Egg',
-      location: 'The Sunbough Collegium · Instructor Koride’s Domed Lab',
+      location: 'The Magaambya · Instructor Koride’s Domed Lab',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.storeroomWing.url,
       restAvailability: 'full',
       introNarration:
@@ -1517,8 +1517,8 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
         'turn-koride-1': {
           id: 'turn-koride-1',
           speakerName: 'Instructor Koride',
-          speakerRole: 'Entomologist & Faculty Scholar · Verdant Canopy',
-          text: '"Before you lecture me, Conversants—I didn’t invite serpentfolk spies into Kafira!" Koride snaps defensively, though her knuckles are white on the desk edge. "This egg is a once-in-a-millennium specimen! If I handed it over to nervous council clerks, they’d lock it in a dark vault forever without ever understanding what sleeps inside!"',
+          speakerRole: 'Entomologist & Faculty Scholar · Emerald Boughs',
+          text: '"Before you lecture me, Conversants—I didn’t invite serpentfolk spies into Nantambu!" Koride snaps defensively, though her knuckles are white on the desk edge. "This egg is a once-in-a-millennium specimen! If I handed it over to nervous council clerks, they’d lock it in a dark vault forever without ever understanding what sleeps inside!"',
           options: [
             {
               id: 'opt-koride-sense-motive',
@@ -1531,7 +1531,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               setsFlag: 's7_koride_motive_read',
               outcomes: {
                 criticalSuccess:
-                  'A startling realization: beneath her prickly pride, Koride hasn’t slept in days! The formic acid weeping from the orb grew stronger last week, and she was terrified that admitting she couldn’t decipher it alone would cost her the Verdant Canopy lab!',
+                  'A startling realization: beneath her prickly pride, Koride hasn’t slept in days! The formic acid weeping from the orb grew stronger last week, and she was terrified that admitting she couldn’t decipher it alone would cost her the Emerald Boughs lab!',
                 success:
                   'Beneath her defensive snap, you see sleepless exhaustion and real fear that the specimen is already outgrowing her private wards.',
                 failure:
@@ -1550,7 +1550,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
                 criticalSuccess:
                   'Unmistakably ancient and alive: rhythmic luminescent pulses ripple inside the acid-weeping shell like a distant hive heartbeat—whatever sleeps within could burn straight through lead glass if left to a single scholar’s oversight!',
                 success:
-                  'Even through three thick wards, the orb radiates unmistakable primal-insect magic far older than Kafira’s canals.',
+                  'Even through three thick wards, the orb radiates unmistakable primal-insect magic far older than Nantambu’s canals.',
                 failure:
                   'Golden beads of formic acid hiss softly down the orb’s impervious surface, resisting casual magical sight.',
               },
@@ -1580,7 +1580,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-koride-nature-ecology',
-              label: '[Nature/Crafting] Speak as fellow naturalists—warn her that predatory hive-alchemy threatens Kafira’s entire watershed and propose a shared five-House containment ward!',
+              label: '[Nature/Crafting] Speak as fellow naturalists—warn her that predatory hive-alchemy threatens Nantambu’s entire watershed and propose a shared five-House containment ward!',
               tone: 'Collaborative',
               skill: 'nature',
               dc: 21,
@@ -1589,21 +1589,21 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               choice: {
                 id: 's7_koride_verdict',
                 value: 'ecological_stewardship',
-                summary: 'Appealed to Verdant Canopy ecological stewardship to move the Caustic Egg under shared five-House protection.',
+                summary: 'Appealed to Emerald Boughs ecological stewardship to move the Caustic Egg under shared five-House protection.',
                 traits: ['scholarly', 'compassionate'],
               },
               outcomes: {
                 criticalSuccess:
                   'Speaking her own scientific language melts her stubbornness instantly: "You noticed the acid titration climbing too... fine. Five Houses working together can safely chart what one dome never could. Hand Sefu the basalt chest."',
                 success:
-                  'Recognizing the ecological hazard to Sunbough’s banyans and canals, Koride nods gravely and unlocks the lead-glass latches.',
+                  'Recognizing the ecological hazard to Magaambya’s banyans and canals, Koride nods gravely and unlocks the lead-glass latches.',
                 failure:
                   'Koride argues her triple-lead seals are spotless until Tunde points to the etched basalt floor—prompting her reluctant concession.',
               },
             },
             {
               id: 'opt-koride-society-transparency',
-              label: '[Society] Invoke Sunbough’s Open-Archive Charter—dangerous relics require three named House custodians so no lone scholar becomes a spy’s target!',
+              label: '[Society] Invoke Magaambya’s Open-Archive Charter—dangerous relics require three named House custodians so no lone scholar becomes a spy’s target!',
               tone: 'Lawful',
               skill: 'society',
               dc: 21,
@@ -1612,7 +1612,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               choice: {
                 id: 's7_koride_verdict',
                 value: 'open_archive_charter',
-                summary: 'Invoked Sunbough’s Open-Archive Charter to place the Caustic Egg under multi-House stewardship.',
+                summary: 'Invoked Magaambya’s Open-Archive Charter to place the Caustic Egg under multi-House stewardship.',
                 traits: ['lawful', 'principled'],
               },
               outcomes: {
@@ -1624,7 +1624,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-koride-strict-censure',
-              label: '[Stern Censure] Demand formal faculty censure and immediate confiscation of the Caustic Egg—Kafira’s safety comes before any scholar’s ego!',
+              label: '[Stern Censure] Demand formal faculty censure and immediate confiscation of the Caustic Egg—Nantambu’s safety comes before any scholar’s ego!',
               tone: 'Stern',
               skill: 'intimidation',
               dc: 21,
@@ -1650,7 +1650,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           id: 'turn-koride-settlement',
           speakerName: 'High Chronicler Sefu & Lore-Keeper Tunde Osei',
           speakerRole: 'Council of Five Houses · Relic Custodianship',
-          text: 'As the basalt containment chest seals shut with a dull metallic hiss, **High Chronicler Sefu** turns respectfully to your cohort: **"You uncovered this plot, saved Kafira’s canals, and stand one sunrise away from Lore-Speaker rank. How should the Council settle both Instructor Koride’s standing and the Caustic Egg’s relocation?"**',
+          text: 'As the basalt containment chest seals shut with a dull metallic hiss, **High Chronicler Sefu** turns respectfully to your cohort: **"You uncovered this plot, saved Nantambu’s canals, and stand one sunrise away from Lore-Speaker rank. How should the Council settle both Instructor Koride’s standing and the Caustic Egg’s relocation?"**',
           options: [
             {
               id: 'opt-koride-settle-co-research',
@@ -1681,7 +1681,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Lore-Keeper Tunde nods decisively, and even Koride inclines her head: "Kafira paid for my secrecy—my research funds should heal what the acid touched."',
+                  'Lore-Keeper Tunde nods decisively, and even Koride inclines her head: "Nantambu paid for my secrecy—my research funds should heal what the acid touched."',
               },
             },
             {
@@ -1702,7 +1702,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-koride-settle-probation',
-              label: '[Strict Probation] Suspend Koride’s private laboratory privileges for one full year while the Egg is transferred far beyond Kafira’s canals.',
+              label: '[Strict Probation] Suspend Koride’s private laboratory privileges for one full year while the Egg is transferred far beyond Nantambu’s canals.',
               tone: 'Firm',
               nextTurnId: 'turn-koride-2',
               choice: {
@@ -1739,7 +1739,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           id: 'turn-koride-2',
           speakerName: 'High Chronicler Sefu',
           speakerRole: 'Learned One & Grand Chronicler',
-          text: 'High Chronicler Sefu lifts the sealed basalt containment chest and smiles with profound warmth at your cohort: **"Back at your Conversant interview, I asked what you would do when a brilliant peer hid danger in the name of knowledge. Today you answered not with clever words, but with courage. Now go wash the canal mud off your boots—all of Kafira is waiting at the Welcome Walk Obelisk to see you graduate as LORE-SPEAKERS!"**',
+          text: 'High Chronicler Sefu lifts the sealed basalt containment chest and smiles with profound warmth at your cohort: **"Back at your Conversant interview, I asked what you would do when a brilliant peer hid danger in the name of knowledge. Today you answered not with clever words, but with courage. Now go wash the canal mud off your boots—all of Nantambu is waiting at the Welcome Walk Obelisk to see you graduate as LORE-SPEAKERS!"**',
           options: [
             {
               id: 'opt-koride-ask-future',
@@ -1749,12 +1749,12 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               setsFlag: 's7_book3_hook_heard',
               outcomes: {
                 success:
-                  'Sefu’s gaze turns distant toward the southern horizon: "Far beyond Kafira’s outer ring, under sealed collegial escrow—and when you wear Lore-Speaker stoles next season, I suspect the winds beyond our city will call upon your courage once again."',
+                  'Sefu’s gaze turns distant toward the southern horizon: "Far beyond Nantambu’s outer ring, under sealed collegial escrow—and when you wear Lore-Speaker stoles next season, I suspect the winds beyond our city will call upon your courage once again."',
               },
             },
             {
               id: 'opt-koride-parting-word',
-              label: '[Compassionate] Tell Instructor Koride quietly that Sunbough still needs her keen mind—so long as she never walks alone in secrecy again—then head to Graduation!',
+              label: '[Compassionate] Tell Instructor Koride quietly that Magaambya still needs her keen mind—so long as she never walks alone in secrecy again—then head to Graduation!',
               tone: 'Warm',
               concludesConversation: true,
               noticesSeedId: 'seed-b2-caustic-egg-relocated',
@@ -1771,7 +1771,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               noticesSeedId: 'seed-b2-caustic-egg-relocated',
               outcomes: {
                 success:
-                  'Drums, chimes, and jubilant cheers swell across Sunbough Island as your cohort approaches the carved sandstone Obelisk!',
+                  'Drums, chimes, and jubilant cheers swell across Magaambya Island as your cohort approaches the carved sandstone Obelisk!',
               },
             },
           ],
@@ -1785,11 +1785,11 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       id: 's7-graduation-ceremony',
       type: 'conversation',
       title: 'Graduation at the Lore-Speaker Obelisk',
-      location: 'The Sunbough Collegium · Welcome Walk Obelisk',
+      location: 'The Magaambya · Welcome Walk Obelisk',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'full',
       introNarration:
-        'Golden noon sunlight bathes the entire **Sunbough Collegium** as hundreds of students, faculty, and grateful citizens of Kafira crowd along Welcome Walk! In the front row sit **Magistrate-Mayor Asani**, **Bell-Captain Ayo**, **Master Potter Amadi**, **Scribe-Merchant Halima**, **Woodcarver Gona**, **Herder Ibi**, **Mada**, **Silken-Dawn Nyala** with her twin weavers, and all **nine Spire Dormitory classmates**—Zahir Slypaw hoisting a colossal tray of celebratory mango tarts while Kess, Amara, Dario, and the rest cheer until the banyan leaves shake!\n\nBefore the ancient sandstone **Lore-Speaker Obelisk**, **High Chronicler Sefu** and **Lore-Keeper Tunde Osei** hand each member of your cohort a gleaming silver-inlaid stylus to carve your names forever into eight millennia of scholarly history.',
+        'Golden noon sunlight bathes the entire **Magaambya** as hundreds of students, faculty, and grateful citizens of Nantambu crowd along Welcome Walk! In the front row sit **Magistrate-Mayor Asani**, **Bell-Captain Ayo**, **Master Potter Amadi**, **Scribe-Merchant Halima**, **Woodcarver Gona**, **Herder Ibi**, **Mada**, **Silken-Dawn Nyala** with her twin weavers, and all **nine Spire Dormitory classmates**—Zahir Slypaw hoisting a colossal tray of celebratory mango tarts while Kess, Amara, Dario, and the rest cheer until the banyan leaves shake!\n\nBefore the ancient sandstone **Lore-Speaker Obelisk**, **High Chronicler Sefu** and **Lore-Keeper Tunde Osei** hand each member of your cohort a gleaming silver-inlaid stylus to carve your names forever into eight millennia of scholarly history.',
       startTurnId: 'turn-grad-1',
       returnNodeId: 's7-debrief',
       nextNodeId: 's7-debrief',
@@ -1798,11 +1798,11 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
           id: 'turn-grad-1',
           speakerName: 'High Chronicler Sefu & Lore-Keeper Tunde Osei',
           speakerRole: 'Faculty Mentors · Graduation Officiants',
-          text: 'Lore-Keeper Tunde’s eyes glisten with unmistakable pride as he drapes the woven **Lore-Speaker Stole** over your shoulders: *"Four years ago you arrived on this island as wide-eyed initiates carrying chalk and curiosity. Today you saved Kafira’s heart without losing your own. Before you carve your names into the Obelisk, speak your graduation vow to the next generation of initiates!"*',
+          text: 'Lore-Keeper Tunde’s eyes glisten with unmistakable pride as he drapes the woven **Lore-Speaker Stole** over your shoulders: *"Four years ago you arrived on this island as wide-eyed initiates carrying chalk and curiosity. Today you saved Nantambu’s heart without losing your own. Before you carve your names into the Obelisk, speak your graduation vow to the next generation of initiates!"*',
           options: [
             {
               id: 'opt-grad-vow-service',
-              label: '"Magic belongs to the people beside us—we vow to walk the canals, listen before striking, and lift Kafira whenever the monsoon rises!"',
+              label: '"Magic belongs to the people beside us—we vow to walk the canals, listen before striking, and lift Nantambu whenever the monsoon rises!"',
               tone: 'Inspiring',
               nextTurnId: 'turn-grad-mentorship',
               choice: {
@@ -1840,7 +1840,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               choice: {
                 id: 's7_graduation_vow',
                 value: 'enduring_fellowship',
-                summary: 'Dedicated your Lore-Speaker graduation vow to the lifelong fellowship of Spire Dormitory and Kafira.',
+                summary: 'Dedicated your Lore-Speaker graduation vow to the lifelong fellowship of Spire Dormitory and Nantambu.',
                 traits: ['warm', 'loyal'],
               },
               outcomes: {
@@ -1872,7 +1872,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               choice: {
                 id: 's7_graduation_vow',
                 value: 'courageous_mercy',
-                summary: 'Dedicated your Lore-Speaker graduation vow to mercy, redemption, and healing Kafira’s fractures.',
+                summary: 'Dedicated your Lore-Speaker graduation vow to mercy, redemption, and healing Nantambu’s fractures.',
                 traits: ['merciful', 'wise'],
               },
               outcomes: {
@@ -1907,13 +1907,13 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-grad-sem-civic',
-              label: '[Civic Stewardship] Establish the "Canal & Chime-Ringer Practicum"—pairing Sunbough initiates directly with Kafira artisans, potters, and watch wardens!',
+              label: '[Civic Stewardship] Establish the "Canal & Chime-Ringer Practicum"—pairing Magaambya initiates directly with Nantambu artisans, potters, and watch wardens!',
               tone: 'Civic',
               nextTurnId: 'turn-grad-2',
               choice: {
                 id: 's7_faculty_seminar',
                 value: 'canal_civic_practicum',
-                summary: 'Founded the Canal & Chime-Ringer Practicum bridging Sunbough scholarship with Kafira’s everyday neighborhoods.',
+                summary: 'Founded the Canal & Chime-Ringer Practicum bridging Magaambya scholarship with Nantambu’s everyday neighborhoods.',
                 traits: ['civic', 'practical'],
               },
               outcomes: {
@@ -1939,7 +1939,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-grad-sem-wards',
-              label: '[Counter-Espionage] Charter the "Unmasked Truth Ward-Studio"—teaching initiates to pierce illusions, spot infiltrators, and safeguard Kafira from hidden cabals!',
+              label: '[Counter-Espionage] Charter the "Unmasked Truth Ward-Studio"—teaching initiates to pierce illusions, spot infiltrators, and safeguard Nantambu from hidden cabals!',
               tone: 'Vigilant',
               nextTurnId: 'turn-grad-2',
               choice: {
@@ -1950,18 +1950,18 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Lore-Keeper Tunde nods with quiet gratitude—"After Salathar’s mirrors, Sunbough will never sleep blind again."',
+                  'Lore-Keeper Tunde nods with quiet gratitude—"After Salathar’s mirrors, Magaambya will never sleep blind again."',
               },
             },
             {
               id: 'opt-grad-sem-artisans',
-              label: '[Open Craft Fellowship] Create the "Open Kiln & Chisel Fellowship"—welcoming self-taught Kafira geniuses like Furnace-Pot Uba and Woodcarver Gona onto faculty!',
+              label: '[Open Craft Fellowship] Create the "Open Kiln & Chisel Fellowship"—welcoming self-taught Nantambu geniuses like Furnace-Pot Uba and Woodcarver Gona onto faculty!',
               tone: 'Visionary',
               nextTurnId: 'turn-grad-2',
               choice: {
                 id: 's7_faculty_seminar',
                 value: 'open_kiln_fellowship',
-                summary: 'Founded the Open Kiln & Chisel Fellowship opening Sunbough’s workshops to brilliant self-taught Kafira artisans.',
+                summary: 'Founded the Open Kiln & Chisel Fellowship opening Magaambya’s workshops to brilliant self-taught Nantambu artisans.',
                 traits: ['visionary', 'just'],
               },
               outcomes: {
@@ -1974,9 +1974,9 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
 
         'turn-grad-2': {
           id: 'turn-grad-2',
-          speakerName: 'The Sunbough Collegium & Kafira',
+          speakerName: 'The Magaambya & Nantambu',
           speakerRole: 'Book 2 Climax · Level 8 Lore-Speakers',
-          text: 'Silver dust glitters off the ancient sandstone as your names join eight thousand years of Sunbough Lore-Speakers! Above the ring-canals, bronze chimes ring in jubilant harmony—Book 2 (*Voices on the Monsoon Wind*) is complete, and your new life as Level 8 faculty mentors begins!',
+          text: 'Silver dust glitters off the ancient sandstone as your names join eight thousand years of Magaambya Lore-Speakers! Above the ring-canals, bronze chimes ring in jubilant harmony—Book 2 (*Spoken on the Song Wind*) is complete, and your new life as Level 8 faculty mentors begins!',
           options: [
             {
               id: 'opt-grad-toast-peers',
@@ -1990,17 +1990,17 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
             },
             {
               id: 'opt-grad-greet-kafira',
-              label: '[Kafira Allies] Step down to embrace Magistrate-Mayor Asani, Bell-Captain Ayo, Mada, Woodcarver Gona, and Herder Ibi!',
+              label: '[Nantambu Allies] Step down to embrace Magistrate-Mayor Asani, Bell-Captain Ayo, Mada, Woodcarver Gona, and Herder Ibi!',
               topicTag: 'Civic Neighbors',
               stayOnTurn: true,
               outcomes: {
                 success:
-                  'Magistrate-Mayor Asani pins a miniature golden canal-bridge emblem onto each Lore-Speaker stole: "Wherever Sunbough sends you next, Kafira’s doors—and our gratitude—are yours forever!"',
+                  'Magistrate-Mayor Asani pins a miniature golden canal-bridge emblem onto each Lore-Speaker stole: "Wherever Magaambya sends you next, Nantambu’s doors—and our gratitude—are yours forever!"',
               },
             },
             {
               id: 'opt-grad-carve-legacy',
-              label: 'Carve a quiet dedication beneath your names to Sunbough’s future initiates, and conclude Book 2!',
+              label: 'Carve a quiet dedication beneath your names to Magaambya’s future initiates, and conclude Book 2!',
               tone: 'Reflective',
               concludesConversation: true,
               setsFlag: 's7_graduation_complete',
@@ -2033,7 +2033,7 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       id: 's7-debrief',
       type: 'debrief',
       title: 'Book 2 Complete — Graduated as Level 8 Lore-Speakers!',
-      location: 'The Sunbough Collegium · Welcome Walk Obelisk',
+      location: 'The Magaambya · Welcome Walk Obelisk',
       xpAward: 1000,
       // 600 gp for the party of four.
       goldAwardPerPc: 150,
@@ -2041,11 +2041,11 @@ export const SUNBOUGH_SESSION_7_FLOODED_MANOR: SessionModule = {
       factionAffected: 'Grand Archive',
       setsFlag: 's7_book2_complete',
       baseSummary:
-        'You have completed **Book 2: *Voices on the Monsoon Wind***! From High Chronicler Sefu’s oral review and ten vibrant civic commissions across Kafira to the eleven flooded rooms of Magistrate-Mayor Asani’s estate, Salathar the Mirror-Tongue’s shattered identity, and the Ordeal of the Caustic Egg, your cohort has risen from Attendants to Conversants—and now full **Level 8 Lore-Speakers** of the Sunbough Collegium.\n\nYour names stand carved forever on the Obelisk, ready to lead a new generation of initiates beyond Kafira when **Book 3: *Howl of the Endless Tempest*** begins!',
+        'You have completed **Book 2: *Spoken on the Song Wind***! From High Chronicler Sefu’s oral review and ten vibrant civic commissions across Nantambu to the eleven flooded rooms of Magistrate-Mayor Asani’s estate, Salathar the Mirror-Tongue’s shattered identity, and the Ordeal of the Caustic Egg, your cohort has risen from Attendants to Conversants—and now full **Level 8 Lore-Speakers** of the Magaambya.\n\nYour names stand carved forever on the Obelisk, ready to lead a new generation of initiates beyond Nantambu when **Book 3: *Hurricane’s Howl*** begins!',
       chronicleSummary:
         'Completed Book 2 Finale (The Flooded Manor & Graduation): infiltrated all 11 rooms of Asani’s Flooded Manor, rescued the real Magistrate-Mayor, defeated Salathar the Mirror-Tongue, resolved Instructor Koride’s Caustic Egg ordeal, and graduated as Level 8 Lore-Speakers.',
       nextArcTeaser:
-        'Next in Chapter 8 (The Missing Student & Ruins of Red-Silt): you take on your first class as Lore-Speaker faculty, and one of them vanishes toward Kituva before the western expedition departs.',
+        'Next in Chapter 8 (The Missing Student & Ruins of Bloodsalt): you take on your first class as Lore-Speaker faculty, and one of them vanishes toward Kiutu before the western expedition departs.',
     },
   },
 };

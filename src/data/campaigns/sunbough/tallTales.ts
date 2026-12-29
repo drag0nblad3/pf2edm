@@ -6,11 +6,11 @@ export const SUNBOUGH_TALL_TALES: ConversationScene = {
   id: 's5-tall-tails-contest',
   type: 'conversation',
   title: 'Tell a Tale · The Tall Tails Contest',
-  location: 'Kafira Harbor Canal · Tall Tails Riverside House',
+  location: 'Nantambu Harbor Canal · Tall Tails Riverside House',
   backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
   restAvailability: 'short_only',
   introNarration:
-    'Paper lanterns glow amber over the crowded balconies of **Tall Tails Riverside House**, where Kafira eats, argues and tells lies about its uncles. Tonight is for the Golden Crane Cup.\n\nHigh Chronicler Sefu has entered every one of you. He mentions this now, over dessert, and looks delighted with himself. "One tale each! It must have a person in it, and an animal, and the animal must be *strange*. Stop while they still want more. That is the whole art, and nobody ever listens."\n\nFour regulars have already had their turn, and the house is still warm from it. The stage is yours.',
+    'Paper lanterns glow amber over the crowded balconies of **Tall Tails Riverside House**, where Nantambu eats, argues and tells lies about its uncles. Tonight is for the Golden Crane Cup.\n\nHigh Chronicler Sefu has entered every one of you. He mentions this now, over dessert, and looks delighted with himself. "One tale each! It must have a person in it, and an animal, and the animal must be *strange*. Stop while they still want more. That is the whole art, and nobody ever listens."\n\nFour regulars have already had their turn, and the house is still warm from it. The stage is yours.',
   contest: {
     pointName: 'Story Point',
     houseName: 'The House',
@@ -200,12 +200,12 @@ export const SUNBOUGH_TALL_TALES: ConversationScene = {
         },
         {
           id: 'opt-tale-bow-neighbors',
-          label: 'Point at the tables and make Kafira’s working people take the bow instead.',
+          label: 'Point at the tables and make Nantambu’s working people take the bow instead.',
           concludesConversation: true,
           choice: {
             id: 's5_tall_tails_standing',
             value: 'peoples_voice',
-            summary: 'Gave the last bow at Tall Tails to Kafira’s working people.',
+            summary: 'Gave the last bow at Tall Tails to Nantambu’s working people.',
             traits: ['civic', 'humble'],
           },
           outcomes: { success: 'A ferryman at the back stands up, bows, and wipes his eyes. He says it was the pepper.' },

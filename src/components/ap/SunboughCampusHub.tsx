@@ -234,7 +234,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
   if (!apState) {
     return (
       <section className="rounded-xl bg-[#1B241F] border border-[#314239] p-5 text-sm text-[#F4F1E8]">
-        Sunbough Collegium state is initializing. Select or reload this playthrough to continue.
+        Magaambya state is initializing. Select or reload this playthrough to continue.
       </section>
     );
   }
@@ -360,7 +360,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="text-xs text-[#D49226] font-medium">
-              The Sunbough Collegium · {SUNBOUGH_AP_MODULE.subtitle}
+              The Magaambya · {SUNBOUGH_AP_MODULE.subtitle}
             </div>
             <h2
               className="text-2xl md:text-3xl font-bold tracking-tight text-[#F4F1E8]"
@@ -418,7 +418,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            Kafira Commissions <strong className="text-[#D49226] ml-1">{completedCommissions} / {KAFIRA_CIVIC_COMMISSIONS.length}</strong>
+            Nantambu Commissions <strong className="text-[#D49226] ml-1">{completedCommissions} / {KAFIRA_CIVIC_COMMISSIONS.length}</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
@@ -450,10 +450,10 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
             { id: 'academia' as const, label: 'Academia Ledger', icon: BookOpen, minBook: 1 },
             { id: 'peers' as const, label: 'Dormitory Peers', icon: Users, minBook: 1 },
             { id: 'masks' as const, label: 'Mask Workshop', icon: Sparkles, minBook: 1 },
-            { id: 'kafira' as const, label: 'Kafira Civic Board', icon: Landmark, minBook: 2 },
-            { id: 'expedition' as const, label: 'Expedition & Julara', icon: Flag, minBook: 3 },
+            { id: 'kafira' as const, label: 'Nantambu Civic Board', icon: Landmark, minBook: 2 },
+            { id: 'expedition' as const, label: 'Expedition & Jula', icon: Flag, minBook: 3 },
             { id: 'sun-temple' as const, label: 'Sun-Temple & Siege', icon: Sun, minBook: 4 },
-            { id: 'red-horizon' as const, label: 'Red Horizon', icon: Flame, minBook: 5 },
+            { id: 'red-horizon' as const, label: 'Red Star', icon: Flame, minBook: 5 },
             { id: 'ancients' as const, label: 'Sun-Warrior Finale', icon: Crown, minBook: 6 },
           ];
           const visibleTabs = showAllBookTabs
@@ -518,27 +518,27 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
               {(
                 [
                   {
-                    heading: 'Book 1 · Kindled Lessons (Levels 1–4)',
+                    heading: 'Book 1 · Kindled Magic (Levels 1–4)',
                     sessions: book1Sessions,
                   },
                   {
-                    heading: 'Book 2 · Voices on the Monsoon Wind (Levels 4–8)',
+                    heading: 'Book 2 · Spoken on the Song Wind (Levels 4–8)',
                     sessions: book2Sessions,
                   },
                   {
-                    heading: 'Book 3 · Howl of the Endless Tempest (Levels 8–12)',
+                    heading: 'Book 3 · Hurricane’s Howl (Levels 8–12)',
                     sessions: book3Sessions,
                   },
                   {
-                    heading: 'Book 4 · Secrets of the Sun-Temple (Levels 12–15)',
+                    heading: 'Book 4 · Secrets of the Temple-City (Levels 12–15)',
                     sessions: book4Sessions,
                   },
                   {
-                    heading: 'Book 5 · Doorway to the Red Horizon (Levels 15–18)',
+                    heading: 'Book 5 · Doorway to the Red Star (Levels 15–18)',
                     sessions: book5Sessions,
                   },
                   {
-                    heading: 'Book 6 · Shadows of the Sovereign Hive (Levels 18–20)',
+                    heading: 'Book 6 · Shadows of the Ancients (Levels 18–20)',
                     sessions: book6Sessions,
                   },
                 ] as const
@@ -682,7 +682,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     <Compass className="w-4 h-4 text-[#40B584]" />
                     <span>{SUNBOUGH_MAPS.campusOverview.label}</span>
                   </div>
-                  <span className="text-[11px] font-mono text-[#A8B5AD]">Kafira River Island</span>
+                  <span className="text-[11px] font-mono text-[#A8B5AD]">Nantambu River Island</span>
                 </div>
                 <div className="rounded-lg overflow-hidden border border-[#314239] bg-[#1B241F]">
                   {!mapImgFailed ? (
@@ -735,14 +735,14 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     className="text-lg font-semibold text-[#F4F1E8]"
                     style={{ fontFamily: SUNBOUGH_AP_MODULE.theme.typography.displayFont }}
                   >
-                    Kafira Civic Service Board · Book 2
+                    Nantambu Civic Service Board · Book 2
                   </h3>
                   <span className="text-xs font-mono tabular-nums text-[#D49226]">
                     {completedCommissions} / {KAFIRA_CIVIC_COMMISSIONS.length} commissions resolved
                   </span>
                 </div>
                 <p className="text-xs text-[#A8B5AD] leading-relaxed">
-                  Attendants and Conversants serve Kafira’s canal wards in coordination with Captain Ayo’s Chime-Ringers. Nonlethal captures, peaceful settlements, and careful investigation ripple directly into the Flooded Manor finale.
+                  Attendants and Conversants serve Nantambu’s canal wards in coordination with Captain Ayo’s Chime-Ringers. Nonlethal captures, peaceful settlements, and careful investigation ripple directly into the Flooded Manor finale.
                 </p>
               </div>
 
@@ -812,7 +812,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
               {book2Sessions.length > 0 && (
                 <div className="space-y-2.5">
                   <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                    Voices on the Monsoon Wind · Chapters 4–7
+                    Spoken on the Song Wind · Chapters 4–7
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {book2Sessions.map((session) => {
@@ -876,7 +876,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     />
                   ) : (
                     <div className="w-full aspect-[4/3] flex items-center justify-center p-6 text-center text-xs text-[#A8B5AD] bg-[#141A17]">
-                      Kafira canal map pending asset restore.
+                      Nantambu canal map pending asset restore.
                     </div>
                   )}
                   <div className="px-3.5 py-2.5 text-xs text-[#A8B5AD] leading-relaxed border-t border-[#314239]">
@@ -1474,16 +1474,16 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
             <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="text-xs font-mono text-[#D49226]">
-                  Book 3 · Howl of the Endless Tempest (Levels 8–12)
+                  Book 3 · Hurricane’s Howl (Levels 8–12)
                 </div>
                 <h3
                   className="text-lg font-semibold text-[#F4F1E8]"
                   style={{ fontFamily: SUNBOUGH_AP_MODULE.theme.typography.displayFont }}
                 >
-                  Faculty Expedition, Kituva &amp; Julara Rebellion Board
+                  Faculty Expedition, Kiutu &amp; Jula Rebellion Board
                 </h3>
                 <p className="text-xs text-[#A8B5AD] max-w-2xl leading-relaxed">
-                  Track Lore-Speaker mentorship, Teacher Life arcs, Ixama’s five Cloud Dragon relics, your three-month Red-Silt &amp; Kituva downtime, Savanna Scale-Lords diplomacy, Julara’s four rebel factions, and the 12-hour Sacrifice Clock beneath the cliff-town.
+                  Track Lore-Speaker mentorship, Teacher Life arcs, Ixama’s five Cloud Dragon relics, your three-month Bloodsalt &amp; Kiutu downtime, Terwa Lords diplomacy, Jula’s four rebel factions, and the 12-hour Sacrifice Clock beneath the cliff-town.
                 </p>
               </div>
               {!b3.facultyInducted ? (
@@ -1556,7 +1556,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Red-Silt Ruins · Ixama Cloud Dragon Relics
+                      Bloodsalt Ruins · Ixama Cloud Dragon Relics
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-[#40B584]">
                       {b3.ixamaRelicsFound.length}/5 Relics · {b3.ixamaOutcome}
@@ -1618,11 +1618,11 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                   )}
                 </div>
 
-                {/* 3-Month Downtime Allocator: Practical Research vs Rebuild Kituva */}
+                {/* 3-Month Downtime Allocator: Practical Research vs Rebuild Kiutu */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      3-Month Field Downtime &amp; Kituva Restoration
+                      3-Month Field Downtime &amp; Kiutu Restoration
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-[#D49226]">
                       {b3.downtimeMonthsCompleted}/3 Months · {b3.kituvaRestorationPoints} Restoration Pts
@@ -1633,7 +1633,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                   </div>
                   {b3.dragonDiscipleInsightUnlocked && (
                     <div className="text-xs text-[#40B584]">
-                      Unlocked: Cloud Dragon Disciple archetype insight from Red-Silt Practical Research.
+                      Unlocked: Cloud Dragon Disciple archetype insight from Bloodsalt Practical Research.
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -1676,7 +1676,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[36px] rounded border border-[#D49226]/60 bg-[#D49226]/10 hover:bg-[#D49226]/20 disabled:opacity-40 text-xs font-semibold text-[#F4C874] cursor-pointer"
                     >
                       <Dice5 className="w-3.5 h-3.5" />
-                      <span>Rebuild Kituva (DC 25)</span>
+                      <span>Rebuild Kiutu (DC 25)</span>
                     </button>
                     {b3.halbrixOutcome === 'reformed-pact' && selectedPc && (
                       <button
@@ -1703,13 +1703,13 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: Scale-Lords, Vacant Eye, Julara 4-Faction Rebellion & Sacrifice Clock */}
+              {/* Right Column: Scale-Lords, Vacant Eye, Jula 4-Faction Rebellion & Sacrifice Clock */}
               <div className="lg:col-span-6 space-y-5">
-                {/* Savanna Scale-Lords & Vacant Eye Status */}
+                {/* Terwa Lords & Vacant Eye Status */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Savanna Scale-Lords &amp; Vacant Eye Ledger
+                      Terwa Lords &amp; Vacant Eye Ledger
                     </h4>
                     <span className="text-xs font-mono text-[#A8B5AD]">
                       Route: {b3.vacantEyeRoute}
@@ -1752,11 +1752,11 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                   </div>
                 </div>
 
-                {/* Julara 4-Faction Rebellion Board */}
+                {/* Jula 4-Faction Rebellion Board */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Julara Cliff-Town Rebellion Board
+                      Jula Cliff-Town Rebellion Board
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-[#D49226]">
                       {b3.jularaRecruitedFactions.length}/4 Factions · Alehouse Garrison: {jularaGarrisonCount}
@@ -1858,7 +1858,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                         runAction('book3-expedition', {
                           type: 'ADVANCE_SACRIFICE_CLOCK',
                           hoursDelta: 12,
-                          reason: 'Party delayed / rested beneath Julara',
+                          reason: 'Party delayed / rested beneath Jula',
                         })
                       }
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded border border-[#D95B52]/60 bg-[#D95B52]/15 hover:bg-[#D95B52]/25 disabled:opacity-40 text-xs font-medium text-[#F6B4AE] cursor-pointer"
@@ -1893,7 +1893,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     <span className="font-semibold text-[#F4F1E8]">
                       {SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.label}
                     </span>
-                    <span className="font-mono text-[#A8B5AD]">Drowned Reaches</span>
+                    <span className="font-mono text-[#A8B5AD]">Sodden Lands</span>
                   </div>
                   <div className="px-3.5 py-2.5 text-xs text-[#A8B5AD] leading-relaxed">
                     {SUNBOUGH_BOOK3_MAPS.drownedReachesOverview.summary}
@@ -1910,16 +1910,16 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
             <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="text-xs font-mono text-[#D49226]">
-                  Book 4 · Secrets of the Sun-Temple (Levels 12–15)
+                  Book 4 · Secrets of the Temple-City (Levels 12–15)
                 </div>
                 <h3
                   className="text-lg font-semibold text-[#F4F1E8]"
                   style={{ fontFamily: SUNBOUGH_AP_MODULE.theme.typography.displayFont }}
                 >
-                  Mzala Embassy, Eclipse Shrine &amp; Osibura Siege Board
+                  Mzali Embassy, Eclipse Shrine &amp; Osibu Siege Board
                 </h3>
                 <p className="text-xs text-[#A8B5AD] max-w-2xl leading-relaxed">
-                  Manage your six Sunbough delegation partners, seven-dignitary Influence Board, Speaker Kiruka’s 8-point Gate, Mzala’s 3-Strike City Laws, Workana’s Combat Ruse, Temba Safu’s Assassination Favor, Sun &amp; Moon Lanterns, Osibura Treasure Points, and the five-wave Golden City Siege.
+                  Manage your six Magaambya delegation partners, seven-dignitary Influence Board, Speaker Kiruka’s 8-point Gate, Mzali’s 3-Strike City Laws, Workana’s Combat Ruse, Temba Safu’s Assassination Favor, Sun &amp; Moon Lanterns, Osibu Treasure Points, and the five-wave Golden City Siege.
                 </p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs font-mono tabular-nums text-[#C7D1CB]">
                   <span>
@@ -1954,7 +1954,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     }
                     className="px-4 py-2 min-h-[40px] rounded-lg bg-[#D49226] hover:bg-[#E0A136] text-xs font-semibold text-[#141A17] cursor-pointer whitespace-nowrap"
                   >
-                    Commission Mzala Embassy
+                    Commission Mzali Embassy
                   </button>
                 ) : !b4.wakenaAudienceHeld ? (
                   <button
@@ -1966,7 +1966,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     className="px-4 py-2 min-h-[40px] rounded-lg bg-[#1E7F5C] hover:bg-[#23936B] disabled:opacity-40 text-xs font-semibold text-[#F8FAF8] cursor-pointer whitespace-nowrap"
                   >
                     {b4.dignitaryInfluence.kiruka >= 8
-                      ? 'Hold Wakena Audience'
+                      ? 'Hold Walkena Audience'
                       : `Audience Locked (Kiruka ${b4.dignitaryInfluence.kiruka}/8)`}
                   </button>
                 ) : (
@@ -1980,11 +1980,11 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Column: 6-Teacher Delegates, 7-Dignitary Influence Board, Kiruka Gate & City Laws */}
               <div className="lg:col-span-6 space-y-5">
-                {/* 6-Teacher Sunbough Delegation Selector */}
+                {/* 6-Teacher Magaambya Delegation Selector */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Sunbough Delegation Partner (Active Bias)
+                      Magaambya Delegation Partner (Active Bias)
                     </h4>
                     <span className="text-xs font-mono text-[#D49226]">
                       6 Faculty Specialists
@@ -2026,11 +2026,11 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                   </div>
                 </div>
 
-                {/* 7-Dignitary Mzala Influence Board & Speaker Kiruka Gate */}
+                {/* 7-Dignitary Mzali Influence Board & Speaker Kiruka Gate */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Mzala Influence Board &amp; Speaker Kiruka Gate
+                      Mzali Influence Board &amp; Speaker Kiruka Gate
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-[#40B584]">
                       {b4.wonOverDignitaries.length}/7 Won Over · {b4PolicyTier.label}
@@ -2145,7 +2145,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Mzala City Laws &amp; Western Necropolis Research
+                      Mzali City Laws &amp; Western Necropolis Research
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-[#D49226]">
                       {b4.cityLawStrikes}/3 Strikes · {b4.necropolisResearchCount} Months
@@ -2199,7 +2199,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: Combat Ruse, Assassination Favor, Eclipse Shrine, Osibura Research & Siege Readiness */}
+              {/* Right Column: Combat Ruse, Assassination Favor, Eclipse Shrine, Osibu Research & Siege Readiness */}
               <div className="lg:col-span-6 space-y-5">
                 {/* Workana Combat Ruse & Temba Safu Assassination Favor */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
@@ -2300,7 +2300,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                     <div className="rounded bg-[#141A17] border border-[#314239]/80 p-2.5">
                       <div className="text-[11px] text-[#A8B5AD]">Golden Plate Map</div>
                       <div className="font-semibold text-[#D49226] mt-0.5">
-                        {b4.goldenPlateMapFound ? 'Osibura Charted' : 'Sealed in Vault A23'}
+                        {b4.goldenPlateMapFound ? 'Osibu Charted' : 'Sealed in Vault A23'}
                       </div>
                     </div>
                   </div>
@@ -2363,11 +2363,11 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                   </div>
                 </div>
 
-                {/* Osibura Practical Research & Bazaar of Favors Treasure Points */}
+                {/* Osibu Practical Research & Bazaar of Favors Treasure Points */}
                 <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                      Osibura Practical Research &amp; Bazaar of Favors
+                      Osibu Practical Research &amp; Bazaar of Favors
                     </h4>
                     <span className="text-xs font-mono tabular-nums text-[#D49226]">
                       {b4.treasurePoints}/4 Treasure Points · {b4.osiburaResearchCount} Months
@@ -2401,7 +2401,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded bg-[#1E7F5C] hover:bg-[#23936B] disabled:opacity-40 text-xs font-semibold text-[#F8FAF8] cursor-pointer"
                     >
                       <Dice5 className="w-3.5 h-3.5" />
-                      <span>Osibura Research (DC 32)</span>
+                      <span>Osibu Research (DC 32)</span>
                     </button>
                     <button
                       type="button"
@@ -2424,7 +2424,7 @@ export const SunboughCampusHub: React.FC<SunboughCampusHubProps> = ({
                         runAction('book4-temple-city', {
                           type: 'REDEEM_TREASURE_POINTS',
                           cost: 3,
-                          rewardName: 'Osibura Level 14 Permanent Magic Item',
+                          rewardName: 'Osibu Level 14 Permanent Magic Item',
                         })
                       }
                       className="px-3 py-1.5 min-h-[34px] rounded border border-[#D49226]/60 bg-[#D49226]/10 hover:bg-[#D49226]/20 disabled:opacity-40 text-xs font-semibold text-[#F4C874] cursor-pointer"

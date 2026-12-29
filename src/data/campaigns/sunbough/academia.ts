@@ -65,7 +65,7 @@ export function standardBranchDc(branchLevel: number): number {
 export const ACADEMY_BRANCHES: readonly AcademyBranchSpec[] = [
   {
     id: 'cascade-weavers',
-    name: 'Cascade Weavers',
+    name: 'Cascade Bearers',
     virtue: 'Imagination',
     summary: 'Visionary magical theorists and boundary-breaking researchers who remix traditions into creative breakthroughs.',
     skills: ['arcana', 'occultism', 'religion'],
@@ -75,17 +75,17 @@ export const ACADEMY_BRANCHES: readonly AcademyBranchSpec[] = [
   },
   {
     id: 'verdant-canopy',
-    name: 'Verdant Canopy',
+    name: 'Emerald Boughs',
     virtue: 'Camaraderie',
     summary: 'Community builders, diplomats, and emissaries who bind the college to the living river-city beyond its walls.',
     skills: ['deception', 'diplomacy', 'society'],
-    loreSpecialty: 'Kafira Lore',
+    loreSpecialty: 'Nantambu Lore',
     generalFeat: 'Adopted Ancestry',
     paragonSummary: 'Expand your personal extradimensional sanctuary into a full refuge for allies and visiting envoys.',
   },
   {
     id: 'monsoon-scribes',
-    name: 'Monsoon Scribes',
+    name: 'Rain-Scribes',
     virtue: 'Adaptability',
     summary: 'Field naturalists, healers, and scouts who read changing seasons and turn missteps into hard-won resilience.',
     skills: ['medicine', 'nature', 'survival'],
@@ -95,7 +95,7 @@ export const ACADEMY_BRANCHES: readonly AcademyBranchSpec[] = [
   },
   {
     id: 'sunstorm-wardens',
-    name: 'Sunstorm Wardens',
+    name: 'Tempest-Sun Mages',
     virtue: 'Valor',
     summary: 'Steadfast defenders of campus and community who cultivate physical courage and intellectual daring alike.',
     skills: ['intimidation', 'performance'],
@@ -105,7 +105,7 @@ export const ACADEMY_BRANCHES: readonly AcademyBranchSpec[] = [
   },
   {
     id: 'chroniclers-hearth',
-    name: "Chroniclers' Hearth",
+    name: "Uzunjati",
     virtue: 'Knowledge',
     summary: 'Storykeepers, artisans, and archivists who preserve eight millennia of wisdom through living tales and craft.',
     skills: ['crafting', 'lore'],
@@ -153,7 +153,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['nature', 'occultism', 'stealth', 'survival'],
     quirk: 'Keeps a very protective speckled hen perched on a walking stick to patrol her dorm room for beetles.',
     summary: 'Anxious yet deeply conscientious apprentice carrying the hopes of her distant savannah clan.',
-    advantageLabel: 'Treat Study Critical Failures in Monsoon Scribes as Failures instead.',
+    advantageLabel: 'Treat Study Critical Failures in Rain-Scribes as Failures instead.',
     advantage: { kind: 'crit-fail-to-fail', branch: 'monsoon-scribes', mode: 'study' },
     specialtyUnlock: {
       id: 'item-resonant-rhythm-bone',
@@ -179,7 +179,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['crafting', 'deception', 'diplomacy', 'nature'],
     quirk: 'Visibly naps through advanced arcane theory, then answers every cold-call question effortlessly.',
     summary: 'Self-taught engineer and prankster who hides sharp intuition behind irreverent jokes and contraband brews.',
-    advantageLabel: 'Never suffer Cram fatigue after Cramming for Cascade Weavers.',
+    advantageLabel: 'Never suffer Cram fatigue after Cramming for Cascade Bearers.',
     advantage: { kind: 'no-cram-fatigue', branch: 'cascade-weavers' },
     specialtyUnlock: {
       id: 'spell-verminous-lure',
@@ -204,8 +204,8 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     branch: 'sunstorm-wardens',
     notableSkills: ['arcana', 'athletics', 'diplomacy', 'society'],
     quirk: 'Organizes study circles, campus athletics, and tactical debates simultaneously—and welcomes anyone feeling left out.',
-    summary: 'Relentlessly energetic Kafira native determined to honor her Sunstorm Warden family while reforming old policies.',
-    advantageLabel: 'Upgrade Study Successes in Sunstorm Wardens to Critical Successes.',
+    summary: 'Relentlessly energetic Nantambu native determined to honor her Tempest-Sun Mage family while reforming old policies.',
+    advantageLabel: 'Upgrade Study Successes in Tempest-Sun Mages to Critical Successes.',
     advantage: { kind: 'success-to-crit', branch: 'sunstorm-wardens', appliesToCram: true },
     specialtyUnlock: {
       id: 'spell-impeccable-flow',
@@ -231,7 +231,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['arcana', 'athletics', 'intimidation', 'survival'],
     quirk: 'Enters campus footraces in full scale mail and treats every gust of wind as a personal challenge.',
     summary: 'Boisterous wind-and-spark mage whose go-hard philosophy turns ordinary drills into memorable stories.',
-    advantageLabel: 'When Cramming for Monsoon Scribes, attempt 3 Study checks instead of 2.',
+    advantageLabel: 'When Cramming for Rain-Scribes, attempt 3 Study checks instead of 2.',
     advantage: { kind: 'extra-cram-study', branch: 'monsoon-scribes', studyCount: 3 },
     specialtyUnlock: {
       id: 'spell-airburst',
@@ -257,7 +257,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['crafting', 'society', 'stealth', 'thievery'],
     quirk: 'Writes all lecture notes in invisible alchemical ink so nosy peers cannot read over his shoulder.',
     summary: 'Guarded, razor-sharp student from a fractured coastal province slowly learning to trust classmates again.',
-    advantageLabel: 'Treat Cram Critical Failures in Verdant Canopy as Failures instead.',
+    advantageLabel: 'Treat Cram Critical Failures in Emerald Boughs as Failures instead.',
     advantage: { kind: 'crit-fail-to-fail', branch: 'verdant-canopy', mode: 'cram' },
     specialtyUnlock: {
       id: 'formula-forgetful-ink',
@@ -283,7 +283,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['deception', 'intimidation', 'occultism', 'religion'],
     quirk: 'Once accidentally conjured a minor fiend during a geometry proof and remembers curses in eleven languages.',
     summary: 'Wildly erratic occult researcher whose eerie flashes of insight cut straight to hidden supernatural truths.',
-    advantageLabel: 'Reroll a Study check for Cascade Weavers once per attempt (fortune effect).',
+    advantageLabel: 'Reroll a Study check for Cascade Bearers once per attempt (fortune effect).',
     advantage: { kind: 'study-fortune-reroll', branch: 'cascade-weavers' },
     specialtyUnlock: {
       id: 'lesson-of-calamity',
@@ -309,7 +309,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['deception', 'medicine', 'performance', 'religion'],
     quirk: 'Accompanied everywhere by a fuzzy two-foot river-croc pet and spontaneously hums when excited.',
     summary: 'Thoughtful augur who left an overbearing noble household to chart her own path among the college archives.',
-    advantageLabel: 'Treat Study Critical Failures in Chroniclers’ Hearth as Failures instead.',
+    advantageLabel: 'Treat Study Critical Failures in Uzunjati as Failures instead.',
     advantage: { kind: 'crit-fail-to-fail', branch: 'chroniclers-hearth', mode: 'study' },
     specialtyUnlock: {
       id: 'spell-grave-impressions',
@@ -335,7 +335,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['athletics', 'diplomacy', 'performance', 'occultism'],
     quirk: 'Hosts competitive biweekly strategy-board nights and once gave an eight-hour talk on a tangent topic.',
     summary: 'Infectiously enthusiastic scholar whose curiosity and stacked game cabinet anchor Spire Dormitory nightlife.',
-    advantageLabel: 'Never suffer Cram fatigue after Cramming for Chroniclers’ Hearth.',
+    advantageLabel: 'Never suffer Cram fatigue after Cramming for Uzunjati.',
     advantage: { kind: 'no-cram-fatigue', branch: 'chroniclers-hearth' },
     specialtyUnlock: {
       id: 'spell-mind-games',
@@ -361,7 +361,7 @@ export const PEER_STUDENTS: readonly PeerStudentSpec[] = [
     notableSkills: ['crafting', 'diplomacy', 'performance', 'society'],
     quirk: 'Wears elaborate hand-woven outfits to every seminar and leaves warm spiced tea outside tired peers’ doors.',
     summary: 'Generous adult scholar raising two exuberant shapeshifting twins while pursuing higher magic for her family.',
-    advantageLabel: 'Upgrade Study Successes in Verdant Canopy to Critical Successes (Study only).',
+    advantageLabel: 'Upgrade Study Successes in Emerald Boughs to Critical Successes (Study only).',
     advantage: { kind: 'success-to-crit', branch: 'verdant-canopy', appliesToCram: false },
     specialtyUnlock: {
       id: 'spell-friendfetch',
@@ -417,7 +417,7 @@ export function createInitialSunboughState(): SunboughApState {
         id: 'init-enrollment',
         month: 1,
         category: 'campus',
-        summary: 'Enrolled as first-year initiates at the Sunbough Collegium (40 gp Quartermaster credit issued).',
+        summary: 'Enrolled as first-year initiates at the Magaambya (40 gp Quartermaster credit issued).',
       },
     ],
   };
@@ -579,7 +579,7 @@ export const academiaSubsystem: AdventurePathSubsystem<
   AcademiaSubsystemAction
 > = {
   id: 'academia',
-  name: 'Sunbough Academia',
+  name: 'Magaambya Academia',
   description: 'Primary and secondary branch studies, cramming fatigue, practical research, and Level 1–20 branch benefits.',
   validateAction(state, action) {
     if (action.type === 'ENROLL_BRANCHES') {
@@ -946,7 +946,7 @@ export const campusLifeSubsystem: AdventurePathSubsystem<
   CampusLifeSubsystemAction
 > = {
   id: 'campus-life',
-  name: 'Sunbough Campus & Mask Workshop',
+  name: 'Magaambya Campus & Mask Workshop',
   description: 'Advance academic months, disburse monthly student stipends, spend Quartermaster credit, and craft personal spirit masks.',
   validateAction(state, action) {
     if (action.type === 'SPEND_QUARTERMASTER_CREDIT') {
@@ -1265,7 +1265,7 @@ export const BOOK3_TEACHER_ARCS: readonly {
     id: 'lifelong-student',
     title: 'The Lifelong Student',
     focusStudents: 'Jumino & Lore-Keeper Tunde Osei',
-    summary: 'Consult Tunde Osei, locate Jumino in Kafira’s botanical gardens, and reconcile him with his apothecary brother.',
+    summary: 'Consult Tunde Osei, locate Jumino in Nantambu’s botanical gardens, and reconcile him with his apothecary brother.',
   },
 ];
 
@@ -1278,7 +1278,7 @@ export const IXAMA_RELIC_SPECS: readonly {
   { id: 'dragon-rune-bracelet', label: 'Cloud Dragon Rune Bracelet', locationHint: 'Bog Mummy Amalgamation at Mural Wall (A6)' },
   { id: 'mosaic-name-tile', label: 'Loose Mosaic Name Tile ("Ixama")', locationHint: 'Collapsed courtyard mural rubble (A6)' },
   { id: 'petrified-eggs', label: 'Petrified Cloud-Dragon Clutch', locationHint: 'Sealed Hatchery alcove (A7)' },
-  { id: 'book1-campus-map', label: 'Old Sunbough Founding Chart', locationHint: 'Carried forward from Book 1 archives' },
+  { id: 'book1-campus-map', label: 'Old Magaambya Founding Chart', locationHint: 'Carried forward from Book 1 archives' },
 ];
 
 export const JULARA_FACTION_SPECS: readonly {
@@ -1297,7 +1297,7 @@ export const JULARA_FACTION_SPECS: readonly {
     id: 'third-current-guild',
     name: 'Third Current Guild',
     leader: 'Grinning Lexa',
-    missionSummary: 'Trade favors with Julara’s thieves’ guild and settle honor in a 1v1 nonlethal bout.',
+    missionSummary: 'Trade favors with Jula’s thieves’ guild and settle honor in a 1v1 nonlethal bout.',
   },
   {
     id: 'captain-briar-rains',
@@ -1307,7 +1307,7 @@ export const JULARA_FACTION_SPECS: readonly {
   },
   {
     id: 'imara-hearthstone',
-    name: 'Julara Alehouse Regulars',
+    name: 'Jula Alehouse Regulars',
     leader: 'Imara Hearthstone',
     missionSummary: 'Earn the tavern keeper’s backing (greatly eased if Gully was rescued from the Vacant Eye).',
   },
@@ -1320,7 +1320,7 @@ export const SACRIFICE_CLOCK_CAPTIVES: readonly {
   readonly role: string;
   readonly bossBonusSummary: string;
 }[] = [
-  { order: 1, hourThreshold: 12, name: 'Mirella of Kituva', role: 'River Fisher', bossBonusSummary: '+1 status to saves' },
+  { order: 1, hourThreshold: 12, name: 'Mirella of Kiutu', role: 'River Fisher', bossBonusSummary: '+1 status to saves' },
   { order: 2, hourThreshold: 24, name: 'Bram Oar-Wright', role: 'Skiff Builder', bossBonusSummary: '+1 status to saves & AC' },
   { order: 3, hourThreshold: 36, name: 'Nessa Clay-Finger', role: 'Kiln Potter', bossBonusSummary: '+1 status to saves, AC & attacks/DCs' },
   { order: 4, hourThreshold: 48, name: 'Taro Net-Mender', role: 'Village Elder', bossBonusSummary: '+2 saves, +1 AC & attacks/DCs' },
@@ -1395,7 +1395,7 @@ export function getKituvaRestorationTier(points: number): {
   return {
     tier: 0,
     label: 'Unrepaired & Vulnerable (0 pts)',
-    casualtySummary: 'Unchecked rot left Kituva exposed; rubble and grief weigh heavily on survivors (+2 aid DCs).',
+    casualtySummary: 'Unchecked rot left Kiutu exposed; rubble and grief weigh heavily on survivors (+2 aid DCs).',
     aidDcDelta: 2,
   };
 }
@@ -1435,18 +1435,18 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
   Book3ExpeditionSubsystemAction
 > = {
   id: 'book3-expedition',
-  name: 'Book 3 Faculty Expedition & Julara Rebellion',
+  name: 'Book 3 Faculty Expedition & Jula Rebellion',
   description:
-    'Tracks Lore-Speaker faculty mentorship, Onyija Appraisal Points, Red-Silt Practical Research & Kituva Restoration, Ixama’s 5 relics, Savanna Scale-Lords alliance, Vacant Eye reform, Julara’s 4-faction rebellion, and the 12-hour Sacrifice Clock.',
+    'Tracks Lore-Speaker faculty mentorship, Onyija Appraisal Points, Bloodsalt Practical Research & Kiutu Restoration, Ixama’s 5 relics, Terwa Lords alliance, Vacant Eye reform, Jula’s 4-faction rebellion, and the 12-hour Sacrifice Clock.',
   validateAction(state, action) {
     const b3 = ensureBook3State(state);
     if (action.type === 'ALLOCATE_BOOK3_DOWNTIME_MONTH' && b3.downtimeMonthsCompleted >= 3 && action.site !== 'vacant-eye-observatory') {
-      return { ok: false, reason: 'All 3 Red-Silt expedition downtime months have already been allocated.' };
+      return { ok: false, reason: 'All 3 Bloodsalt expedition downtime months have already been allocated.' };
     }
     if (action.type === 'REDEEM_FATHER_HEVERIN' && b3.jularaRecruitedFactions.length < 3) {
       return {
         ok: false,
-        reason: `Father Heverin requires at least 3 recruited Julara factions before his dawn Oathbow redemption (${b3.jularaRecruitedFactions.length}/3).`,
+        reason: `Father Heverin requires at least 3 recruited Jula factions before his dawn Oathbow redemption (${b3.jularaRecruitedFactions.length}/3).`,
       };
     }
     if (action.type === 'ADVANCE_SACRIFICE_CLOCK' && b3.sacrificeClockStopped) {
@@ -1509,8 +1509,8 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
     if (action.type === 'SET_IBOKA_DECISION') {
       const summary =
         action.decision === 'rejoined-expedition'
-          ? 'Persuaded Iboka to rejoin the Red-Silt Practical Research expedition while her father Kolnaka tends Kituva.'
-          : 'Supported Iboka remaining in Kituva beside her father Kolnaka (she will face the raiders alongside the villagers).';
+          ? 'Persuaded Iboka to rejoin the Bloodsalt Practical Research expedition while her father Kolnaka tends Kiutu.'
+          : 'Supported Iboka remaining in Kiutu beside her father Kolnaka (she will face the raiders alongside the villagers).';
       return {
         ok: true,
         state: {
@@ -1546,8 +1546,8 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
     if (action.type === 'RESOLVE_IXAMA_PARLEY') {
       const summary =
         action.outcome === 'pacified'
-          ? `Reminded Ixama of her ancient friendship with Sunbough using ${b3.ixamaRelicsFound.length}/5 relics — peaceful pact forged at Red-Silt!`
-          : 'Defeated the poison-wracked Cloud Dragon Ixama in combat inside the Red-Silt hatchery.';
+          ? `Reminded Ixama of her ancient friendship with Magaambya using ${b3.ixamaRelicsFound.length}/5 relics — peaceful pact forged at Bloodsalt!`
+          : 'Defeated the poison-wracked Cloud Dragon Ixama in combat inside the Bloodsalt hatchery.';
       return {
         ok: true,
         state: {
@@ -1605,7 +1605,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
       const nextPts = b3.kituvaRestorationPoints + ptsDelta;
       const tier = getKituvaRestorationTier(nextPts);
       const nextMonths = Math.min(3, b3.downtimeMonthsCompleted + 1);
-      const summary = `${action.characterName} rebuilt Kituva defenses (${total} vs DC ${dc}, ${degree}) — +${ptsDelta} Restoration Pts (Total: ${nextPts} · ${tier.label}).`;
+      const summary = `${action.characterName} rebuilt Kiutu defenses (${total} vs DC ${dc}, ${degree}) — +${ptsDelta} Restoration Pts (Total: ${nextPts} · ${tier.label}).`;
       return {
         ok: true,
         state: {
@@ -1636,7 +1636,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
       if (nextB3.scaleLordsAllied) flags.push('s9_scale_lords_allied');
       if (nextB3.veskEndorsed) flags.push('s9_vesk_endorsed');
       if (nextB3.giftForetoldStatus === 'active') flags.push('s9_gift_foretold_active');
-      const summary = `Updated Savanna Scale-Lords record (Allied: ${nextB3.scaleLordsAllied ? 'Yes' : 'No'}, Vesk Endorsed: ${nextB3.veskEndorsed ? 'Yes' : 'No'}, Gift Foretold: ${nextB3.giftForetoldStatus}).`;
+      const summary = `Updated Terwa Lords record (Allied: ${nextB3.scaleLordsAllied ? 'Yes' : 'No'}, Vesk Endorsed: ${nextB3.veskEndorsed ? 'Yes' : 'No'}, Gift Foretold: ${nextB3.giftForetoldStatus}).`;
       return {
         ok: true,
         state: {
@@ -1682,7 +1682,7 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
         : [...b3.jularaRecruitedFactions, action.factionId];
       const garrison = computeJularaGarrisonCount(jularaRecruitedFactions.length);
       const spec = JULARA_FACTION_SPECS.find((f) => f.id === action.factionId);
-      const summary = `Recruited ${spec?.name ?? action.factionId} (${jularaRecruitedFactions.length}/4 Julara allies — Alehouse garrison: ${garrison} foes).`;
+      const summary = `Recruited ${spec?.name ?? action.factionId} (${jularaRecruitedFactions.length}/4 Jula allies — Alehouse garrison: ${garrison} foes).`;
       const flags = [`s11_ally_${action.factionId.replace(/-/g, '_')}`];
       if (jularaRecruitedFactions.length >= 2) flags.push('s11_rebellion_ready');
       if (jularaRecruitedFactions.length >= 3) flags.push('s11_rebellion_strong');
@@ -1757,8 +1757,8 @@ export const book3ExpeditionSubsystem: AdventurePathSubsystem<
     const tier = computeSacrificeBossTier(b3.sacrificeClockHours);
     return [
       { label: 'Teacher Arcs', value: `${b3.completedTeacherArcs.length}/5` },
-      { label: 'Kituva Restoration', value: `${b3.kituvaRestorationPoints} pts` },
-      { label: 'Julara Allies', value: `${b3.jularaRecruitedFactions.length}/4` },
+      { label: 'Kiutu Restoration', value: `${b3.kituvaRestorationPoints} pts` },
+      { label: 'Jula Allies', value: `${b3.jularaRecruitedFactions.length}/4` },
       { label: 'Sacrifice Clock', value: b3.sacrificeClockStopped ? 'HALTED' : `${b3.sacrificeClockHours}h (${tier.captivesRemaining} safe)` },
     ];
   },

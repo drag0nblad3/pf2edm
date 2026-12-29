@@ -20,7 +20,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
   sessionNumber: 4,
   title: 'The Learned One Returns',
   subtitle: 'Book 2, Chapter 1 · Campus Mysteries & Conversant Elevation',
-  golarionRegion: 'The Sunbough Collegium & Outer Ring · Kafira',
+  golarionRegion: 'The Magaambya & Outer Ring · Nantambu',
   levelRange: { min: 4, max: 5 },
   advancementXp: 1000,
   downtimeDays: 14,
@@ -28,7 +28,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
   summary:
     'Welcome back High Chronicler Sefu ("The Learned One") with a playful yet probing four-question oral examination, investigate serpentfolk infiltrators hiding beside Instructor Koride’s domed lab in the Old Storeroom Wing, trace Book 1’s Welcome Walk griffons back to Mada’s sabotaged menagerie, and celebrate your elevation to Conversant rank.',
   continuityNotes:
-    'Directly continues from Book 1’s Attendant promotion and the emerald serpent-knot wax seal recovered from Maren Stonevein. Exposes active Coil Spies extracting caustic insect-acid next door to Instructor Koride’s laboratory, uncovers the halfling sun-chisel joinery stamp on the animated Wood Construct, and recovers a frog-kin extended lockpick pointing into Kafira’s canal underworld.',
+    'Directly continues from Book 1’s Attendant promotion and the emerald serpent-knot wax seal recovered from Maren Stonevein. Exposes active Coil Spies extracting caustic insect-acid next door to Instructor Koride’s laboratory, uncovers the halfling sun-chisel joinery stamp on the animated Wood Construct, and recovers a frog-kin extended lockpick pointing into Nantambu’s canal underworld.',
   foreshadowingSeeds: [
     {
       id: 'seed-b2-caustic-acid',
@@ -43,7 +43,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 'seed-b2-sun-chisel',
       title: 'Halfling Woodcarver’s Sun-Chisel Stamp',
       hintText:
-        'The animated cedar construct inside the Old Storeroom Wing was assembled from newly carved joints stamped with a distinctive Kafira artisan’s sun-chisel mark.',
+        'The animated cedar construct inside the Old Storeroom Wing was assembled from newly carved joints stamped with a distinctive Nantambu artisan’s sun-chisel mark.',
       originSession: 4,
       status: 'seeded',
       triggerFlag: 's4_wood_construct_defeated',
@@ -52,7 +52,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 'seed-b2-frogkin-lockpick',
       title: 'Webbed-Hand Extended Brass Lockpick',
       hintText:
-        'Dropped beside Mada’s pried-open griffon cages—proving the Welcome Walk attack was no accident, and tying campus sabotage to Kafira’s infamous frog-kin Marsh Queen.',
+        'Dropped beside Mada’s pried-open griffon cages—proving the Welcome Walk attack was no accident, and tying campus sabotage to Nantambu’s infamous frog-kin Marsh Queen.',
       originSession: 4,
       status: 'seeded',
       triggerFlag: 's4_lockpick_found',
@@ -70,7 +70,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
     {
       id: 'refl-s4-koride-neighbor',
       question:
-        'Serpentfolk spies risked infiltrating the heart of Sunbough Island just to set up an acid-neutralizing bench next door to Instructor Koride’s domed laboratory. Do you trust Koride to be candid about what she keeps behind those locked doors?',
+        'Serpentfolk spies risked infiltrating the heart of Magaambya Island just to set up an acid-neutralizing bench next door to Instructor Koride’s domed laboratory. Do you trust Koride to be candid about what she keeps behind those locked doors?',
       requiresFlag: 's4_acid_lab_inspected',
       priority: 12,
       dmNote: 'Foreshadows the Chapter 3 Ordeal of the Caustic Egg.',
@@ -78,17 +78,17 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
     {
       id: 'refl-s4-menagerie-mercy',
       question:
-        'Mada arrived furious and suspicious of academy scholars, yet saw your cohort risk tooth, claw, and petrifying gaze to bring her beasts back alive. How does earning a skeptical citizen’s trust change how you will wear Conversant robes across Kafira?',
+        'Mada arrived furious and suspicious of academy scholars, yet saw your cohort risk tooth, claw, and petrifying gaze to bring her beasts back alive. How does earning a skeptical citizen’s trust change how you will wear Conversant robes across Nantambu?',
       requiresFlag: 's4_menagerie_nonlethal',
       priority: 10,
-      dmNote: 'Reinforces Kafira civic diplomacy entering Chapter 2.',
+      dmNote: 'Reinforces Nantambu civic diplomacy entering Chapter 2.',
     },
     {
       id: 'refl-s4-conversant-speech',
       question:
-        'Standing beneath the banners as newly named Conversants—even with Zahir Slypaw heckling about mango tarts—what promise did your cohort make to the people of Kafira beyond the island bridges?',
+        'Standing beneath the banners as newly named Conversants—even with Zahir Slypaw heckling about mango tarts—what promise did your cohort make to the people of Nantambu beyond the island bridges?',
       priority: 6,
-      dmNote: 'Bridges Session 4 into Session 5’s Kafira Civic Board.',
+      dmNote: 'Bridges Session 4 into Session 5’s Nantambu Civic Board.',
     },
   ],
   alternateRoutes: [
@@ -111,13 +111,13 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 's4-sefu-interview',
       type: 'conversation',
       title: 'Audience with the Learned One',
-      location: 'Sunbough Collegium · Banyan Story-Court',
+      location: 'Magaambya · Banyan Story-Court',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       npcId: 'elder-sefu',
       restAvailability: 'full',
       restReason: 'Opening of Book 2; your newly promoted Level 4 Attendants arrive rested and prepared.',
       introNarration:
-        'Gold monsoon light filters through braided banyan leaves onto the courtyard mosaic where a silver-bearded Chroniclers’ Hearth elder sits cross-legged atop an embroidered story-mat, chuckling softly beside Lore-Keeper Tunde Osei. Rows of carved brass memory-beads clink gently along the sleeves of High Chronicler Sefu—known affectionately across Kafira as "the Learned One"—freshly returned from three years of diplomatic travels across the riverlands.\n\n"So!" Sefu’s dark eyes crinkle with bright curiosity as he pours five cups of spiced ginger tea. "These are the freshly minted Attendants who untangled the under-library tunnels, stared down hungry griffons on Welcome Walk, and—if Tunde’s letters tell true—uncovered an emerald serpent-knot seal pointing straight into our own city canals! Sit, sit! Before I entrust Kafira’s quiet troubles to your cohort, indulge an old Chronicler four questions: two grounded in law, and two carried on the monsoon wind."',
+        'Gold monsoon light filters through braided banyan leaves onto the courtyard mosaic where a silver-bearded Uzunjati elder sits cross-legged atop an embroidered story-mat, chuckling softly beside Lore-Keeper Tunde Osei. Rows of carved brass memory-beads clink gently along the sleeves of High Chronicler Sefu—known affectionately across Nantambu as "the Learned One"—freshly returned from three years of diplomatic travels across the riverlands.\n\n"So!" Sefu’s dark eyes crinkle with bright curiosity as he pours five cups of spiced ginger tea. "These are the freshly minted Attendants who untangled the under-library tunnels, stared down hungry griffons on Welcome Walk, and—if Tunde’s letters tell true—uncovered an emerald serpent-knot seal pointing straight into our own city canals! Sit, sit! Before I entrust Nantambu’s quiet troubles to your cohort, indulge an old Chronicler four questions: two grounded in law, and two carried on the monsoon wind."',
       startTurnId: 'turn-sefu-q1',
       returnNodeId: 's4-chapter1-hub',
       nextNodeId: 's4-chapter1-hub',
@@ -125,8 +125,8 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         'turn-sefu-q1': {
           id: 'turn-sefu-q1',
           speakerName: 'High Chronicler Sefu ("The Learned One")',
-          speakerRole: 'Elder Storyteller · Chroniclers’ Hearth',
-          text: '"First, a practical question for scholars stepping beyond our island bridges: suppose a Kafira ward-captain cites an old guild bylaw to confiscate a healer’s herb-cart, while Sunbough charter says civic scholars shield public medicine. How do you step between steel and parchment?"',
+          speakerRole: 'Elder Storyteller · Uzunjati',
+          text: '"First, a practical question for scholars stepping beyond our island bridges: suppose a Nantambu ward-captain cites an old guild bylaw to confiscate a healer’s herb-cart, while Magaambya charter says civic scholars shield public medicine. How do you step between steel and parchment?"',
           options: [
             {
               id: 'opt-sefu-q1-maren',
@@ -160,12 +160,12 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                 success:
                   'Sefu dips his head approvingly. "Knowing civic procedure saves more lives than fireballs ever could."',
                 failure:
-                  'Sefu chuckles warmly. "Close—though citing the wrong dockside tariff might earn you a stern lecture from Kafira’s harbor clerks!"',
+                  'Sefu chuckles warmly. "Close—though citing the wrong dockside tariff might earn you a stern lecture from Nantambu’s harbor clerks!"',
               },
             },
             {
               id: 'opt-sefu-q1-firm',
-              label: '"Stand beside the healer until a magistrate arrives—Sunbough wears its masks so vulnerable neighbors never stand alone."',
+              label: '"Stand beside the healer until a magistrate arrives—Magaambya wears its masks so vulnerable neighbors never stand alone."',
               tone: 'Principled',
               skill: 'intimidation',
               dc: 19,
@@ -173,7 +173,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q2',
               outcomes: {
                 criticalSuccess:
-                  'Sefu laughs softly, pleased by your spine. "Sunstorm Warden steel wrapped in civic restraint—sometimes calm presence is the finest shield."',
+                  'Sefu laughs softly, pleased by your spine. "Tempest-Sun Mage steel wrapped in civic restraint—sometimes calm presence is the finest shield."',
                 success:
                   'Sefu nods thoughtfully. "Courage matters—so long as you know when to lower your stance once the magistrate speaks."',
                 failure:
@@ -190,7 +190,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q2',
               outcomes: {
                 criticalSuccess:
-                  'Sefu nods with bright approval. "Giving an official an honorable reason to yield is the quietest triumph in Kafira! The Verdant Canopy taught you well."',
+                  'Sefu nods with bright approval. "Giving an official an honorable reason to yield is the quietest triumph in Nantambu! The Emerald Boughs taught you well."',
                 success:
                   'Sefu smiles warmly. "Sound evidence cools tempers faster than rhetoric ever could."',
                 failure:
@@ -220,8 +220,8 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         'turn-sefu-q2': {
           id: 'turn-sefu-q2',
           speakerName: 'High Chronicler Sefu ("The Learned One")',
-          speakerRole: 'Elder Storyteller · Chroniclers’ Hearth',
-          text: '"Now let the wind lift our boots off the cobblestones! Suppose the turquoise ring-canals of Kafira woke up tomorrow morning speaking in chorus, refusing to let a single ferry cross unless the passengers paid toll in true stories rather than silver. What story would your cohort pay?"',
+          speakerRole: 'Elder Storyteller · Uzunjati',
+          text: '"Now let the wind lift our boots off the cobblestones! Suppose the turquoise ring-canals of Nantambu woke up tomorrow morning speaking in chorus, refusing to let a single ferry cross unless the passengers paid toll in true stories rather than silver. What story would your cohort pay?"',
           options: [
             {
               id: 'opt-sefu-q2-tale',
@@ -233,7 +233,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q3',
               outcomes: {
                 criticalSuccess:
-                  'Even Lore-Keeper Tunde applauds softly as Sefu laughs with pure joy. "Ah! A river always loves a story where many tributaries meet! You will shine at Tall Tails when Kafira calls upon your voices."',
+                  'Even Lore-Keeper Tunde applauds softly as Sefu laughs with pure joy. "Ah! A river always loves a story where many tributaries meet! You will shine at Tall Tails when Nantambu calls upon your voices."',
                 success:
                   'Sefu claps his hands once, eyes twinkling. "Generous and vivid—the canals would carry your boat all the way to the harbor for free!"',
                 failure:
@@ -250,11 +250,11 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q3',
               outcomes: {
                 criticalSuccess:
-                  'Sefu closes his eyes for a smiling heartbeat. "Water remembers water—reminding the canals of the pure spring beneath our roots is true Monsoon Scribe wisdom!"',
+                  'Sefu closes his eyes for a smiling heartbeat. "Water remembers water—reminding the canals of the pure spring beneath our roots is true Rain-Scribe wisdom!"',
                 success:
                   'Sefu nods with warm approval. "A respectful tribute to the waters that feed our island."',
                 failure:
-                  'Sefu grins. "A sweet thought, though Kafira’s canals are notorious gossips—they might ask for juicier details!"',
+                  'Sefu grins. "A sweet thought, though Nantambu’s canals are notorious gossips—they might ask for juicier details!"',
               },
             },
             {
@@ -267,7 +267,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q3',
               outcomes: {
                 criticalSuccess:
-                  'Sefu beams widely. "Never forget the builders! Chroniclers’ Hearth remembers every chisel-stroke alongside every spell."',
+                  'Sefu beams widely. "Never forget the builders! Uzunjati remembers every chisel-stroke alongside every spell."',
                 success:
                   'Sefu nods appreciatively. "The stonework would surely creak open with pride at that tale."',
                 failure:
@@ -284,7 +284,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q3',
               outcomes: {
                 criticalSuccess:
-                  'Sefu bows his head warmly as Lore-Keeper Tunde murmurs agreement. "The city and the Collegium are twin banks of the same river—that story opens every sluice-gate in Kafira!"',
+                  'Sefu bows his head warmly as Lore-Keeper Tunde murmurs agreement. "The city and the Collegium are twin banks of the same river—that story opens every sluice-gate in Nantambu!"',
                 success:
                   'Sefu nods with deep satisfaction. "A timeless truth that even waking water would honor."',
                 failure:
@@ -303,7 +303,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                 criticalSuccess:
                   'Sefu bursts out laughing, slapping his knee! "Oh, the Tall Tails pavilion is going to adore you! The canals would wave your ferry through just to hear the encore!"',
                 success:
-                  'Sefu grins brightly. "Playful wit always pays double toll on Kafira’s waters."',
+                  'Sefu grins brightly. "Playful wit always pays double toll on Nantambu’s waters."',
                 failure:
                   'Sefu chuckles softly. "A fun twist—though a sharp-eared canal might catch you making up the frog’s genealogy on the spot!"',
               },
@@ -314,7 +314,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         'turn-sefu-q3': {
           id: 'turn-sefu-q3',
           speakerName: 'High Chronicler Sefu ("The Learned One")',
-          speakerRole: 'Elder Storyteller · Chroniclers’ Hearth',
+          speakerRole: 'Elder Storyteller · Uzunjati',
           text: '"Third—back to harder ground. Imagine you discover a fellow scholar secretly experimenting with dangerous, caustic insect-alchemy behind locked doors, convinced their discovery will one day save lives. Do you expose them immediately, confront them privately, or offer to help make their work safe?"',
           options: [
             {
@@ -362,7 +362,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q4',
               outcomes: {
                 criticalSuccess:
-                  'Sefu grins sharply. "Evidence before accusation! Cascade Weavers and Chroniclers alike salute a calm diagnostic eye."',
+                  'Sefu grins sharply. "Evidence before accusation! Cascade Bearers and Chroniclers alike salute a calm diagnostic eye."',
                 success:
                   'Sefu nods cleanly. "Measuring true risk before acting keeps everyone safer."',
                 failure:
@@ -379,7 +379,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-q4',
               outcomes: {
                 criticalSuccess:
-                  'Sefu leans forward, genuinely moved. "That is the very marrow of Sunbough scholarship—we do not banish brilliance, we surround it with fellowship!"',
+                  'Sefu leans forward, genuinely moved. "That is the very marrow of Magaambya scholarship—we do not banish brilliance, we surround it with fellowship!"',
                 success:
                   'Sefu nods approvingly. "Offering a helping hand often disarms defensiveness faster than a reprimand."',
                 failure:
@@ -409,7 +409,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         'turn-sefu-q4': {
           id: 'turn-sefu-q4',
           speakerName: 'High Chronicler Sefu ("The Learned One")',
-          speakerRole: 'Elder Storyteller · Chroniclers’ Hearth',
+          speakerRole: 'Elder Storyteller · Uzunjati',
           text: '"And fourth—one last gust of fancy! Suppose a mischievous storm-bird swoops through your dorm window tonight, steals your cherished spirit mask, and weaves it into a nest atop the highest white dome on campus. How do you answer the thief?"',
           options: [
             {
@@ -424,7 +424,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                 criticalSuccess:
                   'Sefu throws back his head and laughs loud enough to startle perched sunbirds from the banyan branches! "Hah!! Now THAT is a Conversant in the making—turning a theft into a neighborly exchange!"',
                 success:
-                  'Sefu smiles broadly. "Clever and gentle—any creature in Kafira would strike a bargain with you."',
+                  'Sefu smiles broadly. "Clever and gentle—any creature in Nantambu would strike a bargain with you."',
                 failure:
                   'Sefu chuckles. "Careful—a storm-bird might demand mango tarts before parting with shiny cedar!"',
               },
@@ -439,7 +439,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-assignment',
               outcomes: {
                 criticalSuccess:
-                  'Silence falls under the banyan arcade before Sefu bows deeply—a rare honor from a senior elder. "Eight millennia of Sunbough philosophy spoken in one breath. Keep that heart, Attendants."',
+                  'Silence falls under the banyan arcade before Sefu bows deeply—a rare honor from a senior elder. "Eight millennia of Magaambya philosophy spoken in one breath. Keep that heart, Attendants."',
                 success:
                   'Sefu nods with quiet respect. "Detachment paired with compassion—a rare balance."',
                 failure:
@@ -473,7 +473,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               nextTurnId: 'turn-sefu-assignment',
               outcomes: {
                 criticalSuccess:
-                  'Sefu’s face lights up with sheer delight! "Ha! Turning a rooftop robbery into a campus duet—Chroniclers’ Hearth would etch that verse onto the banyan arch!"',
+                  'Sefu’s face lights up with sheer delight! "Ha! Turning a rooftop robbery into a campus duet—Uzunjati would etch that verse onto the banyan arch!"',
                 success:
                   'Sefu nods with a broad smile. "Storm-birds adore vanity and melody alike; you’d have your mask back by tea time."',
                 failure:
@@ -503,8 +503,8 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         'turn-sefu-assignment': {
           id: 'turn-sefu-assignment',
           speakerName: 'High Chronicler Sefu ("The Learned One")',
-          speakerRole: 'Elder Storyteller · Chroniclers’ Hearth',
-          text: 'Sefu presses a small carved jade storyteller’s token into your cohort’s palm. "Splendid conversation! Now let us put your sharp eyes to work on two puzzling threads before we elevate you to Conversant rank:\n\nFirst, three newly arrived Weaver-Kin seekers are waiting outside our **Old Storeroom Wing**—right next to Instructor Koride’s domed lab—after hearing odd scraping and hiss-whispered voices inside a hall supposed to stand empty. Ask **Silken-Dawn Nyala** for an introduction; she knows the seekers well.\n\nSecond, Lore-Keeper Tunde traced the starving griffons that attacked Welcome Walk back to **Mada’s Wondrous Menagerie** in Kafira’s outer ring. Mada is fiercely proud and currently furious at the Collegium—smooth her feathers and find out who really opened her cages!"',
+          speakerRole: 'Elder Storyteller · Uzunjati',
+          text: 'Sefu presses a small carved jade storyteller’s token into your cohort’s palm. "Splendid conversation! Now let us put your sharp eyes to work on two puzzling threads before we elevate you to Conversant rank:\n\nFirst, three newly arrived Weaver-Kin seekers are waiting outside our **Old Storeroom Wing**—right next to Instructor Koride’s domed lab—after hearing odd scraping and hiss-whispered voices inside a hall supposed to stand empty. Ask **Silken-Dawn Nyala** for an introduction; she knows the seekers well.\n\nSecond, Lore-Keeper Tunde traced the starving griffons that attacked Welcome Walk back to **Mada’s Wondrous Menagerie** in Nantambu’s outer ring. Mada is fiercely proud and currently furious at the Collegium—smooth her feathers and find out who really opened her cages!"',
           options: [
             {
               id: 'opt-sefu-ask-koride',
@@ -556,12 +556,12 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 's4-chapter1-hub',
       type: 'hub',
       title: 'Chapter 1 · Two Threads of the Monsoon Wind',
-      location: 'Sunbough Collegium & Kafira Outer Ring',
+      location: 'Magaambya & Nantambu Outer Ring',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.canalCityOverview.url,
       restAvailability: 'full',
       restReason: 'Between campus and city assignments, your cohort can rest freely in Spire Dormitory.',
       narration:
-        'Breezes sweep off the turquoise ring-canals as Attendants hurry across the bridges between Sunbough Island and Kafira’s bustling outer wards. Two urgent mysteries stand between your cohort and formal elevation to **Conversant** rank: the strange noises inside the **Old Storeroom Wing** beside Instructor Koride’s domed lab, and the furious proprietor of **Mada’s Wondrous Menagerie**, whose stolen griffons crashed Book 1’s Welcome Walk.',
+        'Breezes sweep off the turquoise ring-canals as Attendants hurry across the bridges between Magaambya Island and Nantambu’s bustling outer wards. Two urgent mysteries stand between your cohort and formal elevation to **Conversant** rank: the strange noises inside the **Old Storeroom Wing** beside Instructor Koride’s domed lab, and the furious proprietor of **Mada’s Wondrous Menagerie**, whose stolen griffons crashed Book 1’s Welcome Walk.',
       maxTimeSegments: 2,
       minTimeSegmentsRequired: 2,
       segmentMinutes: 180,
@@ -571,7 +571,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         {
           id: 'lead-s4-storeroom',
           title: 'Investigate the Old Storeroom Wing (Clay-Kiln Annex)',
-          location: 'Sunbough Island · Old Storeroom Wing',
+          location: 'Magaambya Island · Old Storeroom Wing',
           category: 'Investigation',
           description:
             'Meet the three Weaver-Kin seekers outside Instructor Koride’s domed lab, face animated terracotta sentinels, interrogate disguised Coil Spies, and uncover the hidden acid workshop.',
@@ -580,8 +580,8 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         },
         {
           id: 'lead-s4-menagerie',
-          title: 'Visit Mada’s Wondrous Menagerie in Kafira’s Outer Ring',
-          location: 'Kafira Outer Ring · Mada’s Menagerie',
+          title: 'Visit Mada’s Wondrous Menagerie in Nantambu’s Outer Ring',
+          location: 'Nantambu Outer Ring · Mada’s Menagerie',
           category: 'Conversation',
           description:
             'Win over temperamental beast-keeper Mada, recapture sabotaged exotic beasts nonlethally, and inspect the pried-open griffon cages for clues.',
@@ -605,7 +605,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
             yPct: 37,
             npcId: 'silken-dawn-nyala',
             npcName: 'Silken-Dawn Nyala',
-            npcRole: 'Dreamweaver & Parent · Verdant Canopy',
+            npcRole: 'Dreamweaver & Parent · Emerald Boughs',
             inlineDialogue: {
               greeting:
                 'Silken-Dawn Nyala adjusts a bright indigo scarf while balancing two freshly baked honey buns for her twins. "Oh, good—Sefu sent you! Three newly arrived Weaver-Kin seekers—**Vela, Koro, and Sani**—have been waiting near the Old Storeroom Wing since dawn, passionately debating causality while strange noises rattle behind the clay walls. Mention my name and offer them tea; they’re shy around loud strangers, but razor-sharp observers once they warm up!"',
@@ -638,7 +638,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                   setsFlag: 's4_nyala_koride_gossip',
                   outcomes: {
                     success:
-                      'Nyala tucks a loose strand of hair behind her ear: "Between us, Koride refused three Verdant Canopy tea invitations this fortnight and ordered double lead-glass shutters from the canal glaziers. Brilliant woman, terrible at asking for help."',
+                      'Nyala tucks a loose strand of hair behind her ear: "Between us, Koride refused three Emerald Boughs tea invitations this fortnight and ordered double lead-glass shutters from the canal glaziers. Brilliant woman, terrible at asking for help."',
                     failure:
                       'Nyala shrugs gently: "Koride always buries herself in her specimens before monsoon season—nothing strange on the surface."',
                   },
@@ -649,7 +649,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                   stayOnTurn: true,
                   outcomes: {
                     success:
-                      'Nyala smiles fondly: "Sefu rarely cares whether you memorize every theorem. He watches whether Kafira’s neighbors feel safer—and more heard—after you walk through their doors."',
+                      'Nyala smiles fondly: "Sefu rarely cares whether you memorize every theorem. He watches whether Nantambu’s neighbors feel safer—and more heard—after you walk through their doors."',
                   },
                 },
               ],
@@ -664,10 +664,10 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
             yPct: 42,
             npcId: 'mentor-tunde-osei',
             npcName: 'Lore-Keeper Tunde Osei',
-            npcRole: 'Primary Faculty Mentor · Verdant Canopy',
+            npcRole: 'Primary Faculty Mentor · Emerald Boughs',
             inlineDialogue: {
               greeting:
-                'Lore-Keeper Tunde Osei holds up a rubbing of the emerald serpent-knot wax seal from Book 1. "Whatever crept out of Kafira’s canal wards to manipulate Maren Stonevein hasn’t stopped. If you visit **Mada’s Wondrous Menagerie**, start with sincere respect—she raised those griffons from chicks, and hearing they nearly died on Welcome Walk broke her heart more than her ledger."',
+                'Lore-Keeper Tunde Osei holds up a rubbing of the emerald serpent-knot wax seal from Book 1. "Whatever crept out of Nantambu’s canal wards to manipulate Maren Stonevein hasn’t stopped. If you visit **Mada’s Wondrous Menagerie**, start with sincere respect—she raised those griffons from chicks, and hearing they nearly died on Welcome Walk broke her heart more than her ledger."',
               options: [
                 {
                   id: 'inl-tunde-mada-tip',
@@ -685,21 +685,21 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                   stayOnTurn: true,
                   outcomes: {
                     success:
-                      'Tunde beams proudly: "Zahir nearly set the spice pantry alight baking welcome tarts, Kess is mapping every canal sluice for Cascade Weavers, and Amara and Dario have been helping patrol the outer bridges—they’re all cheering for your Conversant sash!"',
+                      'Tunde beams proudly: "Zahir nearly set the spice pantry alight baking welcome tarts, Kess is mapping every canal sluice for Cascade Bearers, and Amara and Dario have been helping patrol the outer bridges—they’re all cheering for your Conversant sash!"',
                   },
                 },
                 {
                   id: 'inl-tunde-seal',
-                  label: '[Arcana/Society] Compare Book 1’s emerald serpent-knot wax seal against Kafira’s merchant guild marks.',
+                  label: '[Arcana/Society] Compare Book 1’s emerald serpent-knot wax seal against Nantambu’s merchant guild marks.',
                   skill: 'society',
                   dc: 19,
                   stayOnTurn: true,
                   setsFlag: 's4_tunde_seal_compared',
                   outcomes: {
                     success:
-                      'Holding the rubbing to the sunlight, you notice faint mineral mica mixed into the green wax—a binder imported exclusively by Kafira’s eastern-ring estates and illicit marsh fences!',
+                      'Holding the rubbing to the sunlight, you notice faint mineral mica mixed into the green wax—a binder imported exclusively by Nantambu’s eastern-ring estates and illicit marsh fences!',
                     failure:
-                      'No legitimate guild in Kafira claims the serpent-knot emblem—whoever stamps it operates strictly in the shadows.',
+                      'No legitimate guild in Nantambu claims the serpent-knot emblem—whoever stamps it operates strictly in the shadows.',
                   },
                 },
                 {
@@ -712,7 +712,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
                   setsFlag: 's4_tunde_worry_read',
                   outcomes: {
                     criticalSuccess:
-                      'Tunde’s calm voice drops half a register: "I vouched for Koride’s research grant two years ago. If something inside her dome drew Maren’s unseen patrons onto Sunbough Island... promise me you’ll bring the truth to Sefu and me before panic spreads."',
+                      'Tunde’s calm voice drops half a register: "I vouched for Koride’s research grant two years ago. If something inside her dome drew Maren’s unseen patrons onto Magaambya Island... promise me you’ll bring the truth to Sefu and me before panic spreads."',
                     success:
                       'You sense Tunde feels personally protective of both his students and his fellow faculty—he wants solid proof before confronting anyone.',
                     failure:
@@ -761,7 +761,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 's4-storeroom-courtyard',
       type: 'exploration',
       title: 'The Three Weaver-Kin Seekers & Terracotta Plaza',
-      location: 'Sunbough Collegium · Old Storeroom Courtyard',
+      location: 'Magaambya · Old Storeroom Courtyard',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.storeroomWing.url,
       restAvailability: 'short_only',
       narration:
@@ -930,7 +930,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       backdropUrl: SUNBOUGH_BOOK2_MAPS.storeroomWing.url,
       restAvailability: 'short_only',
       introNarration:
-        'Stepping past a freshly tripped serpent-rune chalk line on the threshold, you enter a cool stone storeroom lined with tall earthenware amphorae. Two neatly robed "Attendants" wearing mismatched Cascade Weaver and Sunstorm Warden sashes lean casually against the jars, holding blank slates. The taller one offers a stiff, overly wide smile: "Oh! Fellow initiates—just cataloging old pottery for... uh, Professor Tunde’s Tuesday lecture! Nothing to see past this room, move along."',
+        'Stepping past a freshly tripped serpent-rune chalk line on the threshold, you enter a cool stone storeroom lined with tall earthenware amphorae. Two neatly robed "Attendants" wearing mismatched Cascade Bearer and Tempest-Sun Mage sashes lean casually against the jars, holding blank slates. The taller one offers a stiff, overly wide smile: "Oh! Fellow initiates—just cataloging old pottery for... uh, Professor Tunde’s Tuesday lecture! Nothing to see past this room, move along."',
       startTurnId: 'turn-spy-quiz',
       returnNodeId: 's4-chapter1-hub',
       nextNodeId: 's4-coil-spy-combat',
@@ -1032,7 +1032,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
             },
             {
               id: 'opt-spy-unmask',
-              label: 'Drop the pretense and demand they drop their disguises in the name of the Sunbough Collegium!',
+              label: 'Drop the pretense and demand they drop their disguises in the name of the Magaambya!',
               nextTurnId: 'turn-spy-reveal',
               outcomes: {
                 success:
@@ -1050,7 +1050,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           options: [
             {
               id: 'opt-spy-demand-surrender',
-              label: '"Drop the curved blades and surrender under Sunbough charter—your cover is blown and the courtyard is watched!"',
+              label: '"Drop the curved blades and surrender under Magaambya charter—your cover is blown and the courtyard is watched!"',
               tone: 'Principled',
               skill: 'intimidation',
               dc: 19,
@@ -1100,7 +1100,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       encounter: compileEncounterSpec(SUNBOUGH_BOOK2_ENCOUNTER_MAP.storeroomCoilSpies),
       victoryFlag: 's4_spies_defeated',
       victoryNarration:
-        'Both Coil Spies drop beside the shattered pottery, spilling forged Sunbough passes and an emerald serpent-knot wax stamp identical to the seal from Book 1! Through the western timber-room doorway comes a sudden, jarring groan of freshly planed cedar planks pulling themselves upright into a towering wooden shape!',
+        'Both Coil Spies drop beside the shattered pottery, spilling forged Magaambya passes and an emerald serpent-knot wax stamp identical to the seal from Book 1! Through the western timber-room doorway comes a sudden, jarring groan of freshly planed cedar planks pulling themselves upright into a towering wooden shape!',
       allowPostCombatRecovery: true,
       nextNodeId: 's4-wood-construct-combat',
     },
@@ -1115,7 +1115,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       victoryFlag: 's4_wood_construct_defeated',
       noticesSeedOnVictoryId: 'seed-b2-sun-chisel',
       victoryNarration:
-        'Splintered cedar joints clatter across the stone tiles. Turning over the construct’s chest plate, you spot a crisp craftsman’s stamp—a miniature sunburst crossed by a woodcarver’s chisel—proving a Kafira artisan unwittingly carved these limbs! Beyond the northern doorway lies a quiet vestibule where two coiled serpents guard a dead serpentfolk assistant and a humming alchemical workshop.',
+        'Splintered cedar joints clatter across the stone tiles. Turning over the construct’s chest plate, you spot a crisp craftsman’s stamp—a miniature sunburst crossed by a woodcarver’s chisel—proving a Nantambu artisan unwittingly carved these limbs! Beyond the northern doorway lies a quiet vestibule where two coiled serpents guard a dead serpentfolk assistant and a humming alchemical workshop.',
       allowPostCombatRecovery: true,
       nextNodeId: 's4-vipers-parley',
     },
@@ -1141,7 +1141,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           options: [
             {
               id: 'opt-vipers-feed',
-              label: '[Peaceful Bypass] Toss dried rations from your pack and hum a low Monsoon Scribe calming cadence to reassure the frightened snakes.',
+              label: '[Peaceful Bypass] Toss dried rations from your pack and hum a low Rain-Scribe calming cadence to reassure the frightened snakes.',
               tone: 'Compassionate',
               skill: 'nature',
               dc: 18,
@@ -1158,7 +1158,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
             },
             {
               id: 'opt-vipers-music',
-              label: '[Peaceful Bypass · Performance] Play a slow, swaying river-reed cadence matching Kafira’s snake-charmer lullabies.',
+              label: '[Peaceful Bypass · Performance] Play a slow, swaying river-reed cadence matching Nantambu’s snake-charmer lullabies.',
               tone: 'Musical',
               skill: 'performance',
               dc: 18,
@@ -1308,7 +1308,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           },
           outcomes: {
             criticalSuccess:
-              'Brilliant deduction! The serpentfolk spies were brewing lime-alkali neutralizing solvent specifically to handle an ultra-corrosive insect-carapace artifact next door—and a botched batch killed their own assistant! Worse, excess runoff flasks are labeled for smuggling through Kafira’s canals.',
+              'Brilliant deduction! The serpentfolk spies were brewing lime-alkali neutralizing solvent specifically to handle an ultra-corrosive insect-carapace artifact next door—and a botched batch killed their own assistant! Worse, excess runoff flasks are labeled for smuggling through Nantambu’s canals.',
             success:
               'You bottle two vials of safe neutralizing solvent and confirm the spies were preparing to break into Instructor Koride’s domed lab for a caustic relic.',
             failure:
@@ -1326,7 +1326,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           setFlagOnSuccess: 's4_storeroom_cleared',
           outcomes: {
             success:
-              'The receipt notes custom wooden limbs ordered under a Kafira municipal clerk’s seal—connecting the Storeroom spies directly to someone inside city hall!',
+              'The receipt notes custom wooden limbs ordered under a Nantambu municipal clerk’s seal—connecting the Storeroom spies directly to someone inside city hall!',
             failure:
               'Most of the ink dissolved in stray acid drops, though a municipal wax fragment remains intact for High Chronicler Sefu to examine.',
           },
@@ -1343,11 +1343,11 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 's4-mada-parley',
       type: 'conversation',
       title: 'Confronting Mada at the Wondrous Menagerie',
-      location: 'Kafira Outer Ring · Mada’s Wondrous Menagerie',
+      location: 'Nantambu Outer Ring · Mada’s Wondrous Menagerie',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.animalLot.url,
       restAvailability: 'short_only',
       introNarration:
-        'A painted wooden archway framed by woven reed wind-chimes marks **Mada’s Wondrous Menagerie**, Kafira’s famous exotic beast market. Behind the counter stands Mada herself—a sharp-eyed, bronze-bangled beast-handler currently hammering a splintered cage door back onto its hinges. The moment she spots your Sunbough spirit masks, her hammer freezes.\n\n"Sunbough scholars!" Mada snaps, folding her arms tightly. "Come to lecture me about keeping highland griffons, have you?! Three of my finest hand-reared birds vanished in the night, someone popped half my outer latches while my back was turned, and half the bazaar is whispering my yard isn’t safe!"',
+        'A painted wooden archway framed by woven reed wind-chimes marks **Mada’s Wondrous Menagerie**, Nantambu’s famous exotic beast market. Behind the counter stands Mada herself—a sharp-eyed, bronze-bangled beast-handler currently hammering a splintered cage door back onto its hinges. The moment she spots your Magaambya spirit masks, her hammer freezes.\n\n"Magaambya scholars!" Mada snaps, folding her arms tightly. "Come to lecture me about keeping highland griffons, have you?! Three of my finest hand-reared birds vanished in the night, someone popped half my outer latches while my back was turned, and half the bazaar is whispering my yard isn’t safe!"',
       startTurnId: 'turn-mada-greeting',
       returnNodeId: 's4-chapter1-hub',
       nextNodeId: 's4-menagerie-hub',
@@ -1496,7 +1496,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 's4-menagerie-hub',
       type: 'hub',
       title: 'Mada’s Wondrous Menagerie Yard',
-      location: 'Kafira Outer Ring · Menagerie Enclosures',
+      location: 'Nantambu Outer Ring · Menagerie Enclosures',
       backdropUrl: SUNBOUGH_BOOK2_MAPS.animalLot.url,
       restAvailability: 'short_only',
       narration:
@@ -1665,7 +1665,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           noticesSeedId: 'seed-b2-frogkin-lockpick',
           outcomes: {
             criticalSuccess:
-              'Tucked beneath a hay bale lies a distinctive **extended-grip brass lockpick** wrapped in swamp-reed twine—engineered specifically for long webbed frog-kin fingers! Whoever freed the Welcome Walk griffons AND unlocked today’s pens works for Kafira’s infamous Marsh Queen!',
+              'Tucked beneath a hay bale lies a distinctive **extended-grip brass lockpick** wrapped in swamp-reed twine—engineered specifically for long webbed frog-kin fingers! Whoever freed the Welcome Walk griffons AND unlocked today’s pens works for Nantambu’s infamous Marsh Queen!',
             success:
               'You recover a peculiar long-handled brass lockpick sized for webbed hands—proving a frog-kin burglar sabotaged both the griffons and today’s yard.',
             failure:
@@ -1777,7 +1777,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
             },
             {
               id: 'opt-mada-tend-beasts',
-              label: '[Medicine/Nature] Check the tigers and storm-beast for scrapes and offer to send Verdant Canopy healers tomorrow.',
+              label: '[Medicine/Nature] Check the tigers and storm-beast for scrapes and offer to send Emerald Boughs healers tomorrow.',
               tone: 'Compassionate',
               skill: 'nature',
               dc: 17,
@@ -1785,7 +1785,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               setsFlag: 's4_mada_healers_promised',
               outcomes: {
                 success:
-                  'Mada grins warmly, visibly touched. "Not a bruise worse than a stubbed paw! Tell your Verdant Canopy friends they’re welcome behind my fence anytime."',
+                  'Mada grins warmly, visibly touched. "Not a bruise worse than a stubbed paw! Tell your Emerald Boughs friends they’re welcome behind my fence anytime."',
                 failure:
                   'Mada chuckles warmly: "Don’t worry—they’re tougher than they look, and already eyeing their supper troughs!"',
               },
@@ -1818,8 +1818,8 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         'turn-mada-marsh-queen': {
           id: 'turn-mada-marsh-queen',
           speakerName: 'Mada',
-          speakerRole: 'Ally of the Sunbough Collegium',
-          text: '"Tell High Chronicler Sefu and the **Kafira Chime-Ringers** that Mada’s Wondrous Menagerie stands behind your cohort from this day on. And when you cross paths with the Marsh Queen’s people—watch the canal bridges; she keeps a monster crocodile in her moat!"',
+          speakerRole: 'Ally of the Magaambya',
+          text: '"Tell High Chronicler Sefu and the **Nantambu Chime-Ringers** that Mada’s Wondrous Menagerie stands behind your cohort from this day on. And when you cross paths with the Marsh Queen’s people—watch the canal bridges; she keeps a monster crocodile in her moat!"',
           options: [
             {
               id: 'opt-mada-ask-croc',
@@ -1840,12 +1840,12 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               setsFlag: 's4_mada_invited',
               outcomes: {
                 success:
-                  'Mada lets out a delighted laugh. "Me, sitting front row at the Sunbough Collegium? I’ll wear my finest bronze bangles and cheer louder than your whole dormitory!"',
+                  'Mada lets out a delighted laugh. "Me, sitting front row at the Magaambya? I’ll wear my finest bronze bangles and cheer louder than your whole dormitory!"',
               },
             },
             {
               id: 'opt-mada-finish',
-              label: 'Thank Mada warmly and carry the evidence back to Sunbough Island.',
+              label: 'Thank Mada warmly and carry the evidence back to Magaambya Island.',
               concludesConversation: true,
               setsFlag: 's4_menagerie_cleared',
               outcomes: {
@@ -1864,10 +1864,10 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
       id: 's4-conversant-ceremony',
       type: 'downtime',
       title: 'Elevation to Conversant Rank',
-      location: 'Sunbough Collegium · Tireless Auditorium & Lantern Lawn',
+      location: 'Magaambya · Tireless Auditorium & Lantern Lawn',
       backdropUrl: SUNBOUGH_MAPS.auditorium.url,
       narration:
-        'Lanterns strung in gold and emerald illuminate Tireless Auditorium as High Chronicler Sefu drapes richly embroidered **Conversant** sashes over your shoulders—authorizing your cohort to act as official civic envoys throughout all of Kafira! Before you step onto the city’s civic commission board, your Spire Dormitory classmates crowd the dais to toast your promotion—and Zahir Slypaw already has a mischievous grin ready.',
+        'Lanterns strung in gold and emerald illuminate Tireless Auditorium as High Chronicler Sefu drapes richly embroidered **Conversant** sashes over your shoulders—authorizing your cohort to act as official civic envoys throughout all of Nantambu! Before you step onto the city’s civic commission board, your Spire Dormitory classmates crowd the dais to toast your promotion—and Zahir Slypaw already has a mischievous grin ready.',
       vignettes: [
         {
           id: 'vig-s4-zahir-tart',
@@ -1879,11 +1879,11 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
           setup:
             'Right as you pause dramatically in your formal Conversant speech, Zahir Slypaw leans forward from the front pew cradling a stolen kitchen pastry.',
           prompt:
-            '"Magnificent rhetoric, honored Conversants—truly moving—now tell the assembly the question Kafira REALLY cares about: does Conversant rank get double mango tarts at supper, or am I wasting my time studying?"',
+            '"Magnificent rhetoric, honored Conversants—truly moving—now tell the assembly the question Nantambu REALLY cares about: does Conversant rank get double mango tarts at supper, or am I wasting my time studying?"',
           responses: [
             {
               id: 'resp-zahir-banter',
-              label: 'Play along with quick wit—promise to sponsor a formal Cascade Weaver petition for extra mango tarts.',
+              label: 'Play along with quick wit—promise to sponsor a formal Cascade Bearer petition for extra mango tarts.',
               setsFlag: 's4_ceremony_witty',
               reply:
                 'Warm chuckles ripple across the pews, turning stiff formality into genuine campus joy.',
@@ -1913,7 +1913,7 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
               label: 'Brief your Spire Dormitory allies candidly on the Coil Spies, the halfling sun-chisel mark, and the Marsh Queen’s lockpick.',
               setsFlag: 's4_peers_briefed',
               reply:
-                'Dario immediately sketches the sun-chisel mark into his coded notebook, Sadia shivers excitedly about "serpents in the canals," Ndali vows to listen for rumors at Chroniclers’ Hearth, and Kweku offers to keep watch near Instructor Koride’s dome while your cohort serves Kafira!',
+                'Dario immediately sketches the sun-chisel mark into his coded notebook, Sadia shivers excitedly about "serpents in the canals," Ndali vows to listen for rumors at Uzunjati, and Kweku offers to keep watch near Instructor Koride’s dome while your cohort serves Nantambu!',
             },
             {
               id: 'resp-peers-celebrate',
@@ -1926,23 +1926,23 @@ export const SUNBOUGH_SESSION_4_LEARNED_ONE: SessionModule = {
         },
       ],
       nextNodeId: 's4-debrief',
-      nextLabel: 'Conclude Chapter 1 & Step Into Kafira as Conversants',
+      nextLabel: 'Conclude Chapter 1 & Step Into Nantambu as Conversants',
     },
 
     's4-debrief': {
       id: 's4-debrief',
       type: 'debrief',
-      title: 'Book 2, Chapter 1 Complete · Conversants of the Sunbough Collegium',
-      location: 'Sunbough Collegium · High Chronicler’s Court',
+      title: 'Book 2, Chapter 1 Complete · Conversants of the Magaambya',
+      location: 'Magaambya · High Chronicler’s Court',
       baseSummary:
-        'You have completed Session 4 (Book 2, Chapter 1: The Learned One Returns)! Your cohort impressed High Chronicler Sefu, unmasked serpentfolk Coil Spies brewing caustic insect-acid solvent beside Instructor Koride’s domed lab, traced Book 1’s Welcome Walk griffons to Mada’s sabotaged menagerie, and earned formal promotion to Conversant rank at Level 5. Kafira’s Chime-Ringers and civic board now await your cohort in Session 5.',
+        'You have completed Session 4 (Book 2, Chapter 1: The Learned One Returns)! Your cohort impressed High Chronicler Sefu, unmasked serpentfolk Coil Spies brewing caustic insect-acid solvent beside Instructor Koride’s domed lab, traced Book 1’s Welcome Walk griffons to Mada’s sabotaged menagerie, and earned formal promotion to Conversant rank at Level 5. Nantambu’s Chime-Ringers and civic board now await your cohort in Session 5.',
       xpAward: 720,
       setsFlag: 's4_ceremony_complete',
       goldAwardPerPc: 65,
       reputationAward: 8,
       factionAffected: 'Grand Archive',
       nextArcTeaser:
-        'Next in Session 5 (Book 2, Chapter 2A · Service to Kafira, Levels 5–6): Cross the canal bridges into Kafira’s concentric wards for six civic commissions—including the 6-stage Bazaar-to-Gardens Chase, Community Repair, Rethor’s Gang Shack, the 5-round Tall Tails Storytelling Contest, Ghost Stories, and the Carnivorous Gardens!',
+        'Next in Session 5 (Book 2, Chapter 2A · Service to Nantambu, Levels 5–6): Cross the canal bridges into Nantambu’s concentric wards for six civic commissions—including the 6-stage Bazaar-to-Gardens Chase, Community Repair, Rethor’s Gang Shack, the 5-round Tall Tails Storytelling Contest, Ghost Stories, and the Carnivorous Gardens!',
     },
   },
 };

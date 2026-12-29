@@ -100,7 +100,7 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
       <div className="rounded-lg bg-[#1B241F] border border-[#314239] p-4 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <div className="text-xs font-mono text-[#D96B43]">
-            Book 5 · Doorway to the Red Horizon (Levels 15–18 · Sessions 16–19)
+            Book 5 · Doorway to the Red Star (Levels 15–18 · Sessions 16–19)
           </div>
           <h3
             className="text-lg font-semibold text-[#F4F1E8]"
@@ -558,7 +558,7 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
                   }
                   className="px-3 py-1.5 rounded-md bg-[#1E7F5C] hover:bg-[#23936B] disabled:opacity-50 text-xs font-semibold text-[#F8FAF8] cursor-pointer whitespace-nowrap"
                 >
-                  {b5.gateOpened ? 'Akitra Reached' : 'Cast Rite of the Crimson Gate (DC 40)'}
+                  {b5.gateOpened ? 'Akiton Reached' : 'Cast Rite of the Crimson Gate (DC 40)'}
                 </button>
               </div>
             </div>
@@ -574,7 +574,7 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
             <div className="rounded-lg bg-[#1B241F] border border-[#D96B43]/50 p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-[#F4F1E8]">
-                  Akitra (The Red Horizon) Environment
+                  Akiton (The Red Star) Environment
                 </h4>
                 <span className="text-xs font-mono text-[#D96B43]">
                   {b5.akitraAcclimated ? 'Acclimated' : 'Active'}
@@ -638,7 +638,7 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
               <p className="text-[11px] text-[#A8B5AD]">
                 {b5.echoesFreed
                   ? 'An End to Echoes freed (+120 XP) — Greater Choker of Elocution & Akitran translation stones active!'
-                  : 'Clear the Hall sectors to liberate elder Mind-Sage An End to Echoes and learn the First Sun-Mage’s trail.'}
+                  : 'Clear the Hall sectors to liberate elder Mind-Sage An End to Echoes and learn Old-Mage Jatembe’s trail.'}
               </p>
             </div>
           </div>
@@ -948,7 +948,7 @@ export const SunboughBook5HorizonPanel: React.FC<SunboughBook5HorizonPanelProps>
                       : 'bg-[#233029] border-[#D49226]/70 text-[#F4F1E8]'
                   }`}
                 >
-                  <div className="font-semibold">D6 · First Sun-Mage Pact</div>
+                  <div className="font-semibold">D6 · Old-Mage Jatembe Pact</div>
                   <div className="text-[11px] text-[#A8B5AD]">D8 Ward collapse + lethal-hit deflection</div>
                 </button>
 

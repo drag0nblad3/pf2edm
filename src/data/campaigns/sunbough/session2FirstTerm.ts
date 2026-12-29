@@ -16,7 +16,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
   sessionNumber: 2,
   title: 'First Term & The Starday Bouts',
   subtitle: 'Book 1, Chapter 2 · Pests, Sparring Rings, and the First Masking',
-  golarionRegion: 'The Sunbough Collegium · Tree-Stump Library & Tireless Auditorium',
+  golarionRegion: 'The Magaambya · Tree-Stump Library & Tireless Auditorium',
   levelRange: { min: 2, max: 3 },
   advancementXp: 1000,
   downtimeDays: 14,
@@ -86,13 +86,13 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-term-opening',
       type: 'conversation',
       title: 'Mid-Term Tea & Unsettling Specimens',
-      location: 'Cascade Weavers Study Pavilion',
+      location: 'Cascade Bearers Study Pavilion',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       npcId: 'mentor-tunde-osei',
       restAvailability: 'full',
       restReason: 'Fresh morning at the start of First Term; full daily preparations complete.',
       introNarration:
-        'Four lively weeks of first-term lectures, late-night Spire Dormitory study circles, and riverside picnics have flown by in a blur of marigold banners and ink-stained fingers. This morning, Lore-Keeper Tunde Osei summons your cohort to a breezy terrace pavilion overlooking the canal, where Senior Cascade Weaver Instructor Koride hovers excitedly over three glass jars containing oversized iridescent carapaces.\n\n"Marvelous chitin density—truly extraordinary!" Koride murmurs, adjusting her beetle-wing brooch before glancing up with bright, sharp eyes. "Oh! You’re Tunde’s promising new initiates! Come look—our campus pests have developed an *awfully* coordinated sense of timing."',
+        'Four lively weeks of first-term lectures, late-night Spire Dormitory study circles, and riverside picnics have flown by in a blur of marigold banners and ink-stained fingers. This morning, Lore-Keeper Tunde Osei summons your cohort to a breezy terrace pavilion overlooking the canal, where Senior Cascade Bearer Instructor Koride hovers excitedly over three glass jars containing oversized iridescent carapaces.\n\n"Marvelous chitin density—truly extraordinary!" Koride murmurs, adjusting her beetle-wing brooch before glancing up with bright, sharp eyes. "Oh! You’re Tunde’s promising new initiates! Come look—our campus pests have developed an *awfully* coordinated sense of timing."',
       startTurnId: 'turn-s2-council',
       returnNodeId: 's2-term-hub',
       nextNodeId: 's2-term-hub',
@@ -100,7 +100,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
         'turn-s2-council': {
           id: 'turn-s2-council',
           speakerName: 'Instructor Koride & Lore-Keeper Tunde Osei',
-          speakerRole: 'Senior Cascade Weaver & Primary Faculty Mentor',
+          speakerRole: 'Senior Cascade Bearer & Primary Faculty Mentor',
           text: 'Tunde sets the brass snare-chime from the Introduction Ceremony beside Koride’s specimen jars. "First the bathhouse drain, then the Introduction Ceremony, and now fresh reports from the Dining Hall Kitchen and the Tree-Stump Library. Before we divide duties for the weeks leading up to the First Masking Ceremony, tell us what you’ve pieced together so far."',
           isTopicHub: true,
           hubPrompt: 'Share clues from Orientation Week, examine Koride’s specimens, or set your cohort’s investigative plan.',
@@ -127,7 +127,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               setsFlag: 's2_faculty_warned_drains',
               outcomes: {
                 success:
-                  'Tunde nods solemnly. "Your bloodless resolution at the Storage Barn already impressed the Sunstorm Wardens—and your eye for detail proves why. Gremlins rarely huddle indoors unless something far fiercer owns the dark beneath them."',
+                  'Tunde nods solemnly. "Your bloodless resolution at the Storage Barn already impressed the Tempest-Sun Mages—and your eye for detail proves why. Gremlins rarely huddle indoors unless something far fiercer owns the dark beneath them."',
               },
             },
             {
@@ -183,7 +183,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           id: 'turn-s2-stance',
           speakerName: 'Lore-Keeper Tunde Osei',
           speakerRole: 'Primary Faculty Mentor & Archivist',
-          text: '"Life at Sunbough never pauses for a mystery—nor should it! Coach Mafika is already chalking the rings for the Starday construct exhibition, Instructor Koride needs capable secondary casters for her living-ink ward ritual, and every first-year will soon carve their personal spirit mask for Tireless Auditorium. How does your cohort intend to investigate these disturbances while keeping campus spirits high?"',
+          text: '"Life at Magaambya never pauses for a mystery—nor should it! Coach Mafika is already chalking the rings for the Starday construct exhibition, Instructor Koride needs capable secondary casters for her living-ink ward ritual, and every first-year will soon carve their personal spirit mask for Tireless Auditorium. How does your cohort intend to investigate these disturbances while keeping campus spirits high?"',
           options: [
             {
               id: 'opt-s2-plan-quiet',
@@ -214,7 +214,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
                 value: 'peers',
                 summary: 'Enlisted Spire Dormitory classmates as an informal campus watch network.',
                 traits: ['collaborative', 'trusting'],
-                note: '{pc} brought Spire Dormitory friends into the effort to watch over Sunbough.',
+                note: '{pc} brought Spire Dormitory friends into the effort to watch over Magaambya.',
                 dmHook: 'Peers like Ndali, Torin, and Kweku actively trade rumors during Mask Carving Night.',
               },
               outcomes: {
@@ -237,7 +237,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               },
               outcomes: {
                 success:
-                  'Tunde chuckles with pride. "True Sunstorm Warden heart! Show the island what confident initiates look like—and still keep your wits sharp in the dark."',
+                  'Tunde chuckles with pride. "True Tempest-Sun Mage heart! Show the island what confident initiates look like—and still keep your wits sharp in the dark."',
               },
             },
           ],
@@ -246,7 +246,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
         'turn-s2-sendoff': {
           id: 'turn-s2-sendoff',
           speakerName: 'Instructor Koride',
-          speakerRole: 'Senior Scholar · Cascade Weavers',
+          speakerRole: 'Senior Scholar · Cascade Bearers',
           text: '"Head Cook Binta just sent a frantic runner from the Dining Hall Kitchen, Ndali Whisperbone spotted shredded scrolls inside the Tree-Stump Library after dusk, and Coach Mafika’s banners are already flying over the Sparring Field. Handle at least three term duties before dressing in your best robes for the First Masking Ceremony in Tireless Auditorium!"',
           options: [
             {
@@ -268,12 +268,12 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-term-hub',
       type: 'hub',
       title: 'First Term · Escalating Campus Mysteries',
-      location: 'The Sunbough Collegium Campus',
+      location: 'The Magaambya Campus',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'full',
       restReason: 'Spire Dormitory quarters permit full overnight recovery between term duties.',
       narration:
-        'Emerald and marigold bunting flutters across the bridges of Sunbough Island ahead of the First Masking Ceremony. Tackle at least three First Term assignments—from clearing the Dining Hall Kitchen and investigating the Tree-Stump Library with Ndali Whisperbone to entering Coach Mafika’s Starday exhibition, assisting Koride’s living-ink ritual, and carving your spirit masks with Spire Dormitory classmates—before gathering inside Tireless Auditorium.',
+        'Emerald and marigold bunting flutters across the bridges of Magaambya Island ahead of the First Masking Ceremony. Tackle at least three First Term assignments—from clearing the Dining Hall Kitchen and investigating the Tree-Stump Library with Ndali Whisperbone to entering Coach Mafika’s Starday exhibition, assisting Koride’s living-ink ritual, and carving your spirit masks with Spire Dormitory classmates—before gathering inside Tireless Auditorium.',
       maxTimeSegments: 5,
       minTimeSegmentsRequired: 3,
       segmentMinutes: 180,
@@ -313,7 +313,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
         {
           id: 'lead-s2-ritual',
           title: 'Living-Ink Ward Ritual Assist',
-          location: 'Cascade Weavers Study Terrace',
+          location: 'Cascade Bearers Study Terrace',
           category: 'Investigation',
           description:
             'Serve as secondary casters beside Instructor Koride and Sadia Omen during an intricate botanical ink ritual to stabilize an elder envoy’s protective ward.',
@@ -424,7 +424,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       backdropUrl: SUNBOUGH_MAPS.treeStumpLibrary.url,
       restAvailability: 'short_only',
       narration:
-        'Late afternoon sunbeams slant down the towering hollowed heartwood of the Tree-Stump Library, illuminating swirling motes of cedar dust and shredded architectural vellum scattered across the central reading rugs. Beside the southern archway, Chroniclers’ Hearth initiate Ndali Whisperbone crouches with one hand resting on her fuzzy two-foot river-croc, Miri, listening intently toward the cobwebbed northwest root alcove where faint chittering echoes.',
+        'Late afternoon sunbeams slant down the towering hollowed heartwood of the Tree-Stump Library, illuminating swirling motes of cedar dust and shredded architectural vellum scattered across the central reading rugs. Beside the southern archway, Uzunjati initiate Ndali Whisperbone crouches with one hand resting on her fuzzy two-foot river-croc, Miri, listening intently toward the cobwebbed northwest root alcove where faint chittering echoes.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect the shredded blueprints, trace the muddy tracks, or speak with Ndali Whisperbone before confronting the raiders.',
@@ -484,10 +484,10 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
             yPct: 70,
             npcId: 'ndali-whisperbone',
             npcName: 'Ndali Whisperbone',
-            npcRole: 'Bone-Whisper Augur · Chroniclers’ Hearth',
+            npcRole: 'Bone-Whisper Augur · Uzunjati',
             inlineDialogue: {
               greeting:
-                'Ndali hums a soft, steady note beneath her breath as Miri—her fuzzy river-croc companion—tilts its snout toward the northwest roots. "I’m so glad you came quickly! I stayed late transcribing Chroniclers’ Hearth registries when those little gremlins popped straight out of the floorboards. Wait—before you rush them, can you feel that? The air near those roots feels... mournful."',
+                'Ndali hums a soft, steady note beneath her breath as Miri—her fuzzy river-croc companion—tilts its snout toward the northwest roots. "I’m so glad you came quickly! I stayed late transcribing Uzunjati registries when those little gremlins popped straight out of the floorboards. Wait—before you rush them, can you feel that? The air near those roots feels... mournful."',
               options: [
                 {
                   id: 'inl-ndali-vision',
@@ -597,12 +597,12 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-starday-prebout',
       type: 'conversation',
       title: 'The Chalked Rings of the Starday Exhibition',
-      location: 'Sunbough Sparring Field · Bleacher Edge',
+      location: 'Magaambya Sparring Field · Bleacher Edge',
       backdropUrl: SUNBOUGH_MAPS.stardayTournament.url,
       restAvailability: 'full',
       restReason: 'Coach Mafika’s stewards provide cool water, chalk, and quick prep before the brass gong sounds.',
       introNarration:
-        'Sunlight floods the emerald grass of the Sparring Field as students from all five Houses pack the wooden benches and drum rhythms on their knees. Beside a rack of practice staves stands Coach Mafika—broad-shouldered, grinning beneath a Sunstorm Warden sash—while a shieldbearer construct of woven branches waits in the center ring, a giggling leaf leshy grinning out through its ribs.\n\nFrom the front bench, Amara Kofi waves both arms overhead while Torin Skyflame—naturally wearing full scale mail in the afternoon heat—whoops loud enough to startle the palms.',
+        'Sunlight floods the emerald grass of the Sparring Field as students from all five Houses pack the wooden benches and drum rhythms on their knees. Beside a rack of practice staves stands Coach Mafika—broad-shouldered, grinning beneath a Tempest-Sun Mage sash—while a shieldbearer construct of woven branches waits in the center ring, a giggling leaf leshy grinning out through its ribs.\n\nFrom the front bench, Amara Kofi waves both arms overhead while Torin Skyflame—naturally wearing full scale mail in the afternoon heat—whoops loud enough to startle the palms.',
       startTurnId: 'turn-mafika-rules',
       returnNodeId: 's2-term-hub',
       nextNodeId: 's2-starday-arena',
@@ -610,7 +610,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
         'turn-mafika-rules': {
           id: 'turn-mafika-rules',
           speakerName: 'Coach Mafika',
-          speakerRole: 'Sparring Master · Sunstorm Wardens',
+          speakerRole: 'Sparring Master · Tempest-Sun Mages',
           text: '"WELCOME, INITIATES! Today isn’t about grudges or bruised noses—it’s about proving how four scholars move as one heart when the wind shifts! Three bouts, two of you in the ring at a time, and five minutes to catch your breath in between! Little Sprout and the other pilots won’t pull their punches, so neither should you. Hit the constructs, never the pilots! Want to study your opponents or fire up the bleachers before I strike the gong?"',
           isTopicHub: true,
           hubPrompt: 'Inspect the sparring constructs, rally your classmates in the stands, or step onto the chalk ring.',
@@ -634,14 +634,14 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
             },
             {
               id: 'opt-starday-amara-salute',
-              label: '[Bonded with Amara] Exchange the Sunstorm Warden dawn-drill salute with Amara Kofi in the stands.',
+              label: '[Bonded with Amara] Exchange the Tempest-Sun Mage dawn-drill salute with Amara Kofi in the stands.',
               tone: 'Spirited',
               requiresFlag: 's1_bonded_amara',
               stayOnTurn: true,
               setsFlag: 's2_amara_cheered',
               outcomes: {
                 success:
-                  'Amara leaps onto the bench and returns the crisp two-finger salute, sparking a thunderous rhythmic stomp across the Sunstorm Warden section! "SHOW ’EM OUR DAWN FOOTWORK!" she roars, grinning from ear to ear.',
+                  'Amara leaps onto the bench and returns the crisp two-finger salute, sparking a thunderous rhythmic stomp across the Tempest-Sun Mage section! "SHOW ’EM OUR DAWN FOOTWORK!" she roars, grinning from ear to ear.',
               },
             },
             {
@@ -698,7 +698,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               choice: {
                 id: 's2_starday_style',
                 value: 'discipline',
-                summary: 'Impressed faculty and students alike with crisp, disciplined Sunstorm Warden formation.',
+                summary: 'Impressed faculty and students alike with crisp, disciplined Tempest-Sun Mage formation.',
                 traits: ['disciplined', 'tactical'],
                 note: '{pc} entered the Starday ring with calm, cohesive precision.',
               },
@@ -724,11 +724,11 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
                 value: 'gracious',
                 summary: 'Won campus admiration by honoring both opponents and spectators with generous sportsmanship.',
                 traits: ['gracious', 'humble'],
-                note: '{pc} embodied Sunbough’s cooperative spirit inside the sparring ring.',
+                note: '{pc} embodied Magaambya’s cooperative spirit inside the sparring ring.',
               },
               outcomes: {
                 criticalSuccess:
-                  'The tiny leshy pilot beams so brightly that daisies literally sprout from its leafy crown, bowing deeply in return as Silken-Dawn Nyala and the entire Verdant Canopy section burst into cheers!',
+                  'The tiny leshy pilot beams so brightly that daisies literally sprout from its leafy crown, bowing deeply in return as Silken-Dawn Nyala and the entire Emerald Boughs section burst into cheers!',
                 success:
                   'Your gracious bow wins warm applause from every corner of the yard before the brass gong sounds!',
                 failure:
@@ -744,7 +744,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-starday-arena',
       type: 'combat',
       title: 'Starday Tournament: First Bout',
-      location: 'Sunbough Sparring Field',
+      location: 'Magaambya Sparring Field',
       restAvailability: 'none',
       restReason: 'Coach Mafika allows five minutes between bouts: time for a healing spell, not for Treat Wounds.',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena),
@@ -759,7 +759,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-starday-arena-2',
       type: 'combat',
       title: 'Starday Tournament: Second Bout',
-      location: 'Sunbough Sparring Field',
+      location: 'Magaambya Sparring Field',
       restAvailability: 'none',
       restReason: 'Coach Mafika allows five minutes between bouts: time for a healing spell, not for Treat Wounds.',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena2),
@@ -774,7 +774,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-starday-arena-3',
       type: 'combat',
       title: 'Starday Tournament: Final Bout',
-      location: 'Sunbough Sparring Field',
+      location: 'Magaambya Sparring Field',
       restAvailability: 'full',
       encounter: compileEncounterSpec(SUNBOUGH_BOOK1_ENCOUNTER_MAP.stardayArena3),
       victoryFlag: 's2_starday_won',
@@ -788,11 +788,11 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
       id: 's2-tattoo-ritual',
       type: 'exploration',
       title: 'The Living-Ink Ward Ritual',
-      location: 'Cascade Weavers Study Terrace',
+      location: 'Cascade Bearers Study Terrace',
       backdropUrl: SUNBOUGH_MAPS.campusOverview.url,
       restAvailability: 'short_only',
       narration:
-        'Under a canopy of swaying fern lanterns overlooking the ring-canal, Senior Weaver Instructor Koride prepares a delicate multi-caster ritual to weave protective botanical ink onto a visiting Kafira envoy’s cloak. Beside the copper brazier, chaotic occult prodigy Sadia Omen hovers with chalk-dusted fingers, muttering counter-harmonics under her breath. Your cohort must harmonize primal and arcane resonance across three precise stages.',
+        'Under a canopy of swaying fern lanterns overlooking the ring-canal, Senior Weaver Instructor Koride prepares a delicate multi-caster ritual to weave protective botanical ink onto a visiting Nantambu envoy’s cloak. Beside the copper brazier, chaotic occult prodigy Sadia Omen hovers with chalk-dusted fingers, muttering counter-harmonics under her breath. Your cohort must harmonize primal and arcane resonance across three precise stages.',
       allowExplorationActivityPick: false,
       minHotspotsRequired: 2,
       minHotspotsHint: 'Complete at least two ritual harmonization steps to stabilize the living ink.',
@@ -878,14 +878,14 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
             xPct: 54,
             yPct: 33,
             npcName: 'Instructor Koride',
-            npcRole: 'Senior Ritualist · Cascade Weavers',
+            npcRole: 'Senior Ritualist · Cascade Bearers',
             inlineDialogue: {
               greeting:
-                'Koride wipes a streak of glowing indigo from her cheek and grins warmly. "Steady hands, steady voices—that is the whole secret of cooperative ritual craft! While the pigment cools, ask me anything you like about Cascade Weavers magic... or those fascinating subterranean beetles!"',
+                'Koride wipes a streak of glowing indigo from her cheek and grins warmly. "Steady hands, steady voices—that is the whole secret of cooperative ritual craft! While the pigment cools, ask me anything you like about Cascade Bearers magic... or those fascinating subterranean beetles!"',
               options: [
                 {
                   id: 'inl-koride-old-scholars',
-                  label: 'Ask whether any former Sunbough earth-mage ever combined insect-herding with foundation stonecraft.',
+                  label: 'Ask whether any former Magaambya earth-mage ever combined insect-herding with foundation stonecraft.',
                   skill: 'society',
                   dc: 15,
                   stayOnTurn: true,
@@ -958,7 +958,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           title: 'Wind-Runes & Bold Stories with Torin Skyflame',
           npcId: 'torin-skyflame',
           npcName: 'Torin Skyflame',
-          npcRole: 'Rooftop Daredevil · Monsoon Scribes (Dwarf)',
+          npcRole: 'Rooftop Daredevil · Rain-Scribes (Dwarf)',
           location: 'Spire Dormitory Craft Bench',
           setup:
             'Still clanking cheerfully in half-buckled scale mail, Torin carves bold storm-hawk feathers into his cedar mask with strokes far too vigorous for fine joinery—yet somehow the lines look magnificent.',
@@ -970,7 +970,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               label: 'Match his grin and challenge him to a rooftop wind-line race once the campus mysteries are solved.',
               tone: 'Daring',
               reply:
-                'Torin lets out a booming laugh that rattles the tea saucers! "NOW we’re talking! You’ve got gale-wind in your bones! Come exam week, cram with me—I’ll push you through three Monsoon Scribes drills in the time everyone else takes for two!"',
+                'Torin lets out a booming laugh that rattles the tea saucers! "NOW we’re talking! You’ve got gale-wind in your bones! Come exam week, cram with me—I’ll push you through three Rain-Scribes drills in the time everyone else takes for two!"',
               setsFlag: 's2_bonded_torin',
               choice: {
                 id: 's2_mask_meaning',
@@ -1020,7 +1020,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           title: 'Eerie Omens & Chalk Spirals with Sadia Omen',
           npcId: 'sadia-omen',
           npcName: 'Sadia Omen',
-          npcRole: 'Occult Chaos Magnet · Cascade Weavers',
+          npcRole: 'Occult Chaos Magnet · Cascade Bearers',
           location: 'Spire Dormitory Lantern Alcove',
           setup:
             'Sadia’s spirit mask has three mismatched eyes painted in shimmering violet lacquer; a harmless spark of cold blue static dances around her silver bangle as she whispers in Aklo to stop her varnish from bubbling.',
@@ -1032,7 +1032,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
               label: 'Take her uncanny warning seriously and compare notes on the subterranean limestone clues.',
               tone: 'Perceptive',
               reply:
-                'Sadia’s erratic grin melts into genuine gratitude. "Oh—you actually listened instead of calling me dramatic! Most people just wait for me to set a curtain on fire. Here—keep your boots braced tomorrow near the auditorium aisle. And if Cascade Weavers studies ever tangle you up, let me lend you a little chaotic luck!"',
+                'Sadia’s erratic grin melts into genuine gratitude. "Oh—you actually listened instead of calling me dramatic! Most people just wait for me to set a curtain on fire. Here—keep your boots braced tomorrow near the auditorium aisle. And if Cascade Bearers studies ever tangle you up, let me lend you a little chaotic luck!"',
               setsFlag: 's2_bonded_sadia',
               choice: {
                 id: 's2_mask_meaning',
@@ -1081,19 +1081,19 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           title: 'River-Croc Company with Ndali Whisperbone',
           npcId: 'ndali-whisperbone',
           npcName: 'Ndali Whisperbone',
-          npcRole: 'Bone-Whisper Augur · Chroniclers’ Hearth',
+          npcRole: 'Bone-Whisper Augur · Uzunjati',
           location: 'Spire Dormitory North Courtyard Steps',
           setup:
             'Ndali paints delicate pale-gold ripples onto a graceful river-heron mask while her fuzzy two-foot river-croc, Miri, dozes contentedly across her slippers, humming softly whenever Ndali hums.',
           prompt:
-            '"My family back home wanted me to inherit ledgers, silk gowns, and neat little marriages," Ndali murmurs, tracing the heron’s eye with a fine brush. "Coming to Sunbough was the first choice that was truly mine. When you put on your mask tomorrow, are you stepping away from an old shadow—or stepping toward a new promise?"',
+            '"My family back home wanted me to inherit ledgers, silk gowns, and neat little marriages," Ndali murmurs, tracing the heron’s eye with a fine brush. "Coming to Magaambya was the first choice that was truly mine. When you put on your mask tomorrow, are you stepping away from an old shadow—or stepping toward a new promise?"',
           responses: [
             {
               id: 'resp-ndali-promise',
               label: '"Toward a new promise—one we get to write alongside friends who chose to be here."',
               tone: 'Heartfelt',
               reply:
-                'Ndali smiles softly, and Miri lets out a tiny contented chirp. "I like that answer very much. Leaving home is frightening, yet evenings like this make it feel completely right. If Chroniclers’ Hearth archives ever overwhelm you, come sit beside me—we’ll turn missteps into steady notes together."',
+                'Ndali smiles softly, and Miri lets out a tiny contented chirp. "I like that answer very much. Leaving home is frightening, yet evenings like this make it feel completely right. If Uzunjati archives ever overwhelm you, come sit beside me—we’ll turn missteps into steady notes together."',
               setsFlag: 's2_bonded_ndali',
               choice: {
                 id: 's2_mask_meaning',
@@ -1144,19 +1144,19 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           title: 'Endgame Strategy & Stories with Kweku Talespin',
           npcId: 'kweku-talespin',
           npcName: 'Kweku Talespin',
-          npcRole: 'Eclectic Researcher & Game Host · Chroniclers’ Hearth',
+          npcRole: 'Eclectic Researcher & Game Host · Uzunjati',
           location: 'Spire Dormitory Game Table',
           setup:
-            'Kweku has somehow carved an ornate owl mask, laid out a 400-year-old river-trade strategy board, and stacked six open reference books into a fortress around his elbows—all while beaming like the happiest host in Kafira.',
+            'Kweku has somehow carved an ornate owl mask, laid out a 400-year-old river-trade strategy board, and stacked six open reference books into a fortress around his elbows—all while beaming like the happiest host in Nantambu.',
           prompt:
-            '"Aha! Pull up a stool—five minutes before lacquer dries is the *exact* right window for a blitz opening of River-Barge Gambit! Speaking of gambits, did you know the founder of Chroniclers’ Hearth once debated a sphinx for seven hours over the proper rules of turn order? Anyway—what’s your cohort’s winning strategy for surviving the rest of Book One?"',
+            '"Aha! Pull up a stool—five minutes before lacquer dries is the *exact* right window for a blitz opening of River-Barge Gambit! Speaking of gambits, did you know the founder of Uzunjati once debated a sphinx for seven hours over the proper rules of turn order? Anyway—what’s your cohort’s winning strategy for surviving the rest of Book One?"',
           responses: [
             {
               id: 'resp-kweku-game',
               label: 'Accept his five-minute blitz challenge and trade clever tactical openings across the carved board.',
               tone: 'Clever',
               reply:
-                'Kweku’s eyes widen as you spring a crisp three-move river blockade. "WHOA! A Crescent-Canal sacrifice?! Nobody pulls that off on their first game! Alright—you have permanent VIP seats at my biweekly game-and-cram table. Stick with me and you’ll never feel fatigue cramming Chroniclers’ Hearth lore!"',
+                'Kweku’s eyes widen as you spring a crisp three-move river blockade. "WHOA! A Crescent-Canal sacrifice?! Nobody pulls that off on their first game! Alright—you have permanent VIP seats at my biweekly game-and-cram table. Stick with me and you’ll never feel fatigue cramming Uzunjati lore!"',
               setsFlag: 's2_bonded_kweku',
               choice: {
                 id: 's2_mask_meaning',
@@ -1205,7 +1205,7 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
           title: 'First-Term Check-In with Kess Bonewhisper',
           npcId: 'kess-bonewhisper',
           npcName: 'Kess Bonewhisper',
-          npcRole: 'Bonekeeper-in-Training · Monsoon Scribes (Hyena-Kin)',
+          npcRole: 'Bonekeeper-in-Training · Rain-Scribes (Hyena-Kin)',
           location: 'Spire Dormitory Hearth Corner',
           setup:
             'Kess holds up a carefully sanded wild-dog mask dotted with bright ochre spots, far steadier than the nervous initiate you met in Orientation Week, while Pebble naps peacefully beside a bowl of grain.',
@@ -1270,10 +1270,10 @@ export const SUNBOUGH_SESSION_2_FIRST_TERM: SessionModule = {
     's2-debrief': {
       id: 's2-debrief',
       type: 'debrief',
-      title: 'Masked Scholars of the Sunbough Collegium',
+      title: 'Masked Scholars of the Magaambya',
       location: 'Tireless Auditorium · Council Gallery',
       baseSummary:
-        'Your cohort earned its First Masking laurels under fire—debating campus mysteries with Lore-Keeper Tunde and Instructor Koride, saving the Dining Hall Kitchen and Tree-Stump Library, shining before cheering peers in Coach Mafika’s Starday exhibition, carving your spirit masks with Spire Dormitory friends, and defending Tireless Auditorium from a subterranean ambush. Return to the Sunbough Campus Hub to record your Spirit Masks in the Mask Workshop, advance your Academia Branch levels, and level up to Level 3.',
+        'Your cohort earned its First Masking laurels under fire—debating campus mysteries with Lore-Keeper Tunde and Instructor Koride, saving the Dining Hall Kitchen and Tree-Stump Library, shining before cheering peers in Coach Mafika’s Starday exhibition, carving your spirit masks with Spire Dormitory friends, and defending Tireless Auditorium from a subterranean ambush. Return to the Magaambya Campus Hub to record your Spirit Masks in the Mask Workshop, advance your Academia Branch levels, and level up to Level 3.',
       xpAward: 540,
       goldAwardPerPc: 20,
       reputationAward: 5,
