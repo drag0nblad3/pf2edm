@@ -81,7 +81,31 @@ import {
   resolveSideCampaignCreatureSpriteId,
   sideCampaignSpriteUri,
 } from '../src/data/sideCampaignSpriteMetadata';
-import type { CampaignState, CombatEncounterData } from '../src/types/pf2e';
+import type { CampaignState, CombatEncounterData, Combatant, SessionModule } from '../src/types/pf2e';
+import { createCampaignState } from '../src/data/campaigns/factory';
+import { STARSTONE_CAMPAIGN_ID } from '../src/data/campaigns/definitions';
+import { SUNBOUGH_CAMPAIGN_ID } from '../src/data/campaigns/sunbough/module';
+import { SUNBOUGH_MAPS } from '../src/data/campaigns/sunbough/maps';
+import {
+  deriveSunboughCampaignPhase,
+  executeSunboughCombatPower,
+  FIELD_PARTNER_SPECS,
+} from '../src/data/campaigns/sunbough/campusRuntime';
+import { ASHES_CAMPAIGN_ID } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/module';
+import { ASHES_MAPS } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/mapsAndEncounters';
+import {
+  CRUSADER_RELIC_GIFTS,
+  createInitialAshesState,
+} from '../src/data/campaigns/ashes-of-the-whispering-tyrant/subsystems';
+import {
+  describeRelicGiftStatus,
+  executeAshesRelicPower,
+  projectAshesRelicCombatGrants,
+} from '../src/data/campaigns/ashes-of-the-whispering-tyrant/relicRuntime';
+import { validatePartyForSession } from '../src/lib/pf2eRules';
+import { canAccessSessionOutfitter } from '../src/lib/campaigns/sessionPresentation';
+import { milestoneLevel, usesMilestoneAdvancement } from '../src/lib/campaigns/milestoneAdvancement';
+import { registerBuiltInAdventurePaths } from '../src/data/campaigns/registerBuiltInAdventurePaths';
 
 function runTests() {
   // ---------------------------------------------------------------------------
@@ -515,6 +539,346 @@ function runTests() {
     }),
     'wb-alghollthu-master',
   );
+
+  // ---------------------------------------------------------------------------
+  // 7. Cross-Campaign Progression, World Flags, Battlemaps & Runtime Regressions
+  // ---------------------------------------------------------------------------
+  registerBuiltInAdventurePaths();
+  const playableIds = [STARSTONE_CAMPAIGN_ID, SUNBOUGH_CAMPAIGN_ID, ASHES_CAMPAIGN_ID] as const;
+
+  // 7a. Linear Level 1 -> 20 progression never fails validatePartyForSession
+  for (const campaignId of playableIds) {
+    let campaign = createCampaignState(campaignId);
+    assert.ok(campaign.sessions.length >= 20, `${campaignId} should have full 1-20 session catalog`);
+    const activeIds = new Set(campaign.activePartyIds);
+    let party = campaign.roster
+      .filter((pc) => activeIds.has(pc.id))
+      .map((pc) => ({ ...pc, level: 1, xp: 0 }));
+    assert.ok(party.length >= 4, `${campaignId} should start with at least 4 active PCs`);
+
+    for (const session of campaign.sessions) {
+      const check = validatePartyForSession(party, session.levelRange);
+      assert.equal(
+        check.valid,
+        true,
+        `${campaignId} session ${session.sessionNumber} (${session.title}) failed validatePartyForSession at L${party[0].level} (${party[0].xp} XP): ${check.reasons.join(' | ')}`,
+      );
+      if (usesMilestoneAdvancement(campaign)) {
+        const nextLevel = milestoneLevel(campaign, session.sessionNumber);
+        campaign = {
+          ...campaign,
+          completedSessions: [
+            ...campaign.completedSessions,
+            {
+              sessionNumber: session.sessionNumber,
+              sessionId: session.id,
+              title: session.title,
+              completedAt: '2026-12-29T00:00:00Z',
+              summary: 'Completed in progression test',
+              partyIds: party.map((p) => p.id),
+            } as unknown as CampaignState['completedSessions'][number],
+          ],
+        };
+        party = party.map((pc) => ({ ...pc, level: Math.max(pc.level, nextLevel), xp: 0 }));
+      } else {
+        const gainXp = session.advancementXp ?? 0;
+        party = party.map((pc) => {
+          let level = pc.level;
+          let xp = pc.xp + gainXp;
+          while (xp >= 1000 && level < 20) {
+            level += 1;
+            xp -= 1000;
+          }
+          return { ...pc, level, xp };
+        });
+      }
+    }
+    assert.equal(party[0].level, 20, `${campaignId} should reach Level 20 by campaign end`);
+  }
+
+  // 7b. Every requiresFlag / triggerFlag in playable campaigns is actually set somewhere
+  const collectSessionFlags = (sessions: readonly SessionModule[]) => {
+    const setFlags = new Set<string>();
+    const refFlags = new Set<string>();
+
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) {
+        for (const item of node) walk(item);
+        return;
+      }
+      const obj = node as Record<string, unknown>;
+      // Conversation / story choice records emit `choice:<choice.id>:<choice.value>`
+      if (obj.choice && typeof obj.choice === 'object') {
+        const ch = obj.choice as Record<string, unknown>;
+        if (typeof ch.id === 'string' && typeof ch.value === 'string') {
+          setFlags.add(`choice:${ch.id}:${ch.value}`);
+        }
+      }
+      for (const [k, v] of Object.entries(obj)) {
+        if (typeof v === 'string' && v.trim()) {
+          if (
+            k === 'setsFlag' ||
+            k === 'setFlagOnSuccess' ||
+            k === 'setsFlagOnSolve' ||
+            k === 'setsFlagOnVictory' ||
+            k === 'setsFlagOnComplete' ||
+            k === 'setsFlagOnFailure' ||
+            k === 'victoryFlag' ||
+            k === 'winFlag' ||
+            k === 'flag'
+          ) {
+            setFlags.add(v);
+          } else if (k === 'finishedFlag') {
+            setFlags.add(v);
+            setFlags.add(`${v}:place-1`);
+            setFlags.add(`${v}:place-2`);
+            setFlags.add(`${v}:place-3`);
+          } else if (k === 'requiresFlag' || k === 'triggerFlag') {
+            refFlags.add(v);
+          }
+        } else if (Array.isArray(v)) {
+          if (
+            k === 'extraFlagsOnSuccess' ||
+            k === 'setsFlagsOnVictory' ||
+            k === 'victoryFlags' ||
+            k === 'grantWorldFlags' ||
+            k === 'worldFlags'
+          ) {
+            for (const f of v) {
+              if (typeof f === 'string' && f.trim()) setFlags.add(f);
+            }
+          } else {
+            walk(v);
+          }
+        } else if (v && typeof v === 'object') {
+          walk(v);
+        }
+      }
+    };
+
+    for (const s of sessions) walk(s);
+    return { setFlags, refFlags };
+  };
+
+  for (const campaignId of playableIds) {
+    const campaign = createCampaignState(campaignId);
+    const { setFlags, refFlags } = collectSessionFlags(campaign.sessions);
+    // Include subsystem/state flags that are set by campaign subsystems or initial state
+    for (const f of campaign.worldFlags) setFlags.add(f);
+    // Include flags explicitly checked in runtime phase derivation
+    if (campaignId === SUNBOUGH_CAMPAIGN_ID) {
+      assert.equal(
+        deriveSunboughCampaignPhase(['s12_embassy_commissioned'], 0, null).bookNumber,
+        4,
+        's12_embassy_commissioned should advance Sunbough phase to Book 4',
+      );
+      assert.equal(
+        deriveSunboughCampaignPhase(['s16_plaza_pact_sealed'], 0, null).bookNumber,
+        5,
+        's16_plaza_pact_sealed should advance Sunbough phase to Book 5',
+      );
+      assert.ok(setFlags.has('s12_embassy_commissioned'), 's12_embassy_commissioned must be set in Sunbough');
+      assert.ok(setFlags.has('s16_plaza_pact_sealed'), 's16_plaza_pact_sealed must be set in Sunbough');
+    }
+    const deadFlags = [...refFlags].filter((f) => !setFlags.has(f));
+    assert.deepEqual(
+      deadFlags,
+      [],
+      `${campaignId} has referenced requiresFlag/triggerFlag values never set in any session: ${deadFlags.join(', ')}`,
+    );
+  }
+
+  // 7c. Every battlemap URL in Sunbough and Ashes resolves to an existing file in public/assets/aistudio/ and uses BASE_URL
+  const aistudioDir = path.resolve(process.cwd(), 'public/assets/aistudio');
+  for (const [label, mapsObj] of [
+    ['Sunbough', SUNBOUGH_MAPS],
+    ['Ashes', ASHES_MAPS],
+  ] as const) {
+    for (const [key, spec] of Object.entries(mapsObj)) {
+      const marker = 'assets/aistudio/';
+      const idx = spec.url.indexOf(marker);
+      assert.ok(idx >= 0, `${label} map ${key} url should contain ${marker}: ${spec.url}`);
+      const relFile = spec.url.slice(idx + marker.length);
+      const diskPath = path.join(aistudioDir, relFile);
+      assert.ok(fs.existsSync(diskPath), `${label} map ${key} missing file on disk: ${diskPath}`);
+    }
+  }
+  const ashesMapsSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/data/campaigns/ashes-of-the-whispering-tyrant/mapsAndEncounters.ts'),
+    'utf8',
+  );
+  assert.ok(
+    ashesMapsSource.includes('import.meta.env?.BASE_URL') && !ashesMapsSource.includes("url: '/assets/aistudio/"),
+    'Ashes mapsAndEncounters.ts must prefix battlemap URLs with import.meta.env?.BASE_URL',
+  );
+  const ashesAssetManifest = JSON.parse(
+    fs.readFileSync(
+      path.resolve(process.cwd(), 'src/data/campaigns/ashes-of-the-whispering-tyrant/asset-generation-list.json'),
+      'utf8',
+    ),
+  ) as { assets: Array<{ id: string; category: string; src?: string }> };
+  for (const asset of ashesAssetManifest.assets.filter((a) => a.category === 'battlemap' && a.src)) {
+    const rel = asset.src!.replace(/^\/assets\/aistudio\//, '');
+    assert.ok(
+      rel.endsWith('.webp') && fs.existsSync(path.join(aistudioDir, rel)),
+      `Ashes asset-generation-list.json battlemap ${asset.id} must resolve to an existing .webp file: ${asset.src}`,
+    );
+  }
+
+  // 7d. Early-session outfitter access in Sunbough (Session 1) and Ashes (Session 0/1)
+  const sunboughFresh = createCampaignState(SUNBOUGH_CAMPAIGN_ID);
+  const ashesFresh = createCampaignState(ASHES_CAMPAIGN_ID);
+  const stubHubNode = { id: 'stub-hub', type: 'hub' } as unknown as CampaignState['sessions'][number]['nodes'][string];
+  const stubConvNode = { id: 'stub-conv', type: 'conversation' } as unknown as CampaignState['sessions'][number]['nodes'][string];
+  const stubCombatNode = { id: 'stub-combat', type: 'combat' } as unknown as CampaignState['sessions'][number]['nodes'][string];
+  assert.equal(canAccessSessionOutfitter(sunboughFresh, 1, stubHubNode), true);
+  assert.equal(canAccessSessionOutfitter(sunboughFresh, 1, stubConvNode), true);
+  assert.equal(canAccessSessionOutfitter(sunboughFresh, 1, stubCombatNode), false);
+  assert.equal(canAccessSessionOutfitter(ashesFresh, 0, stubHubNode), true);
+  assert.equal(canAccessSessionOutfitter(ashesFresh, 1, stubConvNode), true);
+  assert.equal(canAccessSessionOutfitter(ashesFresh, 0, stubCombatNode), false);
+
+  // 7e. Ashes relic runtime: party-wide bonuses without bound relic + all 30 gifts live
+  const unboundPc = ashesFresh.roster[0];
+  const ashesStateUnbound = {
+    ...createInitialAshesState(),
+    consecratedSites: ['sallowfield-crypt', 'carrion-hill-ossuary'] as ('sallowfield-crypt' | 'carrion-hill-ossuary')[],
+    bastionUpgrades: ['scout-stables'] as ('scout-stables')[],
+    characterRelics: {},
+  };
+  const unboundProj = projectAshesRelicCombatGrants([unboundPc], ashesStateUnbound);
+  const unboundConds = unboundProj.partyStartingConditions[unboundPc.id] ?? [];
+  assert.equal(unboundConds.length, 1, 'PC without bound relic should still receive Seal-Chord and Scout Stables');
+  assert.ok(unboundConds[0].note?.startsWith('Lantern Watch:'), 'Unbound PC condition should use Lantern Watch fallback label');
+  assert.ok(
+    unboundConds[0].checkModifiers?.some((m) => m.selector === 'save' && m.value === 1) &&
+      unboundConds[0].checkModifiers?.some((m) => m.selector === 'perception' && m.value === 1),
+    'Unbound PC should receive both Fivefold Seal-Chord save bonus and Scout Stables Perception bonus',
+  );
+
+  for (const gift of CRUSADER_RELIC_GIFTS) {
+    const status = describeRelicGiftStatus(
+      gift,
+      {
+        characterId: unboundPc.id,
+        keepsakeName: 'Test Keepsake',
+        keepsakeForm: 'lantern-charm',
+        primaryAspect: gift.aspect,
+        secondaryAspect: null,
+        awakenedGiftIds: [gift.id],
+        capstoneFlareUsedToday: false,
+      },
+      20,
+      5,
+    );
+    assert.equal(status.kind, 'live-in-combat');
+    assert.notEqual(
+      status.detail,
+      'Awakened · Tracked on combatant card',
+      `Crusader Relic gift ${gift.id} must not be flavor-only`,
+    );
+  }
+
+  // Execute one newly wired Ashes active power (Purge Gravelands Blight) and verify blight removal
+  const makeTestCombatant = (id: string, side: 'pc' | 'enemy', x: number, y: number): Combatant => ({
+    id,
+    name: id,
+    side,
+    level: 13,
+    currentHp: 100,
+    maxHp: 120,
+    ac: 30,
+    saves: { fortitude: 15, reflex: 15, will: 15 },
+    perception: 18,
+    speedFt: 25,
+    x,
+    y,
+    initiative: 10,
+    defeated: false,
+    conditions: [],
+    traits: side === 'enemy' ? ['undead'] : [],
+  } as unknown as Combatant);
+
+  const blightActor = makeTestCombatant('pc-1', 'pc', 2, 2);
+  const blightedAlly: Combatant = {
+    ...makeTestCombatant('pc-2', 'pc', 3, 2),
+    conditions: [{ name: 'Sickened', value: 1 }],
+  };
+  const purgeRes = executeAshesRelicPower(
+    [blightActor, blightedAlly],
+    blightActor.id,
+    {
+      id: 'relic-life-M2-purge-blight',
+      name: 'Purge Gravelands Blight',
+      keepsakeName: 'Silver Lantern',
+      actionCost: 2,
+      frequency: 'once per day',
+      targetKind: 'ally',
+      rangeFt: 30,
+      summary: 'Purge blight',
+      mechanicalContract: 'Counteract blight',
+    },
+    blightedAlly.id,
+  );
+  assert.equal(purgeRes.ok, true);
+  const updatedAlly = purgeRes.combatants.find((c) => c.id === blightedAlly.id)!;
+  assert.equal(updatedAlly.conditions.some((c) => c.name === 'Sickened'), false, 'Purge Gravelands Blight should remove Sickened');
+  assert.ok(updatedAlly.conditions.some((c) => c.name === 'Relic Gift' && c.durationRounds === 2));
+
+  // 7f. Sunbough executeSunboughCombatPower attaches finite durationRounds, sourceId, and applicationId
+  const sunActor = makeTestCombatant('scholar-1', 'pc', 2, 2);
+  const sunEnemy = makeTestCombatant('foe-1', 'enemy', 4, 2);
+  const zahirSpec = FIELD_PARTNER_SPECS.find((p) => p.peerId === 'zahir-slypaw')!;
+  const sunEnemyRes = executeSunboughCombatPower(
+    [sunActor, sunEnemy],
+    sunActor.id,
+    {
+      id: zahirSpec.powerId,
+      name: zahirSpec.powerName,
+      keepsakeName: zahirSpec.name,
+      actionCost: zahirSpec.actionCost,
+      frequency: 'Once per encounter',
+      targetKind: zahirSpec.targetKind,
+      rangeFt: zahirSpec.rangeFt,
+      summary: zahirSpec.summary,
+      mechanicalContract: zahirSpec.mechanicalContract,
+    },
+    sunEnemy.id,
+  );
+  assert.equal(sunEnemyRes.ok, true);
+  const debuffedFoe = sunEnemyRes.combatants.find((c) => c.id === sunEnemy.id)!;
+  assert.ok(debuffedFoe.conditions.length >= 2);
+  for (const cond of debuffedFoe.conditions) {
+    assert.ok(typeof cond.durationRounds === 'number' && cond.durationRounds > 0, `Sunbough enemy condition ${cond.name} must have finite durationRounds`);
+    assert.ok(Boolean(cond.sourceId), `Sunbough enemy condition ${cond.name} must have sourceId`);
+    assert.ok(Boolean(cond.applicationId), `Sunbough enemy condition ${cond.name} must have applicationId`);
+  }
+
+  const amaraSpec = FIELD_PARTNER_SPECS.find((p) => p.peerId === 'amara-kofi')!;
+  const sunAuraRes = executeSunboughCombatPower(
+    [sunActor, sunEnemy],
+    sunActor.id,
+    {
+      id: amaraSpec.powerId,
+      name: amaraSpec.powerName,
+      keepsakeName: amaraSpec.name,
+      actionCost: amaraSpec.actionCost,
+      frequency: 'Once per encounter',
+      targetKind: amaraSpec.targetKind,
+      rangeFt: amaraSpec.rangeFt,
+      summary: amaraSpec.summary,
+      mechanicalContract: amaraSpec.mechanicalContract,
+    },
+  );
+  assert.equal(sunAuraRes.ok, true);
+  const buffedScholar = sunAuraRes.combatants.find((c) => c.id === sunActor.id)!;
+  assert.ok(buffedScholar.conditions.length >= 1);
+  for (const cond of buffedScholar.conditions) {
+    assert.ok(typeof cond.durationRounds === 'number' && cond.durationRounds > 0, `Sunbough aura condition ${cond.name} must have finite durationRounds`);
+    assert.ok(Boolean(cond.sourceId), `Sunbough aura condition ${cond.name} must have sourceId`);
+    assert.ok(Boolean(cond.applicationId), `Sunbough aura condition ${cond.name} must have applicationId`);
+  }
 
   console.log('ALL SIDE-CAMPAIGN MYSTERY, MODULE & SPRITE ATLAS TESTS PASSED!');
 }

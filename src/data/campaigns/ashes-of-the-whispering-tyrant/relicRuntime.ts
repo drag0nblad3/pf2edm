@@ -45,10 +45,13 @@ const ACTIVE_POWER_META: Readonly<
 > = {
   'relic-life-m1-field-mend': { targetKind: 'ally', rangeFt: 5 },
   'relic-life-M1-vital-bastion': { targetKind: 'self', rangeFt: 15 },
+  'relic-life-M2-purge-blight': { targetKind: 'ally', rangeFt: 30 },
   'relic-soul-m1-ghost-edge': { targetKind: 'self', rangeFt: 0 },
   'relic-soul-M1-spirit-rebuke': { targetKind: 'enemy', rangeFt: 30 },
+  'relic-soul-g-unshackle-vessel': { targetKind: 'self', rangeFt: 30 },
   'relic-light-m1-watchfire-beam': { targetKind: 'enemy', rangeFt: 30 },
   'relic-light-M1-consecrated-flare': { targetKind: 'enemy', rangeFt: 60 },
+  'relic-light-M2-pierce-shroud': { targetKind: 'self', rangeFt: 30 },
   'relic-light-g-sunburst-vigil': { targetKind: 'self', rangeFt: 30 },
   'relic-shadow-m1-ash-cloak': { targetKind: 'self', rangeFt: 0 },
   'relic-shadow-m2-dusk-step': { targetKind: 'self', rangeFt: 0 },
@@ -57,9 +60,24 @@ const ACTIVE_POWER_META: Readonly<
   'relic-death-M1-sever-tether': { targetKind: 'enemy', rangeFt: 60 },
   'relic-death-g-final-sentence': { targetKind: 'enemy', rangeFt: 60 },
   'relic-metal-m1-silver-sheen': { targetKind: 'self', rangeFt: 0 },
+  'relic-metal-M1-sunder-curse': { targetKind: 'enemy', rangeFt: 10 },
   'relic-metal-M2-forged-aegis': { targetKind: 'self', rangeFt: 15 },
   'relic-metal-g-ozem-bastion': { targetKind: 'self', rangeFt: 0 },
 };
+
+const AUTO_PASSIVE_GIFT_IDS = new Set<string>([
+  'relic-life-m2-plague-ward',
+  'relic-life-g-crusader-revival',
+  'relic-soul-m2-anchor-spirit',
+  'relic-soul-M2-ward-soul-tether',
+  'relic-light-m2-lantern-halo',
+  'relic-shadow-m1-ash-cloak',
+  'relic-shadow-M1-snuff-scent',
+  'relic-shadow-M2-umbral-riposte',
+  'relic-death-m2-grave-ward',
+  'relic-death-M2-doom-counter',
+  'relic-metal-m2-bulwark-rivet',
+]);
 
 export type AshesEscalationPhase =
   | 'act1-border-watch'
@@ -151,7 +169,8 @@ export function projectAshesRelicCombatGrants(
 
   for (const pc of party) {
     const relic: CharacterRelicRecord | undefined = state.characterRelics[pc.id];
-    if (!relic || (relic.awakenedGiftIds.length === 0 && sitesCount < 2 && !hasScoutStables)) {
+    const hasRelicGifts = Boolean(relic && relic.awakenedGiftIds.length > 0);
+    if (!hasRelicGifts && sitesCount < 2 && !hasScoutStables) {
       continue;
     }
 
@@ -159,6 +178,7 @@ export function projectAshesRelicCombatGrants(
     const resistances = new Map<string, number>();
     const activeNotes: string[] = [];
     const powers: ActiveRelicPowerSpec[] = [];
+    const sourceLabel = relic?.keepsakeName || 'Lantern Watch';
 
     const addResistance = (type: string, value: number) => {
       const prev = resistances.get(type) ?? 0;
@@ -189,7 +209,7 @@ export function projectAshesRelicCombatGrants(
       activeNotes.push('Ash-Line Scout Stables (+1 circumstance Perception)');
     }
 
-    for (const giftId of relic.awakenedGiftIds) {
+    for (const giftId of relic?.awakenedGiftIds ?? []) {
       const gift = GIFT_BY_ID.get(giftId);
       if (!gift) continue;
 
@@ -198,7 +218,7 @@ export function projectAshesRelicCombatGrants(
         powers.push({
           id: gift.id,
           name: gift.name,
-          keepsakeName: relic.keepsakeName,
+          keepsakeName: sourceLabel,
           actionCost: gift.actionCost === '2-actions' ? 2 : 1,
           frequency: gift.frequency,
           targetKind: activeMeta.targetKind,
@@ -219,6 +239,18 @@ export function projectAshesRelicCombatGrants(
             anyEffectTraits: ['disease', 'void', 'necromancy'],
           });
           activeNotes.push('Ash-Line Plague Ward (+1 status Fort vs disease/void)');
+          break;
+
+        case 'relic-life-g-crusader-revival':
+          checkModifiers.push({
+            kind: 'check',
+            selector: 'save',
+            type: 'status',
+            value: 2,
+            anyEffectTraits: ['death', 'void'],
+          });
+          addResistance('void', 10);
+          activeNotes.push('Vigil’s Unbroken Breath (+2 status saves vs death/void, resist 10 void)');
           break;
 
         case 'relic-soul-m2-anchor-spirit':
@@ -266,10 +298,41 @@ export function projectAshesRelicCombatGrants(
           activeNotes.push('Veil Against Lifesense (resist 5 cold/void)');
           break;
 
+        case 'relic-shadow-M2-umbral-riposte':
+          checkModifiers.push({
+            kind: 'check',
+            selector: 'save',
+            attribute: 'dex',
+            type: 'status',
+            value: 1,
+          });
+          activeNotes.push('Umbral Counter-Step (+1 status Reflex)');
+          break;
+
         case 'relic-death-m2-grave-ward': {
           const voidRes = Math.max(2, Math.floor(pc.level / 2));
           addResistance('void', voidRes);
           activeNotes.push(`Funerary Equilibrium (resist ${voidRes} void)`);
+          break;
+        }
+
+        case 'relic-death-M2-doom-counter':
+          checkModifiers.push({
+            kind: 'check',
+            selector: 'save',
+            type: 'status',
+            value: 2,
+            anyEffectTraits: ['death', 'necromancy', 'undead'],
+          });
+          activeNotes.push('Judgment of the Boneyard (+2 status saves vs death/necromancy/undead)');
+          break;
+
+        case 'relic-metal-m2-bulwark-rivet': {
+          const physRes = Math.max(2, Math.floor(pc.level / 2));
+          addResistance('bludgeoning', physRes);
+          addResistance('piercing', physRes);
+          addResistance('slashing', physRes);
+          activeNotes.push(`Lastwall Bulwark Plate (resist ${physRes} physical)`);
           break;
         }
 
@@ -285,7 +348,7 @@ export function projectAshesRelicCombatGrants(
           name: 'Relic Gift',
           sourceId: `ashes-relic:${pc.id}`,
           applicationId: `ashes-relic:${pc.id}`,
-          note: `${relic.keepsakeName}: ${activeNotes.join(' · ')}`,
+          note: `${sourceLabel}: ${activeNotes.join(' · ')}`,
           ...(checkModifiers.length > 0 ? { checkModifiers } : {}),
         },
       ];
@@ -336,6 +399,49 @@ export function executeAshesRelicPower(
         actionsSpent: 0,
       };
     }
+    if (power.id === 'relic-life-M2-purge-blight') {
+      const purgedNames = new Set(['sickened', 'drained', 'enfeebled']);
+      const cleansed = combatants.map((c) => {
+        if (c.id !== recipient.id) return c;
+        return {
+          ...c,
+          conditions: c.conditions.filter((cond) => {
+            const lower = cond.name.toLowerCase();
+            if (purgedNames.has(lower)) return false;
+            if (lower === 'persistent damage' && ['void', 'poison', 'negative'].includes((cond.damageType ?? '').toLowerCase())) {
+              return false;
+            }
+            return true;
+          }),
+        };
+      });
+      const next = settleCombatConditionGrants(cleansed, recipient.id, [
+        {
+          name: 'Relic Gift',
+          sourceId: `${power.id}:${actor.id}`,
+          applicationId: `${power.id}:${actor.id}`,
+          durationRounds: 2,
+          note: `${power.name}: purged blight conditions (+2 status Fortitude vs disease/void)`,
+          checkModifiers: [
+            {
+              kind: 'check',
+              selector: 'save',
+              attribute: 'con',
+              type: 'status',
+              value: 2,
+              anyEffectTraits: ['disease', 'void', 'necromancy'],
+            },
+          ],
+        },
+      ]);
+      return {
+        ok: true,
+        combatants: next,
+        detail: `${power.keepsakeName} invokes ${power.name}: purges blight and wards ${recipient.name} for 2 rounds.`,
+        actionsSpent: power.actionCost,
+      };
+    }
+
     const rolled = rollDie(8) + actor.level;
     const healed = applyCombatHealing([...combatants], recipient.id, rolled, {
       magical: true,
@@ -433,6 +539,35 @@ export function executeAshesRelicPower(
       };
     }
 
+    if (power.id === 'relic-metal-M1-sunder-curse') {
+      const d20 = rollDie(20);
+      const saveTotal = d20 + target.saves.fortitude;
+      if (saveTotal < relicDc) {
+        const next = settleCombatConditionGrants(combatants, target.id, [
+          {
+            name: 'Relic Gift',
+            sourceId: `${power.id}:${actor.id}`,
+            applicationId: `${power.id}:${actor.id}`,
+            durationRounds: 2,
+            note: `${power.name}: cracked armor (-1 status penalty to AC)`,
+            checkModifiers: [{ kind: 'dc', selector: 'ac', type: 'status', value: -1 }],
+          },
+        ]);
+        return {
+          ok: true,
+          combatants: next,
+          detail: `${power.name} (DC ${relicDc}): ${target.name} fails Fortitude (${saveTotal}) — armor sundered (-1 status AC for 2 rounds)!`,
+          actionsSpent: power.actionCost,
+        };
+      }
+      return {
+        ok: true,
+        combatants: [...combatants],
+        detail: `${power.name} (DC ${relicDc}): ${target.name} resists with Fortitude ${saveTotal}.`,
+        actionsSpent: power.actionCost,
+      };
+    }
+
     // General enemy save/rebuke power (Spirit Rebuke, Dawn-Lance Flare, Final Sentence)
     const saveMod = power.id === 'relic-soul-M1-spirit-rebuke' ? target.saves.will : target.saves.reflex;
     const d20 = rollDie(20);
@@ -456,7 +591,24 @@ export function executeAshesRelicPower(
     };
   }
 
-  // Self-buff / aura relic powers (Spirit-Tethered Edge, Ash-Mist Cloak, Crusader's Silver Sheen, Auras)
+  // Self-buff / aura / emanation relic powers
+  let working = [...combatants];
+  if (power.id === 'relic-soul-g-unshackle-vessel') {
+    const freed = new Set(['controlled', 'confused', 'frightened']);
+    working = working.map((c) =>
+      c.side === actor.side && !c.defeated && isNear(actor, c, power.rangeFt)
+        ? { ...c, conditions: c.conditions.filter((cond) => !freed.has(cond.name.toLowerCase())) }
+        : c,
+    );
+  } else if (power.id === 'relic-light-M2-pierce-shroud') {
+    const shrouds = new Set(['concealed', 'hidden', 'invisible']);
+    working = working.map((c) =>
+      c.side !== actor.side && !c.defeated && isNear(actor, c, power.rangeFt)
+        ? { ...c, conditions: c.conditions.filter((cond) => !shrouds.has(cond.name.toLowerCase())) }
+        : c,
+    );
+  }
+
   const grants: ConditionInstance[] = [
     {
       name: 'Relic Gift',
@@ -468,13 +620,28 @@ export function executeAshesRelicPower(
         ? { checkModifiers: [{ kind: 'dc' as const, selector: 'ac' as const, type: 'status' as const, value: 1 }] }
         : power.id === 'relic-light-g-sunburst-vigil'
           ? { checkModifiers: [{ kind: 'check' as const, selector: 'save' as const, type: 'status' as const, value: 1 }] }
-          : {}),
+          : power.id === 'relic-soul-g-unshackle-vessel'
+            ? {
+                checkModifiers: [
+                  {
+                    kind: 'check' as const,
+                    selector: 'save' as const,
+                    attribute: 'wis' as const,
+                    type: 'status' as const,
+                    value: 2,
+                    anyEffectTraits: ['possession', 'controlled', 'death'],
+                  },
+                ],
+              }
+            : power.id === 'relic-light-M2-pierce-shroud'
+              ? { checkModifiers: [{ kind: 'check' as const, selector: 'perception' as const, type: 'status' as const, value: 2 }] }
+              : {}),
     },
   ];
   if (power.id === 'relic-shadow-m1-ash-cloak') {
     grants.push({ name: 'Concealed', durationRounds: 10, sourceId: actor.id });
   }
-  const next = settleCombatConditionGrants(combatants, actor.id, grants);
+  const next = settleCombatConditionGrants(working, actor.id, grants);
   return {
     ok: true,
     combatants: next,
@@ -494,15 +661,7 @@ export function describeRelicGiftStatus(
 ): RelicGiftRuntimeStatus {
   if (relic.awakenedGiftIds.includes(gift.id)) {
     const hasActiveButton = Boolean(ACTIVE_POWER_META[gift.id]);
-    const isAutoPassive = [
-      'relic-life-m2-plague-ward',
-      'relic-soul-m2-anchor-spirit',
-      'relic-soul-M2-ward-soul-tether',
-      'relic-light-m2-lantern-halo',
-      'relic-shadow-m1-ash-cloak',
-      'relic-shadow-M1-snuff-scent',
-      'relic-death-m2-grave-ward',
-    ].includes(gift.id);
+    const isAutoPassive = AUTO_PASSIVE_GIFT_IDS.has(gift.id);
     return {
       kind: 'live-in-combat',
       detail:

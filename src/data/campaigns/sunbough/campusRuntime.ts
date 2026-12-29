@@ -182,8 +182,8 @@ export function deriveSunboughCampaignPhase(
   const flags = new Set(worldFlags);
   const highestBook = Math.max(
     state?.bookNumber ?? 1,
-    flags.has('s16_red_horizon_started') || completedSessionCount >= 15 ? 5
-      : flags.has('s12_embassy_departed') || completedSessionCount >= 11 ? 4
+    flags.has('s16_plaza_pact_sealed') || completedSessionCount >= 15 ? 5
+      : flags.has('s12_embassy_commissioned') || completedSessionCount >= 11 ? 4
         : flags.has('s7_graduation_complete') || flags.has('s8_faculty_inducted') || state?.book3?.facultyInducted || completedSessionCount >= 7 ? 3
           : flags.has('sunbough_caverns_cleared') || flags.has('s4_ceremony_complete') || completedSessionCount >= 3 ? 2
             : 1,
@@ -922,18 +922,27 @@ export function executeSunboughCombatPower(
       return { ok: false, combatants: nextCombatants, detail: `${target.name} is beyond ${power.rangeFt} ft.`, actionsSpent: 0 };
     }
 
-    const grants: ConditionInstance[] =
+    const sourceId = `${power.id}:${actor.id}`;
+    const rawGrants: Array<{ name: ConditionInstance['name']; value?: number }> =
       power.id.includes('sunbird')
-        ? [{ name: 'Dazzled', note: power.name }, { name: 'Enfeebled', value: 1, note: power.name }]
+        ? [{ name: 'Dazzled' }, { name: 'Enfeebled', value: 1 }]
         : power.id === 'sunbough-peer-zahir'
-          ? [{ name: 'Off-Guard', note: power.name }, { name: 'Clumsy', value: 1, note: power.name }]
+          ? [{ name: 'Off-Guard' }, { name: 'Clumsy', value: 1 }]
           : power.id === 'sunbough-peer-torin'
-            ? [{ name: 'Off-Guard', note: power.name }, { name: 'Enfeebled', value: 1, note: power.name }]
+            ? [{ name: 'Off-Guard' }, { name: 'Enfeebled', value: 1 }]
             : power.id === 'sunbough-peer-sadia'
-              ? [{ name: 'Clumsy', value: 1, note: power.name }, { name: 'Stupefied', value: 1, note: power.name }]
+              ? [{ name: 'Clumsy', value: 1 }, { name: 'Stupefied', value: 1 }]
               : power.id === 'sunbough-peer-kweku'
-                ? [{ name: 'Off-Guard', note: power.name }, { name: 'Stupefied', value: 1, note: power.name }]
-                : [{ name: 'Off-Guard', note: power.name }, { name: 'Frightened', value: 1, note: power.name }];
+                ? [{ name: 'Off-Guard' }, { name: 'Stupefied', value: 1 }]
+                : [{ name: 'Off-Guard' }, { name: 'Frightened', value: 1 }];
+
+    const grants: ConditionInstance[] = rawGrants.map((g) => ({
+      ...g,
+      durationRounds: 2,
+      sourceId,
+      applicationId: `${sourceId}:${g.name.toLowerCase()}`,
+      note: power.name,
+    }));
 
     nextCombatants = settleCombatConditionGrants(nextCombatants, target.id, grants);
     return {
@@ -951,10 +960,14 @@ export function executeSunboughCombatPower(
       return { ok: false, combatants: nextCombatants, detail: `${ally.name} is beyond ${power.rangeFt} ft.`, actionsSpent: 0 };
     }
     const healAmt = 5 + level;
+    const sourceId = `${power.id}:${actor.id}`;
     nextCombatants = applyCombatHealing(nextCombatants, ally.id, healAmt, { magical: true }).state;
     nextCombatants = settleCombatConditionGrants(nextCombatants, ally.id, [
       {
         name: 'Relic Gift',
+        durationRounds: 10,
+        sourceId,
+        applicationId: `${sourceId}:${ally.id}`,
         note: `${power.name}: +1 status to saves`,
         checkModifiers: [{ kind: 'check', selector: 'save', attribute: 'wis', type: 'status', value: 1 }],
       },
@@ -975,6 +988,7 @@ export function executeSunboughCombatPower(
 
   const isNyala = power.id === 'sunbough-peer-nyala';
   const isCroc = power.id.includes('croc');
+  const sourceId = `${power.id}:${actor.id}`;
   for (const ally of auraAllies) {
     if (isNyala || isCroc) {
       const healAmt = 4 + level;
@@ -991,7 +1005,14 @@ export function executeSunboughCombatPower(
             { kind: 'check', selector: 'save', attribute: 'con', type: 'status', value: 1 },
           ];
     nextCombatants = settleCombatConditionGrants(nextCombatants, ally.id, [
-      { name: 'Relic Gift', note: `${power.name} active`, checkModifiers: mods },
+      {
+        name: 'Relic Gift',
+        durationRounds: 10,
+        sourceId,
+        applicationId: `${sourceId}:${ally.id}`,
+        note: `${power.name} active`,
+        checkModifiers: mods,
+      },
     ]);
   }
 

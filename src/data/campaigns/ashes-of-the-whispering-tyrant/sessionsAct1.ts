@@ -1629,7 +1629,7 @@ export const ASHES_SESSION_4_ABBEY_CLIMAX: SessionModule = {
         'Corvus’s ciphered ledger tracks three sealed Lastwall skull-caskets shipped north to an auction broker in Lepidstadt—countersigned by a fallen knight named Sir Malrik.',
       originSession: 4,
       status: 'seeded',
-      triggerFlag: 'ashes_conduit_ledger_claimed',
+      triggerFlag: 'ashes_corvus_defeated',
     },
   ],
   reflectionQuestions: [

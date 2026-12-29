@@ -1190,6 +1190,8 @@ export const ASHES_AP_MODULE: AdventurePathModule<AshesApState> = {
   presentation: {
     resolveNpcPortrait: (_campaign, npcId, speakerName) =>
       resolveAshesNpcPortraitUri(npcId, speakerName),
+    canAccessOutfitter: (_campaign, _sessionNumber, currentNode) =>
+      currentNode.type === 'hub' || currentNode.type === 'conversation',
   },
   equivalenceLedger: ASHES_EQUIVALENCE_LEDGER,
 };

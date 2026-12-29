@@ -30,7 +30,7 @@ export const ASHES_SESSION_17_BLACK_SAILS: SessionModule = {
   subtitle: 'Act V, Chapter 1 · Grappled War-Galleys Blockade (Level 14)',
   golarionRegion: 'Lake Encarthan · Allied Flotilla Decks',
   levelRange: { min: 14, max: 14 },
-  advancementXp: 650,
+  advancementXp: 1000,
   downtimeDays: 3,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
@@ -173,7 +173,7 @@ export const ASHES_SESSION_18_POSSESSED_LIGHTHOUSE: SessionModule = {
   subtitle: 'Act V, Chapter 2 (Side) · Iomedaean Sea-Beacon & Consecration Site 4 (Level 15)',
   golarionRegion: 'Isle of Terror · Storm-Blasted Sea-Beacon',
   levelRange: { min: 15, max: 15 },
-  advancementXp: 600,
+  advancementXp: 1000,
   downtimeDays: 3,
   ventureCaptain: 'Warden-Confessor Mirela Vance',
   summary:
@@ -260,7 +260,7 @@ export const ASHES_SESSION_19_MASS_GRAVE_SIEGE: SessionModule = {
   subtitle: 'Act V Finale · Shattering the Ocean Soul-Distillery (Level 16)',
   golarionRegion: 'Isle of Terror · Soul-Distillery Crucible',
   levelRange: { min: 16, max: 16 },
-  advancementXp: 750,
+  advancementXp: 1000,
   downtimeDays: 5,
   ventureCaptain: 'Ser Halden Kerr',
   summary:
