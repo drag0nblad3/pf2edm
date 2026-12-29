@@ -96,6 +96,14 @@ export function heritageCantripOptions(tradition:InnateTradition,spec?:Pick<Magi
     return true;
   }).sort((a,b)=>a.n.localeCompare(b.n));
 }
+/** Fey-Touched Gnome: which innate caster holds the cantrip, and what it can become once a day. */
+export function realignedCantrip(pc:{ancestry:string;heritage:string;spellcasters:readonly SpellcasterProfile[]}):{casterIndex:number;current:string;options:readonly string[]}|undefined{
+  if(!heritageMatches(pc.ancestry,pc.heritage,{ancestry:'Gnome',heritage:'Fey-Touched Gnome'}))return;
+  const casterIndex=pc.spellcasters.findIndex(c=>c.castingType==='innate'&&c.name==='Fey-Touched Gnome (Innate)'),current=pc.spellcasters[casterIndex]?.spells[0]?.name;
+  return current===undefined?undefined:{casterIndex,current,options:heritageCantripOptions('primal').map(s=>s.n)};
+}
+export const realignCantrip=(caster:SpellcasterProfile,name:string,level:number):SpellcasterProfile=>
+  heritageCantripOptions('primal').some(s=>s.n===name)?{...caster,spells:[resolveSpellEntry(name,0,'primal',level,false,true),...caster.spells.slice(1)]}:caster;
 export function resolveHeritageMagic(ancestry:string,heritage:string,choice?:HeritageMagicChoice){
   const spec=heritageMagicSpec(ancestry,heritage);
   if(!spec)return {required:false,complete:true} as const;
@@ -233,3 +241,5 @@ export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'
 
 export {heritageNaturalStrikeBindings} from './ancestryNaturalWeapons';
 export {magicRows as heritageMagicBindings};
+/** Tailed Goblin (heritages:8wGUh9RsMUamOKjh): a Trip takes one free hand fewer, so none. */
+export const tailedGoblinTrip=(actor:Combatant,action:string)=>action==='trip'&&hasActorHeritage(actor,'Goblin','Tailed Goblin');

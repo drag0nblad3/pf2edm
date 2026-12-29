@@ -466,9 +466,10 @@ export function applyTreatWoundsCohesionUpgrade<T extends Owner&Pick<Combatant,'
  return {actor:{...actor,daily:{...actor.daily,ancestryUses:[...new Set([...(actor.daily?.ancestryUses??[]),name])]}},degree:nextDegree};
 }
 /** Unassuming Dedication (feats:A1RzkLCj7mXJI1IY): +1 circumstance bonus to downtime activity checks. */
-export function ancestryDowntimeModifiers(actor:Owner):NumericModifier[]{
- return owns(actor,roots.unassumingDedication)?[modifier(roots.unassumingDedication,1)]:[];
+export function ancestryDowntimeModifiers(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):NumericModifier[]{
+ return owns(sheetOwner(pc),roots.unassumingDedication)?[modifier(roots.unassumingDedication,1)]:[];
 }
+const sheetOwner=(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):Owner=>({side:'pc',sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats});
 /** Know Your Own (feats:o4LycqplO14zn6It): Recall Knowledge critical failure about elves becomes failure. */
 export function ancestryRecallKnowledgeDegree(actor:Owner,degree:DegreeOfSuccess,topicTraits?:readonly string[]):DegreeOfSuccess{
  return degree==='criticalFailure'&&topicTraits?.some(t=>t.trim().toLowerCase()==='elf')&&owns(actor,roots.knowYourOwn)?'failure':degree;
@@ -561,10 +562,10 @@ export function ancestryRestBenefits(actor:Owner,opts:{restHours?:number;waterBo
   doomedFatiguedReduction:nativeMatch?2:1,
  };
 }
-/** Junk Tinker (feats:YMKtEoNwHKA713Cx): Craft level-0 items at 1/4 Price (shoddy),
- * waive shoddy penalties on self-crafted items, and gain 1 extra day discount when Crafting. */
-export function junkTinkerCrafting(actor:Owner):{level0PriceMultiplier:0.25;ignoreSelfShoddyPenalty:true;extraDiscountDays:1}|undefined{
- return owns(actor,roots.junkTinker)?{level0PriceMultiplier:0.25,ignoreSelfShoddyPenalty:true,extraDiscountDays:1}:undefined;
+/** Junk Tinker (feats:YMKtEoNwHKA713Cx): junk saves as much as 1 more day of work would, on any item.
+ * Shoddy level 0 items at a quarter of the Price are not played: no item records that it is shoddy. */
+export function junkTinkerDays(pc:Pick<CharacterSheet,'id'|'ancestry'|'heritage'|'level'|'feats'>):number{
+ return owns(sheetOwner(pc),roots.junkTinker)?1:0;
 }
 /** Mental Sustenance (feats:bLSd0y06QRjDYYMw) & Sunlit Vitality (feats:aBCvQ1x4W9bsrYPJ). */
 export function ancestrySustenanceProfile(actor:Owner):{

@@ -1565,16 +1565,6 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Eclectic Obsession', note: lore, durationRounds: 100, expiresAt: 'start', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
     },
   },
-  // Intuitive Illusions (L5 Gnome, free action 1/day at start of turn, prereq Illusion Sense): sustain an active illusion spell for free.
-  'feats:MwjnRpVn3br88Caj': {
-    run(r) {
-      owned(r, 'Ancestry');
-      need((r.actor.feats ?? []).some((f) => f.name.trim().toLowerCase() === 'illusion sense'), 'Intuitive Illusions requires Illusion Sense');
-      need(timedActionReady(r.actor, r.spec.id, abilityClock(r), 86400), `${r.spec.name} is already used today`);
-      r.note({ detail: 'Sustains an active illusion spell as a free action at the start of turn' });
-      return spendOnce(r, settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Intuitive Illusions Sustained', durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id, sourceId: r.actor.id, applicationId: r.spec.id }], { sourceId: r.actor.id, applicationId: r.spec.id }), 86400);
-    },
-  },
   // Cadence Call (L6 Marshal, 1/min, flourish): allies in marshal's aura become Quickened (Stride only) until end of their next turn.
   'feats:a9zzu4kb7vstq0HQ': {
     run(r) {
