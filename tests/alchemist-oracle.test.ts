@@ -7,7 +7,8 @@ import type { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance 
 import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaBook } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
 import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
-import { planBombStrike, planImproviseAdmixture, planQuickAlchemy, planQuickBomber, planVialHeal, expireQuickAlchemy } from '../src/lib/rules/integration/alchemistActions';
+import { planBombStrike, planImproviseAdmixture, planQuickAlchemy, planQuickBomber, planVialHeal, expireQuickAlchemy, DEBILITATING_BOMB_ADDITIVE, STICKY_BOMB_ADDITIVE, ownsDirectionalBombs, ownsPowerfulAlchemy, alchemistBombSplash } from '../src/lib/rules/integration/alchemistActions';
+import { devisedForStrike, stratagemAttributeDelta } from '../src/lib/playerRules';
 import { ORACLE_MYSTERIES, oracleCurseDefenses, oracleCurseAttackModifiers, oracleCurseTreatmentModifiers, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../src/lib/rules/integration/oracleActions';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
@@ -909,3 +910,112 @@ import {domainFeatOptions,acquireDomainFeat} from '../src/lib/rules/spellcasting
  assert.equal(pcOf(initializeCombatants([deathAligned],fight(),[]),deathAligned).voidHealing,true,'death alignment -> void healing');
 }
 
+
+// ---------------------------------------------------------------- Bomber Alchemist L5-8 & Investigator's Stratagem
+{
+  // 1. Direct L8 Bomber Alchemist builder grants L5 Field Discovery (Bomber), Powerful Alchemy, L7 Will & Alchemical Weapon Expertise.
+  const bomber8 = buildCharacterSheetFromDraft({
+    ...createRecommendedDraft('Alchemist', 8),
+    subclassName: 'Bomber',
+    selectedFeats: ['Quick Bomber', 'Smoke Bomb', 'Enduring Alchemy', 'Debilitating Bomb', 'Directional Bombs', 'Sticky Bomb'],
+  });
+  assert.ok(bomber8.feats.some(f => f.publishedFeatSourceId === 'class-features:8QAFgy9U8PxEa7Dw' && f.level === 5), 'L8 builder grants Field Discovery (Bomber)');
+  assert.ok(bomber8.feats.some(f => f.publishedFeatSourceId === 'class-features:7JK2a1D3VeWDcObo' && f.level === 5), 'L8 builder grants Powerful Alchemy');
+  assert.ok(bomber8.feats.some(f => f.publishedFeatSourceId === 'class-features:4ocPy4O0OCLY0XCM' && f.level === 7), 'L8 builder grants Alchemical Weapon Expertise');
+  assert.ok(bomber8.feats.some(f => f.publishedFeatSourceId === 'class-features:NhcF2CbXA8R1UCg4' && f.level === 7), 'L8 builder grants Will Expertise');
+
+  const bomber8Prep = prepared({ ...bomber8, formulaBook: ["Alchemist's Fire", 'Frost Vial', 'Skunk Bomb'] });
+  const enc8 = fight();
+  const init8 = initializeCombatants([bomber8Prep], enc8, []);
+  const pc8 = ready(pcOf(init8, bomber8Prep));
+  assert.ok(ownsPowerfulAlchemy(pc8), 'combatant owns Powerful Alchemy');
+  assert.ok(ownsDirectionalBombs(pc8), 'combatant owns Directional Bombs');
+  const fireBomb = alchemicalItemByName("Alchemist's Fire (Lesser)")!;
+  assert.equal(alchemistBombSplash(pc8, { ...fireBomb, id: 'af-1', quantity: 1, usedThisSession: 0 }), Math.max(1, pc8.playerAttributes!.int), 'Field Discovery (Bomber) upgrades splash to INT');
+
+  const geom8 = { encounter: enc8, tileMap: tiles, round: 1, turnOwnerId: pc8.id, nowSeconds: 0, lightSources: [], darknessZones: [] };
+
+  // 2. Powerful Alchemy upgrades infused Skunk Bomb save DC to Alchemist class DC (24 vs printed 17).
+  const targetFoe = foe({ id: 'foe-pa', x: 3, y: 1, ac: 10, currentHp: 80, maxHp: 80, saves: { fortitude: 2, reflex: 2, will: 2 }, weaknesses: [] });
+  const skunkRes = routeNativeBomb(
+    initialCombatantSnapshot([pc8, targetFoe]),
+    'pa-skunk',
+    pc8.id,
+    targetFoe.id,
+    { kind: 'quick', choice: { mode: 'consumable', formula: 'Skunk Bomb' } },
+    geom8,
+    rng(0.9, 0.5, 0.5, 0.5, 0.1),
+  );
+  assert.equal(skunkRes.kind, 'native');
+  if (skunkRes.kind === 'native') {
+    assert.equal(skunkRes.result.status, 'completed');
+    const paSaveEvent = skunkRes.result.receipt.events.find(e => e.type === 'check.degree' && e.data?.save === 'fortitude');
+    assert.ok(paSaveEvent, 'Skunk Bomb save event emitted');
+    assert.equal(paSaveEvent!.data.dc, pc8.classDC, 'Powerful Alchemy upgrades infused bomb save DC to class DC');
+  }
+
+  // 3. Debilitating Bomb (L6 additive): Fortitude save vs class DC applies chosen condition on hit; missing choice rejected.
+  const badDebil = planQuickAlchemy([pc8, targetFoe], pc8.id, pc8.id, { mode: 'consumable', formula: "Alchemist's Fire", additive: DEBILITATING_BOMB_ADDITIVE }, 1, undefined, enc8.id);
+  assert.equal(badDebil.ok, false, 'Debilitating Bomb requires an explicit condition choice');
+  const debilRes = routeNativeBomb(
+    initialCombatantSnapshot([pc8, targetFoe]),
+    'debil-1',
+    pc8.id,
+    targetFoe.id,
+    { kind: 'quick', choice: { mode: 'consumable', formula: "Alchemist's Fire", additive: DEBILITATING_BOMB_ADDITIVE, debilitatingChoice: 'off-guard' } },
+    geom8,
+    rng(0.8, 0.5, 0.5, 0.05),
+  );
+  assert.equal(debilRes.kind, 'native');
+  if (debilRes.kind === 'native') {
+    assert.equal(debilRes.result.status, 'completed');
+    const debilTarget = debilRes.result.snapshot.state.find(c => c.id === targetFoe.id)!;
+    assert.ok(debilTarget.conditions.some(k => k.name === 'Off-Guard' && k.expiresOnId === pc8.id), 'Debilitating Bomb applies Off-Guard until start of alchemist next turn on failed save');
+  }
+
+  // 4. Sticky Bomb (L8 additive): adds base stat-block splash (NOT Bomber INT) to persistent damage, combined with Alchemist's Fire persistent fire, doubled on crit.
+  const stickyMade = planQuickAlchemy([pc8, targetFoe], pc8.id, pc8.id, { mode: 'consumable', formula: "Alchemist's Fire", additive: STICKY_BOMB_ADDITIVE }, 1, undefined, enc8.id);
+  assert.ok(stickyMade.ok, 'Sticky Bomb additive succeeds');
+  const expectedBase = Number(stickyMade.item.persistentDamage!.formula) + (stickyMade.item.splashDamage ?? 0);
+  const stickyCrit = planBombStrike(stickyMade.state, pc8.id, pc8.id, targetFoe.id, stickyMade.item.id, rng(0.5, 0.5, 0.5), tiles);
+  assert.ok(stickyCrit.ok && stickyCrit.plan.degree === 'criticalSuccess');
+  assert.equal(stickyCrit.plan.damage.find(d => d.targetId === targetFoe.id && !d.splash)!.persistent?.formula, String(expectedBase * 2), 'Sticky Bomb crit doubles combined persistent damage');
+  const ac22Foe = { ...targetFoe, ac: 22 };
+  const stickyNorm = planBombStrike(stickyMade.state.map(c => c.id === targetFoe.id ? ac22Foe : c), pc8.id, pc8.id, targetFoe.id, stickyMade.item.id, rng(0.45, 0.5, 0.5), tiles);
+  assert.ok(stickyNorm.ok && stickyNorm.plan.degree === 'success');
+  assert.equal(stickyNorm.plan.damage.find(d => d.targetId === targetFoe.id && !d.splash)!.persistent?.formula, String(expectedBase), 'Sticky Bomb normal hit combines base stat-block splash with existing persistent damage');
+
+  // 5. Directional Bombs (L6): 15-ft cone splash from target's space hits foe in cone, spares foe behind target.
+  const coneFoe = foe({ id: 'foe-cone', x: 5, y: 1, ac: 15, currentHp: 40, maxHp: 40, weaknesses: [] });
+  const behindFoe = foe({ id: 'foe-behind', x: 2, y: 2, ac: 15, currentHp: 40, maxHp: 40, weaknesses: [] });
+  const dirBomb = { ...fireBomb, id: 'dir-af', quantity: 1, usedThisSession: 0, infused: true };
+  const dirPc = { ...pc8, consumables: [dirBomb] };
+  const dirRes = planBombStrike([dirPc, targetFoe, coneFoe, behindFoe], dirPc.id, dirPc.id, targetFoe.id, dirBomb.id, rng(0.5, 0.5), tiles, { directionalAim: { x: 5, y: 1 }, encounter: enc8 });
+  assert.ok(dirRes.ok);
+  assert.ok(dirRes.plan.damage.some(d => d.targetId === coneFoe.id && d.splash), 'Directional Bombs splashes enemy inside 15-ft cone');
+  assert.ok(!dirRes.plan.damage.some(d => d.targetId === behindFoe.id), 'Directional Bombs does not splash enemy outside the cone');
+  const noDirPc = { ...dirPc, feats: dirPc.feats!.filter(f => f.name !== 'Directional Bombs') };
+  assert.equal(planBombStrike([noDirPc, targetFoe, coneFoe], noDirPc.id, noDirPc.id, targetFoe.id, dirBomb.id, rng(0.5, 0.5), tiles, { directionalAim: { x: 5, y: 1 }, encounter: enc8 }).ok, false, 'Directional Bombs rejected without feat');
+
+  // 6. Investigator's Stratagem (L4 archetype) substitutes devised d20 for bomb Strike without INT substitution, consumes devisedRoll, and Skill Stratagem blocks bomb Strikes.
+  const invDed = classifyImportedFeat('Investigator Dedication', 'Archetype', 2);
+  const invStrat = classifyImportedFeat("Investigator's Stratagem", 'Archetype', 4);
+  const stratPc: Combatant = {
+    ...dirPc,
+    feats: [...(dirPc.feats ?? []), invDed, invStrat],
+    devisedTargetId: targetFoe.id,
+    devisedRoll: 17,
+    stratagemMode: 'attack',
+    playerAttributes: { str: 0, dex: 3, con: 2, int: 4, wis: 2, cha: 0 },
+  };
+  const bombWep = { id: 'bomb-test', name: fireBomb.name, group: 'bomb' as const, attackBonus: 15, damageDice: 1, damageDie: 8, damageBonus: 0, damageType: 'fire', propertyRunes: [], traits: ['Alchemical', 'Bomb', 'Splash', 'Thrown'], isRanged: true, attackAttribute: 'dex' as const, rangeIncrementFt: 20, reachFt: 5, reload: 0 };
+  assert.equal(devisedForStrike(stratPc, targetFoe.id, bombWep), 17, 'Investigator Stratagem substitutes devised d20 on bomb');
+  assert.equal(stratagemAttributeDelta(stratPc, bombWep), 0, 'Investigator Stratagem never substitutes INT for DEX');
+  let d20Called = 0;
+  const stratStrike = planBombStrike([stratPc, targetFoe], stratPc.id, stratPc.id, targetFoe.id, dirBomb.id, { next: () => { d20Called++; return 0.5; } }, tiles);
+  assert.ok(stratStrike.ok);
+  assert.equal(stratStrike.plan.natural, 17, 'planBombStrike uses devised d20 roll');
+  assert.equal(stratStrike.state.find(c => c.id === stratPc.id)!.devisedRoll, null, 'planBombStrike consumes devisedRoll');
+  const skillStratBlocked = planBombStrike([{ ...stratPc, stratagemMode: 'skill' }, targetFoe], stratPc.id, stratPc.id, targetFoe.id, dirBomb.id, rng(0.5), tiles);
+  assert.equal(skillStratBlocked.ok, false, 'Skill Stratagem prohibits bomb Strike against devised target');
+}

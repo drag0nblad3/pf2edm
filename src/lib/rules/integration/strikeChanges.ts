@@ -235,6 +235,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!debit)throw Error('Strike debit unavailable');
    return applyCombatActionDebit(state,debit);
  }
+ if(change.type==='strike.double-slice-record'){
+   return state.map(c=>c.id===change.entityId?{...c,lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId??'double-slice'),hit:d.bothHit===true,doubleSlice:{round:Number(d.round),bothHit:d.bothHit===true,maxDamageDice:Number(d.maxDamageDice)}}}:c);
+ }
  if(change.type==='strike.resilient-chassis'){
     const actor=state.find(a=>a.id===change.entityId);
     if(!actor||change.source.id!=='basic:strike'||typeof d.amount!=='number'||Object.keys(d).length!==1)throw Error('Invalid Resilient Chassis payment');

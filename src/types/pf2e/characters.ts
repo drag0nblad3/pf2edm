@@ -191,6 +191,8 @@ export interface ConsumableItem {
   equipmentSourceId?: string;
   /** Additive feat (source id) mixed in when Quick Alchemy made this item. */
   additive?: string;
+  /** Debilitating Bomb (L6 additive) chosen effect. */
+  debilitatingChoice?: 'dazzled' | 'deafened' | 'off-guard' | 'speed-penalty';
   id: string;
   name: string;
   quantity: number;
