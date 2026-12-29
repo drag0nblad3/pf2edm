@@ -1,3 +1,4 @@
+import {ownsGrantedMulticlassFeat} from '../../archetypeClassFeatSources';
 import {equipmentUsable} from '../resolution/equipmentDurability';
 import {creatureDistanceFt,getTileElevationFt} from './gridGeometry';
 import {checkCreatureLine} from './visibility';
@@ -54,8 +55,8 @@ const norm=(s:string)=>s.trim().toLowerCase();
  * reject legacy sheets solely because their source stamp is missing. */
 type FeatOwner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'>>&{feats?:Readonly<Combatant['feats']>};
 function owns(actor:FeatOwner,g:Grant):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&(actor.level??0)>=g.level&&g.classes.includes(norm(actor.className??''))&&!isDniFeat(g.name,g.id)&&
- !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=(actor.level??0)&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id));
+ return actor.side==='pc'&&!actor.masterCombatantId&&(actor.level??0)>=g.level&&!isDniFeat(g.name,g.id)&&(g.classes.some(c=>ownsGrantedMulticlassFeat({level:actor.level!,feats:actor.feats},g.id,g.name,c,g.level))||g.classes.includes(norm(actor.className??''))&&
+ !!actor.feats?.some(f=>norm(f.name)===norm(g.name)&&f.level>=g.level&&f.level<=(actor.level??0)&&(f.category==='Class'||g.feature&&f.category==='Feature')&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.id)&&(!f.sourceLink||f.sourceLink.documentId===g.id)));
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];

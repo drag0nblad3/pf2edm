@@ -144,7 +144,14 @@ export function runCastingDedicationCases(base:CharacterSheet){
    assert.deepEqual(sc.slotsMax,{});
    assert.equal(result.record.extra,option);
    assert.equal(advancementFeatCandidates(pc,index,[feat],true).length,0);
-   if(name==='Druid')assert.ok(pc.languages.includes('Wildsong'));
+   if(name==='Druid'){
+    assert.ok(pc.languages.includes('Wildsong'));
+    assert.equal(sc.preparationAccess,'tradition');
+    const prepared=toggleArchetypePreparedCantrip(pc,sc,'Electric Arc');
+    assert.deepEqual(prepared.preparedCantrips,['Electric Arc']);
+    assert.equal(buildCastOptions({...pc,spellcasters:[prepared]}).filter(o=>o.kind==='cantrip').length,1);
+    assert.equal(toggleArchetypePreparedCantrip(pc,sc,'Shield'),sc);
+   }
    if(name==='Cleric'){assert.equal(pc.sanctification,'Holy');assert.ok(pc.specials.includes('Deity: Iomedae'));assert.ok(pc.skills.religion.profRank>=2);}
    if(name==='Oracle'){
     const holder={className:pc.className,level:pc.level,feats:pc.feats,conditions:[{name:'Cursebound' as const,value:1}]};
@@ -199,7 +206,7 @@ export function runCastingDedicationCases(base:CharacterSheet){
 }
 
 // A character created at level 4 gets the same focus spell as one who levels into it.
-for(const [option,spell] of [['Animal Order','Heal Animal'],['Storm Order','Tempest Surge']] as const){
+for(const [option,spell] of [['Animal Order','Heal Animal'],['Storm Order','Tempest Surge'],['Flame Order','Wildfire'],['Stone Order','Crushing Ground'],['Wave Order','Rising Surf'],['Cultivation Order','Cornucopia'],['Spore Order','Mushroom Patch']] as const){
  const draft={...createRecommendedDraft('Cleric',4),freeArchetypeFeats:['Druid Dedication','Order Spell'],dedicationChoices:{'Druid Dedication':{option}}};
  const made=buildCharacterSheetFromDraft(draft),without=buildCharacterSheetFromDraft({...draft,freeArchetypeFeats:['Druid Dedication']});
  assert.ok(made.focusSpells.some(s=>s.name===spell),option);

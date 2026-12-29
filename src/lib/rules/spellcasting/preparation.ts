@@ -226,7 +226,7 @@ export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'
  const eligible=['bard','cleric','magus','oracle','psychic','sorcerer','witch','wizard','necromancer'];
  // A heritage (Ambitious Human) can give it at level 1.
  return eligible.includes(pc.className?.trim().toLowerCase()??'')&&
-  pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&(f.slot==='Heritage grant'||f.level>=2&&f.level<=(pc.level??0)))?2:0;
+  pc.feats?.some(f=>f.category==='Class'&&!pc.feats?.some(parent=>parent.category==='Archetype'&&f.id===parent.id+':grant:'+f.publishedFeatSourceId)&&f.name.trim().toLowerCase()==='cantrip expansion'&&(f.slot==='Heritage grant'||f.level>=2&&f.level<=(pc.level??0)))?2:0;
 }
 /** Prepared capacity plus separately acquired familiar benefit. */
 export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>, pool?: SpellcasterProfile): number {

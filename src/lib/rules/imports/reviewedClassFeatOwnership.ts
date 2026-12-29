@@ -1,3 +1,4 @@
+import {ownsGrantedMulticlassFeat} from '../../archetypeClassFeatSources';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {ownsPublishedFeat} from './ownedRuleAdmission';
@@ -8,6 +9,7 @@ export type ReviewedClassFeat={source:string;name:string;className:string;level:
 /** Live source ownership, including legitimate old unlinked acquisitions;
  * an explicit wrong identity or revision cannot fall back to a name. */
 export function ownsReviewedClassFeat(a:Owner,g:ReviewedClassFeat,allowUnlinked=false):boolean{
+ if(a.side==='pc'&&!a.masterCombatantId&&typeof a.level==='number'&&ownsGrantedMulticlassFeat({level:a.level,feats:a.feats},g.source,g.name,g.className,g.level))return true;
  return a.side==='pc'&&!a.masterCombatantId&&a.className?.trim().toLowerCase()===g.className&&
   typeof a.level==='number'&&Number.isSafeInteger(a.level)&&a.level>=g.level&&!isDniFeat(g.name,g.source)&&
   !!a.feats?.some(f=>f.category==='Class'&&f.level>=g.level&&f.level<=a.level!&&
