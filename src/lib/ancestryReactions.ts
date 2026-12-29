@@ -10,6 +10,7 @@ import {hasActorHeritage} from './ancestryHeritageRules';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {NumericModifier} from './rules/resolution/modifiers';
+import {hasScopedEffect,refreshScopedEffect,removeScopedSource} from './rules/effects/sourceScopedEffects';
 export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's Luck",ferocity:'Orc Ferocity',orcSuperstition:'Orc Superstition',leshySuperstition:'Leshy Superstition'} as const;
 /** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
  * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
@@ -170,6 +171,17 @@ export function applyUnexpectedShift(actor:Combatant,damage:number,flatRoll:numb
  };
 }
 
+/** The rest of the triggering effect: +2 circumstance to saves against it until the start of your turn. An effect is told
+ * apart by what its origin has spent, since every later activity costs an action, an attack or a reaction. */
+const SHIFT='feats:AgR1OPBHDvwV5wKD';
+type EffectOrigin=Partial<Pick<Combatant,'id'|'actionsRemaining'|'attacksThisTurn'|'reactionAvailable'>>;
+const spentBy=(origin:EffectOrigin)=>JSON.stringify([origin.actionsRemaining??null,origin.attacksThisTurn??null,origin.reactionAvailable??null]);
+export function rememberShiftedEffect(actor:Combatant,origin:Combatant|undefined):Combatant{
+ const rest=removeScopedSource(actor.sourceScopedEffects??[],actor.id,SHIFT);
+ return {...actor,sourceScopedEffects:!origin||origin.id===actor.id?rest:refreshScopedEffect(rest,{ownerId:actor.id,targetId:origin.id,sourceId:SHIFT,option:spentBy(origin)},{kind:'turns',actorId:actor.id,boundary:'start',remaining:1})};
+}
+export const shiftedSaveModifiers=(actor:Combatant,origin:EffectOrigin|undefined):NumericModifier[]=>
+ origin?.id&&hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:actor.id,targetId:origin.id,sourceId:SHIFT,option:spentBy(origin)})?[{source:SHIFT,type:'circumstance',value:2}]:[];
 /** Spell Survivor (Orc L5 uncommon ORC, feats:QkDZ96UR3PzW8FDB): when you
  * critically succeed on a save against a spell using Orc Superstition (or
  * Pervasive Superstition), gain resistance 1 (+1 at L9/13/17) to all damage

@@ -315,7 +315,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  }
  if(choice.actionId===UNEXPECTED_SHIFT){
   if(!random)throw Error('Missing Unexpected Shift RNG');
-  return {status:'finished',changes:[unexpectedShiftPayment(choice.id+':spend',t,trigger.id,Number(trigger.data.amount),dieRollerFromRandom(random)(20))],events:[],trace:[]};
+  return {status:'finished',changes:[unexpectedShiftPayment(choice.id+':spend',t,trigger.id,Number(trigger.data.amount),dieRollerFromRandom(random)(20),trigger.actorId)],events:[],trace:[]};
  }
  if(choice.actionId===DELIBERATE_DEATH)return {status:'finished',changes:[deliberateDeathPayment(choice)],events:[],trace:[]};
  if(choice.actionId===RESILIENT_CHASSIS)return {status:'finished',changes:[change(choice.id+':protect','strike.resilient-chassis',t.id,{amount:trigger.data.amount})],events:[],trace:[]};

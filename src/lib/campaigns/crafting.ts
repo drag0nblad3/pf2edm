@@ -1,4 +1,4 @@
-import {ancestryDowntimeModifiers,junkTinkerDays} from '../ancestryCombatPassives';
+import {ancestryDowntimeModifiers} from '../ancestryCombatPassives';
 import {acupunctureModifiers} from './acupuncture';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,ProficiencyRank} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
@@ -174,7 +174,7 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantit
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
  const statistic=craftProjectStatistic(pc,item);
  const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:statistic.rank,
-  modifier:statistic.modifier,dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item),savedDays:junkTinkerDays(pc),degreeAdjustments:craftProjectDegrees(pc,item,statistic.skill)};
+  modifier:statistic.modifier,dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item),degreeAdjustments:craftProjectDegrees(pc,item,statistic.skill)};
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance,statistic};
 }

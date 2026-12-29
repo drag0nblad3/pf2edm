@@ -133,7 +133,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(phaseFamiliarResistance===undefined&&shifter&&unexpectedShiftEligible(shifter,amount)){
     const windowId=prefix+':damage-window:'+(offset+index);
     if(offer('damage',targetId,UNEXPECTED_SHIFT,targetId,'damage.before',{window:'unexpected-shift',amount,label})){
-     const change=unexpectedShiftPayment(windowId+':shift',shifter,windowId,amount,roll(20));
+     const change=unexpectedShiftPayment(windowId+':shift',shifter,windowId,amount,roll(20),request.actorId);
      working=applyUnexpectedShiftPayment(working,change);
      if(Number(change.data.resistance)>0)phaseFamiliarResistance=Number(change.data.resistance);
     }

@@ -13,7 +13,7 @@ import {resolveVersatileChoices} from '../src/lib/versatileHeritageChoices';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {ancestryCreationChoices,ancestryCreationNext,ancestryLevelUpNext,applyAncestryLevelUp} from '../src/lib/ancestryLevelUp';
 import {calculateStatistics} from '../src/lib/characterStatistics';
-import {characterAncestryResistances,realignCantrip,realignedCantrip} from '../src/lib/ancestryHeritageRules';
+import {heritageCantripOptions,characterAncestryResistances,realignCantrip,realignedCantrip} from '../src/lib/ancestryHeritageRules';
 import {multilingualAllowance} from '../src/lib/ancestryFeatSlots';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -161,6 +161,9 @@ const weapon=(o:Partial<WeaponAttack>)=>({id:'w',name:'Longsword',group:'Sword',
  const gifts=(className:string)=>make(className,1,'Human','Ambitious Human').feats.filter(f=>f.slot==='Heritage grant').map(f=>f.name);
  assert.deepEqual([gifts('Barbarian'),gifts('Bard'),gifts('Monk'),gifts('Fighter')],[['Fleet','Raging Intimidation'],['Fleet','Well-Versed'],['Fleet','Toughness'],['Fleet']]);
  assert.equal(make('Fighter',1,'Human','Ambitious Human').speedFt,30);
+ // Its Cantrip Expansion fills a level 1 repertoire with seven cantrips instead of five.
+ const cantripsOf=(heritage:string)=>{const names=heritageCantripOptions('arcane').map(x=>x.n).slice(0,9);return make('Sorcerer',1,'Human',heritage,[],undefined,{selectedCantrips:names}).spellcasters.find(c=>c.castingSource==='class')!.spells.filter(x=>x.isCantrip).length;};
+ assert.deepEqual([cantripsOf('Ambitious Human'),cantripsOf('Skilled Human')],[7,5]);
 
  const chosen=(lamashtuHeritage?:string)=>make('Fighter',5,'Goblin','Snow Goblin',['Goblin Lore','Chosen of Lamashtu'],lamashtuHeritage?{lamashtuHeritage}:undefined),alone=chosen();
  assert.equal(chosen('Unbreakable Goblin').maxHp-alone.maxHp,4);

@@ -1,3 +1,4 @@
+import {shiftedSaveModifiers} from '../../ancestryReactions';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
@@ -28,7 +29,7 @@ export function avowedInsightSubject(actor:Combatant):string|undefined{
  if(vow==='heritages:AWLcCe69nzxZzWQc')return !selected||selected==='fey'?'fey':undefined;
  if(vow==='heritages:YoDvQ5fvpbgcoG3V'&&(selected==='asura'||selected==='rakshasa'))return selected;
 }
-type RecallOrigin=Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'>>;
+type RecallOrigin=Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'|'actionsRemaining'|'attacksThisTurn'|'reactionAvailable'>>;
 const hasSubjectTrait=(origin:RecallOrigin,trait:string)=>origin.traits?.some(t=>t.trim().toLowerCase()===trait)===true;
 /** An individual, one-round defensive benefit. Do not generalize a successful
  * check about one fey to every fey or turn the reward into an unconditional AC. */
@@ -99,7 +100,7 @@ export function kinHunterSaveModifiers(actor:Combatant,origin:Pick<Combatant,'re
  return kinHunterActive(actor,origin)?[{source:kin.sourceId,type:'circumstance',value:1}]:[];
 }
 export function ancestryRecallSaveModifiers(actor:Combatant,origin:RecallOrigin|undefined):NumericModifier[]{
- return [...kinHunterSaveModifiers(actor,origin),...avowedInsightDefenseModifiers(actor,origin)];
+ return [...shiftedSaveModifiers(actor,origin),...kinHunterSaveModifiers(actor,origin),...avowedInsightDefenseModifiers(actor,origin)];
 }
 /** Same exact published creature type, not broad traits, for Kin Hunter. */
 export function kinHunterDamageModifiers(actor:Combatant,target:Combatant,weaponDice:number):NumericModifier[]{
