@@ -1,6 +1,6 @@
 import type {CharacterSheet,ImportedFeat,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import links from '../../../data/compendium/feats-source-links.json';
-import {ownsGrantedMulticlassFeat} from '../../archetypeClassFeatSources';
+import {grantedMulticlassFeatRecords,multiclassDruidExplorations,DRUID_ORDER_MAGIC_SOURCE} from '../../archetypeClassFeatSources';
 import {findDedication} from '../../../data/archetypes/dedications';
 import {lookupCompendiumFeat,lookupCompendiumSpell,type CompendiumFeat} from '../../pf2eRulesCompendium';
 import {MAGUS_HYBRID_STUDIES} from '../../earlyClassFeatures';
@@ -68,19 +68,25 @@ export function hybridFocusOptions(pc:CharacterSheet,feat:CompendiumFeat):string
  });
 }
 function grantedClassFocus(owner:Owner){
- if(!ownsGrantedMulticlassFeat(owner,'feats:VaIHQzOE5ibmbtqU','Untamed Form','druid',1))return;
- const source=lookupCompendiumSpell('Untamed Form');
- if(!source?.fo||source.sourceId!=='spells:8RWfKConLYFZpQ9X'||isDniCompendiumSpell(source))return;
  const pools=owner.spellcasters??[];
  const indices=pools.flatMap((p,i)=>p.archetypeDedicationSourceId==='feats:vhw3n86TEs6laopA'?[i]:[]);
- if(indices.length!==1)return;
+ if(indices.length!==1)return [];
  const index=indices[0],pool=pools[index];
- if(pool.castingSource!=='archetype'||pool.tradition!=='primal'||pool.ability!=='wis'||pool.castingType!=='prepared')return;
- return {index,pool,source};
+ if(pool.castingSource!=='archetype'||pool.tradition!=='primal'||pool.ability!=='wis'||pool.castingType!=='prepared')return [];
+ const forms=grantedMulticlassFeatRecords(owner,'feats:VaIHQzOE5ibmbtqU','Untamed Form','druid',1).map(child=>({child,name:'Untamed Form',requiredSource:'spells:8RWfKConLYFZpQ9X'}));
+ const explored=multiclassDruidExplorations(owner);
+ const magic=grantedMulticlassFeatRecords(owner,DRUID_ORDER_MAGIC_SOURCE,'Order Magic','druid',4).flatMap(child=>{
+  const selected=explored.find(x=>x.name===child.extra&&x.explorer.level<=child.level);
+  return selected?[{child,name:selected.order.spells[0],requiredSource:undefined}]:[];
+ });
+ return [...forms,...magic].flatMap(({child,name,requiredSource})=>{
+  const source=lookupCompendiumSpell(name);
+  return source?.fo&&source.sourceId&&(!requiredSource||source.sourceId===requiredSource)&&!isDniCompendiumSpell(source)?[{index,pool,source,child}]:[];
+ });
 }
 export function applyGrantedClassFeatFocus(pc:CharacterSheet,child:ImportedFeat):CharacterSheet|undefined{
- if(child.publishedFeatSourceId!=='feats:VaIHQzOE5ibmbtqU')return pc;
- const selected=grantedClassFocus(pc);
+ if(!['feats:VaIHQzOE5ibmbtqU',DRUID_ORDER_MAGIC_SOURCE].includes(child.publishedFeatSourceId??''))return pc;
+ const selected=grantedClassFocus(pc).find(x=>x.child.id===child.id);
  if(!selected)return;
  const {pool,source}=selected;
  if(pc.focusSpells.some(s=>s.publishedSpellSourceId===source.sourceId||s.name===source.n))return;
@@ -97,8 +103,7 @@ export function chosenArchetypeFocusCasterIndex(owner:Owner,spell:SpellEntry):nu
   const x=chosen(owner,g);
   return x&&x.source.sourceId===spell.publishedSpellSourceId&&x.source.n===spell.name?[x.index]:[];
  });
- const child=grantedClassFocus(owner);
- if(child&&child.source.sourceId===spell.publishedSpellSourceId&&child.source.n===spell.name)matches.push(child.index);
+ for(const child of grantedClassFocus(owner))if(child.source.sourceId===spell.publishedSpellSourceId&&child.source.n===spell.name)matches.push(child.index);
  return matches.length===1?matches[0]:undefined;
 }
 /** Add the choice-owned focus spell and one shared Focus Point (maximum 3).

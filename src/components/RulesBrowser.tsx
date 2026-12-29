@@ -1,3 +1,4 @@
+import {isRepeatableCreatedCasterGrant} from '../lib/archetypeClassFeatSources';
 import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import {SupportDot} from './SupportMark';
@@ -520,7 +521,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
           const f = r.feat;
           const key = f.n;
           const open = expanded === key;
-          const picked = pickedSet.has(normalizeRulesName(f.n));
+          const picked = pickedSet.has(normalizeRulesName(f.n))&&!isRepeatableCreatedCasterGrant(f);
           const st = r.eligibility?.status;
           return (
             <div

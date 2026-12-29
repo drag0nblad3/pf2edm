@@ -1,3 +1,4 @@
+import {isRepeatableCreatedCasterGrant} from './archetypeClassFeatSources';
 import {skillIncreaseRanks} from './builderSkillIncreases';
 import {commanderExpansionOptions,TACTICAL_EXPANSION} from './commanderTactics';
 import {detectMagicExplorationRank} from './rules/exploration/utilitySpellAccess';
@@ -144,7 +145,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (!name) return;
     // Assurance, Additional Lore and Skill Training are distinct per chosen skill.
     const canonical = generalSkillFeatIdentity(name);
-    const key = slot&&(cls.name==='Ranger'&&['initiate warden','advanced warden'].includes(canonical)||cls.name==='Commander'&&canonical==='tactical expansion'||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
+    const key = slot&&(cls.name==='Ranger'&&['initiate warden','advanced warden'].includes(canonical)||cls.name==='Commander'&&canonical==='tactical expansion'||canonical==='armor proficiency'||category==='Archetype'&&isRepeatableCreatedCasterGrant(lookupCompendiumFeat(name))) ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;

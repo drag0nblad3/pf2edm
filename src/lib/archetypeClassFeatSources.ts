@@ -1,5 +1,6 @@
 import type { ImportedFeat } from '../types/pf2e';
 import featLinks from '../data/compendium/feats-source-links.json';
+import { DRUID_ORDERS } from './druidOrderSources';
 import { isDniFeat } from './compendium/contentDni';
 
 export type BasicClassFeatRow = {
@@ -78,11 +79,11 @@ export const advancedClassFeatRoots: Readonly<Record<string, { readonly name: st
 /** A class feat acquired through a multiclass grant is owned by the character,
  * not by their primary class. Validate the exact recorded selection and the
  * dedication chain before a class-scoped consumer can use it. */
-export function ownsGrantedMulticlassFeat(owner: {level: number; feats?: readonly ImportedFeat[]}, sourceId: string, name: string, classTrait: string, minimumLevel: number): boolean {
+function directGrantedMulticlassFeats(owner: {level: number; feats?: readonly ImportedFeat[]}, sourceId: string, name: string, classTrait: string, minimumLevel: number): ImportedFeat[] {
   const feats = owner.feats ?? [];
-  if (isDniFeat(name, sourceId)) return false;
+  if (isDniFeat(name, sourceId)) return [];
   const exact = (f: ImportedFeat, id: string) => f.publishedFeatSourceId === id && (!f.sourceLink || f.sourceLink.documentId === id && f.sourceLink.revision === featLinks.revision);
-  return feats.some(parent => {
+  return feats.filter(child => child.name===name&&exact(child,sourceId)&&feats.some(parent => {
     if (parent.category !== 'Archetype' || !parent.slot || parent.extra?.split(' | ')[0] !== name || !parent.publishedFeatSourceId || !exact(parent, parent.publishedFeatSourceId) || parent.level > owner.level) return false;
     const basic = basicClassFeatRoots[parent.publishedFeatSourceId];
     const advanced = advancedClassFeatRoots[parent.publishedFeatSourceId];
@@ -91,6 +92,41 @@ export function ownsGrantedMulticlassFeat(owner: {level: number; feats?: readonl
     const roots = feats.filter(f => f.category === 'Archetype' && f.name === row.rootName && exact(f, row.rootId) && !!f.slot && f.slot !== parent.slot && f.level >= 2 && f.level <= parent.level);
     if (roots.length !== 1) return false;
     if (advanced && !feats.some(f => f.category === 'Archetype' && f.name === row.name && exact(f, advanced.basicId) && !!f.slot && f.slot !== parent.slot && f.slot !== roots[0].slot && f.level >= 4 && f.level <= parent.level)) return false;
-    return feats.some(child => child.category === 'Class' && child.name === name && exact(child, sourceId) && child.level === parent.level && child.slot === 'Granted by ' + parent.name && child.id === parent.id + ':grant:' + sourceId && (parent.extra === name || parent.extra === name + ' | ' + child.extra));
-  });
+    return child.category === 'Class' && child.name === name && exact(child, sourceId) && child.level === parent.level && child.slot === 'Granted by ' + parent.name && child.id === parent.id + ':grant:' + sourceId && (parent.extra === name || parent.extra === name + ' | ' + child.extra);
+  }));
+}
+
+export function isRepeatableCreatedCasterGrant(feat: {sourceId?:string;n:string;l:number}|null|undefined): boolean {
+ const row=feat?.sourceId&&advancedClassFeatRoots[feat.sourceId];
+ return !!row&&feat?.l===6&&row.name===feat.n&&['wizard','druid'].includes(basicClassFeatRoots[row.basicId].classTrait);
+}
+type MulticlassOwner={level:number;feats?:readonly ImportedFeat[]};
+export const DRUID_EXPLORER_SOURCE='feats:9onf3uGvZRnNLPR6';
+export const DRUID_ORDER_MAGIC_SOURCE='feats:oHdUwzUUblg3neCT';
+export function multiclassDruidExplorations(owner:MulticlassOwner){
+ const feats=owner.feats??[];
+ const roots=feats.filter(f=>f.publishedFeatSourceId==='feats:vhw3n86TEs6laopA'&&f.category==='Archetype'&&f.name==='Druid Dedication'&&(!f.sourceLink||f.sourceLink.documentId===f.publishedFeatSourceId&&f.sourceLink.revision===featLinks.revision));
+ if(roots.length!==1)return [];
+ const root=roots[0];
+ const original=root?.extra?.split(' · ').find(v=>v.startsWith('Druidic order: '))?.slice('Druidic order: '.length);
+ if(!original||!Object.hasOwn(DRUID_ORDERS,original))return [];
+ return directGrantedMulticlassFeats(owner,DRUID_EXPLORER_SOURCE,'Order Explorer','druid',2).flatMap(explorer=>{
+  const [name,subchoice,...rest]=explorer.extra?.split(': ')??[];
+  if(rest.length)return [];
+  if(!name||name===original||!Object.hasOwn(DRUID_ORDERS,name))return [];
+  const order=DRUID_ORDERS[name as keyof typeof DRUID_ORDERS];
+  if(order.feat==='Leshy Familiar'&&(!['Plant','Fungus'].includes(subchoice??'')||(name==='Spore Order'||original==='Spore Order')&&subchoice!=='Fungus')||
+   order.feat==='Animal Companion'&&!subchoice||!('companion' in order)&&subchoice)return [];
+  const child=feats.find(f=>f.category==='Class'&&f.name===order.feat&&f.publishedFeatSourceId===order.featSource&&f.level===explorer.level&&f.slot==='Granted by Order Explorer'&&f.id===explorer.id+':grant:'+f.publishedFeatSourceId&&f.extra===subchoice&&
+   !!f.publishedFeatSourceId&&(!f.sourceLink||f.sourceLink.documentId===f.publishedFeatSourceId&&f.sourceLink.revision===featLinks.revision)&&!isDniFeat(f.name,f.publishedFeatSourceId));
+  return child?[{explorer,name,child,order}]:[];
+ });
+}
+export function grantedMulticlassFeatRecords(owner:MulticlassOwner,sourceId:string,name:string,classTrait:string,minimumLevel:number):ImportedFeat[]{
+ const direct=directGrantedMulticlassFeats(owner,sourceId,name,classTrait,minimumLevel);
+ if(classTrait!=='druid'||minimumLevel!==1||isDniFeat(name,sourceId))return direct;
+ return [...direct,...multiclassDruidExplorations(owner).filter(x=>x.child.name===name&&x.child.publishedFeatSourceId===sourceId).map(x=>x.child)];
+}
+export function ownsGrantedMulticlassFeat(owner:MulticlassOwner,sourceId:string,name:string,classTrait:string,minimumLevel:number):boolean{
+ return grantedMulticlassFeatRecords(owner,sourceId,name,classTrait,minimumLevel).length>0;
 }

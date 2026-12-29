@@ -4,28 +4,10 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS, gateChannelsImpulse, kineticGateElements } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';
-import type { SkillKey } from '../types/pf2e';
 import {PALATINE_DEDICATION,PALATINE_DETECTIVE,isPalatineDetective} from './palatineDetectiveSource';
 
-/** Pinned ORC class-features archive: Druidic Order (8STJEFVJISujgpMR).
- * Order Explorer grants the feat only; Order Magic is a level-4 choice. */
-export const DRUID_ORDERS = {
-  'Animal Order': { skill: 'athletics', feat: 'Animal Companion', spells: ['Heal Animal'], companion: 'animal_companion', source: 'POBvoXifa9HaejAg' },
-  'Leaf Order': { skill: 'diplomacy', feat: 'Leshy Familiar', spells: ['Cornucopia'], companion: 'familiar', source: 'u4nlOzPj2WHkIj9l' },
-  'Storm Order': { skill: 'acrobatics', feat: 'Storm Born', spells: ['Tempest Surge'], source: 'acqqlYmti8D9QJi0' },
-  'Untamed Order': { skill: 'intimidation', feat: 'Untamed Form', spells: ['Untamed Shift', 'Untamed Form'], source: 'v0EjtiwdeMj8ykI0' },
-  'Flame Order': { skill: 'acrobatics', feat: 'Fire Lung', spells: ['Wildfire'], source: 'NdeFvIXdHwKYLiUj' },
-  'Stone Order': { skill: 'crafting', feat: 'Steadying Stone', spells: ['Crushing Ground'], source: 'fKTewWlYgFuhl4KA' },
-  'Cultivation Order': { skill: 'crafting', feat: 'Leshy Familiar', spells: ['Cornucopia'], companion: 'familiar', source: 'IiYUhFGqq2Nw0b5Y' },
-  'Spore Order': { skill: 'intimidation', feat: 'Leshy Familiar', spells: ['Mushroom Patch'], companion: 'familiar', source: 'X0k3njLOLX0322Po' },
-  'Wave Order': { skill: 'medicine', feat: 'Shore Step', spells: ['Rising Surf'], source: 'FuUXyv2yBs7zRgqT' },
-} as const satisfies Record<string,{skill:SkillKey;feat:string;spells:readonly string[];companion?:'animal_companion'|'familiar';source:string}>;
-type DruidOrder = { skill:SkillKey;feat:string;spells:readonly string[];companion?:'animal_companion'|'familiar';source:string };
-export function druidOrder(className:string,subclassName:string):DruidOrder|undefined {
-  if(className.trim().toLowerCase()!=='druid')return undefined;
-  const key=Object.keys(DRUID_ORDERS).find(n=>n.toLowerCase()===subclassName.trim().toLowerCase()) as keyof typeof DRUID_ORDERS|undefined;
-  return key ? DRUID_ORDERS[key] : undefined;
-}
+import { DRUID_ORDERS, druidOrder } from './druidOrderSources';
+export { DRUID_ORDERS, druidOrder } from './druidOrderSources';
 
 export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' | 'evolution' | 'palatine';
   /** Kineticist: the elements an impulse in this slot may use. */
