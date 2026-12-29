@@ -1,10 +1,10 @@
+import { ASHES_BACKDROP_URIS, resolveAshesNpcPortraitUri } from './artMetadata';
 import type {
   DowntimeScene,
   ExplorationScene,
   InfluenceScene,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 
 /**
  * Rich non-combat scenes for Act V (Sessions 17-19, Levels 14-16):
@@ -18,7 +18,7 @@ export const S17_FLOTILLA_COUNCIL: InfluenceScene = {
   type: 'influence',
   title: 'Captains of the Ashen Mere',
   location: 'Flagship Lantern’s Resolve · Chart Cabin',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'full',
   narration:
     'An oil-lantern swings over a rain-speckled chart of Lake Encarthan while twelve allied ships wallow in rising necrotic fog. Caliphas privateer **Captain Maren Vess** wants to swing wide around the enemy blockade, while Nirmathi commander **Ranger-Captain Brynn Thornhollow** demands a tight fire-skiff wedge straight onto the Isle of Terror. Unite both captains before the black sails emerge from the mist!',
@@ -30,6 +30,7 @@ export const S17_FLOTILLA_COUNCIL: InfluenceScene = {
       id: 'ashes-npc-captain-maren-vess',
       name: 'Captain Maren Vess',
       role: 'Caliphas Flotilla Commodore',
+      portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-captain-maren-vess') ?? undefined,
       appearance: 'Salt-weathered human captain in oilskin greatcoat with a brass spyglass and silver boarding sabre.',
       perceptionDC: 32,
       willDC: 32,
@@ -64,6 +65,7 @@ export const S17_FLOTILLA_COUNCIL: InfluenceScene = {
       id: 'ashes-npc-brynn-flotilla',
       name: 'Ranger-Captain Brynn Thornhollow',
       role: 'Nirmathi Outrigger Escort Commander',
+      portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-brynn-flotilla') ?? undefined,
       appearance: 'Rain-soaked elf archer bracing against the chart-table, green cloak pinned with a silver willow brooch.',
       perceptionDC: 32,
       willDC: 31,
@@ -103,7 +105,7 @@ export const S17_DECK_RECON: ExplorationScene = {
   type: 'exploration',
   title: 'Grappled Between Pitching Hulls',
   location: 'Flagship Lantern’s Resolve · Waist & Grappling Planks',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -162,7 +164,7 @@ export const S18_HEADLAND_APPROACH: ExplorationScene = {
   type: 'exploration',
   title: 'Storm-Blasted Headland of the Dead Beacon',
   location: 'Isle of Terror · Basalt Sea-Cliffs',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'full',
   narration:
     'Jagged black basalt teeth rise out of foaming grey waves beneath the tall, dark spire of the old Iomedaean sea-beacon. Wet wind howls through a jagged sea-cave mouth at the cliff base while cracked gold relief-work clings to the headland stones.',
@@ -220,7 +222,7 @@ export const S18_BEACON_PRISM_PUZZLE: ExplorationScene = {
   type: 'exploration',
   title: 'Gallery of the Extinguished Prisms',
   location: 'Isle of Terror · Lighthouse Fresnel Chamber',
-  backdropUrl: ASHES_MAPS.abbeyChancel.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -297,7 +299,7 @@ export const S19_SLUICE_SABOTAGE: ExplorationScene = {
   type: 'exploration',
   title: 'Valves of the Obsidian Soul-Sluice',
   location: 'Isle of Terror · Causeway Conduit Junction',
-  backdropUrl: ASHES_MAPS.gallowspireCrucible.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -354,7 +356,7 @@ export const S19_ACT5_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'Beneath the Golden Sea-Beacon · Act V Complete',
   location: 'Isle of Terror · Consecrated Beachhead & Flagship',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.encarthanLighthouse,
   narration:
     'The ocean soul-distillery lies shattered in smoking basalt ruins while the reclaimed Iomedaean sea-beacon sweeps steady gold across Lake Encarthan. Far north across the water, Gallowspire’s jagged obsidian pinnacle glows bright green—the final countdown has begun. Share one quiet watch on the shingle beach before embarking for Adorak and Act VI.',
   nextNodeId: 'ashes-s19-debrief',

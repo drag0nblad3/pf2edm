@@ -1,3 +1,4 @@
+import { ASHES_BACKDROP_URIS, resolveAshesNpcPortraitUri } from './artMetadata';
 import type {
   ChaseScene,
   ConversationScene,
@@ -6,7 +7,6 @@ import type {
   InfluenceScene,
   SessionNode,
 } from '../../../types/pf2e';
-import { ASHES_MAPS } from './mapsAndEncounters';
 
 /**
  * Rich non-combat scenes for Act III (Sessions 9-12, Levels 8-10):
@@ -20,7 +20,7 @@ export const S9_CAIRN_MUSTER: ConversationScene = {
   type: 'conversation',
   title: 'Crossing Beyond the Pale Cairns',
   location: 'Ustalav–Gravelands Border · Scorched Milestone Line',
-  backdropUrl: ASHES_MAPS.milestoneCrossroads.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
   npcId: 'ashes-npc-ser-halden-kerr',
   restAvailability: 'full',
   introNarration:
@@ -84,13 +84,234 @@ export const S9_CAIRN_MUSTER: ConversationScene = {
   },
 };
 
+// --- Session 9: Gravelands Ash-Squall Convoy Chase ---
+export const S9_ASH_SQUALL_CHASE: ChaseScene = {
+  id: 'ashes-s9-ash-squall-chase',
+  type: 'chase',
+  title: 'Racing the Ash-Squall Past the Cairns',
+  location: 'Eastern Gravelands · Old Crusader Road',
+  backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
+  restAvailability: 'short_only',
+  narration:
+    'A razor-cold wind tears off the Gallowspire ridge, whipping pale burial ash into a blinding wall behind the broken outriders. Ahead, the supply wagons groan across cracked flagstones while bone-chill gusts threaten to bog the consecrated salt-carts before you reach the shattered way-cross. Guide the column through four brutal borderland hazards to keep every wagon intact!',
+  quarryName: 'Advancing Gravelands Ash-Squall',
+  maxRounds: 4,
+  xpReward: 60,
+  quarryLeadStart: 1,
+  durationMinutes: 25,
+  obstacles: [
+    {
+      id: 'obs-s9-ash-drift',
+      stageNumber: 1,
+      title: 'Knee-Deep Burial Ash Drift',
+      description: 'Wind-packed ash hides broken axle-ruts where the cobblestone crown has sunk.',
+      chasePointsRequired: 2,
+      approaches: [
+        {
+          id: 'app-s9-drift-surv',
+          label: 'Sound the cobble edge with spear-shafts',
+          skill: 'survival',
+          dc: 23,
+          flavor: 'You read the unbroken curb-stones and wave the lead team around the soft sinkhole.',
+        },
+        {
+          id: 'app-s9-drift-ath',
+          label: 'Shoulder the bogged salt-wagon clear',
+          skill: 'athletics',
+          dc: 24,
+          flavor: 'Iron-shod wheels lurch back onto solid basalt before the drift swallows the hub.',
+        },
+      ],
+    },
+    {
+      id: 'obs-s9-crater-fume',
+      stageNumber: 2,
+      title: 'Smoldering Radiant-Ash Crater',
+      description: 'A split war-crater vents choking grey embers across the narrow causeway, spooking the draft mules.',
+      chasePointsRequired: 2,
+      approaches: [
+        {
+          id: 'app-s9-crater-nat',
+          label: 'Steady the blindfolded draft-mules past the embers',
+          skill: 'nature',
+          dc: 23,
+          flavor: 'Calm voice and salt-dampened blinders carry the teams cleanly along the leeward verge.',
+        },
+        {
+          id: 'app-s9-crater-med',
+          label: 'Distribute vinegar-soaked cloth masks on the run',
+          skill: 'medicine',
+          dc: 23,
+          flavor: 'Drivers breathe easy through the bitter cinder-plume without breaking cadence.',
+        },
+      ],
+    },
+    {
+      id: 'obs-s9-bone-barricade',
+      stageNumber: 3,
+      title: 'Toppled Bone-Spurred Cheval-de-Frise',
+      description: 'Whispering Way pickets dragged rusted siege-stakes and bleached ribs across the road bend.',
+      chasePointsRequired: 2,
+      approaches: [
+        {
+          id: 'app-s9-barricade-craft',
+          label: 'Unpin the cross-beams and haul the frame aside',
+          skill: 'crafting',
+          dc: 23,
+          flavor: 'Two smart blows knock the iron locking pegs free so the barricade folds clear of the wheel-ruts.',
+        },
+        {
+          id: 'app-s9-barricade-rel',
+          label: 'Snap the necrotic binding-charms with a Pharasmin ward',
+          skill: 'religion',
+          dc: 24,
+          flavor: 'Consecrated light splits the lashed bone-knots like dry kindling.',
+        },
+      ],
+    },
+    {
+      id: 'obs-s9-phantom-lantern',
+      stageNumber: 4,
+      title: 'False Blue Marsh-Lanterns',
+      description: 'Will-o’-the-wisp decoy lights bob along a flooded ditch, trying to lure the rear cart off the road.',
+      chasePointsRequired: 2,
+      approaches: [
+        {
+          id: 'app-s9-lantern-occ',
+          label: 'Call out the false-light cadence and strike your true flare',
+          skill: 'occultism',
+          dc: 24,
+          flavor: 'Your amber watch-lantern breaks the hypnotic rhythm and snaps every driver back onto the road.',
+        },
+        {
+          id: 'app-s9-lantern-int',
+          label: 'Snap sharp marching orders to lock the rear escort',
+          skill: 'intimidation',
+          dc: 23,
+          flavor: 'Steel discipline overrides the eerie whispers before a single wheel slips off the cobbles.',
+        },
+      ],
+    },
+  ],
+  winFlag: 'ashes_s9_convoy_intact',
+  loseFlag: 'ashes_s9_convoy_battered',
+  winSummary:
+    'Every single consecrated salt-wagon rolls clear of the ash-squall intact! Your drivers swing their lantern-racks into defensive formation, easing the beacon and banner actions ahead.',
+  loseSummary:
+    'The ash-squall splits a rear supply wheel and scatters a crate of spare flares; the wagons still limp into the shattered way-cross, though exhausted and exposed to ambush.',
+  nextNodeId: 'ashes-s9-milestone-combat',
+};
+
+// --- Session 9: Forward Camp Evening Downtime ---
+export const S9_FORWARD_CAMP_DOWNTIME: DowntimeScene = {
+  id: 'ashes-s9-forward-camp-downtime',
+  type: 'downtime',
+  title: 'First Watch Beyond the Ash-Mark',
+  location: 'Ash-Mark Ruined Way-Abbey · Forward Camp',
+  backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
+  narration:
+    'Lantern Watch’s blue-and-amber standard snaps above the ruined abbey’s courtyard while engineers drive consecrated iron stakes into the ash-crusted perimeter. For the first time since Vigil fell, living watch-fires burn east of the border cairns. Spend three days securing the foothold and preparing your Crusader Relics for the Level 9 Fangwood river crossing.',
+  nextNodeId: 'ashes-s9-debrief',
+  nextLabel: 'Complete Session 9 & Advance to Level 9',
+  vignettes: [
+    {
+      id: 'vig-s9-halden',
+      title: 'Stakes in the Deadlands Soil',
+      npcId: 'ashes-npc-ser-halden-kerr',
+      npcName: 'Ser Halden Kerr',
+      npcRole: 'Watch-Commander of Lantern Watch',
+      location: 'Ruined Way-Abbey Courtyard',
+      setup:
+        'Halden leans on the righted Lastwall cenotaph, studying a charcoal-sketched map of the Fangwood river ford pinned down by two silver belt-knives.',
+      prompt:
+        '"Look east—our fires are actually holding back the mist. Tomorrow our supply train needs clean timber barges across the Fangwood ford, and the Nirmathi rangers holding the western bank don’t trust armored Ustalavic columns after years of shapeshifting infiltrators. What tone should our vanguard set when we meet Ranger-Captain Brynn Thornhollow?"',
+      responses: [
+        {
+          id: 'dt-s9-halden-humble',
+          label: '"Offer salt, antiplague, and honest steel—earn their trust as neighbors, not commanders."',
+          tone: 'Diplomatic',
+          reply:
+            'Halden nods slowly and marks a supply crate with chalk. "Wise. I’ll pack Mirela’s spare antiplague kits in the lead wagon before we break camp."',
+          choice: {
+            id: 'ashes_s9_nirmathas_stance',
+            value: 'humble_allies',
+            scope: 'character',
+            summary: '{pc} urged Ser Halden to approach the Nirmathi border rangers with humility and shared medicine.',
+            traits: ['diplomatic', 'compassionate'],
+            note: '{pc} set a cooperative tone ahead of the Session 10 Fangwood parley.',
+          },
+        },
+        {
+          id: 'dt-s9-halden-crusade',
+          label: '"Show them the Ash-Mark banner flying here—proof that the crusade is moving, not hiding."',
+          tone: 'Resolute',
+          reply:
+            'Halden lifts his gaze to the snapping amber standard. "Hard to argue with a camp built on Gravelands stone. We’ll let our actions speak louder than parchment."',
+          choice: {
+            id: 'ashes_s9_nirmathas_stance',
+            value: 'lead_by_deeds',
+            scope: 'character',
+            summary: '{pc} resolved to win Nirmathi support by proving Lantern Watch holds ground in the Gravelands.',
+            traits: ['resolute', 'bold'],
+            note: '{pc} leaned on frontline results to rally border allies.',
+          },
+        },
+      ],
+    },
+    {
+      id: 'vig-s9-mirela',
+      title: 'Listening to the Second Resonance',
+      npcId: 'ashes-npc-mirela-vance',
+      npcName: 'Warden-Confessor Mirela Vance',
+      npcRole: 'Pharasmin Soul-Warden',
+      location: 'Consecrated Watch-Fire Circle',
+      setup:
+        'Mirela holds a small iron tuning fork beside your Crusader Relic; it hums softly in harmony with both Sallowfield’s bell-crypt and Carrion Hill’s purified spiral hearth.',
+      prompt:
+        '"Two consecrated shrines now anchor our line behind us, and your keepsake is nearly ready to bind a Secondary Aspect once you cross into Level 9. Tell me—when you look out at this silent ash-field, what keeps your relic warm instead of hollowing you out?"',
+      responses: [
+        {
+          id: 'dt-s9-mirela-living',
+          label: '"The smiths, carters, and villagers sleeping safely behind our lantern line tonight."',
+          tone: 'Protective',
+          reply:
+            'Mirela smiles warmly and seals a silver prayer-ribbon around your wrist. "Then the Lady of Graves walks beside you—for memory is only worth keeping when it shields the living."',
+          choice: {
+            id: 'ashes_s9_relic_vow',
+            value: 'shield_the_living',
+            scope: 'character',
+            summary: '{pc} anchored their Crusader Relic’s impending Level 9 awakening in protecting the living behind the Ash-Line.',
+            traits: ['protective', 'devoted'],
+            note: '{pc} prepared their Secondary Relic Aspect with Warden-Confessor Mirela.',
+          },
+        },
+        {
+          id: 'dt-s9-mirela-oath',
+          label: '"Every Lastwall knight who never got a clean grave—starting with Sir Malrik ahead."',
+          tone: 'Solemn',
+          reply:
+            'Mirela bows her head in quiet Pharasmin reverence. "Then carry their names cleanly across the Fangwood ford, and give the fallen peace rather than fury."',
+          choice: {
+            id: 'ashes_s9_relic_vow',
+            value: 'rest_the_fallen',
+            scope: 'character',
+            summary: '{pc} anchored their Crusader Relic’s impending Level 9 awakening in laying Lastwall’s restless dead to peace.',
+            traits: ['solemn', 'steadfast'],
+            note: '{pc} vowed to lay Sir Malrik and the fallen knights of Vigil to rest.',
+          },
+        },
+      ],
+    },
+  ],
+};
+
 // --- Session 10: Nirmathi River Influence + Plague-Misted Rapids Chase ---
 export const S10_NIRMATHI_INFLUENCE: InfluenceScene = {
   id: 'ashes-s10-nirmathi-influence',
   type: 'influence',
   title: 'Wary Arrows Along the Fangwood Bank',
   location: 'Fangwood River Ford · Western Reed Camp',
-  backdropUrl: ASHES_MAPS.shudderwoodClearing.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
   restAvailability: 'full',
   narration:
     'Green-cloaked Nirmathi scouts emerge from the dripping river willows with nocked ash-arrows. They have bled for years holding the Fangwood shoreline against Gravelands plague-skiffs and distrust armored outsiders from Ustalav. Win over **Ranger-Captain Brynn Thornhollow** and **Ferryman Orlov** before launching the timber barge into the fog.',
@@ -102,6 +323,7 @@ export const S10_NIRMATHI_INFLUENCE: InfluenceScene = {
       id: 'ashes-npc-brynn-thornhollow',
       name: 'Ranger-Captain Brynn Thornhollow',
       role: 'Nirmathi Fangwood Border Warden',
+      portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-brynn-thornhollow') ?? undefined,
       appearance: 'Weather-tanned elf ranger in leaf-stitched leather carrying a longbow strung with silvered sinew.',
       perceptionDC: 25,
       willDC: 25,
@@ -136,6 +358,7 @@ export const S10_NIRMATHI_INFLUENCE: InfluenceScene = {
       id: 'ashes-npc-ferryman-orlov',
       name: 'Ferryman Orlov',
       role: 'Fangwood Cable-Barge Master',
+      portraitUrl: resolveAshesNpcPortraitUri('ashes-npc-ferryman-orlov') ?? undefined,
       appearance: 'Broad-chested human riverman wearing oilskin gauntlets and a tarnished bronze river-charm.',
       perceptionDC: 24,
       willDC: 24,
@@ -175,7 +398,7 @@ export const S10_FOG_CURRENT_CHASE: ChaseScene = {
   type: 'chase',
   title: 'Running the Plague-Misted Rapids',
   location: 'Fangwood River · Mid-Channel Whitewater',
-  backdropUrl: ASHES_MAPS.encarthanFlotilla.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
   restAvailability: 'none',
   restReason: 'The severed ferry cable whips into the black water—steer the barge clear of the bone-snags before the east landing!',
   narration:
@@ -292,7 +515,7 @@ export const S11_MAP_TRIANGULATION: ExplorationScene = {
   type: 'exploration',
   title: 'Table of the Five Fallen Watchtowers',
   location: 'Buried Ozem Vault · Tactical Survey Room',
-  backdropUrl: ASHES_MAPS.sallowfieldCrypt.url,
+  backdropUrl: ASHES_BACKDROP_URIS.ashmarkFerry,
   restAvailability: 'short_only',
   maxShortRests: 1,
   narration:
@@ -402,7 +625,7 @@ export const S12_BRIDGE_RECON: ExplorationScene = {
   type: 'exploration',
   title: 'Mist Over the Shattered Crusader Span',
   location: 'Broken Bridge to Vigil · Western Gorge Overlook',
-  backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+  backdropUrl: ASHES_BACKDROP_URIS.brokenBridge,
   restAvailability: 'full',
   recommendLongRest: true,
   restReason: 'Final sheltered camp behind the gorge bluffs before assaulting Sir Malrik’s fortified bridge.',
@@ -476,7 +699,7 @@ export const S12_ACT3_DOWNTIME: DowntimeScene = {
   type: 'downtime',
   title: 'Golden Light on the Bridge to Vigil · Act III Complete',
   location: 'Bridge-Chapel of Ozem · Consecration Site 3',
-  backdropUrl: ASHES_MAPS.brokenBridgeVigil.url,
+  backdropUrl: ASHES_BACKDROP_URIS.brokenBridge,
   narration:
     'For the first time in years, clean golden warmth spills out of the old Ozem Bridge-Chapel, pushing the Gravelands mist back a full mile across the gorge. Beyond the clearing fog stand the broken silhouettes of Vigil’s cathedral towers. Before stepping into the fallen capital in Act IV, share a quiet evening beside the third consecrated beacon.',
   nextNodeId: 'ashes-s12-debrief',
@@ -560,6 +783,8 @@ export const S12_ACT3_DOWNTIME: DowntimeScene = {
 
 export const ASHES_ACT3_NONCOMBAT_NODES: Record<string, SessionNode> = {
   [S9_CAIRN_MUSTER.id]: S9_CAIRN_MUSTER,
+  [S9_ASH_SQUALL_CHASE.id]: S9_ASH_SQUALL_CHASE,
+  [S9_FORWARD_CAMP_DOWNTIME.id]: S9_FORWARD_CAMP_DOWNTIME,
   [S10_NIRMATHI_INFLUENCE.id]: S10_NIRMATHI_INFLUENCE,
   [S10_FOG_CURRENT_CHASE.id]: S10_FOG_CURRENT_CHASE,
   [S11_MAP_TRIANGULATION.id]: S11_MAP_TRIANGULATION,

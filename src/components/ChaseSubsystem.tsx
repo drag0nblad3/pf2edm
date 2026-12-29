@@ -26,6 +26,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { ResolvedArtImg } from './ResolvedArtImg';
 
 interface ChaseSubsystemProps {
   scene: ChaseScene;
@@ -175,10 +176,9 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
           <div className="h-11 md:h-28 w-full relative">
-            <img
+            <ResolvedArtImg
               src={scene.backdropUrl}
               alt={scene.title}
-              referrerPolicy="no-referrer"
               className="w-full h-full object-cover opacity-75"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />

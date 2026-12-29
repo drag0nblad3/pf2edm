@@ -8,6 +8,8 @@ import {
   computeEncounterSpecXp,
 } from '../src/lib/campaigns/apFramework/compiler';
 import { validateSessionModule } from '../src/lib/campaigns/sessionValidation';
+import { initializeCombatants } from '../src/lib/combatEngine';
+import { strikeWeaponNativeIssues } from '../src/lib/rules/integration/strikeWeaponCapability';
 import { resolveBattlemapAsset } from '../src/data/battlemapAssets';
 import {
   ALL_SUNBOUGH_BOOK2_MAPS,
@@ -264,6 +266,7 @@ function runBook2Tests() {
   // 6. Zero Paizo Product Identity strings across all Book 2 files, module.ts, and SunboughCampusHub.tsx
   const filesToScan = [
     'src/data/campaigns/sunbough/encountersBook2.ts',
+    'src/data/campaigns/sunbough/trapScenes.ts',
     'src/data/campaigns/sunbough/session4LearnedOne.ts',
     'src/data/campaigns/sunbough/session5KafiraService.ts',
     'src/data/campaigns/sunbough/session6TrialsOfKafira.ts',
@@ -282,6 +285,12 @@ function runBook2Tests() {
       );
     }
   }
+
+  // 7. Session 5 garden hazard is wired
+  const s5Gardens = SUNBOUGH_SESSION_5_KAFIRA_SERVICE.nodes['s5-gardens-intro'];
+  const s5Plants = SUNBOUGH_SESSION_5_KAFIRA_SERVICE.nodes['s5-carnivorous-plants'];
+  assert.ok(s5Gardens?.type === 'conversation' && s5Gardens.nextNodeId === 's5-carnivorous-plants', 's5-gardens-intro must route through s5-carnivorous-plants');
+  assert.ok(s5Plants?.type === 'exploration' && s5Plants.hotspots.some((h) => h.skill === 'nature' && h.dc === 22), 's5-carnivorous-plants hazard must offer Nature DC 22 disable');
 
   console.log(
     `[academy-ap-book2] PASS: ${diskMapsPresent}/10 Book 2 remade VTT maps verified & wired, ${SUNBOUGH_BOOK2_ENCOUNTERS.length} Book 2 encounters compiled, ${totalConversationTurns} dialogue turns & ${totalDialogueOptions} options (${totalSecretChecks} secret checks, ${totalAlternateRoutes} peaceful/nonlethal bypasses) across Chapters 4–7, zero Paizo PI leaks (0 errors, 0 structural warnings).`,

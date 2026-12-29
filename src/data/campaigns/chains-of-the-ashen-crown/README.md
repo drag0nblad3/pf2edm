@@ -1,13 +1,16 @@
-# Chains of the Ashen Crown — Design Seed
+# Chains of the Ashen Crown (Revolutionary Infernal Noir)
 
-**Status: Design seed (`selectable: false`). Not registered in the live campaign launcher or runtime.**
+## Campaign Status
+**Playable Side-Campaign Module (`CHAINS_AP_MODULE`) — Isolated in Side Campaigns Studio.**
+This campaign is surfaced interactively inside `SideCampaignsStudio.tsx` with 5-slot persistence (`SideCampaignSaveBar`), live **Safehouse Heat (0–6) & Active Cover Identities**, **Infernal Loopholes Dossier (0–6)**, **Unbound Oath-Relics (Purify vs. Subvert)** forging, three campaign-spanning **Interactive Mysteries**, and five compiled **Session 0 & Act I** tactical encounters wired to bundled WebP battlemaps. It remains isolated from `src/data/campaigns/registerBuiltInAdventurePaths.ts`.
 
-See the full design bible in [docs/CHAINS_OF_THE_ASHEN_CROWN.md](../../../../docs/CHAINS_OF_THE_ASHEN_CROWN.md).
+## Runtime Modules
+- `types.ts` — `ChainsApState`, Heat tiers, Cover Identity status, Loophole IDs, Oath-Relic records, and mystery IDs.
+- `subsystems.ts` — `safehouseHeatSubsystem`, `oathRelicSubsystem` (21 Purify/Subvert/Either PF2e gifts across 7 Aspects), and `getActSevenCharterStakes`.
+- `encountersAct1.ts` — All 8 bundled `/assets/aistudio/chains-map-*.webp` battlemaps and 5 compiled Session 0 / Act I encounters using 100% pinned ORC Foundry `compendiumId`s.
+- `crossActMysteries.ts` — 3 multi-act mysteries (`chains-mystery-red-wax-cipher`, `chains-mystery-velvet-grid`, `chains-mystery-voiding-seal`) with real Heat, Cover, Loophole, Session 4 Vex, and Act VII Baalzerek stakes.
+- `sessionsAct1.ts` — Playable Session 0 (`Curfew at the Sunken Proscenium`) through Session 4 (`Cross-Examination of Magistrate Vex`).
+- `module.ts` — `CHAINS_AP_MODULE` (`AdventurePathModule<ChainsApState>`) and `adjustChainsEncounter`.
 
-## Contents
-- `manifest.json` — Campaign identity, Cheliax/Ravounel/Dis setting, 7-act overview, and overarching mechanics.
-- `roadmap.json` — Starstone-style Session 0 plus 23 Level 1–20 chapters across Acts I–VII.
-- `mechanics.json` — Purify-vs-Subvert Unbound Oath-Relics (Minor → Major → Grand Gifts) and Safehouse Heat & Infernal Loopholes subsystem.
-- `characters-and-factions.json` — Core cast, faction agendas, and anti-devil/espionage party build-planning guidance.
-- `combat-and-bestiary.json` — 100% pinned ORC bestiary rosters (Acts I–VII) with retheme provenance plus Act I encounter drafts.
-- `asset-generation-list.json` — Prioritized Session 0, Act I, and core cast external art generation briefs.
+## Design Seeds
+- `manifest.json` · `roadmap.json` · `mechanics.json` · `characters-and-factions.json` · `combat-and-bestiary.json` · `art-manifest.json`

@@ -31,6 +31,7 @@ import { playSfx } from '../lib/sfx';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import { CheckLine } from './CheckLine';
+import { ResolvedArtImg, ResolvedAvatar } from './ResolvedArtImg';
 
 interface InfluenceSubsystemProps {
   scene: InfluenceScene;
@@ -39,6 +40,7 @@ interface InfluenceSubsystemProps {
   /** The settlement this takes place in, for Courteous Comeback. */
   comebackPlace?: () => CheckPlace | undefined;
   onComeback?: (actorId: string, place: CheckPlace) => void;
+  resolveNpcPortrait?: (npcId?: string, speakerName?: string) => string | null;
   onComplete: (result: {
     flagsEarned: string[];
     noticedSeeds: string[];
@@ -90,6 +92,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   storageKey,
   comebackPlace,
   onComeback,
+  resolveNpcPortrait,
   onComplete,
 }) => {
   const [saved]=useState(()=>readChallengeCheckpoint<SavedInfluenceState>(storageKey,v=>Number.isFinite(v.round)&&!!v.pointsByNpc));
@@ -343,10 +346,9 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
           <div className="h-11 md:h-28 w-full relative">
-            <img
+            <ResolvedArtImg
               src={scene.backdropUrl}
               alt={scene.title}
-              referrerPolicy="no-referrer"
               className="w-full h-full object-cover opacity-75"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
@@ -470,24 +472,16 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
               >
                 <div className="flex max-md:flex-col items-start max-md:items-center max-md:text-center justify-between gap-1 md:gap-2">
                   <div className="flex max-md:flex-col items-center gap-1 md:gap-2.5 min-w-0 max-md:w-full">
-                    {npc.portraitUrl ? (
-                      <img
-                        src={npc.portraitUrl}
-                        alt={npc.name}
-                        referrerPolicy="no-referrer"
-                        className={`w-11 h-11 rounded-full object-cover object-top shrink-0 bg-[#11141B] ring-2 ${
-                          isSelected ? 'ring-[#E5B85C]' : 'ring-white/20'
-                        }`}
-                      />
-                    ) : (
-                      <div
-                        className={`w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-xs text-[#F3F4F6] bg-[#2A3347] shrink-0 ring-2 ${
-                          isSelected ? 'ring-[#E5B85C]' : 'ring-white/20'
-                        }`}
-                      >
-                        {getCharacterInitials(npc.name)}
-                      </div>
-                    )}
+                    <ResolvedAvatar
+                      src={npc.portraitUrl || resolveNpcPortrait?.(npc.id, npc.name)}
+                      name={npc.name}
+                      color="#2A3347"
+                      bgClassName="bg-[#11141B]"
+                      textClassName="text-xs"
+                      className={`w-11 h-11 rounded-full shrink-0 ring-2 ${
+                        isSelected ? 'ring-[#E5B85C]' : 'ring-white/20'
+                      }`}
+                    />
                     <div className="min-w-0 max-md:w-full">
                       <h3 className="max-md:font-sans max-md:text-xs md:text-base md:font-display font-bold text-[#F3F4F6] md:truncate leading-tight">
                         {npc.name}

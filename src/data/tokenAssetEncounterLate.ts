@@ -1,3 +1,4 @@
+import { bestiarySpriteUri, pickBestiaryVariant } from './bestiaryFallbackSpriteMetadata';
 import tokenClockworkWardenFullbody from '../assets/images/token_clockwork_warden_fullbody_1796067572673.jpg';
 import tokenAspisAgentFullbody from '../assets/images/token_aspis_agent_fullbody_1796067570931.jpg';
 import tokenGuardMastiffFullbody from '../assets/images/token_guard_mastiff_fullbody.jpg';
@@ -48,17 +49,19 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
   ) {
     return tokenHalflingSmugglerFullbody;
   }
+  if (hay.includes('manticore')) {
+    return bestiarySpriteUri('fb_beast_monstrous');
+  }
   if (
     hay.includes('wastes mutant') ||
     hay.includes('waste beast') ||
     hay.includes('rift beast') ||
     hay.includes('mutated') ||
     hay.includes('chimera') ||
-    hay.includes('manticore') ||
     hay.includes('monstrosity') ||
     hay.includes('mana beast')
   ) {
-    return tokenWastesMutantFullbody;
+    return pickBestiaryVariant(hay, [tokenWastesMutantFullbody, bestiarySpriteUri('fb_beast_monstrous')]);
   }
   if (
     hay.includes('faceless stalker') ||
@@ -72,10 +75,17 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
     hay.includes('alghollthu') ||
     hay.includes('veiled master') ||
     hay.includes('aboleth') ||
-    hay.includes('aberration') ||
     hay.includes('ugril')
   ) {
     return tokenAlghollthuMasterFullbody;
+  }
+  if (hay.includes('aberration')) {
+    return pickBestiaryVariant(hay, [
+      tokenAlghollthuMasterFullbody,
+      bestiarySpriteUri('fb_aberration_tentacle'),
+      bestiarySpriteUri('fb_aberration_floating'),
+      bestiarySpriteUri('fb_aberration_chitin'),
+    ]);
   }
   if (/\brat(s)?\b/.test(hay) || hay.includes('plague rat') || hay.includes('sewer rat') || hay.includes('rodent') || hay.includes('skitter')) {
     return tokenGiantRatFullbody;
@@ -101,101 +111,203 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
   ) {
     return tokenSkeletonGuardFullbody;
   }
+  if (hay.includes('gelatinous') || hay.includes('cube')) {
+    return bestiarySpriteUri('fb_ooze_gelatinous');
+  }
   if (
     hay.includes('ooze') ||
     hay.includes('slime') ||
     hay.includes('jelly') ||
     hay.includes('pudding') ||
-    hay.includes('gelatinous') ||
     hay.includes('mold')
   ) {
-    return tokenSewerOozeFullbody;
+    return pickBestiaryVariant(hay, [tokenSewerOozeFullbody, bestiarySpriteUri('fb_ooze_gelatinous')]);
+  }
+  if (
+    hay.includes('fire elemental') ||
+    hay.includes('living flame') ||
+    hay.includes('salamander') ||
+    hay.includes('efreet') ||
+    hay.includes('magma') ||
+    hay.includes('cinder') ||
+    hay.includes('pyro') ||
+    (hay.includes('elemental') && (hay.includes('fire') || hay.includes('flame')))
+  ) {
+    return bestiarySpriteUri('fb_planar_elemental_fire');
   }
   if (
     hay.includes('elemental') ||
     hay.includes('mephit') ||
     hay.includes('genie') ||
-    hay.includes('efreet') ||
     hay.includes('djinni') ||
-    hay.includes('salamander') ||
-    hay.includes('magma') ||
-    hay.includes('living flame') ||
     hay.includes('tempest spirit')
   ) {
-    return tokenArcaneElementalFullbody;
+    return pickBestiaryVariant(hay, [
+      tokenArcaneElementalFullbody,
+      bestiarySpriteUri('fb_planar_elemental_fire'),
+    ]);
   }
-  if (
-    hay.includes('fey') ||
-    /\bhag(s)?\b/.test(hay) ||
-    hay.includes('redcap') ||
-    hay.includes('spriggan') ||
-    hay.includes('dryad') ||
-    hay.includes('leshy') ||
-    hay.includes('treant') ||
-    hay.includes('arboreal') ||
-    hay.includes('shambler') ||
-    /\bplant(s)?\b/.test(hay) ||
-    hay.includes('briar') ||
-    hay.includes('bogeyman')
-  ) {
-    return tokenFeyStalkerFullbody;
+  if (hay.includes('fungus') || hay.includes('mushroom') || hay.includes('myceloid') || hay.includes('spore')) {
+    return bestiarySpriteUri('fb_plant_fungus');
   }
-  if (
-    hay.includes('kobold') ||
-    hay.includes('xulgath') ||
-    hay.includes('troglodyte') ||
-    hay.includes('lizardfolk') ||
-    hay.includes('iruxi') ||
-    hay.includes('scalekin')
-  ) {
+  if (hay.includes('leshy')) {
+    return bestiarySpriteUri('fb_plant_leshy');
+  }
+  if (hay.includes('treant') || hay.includes('arboreal')) {
+    return bestiarySpriteUri('fb_plant_treant');
+  }
+  if (hay.includes('flytrap') || hay.includes('briar') || hay.includes('vine') || hay.includes('shambler') || /\bplant(s)?\b/.test(hay)) {
+    return pickBestiaryVariant(hay, [
+      bestiarySpriteUri('fb_plant_carnivore'),
+      bestiarySpriteUri('fb_plant_leshy'),
+      bestiarySpriteUri('fb_plant_treant'),
+    ]);
+  }
+  if (hay.includes('redcap') || hay.includes('spriggan') || hay.includes('bogeyman')) {
+    return bestiarySpriteUri('fb_fey_redcap');
+  }
+  if (hay.includes('dryad') || hay.includes('nymph') || hay.includes('naiad') || hay.includes('nereid') || hay.includes('hamadryad')) {
+    return bestiarySpriteUri('fb_fey_dryad');
+  }
+  if (hay.includes('sprite') || hay.includes('pixie') || hay.includes('grig') || hay.includes('nixie') || hay.includes('atomie') || hay.includes('brownie')) {
+    return bestiarySpriteUri('fb_fey_sprite');
+  }
+  if (hay.includes('gremlin') || hay.includes('pugwampi') || hay.includes('jinkin') || hay.includes('fuath') || hay.includes('nuglub')) {
+    return bestiarySpriteUri('fb_fey_gremlin');
+  }
+  if (hay.includes('fey') || /\bhag(s)?\b/.test(hay)) {
+    return pickBestiaryVariant(hay, [
+      tokenFeyStalkerFullbody,
+      bestiarySpriteUri('fb_fey_dryad'),
+      bestiarySpriteUri('fb_fey_gremlin'),
+      bestiarySpriteUri('fb_fey_redcap'),
+      bestiarySpriteUri('fb_fey_sprite'),
+    ]);
+  }
+  if (hay.includes('xulgath') || hay.includes('troglodyte')) {
+    return bestiarySpriteUri('fb_kin_xulgath');
+  }
+  if (hay.includes('lizardfolk') || hay.includes('iruxi') || hay.includes('scalekin')) {
+    return bestiarySpriteUri('fb_kin_lizardfolk');
+  }
+  if (hay.includes('kobold')) {
     return tokenKoboldScoutFullbody;
   }
-  if (
-    hay.includes('goblin') ||
-    hay.includes('gremlin') ||
-    hay.includes('mitflit') ||
-    hay.includes('boggard')
-  ) {
+  if (hay.includes('boggard')) {
+    return bestiarySpriteUri('fb_kin_boggard');
+  }
+  if (hay.includes('goblin') || hay.includes('mitflit')) {
     return tokenGoblinRaiderFullbody;
   }
-  if (
-    /\borc(s)?\b/.test(hay) ||
-    hay.includes('ogre') ||
-    hay.includes('troll') ||
-    (hay.includes('giant') && !hay.includes('giant rat') && !hay.includes('giant spider')) ||
-    hay.includes('hobgoblin') ||
-    hay.includes('bugbear') ||
-    hay.includes('gnoll') ||
-    hay.includes('kholo') ||
-    hay.includes('minotaur') ||
-    hay.includes('ettin') ||
-    hay.includes('berserker')
-  ) {
-    return tokenOrcBruteFullbody;
+  if (hay.includes('bugbear')) {
+    return bestiarySpriteUri('low_bugbear');
+  }
+  if (hay.includes('hobgoblin')) {
+    return bestiarySpriteUri('fb_kin_hobgoblin');
+  }
+  if (hay.includes('dero')) {
+    return bestiarySpriteUri('low_dero');
+  }
+  if (hay.includes('caligni')) {
+    return bestiarySpriteUri('low_caligni');
+  }
+  if (hay.includes('serpentfolk')) {
+    return bestiarySpriteUri('low_serpentfolk');
+  }
+  if (hay.includes('duergar') || hay.includes('hryngar')) {
+    return bestiarySpriteUri('low_duergar');
+  }
+  if (hay.includes('tengu')) {
+    return bestiarySpriteUri('low_tengu_sneak');
+  }
+  if (hay.includes('catfolk')) {
+    return bestiarySpriteUri('low_catfolk_pouncer');
+  }
+  if (hay.includes('deep one')) {
+    return bestiarySpriteUri('low_deep_one');
+  }
+  // Check giant vermin/insects BEFORE generic "giant" so Giant Centipede / Giant Wasp route to vermin.
+  if (hay.includes('spider swarm')) {
+    return bestiarySpriteUri('low_spider_swarm');
+  }
+  if (hay.includes('scorpion')) {
+    return bestiarySpriteUri('low_giant_scorpion');
+  }
+  if (hay.includes('centipede') || hay.includes('millipede') || hay.includes('caterpillar')) {
+    return bestiarySpriteUri('fb_vermin_centipede');
+  }
+  if (hay.includes('beetle') || hay.includes('cockroach') || hay.includes('mantis') || hay.includes('termite') || /\bant(s)?\b/.test(hay)) {
+    return bestiarySpriteUri('fb_vermin_beetle');
+  }
+  if (hay.includes('wasp') || /\bbee(s)?\b/.test(hay) || hay.includes('hornet') || hay.includes('mosquito') || hay.includes('locust') || hay.includes('moth') || /\bfly\b/.test(hay) || hay.includes('flies')) {
+    return bestiarySpriteUri('fb_vermin_wasp');
   }
   if (
     hay.includes('spider') ||
     hay.includes('arachnid') ||
-    hay.includes('scorpion') ||
-    hay.includes('centipede') ||
     hay.includes('ettercap') ||
     hay.includes('web lurker') ||
-    hay.includes('drider') ||
-    hay.includes('beetle') ||
-    hay.includes('wasp') ||
-    hay.includes('insect')
+    hay.includes('drider')
   ) {
     return tokenGiantSpiderFullbody;
   }
+  if (hay.includes('insect')) {
+    return pickBestiaryVariant(hay, [
+      bestiarySpriteUri('fb_vermin_beetle'),
+      bestiarySpriteUri('fb_vermin_wasp'),
+      bestiarySpriteUri('fb_vermin_centipede'),
+      tokenGiantSpiderFullbody,
+    ]);
+  }
+  if (hay.includes('frost giant') || hay.includes('ice giant') || hay.includes('taiga giant')) {
+    return bestiarySpriteUri('fb_giant_frost');
+  }
+  if (hay.includes('troll')) {
+    return bestiarySpriteUri('fb_giant_troll');
+  }
+  if (hay.includes('cyclops')) {
+    return bestiarySpriteUri('fb_giant_cyclops');
+  }
+  if (hay.includes('ogre')) {
+    return bestiarySpriteUri('low_ogre_warrior');
+  }
+  if (hay.includes('hill giant') || hay.includes('stone giant') || hay.includes('fire giant') || hay.includes('cloud giant') || hay.includes('storm giant') || hay.includes('ettin')) {
+    return pickBestiaryVariant(hay, [
+      bestiarySpriteUri('fb_giant_hill'),
+      bestiarySpriteUri('fb_giant_frost'),
+      bestiarySpriteUri('fb_giant_cyclops'),
+      bestiarySpriteUri('fb_giant_troll'),
+    ]);
+  }
+  if (
+    /\borc(s)?\b/.test(hay) ||
+    hay.includes('gnoll') ||
+    hay.includes('kholo') ||
+    hay.includes('minotaur') ||
+    hay.includes('berserker')
+  ) {
+    return tokenOrcBruteFullbody;
+  }
+  if (hay.includes('giant') && !hay.includes('giant rat') && !hay.includes('giant spider') && !hay.includes('giant frog') && !hay.includes('giant toad') && !hay.includes('giant bat') && !hay.includes('giant crab') && !hay.includes('giant gecko') && !hay.includes('giant viper') && !hay.includes('giant octopus') && !hay.includes('giant squid') && !hay.includes('giant eagle')) {
+    return pickBestiaryVariant(hay, [
+      bestiarySpriteUri('fb_giant_hill'),
+      bestiarySpriteUri('fb_giant_frost'),
+      bestiarySpriteUri('fb_giant_cyclops'),
+      bestiarySpriteUri('fb_giant_troll'),
+      tokenOrcBruteFullbody,
+    ]);
+  }
   if (hay.includes('rat') || hay.includes('vermin') || hay.includes('rodent') || hay.includes('skitter')) {
     return tokenGiantRatFullbody;
+  }
+  if (hay.includes('draugr')) {
+    return bestiarySpriteUri('low_draugr');
   }
   if (
     hay.includes('zombie') ||
     hay.includes('ghoul') ||
     hay.includes('ghast') ||
     hay.includes('wight') ||
-    hay.includes('draugr') ||
     hay.includes('revenant') ||
     hay.includes('corpse') ||
     hay.includes('plaguebearer')
@@ -225,18 +337,24 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
   ) {
     return tokenSeaDevilSpeakerFullbody;
   }
+  if (hay.includes('merfolk') || hay.includes('azarketi') || hay.includes('triton') || hay.includes('undine') || hay.includes('siren')) {
+    return bestiarySpriteUri('fb_aquatic_merfolk');
+  }
   if (
     hay.includes('sea devil') ||
     hay.includes('sedacthy') ||
     hay.includes('sahuagin') ||
+    hay.includes('shark')
+  ) {
+    return tokenSeaDevilFullbody;
+  }
+  if (
     hay.includes('aquatic') ||
     hay.includes('skum') ||
-    hay.includes('merfolk') ||
-    hay.includes('shark') ||
     hay.includes('amphibious') ||
     hay.includes('reef')
   ) {
-    return tokenSeaDevilFullbody;
+    return pickBestiaryVariant(hay, [tokenSeaDevilFullbody, bestiarySpriteUri('fb_aquatic_merfolk')]);
   }
   if (
     hay.includes('saboteur') ||
@@ -252,17 +370,37 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
   ) {
     return tokenAlkenstarSaboteurFullbody;
   }
-  if (hay.includes('clockwork') || hay.includes('automaton') || hay.includes('construct')) {
+  if (hay.includes('poppet') || hay.includes('puppet') || hay.includes('soulbound') || hay.includes('doll') || hay.includes('marionette') || hay.includes('homunculus')) {
+    return bestiarySpriteUri('fb_construct_poppet');
+  }
+  if (hay.includes('animated')) {
+    return bestiarySpriteUri('fb_construct_animated');
+  }
+  if (hay.includes('golem') || hay.includes('colossus') || hay.includes('terracotta') || hay.includes('caryatid')) {
+    return bestiarySpriteUri('fb_construct_golem');
+  }
+  if (hay.includes('clockwork') || hay.includes('automaton')) {
     return tokenClockworkWardenFullbody;
+  }
+  if (hay.includes('construct')) {
+    return pickBestiaryVariant(hay, [
+      tokenClockworkWardenFullbody,
+      bestiarySpriteUri('fb_construct_golem'),
+      bestiarySpriteUri('fb_construct_animated'),
+      bestiarySpriteUri('fb_construct_poppet'),
+    ]);
+  }
+  if (hay.includes('boar')) {
+    return bestiarySpriteUri('low_boar');
+  }
+  if (hay.includes('hyena') || hay.includes('hyaenodon') || hay.includes('jackal')) {
+    return bestiarySpriteUri('low_hyena');
   }
   if (
     hay.includes('wolf') ||
     hay.includes('wolves') ||
     hay.includes('warg') ||
     hay.includes('worg') ||
-    hay.includes('hyena') ||
-    hay.includes('jackal') ||
-    hay.includes('boar') ||
     hay.includes('panther') ||
     hay.includes('cougar') ||
     hay.includes('tiger')
@@ -284,7 +422,7 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
     return tokenTideArcanistFullbody;
   }
   if (hay.includes('arcanist') || hay.includes('mage') || hay.includes('wizard') || hay.includes('cultist')) {
-    return tokenAspisArcanistFullbody;
+    return pickBestiaryVariant(hay, [tokenAspisArcanistFullbody, bestiarySpriteUri('fb_humanoid_mage')]);
   }
   if (hay.includes('fire-sapper') || hay.includes('causeway-alchemist') || hay.includes('alchemist')) {
     return tokenAspisFireSapperFullbody;
@@ -302,7 +440,7 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
     hay.includes('aspis-sapper') ||
     hay.includes('archer')
   ) {
-    return tokenAspisCrossbowmanFullbody;
+    return pickBestiaryVariant(hay, [tokenAspisCrossbowmanFullbody, bestiarySpriteUri('fb_humanoid_archer')]);
   }
   if (
     hay.includes('cairnlands raider') ||
@@ -313,7 +451,7 @@ export function resolveEncounterTokenLate(hay:string):string|undefined {
     hay.includes('bandit') ||
     hay.includes('raider')
   ) {
-    return tokenCairnlandsRaiderFullbody;
+    return pickBestiaryVariant(hay, [tokenCairnlandsRaiderFullbody, bestiarySpriteUri('fb_humanoid_bandit')]);
   }
   if (hay.includes('bruiser') || hay.includes('enforcer') || hay.includes('reinforcement') || hay.includes('smuggler')) {
     return tokenDockBruiserFullbody;

@@ -49,6 +49,7 @@ import { SUNBOUGH_SESSION_20_UNSHADOWED_PAVILION } from './session20UnshadowedPa
 import { SUNBOUGH_SESSION_21_ENDLESS_TABLE } from './session21EndlessTable';
 import { SUNBOUGH_SESSION_22_GOURD_AND_LARVA } from './session22GourdAndLarva';
 import { SUNBOUGH_SESSION_23_MIND_OF_SOVEREIGN } from './session23MindOfSovereign';
+import { SUNBOUGH_CROSS_BOOK_MYSTERY_FLAGS } from './crossBookMysteries';
 
 export const SUNBOUGH_CAMPAIGN_ID = 'canopy-of-a-thousand-voices';
 
@@ -341,6 +342,7 @@ const SUNBOUGH_ROADMAP: readonly CampaignActPlan[] = [
 ];
 
 const SUNBOUGH_WORLD_FLAGS: Readonly<Record<string, WorldFlagMetadata>> = {
+  ...SUNBOUGH_CROSS_BOOK_MYSTERY_FLAGS,
   sunbough_perquisite_complete: {
     flag: 'sunbough_perquisite_complete',
     title: 'Branch Perquisite Completed',

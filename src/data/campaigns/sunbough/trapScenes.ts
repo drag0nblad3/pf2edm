@@ -111,6 +111,57 @@ export const SUNBOUGH_TRAP_SCENES = {
     nextLabel: 'Go Through to the Urn Hall',
   }),
 
+  gardensCarnivorousPlants: trapScene({
+    id: 's5-carnivorous-plants',
+    title: 'The Thrashing Beds',
+    location: 'The Carnivorous Gardens · Conservatory Path',
+    backdropUrl: SUNBOUGH_BOOK2_MAPS.carnivorousGardens.url,
+    narration:
+      'Past the unlocked gate, the stone walk narrows between raised planting beds thick with caustic runoff. Pitcher-vines, sundews, and spiny creepers whip back and forth across the flags, snapping at every shadow that crosses the path.',
+    trap: {
+      name: 'Agitated Carnivorous Plants',
+      level: 5,
+      traits: ['environmental'],
+      catches: 'party',
+      save: 'reflex',
+      dc: 22,
+      basicSave: true,
+      damage: [{ formula: '8d4+12', type: 'piercing' }],
+    },
+    safeFlag: 's5_carnivorous_plants_calmed',
+    attempts: [
+      {
+        key: 'nature',
+        label: 'Calm the Irritated Vines',
+        description: 'Move slowly, wash the caustic sap from the nearest stems, and coax the beds back into their usual rhythm.',
+        skill: 'nature',
+        dc: 22,
+        requiredRank: 2,
+        outcomes: {
+          success: 'The nearest creepers uncoil and droop back into their soil beds, leaving a safe lane down the stone walk.',
+          failure: 'A thorny tendril snaps inches from your cuff. The plants are still agitated.',
+          criticalFailure: 'Your hand brushes a trigger-hair and every vine along the walk whips inward at once.',
+        },
+      },
+      {
+        key: 'survival',
+        label: 'Chart a Safe Line Through the Beds',
+        description: 'Read each plant’s reach and recoil, then step only where the stems cannot cross.',
+        skill: 'survival',
+        dc: 25,
+        requiredRank: 1,
+        outcomes: {
+          success: 'You mark three dry flagstones with chalk and lead the cohort through without brushing a single leaf.',
+          failure: 'The wind shifts a hanging vine across your line, forcing you to pull back and re-measure.',
+          criticalFailure: 'You misjudge a pitcher-vine’s reach, and the whole bed lunges across the stones.',
+        },
+      },
+      goAhead('Push Through the Beds', 'Raise your sleeves and sprint past the snapping leaves.', 'Barbed tendrils lash out from both sides of the walk, tearing at anyone caught in the narrow lane.'),
+    ],
+    nextNodeId: 's5-gardens-flytraps-combat',
+    nextLabel: 'Step Into the Outer Courtyard',
+  }),
+
   forgeBoulderDeadfall: trapScene({
     id: 's6-boulder-deadfall',
     title: 'The Raised Flagstone',
