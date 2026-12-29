@@ -418,12 +418,17 @@
   },
   {
     "id": "attack.map",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/resolution/checks.ts",
       "symbol": "multipleAttackPenalty"
     },
-    "testCandidate": "tests/rules-numerics.test.ts"
+    "testCandidate": "tests/rules-numerics.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/ownedCheckRules.ts#ownedAttackMapCandidates",
+      "src/lib/rules/integration/atomicStrike.ts",
+      "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts"
+    ]
   },
   {
     "id": "check.dc",
