@@ -1,3 +1,4 @@
+import {metalClad} from './kineticistAuraJunctions';
 import {projectPacketDefenses} from '../../packetDefenseProjection';
 import type {Combatant,ConditionInstance,PersistentDamageComponent,WeaponAttack} from '../../../types/pf2e';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -39,7 +40,7 @@ function resolvedWeaponRunes(weapon:WeaponAttack):WeaponPropertyRuneSpec[]{
 const elementalWeaknesses=['acid','cold','electricity','fire','sonic'];
 /** The type and dice of each kind of extra damage a rune deals to this target. */
 export function propertyRuneExtraDamage(rune:WeaponAttack['propertyRunes'][number],weapon:WeaponAttack,target:Combatant):{formula:string;type:string}[]{
- const spec=lookupWeaponPropertyRune(rune.name),formula=rune.damageFormula??spec?.damageFormula;
+ const spec=lookupWeaponPropertyRune(rune.name),formula=rune.metalTargetFormula&&metalClad(target)?rune.metalTargetFormula:rune.damageFormula??spec?.damageFormula;
  const special=(spec?.traitDamage??[]).filter(d=>hasTrait(target,d.traits)),extra=special.map(({formula,type})=>({formula,type}));
  if(!formula||special.some(d=>d.instead)||spec?.targetTraits&&!hasTrait(target,spec.targetTraits))return extra;
  const weakest=spec?.weaknessDamage?[...projectPacketDefenses(target).weaknesses].filter(w=>elementalWeaknesses.includes(w.type)).sort((a,b)=>b.value-a.value)[0]:undefined;

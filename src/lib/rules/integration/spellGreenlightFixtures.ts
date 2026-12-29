@@ -14,7 +14,7 @@ export function arena(encounter?:Partial<CombatEncounterData>):CombatEncounterDa
 
 /** The probe ally's wielded weapon, the cast choice of temporary-rune programs. */
 export const PROBE_WEAPON={id:'greenlight-ally-longsword',name:'Longsword',group:'sword',attackBonus:5,damageDice:1,damageDie:8,damageBonus:0,damageType:'slashing',
- isRanged:false,reachFt:5,reload:0,traits:['versatile-p'],propertyRunes:[],potency:0,striking:0} as unknown as WeaponAttack;
+ isRanged:false,reachFt:5,reload:0,traits:['versatile-p'],damageSourceInventory:{materials:['steel']},propertyRunes:[],potency:0,striking:0} as unknown as WeaponAttack;
 /** Temporary runes must land on the chosen weapon and be what a Strike with it
  * reads: the shared read projection gives at least +1 and two damage dice. */
 export function runeUpgradeIssue(steps:readonly unknown[]|undefined,state:readonly Combatant[],allyId:string){

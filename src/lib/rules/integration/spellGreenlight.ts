@@ -1,7 +1,8 @@
+import {visibleTeleportSquares} from './nativePrimitiveTeleport';
 import {timberTrees} from './timberSentinelStock';
 import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
 import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
-import {namesPrimitiveFoe,requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices} from '../../compendium/primitiveSpellDisplay';
+import {namesPrimitiveFoe,requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices,primitiveCastChoices,requiresPrimitiveTeleportDestination} from '../../compendium/primitiveSpellDisplay';
 import {casterWeaponChoices} from './weaponStrikeProgram';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import {compiledAllyArea,compiledSpellCoverageIssues} from '../../compendium/compiledSpells';
@@ -100,8 +101,8 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
    const costs=availableCastCosts(resources.spell,caster.level);
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
-    const forms=publishedCastChoices(resources.spell),secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(namesPrimitiveFoe(resources.spell)?{programChoice:foe.id}:secondary?{programChoice:ally.id}:programChoice?{programChoice}:forms?{programChoice:forms[0].key}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&casterWeaponChoices(caster,resources.spell).length?{programChoice:casterWeaponChoices(caster,resources.spell)[0].key}:{})};
+    const forms=publishedCastChoices(resources.spell)??primitiveCastChoices(resources.spell,caster.level),destination=requiresPrimitiveTeleportDestination(resources.spell)?visibleTeleportSquares(caster,[caster,ally,foe],geometry,resources.spell.rangeFt)[0]:undefined,secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(namesPrimitiveFoe(resources.spell)?{programChoice:foe.id}:secondary?{programChoice:ally.id}:programChoice?{programChoice}:destination?{programChoice:destination.x+','+destination.y}:forms?{programChoice:forms[0].key}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&casterWeaponChoices(caster,resources.spell).length?{programChoice:casterWeaponChoices(caster,resources.spell)[0].key}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);

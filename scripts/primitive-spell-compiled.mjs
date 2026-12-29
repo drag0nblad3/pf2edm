@@ -218,3 +218,24 @@ export function calmingAreaRows(sources,excluded,fingerprint,checkProgram){
    target:'area',targetText:'',profiles,area:{type:'burst',value:sys.area.value},areaConditionOnly:true,manualFollowups:['Emotion effects on a calmed creature are not suppressed.']}];
  });
 }
+
+/** Each compiled graded spell attack executes the same attack, damage and
+ * condition primitives as other sources, preserving the degree and cast cost. */
+export function compiledAttackRows(entries,sources,conditions,fingerprint,checkProgram){
+ const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
+ return entries.filter(e=>e.sourceKind==='spell'&&e.actions[0]?.effects[0]?.type==='spell.attack').map(e=>{
+  const s=sources.get(e.sourceId),sys=s.system;
+  const actionCasts=e.actions.map(a=>{
+   const {rangeMode,rangeFt,ranks,pull}=a.effects[0].data,profiles={};
+   for(const {rank,formula,type,failure,condition} of ranks){
+    const check={primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode}};
+    const branch=(multiplier,applies,feet=0)=>[...(multiplier?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula,type}],multiplier,rounding:'whole-roll'}}]:[]),...(applies&&condition?[{primitive:'condition.apply',input:{recipient:'recipient',conditionId:conditionIds.get(condition.name),name:condition.name,value:condition.value,duration:{value:condition.rounds,unit:'round'}}}]:[]),...(feet?[{primitive:'movement.forced',input:{recipient:'recipient',direction:'toward',feet}}]:[])];
+    const program=feet=>[check,{primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure:branch(failure,condition?.onFailure),success:branch(1,true,Math.min(feet,pull?.success??0)),criticalSuccess:branch(2,true,Math.min(feet,pull?.criticalSuccess??0))}}}];
+    const at=feet=>{const steps=program(feet);checkProgram(steps,e.sourceId,rank);return steps;};
+    profiles[String(rank)]=pull?{alternatives:Object.fromEntries(Array.from({length:1+pull.criticalSuccess/5},(_,i)=>['pull-'+i*5,at(i*5)]))}:at(0);
+   }
+   return {cost:a.costs[0].amount,rangeFt,target:'enemy',targetText:sys.target.value,traits:sys.traits.value,profiles,...(pull?{variantRanges:Object.fromEntries(Array.from({length:1+pull.criticalSuccess/5},(_,i)=>['pull-'+i*5,rangeFt])),castChoice:{alternatives:Array.from({length:1+pull.criticalSuccess/5},(_,i)=>({key:'pull-'+i*5,sourceLabel:i?'Pull up to '+i*5+' feet':'No pull'}))}}:{})};
+  });
+  return {sourceId:e.sourceId,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:sys.level.value,cantrip:false,focus:false,traditions:sys.traits.traditions,...actionCasts[0],...(actionCasts.length>1?{actionCasts}:{}),...(e.unresolvedClauses.some(c=>c.startsWith('Not played: '))?{manualFollowups:e.unresolvedClauses.filter(c=>c.startsWith('Not played: ')).map(c=>c.slice(12))}:{})};
+ });
+}

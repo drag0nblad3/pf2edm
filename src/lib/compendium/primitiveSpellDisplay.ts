@@ -110,7 +110,7 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
  return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
 }
 function choiceRow(spell:ChoiceSpell){
- return programs.records.find(r=>r.castChoice&&!r.castChoice.decidedBy&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&(!spell.isCantrip||(r.target==='enemy'||r.target==='area'||!!r.multiArea)&&r.cantrip));
+ return programs.records.find(r=>r.castChoice&&!r.castChoice.decidedBy&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&(!spell.isCantrip||(r.target==='enemy'||r.target==='area'||!!r.multiArea||r.target==='ally'&&r.targetRanks!==undefined)&&r.cantrip));
 }
 /** The program shown for a spell cast with a choice: the first, as its choices reach and save alike. */
 const shownProgram=(profile:unknown):unknown=>isRecord(profile)&&isRecord(profile.alternatives)?Object.values(profile.alternatives)[0]:profile;
@@ -139,6 +139,9 @@ export function primitivePropertyRuneChoices(spell:ChoiceSpell,casterLevel:numbe
  const step=(row.profiles[String(Math.max(row.baseRank,Math.ceil(casterLevel/2)))]) as unknown;
  if(!Array.isArray(step)||!isRecord(step[0])||!isRecord(step[0].input)||!Array.isArray(step[0].input.allowedRunes))return;
  return step[0].input.allowedRunes.filter((r):r is string=>typeof r==='string');
+}
+export function requiresPrimitiveTeleportDestination(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'destinationChoice' in r&&r.destinationChoice==='visible-self-teleport'&&r.baseRank===spell.rank&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
 /** Programs that push "in a direction of your choice" take the direction as the cast choice. */
 function directionRow(spell:ChoiceSpell){
@@ -211,7 +214,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
  if(direct&&'directCondition' in direct&&direct.directCondition===true&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===(direct.rangeText??direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&('linkedRecipient' in direct||direct.focus||(direct.traditions as readonly string[]).includes(spell.tradition))&&Array.isArray(directSteps)){
   const max=primitiveRankTargetMaximum(direct,rank)??1;
-  return {...spell,manualOnly:false,targetType:direct.target==='self'?'self':'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined,...(max>1?{targetCount:{min:1,max}}:{})};
+  return {...spell,manualOnly:false,targetType:direct.target==='self'?'self':'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined,...(direct.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{}),...(max>1?{targetCount:{min:1,max}}:{})};
  }
 
  // Instantaneous ally healing is projected from the exact reviewed program;

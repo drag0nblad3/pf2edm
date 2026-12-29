@@ -76,6 +76,8 @@ import {nativePrimitivePredicate,type NativePredicateReview} from './nativePrimi
 import {nativePrimitiveSharedRoll,type NativeSharedRollReview} from './nativePrimitiveSharedRoll';
 import {nativePrimitiveSave,applyNativeSaveResponseChange,NATIVE_SAVE_RESPONSE,type NativeSaveReview} from './nativePrimitiveSave';
 import {nativePrimitiveForcedMovement,type NativeForcedMovementReview} from './nativePrimitiveForcedMovement';
+import {nativePrimitiveTeleport,TELEPORT_CHANGE,type NativeTeleportReview} from './nativePrimitiveTeleport';
+import {nativePrimitivePersistentRecovery,NATIVE_PERSISTENT_RECOVERY,type NativePersistentRecoveryReview} from './nativePrimitivePersistentRecovery';
 import {nativePrimitiveTemporaryHp,type NativeTemporaryHpReview} from './nativePrimitiveTemporaryHp';
 import {visualDiversionBinding} from './createDiversion';
 import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
@@ -104,7 +106,7 @@ import {nativePrimitiveGuardianTree,type NativeGuardianTreeReview} from './nativ
 import {SPELL_TREE_CHANGE} from './timberSentinelStock';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
-type Review=NativeSplashReview&NativeGuardianTreeReview&NativeAfflictionReview&NativeLinkedConditionReview&NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
+type Review=NativeTeleportReview&NativePersistentRecoveryReview&NativeSplashReview&NativeGuardianTreeReview&NativeAfflictionReview&NativeLinkedConditionReview&NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
@@ -267,7 +269,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area,undefined,profile.area?.type==='burst'?chosen.aim:undefined);
  // Astral Tether: the amp's benefit goes to the tethered creature.
  const tethered=chosen.tether?tetheredCreature:undefined;
- const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible,tethered);
+ const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible,tethered,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id});
+ const teleport=nativePrimitiveTeleport(lookup,eligible,g);
+ const assistedRecovery=nativePrimitivePersistentRecovery(lookup,eligible,{encounterId:g.encounter.id,round:g.round??1,nowSeconds:g.nowSeconds});
  const stabilize=nativePrimitiveStabilize(lookup,eligible);
  const illumination=nativePrimitiveIllumination(lookup,eligible);
  const armedBonus=nativePrimitiveArmedCheckBonus(lookup,eligible);
@@ -335,6 +339,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('healing.recurring',recurring.contract);
  native.register('movement.forced',movement.contract);
  native.register('vitality.temporary-hp',temporaryHp.contract);
+ native.register('effect.assisted-persistent-recovery',assistedRecovery.contract);
+ native.register('movement.teleport',teleport.contract);
  native.register('vitality.stabilize',stabilize.contract);
  // The transaction that casts it names this casting of the figment, for whoever disbelieves it.
  const figment=(v:{action:{context:{targetIds:readonly string[];instance?:{rootId:string}}}})=>repeatCastId(spell,v.action.context.instance!.rootId,v.action.context.targetIds[0]);
@@ -370,7 +376,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const,...(profile.shared||profile.areaTerrain||profile.multiArea&&operations.some(o=>o.scope==='action')||compilePrimitiveSteps(steps).operations.some(o=>o.type==='choice.select'||o.type==='target.select')?{targetOrder:'effect-major' as const}:{})}:{})};
  const permanentConditions=operations.filter(o=>o.type==='condition.apply'&&o.data.duration===null).map(o=>o.id);
  const interactRecoveryConditions=operations.filter(o=>o.type==='condition.apply'&&(o.data.interactRecovery==='self'||row.sourceId==='spells:dQ7LrD2HxJoCzi2M'&&o.data.interactRecovery==='self-athletics')).map(o=>o.id);
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,ordinaryGuardianTree:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryForcedMovement:true,ordinaryTemporaryHp:true,ordinaryStabilize:true,ordinarySplash:true,ordinaryIllumination:true,ordinaryArmedCheckBonus:true,ordinaryLinkedCondition:true,ordinaryAttackWard:true,ordinaryWeaponStrikeDamage:true,ordinaryNextAttackFortune:true,ordinaryWeaponRuneUpgrade:true,...(profile.chosenWeaponId?{chosenWeaponId:profile.chosenWeaponId}:{}),...(row.lightCounteraction==='ray'?{ordinaryLightCounteract:true as const}:{}),ordinaryConditionCounteract:true,ordinaryTargetTerrain:true,...(profile.areaTerrain?{ordinaryAreaTerrain:true as const}:{}),ordinaryTimedModifier:true,ordinaryTimedDefense:true,ordinaryRecurringHealing:true,...(profile.secondaryRecipientId?{secondaryRecipientId:profile.secondaryRecipientId}:{}),ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:spellConditionIdentities,durations,permanentConditions,interactRecoveryConditions,...(row.allDegreeImmunity?{ordinarySpellImmunity:true as const}:{}),...(castDC!==undefined?{recoveryDC:castDC,counteractTarget:{kind:'spell' as const,rank,dc:castDC}}:{})});
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,ordinaryGuardianTree:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryForcedMovement:true,ordinaryTemporaryHp:true,ordinaryAssistedPersistentRecovery:true,ordinaryTeleport:true,...('destinationChoice' in profile.row&&profile.row.destinationChoice?{teleportDestination:profile.programChoice}:{}),ordinaryStabilize:true,ordinarySplash:true,ordinaryIllumination:true,ordinaryArmedCheckBonus:true,ordinaryLinkedCondition:true,ordinaryAttackWard:true,ordinaryWeaponStrikeDamage:true,ordinaryNextAttackFortune:true,ordinaryWeaponRuneUpgrade:true,...(profile.chosenWeaponId?{chosenWeaponId:profile.chosenWeaponId}:{}),...(row.lightCounteraction==='ray'?{ordinaryLightCounteract:true as const}:{}),ordinaryConditionCounteract:true,ordinaryTargetTerrain:true,...(profile.areaTerrain?{ordinaryAreaTerrain:true as const}:{}),ordinaryTimedModifier:true,ordinaryTimedDefense:true,ordinaryRecurringHealing:true,...(profile.secondaryRecipientId?{secondaryRecipientId:profile.secondaryRecipientId}:{}),ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:spellConditionIdentities,durations,permanentConditions,interactRecoveryConditions,...(row.allDegreeImmunity?{ordinarySpellImmunity:true as const}:{}),...(castDC!==undefined?{recoveryDC:castDC,counteractTarget:{kind:'spell' as const,rank,dc:castDC}}:{})});
  if(!result.ok)return;
  // Creature leaves retain the existing eligibility dependency.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};
@@ -458,6 +464,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case NATIVE_LODGED_PROJECTILE_CHANGE:return lodgedProjectile.mutate(state,change);
    case 'primitive.native-forced-movement':return movement.mutate(state,change);
    case 'primitive.native-temporary-hp':return temporaryHp.mutate(state,change);
+   case NATIVE_PERSISTENT_RECOVERY:return assistedRecovery.mutate(state,change);
+   case TELEPORT_CHANGE:return teleport.mutate(state,change);
    case 'primitive.native-stabilize':return stabilize.mutate(state,change);
    case 'primitive.native-illumination':return illumination.mutate(state,change);
    case LINKED_CONDITION_CHANGE:return linked.mutate(state,change);

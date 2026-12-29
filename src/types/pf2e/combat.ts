@@ -450,7 +450,7 @@ export interface ConditionInstance {
   applicationId?: string;
   /** What a spell adds to Strikes with the weapon `weaponId`, or to the next one only. */
   /** Source-owned, temporary property rune and explicitly suppressed existing rune. */
-  propertyRuneGrant?: {rune:string; suppress?:string; unarmed?:true};
+  propertyRuneGrant?: {rune:string; suppress?:string; unarmed?:true; potencyFloor?:number; metalTargetFormula?:string};
   weaponInfusion?: import('../../lib/rules/combat/weaponInfusions').WeaponInfusion;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
