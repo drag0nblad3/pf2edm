@@ -1,0 +1,29 @@
+import type {DmTurn} from './dmPrompt';
+
+/** Where the DM's words come from. Another service needs only another one of these. */
+export interface DmConnection {
+  label:string;
+  ask(turns:DmTurn[],options:{onText:(whole:string)=>void;signal:AbortSignal}):Promise<{text:string;truncated:boolean}>;
+}
+export interface DmFailure {code:string;reason?:string;text?:string}
+interface Sample {(input:DmTurn[],options:{onText?:(u:{text:string})=>void;signal?:AbortSignal;cache?:false;modelTier?:'default'}):Promise<{text:string;truncated:boolean}>}
+
+/** Claude, on the viewer's own plan, when the app is opened as a Claude artifact. */
+export async function claudeArtifactConnection():Promise<DmConnection|null> {
+  const claude=(window as {claude?:{use?:(name:string)=>Promise<unknown>}}).claude;
+  if(!claude?.use)return null;
+  const sample=await claude.use('sample').catch(()=>null) as Sample|null;
+  return sample&&{label:'Claude',ask:(turns,{onText,signal})=>sample(turns,{cache:false,modelTier:'default',signal,onText:u=>onText(u.text)})};
+}
+export function failureMessage(e:unknown):string {
+  const f=(e&&typeof e==='object'?e:{}) as DmFailure;
+  switch(f.code){
+    case 'cancelled':return '';
+    case 'rate_limited':return f.reason==='usage_limit'?'You have reached your Claude usage limit. The scene is saved; come back when it resets.':'Too many requests at once. Wait a moment, then try again.';
+    case 'not_granted':return 'The DM needs your permission to use Claude. Reload the page and choose Allow.';
+    case 'session_expired':return 'Your Claude sign-in has expired. Sign in again, then retry.';
+    case 'sampling_disabled':case 'not_declared':case 'capability_disabled':case 'capability_removed':return 'Claude is not available to this page on your account.';
+    case 'refused':return 'The DM would not answer that. Try saying it another way.';
+    default:return 'The DM lost the thread. Nothing was changed; try again.';
+  }
+}

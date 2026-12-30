@@ -1,0 +1,63 @@
+// @ts-expect-error Bun supplies this module at run time.
+import {expect,test} from 'bun:test';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import {OPENING,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
+import {applyDmRequests,newTavern,rollCheck,settleRoll,type TavernState} from '../src/lib/liveDm/referee';
+import {dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
+import {simulateEncounter} from '../scripts/campaign-sim/encounter';
+
+const campaign=createCampaignState(),party=campaign.roster.filter(p=>campaign.activePartyIds.includes(p.id));
+const start=()=>newTavern(party,OPENING,'t');
+const win=(s:TavernState)=>settleRoll(rollCheck(s,s.party[0].id,()=>20));
+
+test('the DM cannot hand out secrets, goodwill or endings',()=>{
+  const s=applyDmRequests(start(),[{do:'reveal',clue:'tonight'},{do:'reveal',clue:'fear'},{do:'attitude',npc:'maren',change:3},{do:'attitude',npc:'pell',change:1},{do:'finish',summary:'x'},{do:'gold',amount:900}],'player');
+  expect(s.clues).toEqual([]);expect(s.attitudes.maren).toBe('indifferent');expect(s.finished).toBeNull();expect(s.refusals.length).toBe(6);
+});
+test('locked answers never reach the DM, opened ones do',()=>{
+  const locked=dmTurns(start(),'player').map(t=>t.content).join();
+  expect(locked).not.toContain('is alive in the cellar');expect(locked).not.toContain('Merry Constance');
+  const s=win(applyDmRequests(start(),[{do:'check',skill:'perception',difficulty:'easy',clue:'fear',npc:'maren'}],'player'));
+  expect(s.clues).toEqual(['fear']);expect(dmTurns(s,'result').map(t=>t.content).join()).toContain('keeps glancing');
+});
+test('a successful check earns one or two steps of goodwill',()=>{
+  let s=win(applyDmRequests(start(),[{do:'check',skill:'diplomacy',npc:'maren'}],'player'));
+  s=applyDmRequests(s,[{do:'attitude',npc:'maren',change:1},{do:'attitude',npc:'hasp',change:1}],'result');
+  expect(s.attitudes.maren).toBe('friendly');expect(s.attitudes.hasp).toBe('unfriendly');
+  expect(applyDmRequests(s,[{do:'reveal',clue:'fear'}],'player').clues).toEqual(['fear']);
+});
+test('a failed approach stays failed, and a clue cannot be made easier',()=>{
+  let s=applyDmRequests(start(),[{do:'check',skill:'society',difficulty:'easy',clue:'salvage'}],'player');
+  expect(s.pendingCheck!.dc).toBe(15);
+  s=settleRoll(rollCheck(s,s.party[0].id,()=>1));
+  expect(applyDmRequests(s,[{do:'check',skill:'society',clue:'salvage'}],'player').pendingCheck).toBeNull();
+  expect(applyDmRequests(s,[{do:'check',skill:'deception',clue:'salvage'}],'player').pendingCheck).not.toBeNull();
+});
+test('fights are held to the budget',()=>{
+  const s=applyDmRequests(start(),[{do:'fight',foes:Array(9).fill({kind:'bosun',name:'Ogre King'})}],'player');
+  expect(s.pendingFight!.xp).toBeLessThanOrEqual(90);
+  expect(applyDmRequests(start(),[{do:'fight',foes:['pirate','pirate','pirate']}],'player').pendingFight!.foes.map(f=>f.kind)).toEqual(['pirate','dockhand']);
+  expect(applyDmRequests(start(),[{do:'fight',foes:['dragon']}],'player').pendingFight).toBeNull();
+});
+test('replies parse while streaming and when malformed',()=>{
+  const raw='Rain.\n[Maren Tull] "Hm."\n@@ [{"do":"note","text":"a"}]';
+  expect(proseOf('Rain.\n@')).toBe('Rain.');expect(parseDmReply(raw).requests).toHaveLength(1);expect(parseDmReply(raw).text).not.toContain('@@');
+  expect(parseDmReply('Hi\n@@ [{oops').problem).toBeTruthy();expect(parseDmReply('Hi\n@@ ```json\n[{"do":"note"}]\n```').requests).toHaveLength(1);
+  expect(proseLines(raw)[1].speaker).toBe('Maren Tull');
+});
+test('conversations always end on the player side and stay bounded',()=>{
+  let s=start();for(let i=0;i<60;i++)s={...s,log:[...s.log,{kind:'player',hero:'A',text:'x'},{kind:'dm',text:'y',raw:'y'}]};
+  const turns=dmTurns(s,'player');expect(turns[0].role).toBe('user');expect(turns.at(-1)!.role).toBe('user');expect(turns.length).toBeLessThan(32);
+});
+test('bar fights play to an end on the tavern map',()=>{
+  const blocked=new Set(TAVERN_TILES.filter(t=>t.terrain!=='open').map(t=>t.x+','+t.y));
+  const sets:FoePick[][]=[[{kind:'pirate'},{kind:'commoner' as never}].slice(0,1) as FoePick[],[{kind:'dockhand'},{kind:'dockhand'}],[{kind:'guard'}],[{kind:'bandit'}],[{kind:'bruiser'}],[{kind:'bosun'}]];
+  const seen:Record<string,number>={};
+  for(const foes of sets)for(const seed of [1,2,3]){
+    const e=buildTavernFight('x',foes,1,'r');
+    for(const p of [...e.pcSpawns,...e.enemies.map(x=>({x:x.spawnX,y:x.spawnY}))])expect(blocked.has(p.x+','+p.y)).toBe(false);
+    const run=simulateEncounter(campaign,structuredClone(party),e,[],seed,20);seen[run.status]=(seen[run.status]??0)+1;
+    if(run.status==='blocked')throw Error(foes[0].kind+': '+run.reason);
+  }
+  console.log(seen);
+},120000);

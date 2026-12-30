@@ -147,9 +147,12 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      // Short names keep the upload list for a Claude artifact small.
+      ...(process.env.VITE_LIVE_DM ? {manifest: 'm.json', assetsDir: 'a'} : {}),
       reportCompressedSize: false,
       rolldownOptions: {
         output: {
+          ...(process.env.VITE_LIVE_DM ? {assetFileNames: 'a/[hash:7][extname]', chunkFileNames: 'a/[hash:7].js', entryFileNames: 'a/[hash:7].js'} : {}),
           // Keep the generated PF2e rules compendium (feats/spells JSON) in its own
           // long-lived chunk so app code changes don't re-download it.
           codeSplitting: {

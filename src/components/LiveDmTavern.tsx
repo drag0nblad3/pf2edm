@@ -1,0 +1,205 @@
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
+import type {CharacterSheet} from '../types/pf2e';
+import {FUTURE_SESSION_BATTLEMAPS} from '../data/battlemapAssets';
+import {CLUES,FOES,NPCS,OPENING,buildTavernFight,type FoePick} from '../lib/liveDm/tavernStory';
+import {applyDmRequests,bestHero,degreeLabel,heroModifier,newTavern,npcPresent,partyLevel,rollCheck,settleFight,settleRoll,skillLabel,type TavernState} from '../lib/liveDm/referee';
+import {dmTurns,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
+import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
+import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {exploringParty} from '../lib/rules/exploration/standingEffects';
+import {classifyEncounterSeverity} from '../lib/campaigns/apFramework/compiler';
+import {SeededRandom} from '../lib/rules/core/transactionSupport';
+import {dieRollerFromRandom} from '../lib/rules/resolution/checks';
+import {formatMod} from '../lib/pf2eRules';
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
+import {SESSION_PROGRESS_PREFIX} from '../lib/campaigns/storageKeys';
+import {TacticalCombatBoard} from './TacticalCombatBoard';
+import {SceneErrorBoundary} from './SceneErrorBoundary';
+import {PlayBar,PlayMenuRow} from './PlayBar';
+
+const SAVE=SESSION_PROGRESS_PREFIX+'live-dm-tavern';
+/** `owed`: the DM still has to answer the player, or tell what a result led to. */
+type Owed='player'|'result'|null;
+interface Saved {state:TavernState;owed:Owed}
+const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+const die=()=>dieRollerFromRandom(new SeededRandom(seed()));
+const fresh=(party:readonly CharacterSheet[]):Saved=>({state:newTavern(exploringParty(party),OPENING,seed().toString(36)),owed:null});
+function load():Saved|null {
+  try{const v=JSON.parse(campaignStorage.getItem(SAVE)??'null') as Saved|null;return v?.state?.version===1&&Array.isArray(v.state.log)?v:null;}catch{return null;}
+}
+const GOLD='rounded-lg bg-[#D4A24C] text-[#11141B] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default';
+const QUIET='rounded-lg border border-white/15 bg-[#11141B] text-[#F3F4F6] cursor-pointer disabled:opacity-40';
+
+function Face({src,name}:{src?:string;name:string}) {
+  return src?<img src={src} alt="" className="w-10 h-10 rounded-full object-cover object-top ring-1 ring-[#D4A24C]/60 shrink-0"/>
+    :<span aria-hidden className="w-10 h-10 rounded-full bg-[#3B4A66] text-[#F3F4F6] grid place-items-center font-bold shrink-0">{name.replace(/^(the|an?) /i,'').charAt(0).toUpperCase()}</span>;
+}
+function DmProse({text}:{text:string}) {
+  return <div className="space-y-2.5">{proseLines(text).map((line,i)=>{
+    if(!line.speaker)return <p key={i} className="text-[15px] leading-relaxed text-[#D1D5DB]">{line.text}</p>;
+    const npc=NPCS.find(n=>n.name.toLowerCase()===line.speaker!.toLowerCase()||n.name.split(' ')[0].toLowerCase()===line.speaker!.toLowerCase());
+    return <div key={i} className="flex items-start gap-2.5">
+      <Face src={npc?.portraitUrl} name={line.speaker}/>
+      <div className="min-w-0 flex-1 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2">
+        <div className="text-xs font-semibold text-[#E5B85C]">{npc?.name??line.speaker}{npc&&<span className="font-normal text-[#9CA3AF]"> · {npc.role}</span>}</div>
+        <p className="text-[15px] leading-relaxed text-[#F3F4F6]">{line.text}</p>
+      </div>
+    </div>;
+  })}</div>;
+}
+const foeSummary=(foes:readonly FoePick[])=>{
+  const count=new Map<string,number>();
+  for(const f of foes){const n=f.name||FOES[f.kind].name;count.set(n,(count.get(n)??0)+1);}
+  return [...count].map(([n,c])=>c>1?`${n} ×${c}`:n).join(', ');
+};
+
+export function LiveDmTavern({party,onExit}:{party:CharacterSheet[];onExit:()=>void}) {
+  const [saved,setSaved]=useState<Saved>(()=>load()??fresh(party));
+  const {state,owed}=saved;
+  const [connection,setConnection]=useState<DmConnection|null|undefined>(undefined);
+  const [draft,setDraft]=useState('');
+  const [speakerId,setSpeakerId]=useState('party');
+  const [stream,setStream]=useState<string|null>(null);
+  const [problem,setProblem]=useState('');
+  const [rollerId,setRollerId]=useState<string|null>(null);
+  const [fighting,setFighting]=useState(false);
+  const [unsaved,setUnsaved]=useState(false);
+  const [confirmRestart,setConfirmRestart]=useState(false);
+  const control=useRef<AbortController|null>(null);
+  const latest=useRef(saved);
+  const log=useRef<HTMLDivElement>(null);
+
+  useEffect(()=>{let live=true;void claudeArtifactConnection().then(c=>{if(live)setConnection(c);});return()=>{live=false;control.current?.abort();};},[]);
+  const commit=useCallback((next:Saved)=>{
+    latest.current=next;setSaved(next);
+    try{campaignStorage.setItem(SAVE,JSON.stringify(next));}catch{setUnsaved(true);}
+  },[]);
+  const ask=useCallback(async(after:'player'|'result')=>{
+    if(!connection||control.current)return;
+    const ctl=control.current=new AbortController();
+    setProblem('');setStream('');
+    const turns=dmTurns(latest.current.state,after);
+    const sent=turns.reduce((n,t)=>n+t.content.length,0);
+    try{
+      const {text}=await connection.ask(turns,{signal:ctl.signal,onText:whole=>setStream(proseOf(whole))});
+      if(ctl.signal.aborted)return;
+      const reply=parseDmReply(text);
+      const told:TavernState={...latest.current.state,calls:latest.current.state.calls+1,chars:latest.current.state.chars+sent+text.length,
+        log:reply.text?[...latest.current.state.log,{kind:'dm',text:reply.text,raw:text.trim()}]:latest.current.state.log};
+      const next=applyDmRequests(told,reply.requests,after);
+      if(reply.problem)next.refusals=[...next.refusals,reply.problem];
+      setRollerId(null);
+      // A successful check buys goodwill for the reply that narrates it, not for the rest of the night.
+      commit({state:after==='result'?{...next,goodwill:null}:next,owed:null});
+    }catch(e){
+      if((e as DmFailure)?.code==='cancelled')setProblem('Stopped. Continue when you are ready.');
+      else setProblem(failureMessage(e));
+    }finally{
+      if(control.current===ctl)control.current=null;
+      setStream(null);
+    }
+  },[connection,commit]);
+
+  useLayoutEffect(()=>{const el=log.current;if(el)el.scrollTo({top:el.scrollHeight});},[state.log.length,state.pendingCheck,state.pendingFight,state.lastRoll,stream===null,fighting]);
+  // While a reply arrives, follow it only if the reader is already at the end.
+  useLayoutEffect(()=>{const el=log.current;if(el&&stream&&el.scrollHeight-el.scrollTop-el.clientHeight<160)el.scrollTop=el.scrollHeight;},[stream]);
+
+  const busy=stream!==null;
+  const heroes=state.party,ready=heroes.length===4;
+  const speaker=heroes.find(p=>p.id===speakerId);
+  const say=()=>{
+    const text=draft.trim();
+    if(!text||busy||owed||!connection)return;
+    setDraft('');
+    commit({state:{...state,log:[...state.log,{kind:'player',hero:speaker?.name??'The party',heroId:speaker?.id,text:text.slice(0,1200)}]},owed:'player'});
+    void ask('player');
+  };
+  const settle=(next:TavernState)=>{commit({state:settleRoll(next),owed:'result'});void ask('result');};
+  const roll=(heroId:string)=>{
+    const next=rollCheck(state,heroId,die());
+    if(next===state)return;
+    const failed=next.lastRoll&&['failure','criticalFailure'].includes(next.lastRoll.degree),pc=next.party.find(p=>p.id===heroId)!;
+    if(failed&&pc.heroPoints>0)commit({state:next,owed:null});else settle(next);
+  };
+  const restart=()=>{control.current?.abort();control.current=null;setConfirmRestart(false);setFighting(false);setProblem('');setStream(null);setRollerId(null);setSpeakerId('party');commit(fresh(party));};
+
+  const fight=state.pendingFight,level=partyLevel(heroes);
+  const encounter=useMemo(()=>fight?buildTavernFight(fight.id,fight.foes,level,fight.reason):null,[fight,level]);
+  const check=state.pendingCheck,rerollable=state.lastRoll;
+  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canParticipate(p))??bestHero(heroes,check.skill));
+  const people=NPCS.filter(n=>npcPresent(state,n.id));
+
+  const menu=(close:()=>void)=><>
+    <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">Your party</h3>
+      {heroes.map(p=><p key={p.id} className="flex justify-between text-sm"><span>{p.name}</span><span className="text-[#9CA3AF]">{p.currentHp}/{p.maxHp} HP · {p.heroPoints} Hero {p.heroPoints===1?'Point':'Points'}</span></p>)}
+    </section>
+    <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">People</h3>
+      {people.map(n=><p key={n.id} className="flex justify-between text-sm"><span>{n.name}</span><span className="text-[#9CA3AF]">{state.attitudes[n.id]}</span></p>)}
+    </section>
+    <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">What you know ({state.clues.length} of {CLUES.length})</h3>
+      {state.clues.length?CLUES.filter(c=>state.clues.includes(c.id)).map(c=><p key={c.id} className="text-sm">{c.known}</p>):<p className="text-sm text-[#9CA3AF]">Nothing yet. Talk to people.</p>}
+    </section>
+    <p className="text-xs text-[#9CA3AF]">AI replies so far: {state.calls}, about {Math.round(state.chars/4/1000)}k tokens read and written, not counting its thinking.</p>
+    {confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>
+      :<PlayMenuRow icon={<RotateCcw className="w-4 h-4"/>} label="Start the scene again" note="Uses the four heroes now deployed in your Roster." onClick={()=>setConfirmRestart(true)}/>}
+  </>;
+  const bar=<PlayBar onBack={()=>fighting?setFighting(false):onExit()} backLabel={fighting?'Tavern':'Home'} title="The Tilted Keg" subtitle={fighting&&fight?`${foeSummary(fight.foes)}`:`Live DM · ${state.clues.length} of ${CLUES.length} clues`} menuTitle="Scene" menu={menu}/>;
+
+  if(fighting&&encounter)return <>{bar}<div className="max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5">
+    <SceneErrorBoundary key={encounter.id} sceneKey={encounter.id}><TacticalCombatBoard key={encounter.id} encounter={encounter} party={heroes} worldFlags={[]} encounterStartSeconds={0} checkpointKey={SAVE+':'+encounter.id}
+      victoryNarration="The last of them goes down among the broken stools." onComplete={payload=>{
+        if(latest.current.state.pendingFight?.id!==encounter.id)return;
+        setFighting(false);commit({state:settleFight(latest.current.state,payload),owed:'result'});void ask('result');
+      }}/></SceneErrorBoundary>
+  </div></>;
+
+  return <>{bar}
+    <div className="max-w-3xl mx-auto px-1.5 sm:px-4 pt-1.5">
+      <div className="play-height min-h-[340px] flex flex-col rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
+        <div className="h-20 shrink-0 relative"><img src={FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap} alt="" className="w-full h-full object-cover object-[50%_42%]"/><div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] to-transparent"/></div>
+        <div ref={log} aria-live="polite" className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
+          {state.log.map((e,i)=>e.kind==='dm'?<DmProse key={i} text={e.text}/>
+            :e.kind==='player'?<div key={i} className="ml-8 rounded-lg bg-[#D4A24C]/12 border border-[#D4A24C]/30 px-3 py-2"><div className="text-xs font-semibold text-[#E5B85C]">{e.hero}</div><p className="text-[15px] leading-relaxed text-[#F3F4F6] whitespace-pre-line">{e.text}</p></div>
+            :<p key={i} className={`rounded-lg px-3 py-2 text-sm ${e.tone==='good'?'bg-[#62C38E]/12 text-[#8FD9AE]':e.tone==='bad'?'bg-[#E26A66]/12 text-[#F09A97]':'bg-white/5 text-[#D1D5DB]'}`}>{e.text}</p>)}
+          {busy&&(stream?<DmProse text={stream}/>:<p role="status" className="text-sm italic text-[#9CA3AF]">The DM is thinking…</p>)}
+        </div>
+        <div className="shrink-0 border-t border-white/10 p-2.5 space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+          {unsaved&&<p className="text-sm text-[#F09A97]">This scene cannot be saved on this device. It will be lost if the page closes.</p>}
+          {problem&&!busy&&<p role="alert" className="text-sm text-[#F09A97]">{problem}</p>}
+          {!ready?<p className="text-sm text-[#F09A97]">This scene needs exactly four heroes. Deploy four in the Roster, then start the scene again from the menu.</p>
+          :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
+          :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">That is the end of the trial scene.</p><button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button></div>
+          :connection===undefined?<p role="status" className="text-sm text-[#9CA3AF]">Finding your DM…</p>
+          :connection===null?<p className="text-sm text-[#F09A97]">The live DM works when this page is open inside Claude, signed in. The rest of the game works anywhere.</p>
+          :owed?<button type="button" onClick={()=>void ask(owed)} className={`${GOLD} w-full min-h-[44px] text-sm`}>Continue the scene</button>
+          :rerollable?<div className="space-y-2">
+            <p className="text-sm text-[#F3F4F6]">{heroes.find(p=>p.id===rerollable.heroId)?.name} got a {degreeLabel(rerollable.degree)}. Spend a Hero Point to roll again? You keep the new roll.</p>
+            <div className="flex gap-2"><button type="button" onClick={()=>settle(rollCheck(state,rerollable.heroId,die(),true))} className={`${GOLD} flex-1 min-h-[44px] text-sm`}>Reroll</button><button type="button" onClick={()=>settle(state)} className={`${QUIET} flex-1 min-h-[44px] text-sm`}>Accept it</button></div>
+          </div>
+          :check&&roller?<div className="space-y-2">
+            <p className="text-sm text-[#F3F4F6]"><b>{skillLabel(check.skill)}, DC {check.dc}.</b> {check.reason}</p>
+            <div className="grid grid-cols-2 gap-1.5">{heroes.map(p=><button key={p.id} type="button" disabled={!canParticipate(p)} aria-pressed={p.id===roller.id} onClick={()=>setRollerId(p.id)}
+              className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="truncate">{p.name}</span><b>{formatMod(heroModifier(p,check.skill))}</b></button>)}</div>
+            <div className="flex gap-2"><button type="button" onClick={()=>roll(roller.id)} className={`${GOLD} flex-1 min-h-[48px] inline-flex items-center justify-center gap-2`}><Dices className="w-5 h-5"/>Roll for {roller.name}</button>
+              <button type="button" onClick={()=>commit({state:{...state,pendingCheck:null},owed:null})} className={`${QUIET} px-3 min-h-[48px] text-sm`}>Do something else</button></div>
+          </div>
+          :fight&&encounter?<div className="space-y-2">
+            <p className="text-sm text-[#F3F4F6]"><b>{foeSummary(fight.foes)}.</b> {classifyEncounterSeverity(fight.xp)} fight for your party.</p>
+            <button type="button" onClick={()=>setFighting(true)} className={`${GOLD} w-full min-h-[48px] inline-flex items-center justify-center gap-2`}><Swords className="w-5 h-5"/>To the battle map</button>
+          </div>
+          :<div className="space-y-2">{/* Not a form: artifact pages may not submit one. */}
+            <div role="group" aria-label="Who acts" className="flex gap-1.5 overflow-x-auto">{[{id:'party',name:'Party'},...heroes].map(p=><button key={p.id} type="button" aria-pressed={speakerId===p.id} onClick={()=>setSpeakerId(p.id)}
+              className={`shrink-0 min-h-[40px] px-3 rounded-lg border text-sm cursor-pointer ${speakerId===p.id?'border-[#D4A24C] bg-[#D4A24C]/15 text-[#E5B85C]':'border-white/15 text-[#D1D5DB]'}`}>{p.name}</button>)}</div>
+            <div className="flex items-end gap-2">
+              <textarea id="live-dm-say" value={draft} onChange={e=>setDraft(e.target.value)} rows={2} maxLength={1200} aria-label="What do you say or do?" placeholder={speaker?`What does ${speaker.name} say or do?`:'What do you say or do?'}
+                onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();say();}}}
+                className="flex-1 min-w-0 resize-none rounded-lg bg-[#11141B] border border-white/15 px-3 py-2 text-base text-[#F3F4F6] placeholder:text-[#9CA3AF]"/>
+              <button type="button" onClick={say} disabled={!draft.trim()} aria-label="Send" className={`${GOLD} w-12 h-12 grid place-items-center shrink-0`}><Send className="w-5 h-5"/></button>
+            </div>
+          </div>}
+        </div>
+      </div>
+    </div>
+  </>;
+}

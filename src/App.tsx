@@ -71,11 +71,12 @@ import { CampaignHub, NewCampaignSlotOptions } from './components/CampaignHub';
 import { RosterManager } from './components/RosterManager';
 import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
+import { LiveDmTavern } from './components/LiveDmTavern';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
 export default function App() {
-  const [activeView, setActiveView] = useState<AppView>('lodge');
+  const [activeView, setActiveView] = useState<AppView>(import.meta.env.VITE_LIVE_DM ? 'tavern' : 'lodge');
   // A page opens at its top, not wherever the last one was scrolled to.
   useEffect(() => { window.scrollTo(0, 0); }, [activeView]);
   const settlementBusy=useRef(false);
@@ -753,7 +754,7 @@ export default function App() {
           onNavigate={view=>{if(!settlementBusy.current)setActiveView(view);}}
           hasActiveSession={Boolean(activeSession)}
           activeSlotName={campaign.partyName}
-          hideMobileBottomNav={(activeView === 'session' && Boolean(activeSession)) || activeView === 'arena'}
+          hideMobileBottomNav={(activeView === 'session' && Boolean(activeSession)) || activeView === 'arena' || activeView === 'tavern'}
           onOpenImport={() => {
             if(settlementBusy.current)return;
             setOpenImportModal(true);
@@ -855,6 +856,7 @@ export default function App() {
               </div>
             ))}
 
+          {activeView === 'tavern' && <LiveDmTavern party={activeParty} onExit={() => setActiveView('lodge')} />}
           {activeView === 'arena' && <StandaloneArena party={activeParty} onExit={() => setActiveView('lodge')} />}
         </main>
         {settling&&<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/60"><p className="rounded-lg bg-[#1F2636] p-4">Committing expedition results…</p></div>}

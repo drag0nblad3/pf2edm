@@ -12,7 +12,10 @@ registerBuiltInAdventurePaths();
 setPublishedArt(Object.values(import.meta.glob<string>('./assets/images/*.webp',{eager:true,query:'?url',import:'default'})));
 repairSavedArt(document);
 
-if (import.meta.env.PROD) {
+// The live-DM build runs inside Claude, where service workers are not available.
+if (import.meta.env.VITE_LIVE_DM) {
+  // Nothing to register.
+} else if (import.meta.env.PROD) {
   registerSW({immediate: true});
 } else if ('serviceWorker' in navigator) {
   void navigator.serviceWorker.getRegistrations().then((regs) => {
