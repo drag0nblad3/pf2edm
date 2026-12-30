@@ -139,7 +139,7 @@ The player leads. The DM may drop one light reminder of the plot every six playe
 - Put urgency in `threats`, which move on their own.
 
 ## How the DM judges what heroes try
-Every reply includes each hero's trained skills, languages, senses, spells and casts left, gear and feats (`heroLine` in `feasibility.ts`). The DM sorts each attempt into simple, uncertain, needs something, too big for one step, or impossible. A "no" comes with a short reason and what is possible instead. An obvious price is shown once before it is paid.
+Every reply includes each hero's trained skills, languages, senses, spells and casts left, gear and feats (`heroLine` in `feasibility.ts`). The DM sorts each attempt into simple, uncertain, needs something, too big for one step, or impossible. A "no" comes with a short reason and what is possible instead. An obvious price is shown once before it is paid. Extraordinary feats need a spell, feat or item that does exactly that, whatever the roll. One message covers one stretch of action, and slow things take their real time.
 
 The engine enforces training: a check marked `trained` can be rolled only by heroes trained in that skill. Whether a hero owns an item or knows a spell is the DM's judgement. Spells and items used while talking are not deducted; those used in fights and challenges follow the normal rules.
 
