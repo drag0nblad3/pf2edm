@@ -1,3 +1,4 @@
+import dmInterpretedCatalog from '../../data/compendium/dm-interpreted.json';
 import catalog from '../../data/compendium/content-dni.json';
 import featsData from '../../data/compendium/feats.json';
 import featLinks from '../../data/compendium/feats-source-links.json';
@@ -102,3 +103,18 @@ export const isDniCompendiumStaff=(s:{n:string;ra?:string})=>s.ra==='rare';
 export function withoutDniGrants<T extends Partial<Record<number,string>>>(gifts:T):T {
  return Object.fromEntries(Object.entries(gifts).filter(([,name])=>name&&!isDniSpell(name))) as T;
 }
+
+/** Separate narrative permission; the original DNI remains authoritative for the
+ * compiler, combat and every ordinary campaign. Exact source and name required. */
+export type InterpretationMechanic='notice'|'lie'|'impression'|'coerce'|'steal'|'plant';
+export interface DmInterpretedEntry {id:string;name:string;guidance:string;status:'DM Interpreted';mechanic?:InterpretationMechanic}
+const dmEntries=new Map<string,DmInterpretedEntry>();
+for(const row of dmInterpretedCatalog as DmInterpretedEntry[]){
+ if(row.status==='DM Interpreted'&&ids.has(row.id)&&/^(feats|spells):/.test(row.id))
+  dmEntries.set(row.id,{id:row.id,name:row.name,guidance:row.guidance,...(row.mechanic?{mechanic:row.mechanic}:{}),status:'DM Interpreted'});
+}
+export function dmInterpretedEntry(sourceId:string|undefined,name?:string):DmInterpretedEntry|undefined{
+ const e=sourceId?dmEntries.get(sourceId):undefined;
+ return e&&(!name||norm(e.name)===norm(name))&&!rareIds.has(e.id)?e:undefined;
+}
+export const listDmInterpreted=()=>[...dmEntries.values()].filter(e=>!rareIds.has(e.id));

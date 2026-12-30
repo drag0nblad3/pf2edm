@@ -1,3 +1,6 @@
+import {withDmInterpretedChoices} from '../lib/pf2eRulesCompendium';
+import {campaignAllowsDmInterpreted} from '../lib/campaigns/apFramework/registry';
+import {dmInterpretedEntry} from '../lib/compendium/contentDni';
 import {supportMark} from '../lib/optionSupport';
 import {freeArchetypeRule} from '../lib/rules/core/campaignArchetypePolicy';
 import {newApparitionOptions} from '../lib/campaigns/animistAdvancement';
@@ -45,12 +48,13 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  const [featId,setFeatId]=useState('');
  const [extra,setExtra]=useState('');
  const [choiceComplete,setChoiceComplete]=useState(false);
+ const interpreted=campaignAllowsDmInterpreted(campaign.campaignDefinitionId);
  const freeArchetype=useMemo(()=>freeArchetypeRule(campaign.variantRules),[campaign.variantRules]);
  const requirements=draft?levelAdvancementRequirements(pc,draft,freeArchetype):undefined;
  const training=useMemo(()=>draft?.intelligenceTraining?trainIntelligenceSkill(pc,draft.intelligenceTraining):undefined,[pc,draft?.intelligenceTraining]);
  const skillRequirements=draft&&training?.ok?levelAdvancementRequirements(training.character,draft,freeArchetype):requirements;
- const stage=useMemo(()=>draft?projectLevelFeatStage(pc,draft,freeArchetype):undefined,[pc,draft,freeArchetype]);
- const options=useMemo(()=>stage?.ok&&draft?nextAdvancementFeatOptions(stage.character,draft.featChoices,freeArchetype):undefined,[stage,draft,freeArchetype]);
+ const stage=useMemo(()=>draft?withDmInterpretedChoices(interpreted,()=>projectLevelFeatStage(pc,draft,freeArchetype)):undefined,[pc,draft,freeArchetype,interpreted]);
+ const options=useMemo(()=>stage?.ok&&draft?withDmInterpretedChoices(interpreted,()=>nextAdvancementFeatOptions(stage.character,draft.featChoices,freeArchetype)):undefined,[stage,draft,freeArchetype,interpreted]);
  if(!draft||!requirements)return <div className="space-y-2 text-xs"><p>No valid advancement draft is available.</p><button type="button" className={button} onClick={()=>{onSave(undefined);onClose();}}>Discard draft</button></div>;
  const update=(next:LevelAdvancementDraft)=>{setDraft(next);setPreview(undefined);setMessage('');setFeatId('');setExtra('');};
  const revise=(patch:Partial<LevelAdvancementDraft>)=>update({...draft,...patch,featChoices:[]});
@@ -70,7 +74,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
   if(!options?.ok||!candidate?.feat.sourceId)return;
   const pick={slotIndex:options.slotIndex,sourceId:candidate.feat.sourceId,...(parameter?{extra}: {})};
   const next=[...draft.featChoices,pick];
-  const checked=stage?.ok?nextAdvancementFeatOptions(stage.character,next,freeArchetype):undefined;
+  const checked=stage?.ok?withDmInterpretedChoices(interpreted,()=>nextAdvancementFeatOptions(stage.character,next,freeArchetype)):undefined;
   if(!checked?.ok){setMessage(checked?.reason??'Unresolved feat choice');return;}
   update({...draft,featChoices:next});
  };
@@ -87,8 +91,8 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
   {(skillRequirements?.skillSlots??requirements.skillSlots).map((slot,i)=><SkillChoice key={i} label={'Skill increase '+(i+1)+(slot.restriction?' · '+slot.restriction:'')} disabled={i>draft.skillChoices.length} value={draft.skillChoices[i]} options={slot.candidates} allowLore={!slot.restriction} onChange={value=>revise({skillChoices:[...draft.skillChoices.slice(0,i),...(value?[value]:[])]})}/>)}
   {newApparitionOptions(pc,draft.toLevel).length>0&&<label className="block text-xs text-[#B4BAC6]">New attuned apparition<select className={field} value={draft.newApparition??''} onChange={e=>revise({newApparition:e.target.value||undefined})}><option value="">Choose apparition</option>{newApparitionOptions(pc,draft.toLevel).map(a=><option key={a.id} value={a.id}>{supportMark('feature',a.name)}{a.name}</option>)}</select></label>}
   <OracleAccessFields pc={pc} draft={draft} onChange={oracleAccessChoice=>revise({oracleAccessChoice,repertoireChoices:undefined})}/>
-  <PreparedBookAdvancementFields pc={pc} draft={draft} onChange={preparedBookChoices=>revise({preparedBookChoices})}/>
-  <RepertoireAdvancementFields pc={pc} draft={draft} onChange={repertoireChoices=>revise({repertoireChoices})}/>
+  <PreparedBookAdvancementFields interpreted={interpreted} pc={pc} draft={draft} onChange={preparedBookChoices=>revise({preparedBookChoices})}/>
+  <RepertoireAdvancementFields interpreted={interpreted} pc={pc} draft={draft} onChange={repertoireChoices=>revise({repertoireChoices})}/>
   <div className="space-y-2">
    <p className="text-xs text-[#B4BAC6]">Feats ({draft.featChoices.length}/{requirements.featSlots.length})</p>
    {draft.featChoices.map((pick,i)=>{
@@ -100,6 +104,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
    {options?.ok&&!options.complete&&<>
      {eligible.length>0&&<FilterPicker key={options.slotIndex} label={(requirements.featSlots[options.slotIndex]?.kind??'').replace('-',' ')+' feat'} placeholder="Choose feat" value={featId} filters={FEAT_FILTERS} options={picks} onChange={id=>{setFeatId(id);setExtra('');setMessage('');}}/>}
      {!eligible.length&&<p className="text-xs text-[#E5B85C]">No supported eligible choices. Unsupported requirements are not silently bypassed.</p>}
+     {candidate&&interpreted&&dmInterpretedEntry(candidate.feat.sourceId,candidate.feat.n)&&<p className="text-xs text-[#E5B85C]">DM Interpreted · {dmInterpretedEntry(candidate.feat.sourceId,candidate.feat.n)?.guidance}</p>}
      {candidate&&parameter&&!parameter.allowNewLore&&<FeatChoiceFields key={featId} pc={options.character} feat={candidate.feat} options={parameter.options} value={extra} className={field} onChange={(value,complete)=>{setExtra(value);setChoiceComplete(complete);}}/>}
      {parameter?.allowNewLore&&<label className="block text-xs text-[#B4BAC6]">Feat option<select className={field} value={parameter.options.includes(extra)?extra:parameter.allowNewLore?'__lore':''} onChange={e=>setExtra(e.target.value==='__lore'?'':e.target.value)}><option value="">Choose option</option>{parameter.options.map(v=><option key={v} value={v}>{v}</option>)}{parameter.allowNewLore&&<option value="__lore">{featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'}</option>}</select>{parameter.allowNewLore&&!parameter.options.includes(extra)&&<input className={field} aria-label={featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'} placeholder={featId==='feats:R7BO8br4BjCmpjit'?'Settlement | prevalent language':featId==='feats:l1eCHNahsBb7rUkT'?'Coastal city (e.g. Port Peril)':featId==='feats:u6SDVWbzHnBBPNMo'?'Four new languages, separated by | (more with master/legendary Society)':'Lore category'} value={extra} onChange={e=>setExtra(e.target.value)}/>}</label>}
      <button type="button" className={button} disabled={!candidate||!!parameter&&(!extra.trim()||!parameter.allowNewLore&&!choiceComplete)} onClick={pickFeat}>Add feat choice</button>
