@@ -66,7 +66,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                         psychicSignatures:undefined,
                         selectedRank1Spells: pool ? nextBloodline ? sorcererFreeChoices(nextBloodline, 1, prev.level, pool.rank1) : selectedClass.name==='Bard'?bardRepertoireChoices(pool.rank1,prev.level,1,bardMuseSpell(sub)):pool.rank1.filter(n=>selectedClass.name!=='Psychic'||psychicMind(sub)?.ranked[0]!==n).slice(0, selectedClass.name==='Psychic'?Math.min(prev.level,2):selectedClass.isBoundedCaster ? 2 : 3) : prev.selectedRank1Spells,
                         ...(pool && nextBloodline ? { selectedRank2Spells: sorcererFreeChoices(nextBloodline, 2, prev.level, pool.rank2), sorcererSignatureChoices: {} } : {}),
-                        ...(selectedClass.name==='Wizard'&&prev.level<=3?recommendedWizardBook(prev.level,sub):{}),
+                        ...(selectedClass.name==='Wizard'?recommendedWizardBook(prev.level,sub):{}),
                         bardSignatureChoices: selectedClass.name==='Bard'?{}:prev.bardSignatureChoices,
                         bardAdditionalMuse:undefined,
                         ...(witchBook??{}),

@@ -152,8 +152,8 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       const pool=rank===1?SPELL_POOL_BY_TRADITION.occult.rank1:SPELL_POOL_BY_TRADITION.occult.rank2;
       const target=(nextSlotsMax[rank]??0)+(grant?1:0);
       for(const name of pool){if(heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip).length>=target)break;if(!known(name)){heightenedSpells.push(resolveSpellEntry(name,rank,'occult',toLevel));highlights.push('Default repertoire choice: '+name);}}
-    } else if (!explicitFullList && ordinaryNativeWizard && toLevel<=3) {
-      const preferred=iconicPlan?iconicRankSpells(pc,sc.tradition,Math.ceil(toLevel/2),toLevel,2,heightenedSpells):[];
+    } else if (!explicitFullList && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' && sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=20) {
+      const preferred=iconicPlan?iconicRankSpells(pc,sc.tradition,(toLevel===20?9:Math.ceil(toLevel/2)),toLevel,2,heightenedSpells):[];
       const fallback=recommendedWizardLevelSpells([...heightenedSpells,...preferred],toLevel).slice(0,2-preferred.length);
       const added=[...preferred,...fallback];heightenedSpells.push(...added);
       if(added.length)highlights.push('New spellbook spells: '+added.map(s=>s.name).join(', '));
@@ -167,11 +167,6 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
         heightenedSpells.push(...added);
         if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
       }
-    } else if (!explicitFullList && !iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
-      sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=3) {
-      const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
-      heightenedSpells.push(...added);
-      if(added.length)highlights.push(`New spellbook spells: ${added.map(s=>s.name).join(', ')}`);
     } else if (className!=='necromancer'&&className!=='animist'&&!explicitFullList && !iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
@@ -202,8 +197,8 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.
       const advanced=pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined;
-      if(advanced&&pc.source==='builder'&&toLevel===3&&advanced.curriculum){
-        const additions=addReviewedWizardCurriculumBook(advanced.spells,advanced.curriculum.schoolId,2,1,toLevel);
+      if(advanced&&pc.source==='builder'&&toLevel<=17&&toLevel%2===1&&advanced.curriculum){
+        const additions=addReviewedWizardCurriculumBook(advanced.spells,advanced.curriculum.schoolId,Math.ceil(toLevel/2),1,toLevel);
         if(additions.length)highlights.push(`New curriculum spell: ${additions[0].name}`);
         return {...advanced,spells:[...advanced.spells,...additions]};
       }

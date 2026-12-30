@@ -2,6 +2,7 @@ import type {CharacterSheet,ImportedFeat,SpellEntry,SpellcasterProfile} from '..
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
+import {wizardAdvancedSchoolSpells,wizardSchoolFeature} from './wizardSchoolFocus';
 import {resolveAdditionalMuse} from './bardAcquisition';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {CompendiumFeat} from '../../pf2eRulesCompendium';
@@ -95,7 +96,18 @@ const grants:readonly Grant[]=[
 /** Reuse the existing focus list and spell resolver. The allocated class
  * slot, minimum level and published spell identity are required. Missing
  * feat source stamps are accepted for unambiguous acquired class feats. Focus cantrips must never add a Focus Point. */
-export function appendClassFeatFocusGrants(className:string,level:number,feats:readonly ImportedFeat[],spells:SpellEntry[],context:{rangerCompanion?:boolean;bardMuses?:readonly string[]}={}):void{
+export function appendClassFeatFocusGrants(className:string,level:number,feats:readonly ImportedFeat[],spells:SpellEntry[],context:{rangerCompanion?:boolean;bardMuses?:readonly string[];wizardSchool?:string}={}):void{
+ const advanced={source:'feats:5hUj7glY8YnO5sBI',name:'Advanced School Spell',className:'wizard',level:8};
+ if(className==='Wizard'&&context.wizardSchool&&feats.some(f=>f.slot&&f.name===advanced.name)&&ownsReviewedClassFeat({side:'pc',className,level,feats},advanced)){
+  const row=wizardAdvancedSchoolSpells[wizardSchoolFeature(context.wizardSchool)??''];
+  if(row&&!isDniSpell(row[0],row[1])&&!spells.some(s=>s.publishedSpellSourceId===row[1])){
+   const source=lookupCompendiumSpell(row[0]);
+   if(source?.sourceId===row[1]&&source.t.includes('focus')){
+    const spell=resolveSpellEntry(row[0],source.r,'focus',level,true);
+    if(spell.publishedSpellSourceId===row[1]&&spell.isFocus&&spell.ruleStatus!=='custom')spells.push(spell);
+   }
+  }
+ }
  for(const g of grants){
   if(g.className!==className||level<g.level||isDniFeat(g.name,g.featId)||isDniSpell(g.name,g.spellId))continue;
   if(!feats.some(f=>f.category==='Class'&&!!f.slot&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.featId)&&(!f.sourceLink||f.sourceLink.documentId===g.featId)&&f.name.trim().toLowerCase()===g.name.toLowerCase()&&f.level>=g.level&&f.level<=level))continue;
@@ -123,7 +135,7 @@ export function reconcileClassFeatFocusGrants(pc:CharacterSheet):CharacterSheet{
  const primaryMuse=pc.className==='Bard'?pc.subclass??'':'';
  const recordedMuse=pc.creationRecord?.classChoices?.['Multifarious Muse'];
  const secondaryMuse=primaryMuse?resolveAdditionalMuse(primaryMuse,typeof recordedMuse==='string'?recordedMuse:undefined,pc.level,pc.feats):undefined;
- appendClassFeatFocusGrants(pc.className,pc.level,pc.feats,focusSpells,{rangerCompanion:pc.companions?.some(c=>c.kind==='animal_companion'),bardMuses:[primaryMuse,secondaryMuse??'']});
+ appendClassFeatFocusGrants(pc.className,pc.level,pc.feats,focusSpells,{rangerCompanion:pc.companions?.some(c=>c.kind==='animal_companion'),bardMuses:[primaryMuse,secondaryMuse??''],wizardSchool:pc.subclass});
  if(focusSpells.length===pc.focusSpells.length)return pc;
  const additional=focusSpells.slice(pc.focusSpells.length).filter(s=>!s.isCantrip).length;
  const focusPointsMax=Math.min(3,pc.focusPointsMax+additional);

@@ -9,7 +9,8 @@ import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
 import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice,requiresPrimitiveActionTargets,isPrimitiveInnateSaveSource} from '../../compendium/primitiveSpellDisplay';
-import {legacyPreparationAccess} from './preparationAccess';
+import {legacyPreparationAccess,mainPreparedBookCaster} from './preparationAccess';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
   return sc.castingType === 'prepared';
@@ -150,6 +151,14 @@ function standardTopSlots(level: number): number {
  * the builder and older saves don't, so they're added on top.
  */
 export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
+  if(pc.className==='Wizard'&&pc.level===20&&pc.feats.some(f=>f.slot&&f.name==="Archwizard's Might")&&
+    ownsReviewedClassFeat({...pc,side:'pc'}, {source:'feats:tP26mgaFPpr6df1i',name:"Archwizard's Might",className:'wizard',level:20})){
+    const caster=mainPreparedBookCaster(pc);
+    if(caster?.slotsMax[10]===1){
+      const next=ensurePreparedSlots({...caster,slotsMax:{...caster.slotsMax,10:2}});
+      return {...pc,spellcasters:pc.spellcasters.map(sc=>sc===caster?next:sc)};
+    }
+  }
   if (pc.className.toLowerCase() !== 'cleric') return pc;
   const candidates=pc.spellcasters.map((sc,i)=>({sc,i})).filter(({sc})=>sc.castingType==='prepared'&&sc.tradition==='divine'&&sc.castingSource!=='archetype'&&!sc.archetypeDedicationSourceId&&(sc.castingSource==='class'||!sc.castingSource&&['cleric','cleric (divine)','cleric spellcasting','divine prepared spells'].includes(sc.name.trim().toLowerCase())));
   const idx=candidates.length===1?candidates[0].i:-1;

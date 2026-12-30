@@ -302,6 +302,12 @@ export const SPELL_PICK_ROWS = [
   { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
   { rank: 4, field: 'selectedRank4Spells', pool: null, max: 3 },
   { rank: 5, field: 'selectedRank5Spells', pool: null, max: 3 },
+  { rank: 6, field: 'selectedRank6Spells', pool: null, max: 3 },
+  { rank: 7, field: 'selectedRank7Spells', pool: null, max: 3 },
+  { rank: 8, field: 'selectedRank8Spells', pool: null, max: 3 },
+  { rank: 9, field: 'selectedRank9Spells', pool: null, max: 3 },
+  { rank: 10, field: 'selectedRank10Spells', pool: null, max: 3 },
+
 ] as const;
 
 export const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
