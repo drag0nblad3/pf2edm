@@ -11,7 +11,11 @@ import './index.css';
 registerBuiltInAdventurePaths();
 // Campaigns must be known before saves are read.
 const liveCampaigns = import.meta.env.VITE_LIVE_DM ? import('./lib/liveDm/register').then((m) => m.registerLiveCampaigns()) : undefined;
-setPublishedArt(Object.values(import.meta.glob<string>('./assets/images/*.webp',{eager:true,query:'?url',import:'default'})));
+// Later entries win, so a redone .webp replaces the .jpg of the same name.
+setPublishedArt([
+  ...Object.values(import.meta.glob<string>('./assets/images/*.{jpg,jpeg,png}',{eager:true,query:'?url',import:'default'})),
+  ...Object.values(import.meta.glob<string>('./assets/images/*.webp',{eager:true,query:'?url',import:'default'})),
+]);
 repairSavedArt(document);
 
 // The live-DM build runs inside Claude, where service workers are not available.

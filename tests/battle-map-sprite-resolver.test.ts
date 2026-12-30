@@ -368,6 +368,9 @@ test('a picture address kept in a saved game finds the redone picture',()=>{
   assert.equal(currentArtUrl(now),now);
   assert.equal(currentArtUrl('/pf2edm/assets/token_other_1-Ab12Cd34.jpg'),'/pf2edm/assets/token_other_1-Ab12Cd34.jpg');
   assert.equal(currentArtUrl('data:image/png;base64,AAAA'),'data:image/png;base64,AAAA');
+  // A Claude artifact keeps full addresses that change each time it is published.
+  setPublishedArt(['https://new.example/2/a/C_iZG9u.jpg']);
+  assert.equal(currentArtUrl('https://old.example/1/a/C_iZG9u.jpg'),'https://new.example/2/a/C_iZG9u.jpg');
   setPublishedArt([]);
 });
 
