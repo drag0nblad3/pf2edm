@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import {lookupCreature,instantiateCreature} from '../src/lib/bestiary.ts';
+import {lookupCreature,instantiateCreature,searchCreatures} from '../src/lib/bestiary.ts';
 import {initializeCombatants,getEffectiveAttackBonus} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {weaponHeld} from '../src/lib/playerEquipmentRules.ts';
 import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
-import {publishedRangedTraitAuthority,supportedStrikeTraits} from '../src/lib/rules/integration/strikeTraitAdmission.ts';
+import {publishedRangedTraitAuthority,supportedStrikeTraits,publishedDescriptorTraits} from '../src/lib/rules/integration/strikeTraitAdmission.ts';
+import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeaponCapability.ts';
+import {ownedStrikeAfflictionWeapon} from '../src/lib/rules/integration/strikeAffliction.ts';
+import {strikeDamageSource,strikeMaterialTraits} from '../src/lib/rules/integration/strikeDamageSource.ts';
+import {strikeFixtureTargetPosition,verifyStrikeReceipt} from '../scripts/primitive-strike-gameplay-sweep.ts';
 import {weaponConditionAttribute} from '../src/lib/rules/integration/combatConditionModifiers.ts';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage.ts';
 import {enemyReloadRequest} from '../src/lib/rules/integration/equipmentActions.ts';
@@ -138,3 +142,54 @@ console.log('Exact published ranged zero-reload/attribute trait cohorts use nati
  assert.ok(reloadCycles>=4,'All four newly greenlit campaign occurrences must reload and fire again');
  assert.deepEqual([...verifiedNames].sort(),[...expectedNames].sort());
  console.log('CAMPAIGN_AMMO_FREE_RELOAD '+JSON.stringify({reloadCycles,weapons:[...verifiedNames]}));
+
+// Catalog-wide composition contract: a material/spirit packet and an owned
+// ranged affliction have independent capability owners. No per-root table.
+{
+ let materialOrSpirit=0,rangedAffliction=0,trials=0;
+ for(const root of searchCreatures({limit:100000})){
+  if(!root.strikes.some(w=>w.traits.some(t=>strikeMaterialTraits.has(t)||t==='spirit')||w.isRanged&&w.attackEffects.length))continue;
+  let enemy;try{enemy=instantiateCreature({compendiumId:root.id,id:'composition',spawnX:5,spawnY:5});}catch{continue;}
+  const encounter={id:'composition:'+root.id,title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:32,gridHeight:32,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:8,y:5}],enemies:[enemy]};
+  const defender=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',Math.max(1,Math.min(20,root.level))),name:'Composition target',attachCompanion:false});
+  const actors=initializeCombatants([defender],encounter,[]),a=actors.find(c=>c.side==='enemy'),t=actors.find(c=>c.side==='pc');
+  for(const w of a.weapons){
+   const materials=w.traits.filter(v=>strikeMaterialTraits.has(v)),spirit=w.traits.includes('spirit')&&w.damageComponents?.some(d=>d.type==='spirit');
+   const affliction=w.isRanged&&w.attackEffects?.length&&ownedStrikeAfflictionWeapon(a,w,encounter)&&w.traits.some(v=>/^(reload-|propulsive|brutal)/.test(v));
+   if((!materials.length&&!spirit&&!affliction)||strikeWeaponNativeIssues(a,w,encounter).length)continue;
+   if(materials.length||spirit){
+    materialOrSpirit++;
+    assert.ok(materials.every(m=>strikeDamageSource(a,w)?.materials.includes(m)));
+    // A modified weapon cannot borrow the published descriptor's authority.
+    const forged={...w,attackBonus:w.attackBonus+1};
+    assert.deepEqual(publishedDescriptorTraits(a,forged,encounter,w.traits),w.traits);
+   }
+   if(affliction){
+    rangedAffliction++;
+    assert.equal(publishedRangedTraitAuthority(a,w,encounter),true);
+    assert.equal(publishedRangedTraitAuthority(a,{...w,damageBonus:w.damageBonus+1},encounter),false);
+   }
+   const attacker={...a,actionsRemaining:3,attacksThisTurn:0},target={...t,...strikeFixtureTargetPosition(a,w),reactionAvailable:false,currentHp:10000,maxHp:10000};
+   const snapshot=initialCombatantSnapshot([attacker,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:a.id}};
+   const request=strikeRequest('composition:'+w.id,a.id,t.id,w.id);
+   const preview=previewBasicAction(snapshot,request,geometry);
+   assert.equal(preview.route,'resolver');assert.equal(preview.result.allowed,true,root.name+' '+w.name+' '+JSON.stringify(preview.result.issues));
+   for(const natural of [1,10,20]){
+    const req={...request,id:request.id+':'+natural};
+    const result=dispatchCombatAction(snapshot,req,0,geometry,{next:()=>(natural-.5)/20});
+    assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',root.name+' '+w.name);
+    const receipt=verifyStrikeReceipt(snapshot,result.snapshot,req);
+    assert.deepEqual(receipt.failures,[]);
+    if(affliction){
+     const changes=result.snapshot.receipts.find(r=>r.request.id===req.id).changes;
+     assert.equal(changes.filter(c=>c.type==='strike.affliction-exposure').length,
+      ['success','criticalSuccess'].includes(receipt.degree)?1:0,'Exposure follows a successful carrying Strike');
+    }
+    const replay=dispatchCombatAction(result.snapshot,req,0,geometry,{next:()=>{throw Error('Replay consumed RNG');}});
+    assert.deepEqual(replay.snapshot,result.snapshot);trials++;
+   }
+  }
+ }
+ assert.ok(materialOrSpirit>=12&&rangedAffliction>=4,'Published composition coverage regressed');
+ console.log('CATALOG_COMPOSITION '+JSON.stringify({materialOrSpirit,rangedAffliction,trials}));
+}

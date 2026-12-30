@@ -11,7 +11,7 @@ import {templateStrike} from '../core/creatureTemplate';
 import { normalizeTraits, weaponAncestryTags } from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
-import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './strikeDamageSource';
+import {meleeDamageContextTraits,plainStrikeDamageContextSupported,strikeMaterialTraits,strikeDamageSource} from './strikeDamageSource';
 import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
@@ -82,7 +82,7 @@ export function exactPublishedPlacement(a:Combatant,w:WeaponAttack,encounter:Com
 export function publishedRangedDamageContext(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
  if(ownedFormStrike(a,w))return w.isRanged&&plainStrikeDamageContextSupported(w);
  if(a.side==='pc')return playsWholeWeapon(w.equipmentSourceId??'')&&(w.potency??0)>0&&plainStrikeDamageContextSupported(w)&&ownedPublishedRangedAuthority(a,w);
- return w.isRanged&&[0,1,2].includes(w.reload)&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['magical','holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter)&&ownsPublishedAbilities(a,encounter);
+ return w.isRanged&&[0,1,2].includes(w.reload)&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['magical','holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedPlacement(a,w,encounter)&&ownsPublishedAbilities(a,encounter);
 }
 /** What makes a Strike magical may be one of the creature's own abilities. */
 function ownsPublishedAbilities(a:Combatant,encounter:CombatEncounterData):boolean{
@@ -95,7 +95,13 @@ const publishedDescriptors=new Set([...strikeDamageTypeTraits,'mental','death','
  * Strike these words add no rule of their own. */
 export function publishedDescriptorTraits(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData,admitted:readonly string[]):readonly string[]{
  const root=ownedEnemyPlacement(a,encounter)?.compendiumId;
- return !!root&&a.monsterSaveRoot?.parentId===root&&exactPublishedPlacement(a,w,encounter)?admitted.filter(t=>!publishedDescriptors.has(t.trim().toLowerCase())):admitted;
+ return !!root&&a.monsterSaveRoot?.parentId===root&&exactPublishedPlacement(a,w,encounter)?admitted.filter(t=>{
+  const id=t.trim().toLowerCase();
+  // Printed material traits are already projected by strikeDamageSource into
+  // IWR. Only exact plain source packets may use this independent admission.
+  return !publishedDescriptors.has(id)&&!(id==='spirit'&&strikeDamageTypes(w,true)?.includes(id))&&
+   !(plainStrikeDamageContextSupported(w)&&strikeMaterialTraits.has(id)&&!w.damageSourceInventory&&strikeDamageSource(a,w)?.materials?.includes(id));
+ }):admitted;
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
 export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{
@@ -108,7 +114,9 @@ export function samePublishedRangedWeapon(source:PublishedStrike,other:Published
 }
 export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
  if(prototypeProjectile(a,w))return true;
- if(![0,1,2].includes(w.reload)||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
+ // Reload/accuracy is independent of on-hit rider admission. The Strike
+ // effect gate must separately account for every rider before execution.
+ if(!w.isRanged||![0,1,2].includes(w.reload)||w.loaded!==true||!exactPublishedPlacement(a,w,encounter))return false;
  const traits=normalizeTraits(w.traits,'weapon');
  return traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&
   !traits.active.some(t=>t.id==='thrown'||t.id==='capacity'||t.id==='double-barrel'||t.id==='repeating')&&
