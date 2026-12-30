@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed,statesUnarmedAttack} from '../scripts/entry-worn-grammar.mjs';
 import {parseWeaponText} from '../scripts/entry-weapon-grammar.mjs';
-import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
+import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, strikeListedManeuverDocs, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import {linkedGrants} from '../scripts/entry-linked-effect';
 import {readGrantedActivity} from '../scripts/entry-granted-activity';
@@ -472,4 +472,27 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const rule=(slug:string,die:string,traits:string[])=>({slug,damage:{base:{dice:1,die,damageType:'slashing'}},traits});
  assert.equal(statesUnarmedAttack(text,rule('claw','d4',['agile','finesse','unarmed'])),true);
  for(const other of [rule('jaws','d4',['agile','finesse','unarmed']),rule('claw','d6',['agile','finesse','unarmed']),rule('claw','d4',['agile','unarmed'])])assert.equal(statesUnarmedAttack(text,other),false);
+}
+
+// A standard glossary reference in a published Strike is an explicit rule
+// even when the duplicate action item is absent. Its source ID stays the
+// Strike ID, not a generated child. Custom text still owns its own variant.
+{
+ const root=(file:string,id:string):SourceDoc=>JSON.parse(readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n').find(l=>l.includes('"id":"'+id+'"'))!);
+ const grodair=root('pathfinder-monster-core-2-002','pathfinder-monster-core-2:peCOXs71JT57JLsn');
+ const original=grodair.items!.find(d=>d.name==='Tentacle')!;
+ const views=strikeListedManeuverDocs(grodair);
+ assert.equal(views.length,1);assert.equal(views[0].id,original.id);assert.equal(views[0].name,'Knockdown');
+ const entries=compileDocs([grodair],{},archiveGlossary('data/pf2e-source'));
+ const action=entries.find(e=>e.sourceId===original.id)!.actions[0];
+ assert.equal(action.effects[0].type,'strike.maneuver');assert.equal(action.effects[0].data.check,'trip');
+ assert.equal(action.costs[0].amount,1);
+ const altered=structuredClone(grodair);
+ altered.items!.find(d=>d.id===original.id)!.system.attackEffects.value=[];
+ assert.deepEqual(strikeListedManeuverDocs(altered),[]);
+ const explicit=structuredClone(grodair);
+ explicit.items!.push({...views[0],id:grodair.id+'/item:explicit-knockdown',sourceId:'explicit-knockdown'});
+ assert.deepEqual(strikeListedManeuverDocs(explicit),[]);
+ const hand=root('pathfinder-monster-core-001','pathfinder-monster-core:KH1GkazaI59zftst');
+ assert.deepEqual(strikeListedManeuverDocs(hand),[],'Throat Grab must not be collapsed to ordinary Grab');
 }
