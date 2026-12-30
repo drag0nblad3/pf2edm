@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import {DmInterpretedChoiceContext} from './DmInterpretedChoiceContext';
 import {useState} from 'react';
 import {supportMark} from '../lib/optionSupport';
 import type {CharacterSheet} from '../types/pf2e';
@@ -7,7 +9,8 @@ import {applyDniReplacement,characterDniSelections,dniReplacementOptions} from '
  * launch until every listed pick is set aside or replaced (sessionLaunchIssue). */
 export function RosterDniRechoicePanel({selected,onUpdateCharacter}:{selected:CharacterSheet;onUpdateCharacter:(c:CharacterSheet)=>void}){
  const [picks,setPicks]=useState<Record<string,string>>({});
- const selections=characterDniSelections(selected);
+ const interpreted=useContext(DmInterpretedChoiceContext);
+ const selections=characterDniSelections(selected,interpreted);
  if(!selections.length)return null;
  return <section className="rounded-lg border border-red-400/50 bg-red-500/10 p-3 space-y-2" aria-label="Rechoose unavailable options">
   <h3 className="text-sm font-semibold text-red-200">Rechoose before adventuring</h3>

@@ -22,7 +22,7 @@ import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
-import {isDniCompendiumFeat,isDniCompendiumSpell,isDniCompendiumStaff,isDniFamiliarAbility} from './compendium/contentDni';
+import {isDniCompendiumFeat,isDniCompendiumSpell,isDniCompendiumStaff,isDniFamiliarAbility,dmInterpretedEntry} from './compendium/contentDni';
 import {isReplacedLegacySpell} from './compendium/legacySpells';
 
 export interface CompendiumFeat {
@@ -137,8 +137,16 @@ export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
 /** DNI marks are fixed at load; computed once on first use. */
 let offeredFeats: readonly CompendiumFeat[] | undefined;
 let offeredSpells: readonly CompendiumSpell[] | undefined;
-export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean, opts: { includeDni?: boolean } = {}): CompendiumFeat[] {
-  const all = opts.includeDni ? Object.values(FEATS) : (offeredFeats ??= Object.values(FEATS).filter((f) => !isDniCompendiumFeat(f)));
+// Legacy synchronous manual advancement selectors share this narrow, restored
+// selection scope. Never changes the underlying DNI gate or cached offline pools.
+let interpretedChoiceScope=false;
+export function withDmInterpretedChoices<T>(enabled:boolean,choose:()=>T):T {
+ const old=interpretedChoiceScope;interpretedChoiceScope=enabled;
+ try{return choose();}finally{interpretedChoiceScope=old;}
+}
+type SelectionOptions={includeDni?:boolean;dmInterpreted?:boolean};
+export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean, opts: SelectionOptions = {}): CompendiumFeat[] {
+  const all = opts.includeDni ? Object.values(FEATS) : (opts.dmInterpreted??interpretedChoiceScope) ? Object.values(FEATS).filter(f=>!isDniCompendiumFeat(f)||!!dmInterpretedEntry(f.sourceId,f.n)) : (offeredFeats ??= Object.values(FEATS).filter((f) => !isDniCompendiumFeat(f)));
   return filter ? all.filter(filter) : [...all];
 }
 
@@ -200,8 +208,8 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
 
 /** The spells a character may newly choose. DNI spells and those an ORC spell
  * replaced are left out; a sheet that already has one still looks it up. */
-export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: { includeDni?: boolean } = {}): CompendiumSpell[] {
-  const all = opts.includeDni ? Object.values(SPELLS) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s) && !isReplacedLegacySpell(s.sourceId)));
+export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: SelectionOptions = {}): CompendiumSpell[] {
+  const all = opts.includeDni ? Object.values(SPELLS) : (opts.dmInterpreted??interpretedChoiceScope) ? Object.values(SPELLS).filter(s=>(!isDniCompendiumSpell(s)||!!dmInterpretedEntry(s.sourceId,s.n))&&!isReplacedLegacySpell(s.sourceId)) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s) && !isReplacedLegacySpell(s.sourceId)));
   return filter ? all.filter(filter) : [...all];
 }
 

@@ -46,6 +46,10 @@ export function getAdventurePathModule(id?: string): AdventurePathModule | undef
   return modules.get(id);
 }
 
+/** Only a registered live campaign can opt into narrative character choices.
+ * Ordinary builds never register that module. */
+export const campaignAllowsDmInterpreted=(definitionId?:string)=>!!getAdventurePathModule(definitionId)?.customModes?.some(m=>m.id==='live-dm');
+
 export function listAdventurePathModules(): readonly AdventurePathModule[] {
   return [...modules.values()];
 }

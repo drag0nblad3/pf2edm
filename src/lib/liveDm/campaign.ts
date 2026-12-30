@@ -179,6 +179,9 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
+  if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
+  const interpreting=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
+  if(interpreting&&(requests.length!==1||input.activity))return {...input,interpretationReply:false,refusals:['Resolve DM Interpreted abilities alone and outside an active challenge.']};
   const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
   let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};

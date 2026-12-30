@@ -6,6 +6,11 @@ A live campaign is a skeleton the AI DM improvises around. You write JSON; no co
 
 A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
 
+## DM Interpreted player abilities
+These are campaign-scoped narrative choices, not tactical implementations. The exact source catalog is `src/data/compendium/dm-interpreted.json`. The live DM sees the printed rule and the approved boundary only for owned feats and ready spells. It requests one `interpret` action with hero and source ID (optional rank for a spell); the referee checks the sheet and spends the normal spell resource, then asks the DM to narrate the result without further engine requests. Ordinary campaigns and tactical cast selections still exclude these DNI sources. Authored clue gates, encounters, rewards and checks remain engine-owned. No author-side scene changes are needed.
+
+The initial entries cover Sign Language, Read Lips, Natural/Bear/Worm/Ooze Empathy, Discreet Inquiry, Prestidigitation, Approximate, Know the Way, Helpful Scribe, Telepathy, Sending, Object Reading and One with Stone. Their boundaries are explicit: communication is not control; information is not a locked clue; no persistent inventory or fight bypass. Unsupported clauses (including opposed discovery, tactical concealment, and difficult lip-reading) are not implemented. Scrolls, staves, fixed grants and any unapproved alternate source retain existing DNI restrictions.
+
 ## Start here
 1. Copy `src/data/liveCampaigns/example-gull-rock/` to a new folder named after your campaign's id.
 2. Edit `campaign.json`, then write one file per scene in `scenes/`. Each file name must match the scene's `id`.
