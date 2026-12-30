@@ -23,3 +23,43 @@ test('keys are refused everywhere',()=>{
   assert.equal(count({'src/lib/liveDm/a.ts':'process.env.ANTHROPIC_API_KEY'}),1);
   assert.equal(count({'server.ts':'process.env.GEMINI_API_KEY'}),1);
 });
+
+test('native ChatGPT bridge streams cumulative text, returns only after completion, and never exposes credentials',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port);
+  const respond=(event,value,code,id=sent.at(-1).id)=>port.onmessage({data:JSON.stringify({id,event,value,code})});
+  const status=client.status();respond('done',{active:'account',profiles:[{id:'account',label:'Player',authorized:true}]});
+  assert.equal((await status).profiles[0].authorized,true);
+  const models=client.models();respond('done',[{slug:'available-model',label:'Available Model'}]);
+  assert.equal((await models)[0].slug,'available-model');
+  const chunks=[];let finished=false;
+  const run=client.connection('available-model').ask([{role:'user',content:'What do I see?'}],{signal:new AbortController().signal,onText:t=>chunks.push(t)}).then(result=>{finished=true;return result;});
+  assert.deepEqual(Object.keys(sent.at(-1)).sort(),['id','model','op','turns']);
+  respond('delta','Rain.');respond('delta',' A watchtower.');
+  await Promise.resolve();assert.equal(finished,false);
+  respond('done',null);
+  assert.deepEqual(await run,{text:'Rain. A watchtower.',truncated:false});
+  assert.deepEqual(chunks,['Rain.','Rain. A watchtower.']);
+});
+test('native ChatGPT bridge rejects interrupted/empty replies, cancels and ignores late events',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const {failureMessage}=await import('../src/lib/liveDm/connection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const dm=new AndroidDmClient(port).connection('model');
+  const controller=new AbortController();const received=[];
+  const ask=signal=>dm.ask([{role:'user',content:'Act'}],{signal,onText:t=>received.push(t)});
+  const event=(kind,value,code,id=sent.at(-1).id)=>port.onmessage({data:JSON.stringify({id,event:kind,value,code})});
+  const run=ask(controller.signal);const id=sent.at(-1).id;
+  event('delta','Partial');controller.abort();
+  await assert.rejects(run,e=>e.code==='cancelled');
+  assert.deepEqual(sent.at(-1),{op:'cancel',id});
+  event('delta','ignored',undefined,id);event('done',null,undefined,id);
+  assert.deepEqual(received,['Partial']);
+  const failed=ask(new AbortController().signal);event('delta','@@ [{"do":"fight"}]');event('error',null,'incomplete');
+  await assert.rejects(failed,e=>e.code==='incomplete');
+  const empty=ask(new AbortController().signal);event('done',null);
+  await assert.rejects(empty,e=>e.code==='empty_completion');
+  assert.match(failureMessage({code:'usage_limit'},'ChatGPT'),/ChatGPT plan or app usage limit/);
+  assert.match(failureMessage({code:'rate_limited',reason:'usage_limit'}),/Claude reports/);
+});
