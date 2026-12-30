@@ -3,7 +3,7 @@ import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
 import {createCampaignState} from '../../data/campaigns/factory';
 import {hasSupportedCombatAction,lookupCreature} from '../bestiary';
-import {NPC_GENERATED_PORTRAITS} from '../../data/tokenAssetCatalog';
+import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
 import {applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
@@ -93,7 +93,7 @@ export function mapLibrary():ReadonlyMap<string,CombatEncounterData> {
   return maps=found;
 }
 
-const portraitOf=(key?:string)=>key?(NPC_GENERATED_PORTRAITS as Record<string,string>)[key]:undefined;
+const portraitOf=(key?:string)=>key?(LIVE_CAMPAIGN_PORTRAITS as Record<string,string>)[key]:undefined;
 const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil});
 export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>):World {
   const scene=c.scenes[run.scene],foes=Object.fromEntries(Object.entries(scene.foes??{}).map(([k,f])=>[k,{id:f.creature,name:f.name}]));
