@@ -149,6 +149,8 @@ test('DM Interpreted ownership, narrated receipt, and combat/resource isolation'
  pool.tradition='occult';
  const can={do:'interpret',hero:e.name,source:prest.publishedSpellSourceId!};
  const cast={do:'interpret',hero:e.name,source:obj.publishedSpellSourceId!,rank:1};
+ expect(heroLine(e)).toContain('range: 10 feet');
+ expect(heroLine(e)).toContain('ready rank(s): 1');
  expect(buildCastOptions(e).some(o=>o.spell.name===prest.name||o.spell.name===obj.name)).toBe(false);
  expect(act(s,can).refusals).toEqual([]);
  expect(act(s,{do:'cast',hero:e.name,spell:obj.name}).refusals).toHaveLength(1);
