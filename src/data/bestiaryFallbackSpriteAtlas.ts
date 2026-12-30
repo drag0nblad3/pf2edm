@@ -28,15 +28,60 @@ import sheetUndeadLordsExotics from '../assets/images/bestiary_undead_lords_exot
 import sheetHumanoidsGuardsMercs from '../assets/images/bestiary_humanoids_guards_mercs.webp';
 import sheetHumanoidsRoguesPirates from '../assets/images/bestiary_humanoids_rogues_pirates.webp';
 import sheetHumanoidsCastersFolk from '../assets/images/bestiary_humanoids_casters_folk.webp';
+import sheetExpFeyWilds from '../assets/images/bestiary_exp_fey_wilds.webp';
+import sheetExpPlantsFungi from '../assets/images/bestiary_exp_plants_fungi.webp';
+import sheetExpOozesSlimes from '../assets/images/bestiary_exp_oozes_slimes.webp';
+import sheetExpAquaticDepths from '../assets/images/bestiary_exp_aquatic_depths.webp';
+import sheetExpDinosaursMegafauna from '../assets/images/bestiary_exp_dinosaurs_megafauna.webp';
+import sheetExpWildAnimals from '../assets/images/bestiary_exp_wild_animals.webp';
+import sheetExpDrakesRemasterDragons from '../assets/images/bestiary_exp_drakes_remaster_dragons.webp';
+import sheetExpConstructsClockwork from '../assets/images/bestiary_exp_constructs_clockwork.webp';
+import sheetExpAberrationsEldritch from '../assets/images/bestiary_exp_aberrations_eldritch.webp';
+import sheetExpCelestialsMonitors from '../assets/images/bestiary_exp_celestials_monitors.webp';
+import sheetExpElementalsPrimordials from '../assets/images/bestiary_exp_elementals_primordials.webp';
+import sheetExpGiantsOniFiends from '../assets/images/bestiary_exp_giants_oni_fiends.webp';
+import sheetExp2AnimalsPredators from '../assets/images/bestiary_exp2_animals_predators.webp';
+import sheetExp2AnimalsMegafauna from '../assets/images/bestiary_exp2_animals_megafauna.webp';
+import sheetExp2AnimalsReptilesAmphibians from '../assets/images/bestiary_exp2_animals_reptiles_amphibians.webp';
+import sheetExp2AnimalsInsectsArachnids from '../assets/images/bestiary_exp2_animals_insects_arachnids.webp';
+import sheetExp2AnimalsMarinePrehistoric from '../assets/images/bestiary_exp2_animals_marine_prehistoric.webp';
+import sheetExp2AnimalsSwarmsPests from '../assets/images/bestiary_exp2_animals_swarms_pests.webp';
+import sheetExp2RemasterDragons from '../assets/images/bestiary_exp2_remaster_dragons.webp';
+import sheetExp2MythicBeasts from '../assets/images/bestiary_exp2_mythic_beasts.webp';
+import sheetExp2FeyFolklore from '../assets/images/bestiary_exp2_fey_folklore.webp';
+import sheetExp2FiendsDemonsDevils from '../assets/images/bestiary_exp2_fiends_demons_devils.webp';
+import sheetExp2CelestialsAgathions from '../assets/images/bestiary_exp2_celestials_agathions.webp';
+import sheetExp2GiantsTrollsOni from '../assets/images/bestiary_exp2_giants_trolls_oni.webp';
+import sheetTitanGargantuanBeasts from '../assets/images/bestiary_titan_gargantuan_beasts.webp';
+import sheetTitanGargantuanHorrors from '../assets/images/bestiary_titan_gargantuan_horrors.webp';
+import sheetTitanLinnormsDragons from '../assets/images/bestiary_titan_linnorms_dragons.webp';
+import sheetTitanGargantuanArthropodsConstructs from '../assets/images/bestiary_titan_gargantuan_arthropods_constructs.webp';
+import sheetTitanHugeElementals from '../assets/images/bestiary_titan_huge_elementals.webp';
+import sheetTitanHugeGiantsOni from '../assets/images/bestiary_titan_huge_giants_oni.webp';
+import sheetTitanHugeDragonsBeasts from '../assets/images/bestiary_titan_huge_dragons_beasts.webp';
+import sheetTitanHugeConstructsPlants from '../assets/images/bestiary_titan_huge_constructs_plants.webp';
+import sheetExp3HumanoidsTownsfolk from '../assets/images/bestiary_exp3_humanoids_townsfolk.webp';
+import sheetExp3HumanoidsScholarsMystics from '../assets/images/bestiary_exp3_humanoids_scholars_mystics.webp';
+import sheetExp3HumanoidsAncestryWarriors from '../assets/images/bestiary_exp3_humanoids_ancestry_warriors.webp';
+import sheetExp3HumanoidsPlanarFolk from '../assets/images/bestiary_exp3_humanoids_planar_folk.webp';
+import sheetExp3HumanoidsSpecialists from '../assets/images/bestiary_exp3_humanoids_specialists.webp';
+import sheetExp3SpiritsKamiAsuras from '../assets/images/bestiary_exp3_spirits_kami_asuras.webp';
+import sheetExp3UndeadHorrors from '../assets/images/bestiary_exp3_undead_horrors.webp';
+import sheetExp3ConstructsGolems from '../assets/images/bestiary_exp3_constructs_golems.webp';
+import sheetExp3AberrationsWeird from '../assets/images/bestiary_exp3_aberrations_weird.webp';
+import sheetExp3MonitorsProteans from '../assets/images/bestiary_exp3_monitors_proteans.webp';
+import sheetExp3ElementalsWild from '../assets/images/bestiary_exp3_elementals_wild.webp';
+import sheetExp3FiendsBeastsExotic from '../assets/images/bestiary_exp3_fiends_beasts_exotic.webp';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import {
   BESTIARY_FALLBACK_SHEET_METADATA,
   BESTIARY_FALLBACK_SPRITES,
   type BestiaryFallbackSheetId,
+  type BestiaryFallbackSheetMeta,
   type BestiaryFallbackSpriteId,
 } from './bestiaryFallbackSpriteMetadata';
 
-const SHEET_URLS: Readonly<Record<BestiaryFallbackSheetId, string>> = {
+export const SHEET_URLS: Readonly<Record<BestiaryFallbackSheetId, string>> = {
   'bestiary-fallback-humanoids': sheetHumanoids,
   'bestiary-fallback-fey-plants': sheetFeyPlants,
   'bestiary-fallback-giants-kin': sheetGiantsKin,
@@ -67,6 +112,50 @@ const SHEET_URLS: Readonly<Record<BestiaryFallbackSheetId, string>> = {
   'bestiary-humanoids-guards-mercs': sheetHumanoidsGuardsMercs,
   'bestiary-humanoids-rogues-pirates': sheetHumanoidsRoguesPirates,
   'bestiary-humanoids-casters-folk': sheetHumanoidsCastersFolk,
+  'bestiary-exp-fey-wilds': sheetExpFeyWilds,
+  'bestiary-exp-plants-fungi': sheetExpPlantsFungi,
+  'bestiary-exp-oozes-slimes': sheetExpOozesSlimes,
+  'bestiary-exp-aquatic-depths': sheetExpAquaticDepths,
+  'bestiary-exp-dinosaurs-megafauna': sheetExpDinosaursMegafauna,
+  'bestiary-exp-wild-animals': sheetExpWildAnimals,
+  'bestiary-exp-drakes-remaster-dragons': sheetExpDrakesRemasterDragons,
+  'bestiary-exp-constructs-clockwork': sheetExpConstructsClockwork,
+  'bestiary-exp-aberrations-eldritch': sheetExpAberrationsEldritch,
+  'bestiary-exp-celestials-monitors': sheetExpCelestialsMonitors,
+  'bestiary-exp-elementals-primordials': sheetExpElementalsPrimordials,
+  'bestiary-exp-giants-oni-fiends': sheetExpGiantsOniFiends,
+  'bestiary-exp2-animals-predators': sheetExp2AnimalsPredators,
+  'bestiary-exp2-animals-megafauna': sheetExp2AnimalsMegafauna,
+  'bestiary-exp2-animals-reptiles-amphibians': sheetExp2AnimalsReptilesAmphibians,
+  'bestiary-exp2-animals-insects-arachnids': sheetExp2AnimalsInsectsArachnids,
+  'bestiary-exp2-animals-marine-prehistoric': sheetExp2AnimalsMarinePrehistoric,
+  'bestiary-exp2-animals-swarms-pests': sheetExp2AnimalsSwarmsPests,
+  'bestiary-exp2-remaster-dragons': sheetExp2RemasterDragons,
+  'bestiary-exp2-mythic-beasts': sheetExp2MythicBeasts,
+  'bestiary-exp2-fey-folklore': sheetExp2FeyFolklore,
+  'bestiary-exp2-fiends-demons-devils': sheetExp2FiendsDemonsDevils,
+  'bestiary-exp2-celestials-agathions': sheetExp2CelestialsAgathions,
+  'bestiary-exp2-giants-trolls-oni': sheetExp2GiantsTrollsOni,
+  'bestiary-titan-gargantuan-beasts': sheetTitanGargantuanBeasts,
+  'bestiary-titan-gargantuan-horrors': sheetTitanGargantuanHorrors,
+  'bestiary-titan-linnorms-dragons': sheetTitanLinnormsDragons,
+  'bestiary-titan-gargantuan-arthropods-constructs': sheetTitanGargantuanArthropodsConstructs,
+  'bestiary-titan-huge-elementals': sheetTitanHugeElementals,
+  'bestiary-titan-huge-giants-oni': sheetTitanHugeGiantsOni,
+  'bestiary-titan-huge-dragons-beasts': sheetTitanHugeDragonsBeasts,
+  'bestiary-titan-huge-constructs-plants': sheetTitanHugeConstructsPlants,
+  'bestiary-exp3-humanoids-townsfolk': sheetExp3HumanoidsTownsfolk,
+  'bestiary-exp3-humanoids-scholars-mystics': sheetExp3HumanoidsScholarsMystics,
+  'bestiary-exp3-humanoids-ancestry-warriors': sheetExp3HumanoidsAncestryWarriors,
+  'bestiary-exp3-humanoids-planar-folk': sheetExp3HumanoidsPlanarFolk,
+  'bestiary-exp3-humanoids-specialists': sheetExp3HumanoidsSpecialists,
+  'bestiary-exp3-spirits-kami-asuras': sheetExp3SpiritsKamiAsuras,
+  'bestiary-exp3-undead-horrors': sheetExp3UndeadHorrors,
+  'bestiary-exp3-constructs-golems': sheetExp3ConstructsGolems,
+  'bestiary-exp3-aberrations-weird': sheetExp3AberrationsWeird,
+  'bestiary-exp3-monitors-proteans': sheetExp3MonitorsProteans,
+  'bestiary-exp3-elementals-wild': sheetExp3ElementalsWild,
+  'bestiary-exp3-fiends-beasts-exotic': sheetExp3FiendsBeastsExotic,
 };
 
 const loadedSheetCache = new Map<BestiaryFallbackSheetId, Promise<HTMLImageElement | null>>();
@@ -92,6 +181,22 @@ function loadSheetImage(sheetId: BestiaryFallbackSheetId): Promise<HTMLImageElem
 
   loadedSheetCache.set(sheetId, promise);
   return promise;
+}
+
+export async function finalizeBestiarySpriteDataUrl(
+  rawDataUrl: string,
+  meta: Pick<BestiaryFallbackSheetMeta, 'alreadyTransparent'>,
+  removeBackdrop: typeof removeBackdropToTransparentPng = removeBackdropToTransparentPng
+): Promise<string> {
+  if (meta.alreadyTransparent === true) {
+    return rawDataUrl;
+  }
+  const transparentUrl = await removeBackdrop(rawDataUrl, {
+    tolerance: 36,
+    featherRange: 26,
+    maxDimension: 512,
+  });
+  return transparentUrl || rawDataUrl;
 }
 
 export async function resolveBestiarySpriteUrl(
@@ -131,12 +236,7 @@ export async function resolveBestiarySpriteUrl(
 
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
     const rawDataUrl = canvas.toDataURL('image/png');
-    const transparentUrl = meta.alreadyTransparent ? rawDataUrl : await removeBackdropToTransparentPng(rawDataUrl, {
-      tolerance: 36,
-      featherRange: 26,
-      maxDimension: 512,
-    });
-    const finalUrl = transparentUrl || rawDataUrl;
+    const finalUrl = await finalizeBestiarySpriteDataUrl(rawDataUrl, meta);
     slicedSpriteCache.set(spriteId, finalUrl);
     return finalUrl;
   })().finally(() => {

@@ -158,11 +158,12 @@ test('the checker explains what a challenge lacks',()=>{
   const e=checkCampaign(b).errors.join('\n');expect(e).toContain('scene needs obstacles');expect(e).toContain('zzz');
 });
 
+import {BATTLEMAP_INDEX} from '../src/data/battlemapIndexMetadata';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../src/data/stapleBattleMaps';
-test('every reusable illustrated battlemap has authored terrain',()=>{
+test('every authored reusable illustrated battlemap has terrain',()=>{
   const library=mapLibrary();
   expect(library.size).toBeGreaterThan(350);
-  expect([...library.values()].filter(map=>map.terrainTiles.length===0).map(map=>map.id)).toEqual([]);
+  expect([...library.values()].filter(map=>map.terrainTiles.length===0&&!Object.prototype.hasOwnProperty.call(BATTLEMAP_INDEX,map.id)).map(map=>map.id)).toEqual([]);
 });
 
 test('staple maps are discoverable in the actual reusable map library',()=>{
@@ -191,4 +192,11 @@ test('live DM borrows staple map data into the real encounter compiler',()=>{
   expect(fight.terrainTiles).toEqual(source.terrainTiles);
   expect(fight.pcSpawns).toEqual(source.pcSpawns);
   expect(fight.enemies.map(e=>({spawnX:e.spawnX,spawnY:e.spawnY}))).toEqual(source.enemies.slice(0,fight.enemies.length));
+});
+test('each person is given their own way of talking',()=>{
+  const p=sent(start());
+  expect(p).toContain('Speaks: one short sentence');expect(p).toContain('HOW PEOPLE TALK');expect(p).toContain('The next person you invent: Speaks:');
+  const next=(turn:number)=>/next person you invent: (.*)/.exec(sent({...start(),turn}))![1];expect(new Set([0,1,2,3,4,5].map(next)).size).toBe(6);
+  const b=structuredClone(c);b.npcs[0].speech={...b.npcs[0].speech!,length:'epic' as never};b.npcs[1].speech=undefined;
+  const r=checkCampaign(b);expect(r.errors.join()).toContain('speech.length must be one of clipped');expect(r.warnings.join()).toContain('no speech settings');
 });

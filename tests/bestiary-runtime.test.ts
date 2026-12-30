@@ -307,17 +307,26 @@ import {
   resolveAshesCreatureSpriteUri,
 } from '../src/data/campaigns/ashes-of-the-whispering-tyrant/artMetadata';
 
+import {
+  SHEET_URLS,
+  finalizeBestiarySpriteDataUrl,
+} from '../src/data/bestiaryFallbackSpriteAtlas';
+
 assert.equal(ENEMY_SPRITE_ENTRIES.length, Object.keys(ENEMY_SPRITE_MAP).length);
-assert.ok(ENEMY_SPRITE_ENTRIES.length >= 348);
-// Every fallback & low-CR variety sheet & cell must exist on disk and match grid dimensions.
-assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 30);
-assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 240);
-const transparentSheets = Object.values(BESTIARY_FALLBACK_SHEET_METADATA).filter(sheet => sheet.alreadyTransparent);
+assert.ok(ENEMY_SPRITE_ENTRIES.length >= 700);
+// Every fallback, low-CR, expansion & titan sheet & cell must exist on disk, be wired in SHEET_URLS, and match unique grid coordinates.
+assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 74);
+assert.equal(Object.keys(SHEET_URLS).length, Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 560);
+const transparentSheets = Object.values(BESTIARY_FALLBACK_SHEET_METADATA).filter(sheet => /^(bestiary-bosses-|bestiary-mid-cr-|bestiary-undead-|bestiary-humanoids-)/.test(sheet.id));
 assert.equal(transparentSheets.length, 18);
-const coords = new Set<string>();
+const stapleSheetIds = new Set(transparentSheets.map(sheet => sheet.id));
 for (const sheet of Object.values(BESTIARY_FALLBACK_SHEET_METADATA)) {
+  assert.ok(sheet.assetPath.endsWith('.webp'), `Fallback sheet must be .webp: ${sheet.assetPath}`);
   assert.ok(fs.existsSync(sheet.assetPath), `Fallback sheet missing on disk: ${sheet.assetPath}`);
+  assert.ok(Boolean(SHEET_URLS[sheet.id]), `Fallback sheet missing from SHEET_URLS: ${sheet.id}`);
 }
+const seenBestiaryCells = new Set<string>();
 for (const cell of Object.values(BESTIARY_FALLBACK_SPRITES)) {
   const sheet = BESTIARY_FALLBACK_SHEET_METADATA[cell.sheetId];
   assert.ok(sheet, `Unknown fallback sheetId: ${cell.sheetId}`);
@@ -325,13 +334,14 @@ for (const cell of Object.values(BESTIARY_FALLBACK_SPRITES)) {
   assert.ok(cell.row >= 0 && cell.row < sheet.rows, `Out-of-bounds row for ${cell.id}`);
   assert.equal(parseBestiarySpriteUri(`${BESTIARY_SPRITE_URI_PREFIX}${cell.id}`), cell.id);
   const coordinate = `${cell.sheetId}:${cell.col}:${cell.row}`;
-  assert.ok(!coords.has(coordinate), `Duplicate cell: ${coordinate}`);
-  coords.add(coordinate);
+  assert.ok(!seenBestiaryCells.has(coordinate), `Duplicate cell: ${coordinate}`);
+  seenBestiaryCells.add(coordinate);
 }
-assert.equal(coords.size, 240);
-const newCells = Object.values(BESTIARY_FALLBACK_SPRITES).filter(cell => BESTIARY_FALLBACK_SHEET_METADATA[cell.sheetId].alreadyTransparent);
+assert.equal(seenBestiaryCells.size, 560);
+const newCells = Object.values(BESTIARY_FALLBACK_SPRITES).filter(cell => stapleSheetIds.has(cell.sheetId));
 assert.equal(newCells.length, 144);
 for (const sheet of transparentSheets) {
+  assert.equal(sheet.alreadyTransparent, true);
   assert.equal(sheet.cols, 4);
   assert.equal(sheet.rows, 2);
   assert.equal(sheet.insetRatio, 0.012);
@@ -377,6 +387,39 @@ try {
     if (savedGlobals[key]) Object.defineProperty(globalThis,key,savedGlobals[key]);
     else Reflect.deleteProperty(globalThis,key);
   }
+}
+// Sheets marked alreadyTransparent: true must bypass removeBackdropToTransparentPng.
+{
+  let backdropCalls = 0;
+  const mockRemoveBackdrop = async (url: string) => {
+    backdropCalls += 1;
+    return `${url}#keyed`;
+  };
+  const transparentMeta = BESTIARY_FALLBACK_SHEET_METADATA['bestiary-exp-fey-wilds'];
+  assert.equal(transparentMeta.alreadyTransparent, true);
+  assert.equal(
+    await finalizeBestiarySpriteDataUrl('data:image/png;base64,EXP', transparentMeta, mockRemoveBackdrop),
+    'data:image/png;base64,EXP'
+  );
+  assert.equal(backdropCalls, 0);
+
+  const titanMeta = BESTIARY_FALLBACK_SHEET_METADATA['bestiary-titan-gargantuan-beasts'];
+  assert.equal(titanMeta.alreadyTransparent, true);
+  assert.equal(titanMeta.cols, 2);
+  assert.equal(titanMeta.rows, 2);
+  assert.equal(
+    await finalizeBestiarySpriteDataUrl('data:image/png;base64,TITAN', titanMeta, mockRemoveBackdrop),
+    'data:image/png;base64,TITAN'
+  );
+  assert.equal(backdropCalls, 0);
+
+  const legacyMeta = BESTIARY_FALLBACK_SHEET_METADATA['bestiary-fallback-humanoids'];
+  assert.equal(legacyMeta.alreadyTransparent, undefined);
+  assert.equal(
+    await finalizeBestiarySpriteDataUrl('data:image/png;base64,LEGACY', legacyMeta, mockRemoveBackdrop),
+    'data:image/png;base64,LEGACY#keyed'
+  );
+  assert.equal(backdropCalls, 1);
 }
 const allCatalogUrls: Record<string, string> = { ...FULLBODY_TOKEN_ASSETS, ...NPC_GENERATED_PORTRAITS };
 for (const entry of ENEMY_SPRITE_ENTRIES) {
@@ -510,6 +553,19 @@ assert.equal(
   lookupEnemySprite('pathfinder-monster-core:Twvzy1yRo6m6dM8D')?.url,
   `${BESTIARY_SPRITE_URI_PREFIX}low_ogre_warrior`
 );
+// Expansion Packs 1–3 & Titans 2x2 resolve directly as bespoke entries (including upgraded former shared rows).
+assert.equal(lookupEnemySprite('pathfinder-monster-core:BoXCGLACP9vuIZkZ')?.url, `${BESTIARY_SPRITE_URI_PREFIX}exp_fungus_leshy`);
+assert.equal(lookupEnemySprite('pathfinder-monster-core:BoXCGLACP9vuIZkZ')?.coverage, 'bespoke');
+assert.equal(lookupEnemySprite('pathfinder-monster-core:JGwKk83oX4gTGlqe')?.url, `${BESTIARY_SPRITE_URI_PREFIX}exp2_tiger`);
+assert.equal(lookupEnemySprite('pathfinder-monster-core:JGwKk83oX4gTGlqe')?.coverage, 'bespoke');
+assert.equal(lookupEnemySprite('pathfinder-monster-core:MSm1im7lZA5i82rz')?.url, `${BESTIARY_SPRITE_URI_PREFIX}exp3_air_scamp`);
+assert.equal(lookupEnemySprite('pathfinder-monster-core:MSm1im7lZA5i82rz')?.coverage, 'bespoke');
+const titanEntry = lookupEnemySprite('pathfinder-monster-core:pyTr1VOPrPYH8UNg');
+assert.ok(titanEntry, 'Megaprimatus titan entry missing');
+assert.equal(titanEntry.url, `${BESTIARY_SPRITE_URI_PREFIX}titan_megaprimatus`);
+assert.equal(titanEntry.coverage, 'bespoke');
+assert.equal(titanEntry.sheetCell?.cols, 2);
+assert.equal(titanEntry.sheetCell?.rows, 2);
 // Giant vermin should route to insect/vermin sprites rather than giant/orc fallback.
 assert.equal(
   resolveGeneratedTokenUrl({ id: 'giant-centipede', name: 'Giant Centipede', traits: ['animal'] }),
