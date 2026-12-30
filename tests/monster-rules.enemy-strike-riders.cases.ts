@@ -44,9 +44,14 @@ for(const [name,weapons,dice] of [['Morrigna',['Bo Staff'],4],['Yamaraj',['Claw'
   assert.deepEqual(plan(a,undead,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[{type:'vitality',amount:dice}]);
   assert.deepEqual(plan(a,construct,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[]);
  }
- // A weapon that also lists a maneuver or venom is not covered by the rider alone.
- for(const w of a.weapons.filter(v=>!(weapons as readonly string[]).includes(v.name)&&v.attackEffects?.includes('spirit-touch')))
-  assert.ok(strikeWeaponEffectIssue(a,w),name+' '+w.name+' stays refused');
+ // Every compound rider needs its own owner: Web Wrappings now has a
+ // compiled Grab, whereas the three-effect Jaws still lack venom coverage.
+ for(const w of a.weapons.filter(v=>!(weapons as readonly string[]).includes(v.name)&&v.attackEffects?.includes('spirit-touch'))){
+  if(w.attackEffects?.length===2){
+   assert.equal(strikeWeaponEffectIssue(a,w),undefined);
+   assert.ok(strikeWeaponEffectIssue({...a,abilities:a.abilities?.filter(v=>v.ruleSlug!=='spirit-touch')},w));
+  }else assert.ok(strikeWeaponEffectIssue(a,w),name+' '+w.name+' stays refused');
+ }
  assert.equal(constantGhostTouch({...a,monsterSaveRoot:undefined}),false);
 }
 
@@ -270,3 +275,49 @@ console.log('Abrikandilu native ranged sanctification with exact source and dama
  assert.deepEqual([brake(.5),brake(.99)],[[true,false,false],[false,false,true]]);
 }
 console.log('Reviewed on-hit riders settle on reaction Strikes; Blade Brake is answered.');
+
+// Shared source-owned save outcomes can coexist with a subsequent maneuver,
+// but an omitted or substituted rider cannot grant the weapon permission.
+{
+ const a=defenseActor('Hyaenodon'),w=a.weapons.find(v=>v.name==='Jaws')!;
+ assert.equal(strikeWeaponEffectIssue(a,w),undefined);
+ for(const effect of w.attackEffects??[]){
+  const altered={...w,attackEffects:w.attackEffects!.filter(x=>x!==effect)};
+  assert.equal(ownedStrikeSaveRider({...a,weapons:[altered]},altered),undefined);
+ }
+ const targeted={...victim,saves:{fortitude:0,reflex:0,will:0}};
+ assert.equal(strikeWith('Hyaenodon','Jaws',targeted,0).conditions.find(c=>c.name==='Wounded')?.value,1);
+ // A ranged carrier uses its actual source, with the same explicit outcomes.
+ const leaf=strikeWith('Leaf Leshy','Seedpod',targeted,0);
+ assert.equal(leaf.conditions.find(c=>c.name==='Deafened')?.durationRounds,10);
+ // Any attempted save can grant immunity, including on failure; it must not
+ // suppress that failure's condition or permit a second roll while immune.
+ const first=strikeWith('Irnakurse','Tentacle',targeted,0);
+ assert.equal(first.conditions.find(c=>c.name==='Stunned')?.value,4);
+ assert.ok(first.sourceScopedEffects?.some(e=>e.sourceId.includes('/rider:')));
+ const withoutStun={...first,conditions:[],currentHp:300};
+ assert.equal(strikeWith('Irnakurse','Tentacle',withoutStun,0).conditions.some(c=>c.name==='Stunned'),false);
+ // Two different named melee carriers can deepen the same condition.
+ const one=strikeWith('Thanadaemon','Bo Staff',targeted,0);
+ assert.equal(one.conditions.find(c=>c.name==='Drained')?.value,1);
+ const two=strikeWith('Thanadaemon','Claw',{...one,currentHp:300},0);
+ assert.equal(two.conditions.find(c=>c.name==='Drained')?.value,2);
+ // Critical hit changes the failed-save condition severity independently
+ // of the save degree. Existing conditions from other sources also count.
+ assert.equal(strikeWith('Voidworm','Tail',{...targeted,x:3},0).conditions.find(c=>c.name==='Stupefied')?.value,2);
+ const otherSickened={...targeted,conditions:[{name:'Sickened' as const,value:3,sourceId:'another'}]};
+ const sickened=strikeWith('Globster','Tendril',otherSickened,0);
+ assert.equal(Math.max(...sickened.conditions.filter(c=>c.name==='Sickened').map(c=>c.value??0)),4);
+ const otherStupefied={...targeted,conditions:[{name:'Stupefied' as const,value:2,sourceId:'another'}]};
+ const warped=strikeWith('Vrolikai','Stinger',otherStupefied,0);
+ assert.equal(Math.max(...warped.conditions.filter(c=>c.name==='Stupefied').map(c=>c.value??0)),3);
+ assert.equal(warped.conditions.find(c=>c.name==='Confused')?.durationRounds,10);
+ // Long effects follow elapsed campaign seconds, survive encounter settlement,
+ // and do not silently expire merely because the combat ends.
+ const hour=strikeWith('Formian Mageslayer','Claw',targeted,0);
+ const stupefied=settledEncounterVitality(hour).conditions.find(c=>c.name==='Stupefied');
+ assert.equal(stupefied?.expiresAtSeconds,3720);
+ assert.equal(advanceElapsedConditions([stupefied!],3719).length,1);
+ assert.equal(advanceElapsedConditions([stupefied!],3720).length,0);
+}
+console.log('Source-owned compound, ranged, temporary immunity, repeated-hit and elapsed Strike saves passed.');

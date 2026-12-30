@@ -7,6 +7,7 @@ import dni from '../../../data/compendium/content-dni.json';
 import {ownedConstantStrikeEffect,publishedConstantStrikeEffect} from '../imports/creatureConstants';
 import {embeddedEntries} from '../imports/compiledEntries';
 import {maneuverAbility,type ManeuverEffect} from '../imports/maneuverAbility';
+import {sourceStrikeSaveRider} from './strikeSaveRiderSources';
 import {rangedStrikeLimitFt} from '../combat/weaponRange';
 type ManeuverSource={
  parentId:string;weaponId:string;effect:ManeuverEffect;abilityName:string;free:boolean;distanceFt?:number;name:string;reachFt:number;isRanged:boolean;rangeIncrementFt?:number;attackBonus:number;
@@ -35,7 +36,7 @@ function deriveManeuverSources():ManeuverSource[]{
   const venoms=c.abilities.filter(a=>a.action==='passive'&&a.traits.length===1&&a.traits[0]==='poison'&&/\bStage 1\b/.test(a.text)).map(a=>a.slug??a.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-'));
   const rows=strikes.flatMap(w=>{
    const packets=w.damageComponents??[],primary=packets[0],own=w.attackEffects??[];
-   const mixed=own.every(x=>(effects as string[]).includes(x)||x===HALVES_HARDNESS||publishedConstantStrikeEffect(c.id,w,x))||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
+   const mixed=own.every(x=>(effects as string[]).includes(x)||x===HALVES_HARDNESS||publishedConstantStrikeEffect(c.id,w,x)||sourceStrikeSaveRider(c.id,w.id,x))||effect==='grab'&&own.length===2&&own.every(x=>x===effect||venoms.includes(x));
    // A ranged Push is explicitly attached to the projectile. Grab and
    // Knockdown retain their existing melee admission.
    if(w.isRanged&&(!['push','improved-push'].includes(effect)||!Number.isSafeInteger(w.rangeIncrementFt)||w.rangeIncrementFt!<=0||!rangedStrikeLimitFt(w,w.rangeIncrementFt))||
@@ -92,8 +93,8 @@ export function publishedPushDistance(a:Combatant,w:WeaponAttack,effect:'push'|'
 export const publishedManeuverStrike=(a:Combatant,w:WeaponAttack):boolean=>publishedManeuverRecords(a.monsterSaveRoot?.parentId??'').some(r=>r.weaponId===w.id&&publishedManeuverWeapon(a,w,r.effect));
 
 /** A hit effect that is not one of this Strike's maneuvers needs its own owner. */
-export function publishedMixedManeuver(a:Combatant,w:WeaponAttack):boolean{
- return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>x===HALVES_HARDNESS||ownedConstantStrikeEffect(a,w,x)||publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x&&publishedManeuverWeapon(a,w,r.effect)));
+export function publishedMixedManeuver(a:Combatant,w:WeaponAttack,coveredEffect?:string):boolean{
+ return publishedManeuverStrike(a,w)&&!w.attackEffects!.every(x=>x===coveredEffect||x===HALVES_HARDNESS||ownedConstantStrikeEffect(a,w,x)||publishedManeuverRecords(a.monsterSaveRoot!.parentId).some(r=>r.weaponId===w.id&&r.effect===x&&publishedManeuverWeapon(a,w,r.effect)));
 }
 
 /** Monster Core: unlisted skills are untrained; use the corresponding
