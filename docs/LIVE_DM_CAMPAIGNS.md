@@ -27,7 +27,7 @@ Never invent ids. Look them up:
 | `id`, `title`, `levelRange` | `id` uses lower-case letters, digits and hyphens |
 | `tone` | One or two sentences on style |
 | `premise` | What everyone knows |
-| `plot` | The central story the DM steers towards. **The DM reads this from the first message, so leave out twists.** Put those in clues |
+| `plot` | The central story underneath everything. **The DM reads this from the first message, so leave out twists.** Put those in clues |
 | `startScene` | Id of the first scene |
 | `npcs` | `id`, `name`, `role`, `voice` (who they are), `speech` (how they talk, see below), and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
 | `arcs` | The medium-term story, in order: `id`, `title` (shown to the player), `levels`, `goal`, `stakes` (what happens if nobody acts) |
@@ -132,6 +132,12 @@ The DM always sees all three, writes its own plans as it plays, and reviews them
 - Write situations, not scripts. Say what people want and are afraid of, not what the heroes will do.
 - About 100 to 250 words for `opening` and `setting` together. Everything in the current scene is sent with every reply.
 
+## How hard the DM steers
+The player leads. The DM may drop one light reminder of the plot every six player messages, and otherwise leaves it alone unless the player follows a lead or asks what to do. The game counts, not the DM. The rules and the number (`REMINDER_EVERY`) are in `pacing.ts` and apply to every live story.
+
+- Do not write urging into `voice`, `setting` or `goal` ("keeps asking for help", "time is running out"). It is sent with every reply and comes out in every reply.
+- Put urgency in `threats`, which move on their own.
+
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.
 
@@ -152,7 +158,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.

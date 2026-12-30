@@ -200,3 +200,8 @@ test('each person is given their own way of talking',()=>{
   const b=structuredClone(c);b.npcs[0].speech={...b.npcs[0].speech!,length:'epic' as never};b.npcs[1].speech=undefined;
   const r=checkCampaign(b);expect(r.errors.join()).toContain('speech.length must be one of clipped');expect(r.warnings.join()).toContain('no speech settings');
 });
+test('campaigns let the player lead, with a reminder allowed only now and then',()=>{
+  let r=start();const allowed:number[]=[];
+  for(let n=1;n<=12;n++){r=say(r,'I order a drink.');if(campaignTurns(c,r,'player').at(-1)!.content.includes('you may slip in'))allowed.push(n);}
+  expect(allowed).toEqual([6,12]);expect(sent(start())).toContain('WHO LEADS');
+});

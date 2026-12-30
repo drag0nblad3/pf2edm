@@ -16,6 +16,7 @@ import {lookupEquipment} from '../equipmentCompendium';
 import {ALL_SKILLS} from '../pf2eRules';
 import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
 import {SPEECH_RULES,speechErrors,speechLine,strangerSpeech,type Speech} from './speech';
+import {PACING_RULES,pacingLine} from './pacing';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 
@@ -280,14 +281,16 @@ export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:
   });
 }
 
-const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, follow the player anywhere, and keep letting the story drift back to the central plot and the goal of the current scene.
+const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, and follow the player anywhere. The central plot and the goal of the scene are there for the player to find, not for you to press on them.
 
 A rules engine referees. It rolls all dice, sets all numbers and holds the secrets. Never state a roll, DC, modifier, damage or hit points, and never decide whether a risky action works. When an outcome is uncertain and matters, describe the attempt up to the moment of truth, stop, and request a check. Easy or purely conversational things need no check.
 
-WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or decide for the heroes. Narration is plain text. Each line of speech goes on its own line, starting with the speaker's name in square brackets: [Name] "Like so." No headings, lists, bold or menus of options. End on something that invites a response.
+WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or decide for the heroes. Narration is plain text. Each line of speech goes on its own line, starting with the speaker's name in square brackets: [Name] "Like so." No headings, lists, bold or menus of options. Stop where the player can act; it need not be a question or a lead.
 
 ${SPEECH_RULES}
 - When somebody you invented will come back, put how they talk in their person note.
+
+${PACING_RULES}
 
 REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON array. Never mention it in the prose.
 {"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name"}  npc, clue and hero are optional. Name a clue when success would uncover it.
@@ -310,7 +313,7 @@ YOUR NOTEBOOK: you forget everything that is not in front of you. Your notebook 
 {"do":"recall","query":"words to look for"}  when the player mentions something you do not recognise. Send it alone, with no prose, and the notes will be fetched.
 Note people you invent, promises, debts, injuries to pride, jokes that land, and consequences to come. Do not note what the campaign already tells you.
 
-PLANNING: a campaign needs a direction. Keep short, medium and long plans, and steer by them:
+PLANNING: a campaign needs a direction. Keep short, medium and long plans. They shape what you have ready, not where the player must go:
 {"do":"plan","horizon":"short|medium|long","title":"Short unique name","text":"What you intend, and what would trigger it"}  short is the next few exchanges, medium is this arc, long is the whole campaign. The same title replaces the old plan.
 {"do":"drop","title":"Same title"}  when a plan is spent or the player has made it moot.
 Plan around what the player cares about. Set something up early that pays off later. Give every arc a rising line, and mix talk, exploration, danger and rest. Plans are intentions, never facts: change them the moment the player does something better.
@@ -335,6 +338,7 @@ export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'res
     .map(k=>({k,s:words(k.known).filter(w=>talk.has(w)).length})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.k);
   const list=(rows:string[],none:string)=>rows.length?rows.join('\n'):none;
   const tail=`RIGHT NOW: ${scene.title}, ${scene.place}
+${pacingLine(run.log)}
 Setting: ${scene.setting}
 GOALS
 Long: the central plot above. Next milestones: ${c.milestones.filter(m=>!run.milestones.includes(m.id)).slice(0,2).map(m=>m.title).join('; ')||'none left'}.
@@ -354,7 +358,7 @@ The next person you invent: ${speechLine(strangerSpeech(run.turn))}
 Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
-${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; steer towards an exit.')}
+${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
 Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' It is safe to rest here.':''}
 ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?Object.entries(world.foes).map(([k,f])=>`${k} (${f.name}, level ${lookupCreature(f.id)!.level})`).join(', ')+`. Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
