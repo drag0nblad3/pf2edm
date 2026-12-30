@@ -1,0 +1,75 @@
+{
+  "id": "quarry-dispute",
+  "arc": "lords",
+  "title": "Stones and Claims",
+  "place": "Stonewild quarry",
+  "tags": [
+    "lords",
+    "stonewild quarry",
+    "kargan",
+    "lethiel",
+    "marches"
+  ],
+  "opening": "A fresh cut in the hillside shines pale against dark trees. Quarry workers stand with tools down while an independent company waits on the opposite bank.",
+  "setting": "The quarry has become contested between Greenward boundary keepers and workers. A dangerous ogre has been seen in the cut. A negotiated boundary and shared safety patrol are viable.",
+  "goal": "Find the legal and practical facts before choosing how to settle the quarry claim.",
+  "people": [
+    "kargan",
+    "lethiel"
+  ],
+  "clues": [
+    {
+      "id": "quarry-dispute-lead",
+      "topic": "What compromise is available at the quarry?",
+      "ease": "standard",
+      "truth": "The workers can mine the old cut without extending through the marked sacred boundary; Kargan offers a paid escort if the communities agree.",
+      "known": "The workers can mine the old cut without extending through the marked sacred boundary; Kargan offers a paid escort if the communities agree.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "eastmere",
+      "label": "The Eastmere Assembly"
+    },
+    {
+      "to": "treaty-escort",
+      "label": "The Crossroads Convoy",
+      "needs": [
+        "cargo-claims-lead"
+      ]
+    }
+  ],
+  "map": "sunbough-b3-thiavo-mercenaries",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:Twvzy1yRo6m6dM8D",
+      "name": "Ogre Warrior"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:cvfIkEF6xmWn2soN",
+      "name": "Gargoyle"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "quarry-dispute-lead"
+  ],
+  "loot": [
+    {
+      "id": "quarry-dispute-reward",
+      "where": "Reopened quarry work contract",
+      "gold": 50,
+      "items": [
+        {
+          "equipment": "equipment:f9ygr5Cjrmop8LWV",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "quarry-dispute-lead"
+      ]
+    }
+  ]
+}

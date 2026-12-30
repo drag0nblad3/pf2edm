@@ -3,8 +3,9 @@ import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import {readCampaign} from '../scripts/live-campaign';
-import {applyCampaignRequests,buildCampaignFight,mapLibrary,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
+import { applyCampaignRequests, buildCampaignFight, campaignTurns, checkCampaign, earnedLevel, foldPick, foldRecap, pickTurns, recapTurns, settleActivity, settleCampaignRoll, declineActivity, startCampaign, worldOf, type CampaignRun, mapLibrary } from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
+import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
@@ -28,6 +29,39 @@ test('the example campaign is playable and the checker catches mistakes',()=>{
   const broken=structuredClone(c);broken.scenes.causeway.exits=[];broken.scenes.causeway.foes!.lookout.creature='made-up';broken.milestones[0].needs=['nope'];
   const e=checkCampaign(broken).errors.join('\n');
   for(const s of ['no exits','made-up','nope','lamp-room can never be reached'])expect(e).toContain(s);
+});
+test('live campaign portraits resolve unique authored art with legacy catalog fallback',()=>{
+  const marches=readCampaign('the-broken-marches');
+  expect(checkCampaign(marches).errors).toEqual([]);
+  const keys=marches.npcs.map(n=>n.portrait);
+  expect(keys).toHaveLength(13);
+  expect(new Set(keys).size).toBe(13);
+  for(const key of keys)expect(key?.startsWith('broken-marches-')).toBe(true);
+  // Use a peaceful copy of the opening scene to exercise the runtime NPC projection for the entire cast.
+  marches.scenes[marches.startScene].people=marches.npcs.map(n=>n.id);
+  const cast=worldOf(marches,{scene:marches.startScene}).npcs;
+  const catalog:Record<string,string>=LIVE_CAMPAIGN_PORTRAITS;
+  expect(cast.map(n=>n.portraitUrl)).toEqual(keys.map(key=>catalog[key!]));
+  expect(cast.map(n=>n.speech)).toEqual(marches.npcs.map(n=>n.speech));
+  expect(cast.every(n=>Boolean(n.speech))).toBe(true);
+  expect(cast.every(n=>Boolean(n.portraitUrl))).toBe(true);
+  expect(new Set(cast.map(n=>n.portraitUrl)).size).toBe(13);
+  expect(worldOf(c,{scene:'causeway'}).npcs[0].portraitUrl).toBe(catalog.watchClerkSela);
+});
+test('long authored clue ids survive check and friendly revelation without accepting prefixes',()=>{
+  const marches=readCampaign('the-broken-marches'),id='blackgate-muster-lead';
+  const initial=startCampaign({...marches,startScene:'blackgate-muster'},party,'long-clue');
+  const check={do:'check',skill:'perception',difficulty:'standard',clue:id};
+  const invalid=applyCampaignRequests(marches,initial,[{...check,clue:id.slice(0,20)}],'player');
+  expect(invalid.pendingCheck).toBeNull();
+  expect(invalid.clues).not.toContain(id);
+  const pending=applyCampaignRequests(marches,initial,[check],'player');
+  expect(pending.pendingCheck?.clue).toBe(id);
+  const learned=settleCampaignRoll(marches,rollCheck(pending,pending.party[0].id,()=>20) as CampaignRun);
+  expect(learned.clues).toContain(id);
+  const friendly={...initial,attitudes:{...initial.attitudes,rowan:'friendly' as const}};
+  const revealed=applyCampaignRequests(marches,friendly,[{do:'reveal',clue:id}],'player');
+  expect(revealed.clues).toContain(id);
 });
 test('only notes that fit the moment are sent',()=>{
   let r=applyCampaignRequests(c,start(),[

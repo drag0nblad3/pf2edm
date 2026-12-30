@@ -1,0 +1,57 @@
+{
+  "id": "free-marches",
+  "arc": "oath",
+  "title": "A Free Marches",
+  "place": "Briarbridge — river market",
+  "tags": [
+    "oath",
+    "briarbridge — river market",
+    "mara",
+    "pella",
+    "marches"
+  ],
+  "opening": "The river carries the first boats of the morning beneath Briarbridge’s familiar bridge. Lanterns hang from the old watchhouse and people gather to hear what the heroes have to say.",
+  "setting": "Reflect the actual result: victory, containment, evacuation, reconciliation, or unsettled disputes. Do not crown the heroes unless they seek authority and have obtained popular support. Invite the party to decide what they do next.",
+  "goal": "Conclude the campaign with the people the party helped and the consequences of its choices.",
+  "people": [
+    "mara",
+    "pella"
+  ],
+  "clues": [
+    {
+      "id": "free-marches-lead",
+      "topic": "What is the legacy of the company’s actions?",
+      "ease": "standard",
+      "truth": "The Free Council records the company’s testimony and acknowledges its deeds. The Marches’ future rests with its people and with the arrangements actually made during play.",
+      "known": "The Free Council records the company’s testimony and acknowledges its deeds. The Marches’ future rests with its people and with the arrangements actually made during play.",
+      "teller": "mara"
+    },
+    {
+      "id": "public-testimony",
+      "topic": "How will the town remember the events?",
+      "ease": "standard",
+      "truth": "The Council will preserve the company’s account, including losses and unresolved promises, rather than invent an unearned victory.",
+      "known": "The Council will preserve the company’s account, including losses and unresolved promises, rather than invent an unearned victory.",
+      "teller": "mara"
+    }
+  ],
+  "exits": [
+    {
+      "to": "blackgate-muster",
+      "label": "The Muster at Blackgate"
+    }
+  ],
+  "safe": true,
+  "ending": true,
+  "loot": [
+    {
+      "id": "free-marches-reward",
+      "where": "Council’s final campaign settlement",
+      "gold": 500,
+      "items": [],
+      "needs": [
+        "free-marches-lead"
+      ]
+    }
+  ]
+}

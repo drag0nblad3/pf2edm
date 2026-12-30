@@ -1,0 +1,79 @@
+{
+  "id": "blackgate-wall",
+  "arc": "oath",
+  "title": "The Outer Bastion",
+  "place": "Blackgate — gatehouse",
+  "tags": [
+    "oath",
+    "blackgate — gatehouse",
+    "kargan",
+    "rowan",
+    "marches"
+  ],
+  "opening": "Blackened masonry rises from the ridge. Old heraldic carvings are barely visible beneath dust. A low rumble travels through the stones as Kargan checks the approach.",
+  "setting": "The gate must be traversed; enemy creatures may make a fight necessary, but stealth and negotiations with people are alternatives. Rowan can coordinate withdrawal if overwhelmed.",
+  "goal": "Reach the maintenance gallery and prevent the outer approach from cutting off the expedition.",
+  "people": [
+    "kargan",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "blackgate-wall-lead",
+      "topic": "How can the outer bastion be secured?",
+      "ease": "standard",
+      "truth": "A service passage bypasses the damaged main gate and lets the company reach the first manual isolation station.",
+      "known": "A service passage bypasses the damaged main gate and lets the company reach the first manual isolation station.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "blackgate-muster",
+      "label": "The Muster at Blackgate"
+    },
+    {
+      "to": "isolation",
+      "label": "The Three Stations",
+      "needs": [
+        "blackgate-wall-lead"
+      ]
+    }
+  ],
+  "map": "enc-s8-bastion-gatehouse",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:MCgSMT680ic6kr5k",
+      "name": "Graveknight"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:LN7MXD38Zs2bDoW6",
+      "name": "Ghost Mage"
+    },
+    "foe-3": {
+      "creature": "pathfinder-npc-core:PoH1pKba7YEqgWVn",
+      "name": "Hobgoblin Vanguard"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "blackgate-wall-lead"
+  ],
+  "loot": [
+    {
+      "id": "blackgate-wall-reward",
+      "where": "Recovered unclaimed Blackgate stores",
+      "gold": 700,
+      "items": [
+        {
+          "equipment": "equipment:4Hb8tvvWFtykbZhG",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "blackgate-wall-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "id": "thorncross",
+  "arc": "roads",
+  "title": "The Thorncross Road",
+  "place": "Thorncross woodland edge",
+  "tags": [
+    "roads",
+    "thorncross woodland edge",
+    "lethiel",
+    "ruska",
+    "marches"
+  ],
+  "opening": "Fresh-cut stakes divide a field from dark oaks. Someone has painted an angry warning on a fallen branch. Ruska waits beside a basket of turnips while Lethiel studies a muddy bootprint.",
+  "setting": "Farmers blame woodland inhabitants for stolen livestock. The scout asks the heroes to investigate rather than accuse. Neither community wants a feud. The track can be followed, the villagers questioned, and a peaceful conversation is possible.",
+  "goal": "Determine who has caused the recent trouble and ease the local dispute.",
+  "people": [
+    "lethiel",
+    "ruska"
+  ],
+  "clues": [
+    {
+      "id": "thorncross-lead",
+      "topic": "What do the tracks and witness accounts establish?",
+      "ease": "standard",
+      "truth": "The stolen animals were driven away along a human-used trail; the Greenward sent warnings but did not raid the farms.",
+      "known": "The stolen animals were driven away along a human-used trail; the Greenward sent warnings but did not raid the farms.",
+      "teller": "lethiel"
+    },
+    {
+      "id": "thorncross-guide",
+      "topic": "Who knows the hidden path?",
+      "ease": "standard",
+      "truth": "Lethiel can lead travelers around the washed-out road and offer introductions to the Greenward.",
+      "known": "Lethiel can lead travelers around the washed-out road and offer introductions to the Greenward."
+    }
+  ],
+  "exits": [
+    {
+      "to": "welcome",
+      "label": "Welcome to Briarbridge"
+    },
+    {
+      "to": "pine-camp",
+      "label": "Camp in the Pines",
+      "needs": [
+        "thorncross-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "activities": [
+    {
+      "id": "thorncross-influence",
+      "kind": "influence",
+      "title": "A Fair Hearing",
+      "when": "The party seeks a conversation about the recent thefts.",
+      "scene": {
+        "narration": "Ruska listens across a plain table while the villagers wait outside.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "ruska",
+            "name": "Ruska Alder",
+            "role": "Thorncross miller and village speaker",
+            "appearance": "Flour dust clings to her sleeves.",
+            "perceptionDC": 15,
+            "willDC": 15,
+            "discoverySkills": [
+              {
+                "skill": "society",
+                "dc": 15,
+                "reveals": "She worries about losing neighbors and the harvest."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "diplomacy",
+                "dc": 15,
+                "note": "Promise a fair investigation."
+              },
+              {
+                "skill": "society",
+                "dc": 15,
+                "note": "Compare the accounts of traveling traders."
+              },
+              {
+                "skill": "nature",
+                "dc": 13,
+                "note": "Explain what tracks can and cannot establish."
+              }
+            ],
+            "biases": [
+              "Trusts practical work"
+            ],
+            "weaknesses": [
+              "Evidence that protects families"
+            ],
+            "resistances": [
+              "Accusations without evidence"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "Ruska agrees to compare the witnesses with the scout.",
+                "setsFlag": "thorncross-lead"
+              }
+            ]
+          }
+        ]
+      },
+      "win": [
+        "thorncross-lead"
+      ]
+    }
+  ]
+}
