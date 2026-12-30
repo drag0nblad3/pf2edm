@@ -117,14 +117,45 @@ jobs:
           bun scripts/live-campaign.ts check
       - name: Package local live DM web assets
         run: tools/android-live-dm/build-web.sh
-      - name: Assemble experimental Android APK
+      - name: Assemble signed Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          gradle -p tools/android-live-dm :app:assembleDebug
+          set -euo pipefail
+          for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!var:-}" ]; then
+              echo "Missing required GitHub Actions secret: $var" >&2
+              exit 1
+            fi
+          done
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          elif [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f -print -quit 2>/dev/null || true)"
+          fi
+          if [ -z "${SDKMANAGER:-}" ]; then
+            echo "sdkmanager not found under $SDK_ROOT" >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          KEYSTORE_PATH="$RUNNER_TEMP/wayfinder-release.p12"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH" gradle -p tools/android-live-dm :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: wayfinder-chronicle-live-android-debug
-          path: tools/android-live-dm/app/build/outputs/apk/debug/app-debug.apk
+          name: wayfinder-chronicle-live-android-release
+          path: tools/android-live-dm/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
   deploy:
