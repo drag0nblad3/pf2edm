@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {embeddedEntries} from '../src/lib/rules/imports/compiledEntries';
-import {constantAbilityRules,constantStrikeAttachment,constantStrikeDice} from '../src/lib/rules/imports/creatureConstants';
+import {constantAbilityRules,constantStrikeAttachment,constantStrikeDice,ownedConstantStrikeEffect,publishedConstantStrikeEffect} from '../src/lib/rules/imports/creatureConstants';
+import {publishedManeuverCatalog} from '../src/lib/rules/integration/publishedManeuverSources';
+import {strikeWeaponEffectIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -40,6 +42,15 @@ assert.equal(read(firstLine,[firstToggle,firstDice],['Crossbow','Claw'])?.length
 assert.equal(read(firstLine,[firstToggle,{...firstDice,diceNumber:2}],['Crossbow']),undefined);
 assert.equal(read(firstLine.replace('a round','a turn'),[firstToggle,firstDice],['Crossbow']),undefined);
 assert.equal(read(firstLine,[firstToggle,firstDice],['Heavy Crossbow']),undefined);
+// Range is a measured option, not a manual TOTM toggle. The dice category,
+ // geometry predicate, and exact quantities must all agree.
+const rangedLine="The hound's melee Strikes and ranged Strikes made against targets within their weapon's first range increment deposit sparks on the target, dealing 2d4 persistent fire damage.";
+const rangeToggle={key:'RollOption',option:'target:range-increment:1',toggleable:'totm'};
+const rangeDie={key:'DamageDice',selector:'strike-damage',category:'persistent',damageType:'fire',diceNumber:2,dieSize:'d4',predicate:[{or:['item:melee','target:range-increment:1']}]};
+assert.deepEqual(read(rangedLine,[rangeToggle,rangeDie])?.map(p=>p.predicate),[{any:[{option:'item:melee'},{option:'target:range-increment:1'}]}]);
+for(const change of [{diceNumber:3},{category:'precision'},{predicate:['item:melee']},{critical:true}])assert.equal(read(rangedLine,[rangeToggle,{...rangeDie,...change}]),undefined);
+assert.equal(read(rangedLine.replace('first range','second range'),[rangeToggle,rangeDie]),undefined);
+assert.equal(read(rangedLine,[{...rangeToggle,toggleable:true},rangeDie]),undefined);
 // Every live entry belongs to its creature, plays there and passes the check.
 const live=[...embeddedEntries].flatMap(([root,entries])=>entries.filter(e=>e.rules.some(r=>r.id.includes('/constant:'))).map(e=>[root,e] as const));
 assert.ok(live.length>=98,String(live.length));
@@ -65,6 +76,18 @@ for(const [creature,ability] of [['Gang Leader','Evasive Reflexes'],['Gendarme',
 const nosoi=byName('Nosoi',"Shepherd's Touch");
 assert.ok(nosoi.actor.weapons.some(w=>constantStrikeAttachment(nosoi.actor,w)));
 
+// A compound Strike is only admitted while both owners are present.
+let composed=0;
+for(const row of publishedManeuverCatalog()){
+ if(!row.attackEffects.some(e=>publishedConstantStrikeEffect(row.parentId,row,e)))continue;
+ const {actor}=place(row.parentId),w=actor.weapons.find(w=>w.id===row.weaponId)!;
+ if(!w||!w.attackEffects?.some(e=>ownedConstantStrikeEffect(actor,w,e)))continue;
+ assert.equal(strikeWeaponEffectIssue(actor,w),undefined);
+ const bare={...actor,abilities:actor.abilities?.filter(a=>!constantAbilityRules(actor,a).length)};
+ assert.ok(strikeWeaponEffectIssue(bare,w),'Removing the passive must block its carrying Strike');
+ composed++;
+}
+assert.ok(composed>=1,'Compound passive + maneuver regression');
 // The check is not a rubber stamp: a creature that lost, doubled or changed the
 // ability is reported.
 const hellcat=byName('Hellcat','Fearful Attack'),doc=(rules:unknown[]):SourceDoc=>({id:hellcat.entry.sourceId,name:'Fearful Attack',system:{rules,description:{value:'<p>The hellcat deals an additional 1d6 precision damage to Frightened creatures.</p>'}}} as unknown as SourceDoc);
