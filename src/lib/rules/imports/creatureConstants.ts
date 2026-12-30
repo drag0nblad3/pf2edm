@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess,EnemyAbility,SaveKey,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,EnemyAbility,SaveKey,WeaponAttack,GridTile} from '../../../types/pf2e';
 import creatures from '../../../data/compendium/creatures.json';
 import saveCatalog from '../../../data/compendium/runtime-monster-save-rules.json';
 import {isLiving,receivesVoidHealing} from '../../spellEffects';
@@ -7,6 +7,11 @@ import type {RuleContext,RuleDamageDice,RuleElement} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {applyDegreeAdjustments} from '../resolution/checks';
 import {embeddedEntries} from './compiledEntries';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {lensDistanceFt} from '../combat/distortionLens';
+import {aquaticRangeIncrement} from '../combat/waterMovement';
+import {fixedStrikeRange} from '../combat/weaponRange';
+import {strikeRangeIncrement} from '../../playerRules';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
 
 /** What a stat block's passive abilities always do to its own Strikes and
@@ -46,7 +51,8 @@ export const playsConstantAbility=(actor:Owner,slug:string)=>owned(actor).some(c
 /** The rules of one ability the actor really owns. */
 export const constantAbilityRules=(actor:Owner,ability:Pick<EnemyAbility,'name'>):readonly RuleElement[]=>owned(actor).find(c=>c.ability.name===ability.name)?.rules??[];
 
-const weaponOptions=(w:WeaponAttack)=>['item:'+(w.isRanged?'ranged':'melee'),'item:slug:'+slugOf(w.name)];
+type StrikeView=Pick<WeaponAttack,'name'|'isRanged'>;
+const weaponOptions=(w:StrikeView)=>['item:'+(w.isRanged?'ranged':'melee'),'item:slug:'+slugOf(w.name)];
 function targetOptions(t:Combatant,offGuard:boolean):string[]{
  const held=t.conditions.filter(c=>(c.value??1)>0).map(c=>slugOf(c.name)).filter(c=>c!=='off-guard');
  // Grabbed includes Immobilized; Restrained includes both.
@@ -58,12 +64,16 @@ function targetOptions(t:Combatant,offGuard:boolean):string[]{
 const context=(actor:Owner,options:readonly string[],kind:'damage'|'save',selector:string):RuleContext=>({actorId:actor.id!,targetIds:[],actionId:'constant:'+kind,source:{id:'constant:'+kind,kind:'basic',name:'Creature passive'},
  traits:{},facts:{},options:[...options],roll:{id:'constant:'+kind,kind,selector,subjectId:actor.id!}});
 /** Extra dice on this Strike. `weapon`: more of the Strike's own damage. */
-export function constantStrikeDice(actor:Combatant,w:WeaponAttack,t:Combatant,offGuard:boolean,clock?:AbilityClock):(RuleDamageDice&{readonly weapon:boolean})[]{
+export function constantStrikeDice(actor:Combatant,w:WeaponAttack,t:Combatant,offGuard:boolean,clock?:AbilityClock,geometry?:{state:readonly Combatant[];tiles?:Map<string,GridTile>}):(RuleDamageDice&{readonly weapon:boolean})[]{
  const rules=owned(actor).flatMap(c=>c.rules).filter(r=>r.type==='DamageDice'&&(!roundLimited(r)||clock&&!roundUseIssue(actor,r.id,clock)));
  if(!rules.length)return [];
  const own=new Set(rules.filter(r=>r.data.type==='weapon').map(r=>r.id));
  // The registry reads real damage types only; the caller adds these dice to the Strike's own.
- const out=registry.collect(rules.map(r=>own.has(r.id)?{...r,data:{...r.data,type:'bludgeoning'}}:r),context(actor,[...weaponOptions(w),...targetOptions(t,offGuard),ROUND_FIRST_HIT],'damage','strike-damage'));
+ const increment=w.isRanged&&!fixedStrikeRange(w)?strikeRangeIncrement(actor,w):undefined;
+ const range=geometry?.tiles?aquaticRangeIncrement(actor,t,increment,geometry.tiles,w):increment;
+ const shot=Math.max(0,creatureDistanceFt(actor,t)+lensDistanceFt(geometry?.state,actor,t));
+ const rangeOptions=range&&shot<=range?['target:range-increment:1']:[];
+ const out=registry.collect(rules.map(r=>own.has(r.id)?{...r,data:{...r.data,type:'bludgeoning'}}:r),context(actor,[...weaponOptions(w),...targetOptions(t,offGuard),...rangeOptions,ROUND_FIRST_HIT],'damage','strike-damage'));
  if(out.issues.length)throw Error('Constant ability does not resolve: '+out.issues[0].message);
  return out.damageDice.map(d=>({...d,weapon:own.has(d.id)}));
 }
@@ -76,11 +86,15 @@ export function spendConstantStrikeHit(actor:Combatant,w:WeaponAttack,clock:Abil
  return eligible.reduce((a,r)=>roundUseIssue(a,r.id,clock)?a:spendRoundUse(a,r.id,clock),actor);
 }
 /** Could this Strike ever carry the ability, whatever its target? */
-const carries=(c:Constant,w:WeaponAttack)=>c.rules.some(r=>r.type==='DamageDice'&&strikeParts(r).every(p=>matchesPredicate(p,context({id:'owner'},weaponOptions(w),'damage','strike-damage'))));
+const carries=(c:Constant,w:StrikeView)=>c.rules.some(r=>r.type==='DamageDice'&&strikeParts(r).every(p=>matchesPredicate(p,context({id:'owner'},weaponOptions(w),'damage','strike-damage'))));
 const strikeParts=(r:RuleElement)=>r.predicate&&'all' in r.predicate?r.predicate.all.filter(p=>JSON.stringify(p).includes('"item:')):[];
-/** A Strike whose one listed rider is this ability has nothing else to settle. */
-export const constantStrikeAttachment=(actor:Combatant,w:WeaponAttack):boolean=>w.attackEffects?.length===1&&
- owned(actor).some(c=>w.attackEffects![0]===(c.ability.slug??slugOf(c.ability.name))&&carries(c,w));
+const constantEffect=(c:Constant,w:StrikeView,effect:string)=>effect===(c.ability.slug??slugOf(c.ability.name))&&carries(c,w);
+/** Source-level discovery is not acquisition: runtime must prove the actor
+ * still owns the corresponding passive before admitting its rider. */
+export const publishedConstantStrikeEffect=(root:string,w:StrikeView,effect:string):boolean=>(constants.get(root)??[]).some(c=>constantEffect(c,w,effect));
+export const ownedConstantStrikeEffect=(actor:Combatant,w:StrikeView,effect:string):boolean=>owned(actor).some(c=>constantEffect(c,w,effect));
+/** Every listed effect must be independently covered, even if one is conditional. */
+export const constantStrikeAttachment=(actor:Combatant,w:WeaponAttack):boolean=>!!w.attackEffects?.length&&w.attackEffects.every(e=>ownedConstantStrikeEffect(actor,w,e));
 export const constantGhostTouch=(actor:Combatant):boolean=>owned(actor).some(c=>c.rules.some(r=>r.type==='AdjustStrike'&&r.data.property==='property-runes'&&r.data.value==='ghost-touch'));
 export function constantSaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]=[]):DegreeOfSuccess{
  const rules=owned(actor).flatMap(c=>c.rules).filter(r=>r.type==='AdjustDegreeOfSuccess'&&r.data.selector===save);

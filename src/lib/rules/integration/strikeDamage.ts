@@ -253,7 +253,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     // A creature's own constant dice: precision and more of the same damage join
     // the Strike, and any other type is its own packet.
-    const constantDice=constantStrikeDice(options?.constantStrikeOwner??attacker,weapon,target,isOffGuard,options?.encounterId?{encounterId:options.encounterId,round}:undefined);
+    const constantDice=constantStrikeDice(options?.constantStrikeOwner??attacker,weapon,target,isOffGuard,options?.encounterId?{encounterId:options.encounterId,round}:undefined,{state:combatants,tiles:options?.tileMap});
     for(const d of constantDice){
       if(d.category==='persistent'||!d.weapon)continue;
       baseDiceCount+=d.count;
