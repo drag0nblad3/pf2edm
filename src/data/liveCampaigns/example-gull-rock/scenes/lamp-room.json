@@ -1,14 +1,39 @@
 {
   "id": "lamp-room",
+  "arc": "lighthouse",
   "title": "The Lamp Room",
   "place": "Top of the Gull Rock lighthouse",
-  "tags": ["lighthouse", "lamp", "shutter", "midnight"],
+  "tags": [
+    "lighthouse",
+    "lamp",
+    "shutter",
+    "midnight"
+  ],
   "opening": "Heat and brass and the slow grind of the great lens. A broad man stands with one hand on an iron lever, looking at a clock, not at you.\n[Orrin Vale] \"Four minutes. You should not have climbed all this way. You should not have...\"",
   "setting": "Four minutes to midnight. The Merry Constance's lights are visible to the south. Orrin will pull the lever unless he is persuaded, stopped, or shown another way to protect his daughter.",
   "goal": "Keep the light burning and settle Orrin's fate.",
-  "people": ["orrin"],
+  "people": [
+    "orrin"
+  ],
   "clues": [
-    {"id": "lamp-secret", "topic": "What Orrin will do when the clock strikes, and whether there is another way.", "ease": "standard", "teller": "orrin", "truth": "Orrin lets go of the lever. A second signal, three quick flashes, will bring the harbour watch to Hasp's boats while his crew waits for a wreck that never comes. His daughter is on the nearest one.", "known": "Three quick flashes of the lamp will bring the watch down on Hasp's boats, where Orrin's daughter is held."}
+    {
+      "id": "lamp-secret",
+      "topic": "What Orrin will do when the clock strikes, and whether there is another way.",
+      "ease": "standard",
+      "teller": "orrin",
+      "truth": "Orrin lets go of the lever. A second signal, three quick flashes, will bring the harbour watch to Hasp's boats while his crew waits for a wreck that never comes. His daughter is on the nearest one.",
+      "known": "Three quick flashes of the lamp will bring the watch down on Hasp's boats, where Orrin's daughter is held."
+    }
+  ],
+  "loot": [
+    {
+      "id": "keeper-chest",
+      "where": "Orrin's sea chest, which he offers once the light is safe",
+      "gold": 60,
+      "needs": [
+        "lamp-secret"
+      ]
+    }
   ],
   "exits": [],
   "safe": true,

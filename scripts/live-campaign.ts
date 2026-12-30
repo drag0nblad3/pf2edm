@@ -2,12 +2,14 @@
  *   bun scripts/live-campaign.ts check [id]
  *   bun scripts/live-campaign.ts maps [words]
  *   bun scripts/live-campaign.ts creatures <minLevel> <maxLevel> [words]
+ *   bun scripts/live-campaign.ts items <maxLevel> [words]
  *   bun scripts/live-campaign.ts portraits */
 import fs from 'node:fs';
 import path from 'node:path';
 import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import {assemble,checkCampaign,mapLibrary} from '../src/lib/liveDm/campaign';
 import {hasSupportedCombatAction,searchCreatures} from '../src/lib/bestiary';
+import {equipmentUnitPrice,searchEquipment} from '../src/lib/equipmentCompendium';
 import {lookupEnemySprite} from '../src/data/enemySpriteMap';
 import {NPC_GENERATED_PORTRAITS} from '../src/data/tokenAssetCatalog';
 
@@ -33,6 +35,9 @@ if(import.meta.main){
   }else if(command==='creatures'){
     const [min,max,...words]=rest;
     for(const c of searchCreatures({minLevel:Number(min),maxLevel:Number(max)}))if(hasSupportedCombatAction(c)&&has([c.name,...c.traits].join(' '),words))console.log(`${c.id} | ${c.name} | level ${c.level} | ${c.traits.join(', ')} | ${lookupEnemySprite(c.id)?'own art':'stand-in art'}`);
+  }else if(command==='items'){
+    const [max,...words]=rest;
+    for(const e of searchEquipment({maxLevel:Number(max)}))if(has([e.n,e.type,...e.t].join(' '),words))console.log(`${e.id} | ${e.n} | level ${e.l} | ${e.type} | ${Math.round((equipmentUnitPrice(e)??0)*100)/100} gp | ${e.ra}`);
   }else if(command==='portraits')console.log(Object.keys(NPC_GENERATED_PORTRAITS).join('\n'));
-  else console.log('Use: check [id] | maps [words] | creatures <min> <max> [words] | portraits');
+  else console.log('Use: check [id] | maps [words] | creatures <min> <max> [words] | items <max> [words] | portraits');
 }

@@ -1,5 +1,5 @@
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {Brain,Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
 import {bestHero,degreeLabel,heroModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
@@ -8,6 +8,7 @@ import type {LiveGame} from '../lib/liveDm/liveGame';
 import {parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {exploringParty} from '../lib/rules/exploration/standingEffects';
 import {classifyEncounterSeverity} from '../lib/campaigns/apFramework/compiler';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from '../lib/rules/resolution/checks';
@@ -53,7 +54,9 @@ const foeSummary=(world:World,foes:readonly FoePick[])=>{
 };
 
 /** The live DM screen. `game` supplies the story; the tavern and every campaign share this one. */
-export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}:{game:LiveGame<S>;party:CharacterSheet[];onExit:()=>void;exitLabel:string}) {
+export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,onParty,onState,purse,notice}:{game:LiveGame<S>;party:CharacterSheet[];onExit:()=>void;exitLabel:string;
+  /** Given when the heroes belong to a campaign save: every change to a sheet goes back there, and changes made there arrive here. */
+  onParty?:(sheets:readonly CharacterSheet[])=>void;onState?:(state:S)=>void;purse?:string;notice?:ReactNode}) {
   const SAVE=SESSION_PROGRESS_PREFIX+game.key;
   const fresh=():Saved<S>=>({state:game.fresh(party,seed().toString(36)),owed:null});
   const [saved,setSaved]=useState<Saved<S>>(()=>load<S>(SAVE)??fresh());
@@ -67,7 +70,6 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
   const [rollerId,setRollerId]=useState<string|null>(null);
   const [fighting,setFighting]=useState(false);
   const [writing,setWriting]=useState(false);
-  const rosterRef=useRef(party);rosterRef.current=party;
   const [unsaved,setUnsaved]=useState(false);
   const [confirmRestart,setConfirmRestart]=useState(false);
   const control=useRef<AbortController|null>(null);
@@ -76,13 +78,23 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
 
   useEffect(()=>{let live=true;void claudeArtifactConnection().then(c=>{if(live)setConnection(c);});return()=>{live=false;control.current?.abort();};},[]);
   const commit=useCallback((next:Saved<S>)=>{
+    const before=latest.current.state.party;
     latest.current=next;setSaved(next);
+    if(onParty&&next.state.party!==before){const changed=next.state.party.filter(p=>!before.includes(p));if(changed.length)onParty(changed);}
     try{campaignStorage.setItem(SAVE,JSON.stringify(next));}catch{setUnsaved(true);}
-  },[SAVE]);
+  },[SAVE,onParty]);
   const ask=useCallback(async(after:'player'|'result')=>{
     if(!connection||control.current)return;
     const ctl=control.current=new AbortController();
     setProblem('');setStream('');
+    // Optional: a small call chooses the notes first. Without an answer the usual matching does the job.
+    const picking=after==='player'&&game.pick?.(latest.current.state);
+    if(picking)try{
+      const {text}=await connection.ask(picking,{signal:ctl.signal,onText:()=>{},tier:'quick'});
+      const now=latest.current,size=text.length+picking.reduce((n,t)=>n+t.content.length,0);
+      commit({...now,state:{...game.foldPick!(now.state,text),calls:now.state.calls+1,chars:now.state.chars+size}});
+    }catch{/* Matching by words still works. */}
+    if(ctl.signal.aborted){if(control.current===ctl)control.current=null;setStream(null);setProblem('Stopped. Continue when you are ready.');return;}
     const turns=game.turns(latest.current.state,after);
     let again=false;
     const sent=turns.reduce((n,t)=>n+t.content.length,0);
@@ -92,7 +104,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
       const reply=parseDmReply(text);
       const told:S={...latest.current.state,calls:latest.current.state.calls+1,chars:latest.current.state.chars+sent+text.length,
         log:reply.text?[...latest.current.state.log,{kind:'dm',text:reply.text,raw:text.trim()}]:latest.current.state.log};
-      const next=game.apply(told,reply.requests,after,rosterRef.current);
+      const next=game.apply(told,reply.requests,after);
       if(reply.problem)next.refusals=[...next.refusals,reply.problem];
       setRollerId(null);
       // A successful check buys goodwill for the reply that narrates it, not for the rest of the night.
@@ -125,8 +137,16 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
   // While a reply arrives, follow it only if the reader is already at the end.
   useLayoutEffect(()=>{const el=log.current;if(el&&stream&&el.scrollHeight-el.scrollTop-el.clientHeight<160)el.scrollTop=el.scrollHeight;},[stream]);
 
+  // The campaign save is the truth about the heroes: gear bought or levels gained elsewhere show up here.
+  useEffect(()=>{
+    if(!onParty||fighting||party.length!==4)return;
+    const now=latest.current;
+    if(now.state.party.length===4&&party.every((p,i)=>now.state.party[i]===p))return;
+    const next={...now,state:{...now.state,party}};latest.current=next;setSaved(next);
+  },[party,onParty,fighting]);
+  useEffect(()=>{onState?.(state);},[state,onState]);
   const busy=stream!==null||writing;
-  const heroes=state.party,ready=heroes.length===4;
+  const heroes=state.party,ready=heroes.length===4&&(!onParty||party.length===4);
   const speaker=heroes.find(p=>p.id===speakerId);
   const say=()=>{
     const text=draft.trim();
@@ -146,6 +166,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
 
   const fight=state.pendingFight,level=partyLevel(heroes);
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
+  const fighters=useMemo(()=>exploringParty(heroes),[heroes]);
   const check=state.pendingCheck,rerollable=state.lastRoll;
   const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canParticipate(p))??bestHero(heroes,check.skill));
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
@@ -154,6 +175,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">Your party</h3>
       {heroes.map(p=><p key={p.id} className="flex justify-between text-sm"><span>{p.name}</span><span className="text-[#9CA3AF]">{p.currentHp}/{p.maxHp} HP · {p.heroPoints} Hero {p.heroPoints===1?'Point':'Points'}</span></p>)}
     </section>
+    {purse&&<p className="text-sm">Party purse: {purse}. Shop, hand out loot and train on Home.</p>}
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">People</h3>
       {people.map(n=><p key={n.id} className="flex justify-between text-sm"><span>{n.name}</span><span className="text-[#9CA3AF]">{state.attitudes[n.id]}</span></p>)}
     </section>
@@ -162,16 +184,20 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
     </section>
     {game.journal&&<section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">DM's notebook</h3>
       <p className="text-xs text-[#9CA3AF]">Everything the DM has written down. It rereads only the notes that fit the moment. May contain spoilers.</p>
-      <details><summary className="min-h-[44px] flex items-center text-sm cursor-pointer">Show {game.journal(state).length} {game.journal(state).length===1?'note':'notes'}</summary>{game.journal(state).map(n=><p key={n.title} className="py-1 text-sm"><b>{n.title}.</b> {n.text} <span className="text-[#9CA3AF]">{n.detail}</span></p>)}</details>
+      <details><summary className="min-h-[44px] flex items-center text-sm cursor-pointer">Show {game.journal(state).length} {game.journal(state).length===1?'note':'notes'}</summary>{game.journal(state).map(n=><div key={n.id} className="py-1.5 text-sm"><p><b>{n.title}.</b> {n.text} <span className="text-[#9CA3AF]">{n.detail}</span></p>
+        {game.editNote&&<div className="flex gap-2 pt-1"><button type="button" disabled={busy} aria-pressed={n.pinned} onClick={()=>commit({...latest.current,state:game.editNote!(latest.current.state,n.id,true)})} className={`${QUIET} px-3 min-h-[40px] text-xs`}>{n.pinned?'Unpin':'Always remember'}</button><button type="button" disabled={busy} onClick={()=>commit({...latest.current,state:game.editNote!(latest.current.state,n.id,false)})} className={`${QUIET} px-3 min-h-[40px] text-xs`}>Forget</button></div>}</div>)}</details>
+      {game.memory&&<PlayMenuRow icon={<Brain className="w-4 h-4"/>} label="AI-picked memory" detail={game.memory(state).deep?'On':'Off'} aria-pressed={game.memory(state).deep} disabled={busy} onClick={()=>commit({...latest.current,state:game.setMemory!(latest.current.state,!game.memory!(latest.current.state).deep)})}
+        note="On: a small extra AI call chooses which notes the DM rereads. May remember better, but is slower and uses more of your limit. Off: matched by words, free."/>}
+      {game.memory&&<p className="text-xs text-[#9CA3AF]">Times the DM had to look something up: {game.memory(state).lookups}</p>}
     </section>}
     <p className="text-xs text-[#9CA3AF]">AI replies so far: {state.calls}, about {Math.round(state.chars/4/1000)}k tokens read and written, not counting its thinking.</p>
-    {confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>
+    {!game.canRestart?null:confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>
       :<PlayMenuRow icon={<RotateCcw className="w-4 h-4"/>} label="Start the scene again" note="Uses the four heroes now deployed in your Roster." onClick={()=>setConfirmRestart(true)}/>}
   </>;
   const bar=<PlayBar onBack={()=>fighting?setFighting(false):onExit()} backLabel={fighting?'Scene':exitLabel} title={game.title(state)} subtitle={fighting&&fight?`${foeSummary(world,fight.foes)}`:game.subtitle(state)} menuTitle="Scene" menu={menu}/>;
 
   if(fighting&&encounter)return <>{bar}<div className="max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5">
-    <SceneErrorBoundary key={encounter.id} sceneKey={encounter.id}><TacticalCombatBoard key={encounter.id} encounter={encounter} party={heroes} worldFlags={[]} encounterStartSeconds={0} checkpointKey={SAVE+':'+encounter.id}
+    <SceneErrorBoundary key={encounter.id} sceneKey={encounter.id}><TacticalCombatBoard key={encounter.id} encounter={encounter} party={fighters} worldFlags={[]} encounterStartSeconds={0} checkpointKey={SAVE+':'+encounter.id}
       victoryNarration={game.victory} onComplete={payload=>{
         if(latest.current.state.pendingFight?.id!==encounter.id)return;
         setFighting(false);commit({state:game.settleFight(latest.current.state,payload),owed:'result'});void ask('result');
@@ -191,9 +217,10 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel}
         <div className="shrink-0 border-t border-white/10 p-2.5 space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
           {unsaved&&<p className="text-sm text-[#F09A97]">This scene cannot be saved on this device. It will be lost if the page closes.</p>}
           {problem&&!busy&&<p role="alert" className="text-sm text-[#F09A97]">{problem}</p>}
-          {!ready?<p className="text-sm text-[#F09A97]">This scene needs exactly four heroes. Deploy four in the Roster, then start the scene again from the menu.</p>
+          {notice&&!busy&&!check&&!fight&&notice}
+          {!ready?<p className="text-sm text-[#F09A97]">This needs exactly four heroes. {onParty?'Choose four in the Roster.':'Deploy four in the Roster, then start the scene again from the menu.'}</p>
           :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
-          :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p><button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button></div>
+          :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p>{game.canRestart&&<button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button>}</div>
           :connection===undefined?<p role="status" className="text-sm text-[#9CA3AF]">Finding your DM…</p>
           :connection===null?<div className="text-sm text-[#D1D5DB] space-y-1.5"><p className="font-semibold text-[#F09A97]">The DM can't reach Claude from here.</p>
             <p>Sign in to Claude first. If you came by a public link, the DM may stay blocked even when you are signed in. Ask the owner to:</p>

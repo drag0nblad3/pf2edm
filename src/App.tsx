@@ -14,7 +14,7 @@ import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
@@ -71,9 +71,11 @@ import { CampaignHub, NewCampaignSlotOptions } from './components/CampaignHub';
 import { RosterManager } from './components/RosterManager';
 import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
-import { LiveDmHome } from './components/LiveDmHome';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
+
+// Only the live-DM build contains this screen; every other build stays offline.
+const LiveDmHome = import.meta.env.VITE_LIVE_DM ? lazy(() => import('./components/LiveDmHome').then((m) => ({ default: m.LiveDmHome }))) : null;
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>(import.meta.env.VITE_LIVE_DM ? 'tavern' : 'lodge');
@@ -109,6 +111,10 @@ export default function App() {
     });
   };
 
+  const [liveDirect, setLiveDirect] = useState(false);
+  const updateRef = useRef(updateActiveCampaign);
+  updateRef.current = updateActiveCampaign;
+  const updateLive = useCallback((change: (c: CampaignState) => CampaignState) => updateRef.current(change), []);
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   const activeSession = campaign.sessions.find((s) => s.id === campaign.activeSessionId) ?? null;
   const latestSession = activeSession ?? findNextRoadmapSessionInfo(campaign)?.existingSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
@@ -798,6 +804,10 @@ export default function App() {
                 setOpenImportModal(true);
                 setActiveView('roster');
               }}
+              onOpenLiveDm={() => {
+                setLiveDirect(true);
+                setActiveView('tavern');
+              }}
               onOpenArena={() => {
                 if (!settlementBusy.current) setActiveView('arena');
               }}
@@ -856,7 +866,7 @@ export default function App() {
               </div>
             ))}
 
-          {activeView === 'tavern' && <LiveDmHome party={activeParty} onExit={() => setActiveView('lodge')} />}
+          {LiveDmHome && activeView === 'tavern' && <Suspense fallback={null}><LiveDmHome key={campaign.id} campaign={campaign} party={activeParty} direct={liveDirect} onUpdate={updateLive} onLevelUp={() => setActiveView('lodge')} onExit={() => setActiveView('lodge')} /></Suspense>}
           {activeView === 'arena' && <StandaloneArena party={activeParty} onExit={() => setActiveView('lodge')} />}
         </main>
         {settling&&<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/60"><p className="rounded-lg bg-[#1F2636] p-4">Committing expedition results…</p></div>}

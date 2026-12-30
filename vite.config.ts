@@ -11,6 +11,8 @@ export default defineConfig(() => {
   const base = process.env.WAYFINDER_BASE || '/';
   return {
     base,
+    // A fixed value, so a normal build drops everything behind it.
+    define: {'import.meta.env.VITE_LIVE_DM': JSON.stringify(process.env.VITE_LIVE_DM ?? '')},
     plugins: [
       react(),
       tailwindcss(),

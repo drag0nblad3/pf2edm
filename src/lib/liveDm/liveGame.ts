@@ -13,16 +13,23 @@ export interface LiveGame<S extends TavernState> {
   fresh(party:readonly CharacterSheet[],run:string):S;
   world(state:S):World;facts(state:S):string[];
   turns(state:S,after:'player'|'result'):DmTurn[];
-  apply(state:S,requests:readonly unknown[],after:'player'|'result',roster:readonly CharacterSheet[]):S;
+  apply(state:S,requests:readonly unknown[],after:'player'|'result'):S;
   settleRoll(state:S):S;settleFight(state:S,payload:CombatCompletionPayload):S;
   buildFight(state:S,fight:PendingFight,level:number):CombatEncounterData;
   /** The DM looked something up and must answer again with what it found. */
   wantsFollowUp?(state:S):boolean;
   recap?(state:S):DmTurn[]|null;foldRecap?(state:S,reply:string):S;
-  journal?(state:S):{title:string;text:string;detail:string}[];
+  /** A small call that chooses which notes to send, when the player has turned that on. */
+  pick?(state:S):DmTurn[]|null;foldPick?(state:S,reply:string):S;
+  memory?(state:S):{deep:boolean;lookups:number};setMemory?(state:S,deep:boolean):S;
+  /** Pins a note, or removes it when `keep` is false. */
+  editNote?(state:S,id:string,keep:boolean):S;
+  /** Starting over is offered only where nothing outside the story depends on it. */
+  canRestart:boolean;
+  journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];
 }
 export const TAVERN_GAME:LiveGame<TavernState>={
-  key:'live-dm-tavern',allNpcs:NPCS,victory:'The last of them goes down among the broken stools.',
+  key:'live-dm-tavern',canRestart:true,allNpcs:NPCS,victory:'The last of them goes down among the broken stools.',
   title:()=>'The Tilted Keg',subtitle:s=>`Live DM · ${s.clues.length} of ${CLUES.length} clues`,image:()=>FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
   fresh:(party,run)=>newTavern(exploringParty(party),OPENING,run),world:()=>TAVERN_WORLD,
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),

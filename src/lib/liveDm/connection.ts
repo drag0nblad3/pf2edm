@@ -3,17 +3,17 @@ import type {DmTurn} from './dmPrompt';
 /** Where the DM's words come from. Another service needs only another one of these. */
 export interface DmConnection {
   label:string;
-  ask(turns:DmTurn[],options:{onText:(whole:string)=>void;signal:AbortSignal}):Promise<{text:string;truncated:boolean}>;
+  ask(turns:DmTurn[],options:{onText:(whole:string)=>void;signal:AbortSignal;/** `quick` is for sorting jobs, never for writing. */tier?:'quick'}):Promise<{text:string;truncated:boolean}>;
 }
 export interface DmFailure {code:string;reason?:string;text?:string}
-interface Sample {(input:DmTurn[],options:{onText?:(u:{text:string})=>void;signal?:AbortSignal;cache?:false;modelTier?:'default'}):Promise<{text:string;truncated:boolean}>}
+interface Sample {(input:DmTurn[],options:{onText?:(u:{text:string})=>void;signal?:AbortSignal;cache?:false;modelTier?:'default'|'quick'}):Promise<{text:string;truncated:boolean}>}
 
 /** Claude, on the viewer's own plan, when the app is opened as a Claude artifact. */
 export async function claudeArtifactConnection():Promise<DmConnection|null> {
   const claude=(window as {claude?:{use?:(name:string)=>Promise<unknown>}}).claude;
   if(!claude?.use)return null;
   const sample=await claude.use('sample').catch(()=>null) as Sample|null;
-  return sample&&{label:'Claude',ask:(turns,{onText,signal})=>sample(turns,{cache:false,modelTier:'default',signal,onText:u=>onText(u.text)})};
+  return sample&&{label:'Claude',ask:(turns,{onText,signal,tier})=>sample(turns,{cache:false,modelTier:tier??'default',signal,onText:u=>onText(u.text)})};
 }
 export function failureMessage(e:unknown):string {
   const f=(e&&typeof e==='object'?e:{}) as DmFailure;
