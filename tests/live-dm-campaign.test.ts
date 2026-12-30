@@ -155,3 +155,11 @@ test('the checker explains what a challenge lacks',()=>{
   const b=structuredClone(c);b.scenes.causeway.activities![0].scene.obstacles=[];b.scenes.causeway.activities![1].win=['zzz'];
   const e=checkCampaign(b).errors.join('\n');expect(e).toContain('scene needs obstacles');expect(e).toContain('zzz');
 });
+
+test('each person is given their own way of talking',()=>{
+  const p=sent(start());
+  expect(p).toContain('Speaks: one short sentence');expect(p).toContain('HOW PEOPLE TALK');expect(p).toContain('The next person you invent: Speaks:');
+  const next=(turn:number)=>/next person you invent: (.*)/.exec(sent({...start(),turn}))![1];expect(new Set([0,1,2,3,4,5].map(next)).size).toBe(6);
+  const b=structuredClone(c);b.npcs[0].speech={...b.npcs[0].speech!,length:'epic' as never};b.npcs[1].speech=undefined;
+  const r=checkCampaign(b);expect(r.errors.join()).toContain('speech.length must be one of clipped');expect(r.warnings.join()).toContain('no speech settings');
+});

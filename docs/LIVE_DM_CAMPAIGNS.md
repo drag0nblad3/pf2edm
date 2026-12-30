@@ -29,7 +29,7 @@ Never invent ids. Look them up:
 | `premise` | What everyone knows |
 | `plot` | The central story the DM steers towards. **The DM reads this from the first message, so leave out twists.** Put those in clues |
 | `startScene` | Id of the first scene |
-| `npcs` | `id`, `name`, `role`, `voice`, and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
+| `npcs` | `id`, `name`, `role`, `voice` (who they are), `speech` (how they talk, see below), and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
 | `arcs` | The medium-term story, in order: `id`, `title` (shown to the player), `levels`, `goal`, `stakes` (what happens if nobody acts) |
 | `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clue ids), `onRest` (moves each time the party sleeps). The DM sees a step only once it is reached |
 | `milestones` | `id`, `title`, `needs` (clue ids), and `levelUp` or `xp`. They complete by themselves |
@@ -37,6 +37,23 @@ Never invent ids. Look them up:
 | `startingGold` | Party treasury at the start, 24 gp if left out |
 
 `premise` and `plot` are sent with every reply. Keep them under 1,800 characters together. An NPC's `voice` is visible to the DM whenever they are in the scene, so keep secrets out of it too.
+
+### How people talk
+Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixes how one person talks in every scene:
+
+| Field | Choices |
+|---|---|
+| `length` | `clipped`, `brief`, `average`, `talkative` |
+| `style` | `blunt`, `plain`, `formal`, `technical`, `colourful` |
+| `openness` | `open`, `guarded`, `evasive` |
+| `mood` | `cold`, `even`, `warm`, `nervous`, `cheerful`, `sour`, `deadpan` |
+| `quirk` | One habit, used now and then (optional) |
+| `sample` | One or two lines they might say (optional, but the strongest guide of all) |
+
+- Keep most people `clipped`, `brief` or `average`, and `blunt` or `plain`. Save `talkative` and `colourful` for about one person in four.
+- People who share a scene should differ in at least two settings.
+- Keep `voice` to facts about the person. Write it, and every `sample`, `opening` and `narration`, as plainly as you want the DM to sound: it copies what it reads.
+- People the DM invents are given varied settings by the game.
 
 ## A scene file
 | Field | Meaning |
@@ -135,7 +152,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
@@ -145,4 +162,4 @@ Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threat
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
 
 ## Prompt for an AI helping you write
-> Read `AGENTS.md` and `docs/LIVE_DM_CAMPAIGNS.md` in the repository. Write a live DM campaign called **[title]** for levels **[x to y]**: **[your idea in a few sentences]**. Length: **[short, medium or long]**. First show me an outline: the central plot, the twists, the arcs with their levels, the threats, the main NPCs, and the scenes of the first two arcs. Once I approve it, write the JSON in `src/data/liveCampaigns/[id]/`, using only creature, map, item and portrait ids found with the lookup commands. Keep twists out of `plot`, `voice`, `setting`, `goal` and `topic`. Run the check command until it passes and its notes about treasure and levels make sense.
+> Read `AGENTS.md` and `docs/LIVE_DM_CAMPAIGNS.md` in the repository. Write a live DM campaign called **[title]** for levels **[x to y]**: **[your idea in a few sentences]**. Length: **[short, medium or long]**. First show me an outline: the central plot, the twists, the arcs with their levels, the threats, the main NPCs, and the scenes of the first two arcs. Once I approve it, write the JSON in `src/data/liveCampaigns/[id]/`, using only creature, map, item and portrait ids found with the lookup commands. Give every NPC `speech` settings, mostly short and plain, and make people in the same scene differ. Keep twists out of `plot`, `voice`, `setting`, `goal` and `topic`. Run the check command until it passes and its notes about treasure and levels make sense.
