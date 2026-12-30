@@ -480,7 +480,7 @@ function titleCase(s: string) {
 const LOCK_CACHE = new WeakMap<CharacterFilterContext, string | null>();
 let ARCHETYPE_FEATS_CACHE: CompendiumFeat[] | null = null;
 function allArchetypeFeats() {
-  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats().map(f=>additionalArchetypeFeat(f)).filter(f=>f.t.includes('archetype'));
+  if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats(undefined,{dmInterpreted:false}).map(f=>additionalArchetypeFeat(f)).filter(f=>f.t.includes('archetype'));
   return ARCHETYPE_FEATS_CACHE;
 }
 

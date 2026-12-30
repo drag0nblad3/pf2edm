@@ -62,10 +62,10 @@ export interface SpellResult {
   owned: boolean;
 }
 
-export function filterSpells(query: SpellQuery, owned: Set<string> = new Set()): SpellResult[] {
+export function filterSpells(query: SpellQuery, owned: Set<string> = new Set(),dmInterpreted=false): SpellResult[] {
   const tokens = tokenizeSearch(query.text);
   const out: SpellResult[] = [];
-  for (const s of listCompendiumSpells()) {
+  for (const s of listCompendiumSpells(undefined,{dmInterpreted})) {
     const kind = spellKind(s);
     if (query.kinds.length && !query.kinds.includes(kind)) continue;
     if (query.ranks.length && !query.ranks.includes(kind === 'cantrip' ? 0 : s.r)) continue;

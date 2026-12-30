@@ -2,12 +2,11 @@ import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'reac
 import {Brain,Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
-import {bestHero,degreeLabel,heroModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
+import {bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
 import type {LiveGame} from '../lib/liveDm/liveGame';
 import {parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
-import {canTry} from '../lib/liveDm/feasibility';
 import {exploringParty} from '../lib/rules/exploration/standingEffects';
 import {classifyEncounterSeverity} from '../lib/campaigns/apFramework/compiler';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
@@ -59,7 +58,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   /** Given when the heroes belong to a campaign save: every change to a sheet goes back there, and changes made there arrive here. */
   onParty?:(sheets:readonly CharacterSheet[])=>void;onState?:(state:S)=>void;purse?:string;notice?:ReactNode}) {
   const SAVE=SESSION_PROGRESS_PREFIX+game.key;
-  const fresh=():Saved<S>=>({state:game.fresh(party,seed().toString(36)),owed:null});
+  const fresh=():Saved<S>=>{const state=game.fresh(party,seed().toString(36));return {state,owed:state.interpretationReply?'result':null};};
   const [saved,setSaved]=useState<Saved<S>>(()=>load<S>(SAVE)??fresh());
   const {state,owed}=saved;
   const world=game.world(state);
@@ -169,7 +168,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
   const fighters=useMemo(()=>exploringParty(heroes),[heroes]);
   const check=state.pendingCheck,rerollable=state.lastRoll;
-  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canTry(p,check))??bestHero(heroes,check.skill,check.trained));
+  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained)));
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
   const menu=(close:()=>void)=><>
@@ -239,9 +238,9 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
             <div className="flex gap-2"><button type="button" onClick={()=>settle(rollCheck(state,rerollable.heroId,die(),true) as S)} className={`${GOLD} flex-1 min-h-[44px] text-sm`}>Reroll</button><button type="button" onClick={()=>settle(state)} className={`${QUIET} flex-1 min-h-[44px] text-sm`}>Accept it</button></div>
           </div>
           :check&&roller?<div className="space-y-2">
-            <p className="text-sm text-[#F3F4F6]"><b>{skillLabel(check.skill)}, DC {check.dc}.</b> {check.reason}{check.trained&&<span className="text-[#9CA3AF]"> Trained heroes only.</span>}</p>
-            <div className="grid grid-cols-2 gap-1.5">{heroes.map(p=><button key={p.id} type="button" disabled={!canTry(p,check)} aria-pressed={p.id===roller.id} onClick={()=>setRollerId(p.id)}
-              className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="truncate">{p.name}</span><b>{formatMod(heroModifier(p,check.skill))}</b></button>)}</div>
+            <p className="text-sm text-[#F3F4F6]"><b>{skillLabel(check.skill)}, {check.social?check.social.targets.map(t=>t.name+' DC '+t.dc).join('; '):'DC '+check.dc}.</b> {check.reason}{check.trained&&<span className="text-[#9CA3AF]"> Trained heroes only.</span>}</p>
+            <div className="grid grid-cols-2 gap-1.5">{heroes.map(p=><button key={p.id} type="button" disabled={!canRollLiveCheck(p,check)} aria-pressed={p.id===roller.id} onClick={()=>setRollerId(p.id)}
+              className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="truncate">{p.name}</span><b>{formatMod(liveCheckModifier(p,check))}</b></button>)}</div>
             <div className="flex gap-2"><button type="button" onClick={()=>roll(roller.id)} className={`${GOLD} flex-1 min-h-[48px] inline-flex items-center justify-center gap-2`}><Dices className="w-5 h-5"/>Roll for {roller.name}</button>
               <button type="button" onClick={()=>commit({state:{...state,pendingCheck:null},owed:null})} className={`${QUIET} px-3 min-h-[48px] text-sm`}>Do something else</button></div>
           </div>

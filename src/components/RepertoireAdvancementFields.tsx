@@ -1,3 +1,5 @@
+import {withDmInterpretedChoices} from '../lib/pf2eRulesCompendium';
+import {dmInterpretedEntry} from '../lib/compendium/contentDni';
 import {useMemo} from 'react';
 import {supportMark} from '../lib/optionSupport';
 import type {CharacterSheet} from '../types/pf2e';
@@ -5,8 +7,8 @@ import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft
 import {repertoireRequirements,repertoireSignatureOptions,type RepertoireAdvanceChoices} from '../lib/campaigns/repertoireAdvancement';
 const field='w-full rounded-md bg-[#11141B] border border-white/20 p-2 text-xs text-[#F3F4F6]';
 
-export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterSheet;draft:LevelAdvancementDraft;onChange:(value:RepertoireAdvanceChoices)=>void}){
- const req=useMemo(()=>repertoireRequirements(pc,draft.toLevel,draft.oracleAccessChoice),[pc,draft.toLevel,draft.oracleAccessChoice]);
+export function RepertoireAdvancementFields({pc,draft,onChange,interpreted=false}:{interpreted?:boolean;pc:CharacterSheet;draft:LevelAdvancementDraft;onChange:(value:RepertoireAdvanceChoices)=>void}){
+ const req=useMemo(()=>withDmInterpretedChoices(interpreted,()=>repertoireRequirements(pc,draft.toLevel,draft.oracleAccessChoice)),[interpreted,pc,draft.toLevel,draft.oracleAccessChoice]);
  if(!req)return null;
  const choices:RepertoireAdvanceChoices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
  const signatureOptions=repertoireSignatureOptions(req,choices.learnedSourceIds,draft.toLevel);
@@ -18,7 +20,7 @@ export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterShe
    disabled={i>choices.learnedSourceIds.length}
    onChange={e=>onChange({...choices,learnedSourceIds:[...choices.learnedSourceIds.slice(0,i),...(e.target.value?[e.target.value]:[])],signatures:[]})}>
    <option value="">Choose spell</option>
-   {req.candidates.filter(c=>!choices.learnedSourceIds.slice(0,i).includes(c.sourceId)).map(c=><option key={c.sourceId} value={c.sourceId}>{supportMark('spell',c.name)}{c.name}{c.baseRank!==req.rank?' (base rank '+c.baseRank+')':''}</option>)}
+   {req.candidates.filter(c=>!choices.learnedSourceIds.slice(0,i).includes(c.sourceId)).map(c=><option key={c.sourceId} value={c.sourceId}>{interpreted&&dmInterpretedEntry(c.sourceId,c.name)?'DM Interpreted · ':supportMark('spell',c.name)}{c.name}{c.baseRank!==req.rank?' (base rank '+c.baseRank+')':''}</option>)}
   </select>)}
   {signatureOptions.map(row=><label key={row.rank} className="block text-xs text-[#B4BAC6]">Rank {row.rank} signature spell<select className={field}
    value={choices.signatures.find(s=>s.rank===row.rank)?.sourceId??''}

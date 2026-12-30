@@ -9,7 +9,7 @@ import type {CombatEncounterData,GridTile,TerrainType} from '../../types/pf2e';
 export type Attitude='hostile'|'unfriendly'|'indifferent'|'friendly'|'helpful';
 export const ATTITUDES:readonly Attitude[]=['hostile','unfriendly','indifferent','friendly','helpful'];
 
-export interface StoryNpc {id:string;name:string;role:string;portraitUrl?:string;start:Attitude;voice:string;speech?:Speech;hiddenUntil?:string}
+export interface StoryNpc {id:string;name:string;role:string;portraitUrl?:string;start:Attitude;voice:string;speech?:Speech;hiddenUntil?:string;willDc?:number;perceptionDc?:number;tags?:string[]}
 export const NPCS:readonly StoryNpc[]=[
   {id:'maren',name:'Maren Tull',role:'Keeper of the Tilted Keg',portraitUrl:NPC_GENERATED_PORTRAITS.reliefNera,start:'indifferent',
     voice:'Fifties, freckled, quick with a joke and quicker to change the subject. Gossip, weather, prices, old shipmates. Kind underneath. Her chatter gets shorter and brighter when she is frightened.',
@@ -62,7 +62,7 @@ export type FoeKind=keyof typeof FOES;
 export interface FoePick {kind:string;name?:string}
 /** What the referee needs to know about any scene, authored here or loaded from a campaign file. */
 export interface World {
-  npcs:readonly StoryNpc[];clues:readonly Clue[];foes:Readonly<Record<string,{id:string;name:string;portraitUrl?:string}>>;
+  sceneId?:string;npcs:readonly StoryNpc[];clues:readonly Clue[];foes:Readonly<Record<string,{id:string;name:string;portraitUrl?:string}>>;
   /** The foe that stands in when a fight is over budget. */
   weakest:string;maxFoes:number;maxFights:number;finishClue?:string;defeatText:string;defeatClues:readonly string[];
 }
@@ -87,7 +87,7 @@ export const TAVERN_TILES:GridTile[]=(()=>{
 })();
 const PC_SPAWNS=[{x:11,y:10},{x:11,y:12},{x:10,y:9},{x:10,y:13}];
 const FOE_SPAWNS=[{x:5,y:10},{x:5,y:13},{x:6,y:8},{x:5,y:16},{x:6,y:12},{x:7,y:17}];
-export const TAVERN_WORLD:World={npcs:NPCS,clues:CLUES,foes:FOES,weakest:'dockhand',maxFoes:FOE_SPAWNS.length,maxFights:2,finishClue:'tonight',
+export const TAVERN_WORLD:World={sceneId:'tavern',npcs:NPCS,clues:CLUES,foes:FOES,weakest:'dockhand',maxFoes:FOE_SPAWNS.length,maxFights:2,finishClue:'tonight',
   defeatText:'They come round in the cellar at 1 HP, where Maren had them dragged to safety.',defeatClues:['fear','pell']};
 
 export function buildTavernFight(id:string,foes:readonly FoePick[],partyLevel:number,reason:string):CombatEncounterData {

@@ -1,3 +1,4 @@
+import {dmInterpretedEntry} from '../../compendium/contentDni';
 import {selectedStandbySpell} from './magusSpellcasting';
 import {spiralLight,CYCLE_SPELL} from '../effects/compiledLights';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -136,7 +137,7 @@ export function innateResourceKey(casterIndex:number,spellId:string):string {
 /** Restorative Channel (cleric 8): a Heal from the healing font can be given up for one of these at its rank. */
 const RESTORATIVE_CHANNEL={source:'feats:0PcVi7eav6PMLOPl',name:'Restorative Channel',className:'cleric',level:8} as const;
 const CHANNELED_SPELLS=['Cleanse Affliction','Clear Mind','Sound Body','Sure Footing'] as const;
-export function buildCastOptions(pc: CasterLike): CastOption[] {
+export function buildCastOptions(pc: CasterLike,includeDmInterpreted=false): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
     const owner=pc.sourceCharacterId??pc.id;
@@ -340,7 +341,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc),...sustainedRepeatOptions(pc,out)];
+  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc),...sustainedRepeatOptions(pc,out)].filter(o=>includeDmInterpreted||!dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name));
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

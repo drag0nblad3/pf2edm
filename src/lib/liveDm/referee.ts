@@ -1,6 +1,6 @@
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
-import {dieRollerFromRandom,resolveCheck} from '../rules/resolution/checks';
+import {dieRollerFromRandom,resolveCheck,evaluateCheckDegree} from '../rules/resolution/checks';
 import {levelBasedDC} from '../rules/resolution/levelBasedDC';
 import {challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
 import {ALL_SKILLS} from '../pf2eRules';
@@ -10,6 +10,8 @@ import {creatureXp} from '../pf2eRules';
 import {lookupCreature} from '../bestiary';
 import {canTry} from './feasibility';
 import {spend} from './supplies';
+import {planSocialInterpretation,settleSocialInterpretation,socialModifier,ownsInterpretedFeat,type SocialCheck,type SocialOutcome,type CoercionAftermath,type CoercionImmunity} from './socialInterpretation';
+import {dmInterpretedEntry} from '../compendium/contentDni';
 import {SeededRandom} from '../rules/core/transactionSupport';
 import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
 
@@ -17,7 +19,7 @@ import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './ta
 export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
-export interface PendingCheck {skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true}
+export interface PendingCheck {skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true;social?:SocialCheck}
 export interface PendingFight {id:string;foes:FoePick[];reason:string;xp:number}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
@@ -37,12 +39,19 @@ export interface TavernState {
   pendingCheck:PendingCheck|null;
   pendingFight:PendingFight|null;
   /** A roll that failed and may still be rerolled with a Hero Point. */
-  lastRoll:{check:PendingCheck;heroId:string;text:string;degree:Degree;rerolled:boolean}|null;
+  lastRoll:{check:PendingCheck;heroId:string;text:string;degree:Degree;rerolled:boolean;outcomes?:SocialOutcome[]}|null;
   fightsDone:number;
   party:CharacterSheet[];
   finished:string|null;
   /** What the referee turned down, told to the DM with the next message. */
   refusals:string[];
+  /** One automatic result reply for a narrative-use receipt; not a persistent permission. */
+  interpretationReply?:boolean;
+  /** Scoped scene receipts; preserved on re-entry and save reload. */
+  interpretedUses?:string[];
+  coercionAftermath?:CoercionAftermath[];
+  coercionImmunity?:CoercionImmunity[];
+  socialDay?:number;
   calls:number;
   chars:number;
 }
@@ -60,6 +69,11 @@ export const isCheckSkill=(v:unknown):v is CheckSkill=>v==='perception'||ALL_SKI
 export function heroModifier(pc:CharacterSheet,skill:CheckSkill):number {
   return skill==='perception'?challengePerceptionModifier(pc,'sense-motive'):challengeModifier(pc,skill);
 }
+export const canRollLiveCheck=(pc:CharacterSheet,check:PendingCheck)=>{
+  const entry=check.social&&dmInterpretedEntry(check.social.source);
+  return canTry(pc,check)&&(!check.social||pc.id===check.heroId&&!!entry&&ownsInterpretedFeat(pc,entry));
+};
+export const liveCheckModifier=(pc:CharacterSheet,check:PendingCheck)=>check.social?socialModifier(pc,check):heroModifier(pc,check.skill);
 export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?:boolean)=>
   party.filter(p=>canTry(p,{skill,trained})).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
 
@@ -80,8 +94,17 @@ export function learn(world:World,state:TavernState,id:string):TavernState {
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
 export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
-  let state:TavernState={...input,refusals:[]};
+  let state:TavernState={...input,refusals:[],interpretationReply:false};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
+  if(after==='result'&&input.interpretationReply){
+    if(requests.length)refuse('An interpretation result is narration only; wait for the player.');
+    return state;
+  }
+  const interpreted=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
+  if(interpreted&&(requests.length!==1||after==='result'||state.pendingCheck||state.pendingFight||state.lastRoll)){
+    refuse('A DM Interpreted use must be a single player-turn request, outside a check or fight.');
+    return state;
+  }
   const level=partyLevel(state.party);
   for(const raw of requests.slice(0,6)){
     if(!raw||typeof raw!=='object'){refuse('A request was not an object.');continue;}
@@ -135,12 +158,22 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:worldFoesXp(world,foes,level)}};
         break;
       }
-      case 'cast':case 'use':case 'break':{
+      case 'interpret':case 'cast':case 'use':case 'break':{
         // The narration of a result must not charge the hero a second time.
         if(after==='result'){refuse('What the heroes used was already paid for when they used it.');break;}
+        if(r.do==='interpret'){
+          const plan=planSocialInterpretation(state,r,world,level);
+          if(plan){
+            if(!plan.ok){refuse(plan.reason);state={...state,interpretationReply:true};}
+            else if('check' in plan)state={...state,pendingCheck:plan.check,goodwill:null};
+            else state={...state,interpretationReply:true,interpretedUses:plan.use?[...(state.interpretedUses??[]),plan.use]:state.interpretedUses,log:[...state.log,{kind:'engine',tone:'plain',text:plan.receipt}]};
+            break;
+          }
+        }
         const paid=spend(state.party,r,die);
         state={...state,party:paid.party,log:paid.text?[...state.log,{kind:'engine',tone:paid.refused?'bad':'plain',text:paid.text}]:state.log};
         if(paid.refused)refuse(paid.text+' It did not happen.');
+        if(r.do==='interpret')state={...state,interpretationReply:true};
         break;
       }
       case 'attitude':{
@@ -179,12 +212,16 @@ const DEGREE:Record<Degree,string>={criticalSuccess:'critical success',success:'
 export const degreeLabel=(d:Degree)=>DEGREE[d];
 export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false):TavernState {
   const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=state.party.find(p=>p.id===heroId);
-  if(!check||!pc||!canTry(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled)))return state;
-  const result=check.skill==='perception'?resolveCheck({baseModifier:heroModifier(pc,'perception'),dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die);
+  if(!check||!pc||!canRollLiveCheck(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled||state.lastRoll!.heroId!==heroId)))return state;
+  const mod=liveCheckModifier(pc,check);
+  const result=check.social||check.skill==='perception'?resolveCheck({baseModifier:mod,dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die);
   if(!result)return state;
-  const mod=heroModifier(pc,check.skill),degree=result.degree as Degree;
-  const text=`${pc.name} ${reroll?'rerolls with a Hero Point':'rolls '+skillLabel(check.skill)}: ${result.natural} ${mod<0?'−':'+'} ${Math.abs(mod)} = ${result.total} against DC ${check.dc}. ${DEGREE[degree][0].toUpperCase()+DEGREE[degree].slice(1)}.`;
-  return {...state,pendingCheck:null,lastRoll:{check,heroId,text,degree,rerolled:reroll},
+  const outcomes=check.social?.targets.map(t=>({...t,degree:evaluateCheckDegree(result.natural,result.total,t.dc) as Degree}));
+  // One die, multiple defenses; allow a Hero Point if any target was failed.
+  const order:Degree[]=['criticalFailure','failure','success','criticalSuccess'];
+  const degree=outcomes?.length?order[Math.min(...outcomes.map(o=>order.indexOf(o.degree)))]:result.degree as Degree;
+  const text=`${pc.name} ${reroll?'rerolls with a Hero Point':'rolls '+skillLabel(check.skill)}: ${result.natural} ${mod<0?'−':'+'} ${Math.abs(mod)} = ${result.total}`+(outcomes?` — ${outcomes.map(o=>o.name+' (DC '+o.dc+'): '+DEGREE[o.degree]).join('; ')}.`:` against DC ${check.dc}. ${DEGREE[degree][0].toUpperCase()+DEGREE[degree].slice(1)}.`);
+  return {...state,pendingCheck:null,lastRoll:{check,heroId,text,degree,rerolled:reroll,...(outcomes?{outcomes}:{})},
     party:reroll?state.party.map(p=>p.id===heroId?{...p,heroPoints:p.heroPoints-1}:p):state.party,
     log:[...state.log,{kind:'engine',tone:degree==='success'||degree==='criticalSuccess'?'good':'bad',text}]};
 }
@@ -194,6 +231,10 @@ export function settleRoll(state:TavernState,world:World=TAVERN_WORLD):TavernSta
   if(!roll)return state;
   const won=roll.degree==='success'||roll.degree==='criticalSuccess',{check}=roll;
   let next:TavernState={...state,lastRoll:null};
+  if(check.social){
+    const actor=state.party.find(p=>p.id===roll.heroId);
+    return actor&&roll.outcomes?settleSocialInterpretation(next,world,check.social,actor,roll.outcomes):next;
+  }
   if(won){
     if(check.npc)next={...next,goodwill:{npc:check.npc,steps:roll.degree==='criticalSuccess'?2:1}};
     if(check.clue&&clueOpen(world,next,check.clue))next=learn(world,next,check.clue);
