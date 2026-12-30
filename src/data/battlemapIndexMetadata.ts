@@ -4,6 +4,8 @@
  * can import this module directly without asset loaders.
  */
 
+import { STAPLE_BATTLE_MAPS } from './stapleBattleMaps';
+
 export type BattlemapSource =
   | 'starstone'
   | 'side-frontier'
@@ -3200,10 +3202,47 @@ const PUBLIC_AISTUDIO_ENTRIES: readonly BattlemapIndexEntry[] = [
   },
 ];
 
+const STAPLE_INDEX_DETAILS: Readonly<Record<string, readonly [BattlemapBiome, BattlemapSetting, BattlemapLighting]>> = {
+  'staple2-snowy-village-square': ['urban','outdoor','dim'],
+  'staple2-airship-sky-deck': ['planar','outdoor','bright'],
+  'staple2-flooded-temple-ruins': ['ruins','mixed','dim'],
+  'staple2-prison-cellblock': ['dungeon','indoor','dark'],
+  'staple2-blacksmith-smithy': ['urban','mixed','bright'],
+  'staple2-canyon-rope-bridge': ['canyon','outdoor','bright'],
+  'staple2-haunted-manor-foyer': ['urban','indoor','dim'],
+  'staple2-lumber-mill-camp': ['forest','mixed','bright'],
+  'staple2-glacier-ice-cavern': ['arctic','indoor','dim'],
+  'staple2-roadside-inn-courtyard': ['wilderness','mixed','dim'],
+  'staple2-astral-floating-islands': ['planar','outdoor','bright'],
+  'staple2-canopy-treehouse-platforms': ['forest','outdoor','bright'],
+  'staple-stone-dungeon-vault': ['dungeon','indoor','dark'],
+  'staple-town-market-square': ['urban','outdoor','bright'],
+  'staple-city-sewers-junction': ['underground','indoor','dark'],
+  'staple-snowy-alpine-pass': ['mountain','outdoor','bright'],
+  'staple-volcanic-magma-caldera': ['mountain','outdoor','bright'],
+  'staple-standing-stones-grove': ['forest','outdoor','bright'],
+  'staple-royal-throne-room': ['urban','indoor','bright'],
+  'staple-ruined-hilltop-keep': ['ruins','mixed','bright'],
+  'staple-watermill-farmstead': ['wilderness','mixed','bright'],
+  'staple-moonlit-graveyard': ['crypt','outdoor','dim'],
+  'staple-abandoned-ore-mine': ['underground','indoor','dark'],
+  'staple-arcane-tower-sanctum': ['urban','indoor','dim'],
+};
+const STAPLE_ENTRIES: readonly BattlemapIndexEntry[] = STAPLE_BATTLE_MAPS.map(map => {
+  const [biome, setting, lighting] = STAPLE_INDEX_DETAILS[map.id];
+  return {
+    id: map.id, title: map.title, shortLabel: map.title, description: map.tacticalNotes,
+    source: 'staple', assetPath: `public/assets/aistudio/${map.filename}`,
+    gridCols: map.cols, gridRows: map.rows, scaleFeet: 5, biome, setting, lighting,
+    features: [map.tacticalNotes], tags: map.category.split(' / '),
+  };
+});
+
 const ALL_ENTRIES: readonly BattlemapIndexEntry[] = [
   ...SIDE_CAMPAIGN_ENTRIES,
   ...STARSTONE_CORE_ENTRIES,
   ...PUBLIC_AISTUDIO_ENTRIES,
+  ...STAPLE_ENTRIES,
 ];
 
 export const BATTLEMAP_INDEX: Readonly<Record<string, BattlemapIndexEntry>> = Object.freeze(

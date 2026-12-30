@@ -454,9 +454,9 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core:6K4RWus85o8iqy0t', 'low_grizzly_bear', 'bespoke'),
   // Strength of Thousands Books 1–2 (Kindled Magic & Spoken on the Song Wind)
   bestiarySheetRow('strength-of-thousands-bestiary:1EvapUGyK4aG29Co', 'fb_humanoid_bandit', 'shared'), // Bara the Bully
-  bestiarySheetRow('pathfinder-monster-core:mX47c0W9rizbmMBM', 'low_cockatrice', 'shared'), // Basilisk
+  bestiarySheetRow('pathfinder-monster-core:mX47c0W9rizbmMBM', 'mid_basilisk', 'shared'), // Basilisk
   bestiarySheetRow('pathfinder-monster-core:y2w2jjs2O3gP0H5v', 'low_serpentfolk', 'shared'), // Elite Syrith the Many-Faced
-  bestiarySheetRow('pathfinder-monster-core:vN2alMciNlKpBpKN', 'low_ogre_warrior', 'shared'), // Fireskin Minotaur
+  bestiarySheetRow('pathfinder-monster-core:vN2alMciNlKpBpKN', 'mid_minotaur', 'shared'), // Fireskin Minotaur
   bestiarySheetRow('strength-of-thousands-bestiary:ErJQcWKeBm1aZ7Np', 'fb_kin_boggard', 'shared'), // Frog-Kin Skirmisher
   bestiarySheetRow('strength-of-thousands-bestiary:bhmO8fRIHvD7b1lk', 'fb_humanoid_artisan', 'shared'), // Furnace-Pot Uba
   bestiarySheetRow('pathfinder-monster-core:NRBgcu0LkXXp8mtp', 'fb_vermin_centipede', 'shared'), // Giant Centipede
@@ -465,7 +465,7 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('strength-of-thousands-bestiary:CUkPnLXw1H0e5NMe', 'fb_vermin_wasp', 'shared'), // Giant Tsetse Fly
   bestiarySheetRow('strength-of-thousands-bestiary:u9QNYbml4fF3htyZ', 'fb_fey_gremlin', 'shared'), // Gnagrif
   bestiarySheetRow('strength-of-thousands-bestiary:6RJ0yESu2Bp2KDbw', 'fb_aberration_tentacle', 'shared'), // Great Grodair
-  bestiarySheetRow('pathfinder-monster-core:gWgMg7cARqOe82O6', 'low_hippogriff', 'shared'), // Griffon
+  bestiarySheetRow('pathfinder-monster-core:gWgMg7cARqOe82O6', 'mid_griffon', 'shared'), // Griffon
   bestiarySheetRow('pathfinder-monster-core-2:peCOXs71JT57JLsn', 'fb_aberration_tentacle', 'shared'), // Grodair
   bestiarySheetRow('strength-of-thousands-bestiary:M2YAGc36xzy8SAL7', 'fb_kin_boggard', 'shared'), // Grub the Jinxer / Marsh Jinxer
   bestiarySheetRow('pathfinder-npc-core:thDJ5N0wUvI1JOa6', 'fb_humanoid_knight', 'shared'), // Kaelen's Guard
@@ -495,6 +495,51 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('strength-of-thousands-bestiary:FlnxHvFneYttMJ7y', 'fb_fey_redcap', 'shared'), // Urbel the Beast-Driver
   bestiarySheetRow('strength-of-thousands-bestiary:JajzgeWF1H0Ks6ON', 'fb_dragon_wyvern', 'shared'), // Vesper-Scale
   bestiarySheetRow('strength-of-thousands-bestiary:pjnTEh0NVd1DB6jI', 'fb_kin_boggard', 'shared'), // Yoru
+  // Staple transparent bestiary packs (pinned compendium IDs; preserve campaign art).
+  bestiarySheetRow('pathfinder-npc-core:3m8fkhbaUubLeckt', 'hum_druid_herbalist', 'shared'), // Local Herbalist
+  bestiarySheetRow('pathfinder-monster-core:CFlx1tkRxKC9qAC7', 'mid_animated_armor', 'shared'), // Animated Armor
+  bestiarySheetRow('pathfinder-npc-core:fpwpA2JmpbwREa5a', 'hum_town_watch_guard', 'shared'), // Archer Sentry
+  bestiarySheetRow('pathfinder-monster-core:bveW59P2mTiiFVIt', 'hum_battle_mage', 'shared'), // Dhampir Wizard
+  bestiarySheetRow('pathfinder-monster-core-2:mtRofD6H5BEDHHSm', 'und_attic_whisperer', 'shared'), // Attic Whisperer
+  bestiarySheetRow('pathfinder-monster-core:8CYHgj4SV2LvlaUs', 'mid_barghest', 'shared'), // Barghest
+  bestiarySheetRow('pathfinder-npc-core:dNATu2RQLFYY3hYn', 'hum_bounty_hunter', 'shared'), // Bounty Hunter
+  bestiarySheetRow('pathfinder-monster-core-2:h74BX4Iw78gWewa4', 'mid_mimic', 'shared'), // Mimic
+  bestiarySheetRow('pathfinder-npc-core:94fOoBeUT8PgTywH', 'hum_town_watch_guard', 'shared'), // Palace Guard
+  bestiarySheetRow('pathfinder-npc-core:3Hv0EXBkCOcSOTfp', 'hum_town_watch_guard', 'shared'), // Tidewater Guard
+  bestiarySheetRow('pathfinder-npc-core:0iyGP5rLXE6NxdRr', 'hum_warpriest_zealot', 'shared'), // Zealot of Asmodeus
+  bestiarySheetRow('pathfinder-npc-core:jAdRgBHut1h1et10', 'hum_town_watch_guard', 'shared'), // City Guard Squadron
+  bestiarySheetRow('pathfinder-monster-core:uBNm3R9wbLTPrM9i', 'mid_harpy', 'shared'), // Harpy
+  bestiarySheetRow('pathfinder-monster-core:xTnBWwbZKbhCfHgJ', 'hum_warpriest_zealot', 'shared'), // Lawbringer Warpriest
+  bestiarySheetRow('pathfinder-npc-core:vEdg4AXGWfet1Cgy', 'hum_town_watch_guard', 'shared'), // Captain Of The Guard
+  bestiarySheetRow('pathfinder-monster-core:xgKDQB6ZYmAutwAm', 'mid_hobgoblin_general', 'shared'), // Hobgoblin General
+  bestiarySheetRow('pathfinder-monster-core:Bkr0soTDhQq1qjWx', 'mid_hydra', 'shared'), // Hydra
+  bestiarySheetRow('pathfinder-monster-core:vqYrJ33XgoeQUUle', 'mid_lamia', 'shared'), // Lamia
+  bestiarySheetRow('pathfinder-monster-core:ZeUxgpNi5AXr9pX6', 'mid_manticore', 'shared'), // Manticore (Quill Tail)
+  bestiarySheetRow('pathfinder-monster-core:k89Kw65a4Ip2ZSGA', 'mid_manticore', 'shared'), // Manticore (Scorpion Tail)
+  bestiarySheetRow('pathfinder-monster-core:XZWUQklzWF6YFPmG', 'und_mummy_guardian', 'shared'), // Mummy Guardian
+  bestiarySheetRow('pathfinder-npc-core:sEbc0YrpxVZ9kn1W', 'hum_highwayman_bandit', 'shared'), // Bandit Gang
+  bestiarySheetRow('pathfinder-npc-core:FTqAUF89sIKC0qPm', 'hum_druid_herbalist', 'shared'), // Dedicated Druid
+  bestiarySheetRow('pathfinder-monster-core:QCPpQya5TEUuIxQn', 'mid_medusa', 'shared'), // Medusa
+  bestiarySheetRow('pathfinder-monster-core:0qaGLx8ads9blcfS', 'mid_lamia', 'shared'), // Lamia Matriarch
+  bestiarySheetRow('pathfinder-monster-core:zT3fSxNatEbrkCzN', 'mid_stone_giant', 'shared'), // Stone Giant
+  bestiarySheetRow('strength-of-thousands-bestiary:QMCaqMDvOrmLftM6', 'und_mummy_guardian', 'shared'), // Bog Mummy Amalgamation
+  bestiarySheetRow('pathfinder-npc-core:nN1fOQT8FDgbmQdx', 'hum_mercenary_pikeman', 'shared'), // Mercenary Band
+  bestiarySheetRow('pathfinder-monster-core:S67oZ1mvVNz9FTUE', 'boss_colossal_roc', 'shared'), // Roc
+  bestiarySheetRow('pathfinder-monster-core:rEDhI2oI4TqTICN2', 'mid_fire_giant', 'shared'), // Fire Giant
+  bestiarySheetRow('strength-of-thousands-bestiary:OjqCx6nMwDuVLoqA', 'hum_town_watch_guard', 'shared'), // Jackal Guard
+  bestiarySheetRow('pathfinder-monster-core:Z5QezXy38ZHyt3O3', 'boss_cloud_giant_noble', 'shared'), // Cloud Giant
+  bestiarySheetRow('pathfinder-npc-core:mu8X8nr1HvSfdARc', 'boss_syndicate_kingpin', 'shared'), // Crime Kingpin
+  bestiarySheetRow('pathfinder-npc-core:1K6Zl3EGIRZvC3TO', 'hum_town_watch_guard', 'shared'), // Elven Court Guard
+  bestiarySheetRow('pathfinder-bestiary:t4bHhZBBDUyVzEmf', 'boss_iron_golem_juggernaut', 'shared'), // Iron Golem
+  bestiarySheetRow('pathfinder-bestiary:S35DifoycBwkxaGq', 'und_demilich', 'shared'), // Demilich
+  bestiarySheetRow('pathfinder-bestiary-2:tu31BdhnxNknt7kK', 'boss_inevitable_marut', 'shared'), // Marut
+  bestiarySheetRow('pathfinder-monster-core:mQJL411e9Iz8dJoh', 'boss_radiant_phoenix', 'shared'), // Phoenix
+  bestiarySheetRow('strength-of-thousands-bestiary:sxOuLaNH5VNsRFZf', 'hum_masked_poisoner', 'shared'), // Wereant Poisoner
+  bestiarySheetRow('pathfinder-monster-core-2:p4GHJGguGRp5ucHV', 'boss_shoggoth', 'shared'), // Shoggoth
+  bestiarySheetRow('pathfinder-monster-core-2:6QFK9rCUdHPlTKfv', 'boss_void_cosmic_dragon', 'shared'), // Phase Dragon (Young, Spellcaster)
+  bestiarySheetRow('pathfinder-monster-core-2:Akp3E1BEO0pTsTWY', 'boss_void_cosmic_dragon', 'shared'), // Phase Dragon (Young)
+  bestiarySheetRow('pathfinder-monster-core-2:KMU6KpI33zcE6pfE', 'boss_void_cosmic_dragon', 'shared'), // Phase Dragon (Adult, Spellcaster)
+  bestiarySheetRow('pathfinder-monster-core-2:OEa6bKFqSc11OUl4', 'boss_void_cosmic_dragon', 'shared'), // Phase Dragon (Ancient, Spellcaster)
   // Expansion Pack 1 (12 transparent 4×2 sheets, 96 creatures)
   bestiarySheetRow('pathfinder-monster-core:Cqi8jadYpUTajIC6', 'exp_naiad'), // Naiad (L1)
   bestiarySheetRow('pathfinder-monster-core:aeOzCBpwnUVcpqxI', 'exp_pugwampi'), // Pugwampi (L0)

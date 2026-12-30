@@ -22,7 +22,7 @@ export const WALL_MATERIALS: Readonly<Record<Exclude<WallMaterial, 'unbreakable'
 
 const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
   [{ material: 'unbreakable' }, [
-    'Red Sandstone Canyon Cliff Wall', 'Wind-Scoured Parched Dunes Sandstone Cliff', 'Barnacled Sea-Cave Wall', 'Sea-Cave Basalt Wall', 'Sea-Cave Archway Wall',
+    'Staple tree trunk', 'Red Sandstone Canyon Cliff Wall', 'Wind-Scoured Parched Dunes Sandstone Cliff', 'Barnacled Sea-Cave Wall', 'Sea-Cave Basalt Wall', 'Sea-Cave Archway Wall',
     'Sheer Abyssal Trench Basalt Wall', 'Limestone Sea-Cliff Face', 'Sheer Limestone Cliff Face', 'Sheer Sea-Cliff Basalt Wall', 'SE Cove Cliff Bluff', 'Cavern Back Wall', 'Rock face',
     'Starstone Core Ring Boundary', 'Shimmering Demiplane Hedge Boundary', 'Crystallized Maelstrom Rim', 'Inverted Starstone Chasm Cliff', 'Vault of Keys Orichalcum Dome Wall',
   ]],
@@ -30,14 +30,14 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
     'Orbital Ley-Conduit Bulkhead', 'Golden Azlanti Harmonium Wall', 'Starlight Organ Colonnade', 'Silver Geometry Colonnade', 'Sub-Cathedral Crystal Bulkhead', 'Submerged Azlanti Bulkhead Wall',
     'Iron-Reinforced Rail Depot Wall', 'Geometric Brass Boundary Wall', 'Abyssal Pressure-Dome Bulkhead', 'Gilded Brass Auction Hall Wall', 'Pressurized Steam Boiler', 'Venting Steam Furnace', 'Iron Vault Wall',
   ]],
-  [{ material: 'iron', heightFt: 10, bars: true }, ['Wrought-Iron Estate Fence', 'East chute grate']],
+  [{ material: 'iron', heightFt: 10, bars: true }, ['Wrought-Iron Estate Fence', 'East chute grate', 'Staple iron bars']],
   [{ material: 'iron', heightFt: 5 }, ['Office Mezzanine Rail']],
   [{ material: 'wood' }, [
-    'Transfer House Timber Wall', 'Timber Crane Housing', 'Interior Timber Partition', 'Timber & Plaster Partition', 'Southern Lockup Partition', 'Foyer Arch Partition', 'Bonded Customs Shed Wall',
+    'Staple timber wall', 'Transfer House Timber Wall', 'Timber Crane Housing', 'Interior Timber Partition', 'Timber & Plaster Partition', 'Southern Lockup Partition', 'Foyer Arch Partition', 'Bonded Customs Shed Wall',
     'Dense pine thicket', 'Ancient Shudderwood pines', 'Allied galley mainmast', 'Undead galley mainmast',
   ]],
-  [{ material: 'wood', heightFt: 10 }, ['Ancient Golden Briar Wall', 'Living Evergreen Hedge Wall']],
-  [{ material: 'stone', heightFt: 5 }, ['Starlit Chasm Balustrade', 'Starstone Chasm Parapet', 'Crenellated Sea-Tower Parapet']],
+  [{ material: 'wood', heightFt: 10 }, ['Ancient Golden Briar Wall', 'Living Evergreen Hedge Wall', 'Staple palisade']],
+  [{ material: 'stone', heightFt: 5 }, ['Staple low stone wall', 'Starlit Chasm Balustrade', 'Starstone Chasm Parapet', 'Crenellated Sea-Tower Parapet']],
   [{ material: 'stone', heightFt: 10 }, [
     'Bonded yard wall', 'Broken Angel Statue', 'Sparring Ring Pillar',
     'East churchyard wall', 'West churchyard wall', 'East foundry yard wall', 'West foundry yard wall',
@@ -47,14 +47,14 @@ const kinds: readonly (readonly [MapWallKind, readonly string[]])[] = [
     'Watch-Fort North Rampart', 'West Bastion Wall', 'East Bastion Wall', 'Bastion Curtain Wall', 'West rampart wall', 'East rampart wall', 'South Siege Wall', 'Siege Gatehouse Wall',
   ]],
   [{ material: 'crumbling', heightFt: 10 }, [
-    'Crumbled Cairnlands Wall', 'Ruined Siege Wall', 'Crumbled Watch-Fort Rampart', 'Crumbled Watch-Fort Wall', 'Crumbled South Wall', 'Breached South Rampart', 'Ruined Masonry Wall', 'Collapsed Townhouse', 'Shattered Tenement Corner',
+    'Staple ruined stone wall', 'Crumbled Cairnlands Wall', 'Ruined Siege Wall', 'Crumbled Watch-Fort Rampart', 'Crumbled Watch-Fort Wall', 'Crumbled South Wall', 'Breached South Rampart', 'Ruined Masonry Wall', 'Collapsed Townhouse', 'Shattered Tenement Corner',
   ]],
   [{ material: 'crumbling', heightFt: 15 }, [
     'Ruined Curtain Wall', 'Ruined Watch-Tower Wall', 'Broken Gatehouse Wall', 'Ruined SW Bastion Tower', 'Ruined NW Bastion Tower', 'Collapsed NE Watch-Tower', 'Collapsed Turret', 'SE Ruined Watchtower', 'Broken Bastion',
     'Ruined east abbey wall', 'Ruined north abbey wall', 'Ruined west abbey wall',
   ]],
   [{ material: 'stone' }, [
-    'Hieroglyphic Sandstone Crypt Wall', 'Gilded Pharaonic Sanctum Wall', 'Sandstone Colonnade Perimeter Wall', 'Hieroglyphic Spire Enclosure Wall', 'Buried Sky-Observatory Dome Wall', 'Nexus Antechamber Colonnade',
+    'Staple stone wall', 'Staple column', 'Staple mausoleum wall', 'Hieroglyphic Sandstone Crypt Wall', 'Gilded Pharaonic Sanctum Wall', 'Sandstone Colonnade Perimeter Wall', 'Hieroglyphic Spire Enclosure Wall', 'Buried Sky-Observatory Dome Wall', 'Nexus Antechamber Colonnade',
     'Starstone Cathedral Outer Ring', 'Vaulted Customs Masonry Wall', 'Vaulted Fortress Cistern Wall', 'Veiled Sanctum Obsidian Ring', 'Prismatic Sub-Cathedral Wall', 'Starstone Ring Ward Wall',
     'Copper Pressure-Pipe Masonry Wall', 'Embassy Row Parapet & Vault Bulkhead', 'Vault Stone Wall', 'Ascendant Court Temple Facade', 'Foundry Stone Wall', 'Brick Warehouse', 'Drowned Abyssal Dome Wall',
     'Slate-Roofed Tenement', 'Carved Alghollthu Sanctum Wall', 'Sub-Absalom Foundation Masonry', 'Grand Reliquary Retaining Wall', 'Chelish Rowhouse', 'Shuttered Tenement', 'Cellar Masonry Wall', 'Reinforced Vault Stone Wall',
