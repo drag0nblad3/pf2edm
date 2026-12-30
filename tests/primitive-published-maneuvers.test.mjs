@@ -3,7 +3,8 @@ import catalog from '../src/data/compendium/runtime-monster-maneuvers.json';
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
-import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {publishedPhysicalWeaponIssue} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {publishedManeuverWeapon,publishedManeuverCatalog} from '../src/lib/rules/integration/publishedManeuverSources.ts';
 import {monsterGrabRequest,improvedGrabRequest,holdModifiersCheckpointIssue} from '../src/lib/rules/integration/monsterGrab.ts';
 import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals.ts';
@@ -50,7 +51,14 @@ for(const p of live){
  assert.ok(canShareFootprint(actor,[target]),'Fixture attacker cannot legally occupy target square');
  assert.ok(creatureDistanceFt(actor,target)<=(weapon.isRanged?rangedStrikeLimitFt(weapon,weapon.rangeIncrementFt):meleeReachFt(actor,weapon)),'Fixture must be within native reach or range');
  if(weapon.isRanged)assert.ok(creatureDistanceFt(actor,target)>meleeReachFt(actor,weapon));
- const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:600}};
+ let before=initialCombatantSnapshot([actor,target]);const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:600}};
+ if(publishedPhysicalWeaponIssue(actor,weapon)){
+  const drawn=dispatchCombatAction(before,equipmentRequest('draw:'+p.weaponId,actor.id,'basic:draw',{kind:'weapon',weaponId:weapon.id}),before.revision,geometry,{next:()=>{throw Error('Draw rolled dice');}});
+  assert.equal(drawn.route.route,'resolver');assert.equal(drawn.route.result.status,'completed');
+  const ready=drawn.snapshot.state.find(c=>c.id===actor.id);
+  assert.equal(ready.actionsRemaining,2);assert.equal(publishedPhysicalWeaponIssue(ready,weapon),undefined);
+  before=initialCombatantSnapshot(drawn.snapshot.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c));
+ }
  const makeRequest={'improved-grab':improvedGrabRequest,grab:monsterGrabRequest,knockdown:wolfKnockdownRequest,push:(id,a,t)=>radialFollowupRequest(id,a,t,'away'),'improved-push':improvedPushRequest,
   'improved-knockdown':(id,a,t)=>freeStrikeFollowupRequest(id,a,{type:'improved-knockdown',targetId:t})}[p.effect];
  const request=makeRequest('rider:'+p.weaponId,actor.id,target.id);

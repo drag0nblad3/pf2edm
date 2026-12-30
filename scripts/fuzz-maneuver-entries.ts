@@ -6,12 +6,13 @@ import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {creatureSourceFacts} from '../src/data/compendium/creature-facts';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {creatureDistanceFt,normalizeCreatureSize,footprintWidth} from '../src/lib/rules/combat/gridGeometry';
-import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {freeStrikeFollowupRequest} from '../src/lib/rules/integration/freeStrikeFollowup';
 import {monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
 import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals';
 import {radialFollowupRequest} from '../src/lib/rules/integration/radialStrikeFollowup';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import {publishedPhysicalWeaponIssue} from '../src/lib/rules/integration/publishedReloadStock';
 import {publishedAffliction,afflictionStrikeEffects} from '../src/lib/rules/imports/publishedAfflictions';
 import type {ActionRequest,CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -25,6 +26,7 @@ export interface PublishedManeuver {kind:'grab'|'knockdown'|'push';free:boolean;
 export function publishedManeuver(doc:SourceDoc):PublishedManeuver{
  const m=/^(Improved )?(Grab|Knockdown|Push)(?: (\d+) feet)?$/i.exec(doc.name),type=doc.system.actionType?.value;
  if(!m||(type==='free')!==!!m[1]||type!=='free'&&doc.system.actions?.value!==1)throw Error('No published maneuver');
+ if(doc.system.attackEffects&&!doc.system.attackEffects.value?.includes((m[1]?'improved-':'')+m[2].toLowerCase()))throw Error('Strike does not list the compiled maneuver');
  return {kind:m[2].toLowerCase() as PublishedManeuver['kind'],free:!!m[1],feet:Number(m[3]??5)};
 }
 /** `expect` differs from the document only in the harness's own tests. */
@@ -56,8 +58,16 @@ export function checkManeuverEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
   // Poison would change the target's saves, and only the maneuver is measured here.
   const victim=person({id:'victim',side:'pc',...strikeFixtureTargetPosition({...brute,x:15,y:15} as Combatant,weapon),...(weapon.isRanged?{x:15+footprintWidth(brute)+2,y:15}:{}),...(tiny?{size:'Small'}:{}),level:brute.level,ac:misses?200:1,immunities:['poison'],
    saves:{fortitude:expect.kind==='knockdown'?90:save,reflex:expect.kind==='knockdown'?save:90,will:0}} as Partial<Combatant>);
-  const actor={...brute,x:15,y:15,zFt:0,actionsRemaining:actions,attacksThisTurn:before} as Combatant,at=(r:Run,id:string)=>r.snapshot.state.find(c=>c.id===id)!;
+  let actor={...brute,x:15,y:15,zFt:0,actionsRemaining:actions,attacksThisTurn:before} as Combatant;const at=(r:Run,id:string)=>r.snapshot.state.find(c=>c.id===id)!;
   try{
+   // Prepare a stowed source-owned physical Strike with a real paid Draw
+   // on the preceding turn. The fuzzed turn then starts with its chosen budget.
+   if(publishedPhysicalWeaponIssue(actor,weapon)){
+    const ready=initialCombatantSnapshot([{...actor,actionsRemaining:3,attacksThisTurn:0},victim]);
+    const drawn=dispatchCombatAction(ready,equipmentRequest('draw-'+trial,actor.id,'basic:draw',{kind:'weapon',weaponId:weapon.id}),ready.revision,geometry,random);
+    if(!settled(drawn)||at(drawn,actor.id).actionsRemaining!==2||publishedPhysicalWeaponIssue(at(drawn,actor.id),weapon))throw Error('source-owned physical Draw did not settle');
+    actor={...at(drawn,actor.id),actionsRemaining:actions,attacksThisTurn:before};
+   }
    const start=initialCombatantSnapshot([actor,victim]);
    if(settled(dispatchCombatAction(start,request('early-'+trial),0,geometry,random)))throw Error('used without a hit');
    const hit=dispatchCombatAction(start,strikeRequest('strike-'+trial,brute.id,'victim',weapon.id),0,geometry,random);
