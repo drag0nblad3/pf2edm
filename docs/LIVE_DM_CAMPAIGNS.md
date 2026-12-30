@@ -2,7 +2,7 @@
 
 A live campaign is a skeleton the AI DM improvises around. You write JSON; no code changes are needed. The rules engine still rolls every die and keeps every secret.
 
-**Status:** live campaigns exist only in builds made with `VITE_LIVE_DM=1`. Every other build leaves the code out entirely, so the normal game stays offline. Whether this belongs on `main` is the owner's decision.
+**Status:** live campaigns exist only in builds made with `VITE_LIVE_DM=1`. Every other build leaves the code out entirely, so the normal game stays offline. `AGENTS.md` allows live AI in this area; `scripts/live-ai-allowed.json` lists it and `scripts/check-no-live-ai.mjs` enforces it.
 
 A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
 
