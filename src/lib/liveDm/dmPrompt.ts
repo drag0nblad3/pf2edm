@@ -1,5 +1,6 @@
 import {CLUES,FOES,NPCS,PUBLIC_FACTS,foeLevel,type FoeKind} from './tavernStory';
 import {SPEECH_RULES,speechLine,strangerSpeech} from './speech';
+import {FEASIBILITY_RULES,heroLine} from './feasibility';
 import {PACING_RULES,pacingLine} from './pacing';
 import {npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
@@ -22,10 +23,12 @@ ${SPEECH_RULES}
 
 ${PACING_RULES}
 
+${FEASIBILITY_RULES}
+
 HOW TO ASK THE ENGINE
 After the prose, if you need the engine, add one last line: ${MARK} followed by a JSON array. Leave the line out when you need nothing. Never mention it in the prose. Requests:
-{"do":"check","skill":"diplomacy","difficulty":"easy|standard|hard|extreme","reason":"Calm Maren down","npc":"maren","clue":"fear","hero":"Name"}
-  skill is any Pathfinder skill or "perception" (use it to read people or notice things). npc, clue and hero are optional. Name a clue when success would uncover it.
+{"do":"check","skill":"diplomacy","difficulty":"easy|standard|hard|extreme","reason":"Calm Maren down","npc":"maren","clue":"fear","hero":"Name","trained":true}
+  skill is any Pathfinder skill or "perception" (use it to read people or notice things). npc, clue, hero and trained are optional. Name a clue when success would uncover it.
 {"do":"fight","foes":[{"kind":"pirate","name":"Gaff Street Knife"}],"dangerous":false,"reason":"Hasp's crew draws steel"}
   Only when violence truly starts. Stop the prose as the first blow is about to land. The engine balances the numbers.
 {"do":"attitude","npc":"maren","change":1}  up only after a successful check aimed at that NPC; down whenever the party earns it.
@@ -42,7 +45,8 @@ function situation(state:TavernState):string {
   const open=CLUES.filter(c=>state.clues.includes(c.id)),locked=CLUES.filter(c=>!state.clues.includes(c.id));
   return `SITUATION RIGHT NOW
 ${pacingLine(state.log)}
-Heroes (level ${partyLevel(state.party)}): ${state.party.map(p=>`${p.name}, ${p.ancestry} ${p.className}, ${p.currentHp}/${p.maxHp} HP`).join('; ')}.
+Heroes (level ${partyLevel(state.party)}):
+${state.party.map(heroLine).join('\n')}
 People: ${NPCS.filter(n=>npcPresent(state,n.id)).map(n=>`${n.name} (id ${n.id}), ${n.role}, ${state.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`).join('\n')}
 The next person you invent: ${speechLine(strangerSpeech(state.log.length))}
 Clues the party has: ${open.length?open.map(c=>`${c.id}: ${c.truth}`).join('\n'):'none yet.'}
