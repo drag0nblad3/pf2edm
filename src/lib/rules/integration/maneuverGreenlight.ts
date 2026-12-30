@@ -45,7 +45,7 @@ export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,en
   ['criticalSuccess',-10,'Restrained'],['success',0,'Grabbed'],['failure',1,null],['criticalFailure',10,null],
  ] as const){
   try{
-   const t={id:'grab-greenlight-target',name:'Grab probe',side:'pc',x:a.x+footprintWidth(a),y:a.y,zFt:0,size:'Small',level:a.level,
+   const t={id:'grab-greenlight-target',name:'Grab probe',side:'pc',x:a.x+footprintWidth(a)+(w.isRanged?2:0),y:a.y,zFt:0,size:'Small',level:a.level,
     actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
     reactionAvailable:false,defeated:false,heroPoints:0,ac:Math.max(1,w.attackBonus+10),speedFt:25,vision:'normal',initiative:1,
     saves:{fortitude:skill+1+offset,reflex:skill+1+offset,will:0},skills:{},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;

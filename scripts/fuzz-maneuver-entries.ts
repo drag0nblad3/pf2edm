@@ -5,7 +5,7 @@
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {creatureSourceFacts} from '../src/data/compendium/creature-facts';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {creatureDistanceFt,normalizeCreatureSize} from '../src/lib/rules/combat/gridGeometry';
+import {creatureDistanceFt,normalizeCreatureSize,footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {freeStrikeFollowupRequest} from '../src/lib/rules/integration/freeStrikeFollowup';
 import {monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
@@ -34,8 +34,8 @@ export function checkManeuverEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
  if(!published||gap)return {...none,gaps:[gap??'creature is not in the runtime bestiary']};
  const encounter={id:'maneuver',title:'Maneuver',gridWidth:40,gridHeight:40,ambientLight:'bright',enemies:[instantiateCreature({compendiumId:root,id:'brute',spawnX:15,spawnY:15})],terrainTiles:[],pcSpawns:[]} as unknown as CombatEncounterData;
  const brute=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,slug=(expect.free?'improved-':'')+expect.kind;
- const listed=published.strikes.filter(s=>!s.isRanged&&(s.attackEffects as readonly string[]).includes(slug)).map(s=>brute.weapons.find(w=>w.id===s.id)!);
- if(!listed.length)return {...none,gaps:['no melee Strike lists it']};
+ const listed=published.strikes.filter(s=>(!s.isRanged||expect.kind==='push')&&(s.attackEffects as readonly string[]).includes(slug)).map(s=>brute.weapons.find(w=>w.id===s.id)!);
+ if(!listed.length)return {...none,gaps:['no eligible Strike lists it']};
  const venom=publishedAffliction(root),weapons=listed.filter(w=>!strikeWeaponTraitIssue(brute,w,encounter)&&!strikeWeaponEffectIssue(brute,w,!!venom&&!!afflictionStrikeEffects(venom,w.id)));
  if(weapons.length!==listed.length)return {...none,gaps:['a Strike that lists it is not native']};
  const athletics=(published.skills as Record<string,number|undefined>).athletics??creatureSourceFacts[root]?.attributes.str;
@@ -54,7 +54,7 @@ export function checkManeuverEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
   const save=athletics-10+roll(22),misses=roll(6)===0,actions=broke?1:2+roll(2);
   const label=entry.sourceId+' #'+trial+' '+weapon.name+' save '+save+' after '+before+' attacks';
   // Poison would change the target's saves, and only the maneuver is measured here.
-  const victim=person({id:'victim',side:'pc',...strikeFixtureTargetPosition({...brute,x:15,y:15} as Combatant,weapon),...(tiny?{size:'Small'}:{}),level:brute.level,ac:misses?200:1,immunities:['poison'],
+  const victim=person({id:'victim',side:'pc',...strikeFixtureTargetPosition({...brute,x:15,y:15} as Combatant,weapon),...(weapon.isRanged?{x:15+footprintWidth(brute)+2,y:15}:{}),...(tiny?{size:'Small'}:{}),level:brute.level,ac:misses?200:1,immunities:['poison'],
    saves:{fortitude:expect.kind==='knockdown'?90:save,reflex:expect.kind==='knockdown'?save:90,will:0}} as Partial<Combatant>);
   const actor={...brute,x:15,y:15,zFt:0,actionsRemaining:actions,attacksThisTurn:before} as Combatant,at=(r:Run,id:string)=>r.snapshot.state.find(c=>c.id===id)!;
   try{

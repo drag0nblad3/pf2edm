@@ -1,5 +1,6 @@
 import {ownDamageTypes,playsWholeWeapon} from '../effects/weaponDamage';
 import {constantStrikeAttachment} from '../imports/creatureConstants';
+import {publishedManeuverStrike} from './publishedManeuverSources';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ownedFormStrike} from './battleFormState';
 import {prototypeProjectile} from './constructCompanion';
@@ -57,7 +58,7 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  * Actual thrown weapons and special loading modes still require their own
  * mechanical ownership and effects. */
 export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- return w.isRanged&&(!w.attackEffects?.length||!!ownedStrikeSaveRider(a,w)||constantStrikeAttachment(a,w))&&exactPublishedPlacement(a,w,encounter);
+ return w.isRanged&&(!w.attackEffects?.length||!!ownedStrikeSaveRider(a,w)||constantStrikeAttachment(a,w)||publishedManeuverStrike(a,w))&&exactPublishedPlacement(a,w,encounter);
 }
 /** This Strike is the pinned creature's own, unchanged but for its template. */
 export function exactPublishedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
