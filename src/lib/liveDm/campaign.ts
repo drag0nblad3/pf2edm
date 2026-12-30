@@ -1,9 +1,11 @@
-import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
+import type {CharacterSheet,CombatEncounterData,EnemyStatblock} from '../../types/pf2e';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
 import {createCampaignState} from '../../data/campaigns/factory';
 import {hasSupportedCombatAction,lookupCreature} from '../bestiary';
 import {NPC_GENERATED_PORTRAITS} from '../../data/tokenAssetCatalog';
+import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
+import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
 import {applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
@@ -83,14 +85,35 @@ export function loadLiveCampaigns():LiveCampaign[] {
   return Object.entries(campaignFiles()).map(([path,file])=>{const dir=path.replace(/campaign\.json$/,'scenes/');return assemble(file,scenes.filter(([p])=>p.startsWith(dir)).map(([,s])=>s));});
 }
 
+function defaultStandaloneMap(entry:BattlemapIndexEntry,backgroundMapUrl:string):CombatEncounterData {
+  const cols=entry.gridCols,rows=entry.gridRows,clampX=(x:number)=>Math.max(1,Math.min(cols-2,x)),clampY=(y:number)=>Math.max(1,Math.min(rows-2,y));
+  const midX=Math.floor(cols/2),xs=[clampX(midX-2),clampX(midX),clampX(midX+2)];
+  const pcY1=clampY(rows-3),pcY2=clampY(rows-4),foeY1=clampY(2),foeY2=clampY(3);
+  const pcSpawns=[...xs.map(x=>({x,y:pcY1})),...xs.map(x=>({x,y:pcY2}))];
+  const enemySpots=[...xs.map(x=>({x,y:foeY1})),...xs.map(x=>({x,y:foeY2}))];
+  const enemies=enemySpots.map((spot,i)=>({id:`${entry.id}-spawn-${i+1}`,name:`Foe Spawn ${i+1}`,spawnX:spot.x,spawnY:spot.y}) as EnemyStatblock);
+  return {id:entry.id,title:entry.title,subtitle:entry.shortLabel,severity:'Moderate',xpReward:80,description:entry.description,gridWidth:cols,gridHeight:rows,ambientLight:entry.lighting,backgroundMapUrl,terrainTiles:[],pcSpawns,enemies};
+}
+
 let maps:Map<string,CombatEncounterData>|undefined;
-/** Every authored fight with a painted map, by encounter id: its picture, terrain and starting squares are reusable. */
+/** Every reusable battlemap by index id (plus authored encounter ids for backwards compatibility): merges authored terrain/spawns when linked, or supplies default spawn zones for standalone maps. */
 export function mapLibrary():ReadonlyMap<string,CombatEncounterData> {
   if(maps)return maps;
-  const found=new Map<string,CombatEncounterData>(),add=(e:CombatEncounterData)=>{if(e.backgroundMapUrl&&e.enemies.length)found.set(e.id,e);};
+  const found=new Map<string,CombatEncounterData>(),authored=new Map<string,CombatEncounterData>();
+  const add=(e:CombatEncounterData)=>{if(e.backgroundMapUrl&&e.enemies.length){authored.set(e.id,e);found.set(e.id,e);}};
   for(const sessions of [createCampaignState().sessions,...listAdventurePathModules().map(m=>m.sessions??[])])
     for(const s of sessions)for(const n of Object.values(s.nodes))if(n.type==='combat')add(n.encounter);
-  for(const m of listAdventurePathModules())for(const e of m.encounters??[])if(!found.has(e.id)&&e.backgroundMapUrl)try{add(compileEncounterSpec(e));}catch{/* An unfinished fight has no map to lend. */}
+  for(const m of listAdventurePathModules())for(const e of m.encounters??[])if(!authored.has(e.id)&&e.backgroundMapUrl)try{add(compileEncounterSpec(e));}catch{/* An unfinished fight has no map to lend. */}
+  for(const entry of Object.values(BATTLEMAP_INDEX)){
+    const url=resolveBattlemapUrl(entry.id);
+    if(!url)continue;
+    const template=entry.linkedEncounterIds?.map(id=>authored.get(id)).find((e):e is CombatEncounterData=>Boolean(e));
+    if(template){
+      found.set(entry.id,{...template,id:entry.id,title:entry.title,subtitle:entry.shortLabel,description:entry.description,backgroundMapUrl:url});
+    }else{
+      found.set(entry.id,defaultStandaloneMap(entry,url));
+    }
+  }
   return maps=found;
 }
 

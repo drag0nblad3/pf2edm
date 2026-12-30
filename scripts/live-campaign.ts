@@ -7,7 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
-import {assemble,checkCampaign,mapLibrary} from '../src/lib/liveDm/campaign';
+import {assemble,checkCampaign} from '../src/lib/liveDm/campaign';
+import {searchBattlemaps} from '../src/data/battlemapIndexMetadata';
 import {hasSupportedCombatAction,searchCreatures} from '../src/lib/bestiary';
 import {equipmentUnitPrice,searchEquipment} from '../src/lib/equipmentCompendium';
 import {lookupEnemySprite} from '../src/data/enemySpriteMap';
@@ -30,8 +31,9 @@ if(import.meta.main){
     }
     process.exit(bad?1:0);
   }else if(command==='maps'){
-    const seen=new Set<string>();
-    for(const [id,e] of mapLibrary())if(!seen.has(e.backgroundMapUrl!)&&has([id,e.title,e.subtitle,e.description,e.backgroundMapUrl].join(' '),rest)){seen.add(e.backgroundMapUrl!);console.log(`${id} | ${e.title} | ${e.gridWidth}x${e.gridHeight} | room for ${Math.min(6,e.enemies.length)} foes | ${path.basename(e.backgroundMapUrl!)}`);}
+    for(const entry of searchBattlemaps(rest)){
+      console.log(`${entry.id} | ${entry.title} | ${entry.gridCols}x${entry.gridRows} | ${entry.biome}/${entry.setting} | ${entry.features.join(', ')} | ${path.basename(entry.assetPath)}`);
+    }
   }else if(command==='creatures'){
     const [min,max,...words]=rest;
     for(const c of searchCreatures({minLevel:Number(min),maxLevel:Number(max)}))if(hasSupportedCombatAction(c)&&has([c.name,...c.traits].join(' '),words))console.log(`${c.id} | ${c.name} | level ${c.level} | ${c.traits.join(', ')} | ${lookupEnemySprite(c.id)?'own art':'stand-in art'}`);
