@@ -254,6 +254,12 @@ function syncArchetypeItems(pc: CharacterSheet, d: DailyResources, refill: boole
   });
 }
 
+/** Focus Points ten minutes of Refocus gives back: one, or two for a psychic who has spent them only on their own spells. */
+export function refocusGain(pc:Pick<CharacterSheet,'className'|'focusSpells'|'focusPointsMax'>,daily:DailyResources|undefined,current:number):number{
+ const spent=daily?.psychicNonClassFocusSpent,gain=pc.className.toLowerCase()==='psychic'&&spent!==true&&(spent===false||pc.focusSpells.length===0)?2:1;
+ return Math.max(0,Math.min(pc.focusPointsMax-current,gain));
+}
+
 export function spendArchetypeItem(daily: DailyResources | undefined, key: string): DailyResources | undefined {
   if (!daily?.archetypeItems) return daily;
   return { ...daily, archetypeItems: daily.archetypeItems.map((i) => (i.key === key ? { ...i, current: Math.max(0, i.current - 1) } : i)) };
