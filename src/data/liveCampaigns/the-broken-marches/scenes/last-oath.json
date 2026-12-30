@@ -1,0 +1,80 @@
+{
+  "id": "last-oath",
+  "arc": "oath",
+  "title": "The Last Oath",
+  "place": "Blackgate — containment chamber",
+  "tags": [
+    "oath",
+    "blackgate — containment chamber",
+    "rowan",
+    "osric",
+    "marches"
+  ],
+  "opening": "The stone floor shivers beneath the last ring of lanterns. A dark shape moves beyond a cracked barrier, and the air has the bitter scent of old iron. Rowan raises her lantern as Osric opens the copied maintenance plan.",
+  "setting": "The containment chamber is unstable. The heroes must confront the danger if violence starts and may attempt to stabilize the seal using learned instructions. Allied arrangements affect the narration and available helpers, not arbitrary combat statistics. If defeated, the party is extracted and must choose between renewed containment efforts and evacuation. Do not conclude before an actual confrontation or deliberate evacuation decision; tell the ending according to what the engine and players resolve.",
+  "goal": "Confront the danger and establish whether the seal is stable or a withdrawal is required.",
+  "people": [
+    "rowan",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "last-oath-lead",
+      "topic": "What contingency remains if the confrontation cannot be won immediately?",
+      "ease": "standard",
+      "truth": "The manual cut-off can isolate the inner chamber and buy enough time for evacuation; the wardens can stabilize the perimeter. A permanent victory requires resolving the danger or securing lasting containment.",
+      "known": "The manual cut-off can isolate the inner chamber and buy enough time for evacuation; the wardens can stabilize the perimeter. A permanent victory requires resolving the danger or securing lasting containment.",
+      "teller": "rowan",
+      "needs": "isolation-lead"
+    },
+    {
+      "id": "containment-proof",
+      "topic": "How can the wardens tell whether containment holds?",
+      "ease": "standard",
+      "truth": "The three station lamps must remain steady and the circuit inspected safely. Actual success depends on the resolved operation and confrontation.",
+      "known": "The three station lamps must remain steady and the circuit inspected safely. Actual success depends on the resolved operation and confrontation.",
+      "teller": "osric"
+    }
+  ],
+  "exits": [
+    {
+      "to": "blackgate-muster",
+      "label": "The Muster at Blackgate"
+    },
+    {
+      "to": "free-marches",
+      "label": "A Free Marches",
+      "needs": [
+        "last-oath-lead"
+      ]
+    }
+  ],
+  "map": "enc-azlanti-resonance-sanctum",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:hvVFocY8r72XEaqQ",
+      "name": "Varkul, the Omox"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "Rowan and the surviving wardens extract the company to the protected passage at 1 HP and isolate the chamber. Varkul is not declared defeated. The Marches can evacuate or the party can regroup and return to finish the confrontation.",
+  "defeatClues": [
+    "last-oath-lead"
+  ],
+  "loot": [
+    {
+      "id": "last-oath-reward",
+      "where": "Recovered valuables from a sealed outer supply chamber",
+      "gold": 500,
+      "items": [
+        {
+          "equipment": "equipment:pOoEiuEuITm4I2Il",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "last-oath-lead"
+      ]
+    }
+  ]
+}

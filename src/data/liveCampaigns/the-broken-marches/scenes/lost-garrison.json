@@ -1,0 +1,83 @@
+{
+  "id": "lost-garrison",
+  "arc": "ashwatch",
+  "title": "The Lost Garrison",
+  "place": "Fort Ashwatch — barracks",
+  "tags": [
+    "ashwatch",
+    "fort ashwatch — barracks",
+    "osric",
+    "rowan",
+    "marches"
+  ],
+  "opening": "The barracks hold a row of iron bedsteads, each neatly made with cloth that has turned to dust. Someone carved names into the underside of a table. Osric touches the nearest inscription with a trembling hand.",
+  "setting": "Old mourning customs matter. Some remains are restless, while others may yield to respectful funerary rites. Rowan seeks the fate of the garrison and will help identify its names. The records are incomplete but useful.",
+  "goal": "Search the barracks and recover the history of the missing defenders.",
+  "people": [
+    "osric",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "lost-garrison-lead",
+      "topic": "What happened during the garrison’s final watch?",
+      "ease": "standard",
+      "truth": "The garrison evacuated civilians before abandoning the lower chapel; the last entries refer to maintaining a defensive circuit rather than a military retreat.",
+      "known": "The garrison evacuated civilians before abandoning the lower chapel; the last entries refer to maintaining a defensive circuit rather than a military retreat.",
+      "teller": "osric"
+    },
+    {
+      "id": "garrison-names",
+      "topic": "Who is recorded in the garrison rolls?",
+      "ease": "standard",
+      "truth": "The names include settlers, crusaders and woodland volunteers who served together.",
+      "known": "The names include settlers, crusaders and woodland volunteers who served together."
+    }
+  ],
+  "exits": [
+    {
+      "to": "courtyard",
+      "label": "Ashwatch Courtyard"
+    },
+    {
+      "to": "sealed-chapel",
+      "label": "The Sealed Chapel"
+    }
+  ],
+  "map": "ashes-enc-s2c-ossuary-gallery",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:DBTbqI9QQRtlJwWh",
+      "name": "Wight"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+      "name": "Ghoul Soldier"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+      "name": "Skeleton Guard"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "lost-garrison-lead"
+  ],
+  "loot": [
+    {
+      "id": "lost-garrison-reward",
+      "where": "Old garrison equipment released by Rowan",
+      "gold": 25,
+      "items": [
+        {
+          "equipment": "equipment:DxCuJKynlnMQZHgp",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "lost-garrison-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "isolation",
+  "arc": "oath",
+  "title": "The Three Stations",
+  "place": "Blackgate — mechanism hall",
+  "tags": [
+    "oath",
+    "blackgate — mechanism hall",
+    "tink",
+    "osric",
+    "marches"
+  ],
+  "opening": "Three sets of levers flank a deep channel. A ward-lamp flickers out, then relights. Tink pulls a folded copy of the engineering diagram from his coat.",
+  "setting": "The known maintenance plans allow a careful sequence. Use engine checks or listed challenges for uncertain operations; workers may complete secondary tasks if the party arranged help. No invented numeric modifiers.",
+  "goal": "Isolate the engine and stabilize access to the final chamber.",
+  "people": [
+    "tink",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "isolation-lead",
+      "topic": "What is the safe sequence of the manual stations?",
+      "ease": "standard",
+      "truth": "Close the feed, isolate the engine and reconnect the containment circuit in that order. The operation can be checked from a sheltered inspection panel.",
+      "known": "Close the feed, isolate the engine and reconnect the containment circuit in that order. The operation can be checked from a sheltered inspection panel.",
+      "teller": "osric"
+    }
+  ],
+  "exits": [
+    {
+      "to": "blackgate-wall",
+      "label": "The Outer Bastion"
+    },
+    {
+      "to": "last-parley",
+      "label": "The Marshal’s Choice",
+      "needs": [
+        "isolation-lead"
+      ]
+    },
+    {
+      "to": "last-oath",
+      "label": "The Last Oath",
+      "needs": [
+        "isolation-lead"
+      ]
+    }
+  ],
+  "map": "enc-s7-relay-vault-climax",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd",
+      "name": "Animated Furnace"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+      "name": "Clockwork Mage"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "name": "Golem"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "isolation-lead"
+  ],
+  "activities": [
+    {
+      "id": "isolation-hazard",
+      "kind": "hazard",
+      "title": "The Buckling Platform",
+      "when": "The party approaches the inspection panel across an unstable platform.",
+      "scene": {
+        "narration": "The iron grating shudders above the gear channel.",
+        "options": [
+          {
+            "id": "isolation-option-0",
+            "label": "Brace the frame",
+            "skill": "crafting",
+            "dc": 27
+          },
+          {
+            "id": "isolation-option-1",
+            "label": "Cross the stable rail",
+            "skill": "acrobatics",
+            "dc": 27
+          }
+        ],
+        "trap": {
+          "name": "The Buckling Platform",
+          "level": 10,
+          "traits": [
+            "mechanical"
+          ],
+          "group": "isolation",
+          "catches": "party",
+          "save": "reflex",
+          "dc": 27,
+          "basicSave": true,
+          "damage": [
+            {
+              "formula": "6d6",
+              "type": "bludgeoning"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "isolation-reward",
+      "where": "Last Lantern reserve released for the final expedition",
+      "gold": 400,
+      "items": [
+        {
+          "equipment": "equipment:pNQJ9PTOEHxEZCgp",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:c21stU5rhN4F2fZl",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "isolation-lead"
+      ]
+    }
+  ]
+}

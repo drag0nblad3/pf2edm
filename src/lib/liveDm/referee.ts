@@ -78,6 +78,8 @@ export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?
   party.filter(p=>canTry(p,{skill,trained})).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
 
 const str=(v:unknown,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
+// Authored clue IDs are identifiers, not display text. Never truncate them into another ID.
+const clueId=(v:unknown)=>typeof v==='string'?v.trim():'';
 export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
 const attitudeAt=(state:TavernState,npc:string)=>ATTITUDES.indexOf(state.attitudes[npc]);
 const EASE_ORDER:readonly Ease[]=['easy','standard','hard','extreme'];
@@ -114,7 +116,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         if(after==='result'){refuse('A result has just been narrated; wait for the player before asking for another check.');break;}
         if(!isCheckSkill(r.skill)){refuse('Unknown skill "'+str(r.skill,30)+'".');break;}
         let ease:Ease=EASE_ORDER.includes(r.difficulty as Ease)?r.difficulty as Ease:'standard';
-        const clue=str(r.clue,20)||undefined,npc=world.npcs.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc),world)?String(r.npc):undefined;
+        const clue=clueId(r.clue)||undefined,npc=world.npcs.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc),world)?String(r.npc):undefined;
         if(clue&&!clueOpen(world,state,clue)){refuse('Clue "'+clue+'" is not available yet or is already known. Ask for the check without it, or let the story lead there first.');break;}
         if(clue){
           const least=world.clues.find(c=>c.id===clue)!.ease;
@@ -187,7 +189,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         break;
       }
       case 'reveal':{
-        const id=str(r.clue,20),clue=world.clues.find(c=>c.id===id);
+        const id=clueId(r.clue),clue=world.clues.find(c=>c.id===id);
         if(!clue||!clueOpen(world,state,id)){refuse('Clue "'+id+'" cannot be revealed now.');break;}
         if(!clue.teller||!npcPresent(state,clue.teller,world)||attitudeAt(state,clue.teller)<3){refuse('Nobody present is friendly enough to give up "'+id+'". It takes a check.');break;}
         state=learn(world,state,id);

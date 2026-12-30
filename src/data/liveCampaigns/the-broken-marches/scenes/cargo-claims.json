@@ -1,0 +1,163 @@
+{
+  "id": "cargo-claims",
+  "arc": "lords",
+  "title": "Cargo Under Seal",
+  "place": "Eastmere — bonded warehouse",
+  "tags": [
+    "lords",
+    "eastmere — bonded warehouse",
+    "pella",
+    "vale",
+    "marches"
+  ],
+  "opening": "A red wax seal hangs from the warehouse doors. Two sets of weights sit on a clerk’s desk, and the smell of river tar fills the passage.",
+  "setting": "The warehouse holds disputed goods and payroll records. Vale insists a lawful inspection is possible. Guards may bar unauthorized entry; the party can obtain access through the merchants or infiltrate if negotiations fail.",
+  "goal": "Inspect the contested cargo and trace the paperwork.",
+  "people": [
+    "pella",
+    "vale"
+  ],
+  "clues": [
+    {
+      "id": "cargo-claims-lead",
+      "topic": "What does the payroll evidence establish?",
+      "ease": "standard",
+      "truth": "The pay records name Iron Banner Sergeant Vale’s intermediary as the funder of several original roadside raider attacks, intended to make protection contracts seem essential.",
+      "known": "The pay records name Iron Banner Sergeant Vale’s intermediary as the funder of several original roadside raider attacks, intended to make protection contracts seem essential.",
+      "teller": "pella"
+    }
+  ],
+  "exits": [
+    {
+      "to": "eastmere",
+      "label": "The Eastmere Assembly"
+    },
+    {
+      "to": "ironhold-audience",
+      "label": "An Audience at Ironhold",
+      "needs": [
+        "cargo-claims-lead"
+      ]
+    }
+  ],
+  "map": "enc-s3-warehouse-breach",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:JwOlSrHk1pkAKMRn",
+      "name": "Hobgoblin Archer"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:httXfBPGseF9csXa",
+      "name": "Bugbear Tormentor"
+    },
+    "foe-3": {
+      "creature": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+      "name": "Guard"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "cargo-claims-lead"
+  ],
+  "activities": [
+    {
+      "id": "cargo-claims-infiltration",
+      "kind": "infiltration",
+      "title": "Warehouse Papers",
+      "when": "The party attempts discreet access to the contested warehouse.",
+      "scene": {
+        "narration": "Two patrols cross the quay and a clerk watches the seal.",
+        "maxAwareness": 6,
+        "targetInfiltrationPoints": 4,
+        "awarenessThresholds": [
+          {
+            "points": 3,
+            "title": "Suspicion",
+            "effectDescription": "The guards become more alert."
+          }
+        ],
+        "entryVectors": [
+          {
+            "id": "cargo-claims-front",
+            "label": "Use a plausible pretext",
+            "description": "Approach visibly with a story.",
+            "startingAwareness": 1
+          },
+          {
+            "id": "cargo-claims-side",
+            "label": "Use the overlooked approach",
+            "description": "Move quietly near the edge.",
+            "startingAwareness": 0
+          }
+        ],
+        "cleanSummary": "The party obtains an opportunity to inspect the records.",
+        "blownCoverSummary": "The clerk calls for help; Pella can obtain testimony or the party can negotiate access.",
+        "obstacles": [
+          {
+            "id": "cargo-claims-stage-0",
+            "stageLabel": "Stage 1",
+            "title": "Quayside",
+            "description": "A guard counts the incoming carts.",
+            "pointsRequired": 2,
+            "approaches": [
+              {
+                "id": "cargo-claims-approach-0-0",
+                "label": "Blend with the workers",
+                "skill": "deception",
+                "dc": 19,
+                "flavor": "Look busy."
+              },
+              {
+                "id": "cargo-claims-approach-0-1",
+                "label": "Slip between crates",
+                "skill": "stealth",
+                "dc": 19,
+                "flavor": "Use cover."
+              }
+            ]
+          },
+          {
+            "id": "cargo-claims-stage-1",
+            "stageLabel": "Stage 2",
+            "title": "Ledger Alcove",
+            "description": "The records are stored behind a wooden partition.",
+            "pointsRequired": 2,
+            "approaches": [
+              {
+                "id": "cargo-claims-approach-1-0",
+                "label": "Find the docket code",
+                "skill": "society",
+                "dc": 19,
+                "flavor": "Recognize the numbering."
+              },
+              {
+                "id": "cargo-claims-approach-1-1",
+                "label": "Open the cabinet",
+                "skill": "thievery",
+                "dc": 19,
+                "flavor": "Avoid breaking the seal."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "cargo-claims-reward",
+      "where": "Compact’s investigation payment and unclaimed goods",
+      "gold": 40,
+      "items": [
+        {
+          "equipment": "equipment:DxCuJKynlnMQZHgp",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "cargo-claims-lead"
+      ]
+    }
+  ]
+}

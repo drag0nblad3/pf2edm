@@ -1,0 +1,61 @@
+{
+  "id": "harvest-feast",
+  "arc": "boughs",
+  "title": "The Harvest Feast",
+  "place": "Briarbridge — river market",
+  "tags": [
+    "boughs",
+    "briarbridge — river market",
+    "mara",
+    "ysold",
+    "marches"
+  ],
+  "opening": "Long tables fill the market, decorated with late flowers and bright cloth. Farmers and forest visitors trade jokes beneath a newly painted sign. A courier arrives with a dust-covered satchel.",
+  "setting": "Honor any real reconciliation reached by earlier choices; the feast is an opportunity, not proof all is well. Reports of armed road closures arrive from the east. The town is safe and can resupply the company.",
+  "goal": "Report the woodland investigation and plan protection for settlements threatened by armed conflict.",
+  "people": [
+    "mara",
+    "ysold"
+  ],
+  "clues": [
+    {
+      "id": "harvest-feast-lead",
+      "topic": "What immediate danger faces the Marches now?",
+      "ease": "standard",
+      "truth": "Several armed companies are mobilizing near Ironhold and Eastmere; civilians request protected crossings and neutral messengers.",
+      "known": "Several armed companies are mobilizing near Ironhold and Eastmere; civilians request protected crossings and neutral messengers.",
+      "teller": "mara",
+      "needs": "root-ward-lead"
+    }
+  ],
+  "exits": [
+    {
+      "to": "green-call",
+      "label": "The Greenward’s Call"
+    },
+    {
+      "to": "war-council",
+      "label": "The Council of Banners",
+      "needs": [
+        "harvest-feast-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "harvest-feast-reward",
+      "where": "Community celebration gifts and contract settlement",
+      "gold": 215,
+      "items": [
+        {
+          "equipment": "equipment:4O00N0HoPz5ywNyz",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "harvest-feast-lead"
+      ]
+    }
+  ]
+}

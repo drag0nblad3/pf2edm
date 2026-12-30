@@ -1,0 +1,57 @@
+{
+  "id": "green-call",
+  "arc": "boughs",
+  "title": "The Greenward’s Call",
+  "place": "Thorncross — woodland edge",
+  "tags": [
+    "boughs",
+    "thorncross — woodland edge",
+    "lethiel",
+    "ruska",
+    "marches"
+  ],
+  "opening": "Young birches jut through a stone wall that was sound last season. Ruska shows a torn fence while Lethiel watches the quiet forest beyond.",
+  "setting": "Wildlife has been displaced and travelers report lights among old stones. The Greenward seeks help rather than blame. The mill remains a refuge and the party can return for supplies.",
+  "goal": "Investigate the changing forest and identify which disturbances demand intervention.",
+  "people": [
+    "lethiel",
+    "ruska"
+  ],
+  "clues": [
+    {
+      "id": "green-call-lead",
+      "topic": "Where can the disturbances be traced?",
+      "ease": "standard",
+      "truth": "The disturbances converge near several ancient boundary stones and a watercourse in Stonewild.",
+      "known": "The disturbances converge near several ancient boundary stones and a watercourse in Stonewild.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "wood-haunts",
+      "label": "The Drowned Path"
+    },
+    {
+      "to": "barrow-echo",
+      "label": "Voices at the Old Barrows"
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "green-call-reward",
+      "where": "Thorncross emergency expedition fund",
+      "gold": 150,
+      "items": [
+        {
+          "equipment": "equipment:G7haQ5gDt30ftJLC",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "green-call-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "ironhold-audience",
+  "arc": "lords",
+  "title": "An Audience at Ironhold",
+  "place": "Ironhold — reception hall",
+  "tags": [
+    "lords",
+    "ironhold — reception hall",
+    "voss",
+    "vale",
+    "marches"
+  ],
+  "opening": "A freshly painted red banner hangs from the rafters, beside memorial plaques for fallen soldiers. Voss dismisses a clerk with a quiet nod and offers seats.",
+  "setting": "Ironhold is well ordered and its soldiers genuinely protect many farms. Voss wants stable laws and a common command. Let players raise whatever evidence they actually possess and decide what accountability they seek.",
+  "goal": "Hear the Marshal’s position and pursue accountability or a workable agreement.",
+  "people": [
+    "voss",
+    "vale"
+  ],
+  "clues": [
+    {
+      "id": "ironhold-audience-lead",
+      "topic": "What authority can Voss actually offer?",
+      "ease": "standard",
+      "truth": "Voss can suspend an implicated officer, open military records to a neutral witness, or negotiate patrol boundaries; he cannot command independent River Kingdoms by decree.",
+      "known": "Voss can suspend an implicated officer, open military records to a neutral witness, or negotiate patrol boundaries; he cannot command independent River Kingdoms by decree.",
+      "teller": "voss"
+    },
+    {
+      "id": "iron-banner-safety",
+      "topic": "How do Ironhold’s residents view the company?",
+      "ease": "standard",
+      "truth": "Several hamlets credit Iron Banner patrols with protecting their farms, but fear losing their local authority.",
+      "known": "Several hamlets credit Iron Banner patrols with protecting their farms, but fear losing their local authority.",
+      "teller": "voss"
+    }
+  ],
+  "exits": [
+    {
+      "to": "cargo-claims",
+      "label": "Cargo Under Seal"
+    },
+    {
+      "to": "treaty-escort",
+      "label": "The Crossroads Convoy"
+    }
+  ],
+  "activities": [
+    {
+      "id": "ironhold-audience-influence",
+      "kind": "influence",
+      "title": "A Matter of Authority",
+      "when": "The party presents proposals or evidence to Voss.",
+      "scene": {
+        "narration": "The Marshal listens as the clerk closes the door.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "voss",
+            "name": "Edric Voss",
+            "role": "Marshal of Ironhold; Iron Banner",
+            "appearance": "A calm expression and a carefully arranged desk.",
+            "perceptionDC": 19,
+            "willDC": 19,
+            "discoverySkills": [
+              {
+                "skill": "society",
+                "dc": 19,
+                "reveals": "He expects enforceable terms and a credible defense plan."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "diplomacy",
+                "dc": 19,
+                "note": "Offer a practical path to accountability."
+              },
+              {
+                "skill": "society",
+                "dc": 19,
+                "note": "Discuss independent rights."
+              },
+              {
+                "skill": "intimidation",
+                "dc": 21,
+                "note": "Warn of political consequences."
+              }
+            ],
+            "biases": [
+              "Respects decisive leadership"
+            ],
+            "weaknesses": [
+              "Specific arrangements"
+            ],
+            "resistances": [
+              "Empty threats"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "Voss states which concessions are in his power.",
+                "setsFlag": "ironhold-audience-lead"
+              }
+            ]
+          }
+        ]
+      },
+      "win": [
+        "ironhold-audience-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "return-deep",
+  "arc": "hollow",
+  "title": "The Dawn Briefing",
+  "place": "Briarbridge — watchhouse",
+  "tags": [
+    "hollow",
+    "briarbridge — watchhouse",
+    "mara",
+    "osric",
+    "marches"
+  ],
+  "opening": "Morning light spills across copies of the recovered inscriptions. Mara places three empty chairs beside the little planning table for whatever allies the company wants to invite.",
+  "setting": "The party can recruit contacts, warn enemies, share evidence or keep plans private. The council can organize evacuation whatever the political outcome. The shop and camp are available before the final journey.",
+  "goal": "Review the discovered evidence, prepare for Blackgate and choose which allies to invite.",
+  "people": [
+    "mara",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "return-deep-lead",
+      "topic": "How can the final expedition be supported?",
+      "ease": "standard",
+      "truth": "Mara agrees to organize evacuation and supplies; Osric can brief informed allies on the manual stations and the risks at Blackgate.",
+      "known": "Mara agrees to organize evacuation and supplies; Osric can brief informed allies on the manual stations and the risks at Blackgate.",
+      "teller": "mara",
+      "needs": "blackgate-plan-lead"
+    }
+  ],
+  "exits": [
+    {
+      "to": "blackgate-muster",
+      "label": "The Muster at Blackgate",
+      "needs": [
+        "return-deep-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "return-deep-reward",
+      "where": "Council and Compact expedition settlement",
+      "gold": 200,
+      "items": [
+        {
+          "equipment": "equipment:xzN8mFG2Z70SaXLa",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "return-deep-lead"
+      ]
+    }
+  ]
+}
