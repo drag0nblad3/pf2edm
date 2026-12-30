@@ -1,0 +1,81 @@
+{
+  "id": "hunters-trail",
+  "arc": "ashwatch",
+  "title": "The Hunter’s Trail",
+  "place": "Northern Echo Wood",
+  "tags": [
+    "ashwatch",
+    "northern echo wood",
+    "lethiel",
+    "marches"
+  ],
+  "opening": "A narrow track climbs into pines tall enough to hush the wind. Someone has left a bundle of dry twigs under an overhang. Lethiel kneels beside pressed bracken and points toward a rock shelf.",
+  "setting": "The trail crosses animal territory and an old marked boundary. A careful party may avoid conflict. Lethiel can explain woodland etiquette and identify an alternate crossing. The forest is a living home rather than an empty wilderness.",
+  "goal": "Reach the fortress approach without harming the surrounding woodland unnecessarily.",
+  "people": [
+    "lethiel"
+  ],
+  "clues": [
+    {
+      "id": "hunters-trail-lead",
+      "topic": "What is the safer approach to the hill?",
+      "ease": "standard",
+      "truth": "A ridge path behind the fallen watchtower leads to the fortress gate, with a sheltered spot for a short pause.",
+      "known": "A ridge path behind the fallen watchtower leads to the fortress gate, with a sheltered spot for a short pause.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "claim",
+      "label": "A Claim to Ashwatch"
+    },
+    {
+      "to": "fallen-tower",
+      "label": "The Fallen Watchtower"
+    },
+    {
+      "to": "rival-expedition",
+      "label": "The Rival Expedition",
+      "needs": [
+        "hunters-trail-lead"
+      ]
+    }
+  ],
+  "map": "enc-s4-wolf-gully",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:x7Aa4Tvr9eBaHryF",
+      "name": "Warg"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL",
+      "name": "Wolf"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+      "name": "Dire Wolf"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "hunters-trail-lead"
+  ],
+  "loot": [
+    {
+      "id": "hunters-trail-reward",
+      "where": "Scout’s spare provisions in a sealed pack",
+      "gold": 10,
+      "items": [
+        {
+          "equipment": "equipment:2RuepCemJhrpKKao",
+          "quantity": 4
+        }
+      ],
+      "needs": [
+        "hunters-trail-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "war-council",
+  "arc": "war",
+  "title": "The Council of Banners",
+  "place": "Briarbridge — Lantern Hall",
+  "tags": [
+    "war",
+    "briarbridge — lantern hall",
+    "mara",
+    "kargan",
+    "marches"
+  ],
+  "opening": "The council chamber smells of wax and damp boots. Colored markers cover the road map; names of families needing shelter are chalked on a side board.",
+  "setting": "The town asks for civilian protection. Kargan can help organize an escort; the heroes choose whether to support a faction or act neutrally. Avoid assuming earlier faction loyalties.",
+  "goal": "Establish civilian priorities and choose an approach to the armed dispute.",
+  "people": [
+    "mara",
+    "kargan"
+  ],
+  "clues": [
+    {
+      "id": "war-council-lead",
+      "topic": "Which places urgently need protection?",
+      "ease": "standard",
+      "truth": "Eastmere’s ferry, Thorncross’s food convoy and Ashwatch’s refugee route are the most urgent civilian concerns.",
+      "known": "Eastmere’s ferry, Thorncross’s food convoy and Ashwatch’s refugee route are the most urgent civilian concerns.",
+      "teller": "mara"
+    },
+    {
+      "id": "civilian-priority",
+      "topic": "What commitments will the council make?",
+      "ease": "standard",
+      "truth": "Mara will shelter civilians from any faction who agree to leave hostilities outside the town.",
+      "known": "Mara will shelter civilians from any faction who agree to leave hostilities outside the town.",
+      "teller": "mara"
+    }
+  ],
+  "exits": [
+    {
+      "to": "ferry-defense",
+      "label": "The Ferry at Eastmere"
+    },
+    {
+      "to": "grain-road",
+      "label": "The Grain Road"
+    },
+    {
+      "to": "ashwatch-relief",
+      "label": "Relief at Ashwatch"
+    },
+    {
+      "to": "red-parley",
+      "label": "A Parley Under Red Flags",
+      "needs": [
+        "ferry-defense-lead",
+        "grain-road-lead",
+        "ashwatch-relief-lead"
+      ]
+    }
+  ],
+  "safe": true
+}

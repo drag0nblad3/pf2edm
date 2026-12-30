@@ -1,0 +1,403 @@
+{
+  "id": "the-broken-marches",
+  "title": "The Broken Marches",
+  "levelRange": {
+    "min": 1,
+    "max": 10
+  },
+  "tone": "Classic heroic fantasy in Golarion: warm-hearted frontier adventure, varied mysteries and human stakes. Encourage independent choices, possible redemption, courage and cooperation.",
+  "premise": "After the closing of the Worldwound, the Echo Wood in the River Kingdoms is home to former Mendevian crusaders, traders, woodland communities and independent settlements. In the local frontier known as the Broken Marches, the old alliance of settlements has collapsed. Trade is failing, rival companies offer protection, and dangerous creatures threaten the roads. You arrive at independent Briarbridge looking for work. The Riverfolk value free passage, independence and obligations freely undertaken.",
+  "plot": "The adventurers begin by restoring trade around Briarbridge, then investigate lost fortresses, negotiate with competing powers and uncover the causes of growing woodland and regional danger. Their deeds and chosen alliances determine what kind of society emerges. Bring the story back to the safety of ordinary people, free travel and the consequences of choices. Let the party remain independent, support a faction or help establish a new alliance, never force it to rule. Recurring characters and the town should reflect what actually happens. Investigation and diplomacy can resolve situations without violence. Advance threats only when time or meaningful choices justify it, not solely because the heroes rest.",
+  "startScene": "welcome",
+  "npcs": [
+    {
+      "id": "mara",
+      "name": "Mara Venn",
+      "role": "Elected reeve of Briarbridge; Free Council",
+      "voice": "Plain-spoken, remembers every family name; asks what a promise will cost and who will pay.",
+      "portrait": "watchClerkSela",
+      "start": "friendly",
+      "tags": [
+        "briarbridge",
+        "free council",
+        "lantern hall"
+      ]
+    },
+    {
+      "id": "voss",
+      "name": "Edric Voss",
+      "role": "Marshal of Ironhold; Iron Banner",
+      "voice": "Polite and exact, calls strangers by rank or title, never raises his voice when challenged.",
+      "portrait": "escadarWatchCaptain",
+      "start": "indifferent",
+      "tags": [
+        "iron banner",
+        "ironhold",
+        "crusader"
+      ]
+    },
+    {
+      "id": "hilda",
+      "name": "Hilda Copperhand",
+      "role": "Dwarven smith and council member",
+      "voice": "Dry humor, speaks of people as good or bad steel, fusses over loose buckles.",
+      "portrait": "dwarvenArtificer",
+      "start": "friendly",
+      "tags": [
+        "briarbridge",
+        "forge",
+        "equipment"
+      ]
+    },
+    {
+      "id": "lethiel",
+      "name": "Lethiel Rowanstep",
+      "role": "Greenward scout",
+      "voice": "Quiet, observant, asks before stepping across someone else’s boundary; uses woodland comparisons.",
+      "start": "friendly",
+      "tags": [
+        "greenward covenant",
+        "echo wood",
+        "thorncross"
+      ]
+    },
+    {
+      "id": "osric",
+      "name": "Brother Osric",
+      "role": "Retired Mendevian crusader and Last Lantern historian",
+      "voice": "Warm, patient, quotes half-remembered marching songs and corrects himself aloud.",
+      "portrait": "kreightonShaine",
+      "start": "friendly",
+      "tags": [
+        "last lantern",
+        "ashwatch",
+        "archive",
+        "erastil"
+      ]
+    },
+    {
+      "id": "pella",
+      "name": "Pella Reed",
+      "role": "Halfling river captain; Sellen Compact",
+      "voice": "Quick-witted, trades nautical metaphors and good-natured insults, offers honest bargains.",
+      "start": "friendly",
+      "tags": [
+        "sellen compact",
+        "eastmere",
+        "river market"
+      ]
+    },
+    {
+      "id": "kargan",
+      "name": "Kargan Stonejaw",
+      "role": "Hobgoblin captain of an independent frontier company",
+      "voice": "Direct, formal, admires competence and insists on clear terms of service.",
+      "start": "indifferent",
+      "tags": [
+        "stonejaw company",
+        "ironhold",
+        "mercenaries"
+      ]
+    },
+    {
+      "id": "tink",
+      "name": "Tink Brassbutton",
+      "role": "Goblin tinkerer and Briarbridge courier",
+      "voice": "Rapid, cheerful, makes sketches in soot; volunteers before thinking.",
+      "start": "friendly",
+      "tags": [
+        "briarbridge",
+        "inventor",
+        "watchhouse"
+      ]
+    },
+    {
+      "id": "vale",
+      "name": "Sergeant Vale",
+      "role": "Iron Banner officer",
+      "voice": "Clipped military phrases; impatient with vague accusations, keenly protective of his soldiers.",
+      "portrait": "escadarCommander",
+      "start": "indifferent",
+      "tags": [
+        "iron banner",
+        "road",
+        "tollhouse"
+      ]
+    },
+    {
+      "id": "ruska",
+      "name": "Ruska Alder",
+      "role": "Thorncross miller and village speaker",
+      "voice": "Blunt, generous with food, suspicious of grand titles.",
+      "portrait": "reliefNera",
+      "start": "friendly",
+      "tags": [
+        "thorncross",
+        "mill"
+      ]
+    },
+    {
+      "id": "ysold",
+      "name": "Ysold Mere",
+      "role": "Greenward elder",
+      "voice": "Unhurried; calls people by their deeds instead of titles, remembers old songs.",
+      "portrait": "ladySelvara",
+      "start": "indifferent",
+      "tags": [
+        "greenward covenant",
+        "stonewild",
+        "pact"
+      ]
+    },
+    {
+      "id": "rowan",
+      "name": "Dame Rowan Ash",
+      "role": "Last Lantern field captain",
+      "voice": "Good-humored but solemn at memorials; insists no one is left behind.",
+      "portrait": "tessaVane",
+      "start": "friendly",
+      "tags": [
+        "last lantern",
+        "ashwatch",
+        "blackgate"
+      ]
+    },
+    {
+      "id": "brann",
+      "name": "Brann Pike",
+      "role": "Free company outrider",
+      "voice": "Wry, defensive about his choices; prefers a bargain to a blade.",
+      "portrait": "caravanHalrik",
+      "start": "indifferent",
+      "tags": [
+        "raiders",
+        "tollhouse"
+      ]
+    }
+  ],
+  "arcs": [
+    {
+      "id": "roads",
+      "title": "Trouble on the King’s Road",
+      "levels": {
+        "min": 1,
+        "max": 1
+      },
+      "goal": "Restore reliable travel around Briarbridge and learn who threatens the road.",
+      "stakes": "Farmers lose their market, caravans stop coming and independent settlements grow desperate."
+    },
+    {
+      "id": "ashwatch",
+      "title": "The Ashwatch Expedition",
+      "levels": {
+        "min": 2,
+        "max": 3
+      },
+      "goal": "Investigate Fort Ashwatch and settle competing claims to the ruin.",
+      "stakes": "A valuable refuge falls into unsafe hands and its history is lost."
+    },
+    {
+      "id": "lords",
+      "title": "The Lords of the Marches",
+      "levels": {
+        "min": 4,
+        "max": 4
+      },
+      "goal": "Find a workable arrangement between rival settlements and investigate abuses of authority.",
+      "stakes": "Local disputes become reprisals and independent communities lose their choices."
+    },
+    {
+      "id": "boughs",
+      "title": "Beneath the Ancient Boughs",
+      "levels": {
+        "min": 5,
+        "max": 6
+      },
+      "goal": "Protect woodland communities and investigate unusual disturbances in the Echo Wood.",
+      "stakes": "Farms and forest alike suffer as fear drives neighbors apart."
+    },
+    {
+      "id": "war",
+      "title": "Banners at War",
+      "levels": {
+        "min": 7,
+        "max": 7
+      },
+      "goal": "Protect civilians, reopen communications and seek a durable end to hostilities.",
+      "stakes": "The Marches fracture into hostile territories and winter supplies run short."
+    },
+    {
+      "id": "hollow",
+      "title": "The Hollow Kingdom",
+      "levels": {
+        "min": 8,
+        "max": 9
+      },
+      "goal": "Explore the deep ruins and learn how the old defenses can be made safe.",
+      "stakes": "Danger spreads beneath roads and farms while rival expeditions race for the ruins."
+    },
+    {
+      "id": "oath",
+      "title": "The Last Oath",
+      "levels": {
+        "min": 10,
+        "max": 10
+      },
+      "goal": "Confront the danger at Blackgate and help the Marches choose their future.",
+      "stakes": "The frontier loses its freedom and the safety of its people is imperiled."
+    }
+  ],
+  "threats": [
+    {
+      "id": "road-raids",
+      "title": "Roadside raiders",
+      "steps": [
+        "Merchants report fresh thefts on the road.",
+        "A gang begins demanding payment at the old checkpoint.",
+        "Thorncross traders suspend travel pending safe passage."
+      ],
+      "stoppedBy": [
+        "lanterns-lead"
+      ],
+      "onRest": false
+    },
+    {
+      "id": "iron-expansion",
+      "title": "Iron Banner expansion",
+      "steps": [
+        "New banners are raised near frontier farms.",
+        "The company offers contracts promising protection.",
+        "Settlements argue over competing patrols and command.",
+        "Delegates report armed pressure on their routes."
+      ],
+      "stoppedBy": [
+        "armistice-lead"
+      ],
+      "onRest": false
+    },
+    {
+      "id": "wood-unrest",
+      "title": "Woodland unrest",
+      "steps": [
+        "Animals stray beyond familiar ranges.",
+        "Travelers report damaged boundary markers.",
+        "Farms and wooded routes need new watch schedules."
+      ],
+      "stoppedBy": [
+        "root-ward-lead"
+      ],
+      "onRest": false
+    },
+    {
+      "id": "strange-signs",
+      "title": "Unexplained disturbances",
+      "steps": [
+        "Lanterns flutter on calm evenings.",
+        "Old stonework hums after heavy rain.",
+        "Travelers see unusual shadows around abandoned stations.",
+        "The ridge near Blackgate becomes difficult to approach."
+      ],
+      "stoppedBy": [
+        "free-marches-lead"
+      ],
+      "onRest": false
+    },
+    {
+      "id": "division",
+      "title": "Frontier rivalry",
+      "steps": [
+        "Merchants hear conflicting claims to old territory.",
+        "Settlements exchange accusations.",
+        "Neutral travelers report armed patrols.",
+        "Refugees seek safe passage to Briarbridge."
+      ],
+      "stoppedBy": [
+        "armistice-lead"
+      ],
+      "onRest": false
+    }
+  ],
+  "milestones": [
+    {
+      "id": "advance-2",
+      "title": "The road settlement",
+      "needs": [
+        "lanterns-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-3",
+      "title": "A foothold at Ashwatch",
+      "needs": [
+        "courtyard-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-4",
+      "title": "The Ashwatch expedition",
+      "needs": [
+        "marches-awaken-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-5",
+      "title": "A frontier accord",
+      "needs": [
+        "free-accord-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-6",
+      "title": "The woodland compact",
+      "needs": [
+        "greenward-circle-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-7",
+      "title": "Defenders of the forest",
+      "needs": [
+        "harvest-feast-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-8",
+      "title": "The relief of the Marches",
+      "needs": [
+        "armistice-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-9",
+      "title": "The buried archive",
+      "needs": [
+        "deep-archive-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "advance-10",
+      "title": "The Blackgate expedition",
+      "needs": [
+        "return-deep-lead"
+      ],
+      "levelUp": true
+    },
+    {
+      "id": "campaign-resolution",
+      "title": "The Marches’ future",
+      "needs": [
+        "free-marches-lead"
+      ]
+    }
+  ],
+  "advancement": "milestone",
+  "startingGold": 24
+}

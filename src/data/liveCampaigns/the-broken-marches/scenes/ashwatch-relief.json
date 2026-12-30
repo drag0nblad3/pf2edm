@@ -1,0 +1,74 @@
+{
+  "id": "ashwatch-relief",
+  "arc": "war",
+  "title": "Relief at Ashwatch",
+  "place": "Fort Ashwatch — outer approach",
+  "tags": [
+    "war",
+    "fort ashwatch — outer approach",
+    "rowan",
+    "marches"
+  ],
+  "opening": "A signal lantern flashes from the old fortress. Below the wall, canvas shelters have sprung up among the trees. Rowan meets arrivals beside a stack of spare blankets.",
+  "setting": "The fort’s stewardship follows actual player decisions. A threatening force and frightened refugees strain the defenses. A parley or protected withdrawal can preserve lives if the heroes do not stand and fight.",
+  "goal": "Relieve the threatened refuge and keep its archives safe.",
+  "people": [
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "ashwatch-relief-lead",
+      "topic": "What must be preserved from Ashwatch?",
+      "ease": "standard",
+      "truth": "Rowan has copied the surviving archives and can evacuate them with the refugees; the originals identify a buried route at Hollowdeep.",
+      "known": "Rowan has copied the surviving archives and can evacuate them with the refugees; the originals identify a buried route at Hollowdeep.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "war-council",
+      "label": "The Council of Banners"
+    }
+  ],
+  "map": "enc-s8-bastion-gatehouse",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:xgKDQB6ZYmAutwAm",
+      "name": "Hobgoblin General"
+    },
+    "foe-2": {
+      "creature": "pathfinder-npc-core:fSwCwS75z9FeUazU",
+      "name": "Knight"
+    },
+    "foe-3": {
+      "creature": "pathfinder-npc-core:PoH1pKba7YEqgWVn",
+      "name": "Hobgoblin Vanguard"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "ashwatch-relief-lead"
+  ],
+  "loot": [
+    {
+      "id": "ashwatch-relief-reward",
+      "where": "Last Lantern relief supplies",
+      "gold": 190,
+      "items": [
+        {
+          "equipment": "equipment:eSjQgsl3pYkirOwk",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:G7haQ5gDt30ftJLC",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "ashwatch-relief-lead"
+      ]
+    }
+  ]
+}

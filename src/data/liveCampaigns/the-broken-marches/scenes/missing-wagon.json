@@ -1,0 +1,144 @@
+{
+  "id": "missing-wagon",
+  "arc": "roads",
+  "title": "The Missing Wagon",
+  "place": "Old king’s road",
+  "tags": [
+    "roads",
+    "old king’s road",
+    "pella",
+    "marches"
+  ],
+  "opening": "A broken wagon stands tilted into a ditch. Sacks of flour have burst across the road, where wagon ruts vanish beneath a carpet of wet leaves. Pella looks from the scattered cargo to the treeline.",
+  "setting": "The teamsters are missing and the horses scattered. The roadside ditch offers cover; a narrow side trail and a muddy verge invite investigation. The trader wants her people safe, not revenge. Wolves may approach or opportunists may try to claim the spilled cargo.",
+  "goal": "Find the missing teamsters and learn where the stolen cargo went.",
+  "people": [
+    "pella"
+  ],
+  "clues": [
+    {
+      "id": "missing-wagon-lead",
+      "topic": "What happened to the wagon’s cargo?",
+      "ease": "standard",
+      "truth": "A survivor saw two armed strangers drag crates toward an encampment in the pines.",
+      "known": "A survivor saw two armed strangers drag crates toward an encampment in the pines.",
+      "teller": "pella"
+    },
+    {
+      "id": "wagon-marks",
+      "topic": "What marks are on the wagon?",
+      "ease": "standard",
+      "truth": "Crates bear the Sellen Compact mark; the teamsters are independent traders.",
+      "known": "Crates bear the Sellen Compact mark; the teamsters are independent traders."
+    }
+  ],
+  "exits": [
+    {
+      "to": "welcome",
+      "label": "Welcome to Briarbridge"
+    },
+    {
+      "to": "pine-camp",
+      "label": "Camp in the Pines",
+      "needs": [
+        "missing-wagon-lead"
+      ]
+    }
+  ],
+  "map": "enc-s4-caravan-ambush",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL",
+      "name": "Wolf"
+    },
+    "foe-2": {
+      "creature": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+      "name": "Bandit"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "missing-wagon-lead"
+  ],
+  "activities": [
+    {
+      "id": "missing-wagon-chase",
+      "kind": "chase",
+      "title": "Following the Wagon Trail",
+      "when": "A lookout flees into the trees and the party chooses pursuit.",
+      "scene": {
+        "narration": "The route ahead is congested; the party must keep pace.",
+        "quarryName": "the lookout",
+        "maxRounds": 5,
+        "quarryLeadStart": 1,
+        "winSummary": "The party catches the lookout and can question them.",
+        "loseSummary": "The lookout escapes; the survivor can still describe the direction of the camp.",
+        "obstacles": [
+          {
+            "id": "missing-wagon-stage-0",
+            "stageNumber": 1,
+            "title": "Crowded Vergerow",
+            "description": "Roots and mud cross the track.",
+            "chasePointsRequired": 3,
+            "approaches": [
+              {
+                "id": "missing-wagon-approach-0-0",
+                "label": "Leap the ditch",
+                "skill": "athletics",
+                "dc": 15,
+                "flavor": "Keep momentum."
+              },
+              {
+                "id": "missing-wagon-approach-0-1",
+                "label": "Read the trail",
+                "skill": "survival",
+                "dc": 15,
+                "flavor": "Choose a shorter course."
+              }
+            ]
+          },
+          {
+            "id": "missing-wagon-stage-1",
+            "stageNumber": 2,
+            "title": "Briar Gap",
+            "description": "A thicket offers little room to pass.",
+            "chasePointsRequired": 3,
+            "approaches": [
+              {
+                "id": "missing-wagon-approach-1-0",
+                "label": "Slip between branches",
+                "skill": "acrobatics",
+                "dc": 15,
+                "flavor": "Move lightly."
+              },
+              {
+                "id": "missing-wagon-approach-1-1",
+                "label": "Find a deer path",
+                "skill": "nature",
+                "dc": 15,
+                "flavor": "Follow the natural trail."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "missing-wagon-reward",
+      "where": "Pella’s recovered cargo and rescue payment",
+      "gold": 16,
+      "items": [
+        {
+          "equipment": "equipment:2RuepCemJhrpKKao",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "missing-wagon-lead"
+      ]
+    }
+  ]
+}

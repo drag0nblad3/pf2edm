@@ -1,0 +1,56 @@
+{
+  "id": "marches-awaken",
+  "arc": "ashwatch",
+  "title": "The Marches Awaken",
+  "place": "Briarbridge — archive",
+  "tags": [
+    "ashwatch",
+    "briarbridge — archive",
+    "osric",
+    "mara",
+    "marches"
+  ],
+  "opening": "The shutters of the old watchhouse have been repaired and the market carries news of the expedition. Osric spreads copied inscriptions over a dry table while Mara brings a sealed invitation from Eastmere.",
+  "setting": "The town reflects the party’s actual decisions. Osric wants more information before any restoration of the old sites. The council offers payment and introduces a regional meeting where rival claims and trade disputes are on the agenda.",
+  "goal": "Review the expedition and decide how to engage in the regional meeting.",
+  "people": [
+    "osric",
+    "mara"
+  ],
+  "clues": [
+    {
+      "id": "marches-awaken-lead",
+      "topic": "What new responsibility has the party earned?",
+      "ease": "standard",
+      "truth": "The Free Council recognizes the company as trusted independent negotiators; Eastmere invites them to discuss a growing dispute among the settlements.",
+      "known": "The Free Council recognizes the company as trusted independent negotiators; Eastmere invites them to discuss a growing dispute among the settlements.",
+      "teller": "mara",
+      "needs": "fort-future-lead"
+    }
+  ],
+  "exits": [
+    {
+      "to": "claim",
+      "label": "A Claim to Ashwatch"
+    },
+    {
+      "to": "eastmere",
+      "label": "The Eastmere Assembly",
+      "needs": [
+        "marches-awaken-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "marches-awaken-reward",
+      "where": "Council expedition settlement",
+      "gold": 48,
+      "items": [],
+      "needs": [
+        "marches-awaken-lead"
+      ]
+    }
+  ]
+}

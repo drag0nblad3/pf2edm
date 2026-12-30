@@ -1,0 +1,77 @@
+{
+  "id": "wood-haunts",
+  "arc": "boughs",
+  "title": "The Drowned Path",
+  "place": "Echo Wood — flooded trail",
+  "tags": [
+    "boughs",
+    "echo wood — flooded trail",
+    "lethiel",
+    "marches"
+  ],
+  "opening": "A stream has spilled across the path, bending grasses into one direction and carrying leaves that glimmer oddly beneath the water. A stone marker leans at the crossing.",
+  "setting": "The path is dangerous but not every creature here is hostile. The scout can speak for simple woodland concerns; offer alternate crossings, investigation and combat only when aggression starts.",
+  "goal": "Explore the flood and protect travelers while preserving the watercourse.",
+  "people": [
+    "lethiel"
+  ],
+  "clues": [
+    {
+      "id": "wood-haunts-lead",
+      "topic": "What has changed upstream?",
+      "ease": "standard",
+      "truth": "A dislodged boundary marker sits above a former sluice, and nearby traces suggest the watercourse was deliberately diverted.",
+      "known": "A dislodged boundary marker sits above a former sluice, and nearby traces suggest the watercourse was deliberately diverted.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "green-call",
+      "label": "The Greenward’s Call"
+    },
+    {
+      "to": "greenward-circle",
+      "label": "The Covenant Circle",
+      "needs": [
+        "barrow-echo-lead"
+      ]
+    }
+  ],
+  "map": "ashes-enc-s3a-trail-soul-trappers",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:1AZoRkLec47xrTqY",
+      "name": "Living Waterfall"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core-2:peCOXs71JT57JLsn",
+      "name": "Grodair"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+      "name": "Dire Wolf"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "wood-haunts-lead"
+  ],
+  "loot": [
+    {
+      "id": "wood-haunts-reward",
+      "where": "Greenward travel provisions and unclaimed salvage",
+      "gold": 65,
+      "items": [
+        {
+          "equipment": "equipment:Ro3g2JpJXrKXVyEr",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "wood-haunts-lead"
+      ]
+    }
+  ]
+}

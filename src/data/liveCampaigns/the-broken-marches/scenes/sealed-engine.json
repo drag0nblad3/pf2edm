@@ -1,0 +1,91 @@
+{
+  "id": "sealed-engine",
+  "arc": "hollow",
+  "title": "The Sealed Engine",
+  "place": "Hollowdeep — mechanism hall",
+  "tags": [
+    "hollow",
+    "hollowdeep — mechanism hall",
+    "tink",
+    "osric",
+    "marches"
+  ],
+  "opening": "Gears the height of a person are locked around a stone axle. Narrow platforms cross the chamber, and a faint pulse moves through an engraved channel.",
+  "setting": "The mechanism is not a player-owned magical item. Tink can consult engineering marks; Osric preserves copies. The encounter is about restoring a safe configuration, not granting an arbitrary spell or numeric bonus.",
+  "goal": "Determine how the engine interacts with the frontier’s defensive sites.",
+  "people": [
+    "tink",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "sealed-engine-lead",
+      "topic": "What happens if the engine is turned toward offense?",
+      "ease": "standard",
+      "truth": "Inverting the engine would draw power out of the containment wards instead of preserving them; the old sequence can interrupt that process.",
+      "known": "Inverting the engine would draw power out of the containment wards instead of preserving them; the old sequence can interrupt that process.",
+      "teller": "tink"
+    },
+    {
+      "id": "control-diagram",
+      "topic": "What is drawn on the engineering panel?",
+      "ease": "standard",
+      "truth": "The panel marks the feed, isolation lever and circuit switch in the order used by maintenance crews.",
+      "known": "The panel marks the feed, isolation lever and circuit switch in the order used by maintenance crews.",
+      "teller": "tink"
+    }
+  ],
+  "exits": [
+    {
+      "to": "deep-archive",
+      "label": "The Buried Archive"
+    },
+    {
+      "to": "dragon-depths",
+      "label": "Wings Over the Deep"
+    },
+    {
+      "to": "blackgate-plan",
+      "label": "The Survey Station",
+      "needs": [
+        "sealed-engine-lead"
+      ]
+    }
+  ],
+  "map": "ashes-enc-s6b-annealing-hall",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd",
+      "name": "Animated Furnace"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core-2:wHtddmyDuL1l2E6I",
+      "name": "Clockwork Mage"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "name": "Golem"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "sealed-engine-lead"
+  ],
+  "loot": [
+    {
+      "id": "sealed-engine-reward",
+      "where": "Engineering expedition lockbox and recovered valuables",
+      "gold": 350,
+      "items": [
+        {
+          "equipment": "equipment:pOoEiuEuITm4I2Il",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "sealed-engine-lead"
+      ]
+    }
+  ]
+}

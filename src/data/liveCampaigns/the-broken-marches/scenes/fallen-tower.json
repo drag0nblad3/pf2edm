@@ -1,0 +1,123 @@
+{
+  "id": "fallen-tower",
+  "arc": "ashwatch",
+  "title": "The Fallen Watchtower",
+  "place": "Ashwatch hill",
+  "tags": [
+    "ashwatch",
+    "ashwatch hill",
+    "lethiel",
+    "marches"
+  ],
+  "opening": "A broken tower leans over the trail, its mortar scattered down the slope. A weathered sunburst remains above a lintel. Loose stone shifts underfoot, and the upper steps disappear behind a tangle of roots.",
+  "setting": "The exposed stair is unstable. A safer investigation from below may locate old signal markings. There is sheltered ground nearby but no secure overnight refuge; the scout can help recover records if the party retreats.",
+  "goal": "Survey the old signal post and find the remaining way to the fortress.",
+  "people": [
+    "lethiel"
+  ],
+  "clues": [
+    {
+      "id": "fallen-tower-lead",
+      "topic": "What was the tower used for?",
+      "ease": "standard",
+      "truth": "The tower relayed lantern signals to Ashwatch and another post in the hills, using numbered shutters.",
+      "known": "The tower relayed lantern signals to Ashwatch and another post in the hills, using numbered shutters.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "hunters-trail",
+      "label": "The Hunter’s Trail"
+    },
+    {
+      "to": "courtyard",
+      "label": "Ashwatch Courtyard",
+      "needs": [
+        "fallen-tower-lead",
+        "hunters-trail-lead"
+      ]
+    }
+  ],
+  "map": "b6-unfurling-toppling-tower",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+      "name": "Animated Armor"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:iLkQt8A99nQWUI8k",
+      "name": "Ghoul Stalker"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "fallen-tower-lead"
+  ],
+  "activities": [
+    {
+      "id": "fallen-tower-hazard",
+      "kind": "hazard",
+      "title": "The Loose Stair",
+      "when": "The party uses the unstable stair.",
+      "scene": {
+        "narration": "The stair shifts and mortar falls from the wall.",
+        "options": [
+          {
+            "id": "fallen-tower-option-0",
+            "label": "Brace the stair",
+            "skill": "crafting",
+            "dc": 16
+          },
+          {
+            "id": "fallen-tower-option-1",
+            "label": "Find secure holds",
+            "skill": "acrobatics",
+            "dc": 16
+          },
+          {
+            "id": "fallen-tower-option-2",
+            "label": "Climb the outer rock",
+            "skill": "athletics",
+            "dc": 18
+          }
+        ],
+        "trap": {
+          "name": "The Loose Stair",
+          "level": 2,
+          "traits": [
+            "mechanical"
+          ],
+          "group": "fallen-tower",
+          "catches": "party",
+          "save": "reflex",
+          "dc": 16,
+          "basicSave": true,
+          "damage": [
+            {
+              "formula": "2d6",
+              "type": "bludgeoning"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "fallen-tower-reward",
+      "where": "Unclaimed expedition reserve in the signal tower",
+      "gold": 23,
+      "items": [
+        {
+          "equipment": "equipment:DKWuJb2rSgiotOG7",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "fallen-tower-lead"
+      ]
+    }
+  ]
+}

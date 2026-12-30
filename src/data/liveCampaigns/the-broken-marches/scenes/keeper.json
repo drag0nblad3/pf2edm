@@ -1,0 +1,73 @@
+{
+  "id": "keeper",
+  "arc": "ashwatch",
+  "title": "The Keeper of Ashwatch",
+  "place": "Fort Ashwatch — inner sanctum",
+  "tags": [
+    "ashwatch",
+    "fort ashwatch — inner sanctum",
+    "rowan",
+    "marches"
+  ],
+  "opening": "A ring of standing stone lamps surrounds an armored figure. Cold air rolls off the inner doors. Rowan pauses at the threshold, lowering her shield in a formal salute.",
+  "setting": "The guardian reacts to movement near the mechanism. The heroes may experiment with the old signals, retreat for advice or fight if needed. Rowan recognizes a lawful safe shutdown based on the signal marks if the party uncovers them.",
+  "goal": "Bring the inner sanctum to a safe state and preserve useful records.",
+  "people": [
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "keeper-lead",
+      "topic": "What can be done to make the inner mechanism safe?",
+      "ease": "standard",
+      "truth": "The guardian can be shut down using the recorded lantern sequence and a manual cut-off; the site can be secured without dismantling its carvings.",
+      "known": "The guardian can be shut down using the recorded lantern sequence and a manual cut-off; the site can be secured without dismantling its carvings.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "sealed-chapel",
+      "label": "The Sealed Chapel"
+    },
+    {
+      "to": "fort-future",
+      "label": "The Future of the Fort",
+      "needs": [
+        "keeper-lead"
+      ]
+    }
+  ],
+  "map": "enc-s7-guardian-solo",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:cvfIkEF6xmWn2soN",
+      "name": "Gargoyle"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+      "name": "Animated Armor"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "keeper-lead"
+  ],
+  "loot": [
+    {
+      "id": "keeper-reward",
+      "where": "Abandoned garrison lockbox with safe access after shutdown",
+      "gold": 45,
+      "items": [
+        {
+          "equipment": "equipment:3OkOKxCee9WruGU5",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "keeper-lead"
+      ]
+    }
+  ]
+}
