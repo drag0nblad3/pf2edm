@@ -106,11 +106,12 @@ export function withoutDniGrants<T extends Partial<Record<number,string>>>(gifts
 
 /** Separate narrative permission; the original DNI remains authoritative for the
  * compiler, combat and every ordinary campaign. Exact source and name required. */
-export interface DmInterpretedEntry {id:string;name:string;guidance:string;status:'DM Interpreted'}
+export type InterpretationMechanic='notice'|'lie'|'impression'|'coerce'|'steal'|'plant';
+export interface DmInterpretedEntry {id:string;name:string;guidance:string;status:'DM Interpreted';mechanic?:InterpretationMechanic}
 const dmEntries=new Map<string,DmInterpretedEntry>();
-for(const row of dmInterpretedCatalog){
+for(const row of dmInterpretedCatalog as DmInterpretedEntry[]){
  if(row.status==='DM Interpreted'&&ids.has(row.id)&&/^(feats|spells):/.test(row.id))
-  dmEntries.set(row.id,{id:row.id,name:row.name,guidance:row.guidance,status:'DM Interpreted'});
+  dmEntries.set(row.id,{id:row.id,name:row.name,guidance:row.guidance,...(row.mechanic?{mechanic:row.mechanic}:{}),status:'DM Interpreted'});
 }
 export function dmInterpretedEntry(sourceId:string|undefined,name?:string):DmInterpretedEntry|undefined{
  const e=sourceId?dmEntries.get(sourceId):undefined;

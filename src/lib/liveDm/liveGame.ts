@@ -1,3 +1,4 @@
+import {queueSceneNotices} from './socialInterpretation';
 import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 import {exploringParty} from '../rules/exploration/standingEffects';
@@ -34,7 +35,7 @@ export interface LiveGame<S extends TavernState> {
 export const TAVERN_GAME:LiveGame<TavernState>={
   key:'live-dm-tavern',canRestart:true,allNpcs:NPCS,victory:'The last of them goes down among the broken stools.',
   title:()=>'The Tilted Keg',subtitle:s=>`Live DM · ${s.clues.length} of ${CLUES.length} clues`,image:()=>FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
-  fresh:(party,run)=>newTavern(exploringParty(party),OPENING,run),world:()=>TAVERN_WORLD,
+  fresh:(party,run)=>queueSceneNotices(newTavern(exploringParty(party),OPENING,run),TAVERN_WORLD),world:()=>TAVERN_WORLD,
   facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
   wantsFollowUp:s=>!!s.interpretationReply,turns:dmTurns,apply:(s,r,after)=>applyDmRequests(s,r,after),settleRoll:s=>settleRoll(s),settleFight:(s,p)=>settleFight(s,p),
   buildFight:(_,f,level)=>buildTavernFight(f.id,f.foes,level,f.reason),

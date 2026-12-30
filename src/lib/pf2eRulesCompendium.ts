@@ -140,6 +140,7 @@ let offeredSpells: readonly CompendiumSpell[] | undefined;
 // Legacy synchronous manual advancement selectors share this narrow, restored
 // selection scope. Never changes the underlying DNI gate or cached offline pools.
 let interpretedChoiceScope=false;
+export const dmInterpretedChoicesEnabled=()=>interpretedChoiceScope;
 export function withDmInterpretedChoices<T>(enabled:boolean,choose:()=>T):T {
  const old=interpretedChoiceScope;interpretedChoiceScope=enabled;
  try{return choose();}finally{interpretedChoiceScope=old;}

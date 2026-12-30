@@ -1,6 +1,6 @@
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
-import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { dmInterpretedChoicesEnabled,lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS, gateChannelsImpulse, kineticGateElements } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';
@@ -63,8 +63,8 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if (sub==='trickster'||sub==='trickster muse') return ['Bamboozling Performance'];
   }
   if(cls==='investigator') {
-    // That's Odd and Pointed Question are DNI; omit the grants without substitution.
-    if(sub==='empiricism')return ['Empiricism Methodology','Expeditious Inspection'];
+    // Only the live choice scope restores the approved Empiricism grant. Pointed Question stays DNI.
+    if(sub==='empiricism')return ['Empiricism Methodology','Expeditious Inspection',...(dmInterpretedChoicesEnabled()?["That's Odd"]:[])];
     if(sub==='forensic medicine')return ['Forensic Medicine Methodology','Forensic Acumen','Battle Medicine'];
     if(sub==='interrogation')return ['Interrogation Methodology','No Cause for Alarm'];
     if(sub==='palatine detective')return [PALATINE_DETECTIVE,'Quick Identification'];

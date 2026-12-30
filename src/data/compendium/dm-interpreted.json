@@ -88,5 +88,47 @@
     "name": "Telepathy",
     "status": "DM Interpreted",
     "guidance": "Communicate within range and duration with eligible creatures; respect the rank-dependent language requirement. No mind reading, influence or combat benefit."
+  },
+  {
+    "id": "feats:pIHjH1x0AVtiX5Tv",
+    "name": "That's Odd",
+    "status": "DM Interpreted",
+    "mechanic": "notice",
+    "guidance": "Automatically on the first live-DM response in a new scene, note one plausible unusual area or object, not a creature, cause, obvious clue or secret. If nothing is unusual, say so. Never unlock clues. The investigator can pursue the detail narratively without waiting ten minutes; no unmodeled tactical lead bonus."
+  },
+  {
+    "id": "feats:B6HbYsLBWb1RR6Fx",
+    "name": "Charming Liar",
+    "status": "DM Interpreted",
+    "mechanic": "lie",
+    "guidance": "Use an important, status-enhancing or ingratiating Lie. Roll Deception against the listener's Perception DC; on critical success improve one chosen listener's attitude one step once per conversation (tracked conservatively per scene). No trivial lie or automatic compliance."
+  },
+  {
+    "id": "feats:KpFetnUqTiweypZk",
+    "name": "Group Impression",
+    "status": "DM Interpreted",
+    "mechanic": "impression",
+    "guidance": "After at least one minute of real conversation, one Diplomacy roll against individual Will DCs of up to 10/20/50/100 present NPCs by proficiency. Settle attitudes separately; no automatic favors or clue access."
+  },
+  {
+    "id": "feats:gUqvezs2zzoTXFAI",
+    "name": "Group Coercion",
+    "status": "DM Interpreted",
+    "mechanic": "coerce",
+    "guidance": "After at least one minute of threats, one Intimidation roll against individual Will DCs of up to 5/10/25/50 present NPCs by proficiency. Narrate temporary compliance only within reasonable limits; no friendly attitude or automatic rewards."
+  },
+  {
+    "id": "feats:jDdOqFmZLwE4dblQ",
+    "name": "Pickpocket",
+    "status": "DM Interpreted",
+    "mechanic": "steal",
+    "guidance": "Use Thievery against the present observer's Perception DC for a small pre-established pocketed object (Steal or Palm an Object), with no guarded-pocket penalty. No combat, worn/held objects, new inventory, treasure or locked clues. Narrate possession or concealment only; ordinary reward gates remain."
+  },
+  {
+    "id": "feats:3vjOXL9ZD4ibaJL6",
+    "name": "Green Empathy",
+    "status": "DM Interpreted",
+    "mechanic": "plant",
+    "guidance": "Talk simply to an established plant or fungus. Ordinary plants cannot carry out most requests. For an eligible simple Request, the engine rolls Diplomacy with the +2 circumstance bonus; Make an Impression uses no bonus. Never fabricate knowledge or a creature's abilities."
   }
 ]
