@@ -73,7 +73,7 @@ test('the DM is told what each hero can do, and what they have left',()=>{
   const sent=dmTurns(s,'player').at(-1)!.content,line=sent.slice(sent.indexOf('- Kyra'),sent.indexOf('- Ezren'));
   expect(line).toContain('Medicine +');expect(line).toContain('Kelish');expect(line).toContain(`${cast.slotsMax[1]!-2} of ${cast.slotsMax[1]} casts left`);
   expect(line).toContain('Healer’s Toolkit');expect(line).not.toContain('Minor Healing Potion');expect(sent).toContain('Thieves’ Toolkit');
-  expect(dmTurns(s,'player')[0].content).toContain('CAN THEY DO IT?');
+  for(const part of ['CAN THEY DO IT?','LIMITS.','TIME.'])expect(dmTurns(s,'player')[0].content).toContain(part);
 });
 test('a check that needs training is only for trained heroes',()=>{
   const ask={do:'check',skill:'thievery',trained:true,hero:'Valeros'},s=applyDmRequests(start(),[ask],'player'),has=(n:string)=>s.party.find(p=>p.name===n)!;
