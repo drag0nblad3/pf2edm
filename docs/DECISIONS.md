@@ -145,3 +145,9 @@ User-directed: enemies should use skill actions, and fixed "level + N" Athletics
 - `enemyThirdActionHooks.ts` lets a creature Trip, Grapple, Shove, Disarm, Demoralize, Feint or Hide with at least even odds against the standard DC of its own level (`levelBasedDC`). Do not bring back fixed offsets: skills outgrow level, so an offset that suits level 6 shuts out nearly everything below level 3.
 - Trip is worth more for each ally beside the target. Take Cover keeps its full worth only for a shooter ending its turn.
 - Animals Demoralize, Feint, Grapple and Hide too (`chooseAnimalSkillAction`), as an occasional choice beside biting. Demoralize counts the -4 for sharing no language; Demoralize and Feint need one chance in four, Grapple and Hide even odds. An unlisted skill is rolled untrained, so most animals without Intimidation or Deception do not qualify. Mindless creatures and swarms never do this.
+
+## 2026-12-29 — Live AI allowed in named areas
+
+- The user asked for campaigns run by a live AI Dungeon Master, and for the offline rule to allow live AI in parts of the game that are explicitly listed.
+- `scripts/live-ai-allowed.json` is that list. `scripts/check-no-live-ai.mjs` keeps live AI inside it, requires each area to load only behind its build flag, and refuses service keys everywhere. With `--built` it confirms an ordinary build contains none of it.
+- The rest of the game, and every ordinary build, stays offline.

@@ -37,6 +37,7 @@ interface FrontPageHomeProps {
   readonly onOpenHub: (initialTab?: LodgeTab) => void;
   readonly onOpenImport?: () => void;
   readonly onOpenArena?: () => void;
+  readonly onOpenLiveDm?: () => void;
 }
 
 function accentForCampaign(definitionId?: string): {
@@ -80,6 +81,7 @@ export function FrontPageHome({
   onOpenHub,
   onOpenImport,
   onOpenArena,
+  onOpenLiveDm,
 }: FrontPageHomeProps) {
   const {
     campaign,
@@ -130,9 +132,14 @@ export function FrontPageHome({
     running || completed
       ? 0
       : behind.filter((pc) => canSyncCampaignBlueprint(campaign, pc, needed)).length;
-  const problems = running || completed || levelFirst || missing ? [] : gate.reasons;
+  const liveDm = getAdventurePathModule(campaign.campaignDefinitionId)?.customModes?.some((m) => m.id === 'live-dm') && onOpenLiveDm;
+  const problems = liveDm || running || completed || levelFirst || missing ? [] : gate.reasons;
 
-  const primaryAction = !activeSession
+  const primaryAction = liveDm
+    ? missing > 0
+      ? { label: `Choose Party (${activeParty.length}/4)`, icon: <Users className="w-5 h-5" />, onClick: onGoToRoster, disabled: false }
+      : { label: 'Play with the Live DM', icon: <Play className="w-5 h-5 fill-current" />, onClick: liveDm, disabled: false }
+    : !activeSession
     ? {
         label: `Open ${accent.hubLabel}`,
         icon: <BookOpen className="w-5 h-5" />,

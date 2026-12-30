@@ -1,9 +1,9 @@
 import React from 'react';
-import { Compass, Home, Users, ScrollText, Swords, Plus, Eye, EyeOff } from 'lucide-react';
+import { Beer, Compass, Home, Users, ScrollText, Swords, Plus, Eye, EyeOff } from 'lucide-react';
 import { useDmMode } from '../lib/dmMode';
 import { PWAInstallButton } from './PWAInstallButton';
 
-export type AppView = 'lodge' | 'roster' | 'session' | 'arena';
+export type AppView = 'lodge' | 'roster' | 'session' | 'arena' | 'tavern';
 
 interface TopBarProps {
   activeView: AppView;
@@ -33,6 +33,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       icon: <ScrollText className="w-5 h-5 md:w-4 md:h-4" />,
     },
     { id: 'arena', label: 'Arena', mobileLabel: 'Arena', icon: <Swords className="w-5 h-5 md:w-4 md:h-4" /> },
+    ...(import.meta.env.VITE_LIVE_DM ? [{ id: 'tavern' as const, label: 'Live DM', mobileLabel: 'Live DM', icon: <Beer className="w-5 h-5 md:w-4 md:h-4" /> }] : []),
   ];
 
   return (
@@ -119,7 +120,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {!hideMobileBottomNav && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-[#11141B]/95 backdrop-blur-md px-1 grid grid-cols-4"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-[#11141B]/95 backdrop-blur-md px-1 grid grid-flow-col auto-cols-fr"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           {navItems.map((item) => {

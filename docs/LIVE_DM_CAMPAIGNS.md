@@ -1,0 +1,148 @@
+# Writing a live DM campaign
+
+A live campaign is a skeleton the AI DM improvises around. You write JSON; no code changes are needed. The rules engine still rolls every die and keeps every secret.
+
+**Status:** live campaigns exist only in builds made with `VITE_LIVE_DM=1`. Every other build leaves the code out entirely, so the normal game stays offline. `AGENTS.md` allows live AI in this area; `scripts/live-ai-allowed.json` lists it and `scripts/check-no-live-ai.mjs` enforces it.
+
+A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
+
+## Start here
+1. Copy `src/data/liveCampaigns/example-gull-rock/` to a new folder named after your campaign's id.
+2. Edit `campaign.json`, then write one file per scene in `scenes/`. Each file name must match the scene's `id`.
+3. Run `bun scripts/live-campaign.ts check <id>` until it says `ready to play`. It finds typos, unreachable scenes, clues nobody can learn, and foes that cannot fight yet.
+4. Delete the example folder when you no longer need it.
+
+Never invent ids. Look them up:
+
+| Need | Command |
+| --- | --- |
+| Battle maps | `bun scripts/live-campaign.ts maps [words]` |
+| Creatures that work in fights | `bun scripts/live-campaign.ts creatures <min level> <max level> [words]` |
+| Loot | `bun scripts/live-campaign.ts items <max level> [words]` |
+| NPC portraits | `bun scripts/live-campaign.ts portraits` |
+
+## campaign.json
+| Field | Meaning |
+| --- | --- |
+| `id`, `title`, `levelRange` | `id` uses lower-case letters, digits and hyphens |
+| `tone` | One or two sentences on style |
+| `premise` | What everyone knows |
+| `plot` | The central story the DM steers towards. **The DM reads this from the first message, so leave out twists.** Put those in clues |
+| `startScene` | Id of the first scene |
+| `npcs` | `id`, `name`, `role`, `voice`, and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
+| `arcs` | The medium-term story, in order: `id`, `title` (shown to the player), `levels`, `goal`, `stakes` (what happens if nobody acts) |
+| `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clue ids), `onRest` (moves each time the party sleeps). The DM sees a step only once it is reached |
+| `milestones` | `id`, `title`, `needs` (clue ids), and `levelUp` or `xp`. They complete by themselves |
+| `advancement` | `milestone` (default): each `levelUp` milestone earns one level. `xp`: fights pay their XP, clues 10, milestones their `xp` (80 if unset) |
+| `startingGold` | Party treasury at the start, 24 gp if left out |
+
+`premise` and `plot` are sent with every reply. Keep them under 1,800 characters together. An NPC's `voice` is visible to the DM whenever they are in the scene, so keep secrets out of it too.
+
+## A scene file
+| Field | Meaning |
+| --- | --- |
+| `id`, `title`, `place` | `title` and `place` are shown to the player |
+| `arc` | Id of the arc this scene belongs to |
+| `tags` | Words that bring back related notes: names, places, themes |
+| `opening` | Shown on first arrival. Speech goes on its own line: `[Name] "Words."` |
+| `setting`, `goal` | For the DM: what is true here, and what the scene is for. No secrets |
+| `people` | Ids of NPCs present |
+| `clues` | See below. May be empty |
+| `exits` | `to`, `label`, and optionally `needs` (clue ids that open it) |
+| `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. The engine balances numbers. `maxFights` defaults to 1 |
+| `defeat`, `defeatClues` | What losing leads to. Losing should move the story on |
+| `loot` | See below |
+| `activities` | Influence, chase, infiltration and hazard scenes. See Challenges below |
+| `safe` | `true` where the party can sleep and make daily preparations, by the normal rules |
+| `ending` | `true` on a scene where the campaign can end |
+
+### Clues are how secrets work
+```json
+{"id": "keeper-debt", "topic": "Why Sela suspects the keeper.", "ease": "standard",
+ "teller": "sela", "needs": "an-earlier-clue-id",
+ "truth": "What the DM is told once it is earned.", "known": "One line for the player's own list."}
+```
+- `topic` is all the DM sees while the clue is locked. It must not give the answer away.
+- A clue opens through a successful check, or when its `teller` is Friendly or better and tells the party.
+- `ease` (easy, standard, hard) is the lowest difficulty allowed. `needs` and `teller` are optional.
+- Clue ids must be unique in the whole campaign.
+- Put anything the story cannot do without behind a `teller` or `defeatClues` as well as a check, so bad dice never end the campaign.
+
+### Loot
+```json
+{"id": "lookout-purse", "where": "The lookouts' satchel, left by their boat", "gold": 18,
+ "items": [{"equipment": "equipment:2RuepCemJhrpKKao", "quantity": 2}], "afterFight": true}
+```
+- The DM sees `where`, never the contents. `needs` (clue ids) and `afterFight` are optional locks.
+- Gold goes to the party treasury. Consumables go into packs. Lasting items wait in the vault for the player to hand out.
+- The DM can also give small rewards of its own (pay, gifts, pockets). The engine allows only common items of a suitable level, up to a quarter of the normal treasure for each party level. Place the rest yourself; the checker compares each arc with the usual total.
+
+### Challenges
+`activities` holds the same influence, chase and infiltration scenes the other campaigns use, plus hazards. The DM decides when one begins, the player plays it on the normal screen, and the DM is told how it went. Each can be played once; if the player declines, it stays available.
+
+| Field | Meaning |
+|---|---|
+| `id`, `kind`, `title` | `kind` is `influence`, `chase`, `infiltration` or `hazard` |
+| `when` | Tells the DM when to begin it. The DM can always read this, so no secrets |
+| `needs` | Clues that must be known first (optional) |
+| `win`, `lose` | Clues in this scene opened by success or failure (optional) |
+| `xp` | Only used in XP campaigns; there is a sensible default |
+| `scene` | The scene itself, in the format of `InfluenceScene`, `ChaseScene` or `InfiltrationScene` in `src/types/pf2e/narrative.ts`. Leave out ids of next scenes, `location`, and the win and lose flags: they are filled in |
+
+- **Influence:** `setsFlag` on a threshold can be a clue id, which opens that clue. Use the NPC's own `id` so success also earns their goodwill.
+- **Hazard:** `scene` has `narration`, `options` (ways to deal with it: `id`, `label`, `skill`, `dc`) and `trap` (the `SceneTrap` format). A failed try leaves it armed, a critical failure sets it off.
+- **Infiltration:** loot marked on its obstacles goes to the party.
+
+`example-gull-rock` has a chase, a hazard and an influence scene to copy. The DM may also invent one challenge of its own in each scene; the engine sets its numbers from the party's level.
+
+## Planning a longer campaign
+| Horizon | You write | The DM keeps |
+| --- | --- | --- |
+| Long | `plot`, `milestones`, `threats` | Up to 4 long plans |
+| Medium | One `arc` per level or two | Up to 4 medium plans |
+| Short | Each scene's `goal` | Up to 4 short plans |
+
+The DM always sees all three, writes its own plans as it plays, and reviews them whenever it writes up notes. Its plans never override yours.
+
+- **Short campaign:** 1 arc, 5 to 8 scenes, 1 or 2 levels.
+- **Medium:** 3 arcs, 15 to 25 scenes, 3 to 5 levels.
+- **Long:** 5 to 10 arcs, 40 or more scenes. Write two arcs, play them, then write the next around what happened. Adding scenes and arcs later does not harm a save, but never rename an id somebody has already reached.
+- Give each arc a different kind of trouble, one returning character, and a change the player can see.
+- Let at least one `threat` run across several arcs.
+
+## What makes a good scene
+- One clear goal, two to four clues, one or two named people with different voices.
+- Write situations, not scripts. Say what people want and are afraid of, not what the heroes will do.
+- About 100 to 250 words for `opening` and `setting` together. Everything in the current scene is sent with every reply.
+
+## How the DM remembers
+The DM starts every reply knowing only what is put in front of it.
+
+1. **Always sent:** premise, plot, the arc, the scene, its plans, active threats, the party, the last 18 messages, the newest two recaps and two chapter summaries, and notes the player pinned.
+2. **Sent when relevant:** up to 14 notes, about 1,200 tokens, plus clues from earlier scenes.
+3. **Kept, not sent:** everything else. The DM can look a note up, at the cost of one extra reply.
+
+Notes have a kind (person, place, faction, item, promise, thread, fact, recap, chapter), tags and a weight from 1 to 3. Every 36 or so entries the DM writes up older play and reviews its plans. When an arc ends it also writes a chapter summary.
+
+**Two ways to choose notes**, switched in the scene menu:
+- *Matched by words* (default): code compares tags and words with the moment. Free and instant, but misses indirect references.
+- *AI-picked*: a small extra AI call reads the titles and tags and picks. Slower, uses more of the player's limit, and starts once there are 8 notes.
+
+To compare them, play the same campaign for a while each way. Watch how often the DM forgets something, the "had to look something up" count, and the token count in the menu. The player can pin or delete any note.
+
+Authors only need good `tags` on scenes and NPCs. Saves live in the player's browser on that device, and are included in the game's device backup.
+
+## Building it
+`VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
+
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+
+## Known limits
+- Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
+- Leaving a hazard half-way and reloading starts that hazard again. The other three keep their place.
+- Ready-made heroes exist for levels 1 and 2. A campaign that starts higher needs an imported party.
+- Maps come from existing encounters. A new painted map needs an encounter in the normal game data first.
+- Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
+
+## Prompt for an AI helping you write
+> Read `AGENTS.md` and `docs/LIVE_DM_CAMPAIGNS.md` in the repository. Write a live DM campaign called **[title]** for levels **[x to y]**: **[your idea in a few sentences]**. Length: **[short, medium or long]**. First show me an outline: the central plot, the twists, the arcs with their levels, the threats, the main NPCs, and the scenes of the first two arcs. Once I approve it, write the JSON in `src/data/liveCampaigns/[id]/`, using only creature, map, item and portrait ids found with the lookup commands. Keep twists out of `plot`, `voice`, `setting`, `goal` and `topic`. Run the check command until it passes and its notes about treasure and levels make sense.

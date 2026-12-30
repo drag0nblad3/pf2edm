@@ -25,12 +25,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
-      - name: Reject live AI integration
-        run: node scripts/check-no-live-ai.mjs
+      - name: Reject live AI outside its allowed areas
+        run: |
+          node scripts/check-no-live-ai.mjs
+          node --test tests/live-ai-policy.test.mjs
+          bun scripts/live-campaign.ts check
+          bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts
       - name: Type check
         run: bun run lint
       - name: Build PWA
-        run: bun run build
+        run: |
+          bun run build
+          node scripts/check-no-live-ai.mjs --built dist
       - name: Check installability assets
         run: |
           test -s dist/index.html
