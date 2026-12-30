@@ -12,7 +12,7 @@
 type CreatureSize='Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 
 export const TABLETOP_TILT_DEG = 36;
-export const STANDING_TABLETOP_TILT_DEG = 46;
+export const STANDING_TABLETOP_TILT_DEG = 48;
 export const TABLETOP_PERSPECTIVE_PX = 1500;
 
 export type TabletopCamera = {tiltDeg: number; perspectivePx: number};
