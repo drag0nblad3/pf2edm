@@ -154,6 +154,15 @@ describe('Unified Battlemap Index', () => {
       }
     }
 
+    const staples = searchBattlemaps([], { source: 'staple' });
+    expect(staples.length).toBe(24);
+    for (const entry of staples) {
+      const map = lib.get(entry.id)!;
+      expect(map.terrainTiles.length).toBe(entry.gridCols * entry.gridRows);
+      expect(map.ambientLight).toBe(entry.lighting);
+      expect(map.backgroundMapUrl).toBe(resolveBattlemapUrl(entry.id));
+    }
+
     // Every indexed battlemap is present in mapLibrary()
     for (const entry of ALL_BATTLEMAP_ENTRIES) {
       expect(lib.has(entry.id)).toBe(true);

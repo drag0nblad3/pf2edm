@@ -1,8 +1,9 @@
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
+import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import {readCampaign} from '../scripts/live-campaign';
-import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
+import {applyCampaignRequests,buildCampaignFight,mapLibrary,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
@@ -14,6 +15,7 @@ import {dieRollerFromRandom} from '../src/lib/rules/resolution/checks';
 import {closeNote,recall,search,writeNote,type Notebook} from '../src/lib/liveDm/notebook';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
 
+registerBuiltInAdventurePaths();
 const c=readCampaign('example-gull-rock'),state=createCampaignState(),party=state.roster.filter(p=>state.activePartyIds.includes(p.id));
 const start=()=>startCampaign(c,party,'t');
 const say=(r:CampaignRun,text:string):CampaignRun=>({...r,log:[...r.log,{kind:'player',hero:'Kyra',text}]});
@@ -156,6 +158,41 @@ test('the checker explains what a challenge lacks',()=>{
   const e=checkCampaign(b).errors.join('\n');expect(e).toContain('scene needs obstacles');expect(e).toContain('zzz');
 });
 
+import {BATTLEMAP_INDEX} from '../src/data/battlemapIndexMetadata';
+import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../src/data/stapleBattleMaps';
+test('every authored reusable illustrated battlemap has terrain',()=>{
+  const library=mapLibrary();
+  expect(library.size).toBeGreaterThan(350);
+  expect([...library.values()].filter(map=>map.terrainTiles.length===0&&!Object.prototype.hasOwnProperty.call(BATTLEMAP_INDEX,map.id)).map(map=>map.id)).toEqual([]);
+});
+
+test('staple maps are discoverable in the actual reusable map library',()=>{
+  for(const map of STAPLE_BATTLE_MAPS){
+    const reusable=mapLibrary().get(map.id)!;
+    expect(reusable.gridWidth).toBe(map.cols);
+    expect(reusable.gridHeight).toBe(map.rows);
+    expect(reusable.backgroundMapUrl).toBe(stapleBattleMapUrl(map));
+    expect(reusable.enemies.length).toBe(6);
+    expect(reusable.pcSpawns.length).toBe(4);
+    expect(reusable.subtitle).toBe(map.category);
+    expect(reusable.description).toBe(map.tacticalNotes);
+    expect(reusable.terrainTiles.length).toBe(map.cols*map.rows);
+    expect(reusable.terrainTiles.some(t=>t.terrain!=='open'||t.elevationFt)).toBe(true);
+  }
+});
+
+test('live DM borrows staple map data into the real encounter compiler',()=>{
+  const custom=structuredClone(c);
+  custom.scenes.causeway.map='staple2-canyon-rope-bridge';
+  const r=applyCampaignRequests(custom,start(),[{do:'fight',foes:['cutthroat','lookout'],reason:'Bridge ambush'}],'player');
+  const fight=buildCampaignFight(custom,'causeway','staple-fight',r.pendingFight!.foes,1,'Bridge ambush');
+  const source=mapLibrary().get('staple2-canyon-rope-bridge')!;
+  expect(fight.gridWidth).toBe(36);
+  expect(fight.gridHeight).toBe(18);
+  expect(fight.terrainTiles).toEqual(source.terrainTiles);
+  expect(fight.pcSpawns).toEqual(source.pcSpawns);
+  expect(fight.enemies.map(e=>({spawnX:e.spawnX,spawnY:e.spawnY}))).toEqual(source.enemies.slice(0,fight.enemies.length));
+});
 test('each person is given their own way of talking',()=>{
   const p=sent(start());
   expect(p).toContain('Speaks: one short sentence');expect(p).toContain('HOW PEOPLE TALK');expect(p).toContain('The next person you invent: Speaks:');
