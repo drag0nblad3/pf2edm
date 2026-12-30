@@ -1,6 +1,7 @@
 import {noteDivineHealing,ownsMortalHealing} from '../rules/integration/divineHealing';
 import {wieldedSheetItems} from '../rules/imports/wornItemModifiers';
-import type {CharacterSheet,Combatant,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
+import type {CastOption} from '../rules/spellcasting/castOptions';
+import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,DailyResources,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound,settleSessionHealing} from '../rules/integration/sessionVitality';
 import {settleSheetDailyDying} from '../rules/integration/dailyOwnedResources';
@@ -45,6 +46,16 @@ const living=(pc:CharacterSheet)=>!pc.persistentConditions?.some(c=>c.name==='De
  traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
  voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage)
 },true)==='heal';
+const curseLoss=(target:CharacterSheet,conditions:readonly ConditionInstance[])=>oracleCurseHealingPenalty({conditions:[...conditions],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'});
+export const livingForHealing=living;
+/** HP from the two-action Heal spell at this rank. A scroll adds none of the caster's own bonuses. */
+export function rollHealSpell(actor:CharacterSheet,target:CharacterSheet,kind:CastOption['kind'],rank:number,roll:DieRoller,conditions=target.persistentConditions??[]):number{
+ const own=kind==='scroll'?0:sorcerousPotency({...actor,side:'pc'},kind,rank)+Math.max(0,...wieldedSheetItems(actor.inventory).map(i=>i.healSpellBonus));
+ return Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8+own-curseLoss(target,conditions));
+}
+/** HP from an ordinary healing potion or elixir. */
+export const rollHealingDose=(item:ConsumableItem&{healFormula:string},target:CharacterSheet,roll:DieRoller,conditions=target.persistentConditions??[]):number=>
+ Math.max(0,rollReviewedFormula(item.healFormula,roll)-(item.category==='potion'?curseLoss(target,conditions):0));
 /** Use current session preparations/repertoire, not the base character's
  * spell list. Ordinary two-action cantrips do not spend spell slots. */
 function canCastAid(actor:CharacterSheet){
@@ -166,8 +177,7 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    if(!rollSpellDisruption({conditions:actor.persistentConditions??[]},plan.spell,roll).success){
     messages.push(actor.name+' — Heal disrupted (rank '+rank+' expended).');continue;
    }
-   const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8+
-    sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)+Math.max(0,...wieldedSheetItems(actor.inventory).map(i=>i.healSpellBonus))-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
+   const amount=rollHealSpell(actor,target,plan.option.kind,rank,roll,conditions[target.id]??[]);
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
    healedBy(plan.option.casterIndex);
    messages.push(actor.name+' casts rank '+rank+' Heal on '+target.name+' ('+(after.hp-before.hp)+' HP).');
@@ -177,14 +187,14 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    if(!rollSpellDisruption({conditions:actor.persistentConditions??[]},option.spell,roll).success){
     messages.push(actor.name+' — '+item.name+' disrupted and spent.');continue;
    }
-   const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
+   const amount=rollHealSpell(actor,target,'scroll',rank,roll,conditions[target.id]??[]);
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
    healedBy(option.casterIndex);
    messages.push(actor.name+' reads '+item.name+' for '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }else{
    const item=projectSessionConsumables(actor.consumables,used[actor.id]??[]).find(i=>i.id===action.itemId)!;
    if(!isOrdinaryHealingConsumable(item))throw Error('Invalid emergency dose');
-   const amount=Math.max(0,rollReviewedFormula(item.healFormula,roll)-(item.category==='potion'?oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}):0));
+   const amount=rollHealingDose(item,target,roll,conditions[target.id]??[]);
    after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});used[actor.id]=[...(used[actor.id]??[]),exactConsumableUse(item)];
    messages.push(actor.name+' administers '+item.name+' to '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }

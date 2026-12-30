@@ -5,9 +5,9 @@
     "min": 1,
     "max": 10
   },
-  "tone": "Classic heroic fantasy in Golarion: warm-hearted frontier adventure, varied mysteries and human stakes. Encourage independent choices, possible redemption, courage and cooperation.",
+  "tone": "Classic heroic fantasy in Golarion: warm-hearted frontier adventure, varied mysteries and human stakes. Independent choices, redemption, courage and cooperation.",
   "premise": "After the closing of the Worldwound, the Echo Wood in the River Kingdoms is home to former Mendevian crusaders, traders, woodland communities and independent settlements. In the local frontier known as the Broken Marches, the old alliance of settlements has collapsed. Trade is failing, rival companies offer protection, and dangerous creatures threaten the roads. You arrive at independent Briarbridge looking for work. The Riverfolk value free passage, independence and obligations freely undertaken.",
-  "plot": "The adventurers begin by restoring trade around Briarbridge, then investigate lost fortresses, negotiate with competing powers and uncover the causes of growing woodland and regional danger. Their deeds and chosen alliances determine what kind of society emerges. Bring the story back to the safety of ordinary people, free travel and the consequences of choices. Let the party remain independent, support a faction or help establish a new alliance, never force it to rule. Recurring characters and the town should reflect what actually happens. Investigation and diplomacy can resolve situations without violence. Advance threats only when time or meaningful choices justify it, not solely because the heroes rest.",
+  "plot": "The adventurers begin by restoring trade around Briarbridge, then investigate lost fortresses, negotiate with competing powers and uncover the causes of growing woodland and regional danger. The stakes are the safety of ordinary people, free travel and the consequences of choices. The party may remain independent, support a faction or help establish a new alliance. Recurring characters and the town reflect what actually happens. Investigation and diplomacy can resolve situations without violence.",
   "startScene": "welcome",
   "npcs": [
     {
@@ -21,7 +21,17 @@
         "briarbridge",
         "free council",
         "lantern hall"
-      ]
+      ],
+      "speech": {
+        "length": "brief",
+        "style": "plain",
+        "openness": "open",
+        "mood": "warm",
+        "quirk": "asks who will pay",
+        "sample": [
+          "Who takes the risk if this goes wrong?"
+        ]
+      }
     },
     {
       "id": "voss",
@@ -34,7 +44,17 @@
         "iron banner",
         "ironhold",
         "crusader"
-      ]
+      ],
+      "speech": {
+        "length": "average",
+        "style": "formal",
+        "openness": "guarded",
+        "mood": "even",
+        "quirk": "addresses strangers by title",
+        "sample": [
+          "I can offer terms, not guarantees."
+        ]
+      }
     },
     {
       "id": "hilda",
@@ -47,7 +67,17 @@
         "briarbridge",
         "forge",
         "equipment"
-      ]
+      ],
+      "speech": {
+        "length": "brief",
+        "style": "technical",
+        "openness": "open",
+        "mood": "deadpan",
+        "quirk": "notices damaged gear",
+        "sample": [
+          "That buckle won’t last another mile."
+        ]
+      }
     },
     {
       "id": "lethiel",
@@ -60,7 +90,17 @@
         "echo wood",
         "thorncross"
       ],
-      "portrait": "broken-marches-lethiel-rowanstep"
+      "portrait": "broken-marches-lethiel-rowanstep",
+      "speech": {
+        "length": "clipped",
+        "style": "plain",
+        "openness": "guarded",
+        "mood": "warm",
+        "quirk": "pauses to listen",
+        "sample": [
+          "Wait. Someone came through here."
+        ]
+      }
     },
     {
       "id": "osric",
@@ -74,7 +114,17 @@
         "ashwatch",
         "archive",
         "erastil"
-      ]
+      ],
+      "speech": {
+        "length": "average",
+        "style": "formal",
+        "openness": "open",
+        "mood": "warm",
+        "quirk": "corrects a remembered detail",
+        "sample": [
+          "I remember that road. It was narrower then."
+        ]
+      }
     },
     {
       "id": "pella",
@@ -87,7 +137,17 @@
         "eastmere",
         "river market"
       ],
-      "portrait": "broken-marches-pella-reed"
+      "portrait": "broken-marches-pella-reed",
+      "speech": {
+        "length": "average",
+        "style": "colourful",
+        "openness": "open",
+        "mood": "cheerful",
+        "quirk": "uses a river comparison",
+        "sample": [
+          "That bargain leaks like a cracked hull."
+        ]
+      }
     },
     {
       "id": "kargan",
@@ -100,7 +160,17 @@
         "ironhold",
         "mercenaries"
       ],
-      "portrait": "broken-marches-kargan-stonejaw"
+      "portrait": "broken-marches-kargan-stonejaw",
+      "speech": {
+        "length": "brief",
+        "style": "formal",
+        "openness": "open",
+        "mood": "even",
+        "quirk": "asks for clear terms",
+        "sample": [
+          "State the terms. Then we can agree."
+        ]
+      }
     },
     {
       "id": "tink",
@@ -113,7 +183,17 @@
         "inventor",
         "watchhouse"
       ],
-      "portrait": "broken-marches-tink-brassbutton"
+      "portrait": "broken-marches-tink-brassbutton",
+      "speech": {
+        "length": "average",
+        "style": "technical",
+        "openness": "open",
+        "mood": "cheerful",
+        "quirk": "sketches in soot",
+        "sample": [
+          "I can fix it. Give me a bit of wire!"
+        ]
+      }
     },
     {
       "id": "vale",
@@ -126,7 +206,17 @@
         "iron banner",
         "road",
         "tollhouse"
-      ]
+      ],
+      "speech": {
+        "length": "clipped",
+        "style": "blunt",
+        "openness": "guarded",
+        "mood": "sour",
+        "quirk": "uses military shorthand",
+        "sample": [
+          "Names. Dates. Then we talk."
+        ]
+      }
     },
     {
       "id": "ruska",
@@ -138,7 +228,17 @@
       "tags": [
         "thorncross",
         "mill"
-      ]
+      ],
+      "speech": {
+        "length": "brief",
+        "style": "blunt",
+        "openness": "open",
+        "mood": "warm",
+        "quirk": "offers food",
+        "sample": [
+          "Sit down. Have some bread."
+        ]
+      }
     },
     {
       "id": "ysold",
@@ -151,7 +251,17 @@
         "greenward covenant",
         "stonewild",
         "pact"
-      ]
+      ],
+      "speech": {
+        "length": "average",
+        "style": "colourful",
+        "openness": "guarded",
+        "mood": "even",
+        "quirk": "addresses people by deeds",
+        "sample": [
+          "Roots remember what people forget."
+        ]
+      }
     },
     {
       "id": "rowan",
@@ -164,7 +274,17 @@
         "last lantern",
         "ashwatch",
         "blackgate"
-      ]
+      ],
+      "speech": {
+        "length": "clipped",
+        "style": "plain",
+        "openness": "guarded",
+        "mood": "even",
+        "quirk": "checks that everyone is accounted for",
+        "sample": [
+          "Nobody gets left behind."
+        ]
+      }
     },
     {
       "id": "brann",
@@ -176,7 +296,17 @@
       "tags": [
         "raiders",
         "tollhouse"
-      ]
+      ],
+      "speech": {
+        "length": "brief",
+        "style": "blunt",
+        "openness": "evasive",
+        "mood": "deadpan",
+        "quirk": "suggests a bargain",
+        "sample": [
+          "Depends. What’s it worth to you?"
+        ]
+      }
     }
   ],
   "arcs": [

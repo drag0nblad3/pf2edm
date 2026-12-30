@@ -27,9 +27,9 @@ Never invent ids. Look them up. For new campaign-only portraits, place the suppl
 | `id`, `title`, `levelRange` | `id` uses lower-case letters, digits and hyphens |
 | `tone` | One or two sentences on style |
 | `premise` | What everyone knows |
-| `plot` | The central story the DM steers towards. **The DM reads this from the first message, so leave out twists.** Put those in clues |
+| `plot` | The central story underneath everything. **The DM reads this from the first message, so leave out twists.** Put those in clues |
 | `startScene` | Id of the first scene |
-| `npcs` | `id`, `name`, `role`, `voice`, and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
+| `npcs` | `id`, `name`, `role`, `voice` (who they are), `speech` (how they talk, see below), and optionally `start` (hostile, unfriendly, indifferent, friendly, helpful), `portrait`, `hiddenUntil` (a clue id), `tags` |
 | `arcs` | The medium-term story, in order: `id`, `title` (shown to the player), `levels`, `goal`, `stakes` (what happens if nobody acts) |
 | `threats` | Optional. Trouble that moves on its own: `id`, `title`, `steps`, `stoppedBy` (clue ids), `onRest` (moves each time the party sleeps). The DM sees a step only once it is reached |
 | `milestones` | `id`, `title`, `needs` (clue ids), and `levelUp` or `xp`. They complete by themselves |
@@ -37,6 +37,23 @@ Never invent ids. Look them up. For new campaign-only portraits, place the suppl
 | `startingGold` | Party treasury at the start, 24 gp if left out |
 
 `premise` and `plot` are sent with every reply. Keep them under 1,800 characters together. An NPC's `voice` is visible to the DM whenever they are in the scene, so keep secrets out of it too.
+
+### How people talk
+Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixes how one person talks in every scene:
+
+| Field | Choices |
+|---|---|
+| `length` | `clipped`, `brief`, `average`, `talkative` |
+| `style` | `blunt`, `plain`, `formal`, `technical`, `colourful` |
+| `openness` | `open`, `guarded`, `evasive` |
+| `mood` | `cold`, `even`, `warm`, `nervous`, `cheerful`, `sour`, `deadpan` |
+| `quirk` | One habit, used now and then (optional) |
+| `sample` | One or two lines they might say (optional, but the strongest guide of all) |
+
+- Keep most people `clipped`, `brief` or `average`, and `blunt` or `plain`. Save `talkative` and `colourful` for about one person in four.
+- People who share a scene should differ in at least two settings.
+- Keep `voice` to facts about the person. Write it, and every `sample`, `opening` and `narration`, as plainly as you want the DM to sound: it copies what it reads.
+- People the DM invents are given varied settings by the game.
 
 ## A scene file
 | Field | Meaning |
@@ -115,6 +132,19 @@ The DM always sees all three, writes its own plans as it plays, and reviews them
 - Write situations, not scripts. Say what people want and are afraid of, not what the heroes will do.
 - About 100 to 250 words for `opening` and `setting` together. Everything in the current scene is sent with every reply.
 
+## How hard the DM steers
+The player leads. The DM may drop one light reminder of the plot every six player messages, and otherwise leaves it alone unless the player follows a lead or asks what to do. The game counts, not the DM. The rules and the number (`REMINDER_EVERY`) are in `pacing.ts` and apply to every live story.
+
+- Do not write urging into `voice`, `setting` or `goal` ("keeps asking for help", "time is running out"). It is sent with every reply and comes out in every reply.
+- Put urgency in `threats`, which move on their own.
+
+## How the DM judges what heroes try
+Every reply includes each hero's trained skills, languages, senses, spells and casts left, gear and feats (`heroLine` in `feasibility.ts`). The DM sorts each attempt into simple, uncertain, needs something, too big for one step, or impossible. A "no" comes with a short reason and what is possible instead. An obvious price is shown once before it is paid. Extraordinary feats need a spell, feat or item that does exactly that, whatever the roll. One message covers one stretch of action, and slow things take their real time.
+
+The engine enforces training: a check marked `trained` can be rolled only by heroes trained in that skill. Spells and consumables used in conversation are paid for by the same rules as in a fight (`supplies.ts`): the DM names the spell or item, and the engine spends it, rolls healing for heroes, or refuses when the hero does not have it. A ten-minute break brings back Focus Points. Other effects of a spell on the scene are the DM's to narrate, with a check when somebody resists.
+
+Authors: say in `setting` what makes the obvious plans hard or impossible, such as a locked door, a guard or a long drop.
+
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.
 
@@ -135,7 +165,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `supplies.ts` (spells and items used in conversation), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
@@ -145,4 +175,4 @@ Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threat
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.
 
 ## Prompt for an AI helping you write
-> Read `AGENTS.md` and `docs/LIVE_DM_CAMPAIGNS.md` in the repository. Write a live DM campaign called **[title]** for levels **[x to y]**: **[your idea in a few sentences]**. Length: **[short, medium or long]**. First show me an outline: the central plot, the twists, the arcs with their levels, the threats, the main NPCs, and the scenes of the first two arcs. Once I approve it, write the JSON in `src/data/liveCampaigns/[id]/`, using only creature, map, item and portrait ids found with the lookup commands. Keep twists out of `plot`, `voice`, `setting`, `goal` and `topic`. Run the check command until it passes and its notes about treasure and levels make sense.
+> Read `AGENTS.md` and `docs/LIVE_DM_CAMPAIGNS.md` in the repository. Write a live DM campaign called **[title]** for levels **[x to y]**: **[your idea in a few sentences]**. Length: **[short, medium or long]**. First show me an outline: the central plot, the twists, the arcs with their levels, the threats, the main NPCs, and the scenes of the first two arcs. Once I approve it, write the JSON in `src/data/liveCampaigns/[id]/`, using only creature, map, item and portrait ids found with the lookup commands. Give every NPC `speech` settings, mostly short and plain, and make people in the same scene differ. Keep twists out of `plot`, `voice`, `setting`, `goal` and `topic`. Run the check command until it passes and its notes about treasure and levels make sense.

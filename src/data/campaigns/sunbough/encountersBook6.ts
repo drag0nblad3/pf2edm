@@ -2,6 +2,7 @@ import type { CombatObjective } from '../../../types/pf2e';
 import { acceptSurrender } from './fightObjectives';
 import type { AdventurePathEncounterSpec } from '../../../lib/campaigns/apFramework/types';
 import { SUNBOUGH_BOOK6_MAPS } from './maps';
+import { BOOK6_TERRAIN } from './book6Terrain';
 import { ritualForce, sustainTheSunCircle } from './ritualForces';
 
 /** Reading the magic that holds one Aspect together. A second success, or one critical success, also shows how to use what was learned. */
@@ -38,7 +39,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.theBarb.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theBarb.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.theBarb,
     description:
       'Two caustic Crawling Slurries surge through The Barb’s smoking corridors beside the Venom Pool trapping Dario Cipher.',
     creatures: [
@@ -69,7 +70,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.theBarb.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theBarb.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.theBarb,
     description:
       'Zahir Slypaw is sitting in an iron cage that hangs from the ceiling. He would like you to know that he got into it on purpose. The ogre underneath hatched from the wrong kind of egg and has the strength of a legend.',
     creatures: [
@@ -78,7 +79,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
         compendiumId: 'pathfinder-bestiary-2:cPX0NmB242FqSRxa',
         name: 'Venom-Infused Lab Ogre',
         spawnX: 19,
-        spawnY: 12,
+        spawnY: 10,
       },
     ],
     pcSpawns: [{ x: 14, y: 11 }, { x: 14, y: 12 }, { x: 15, y: 11 }, { x: 15, y: 12 }],
@@ -102,7 +103,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.proteaGrounds,
     description:
       'Twin ironwood-wrapped Adamant Sentinels step down from their courtyard plinths to bar unauthorized intruders.',
     creatures: [
@@ -133,7 +134,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.proteaGrounds,
     description:
       'Weeping lavender sap across the conservatory walk, the ancient sorrow-wreathed Dolorous Tree lashes out with psychic boughs.',
     creatures: [
@@ -172,7 +173,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.proteaGrounds,
     description:
       'Casting no shadow beside the turquoise lily reflecting pool, Unshadowed Kweku Talespin fights alongside a towering Thorn Guardian.',
     objectives: [
@@ -213,7 +214,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.proteaGrounds,
     description:
       'Inside the gray stone pavilion storage wing, Unshadowed Sadia Omen weaves cascade magic shielded by a devoted Sumbreiva.',
     objectives: [
@@ -254,7 +255,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.proteaGrounds.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.proteaGrounds,
     description:
       'Beside the glowing western portal rune, planar mercenary Shianna Wayfarer and twin Sumbreivas bar access to the upper floors.',
     creatures: [
@@ -314,7 +315,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.proteaUpper.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.proteaUpper.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.proteaUpper,
     description:
       'Atop the third-floor sanctum gallery, Unshadowed Instructor Koride, Kess Bonewhisper, and Torin Skyflame stand between your cohort and the pulsing Caustic Egg.',
     objectives: [
@@ -362,7 +363,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.pottedPlant.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.pottedPlant.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.pottedPlant,
     description:
       'Six red ants have broken down the door of Norn Halaka’s cottage to arrest an impudent witch. None of them knows what she looks like. One of you will have to do.',
     creatures: [
@@ -421,7 +422,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.pottedPlant.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.pottedPlant.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.pottedPlant,
     description:
       'A grandfather clock the size of a house marches across the floorboards after Nyanja, an enormous kitten who once played with its pendulum. The clock has not forgiven him.',
     creatures: [
@@ -467,7 +468,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.theDrum.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theDrum.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.theDrum,
     description:
       'Atop the booming djembe head, Regent Reverie and twin ribbon-spinning Alapolo Shadow-Dancers defend Koride’s Shadow of Recognition.',
     creatures: [
@@ -513,7 +514,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.ashDesert.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.ashDesert.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.ashDesert,
     description:
       'Six blazing Marrmora salamanders burst from the ash drifts around the half-buried brass Snuffbox needed to assemble the Sandsailer.',
     creatures: [
@@ -536,7 +537,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.ashDesert.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.ashDesert.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.ashDesert,
     description:
       'Coil-crowned in molten gold, ancient flame sovereign Uncle Ember guards Koride’s Shadow of Ambition inside the broken ceramic saucer.',
     creatures: [
@@ -576,7 +577,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.gourdFortress.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.gourdFortress.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.gourdFortress,
     description:
       'The hummock on the left is breathing. The ants let the Terotricus live here because it eats whoever comes to visit them.',
     creatures: [
@@ -601,7 +602,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.gourdFortress.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.gourdFortress.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.gourdFortress,
     description:
       'Four winged ants cling high on the inside of the gourd and worry about what the Queen will say. Two bombardier beetles sit beside the gate and do not worry about anything.',
     creatures: [
@@ -660,7 +661,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.gourdFortress.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.gourdFortress.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.gourdFortress,
     description:
       'Inside the octagonal wooden throne hall, the Scarlet Queen and twin royal chitin bodyguards defend all four Classmate Shadows, Koride’s Erratic Nature, and the Staff of the Magi.',
     creatures: [
@@ -734,7 +735,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.acidLakeshore.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.acidLakeshore.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.acidLakeshore,
     description:
       'Halaka’s cruel sister Ravelthread snaps obsidian fate-shears from the bioluminescent mushroom caps alongside twin Shadow-Fey stalkers.',
     creatures: [
@@ -774,7 +775,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.acidLakeshore.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.acidLakeshore.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.acidLakeshore,
     description:
       'Two heads slide through the boiling green water in slow circles, and a body follows a long way behind them. One of the heads swallowed Koride’s last shadow and has been insufferable ever since.',
     creatures: [
@@ -806,7 +807,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.greenhouseRescue.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.greenhouseRescue.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.greenhouseRescue,
     description:
       'The lawn in front of the Shifting Greenhouse splits open, and a beetle as big as the greenhouse climbs out of it. It stamps, once, to see who falls over.',
     creatures: [
@@ -830,7 +831,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.greenhouseRescue.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.greenhouseRescue.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.greenhouseRescue,
     description:
       'Four wereant poisoners are arguing about a locked door. Behind it, seven initiates are piling up more furniture. Botanist Sela is under an overturned table and is trying very hard to be a plant.',
     creatures: [
@@ -860,7 +861,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
         compendiumId: 'strength-of-thousands-bestiary:sxOuLaNH5VNsRFZf',
         name: 'Wereant Poisoner (Rafters)',
         spawnX: 12,
-        spawnY: 12,
+        spawnY: 11,
       },
     ],
     pcSpawns: [{ x: 6, y: 15 }, { x: 6, y: 16 }, { x: 7, y: 15 }, { x: 7, y: 16 }],
@@ -884,7 +885,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.roofAndSky.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.roofAndSky.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.roofAndSky,
     description:
       'The metal door of the wildlife house bangs open. Two magic-eating leydroths come out first. The wereant behind them has explained whose fault the cages were.',
     creatures: [
@@ -922,7 +923,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.roofAndSky.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.roofAndSky.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.roofAndSky,
     description:
       'Six claws, then twelve, then eighteen appear along the edge of the roof. Three disciples had hoped to surprise you.',
     creatures: [
@@ -944,7 +945,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.roofAndSky.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.roofAndSky.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.roofAndSky,
     description:
       'Buzzing comes from behind the tall building, and then six winged wereants come over the top of it. Master Potter Amadi’s builders and forty students are still on the roof.',
     creatures: [
@@ -969,7 +970,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.holdingLine.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.holdingLine.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.holdingLine,
     description:
       'Three wereant sentinels hammer on Coach Mafika’s wall of force, and it is starting to ring. Mafika waves at you through it, and then points, urgently, at them.',
     creatures: [
@@ -1007,7 +1008,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.holdingLine.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.holdingLine.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.holdingLine,
     description:
       'Two old arboreals have slept on this lawn for years, and first-term students used to read to them. Their bark is moving now. It is not bark.',
     creatures: [
@@ -1047,7 +1048,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.topplingTower.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.topplingTower.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.topplingTower,
     description:
       'Two ironclad annihilators are eating Whistle Tower, one from each side. They will have it down in a dozen rounds. They hardly look at one another, and they will not look at you until you make them.',
     creatures: [
@@ -1078,7 +1079,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.topplingTower.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.topplingTower.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.topplingTower,
     description:
       'Oyambe and Tunde Osei begin the rally call at the top of Whistle Tower. Three small doors at the bottom of it bulge, and something bright leaks out around the hinges.',
     creatures: [
@@ -1116,7 +1117,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.theSunCircle,
     description:
       'Four wereant disciples and a cloud of biting ants sweep in over the rooftops from every side. Old-Mage Jatembe stands helpless in the ritual; they cannot be harmed, so the hive turns on you. Somebody inside the Circle must keep the ritual going each round.',
     creatures: [],
@@ -1140,7 +1141,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.theSunCircle,
     description:
       'Minutes later a wereant sentinel and two poisoners arrive at a run, unwilling to wait for support. Behind them a net of light spreads between the statues of the Sun-Warriors around the campus.',
     creatures: [],
@@ -1162,7 +1163,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.theSunCircle.gridHeight,
     ambientLight: 'bright',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.theSunCircle,
     description:
       'All that is left of the hive closes from two sides: a sentinel behind one great swarm, four disciples spread wide around another. Overhead the net of light starts to draw tight around the larva.',
     creatures: [],
@@ -1188,7 +1189,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
     gridWidth: SUNBOUGH_BOOK6_MAPS.mindOfSovereign.gridWidth,
     gridHeight: SUNBOUGH_BOOK6_MAPS.mindOfSovereign.gridHeight,
     ambientLight: 'dim',
-    terrainTiles: [],
+    terrainTiles: BOOK6_TERRAIN.mindOfSovereign,
     description:
       'The ultimate Level-20 finale of Strength of Thousands! Vanquish the warring Aspects of Hunger (L19), Insects (L20), and Immortality (L21) along the surreal acid shoreline to birth the gentle Caustic Guardian!',
     creatures: [
@@ -1225,7 +1226,7 @@ export const SUNBOUGH_BOOK6_ENCOUNTER_MAP = {
       studyAspect('b6-asp-insects', 'Aspect of Insects'),
       studyAspect('b6-asp-immortality', 'Aspect of Immortality'),
     ],
-    pcSpawns: [{ x: 12, y: 15 }, { x: 14, y: 15 }, { x: 16, y: 15 }, { x: 18, y: 15 }],
+    pcSpawns: [{ x: 12, y: 12 }, { x: 14, y: 12 }, { x: 16, y: 12 }, { x: 18, y: 12 }],
   },
 } as const satisfies Record<string, AdventurePathEncounterSpec>;
 

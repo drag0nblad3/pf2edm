@@ -1,3 +1,4 @@
+import { STAPLE_BATTLE_MAPS, stapleBattleMapUrl } from './stapleBattleMaps';
 import precipiceTownhouseMap from '../assets/images/precipice_townhouse_battlemap_1796209796770.jpg';
 import precipiceAlleyMap from '../assets/images/precipice_alley_battlemap_1796210396048.jpg';
 import puddlesTransferMap from '../assets/images/puddles_transfer_battlemap_1796209798338.jpg';
@@ -172,6 +173,8 @@ export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: st
  * or session number to a bundled high-resolution Pathfinder Flip-Mat asset URL.
  */
 export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): string | undefined {
+  const staple = STAPLE_BATTLE_MAPS.find(map => map.id === hint || map.filename === hint);
+  if (staple) return stapleBattleMapUrl(staple);
   if (hint && (/^(https?:|data:|\/|blob:|sprite:)/i.test(hint) || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(hint))) {
     return hint;
   }

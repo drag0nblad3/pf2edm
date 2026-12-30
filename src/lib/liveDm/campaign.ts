@@ -1,9 +1,13 @@
+import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
+import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
 import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
 import {createCampaignState} from '../../data/campaigns/factory';
 import {hasSupportedCombatAction,lookupCreature} from '../bestiary';
 import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
+import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
+import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
 import {applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
@@ -11,6 +15,10 @@ import {improvisedBudget,giftNamed,priceOf,restHero,spendFightSupplies,levelTrea
 import {lookupEquipment} from '../equipmentCompendium';
 import {ALL_SKILLS} from '../pf2eRules';
 import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
+import {SPEECH_RULES,speechErrors,speechLine,strangerSpeech,type Speech} from './speech';
+import {FEASIBILITY_RULES,heroLine} from './feasibility';
+import {SUPPLY_RULES} from './supplies';
+import {PACING_RULES,pacingLine} from './pacing';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 
@@ -20,7 +28,7 @@ export interface CampaignFile {
   /** Sent with every reply: keep it short. */
   premise:string;plot:string;
   startScene:string;
-  npcs:{id:string;name:string;role:string;voice:string;start?:Attitude;portrait?:string;hiddenUntil?:string;tags?:string[]}[];
+  npcs:{id:string;name:string;role:string;voice:string;/** How they talk, apart from what the scene is about. */speech?:Speech;start?:Attitude;portrait?:string;hiddenUntil?:string;tags?:string[]}[];
   /** The long game, in order. Each arc has its own goal; each scene belongs to one. */
   arcs:{id:string;title:string;levels:{min:number;max:number};goal:string;/** What happens if nobody acts. */stakes:string}[];
   /** Trouble that moves while the party does other things. Steps stay hidden from the DM until reached. */
@@ -82,19 +90,52 @@ export function loadLiveCampaigns():LiveCampaign[] {
   return Object.entries(campaignFiles()).map(([path,file])=>{const dir=path.replace(/campaign\.json$/,'scenes/');return assemble(file,scenes.filter(([p])=>p.startsWith(dir)).map(([,s])=>s));});
 }
 
-let maps:Map<string,CombatEncounterData>|undefined;
-/** Every authored fight with a painted map, by encounter id: its picture, terrain and starting squares are reusable. */
-export function mapLibrary():ReadonlyMap<string,CombatEncounterData> {
+// Reusable maps need starting positions, not a pre-authored enemy roster.
+type ReusableCombatMap = Pick<CombatEncounterData,'id'|'title'|'subtitle'|'description'|'gridWidth'|'gridHeight'|'ambientLight'|'terrainTiles'|'pcSpawns'|'lightSources'|'darknessZones'|'backgroundMapUrl'|'naturalRegion'> & {
+  enemies: readonly Pick<CombatEncounterData['enemies'][number],'spawnX'|'spawnY'>[];
+};
+function defaultStandaloneMap(entry:BattlemapIndexEntry,backgroundMapUrl:string):ReusableCombatMap {
+  const cols=entry.gridCols,rows=entry.gridRows,clampX=(x:number)=>Math.max(1,Math.min(cols-2,x)),clampY=(y:number)=>Math.max(1,Math.min(rows-2,y));
+  const midX=Math.floor(cols/2),xs=[clampX(midX-2),clampX(midX),clampX(midX+2)];
+  const pcY1=clampY(rows-3),pcY2=clampY(rows-4),foeY1=clampY(2),foeY2=clampY(3);
+  const pcSpawns=[...xs.map(x=>({x,y:pcY1})),...xs.map(x=>({x,y:pcY2}))];
+  const enemySpots=[...xs.map(x=>({x,y:foeY1})),...xs.map(x=>({x,y:foeY2}))];
+  const enemies=enemySpots.map(spot=>({spawnX:spot.x,spawnY:spot.y}));
+  return {id:entry.id,title:entry.title,subtitle:entry.shortLabel,description:entry.description,gridWidth:cols,gridHeight:rows,ambientLight:entry.lighting,backgroundMapUrl,terrainTiles:[],pcSpawns,enemies};
+}
+
+let maps:Map<string,ReusableCombatMap>|undefined;
+/** Every reusable battlemap by index id (plus authored encounter ids for backwards compatibility): merges authored terrain/spawns when linked, or supplies default spawn zones for standalone maps. */
+export function mapLibrary():ReadonlyMap<string,ReusableCombatMap> {
   if(maps)return maps;
-  const found=new Map<string,CombatEncounterData>(),add=(e:CombatEncounterData)=>{if(e.backgroundMapUrl&&e.enemies.length)found.set(e.id,e);};
+  const found=new Map<string,ReusableCombatMap>(),authored=new Map<string,CombatEncounterData>();
+  const add=(e:CombatEncounterData)=>{if(e.backgroundMapUrl&&e.enemies.length){authored.set(e.id,e);found.set(e.id,e);}};
   for(const sessions of [createCampaignState().sessions,...listAdventurePathModules().map(m=>m.sessions??[])])
     for(const s of sessions)for(const n of Object.values(s.nodes))if(n.type==='combat')add(n.encounter);
-  for(const m of listAdventurePathModules())for(const e of m.encounters??[])if(!found.has(e.id)&&e.backgroundMapUrl)try{add(compileEncounterSpec(e));}catch{/* An unfinished fight has no map to lend. */}
+  for(const m of listAdventurePathModules())for(const e of m.encounters??[])if(!authored.has(e.id)&&e.backgroundMapUrl)try{add(compileEncounterSpec(e));}catch{/* An unfinished fight has no map to lend. */}
+  for(const entry of Object.values(BATTLEMAP_INDEX)){
+    if(entry.source==='staple')continue; // Native terrain is installed below, not a default open map.
+    const url=resolveBattlemapUrl(entry.id);
+    if(!url)continue;
+    const template=entry.linkedEncounterIds?.map(id=>authored.get(id)).find((e):e is CombatEncounterData=>Boolean(e));
+    if(template){
+      found.set(entry.id,{...template,id:entry.id,title:entry.title,subtitle:entry.shortLabel,description:entry.description,backgroundMapUrl:url});
+    }else{
+      found.set(entry.id,defaultStandaloneMap(entry,url));
+    }
+  }
+  // Each staple map has authored native terrain, illumination and staging slots.
+  for(const map of STAPLE_BATTLE_MAPS) {
+    found.set(map.id,{id:map.id,title:map.title,subtitle:map.category,description:map.tacticalNotes,
+      gridWidth:map.cols,gridHeight:map.rows,backgroundMapUrl:stapleBattleMapUrl(map),
+      ...stapleBattleMapTerrain(map),
+    });
+  }
   return maps=found;
 }
 
 const portraitOf=(key?:string)=>key?(LIVE_CAMPAIGN_PORTRAITS as Record<string,string>)[key]:undefined;
-const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil});
+const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,speech:n.speech,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil});
 export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>):World {
   const scene=c.scenes[run.scene],foes=Object.fromEntries(Object.entries(scene.foes??{}).map(([k,f])=>[k,{id:f.creature,name:f.name}]));
   const weakest=Object.keys(foes).sort((a,b)=>lookupCreature(foes[a].id)!.level-lookupCreature(foes[b].id)!.level)[0]??'';
@@ -139,7 +180,7 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
   const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
-  let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
+  let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
   for(const raw of requests.filter(isMine).slice(0,8)){
     const r=raw as Record<string,unknown>,scene=c.scenes[run.scene],waiting=run.pendingCheck||run.pendingFight;
@@ -242,18 +283,26 @@ export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:
   });
 }
 
-const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, follow the player anywhere, and keep letting the story drift back to the central plot and the goal of the current scene.
+const CAMPAIGN_RULES=`You are the Dungeon Master of a live Pathfinder 2e campaign, talking with one player who controls a party of heroes. Improvise freely: invent people, places, jokes and side trouble, and follow the player anywhere. The central plot and the goal of the scene are there for the player to find, not for you to press on them.
 
 A rules engine referees. It rolls all dice, sets all numbers and holds the secrets. Never state a roll, DC, modifier, damage or hit points, and never decide whether a risky action works. When an outcome is uncertain and matters, describe the attempt up to the moment of truth, stop, and request a check. Easy or purely conversational things need no check.
 
-WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or decide for the heroes. Narration is plain text. Each line of speech goes on its own line, starting with the speaker's name in square brackets: [Name] "Like so." No headings, lists, bold or menus of options. Give each character their own voice. End on something that invites a response.
+WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or decide for the heroes. Narration is plain text. Each line of speech goes on its own line, starting with the speaker's name in square brackets: [Name] "Like so." No headings, lists, bold or menus of options. Stop where the player can act; it need not be a question or a lead.
+
+${SPEECH_RULES}
+- When somebody you invented will come back, put how they talk in their person note.
+
+${PACING_RULES}
+
+${FEASIBILITY_RULES}
 
 REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON array. Never mention it in the prose.
-{"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name"}  npc, clue and hero are optional. Name a clue when success would uncover it.
+{"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name","trained":true}  npc, clue, hero and trained are optional. Name a clue when success would uncover it.
 {"do":"fight","foes":[{"kind":"key from the list","name":"optional"}],"dangerous":false,"reason":"..."}  only as violence starts.
 {"do":"start","activity":"id"}  begins a challenge listed for this scene. Stop the prose as it begins; the game plays it out with the player and tells you how it went.
 {"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
   chase and infiltration: 2 to 5 stages with 2 to 4 options each; a chase also takes "quarry". influence: "npc" and one stage whose options are 2 to 6 ways to sway them. hazard: one stage whose options are ways to deal with it, plus "save":"fortitude|reflex|will" and "damage":"fire". "clue":"id" makes success uncover that clue.
+${SUPPLY_RULES}
 {"do":"attitude","npc":"id","change":1}  up only after a successful check aimed at them; down whenever earned.
 {"do":"reveal","clue":"id"}  when a Friendly or Helpful NPC simply tells the party.
 {"do":"travel","scene":"id"}  when the party leaves by an open exit. The engine supplies the arrival text, so end your prose at the departure.
@@ -269,7 +318,7 @@ YOUR NOTEBOOK: you forget everything that is not in front of you. Your notebook 
 {"do":"recall","query":"words to look for"}  when the player mentions something you do not recognise. Send it alone, with no prose, and the notes will be fetched.
 Note people you invent, promises, debts, injuries to pride, jokes that land, and consequences to come. Do not note what the campaign already tells you.
 
-PLANNING: a campaign needs a direction. Keep short, medium and long plans, and steer by them:
+PLANNING: a campaign needs a direction. Keep short, medium and long plans. They shape what you have ready, not where the player must go:
 {"do":"plan","horizon":"short|medium|long","title":"Short unique name","text":"What you intend, and what would trigger it"}  short is the next few exchanges, medium is this arc, long is the whole campaign. The same title replaces the old plan.
 {"do":"drop","title":"Same title"}  when a plan is spent or the player has made it moot.
 Plan around what the player cares about. Set something up early that pays off later. Give every arc a rising line, and mix talk, exploration, danger and rest. Plans are intentions, never facts: change them the moment the player does something better.
@@ -294,6 +343,7 @@ export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'res
     .map(k=>({k,s:words(k.known).filter(w=>talk.has(w)).length})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.k);
   const list=(rows:string[],none:string)=>rows.length?rows.join('\n'):none;
   const tail=`RIGHT NOW: ${scene.title}, ${scene.place}
+${pacingLine(run.log)}
 Setting: ${scene.setting}
 GOALS
 Long: the central plot above. Next milestones: ${c.milestones.filter(m=>!run.milestones.includes(m.id)).slice(0,2).map(m=>m.title).join('; ')||'none left'}.
@@ -306,13 +356,15 @@ Medium:
 ${list(plans('medium'),'none; make one or two.')}
 Short:
 ${list(plans('short'),'none.')}${threats.length?'\nThreats in motion:\n'+threats.join('\n'):''}
-Heroes (level ${partyLevel(run.party)}): ${run.party.map(p=>`${p.name}, ${p.ancestry} ${p.className}, ${p.currentHp}/${p.maxHp} HP`).join('; ')}.
+Heroes (level ${partyLevel(run.party)}):
+${run.party.map(heroLine).join('\n')}
 People here:
-${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}, ${run.attitudes[n.id]} to the party. ${n.voice}`),'nobody the campaign names; invent who you need.')}
+${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}, ${run.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`),'nobody the campaign names; invent who you need.')}
+The next person you invent: ${speechLine(strangerSpeech(run.turn))}
 Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
-${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; steer towards an exit.')}
+${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
 Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' It is safe to rest here.':''}
 ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?Object.entries(world.foes).map(([k,f])=>`${k} (${f.name}, level ${lookupCreature(f.id)!.level})`).join(', ')+`. Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
@@ -407,6 +459,10 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
   }
   if(npcs.size!==c.npcs.length)errors.push('Two NPCs share an id.');
   if(ids.size!==all.length)errors.push('Two clues share an id. Clue ids must be unique in the whole campaign.');
+  for(const n of c.npcs){if(n.speech)errors.push(...speechErrors(n.speech).map(e=>`NPC ${n.id}: ${e}`));else warnings.push(`NPC ${n.id} has no speech settings, so they will talk briefly and plainly.`);}
+  const wordy=c.npcs.filter(n=>n.speech?.length==='talkative'||n.speech?.style==='colourful');
+  if(c.npcs.length>3&&wordy.length>c.npcs.length/3)warnings.push(`${wordy.length} of ${c.npcs.length} NPCs are talkative or colourful. More than a third gets tiring.`);
+  for(const s of scenes){const seen=new Map<string,string>();for(const n of c.npcs.filter(n=>n.speech&&s.people.includes(n.id))){const k=[n.speech!.length,n.speech!.style,n.speech!.openness,n.speech!.mood].join(),twin=seen.get(k);if(twin)warnings.push(`Scene ${s.id}: ${twin} and ${n.id} have the same speech settings and will sound alike.`);seen.set(k,n.id);}}
   for(const n of c.npcs){need(n.name&&n.role&&n.voice,`NPC ${n.id} needs name, role and voice.`);if(n.portrait&&!portraitOf(n.portrait))errors.push(`NPC ${n.id}: no portrait called "${n.portrait}".`);if(n.hiddenUntil&&!ids.has(n.hiddenUntil))errors.push(`NPC ${n.id}: hiddenUntil names an unknown clue.`);}
   for(const m of c.milestones)for(const k of m.needs)need(ids.has(k),`Milestone ${m.id} needs unknown clue "${k}".`);
   for(const s of scenes){

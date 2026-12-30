@@ -2,20 +2,24 @@ import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 import {FULLBODY_TOKEN_ASSETS,NPC_GENERATED_PORTRAITS} from '../../data/tokenAssetCatalog';
 import {lookupCreature} from '../bestiary';
+import type {Speech} from './speech';
 import type {CombatEncounterData,GridTile,TerrainType} from '../../types/pf2e';
 
 /** The story skeleton. The DM improvises around it; what is locked here stays out of the DM's hands until it is earned. */
 export type Attitude='hostile'|'unfriendly'|'indifferent'|'friendly'|'helpful';
 export const ATTITUDES:readonly Attitude[]=['hostile','unfriendly','indifferent','friendly','helpful'];
 
-export interface StoryNpc {id:string;name:string;role:string;portraitUrl?:string;start:Attitude;voice:string;hiddenUntil?:string}
+export interface StoryNpc {id:string;name:string;role:string;portraitUrl?:string;start:Attitude;voice:string;speech?:Speech;hiddenUntil?:string}
 export const NPCS:readonly StoryNpc[]=[
   {id:'maren',name:'Maren Tull',role:'Keeper of the Tilted Keg',portraitUrl:NPC_GENERATED_PORTRAITS.reliefNera,start:'indifferent',
-    voice:'Fifties, freckled, quick with a joke and quicker to change the subject. Talks a lot: gossip, weather, prices, old shipmates. Kind underneath. Her talk goes thin and bright when she is frightened. Calls people "love" and "captain".'},
+    voice:'Fifties, freckled, quick with a joke and quicker to change the subject. Gossip, weather, prices, old shipmates. Kind underneath. Her chatter gets shorter and brighter when she is frightened.',
+    speech:{length:'talkative',style:'plain',openness:'evasive',mood:'cheerful',quirk:'calls people "love"',sample:['Stew is two coppers, bread is one, and the bread is better.']}},
   {id:'hasp',name:'Corl Hasp',role:'Salvage boss of Gaff Street',portraitUrl:NPC_GENERATED_PORTRAITS.bargePilotOren,start:'unfriendly',
-    voice:'Sits by the fire with his crew, boat hook across his knees. Soft voice, long pauses, never swears. Polite the way a locked door is polite.'},
+    voice:'Sits by the fire with his crew, boat hook across his knees. Soft voice, never swears, never hurries.',
+    speech:{length:'clipped',style:'formal',openness:'guarded',mood:'cold',quirk:'waits before answering',sample:['No.','You are in my light.']}},
   {id:'pell',name:'Pell Arrin',role:'Missing lamp apprentice',portraitUrl:NPC_GENERATED_PORTRAITS.freightClerkMarek,start:'indifferent',hiddenUntil:'pell',
-    voice:'Nineteen, bandaged hands, has not slept. Answers a question with a question. Brave in short bursts.'},
+    voice:'Nineteen, bandaged hands, has not slept. Brave in short bursts.',
+    speech:{length:'brief',style:'blunt',openness:'evasive',mood:'nervous',quirk:'answers a question with a question',sample:['Who sent you? Did he send you?']}},
 ];
 
 export interface Clue {id:string;topic:string;truth:string;known:string;ease:'easy'|'standard'|'hard';needs?:string;/** An NPC who will simply tell the party once Friendly. */teller?:string}

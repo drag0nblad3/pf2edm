@@ -1,8 +1,9 @@
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
+import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuiltInAdventurePaths';
 import {readCampaign} from '../scripts/live-campaign';
-import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,worldOf,type CampaignRun} from '../src/lib/liveDm/campaign';
+import {applyCampaignRequests,buildCampaignFight,mapLibrary,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,worldOf,type CampaignRun} from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
 import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
@@ -15,6 +16,7 @@ import {dieRollerFromRandom} from '../src/lib/rules/resolution/checks';
 import {closeNote,recall,search,writeNote,type Notebook} from '../src/lib/liveDm/notebook';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
 
+registerBuiltInAdventurePaths();
 const c=readCampaign('example-gull-rock'),state=createCampaignState(),party=state.roster.filter(p=>state.activePartyIds.includes(p.id));
 const start=()=>startCampaign(c,party,'t');
 const say=(r:CampaignRun,text:string):CampaignRun=>({...r,log:[...r.log,{kind:'player',hero:'Kyra',text}]});
@@ -29,6 +31,7 @@ test('the example campaign is playable and the checker catches mistakes',()=>{
 });
 test('live campaign portraits resolve unique authored art with legacy catalog fallback',()=>{
   const marches=readCampaign('the-broken-marches');
+  expect(checkCampaign(marches).errors).toEqual([]);
   const keys=marches.npcs.map(n=>n.portrait);
   expect(keys).toHaveLength(13);
   expect(new Set(keys).size).toBe(13);
@@ -38,9 +41,26 @@ test('live campaign portraits resolve unique authored art with legacy catalog fa
   const cast=worldOf(marches,{scene:marches.startScene}).npcs;
   const catalog:Record<string,string>=LIVE_CAMPAIGN_PORTRAITS;
   expect(cast.map(n=>n.portraitUrl)).toEqual(keys.map(key=>catalog[key!]));
+  expect(cast.map(n=>n.speech)).toEqual(marches.npcs.map(n=>n.speech));
+  expect(cast.every(n=>Boolean(n.speech))).toBe(true);
   expect(cast.every(n=>Boolean(n.portraitUrl))).toBe(true);
   expect(new Set(cast.map(n=>n.portraitUrl)).size).toBe(13);
   expect(worldOf(c,{scene:'causeway'}).npcs[0].portraitUrl).toBe(catalog.watchClerkSela);
+});
+test('long authored clue ids survive check and friendly revelation without accepting prefixes',()=>{
+  const marches=readCampaign('the-broken-marches'),id='blackgate-muster-lead';
+  const initial=startCampaign({...marches,startScene:'blackgate-muster'},party,'long-clue');
+  const check={do:'check',skill:'perception',difficulty:'standard',clue:id};
+  const invalid=applyCampaignRequests(marches,initial,[{...check,clue:id.slice(0,20)}],'player');
+  expect(invalid.pendingCheck).toBeNull();
+  expect(invalid.clues).not.toContain(id);
+  const pending=applyCampaignRequests(marches,initial,[check],'player');
+  expect(pending.pendingCheck?.clue).toBe(id);
+  const learned=settleCampaignRoll(marches,rollCheck(pending,pending.party[0].id,()=>20) as CampaignRun);
+  expect(learned.clues).toContain(id);
+  const friendly={...initial,attitudes:{...initial.attitudes,rowan:'friendly' as const}};
+  const revealed=applyCampaignRequests(marches,friendly,[{do:'reveal',clue:id}],'player');
+  expect(revealed.clues).toContain(id);
 });
 test('only notes that fit the moment are sent',()=>{
   let r=applyCampaignRequests(c,start(),[
@@ -170,4 +190,52 @@ test('hazards use the ordinary trap rules',()=>{
 test('the checker explains what a challenge lacks',()=>{
   const b=structuredClone(c);b.scenes.causeway.activities![0].scene.obstacles=[];b.scenes.causeway.activities![1].win=['zzz'];
   const e=checkCampaign(b).errors.join('\n');expect(e).toContain('scene needs obstacles');expect(e).toContain('zzz');
+});
+
+import {BATTLEMAP_INDEX} from '../src/data/battlemapIndexMetadata';
+import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../src/data/stapleBattleMaps';
+test('every authored reusable illustrated battlemap has terrain',()=>{
+  const library=mapLibrary();
+  expect(library.size).toBeGreaterThan(350);
+  expect([...library.values()].filter(map=>map.terrainTiles.length===0&&!Object.prototype.hasOwnProperty.call(BATTLEMAP_INDEX,map.id)).map(map=>map.id)).toEqual([]);
+});
+
+test('staple maps are discoverable in the actual reusable map library',()=>{
+  for(const map of STAPLE_BATTLE_MAPS){
+    const reusable=mapLibrary().get(map.id)!;
+    expect(reusable.gridWidth).toBe(map.cols);
+    expect(reusable.gridHeight).toBe(map.rows);
+    expect(reusable.backgroundMapUrl).toBe(stapleBattleMapUrl(map));
+    expect(reusable.enemies.length).toBe(6);
+    expect(reusable.pcSpawns.length).toBe(4);
+    expect(reusable.subtitle).toBe(map.category);
+    expect(reusable.description).toBe(map.tacticalNotes);
+    expect(reusable.terrainTiles.length).toBe(map.cols*map.rows);
+    expect(reusable.terrainTiles.some(t=>t.terrain!=='open'||t.elevationFt)).toBe(true);
+  }
+});
+
+test('live DM borrows staple map data into the real encounter compiler',()=>{
+  const custom=structuredClone(c);
+  custom.scenes.causeway.map='staple2-canyon-rope-bridge';
+  const r=applyCampaignRequests(custom,start(),[{do:'fight',foes:['cutthroat','lookout'],reason:'Bridge ambush'}],'player');
+  const fight=buildCampaignFight(custom,'causeway','staple-fight',r.pendingFight!.foes,1,'Bridge ambush');
+  const source=mapLibrary().get('staple2-canyon-rope-bridge')!;
+  expect(fight.gridWidth).toBe(36);
+  expect(fight.gridHeight).toBe(18);
+  expect(fight.terrainTiles).toEqual(source.terrainTiles);
+  expect(fight.pcSpawns).toEqual(source.pcSpawns);
+  expect(fight.enemies.map(e=>({spawnX:e.spawnX,spawnY:e.spawnY}))).toEqual(source.enemies.slice(0,fight.enemies.length));
+});
+test('each person is given their own way of talking',()=>{
+  const p=sent(start());
+  expect(p).toContain('Speaks: one short sentence');expect(p).toContain('HOW PEOPLE TALK');expect(p).toContain('The next person you invent: Speaks:');
+  const next=(turn:number)=>/next person you invent: (.*)/.exec(sent({...start(),turn}))![1];expect(new Set([0,1,2,3,4,5].map(next)).size).toBe(6);
+  const b=structuredClone(c);b.npcs[0].speech={...b.npcs[0].speech!,length:'epic' as never};b.npcs[1].speech=undefined;
+  const r=checkCampaign(b);expect(r.errors.join()).toContain('speech.length must be one of clipped');expect(r.warnings.join()).toContain('no speech settings');
+});
+test('campaigns let the player lead, with a reminder allowed only now and then',()=>{
+  let r=start();const allowed:number[]=[];
+  for(let n=1;n<=12;n++){r=say(r,'I order a drink.');if(campaignTurns(c,r,'player').at(-1)!.content.includes('you may slip in'))allowed.push(n);}
+  expect(allowed).toEqual([6,12]);expect(sent(start())).toContain('WHO LEADS');
 });
