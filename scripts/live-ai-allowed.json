@@ -1,0 +1,12 @@
+{
+  "note": "The only parts of the game that may use a live AI. Everything else stays offline. Add an area only when the owner has asked for that live AI feature.",
+  "areas": [
+    {
+      "name": "Live DM campaigns",
+      "approved": "2026-12-29",
+      "buildFlag": "VITE_LIVE_DM",
+      "paths": ["src/lib/liveDm/", "src/components/LiveDm", "src/components/LiveCampaign", "src/data/liveCampaigns/"],
+      "marker": "live-dm-tavern"
+    }
+  ]
+}

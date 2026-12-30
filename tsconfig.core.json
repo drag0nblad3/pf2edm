@@ -30,6 +30,7 @@
     "src/components/StoryText.tsx"
   ],
   "exclude": [
+    "src/lib/liveDm",
     "src/data/initialCampaign.ts",
     "src/data/session*.ts",
     "src/lib/roadmapSessionBuilder.ts",
