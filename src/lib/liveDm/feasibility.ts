@@ -1,6 +1,8 @@
 import type {CharacterSheet} from '../../types/pf2e';
 import {canParticipate} from '../campaigns/challengeChecks';
+import type {CastOption} from '../rules/spellcasting/castOptions';
 import {ALL_SKILLS} from '../pf2eRules';
+import {castable} from './supplies';
 
 /** How the DM judges what a hero tries, and what it is told about each hero so the judgement is fair. Shared by every live story. */
 export const FEASIBILITY_RULES=`CAN THEY DO IT?
@@ -29,17 +31,23 @@ An Adventurer's Kit holds a bedroll, chalk, flint and steel, 50 feet of rope, ra
 const listed=(rows:readonly string[],max:number)=>rows.length>max?rows.slice(0,max).join(', ')+` and ${rows.length-max} more`:rows.join(', ');
 const signed=(n:number)=>(n<0?'':'+')+n;
 
+/** Only what can be cast now: a spellbook is not a prepared spell. Scrolls and wands are listed with the gear. */
 function spellsOf(pc:CharacterSheet):string[] {
-  const names=new Set<string>(),out:string[]=[],cantrips:string[]=[];
-  for(const c of pc.spellcasters??[]){
-    for(const s of c.spells??[])if(s.isCantrip||s.rank===0)cantrips.push(s.name);
-    for(const [rank,max] of Object.entries(c.slotsMax??{})){
-      const left=Math.max(0,(max??0)-((c.slotsUsed as Record<string,number>|undefined)?.[rank]??0)),known=[...new Set((c.spells??[]).filter(s=>!s.isCantrip&&s.rank===Number(rank)).map(s=>s.name))];
-      if(max&&known.length&&!names.has(c.name+rank)){names.add(c.name+rank);out.push(`rank ${rank} (${left} of ${max} casts left): ${listed(known,10)}`);}
-    }
-  }
-  if(cantrips.length)out.unshift('cantrips: '+listed([...new Set(cantrips)],10));
+  const options=castable(pc),names=(rows:readonly CastOption[])=>[...new Set(rows.map(o=>o.spell.name))],out:string[]=[];
+  const cantrips=names(options.filter(o=>o.kind==='cantrip'));
+  if(cantrips.length)out.push('cantrips: '+listed(cantrips,10));
+  const ready=options.filter(o=>o.kind==='prepared'&&!o.bondedRecall);
+  if(ready.length)out.push('prepared: '+listed(ready.map(o=>`${o.spell.name} (rank ${o.spell.rank}${o.remaining>1?', ×'+o.remaining:''})`),12));
+  const ranks=new Map<number,{free:number;names:string[]}>();
+  for(const o of options)if(o.kind==='spontaneous')for(const r of o.ranks)if(r.free>0){const row=ranks.get(r.rank)??{free:r.free,names:[]};ranks.set(r.rank,{free:Math.max(row.free,r.free),names:[...new Set([...row.names,o.spell.name])]});}
+  for(const [rank,row] of [...ranks].sort((a,b)=>a[0]-b[0]))out.push(`rank ${rank} (${row.free} left, any of): ${listed(row.names,10)}`);
+  const innate=names(options.filter(o=>o.kind==='innate'||o.kind==='item')),staff=names(options.filter(o=>o.kind==='staff'));
+  if(innate.length)out.push('innate: '+listed(innate,8));
+  if(staff.length)out.push(`staff (${pc.daily?.staff?.charges??0} charges): ${listed(staff,8)}`);
   if(pc.focusSpells?.length)out.push(`focus (${pc.focusPointsCurrent??0} of ${pc.focusPointsMax??0} points left): ${listed(pc.focusSpells.map(s=>s.name),6)}`);
+  const caster=(pc.spellcasters??[]).filter(c=>c.castingType==='prepared'&&c.preparationAccess==='known'),have=new Set(options.map(o=>o.spell.name));
+  const book=[...new Set(caster.flatMap(c=>c.spells).filter(x=>!have.has(x.name)).map(x=>x.name))];
+  if(book.length)out.push('known but not ready today: '+listed(book,8));
   return out;
 }
 function gearOf(pc:CharacterSheet):string[] {

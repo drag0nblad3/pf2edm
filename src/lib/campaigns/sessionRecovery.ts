@@ -25,7 +25,7 @@ import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, unusualTreatmentAvailable,recordUnusualTreatment,type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
-import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials, sacredGroundHealing } from '../dailyResources';
+import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refocusGain, refreshDailyResources, regainVials, sacredGroundHealing } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, treatWoundsHealDice, canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,performerTreatmentDegree,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
@@ -118,8 +118,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         if (p.id === busyPcId||retuning.ids.has(p.id)) continue;
         const cur = prev[p.id] ?? p.focusPointsMax;
         if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
-          const gain=p.className.toLowerCase()==='psychic'&&partyDaily[p.id]?.psychicNonClassFocusSpent!==true&&(partyDaily[p.id]?.psychicNonClassFocusSpent===false||p.focusSpells.length===0)?2:1;
-          next[p.id] = Math.min(p.focusPointsMax,cur+gain);
+          next[p.id] = cur+refocusGain(p,partyDaily[p.id],cur);
           gained.push(p.name+' (+'+(next[p.id]-cur)+' Focus)');
         }
       }
