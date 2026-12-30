@@ -5,7 +5,7 @@
       "name": "Live DM campaigns",
       "approved": "2026-12-29",
       "buildFlag": "VITE_LIVE_DM",
-      "paths": ["src/lib/liveDm/", "src/components/LiveDm", "src/components/LiveCampaign", "src/data/liveCampaigns/"],
+      "paths": ["src/lib/liveDm/", "src/components/LiveDm", "src/components/LiveCampaign", "src/data/liveCampaigns/", "tools/android-live-dm/app/src/main/java/"],
       "marker": "live-dm-tavern"
     }
   ]

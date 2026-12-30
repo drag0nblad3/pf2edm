@@ -2,6 +2,12 @@ name: Build installable web app
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Packaging target (Android Live DM is a separate experimental APK)
+        type: choice
+        options: [pwa, android-live]
+        default: pwa
 
 # Serialize builds per ref so Pages deployments cannot overlap.
 concurrency:
@@ -13,6 +19,7 @@ permissions:
 
 jobs:
   build:
+    if: inputs.target != 'android-live'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -83,6 +90,43 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         with:
           path: dist
+  android-live:
+    if: inputs.target == 'android-live'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install locked web dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify live DM contracts
+        run: |
+          node scripts/check-no-live-ai.mjs
+          node --test tests/live-ai-policy.test.mjs
+          bun run lint
+          bun scripts/live-campaign.ts check
+      - name: Package local live DM web assets
+        run: tools/android-live-dm/build-web.sh
+      - name: Assemble experimental Android APK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          gradle -p tools/android-live-dm :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayfinder-chronicle-live-android-debug
+          path: tools/android-live-dm/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: build

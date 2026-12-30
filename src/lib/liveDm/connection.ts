@@ -15,8 +15,8 @@ export async function claudeArtifactConnection():Promise<DmConnection|null> {
   const sample=await claude.use('sample').catch(()=>null) as Sample|null;
   return sample&&{label:'Claude',ask:(turns,{onText,signal,tier})=>sample(turns,{cache:false,modelTier:tier??'default',signal,onText:u=>onText(u.text)})};
 }
-export function failureMessage(e:unknown):string {
-  const f=(e&&typeof e==='object'?e:{}) as DmFailure,said=explain(f);
+export function failureMessage(e:unknown,provider='Claude'):string {
+  const f=(e&&typeof e==='object'?e:{}) as DmFailure,said=provider==='ChatGPT'?chatGptFailure(f):explain(f);
   // The code lets a player report exactly what happened.
   return said&&f.code?`${said} (${f.code}${f.reason?': '+f.reason:''})`:said;
 }
@@ -31,5 +31,18 @@ function explain(f:DmFailure):string {
     case 'empty_completion':return 'The DM had no answer. Press Continue the scene, or ask for less at once.';
     case 'refused':return 'The DM would not answer that. Try saying it another way.';
     default:return 'The DM lost the thread. Nothing was changed; try again.';
+  }
+}
+
+function chatGptFailure(f:DmFailure):string {
+  switch(f.code){
+    case 'cancelled':return '';
+    case 'rate_limited':return 'ChatGPT is rate limited. Wait or check your app allowance in ChatGPT Settings → Usage. Your scene is saved.';
+    case 'usage_limit':return 'Your ChatGPT plan or app usage limit was reached. Check Settings → Usage. Your scene is saved.';
+    case 'not_granted':return 'Authorize ChatGPT plan usage to play. Sign in again and allow plan usage.';
+    case 'session_expired':return 'Your ChatGPT session expired. Reconnect your account to continue.';
+    case 'model_unavailable':return 'The chosen model is unavailable. Reconnect or choose another model.';
+    case 'incomplete':return 'ChatGPT did not finish its reply. Nothing was changed; continue the scene to retry.';
+    default:return explain(f).replaceAll('Claude','ChatGPT');
   }
 }
