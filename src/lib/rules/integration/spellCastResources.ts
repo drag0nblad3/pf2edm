@@ -45,9 +45,9 @@ export type CastResourcePlan=
 /** Rebuild the authoritative option from the current actor, rather than trusting
  * the UI's cached remaining count, selected kind or supplied spell payload.
  * Pure preflight/debit plan; the enclosing action owns atomic commitment. */
-export function planCastResources(actor:Actor,selection:CastSelection):CastResourcePlan{
+export function planCastResources(actor:Actor,selection:CastSelection,includeDmInterpreted=false):CastResourcePlan{
  if(actor.id!==selection.actorId)return {ok:false,reason:'wrong-actor'};
- const matches=buildCastOptions(actor).filter(o=>o.key===selection.optionKey);
+ const matches=buildCastOptions(actor,includeDmInterpreted).filter(o=>o.key===selection.optionKey);
  if(!matches.length)return {ok:false,reason:'missing-option'};
  if(matches.length!==1)return {ok:false,reason:'ambiguous-option'};
  const option=matches[0],rank=selection.rank;

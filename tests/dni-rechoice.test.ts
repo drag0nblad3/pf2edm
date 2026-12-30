@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, SPELL_POOL_BY_TRADITION } from '../src/lib/pf2eBuilderData';
+import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
+import {listDmInterpreted,dmInterpretedEntry} from '../src/lib/compendium/contentDni';
+import {withDmInterpretedChoices} from '../src/lib/pf2eRulesCompendium';
 import { listCompendiumFeats, listCompendiumSpells, listFamiliarAbilities, listStaves, lookupCompendiumFeat, lookupCompendiumSpell, lookupStaff } from '../src/lib/pf2eRulesCompendium';
 import { dniReason, isDniFeat, isDniSpell, isDniEquipment, isDniCompendiumFeat, isDniCompendiumSpell, isDniCompendiumStaff, isDniCompendiumEquipment, isDniEmbeddedAbility } from '../src/lib/compendium/contentDni';
 import { searchEquipment, lookupEquipment } from '../src/lib/equipmentCompendium';
@@ -187,3 +190,40 @@ assert.equal(psychicAcquisitionSchedule('The Silent Whisper')?.gifts[1], 'Mindli
 assert.equal(PSYCHIC_MINDS['The Silent Whisper'].ranked[0], 'Mindlink');
 assert.equal(psychic.spellcasters[caster].spells.filter((s) => s.name === 'Mindlink').length, 1);
 console.log('Communication eligibility checks passed.');
+
+// The live choice scope is exact, synchronous, and never changes the offline DNI gate.
+for(const row of listDmInterpreted()){
+ const feat=row.id.startsWith('feats:');
+ const offered=feat?listCompendiumFeats(undefined,{dmInterpreted:true}):listCompendiumSpells(undefined,{dmInterpreted:true});
+ const offline=feat?listCompendiumFeats():listCompendiumSpells();
+ assert.ok(offered.some(x=>x.sourceId===row.id),row.name);
+ assert.ok(!offline.some(x=>x.sourceId===row.id),row.name);
+ assert.equal(dmInterpretedEntry(row.name),undefined);
+ assert.equal(dmInterpretedEntry(row.id,'different name'),undefined);
+ assert.ok(feat?isDniFeat(row.name,row.id):isDniSpell(row.name,row.id));
+}
+assert.equal(partyDniIssue([legacyPsychic],true),undefined);
+assert.ok(partyDniIssue([legacyDruid],true)?.includes('Green Empathy'));
+assert.throws(()=>withDmInterpretedChoices(true,()=>{
+ assert.ok(listCompendiumSpells().some(s=>s.n==='Object Reading'));
+ throw new Error('scope resets');
+}));
+assert.ok(!listCompendiumSpells().some(s=>s.n==='Object Reading'));
+
+// Manual advancement must honor the same scope and real proficiency prerequisite.
+const advancing={...druid,level:2,feats:[],skills:{...druid.skills,society:{profRank:2 as const,modifier:6}}};
+const sign=lookupCompendiumFeat('Sign Language')!;
+const skillSlot=advancementFeatSlots(advancing.className,advancing.level,false)!.findIndex(s=>s.kind==='skill');
+assert.ok(skillSlot>=0);
+assert.equal(acquireAdvancementFeat(advancing,{slotIndex:skillSlot,sourceId:sign.sourceId!}).ok,false);
+const interpretedAcquisition=withDmInterpretedChoices(true,()=>acquireAdvancementFeat(advancing,{slotIndex:skillSlot,sourceId:sign.sourceId!}));
+assert.equal(interpretedAcquisition.ok,true);
+if(interpretedAcquisition.ok)assert.equal(interpretedAcquisition.record.publishedFeatSourceId,sign.sourceId);
+
+// The fixed Empiricism grant is restored only inside the live choice scope.
+const empiricistDraft={...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'};
+assert.ok(!buildCharacterSheetFromDraft(empiricistDraft).feats.some(f=>f.name==="That's Odd"));
+const liveEmpiricist=withDmInterpretedChoices(true,()=>buildCharacterSheetFromDraft(empiricistDraft));
+assert.equal(liveEmpiricist.feats.find(f=>f.name==="That's Odd")?.publishedFeatSourceId,'feats:pIHjH1x0AVtiX5Tv');
+assert.ok(partyDniIssue([liveEmpiricist])?.includes("That's Odd"));
+assert.equal(partyDniIssue([liveEmpiricist],true),undefined);

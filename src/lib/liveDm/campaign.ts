@@ -1,3 +1,4 @@
+import {noticePrompt,queueSceneNotices,finishCoercion} from './socialInterpretation';
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
 import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
 import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
@@ -28,7 +29,7 @@ export interface CampaignFile {
   /** Sent with every reply: keep it short. */
   premise:string;plot:string;
   startScene:string;
-  npcs:{id:string;name:string;role:string;voice:string;/** How they talk, apart from what the scene is about. */speech?:Speech;start?:Attitude;portrait?:string;hiddenUntil?:string;tags?:string[]}[];
+  npcs:{id:string;name:string;role:string;voice:string;/** How they talk, apart from what the scene is about. */speech?:Speech;start?:Attitude;portrait?:string;hiddenUntil?:string;tags?:string[];willDc?:number;perceptionDc?:number}[];
   /** The long game, in order. Each arc has its own goal; each scene belongs to one. */
   arcs:{id:string;title:string;levels:{min:number;max:number};goal:string;/** What happens if nobody acts. */stakes:string}[];
   /** Trouble that moves while the party does other things. Steps stay hidden from the DM until reached. */
@@ -135,17 +136,17 @@ export function mapLibrary():ReadonlyMap<string,ReusableCombatMap> {
 }
 
 const portraitOf=(key?:string)=>key?(LIVE_CAMPAIGN_PORTRAITS as Record<string,string>)[key]:undefined;
-const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,speech:n.speech,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil});
+const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,speech:n.speech,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil,tags:n.tags,willDc:n.willDc,perceptionDc:n.perceptionDc});
 export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>):World {
   const scene=c.scenes[run.scene],foes=Object.fromEntries(Object.entries(scene.foes??{}).map(([k,f])=>[k,{id:f.creature,name:f.name}]));
   const weakest=Object.keys(foes).sort((a,b)=>lookupCreature(foes[a].id)!.level-lookupCreature(foes[b].id)!.level)[0]??'';
-  return {npcs:c.npcs.filter(n=>scene.people.includes(n.id)).map(npcOf),clues:scene.clues,foes,weakest,
+  return {sceneId:scene.id,npcs:c.npcs.filter(n=>scene.people.includes(n.id)).map(npcOf),clues:scene.clues,foes,weakest,
     maxFoes:scene.map?Math.min(6,mapLibrary().get(scene.map)?.enemies.length||4):0,maxFights:scene.map&&weakest?scene.maxFights??1:0,
     finishClue:undefined,defeatText:scene.defeat??'They come round later at 1 HP, alive but worse off.',defeatClues:scene.defeatClues??[]};
 }
 export function startCampaign(c:LiveCampaign,party:readonly CharacterSheet[],run:string):CampaignRun {
   const base=newTavern(party,c.scenes[c.startScene].opening,run);
-  return {...base,party:[...party],plans:[],clocks:{},clockTurn:-CLOCK_GAP,earned:[],looted:[],won:[],improvised:{},memory:'fast',picked:[],lookups:0,activity:null,played:{},attitudes:Object.fromEntries(c.npcs.map(n=>[n.id,n.start??'indifferent'])),campaignId:c.id,scene:c.startScene,turn:0,notebook:[],milestones:[],visited:[c.startScene],recapped:0,lookup:null};
+  return queueSceneNotices({...base,party:[...party],plans:[],clocks:{},clockTurn:-CLOCK_GAP,earned:[],looted:[],won:[],improvised:{},memory:'fast',picked:[],lookups:0,activity:null,played:{},attitudes:Object.fromEntries(c.npcs.map(n=>[n.id,n.start??'indifferent'])),campaignId:c.id,scene:c.startScene,turn:0,notebook:[],milestones:[],visited:[c.startScene],recapped:0,lookup:null},worldOf(c,{scene:c.startScene}));
 }
 export const earnedLevel=(c:LiveCampaign,run:Pick<CampaignRun,'milestones'>)=>c.levelRange.min+(c.advancement==='xp'?0:c.milestones.filter(m=>m.levelUp&&run.milestones.includes(m.id)).length);
 const earn=(run:CampaignRun,r:Omit<Reward,'id'>&{key:string}):CampaignRun=>{const {key,...rest}=r,id=run.run+'-'+key;return run.earned.some(e=>e.id===id)?run:{...run,earned:[...run.earned,{...rest,id}],log:[...run.log,{kind:'engine',tone:'good',text:r.note}]};};
@@ -179,6 +180,9 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
+  if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
+  const interpreting=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
+  if(interpreting&&(requests.length!==1||input.activity))return {...input,interpretationReply:false,refusals:['Resolve DM Interpreted abilities alone and outside an active challenge.']};
   const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
   let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
@@ -233,16 +237,19 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       const exit=scene.exits.find(e=>e.to===r.scene);
       if(!exit||!exitOpen(run,exit)){refuse('There is no way to "'+String(r.scene).slice(0,40)+'" yet.');continue;}
       const next=c.scenes[exit.to],first=!run.visited.includes(next.id);
+      run=finishCoercion(run,scene.id);
       run={...run,scene:next.id,fightsDone:0,tried:[],goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
         log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
     }else if(r.do==='rest'){
       if(!scene.safe){refuse('It is not safe to rest here.');continue;}
+      run=finishCoercion(run,scene.id,true);
       for(const t of c.threats??[])if(t.onRest)run=tick(c,run,t.id);
       run={...run,party:run.party.map(restHero),log:[...run.log,{kind:'engine',tone:'good',text:'The party sleeps, recovers and prepares for a new day.'}]};
     }else if(!scene.ending)refuse('The campaign ends only in its last scene.');
     else run={...run,finished:String(r.summary??'').slice(0,400)||'The campaign ends.'};
   }
-  return reach(c,run,input);
+  const reached=reach(c,run,input);
+  return run.scene!==input.scene&&!reached.activity?queueSceneNotices(reached,worldOf(c,reached)):reached;
 }
 export const settleCampaignRoll=(c:LiveCampaign,run:CampaignRun):CampaignRun=>reach(c,{...run,...settleRoll(run,worldOf(c,run))},run);
 export function settleCampaignFight(c:LiveCampaign,run:CampaignRun,payload:CombatCompletionPayload):CampaignRun {
@@ -358,8 +365,9 @@ Short:
 ${list(plans('short'),'none.')}${threats.length?'\nThreats in motion:\n'+threats.join('\n'):''}
 Heroes (level ${partyLevel(run.party)}):
 ${run.party.map(heroLine).join('\n')}
+${after==='player'?noticePrompt(run,world):''}
 People here:
-${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}, ${run.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`),'nobody the campaign names; invent who you need.')}
+${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}${n.tags?.some(t=>['plant','fungus'].includes(t.toLowerCase()))?' (plant/fungus)':''}, ${run.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`),'nobody the campaign names; invent who you need.')}
 The next person you invent: ${speechLine(strangerSpeech(run.turn))}
 Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
@@ -463,7 +471,7 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
   const wordy=c.npcs.filter(n=>n.speech?.length==='talkative'||n.speech?.style==='colourful');
   if(c.npcs.length>3&&wordy.length>c.npcs.length/3)warnings.push(`${wordy.length} of ${c.npcs.length} NPCs are talkative or colourful. More than a third gets tiring.`);
   for(const s of scenes){const seen=new Map<string,string>();for(const n of c.npcs.filter(n=>n.speech&&s.people.includes(n.id))){const k=[n.speech!.length,n.speech!.style,n.speech!.openness,n.speech!.mood].join(),twin=seen.get(k);if(twin)warnings.push(`Scene ${s.id}: ${twin} and ${n.id} have the same speech settings and will sound alike.`);seen.set(k,n.id);}}
-  for(const n of c.npcs){need(n.name&&n.role&&n.voice,`NPC ${n.id} needs name, role and voice.`);if(n.portrait&&!portraitOf(n.portrait))errors.push(`NPC ${n.id}: no portrait called "${n.portrait}".`);if(n.hiddenUntil&&!ids.has(n.hiddenUntil))errors.push(`NPC ${n.id}: hiddenUntil names an unknown clue.`);}
+  for(const n of c.npcs){need(n.name&&n.role&&n.voice,`NPC ${n.id} needs name, role and voice.`);if(n.portrait&&!portraitOf(n.portrait))errors.push(`NPC ${n.id}: no portrait called "${n.portrait}".`);for(const dc of [n.willDc,n.perceptionDc])if(dc!==undefined)need(Number.isSafeInteger(dc)&&dc>0,`NPC ${n.id} needs positive integer social DCs.`);if(n.hiddenUntil&&!ids.has(n.hiddenUntil))errors.push(`NPC ${n.id}: hiddenUntil names an unknown clue.`);}
   for(const m of c.milestones)for(const k of m.needs)need(ids.has(k),`Milestone ${m.id} needs unknown clue "${k}".`);
   for(const s of scenes){
     const at=`Scene ${s.id}: `;
