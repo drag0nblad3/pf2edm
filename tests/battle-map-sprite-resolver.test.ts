@@ -409,3 +409,67 @@ test('all staple map files have unique ids, correct dimensions and deployment-sa
   assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===24&&m.rows===24).length,1);
   assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===36&&m.rows===18).length,1);
 });
+
+import {stapleBattleMapTerrain} from '../src/data/stapleBattleMapTerrain';
+import {buildTileMap,footprintFits,getTileElevationFt} from '../src/lib/rules/combat/gridGeometry';
+import {mapWallKind,isClassifiedWall} from '../src/data/mapWalls';
+import {tileHazardProfile} from '../src/lib/rules/integration/movementEntryConsequences';
+
+test('staple map terrain is complete, valid, and connects safe starting slots', () => {
+  for (const map of STAPLE_BATTLE_MAPS) {
+    const layout=stapleBattleMapTerrain(map),tiles=buildTileMap(layout.terrainTiles);
+    assert.equal(layout.terrainTiles.length,map.cols*map.rows,map.id);
+    assert.equal(tiles.size,map.cols*map.rows,map.id);
+    assert.ok(layout.terrainTiles.some(t=>t.terrain!=='open'||t.elevationFt),map.id);
+    assert.ok(layout.terrainTiles.some(t=>t.terrain==='cover'),map.id);
+    for (const t of layout.terrainTiles) {
+      assert.ok(t.x>=0&&t.x<map.cols&&t.y>=0&&t.y<map.rows,map.id);
+      assert.ok((t.elevationFt??0)%2.5===0,map.id);
+      if(t.terrain==='wall')assert.ok(isClassifiedWall(t.label!),`${map.id}: ${t.label}`);
+      if(t.terrain==='hazard')assert.ok(tileHazardProfile(t,5),`${map.id}: ${t.label}`);
+      if(t.shallowWater)assert.equal(t.terrain,'water');
+    }
+    const points=[...layout.pcSpawns,...layout.enemies.map(e=>({x:e.spawnX,y:e.spawnY}))];
+    assert.equal(new Set(points.map(p=>`${p.x},${p.y}`)).size,10,map.id);
+    for (const p of points) {
+      const t=tiles.get(`${p.x},${p.y}`)!;
+      assert.ok(['open','difficult'].includes(t.terrain)&&(t.elevationFt??0)>=0,`${map.id} unsafe spawn: ${p.x},${p.y}`);
+      assert.ok(footprintFits({...p,size:'Medium'},{gridWidth:map.cols,gridHeight:map.rows},tiles),map.id);
+    }
+    // A conservative orthogonal route must join every staging square without
+    // forced entry into a hazard, an impassable wall, or a drop below deck.
+    const pending=[points[0]],seen=new Set<string>();
+    while(pending.length) {
+      const p=pending.pop()!,key=`${p.x},${p.y}`;
+      if(seen.has(key))continue;seen.add(key);
+      for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+        const x=p.x+dx,y=p.y+dy,t=tiles.get(`${x},${y}`);
+        if(t&&t.terrain!=='wall'&&t.terrain!=='hazard'&&(t.elevationFt??0)>=0&&Math.abs((t.elevationFt??0)-getTileElevationFt(p.x,p.y,tiles))<=5&&!seen.has(`${x},${y}`))pending.push({x,y});
+      }
+    }
+    for(const p of points)assert.ok(seen.has(`${p.x},${p.y}`),`${map.id} disconnected spawn`);
+    for(const lamp of layout.lightSources??[])assert.ok(tiles.has(`${lamp.x},${lamp.y}`)&&lamp.brightRadiusFt>0&&lamp.dimRadiusFt>=lamp.brightRadiusFt,map.id);
+  }
+});
+test('native staple mechanics represent bridge crossings, water, bars, hazardous lava and snowy terrain',()=>{
+  const terrain=(id:string)=>buildTileMap(stapleBattleMapTerrain(STAPLE_BATTLE_MAPS.find(m=>m.id===id)!).terrainTiles);
+  const bridge=terrain('staple2-canyon-rope-bridge');
+  assert.equal(bridge.get('17,9')?.floorMaterial,'wood');
+  assert.equal(getTileElevationFt(17,7,bridge),-40);
+  assert.equal(getTileElevationFt(17,9,bridge),0);
+  const prison=terrain('staple2-prison-cellblock');
+  assert.equal(prison.get('9,5')?.terrain,'wall');
+  assert.equal(mapWallKind(prison.get('9,5')?.label).bars,true);
+  assert.equal(prison.get('8,7')?.terrain,'open');
+  const sewer=terrain('staple-city-sewers-junction');
+  assert.equal(sewer.get('14,11')?.terrain,'water');
+  assert.equal(sewer.get('3,10')?.terrain,'open');
+  const watermill=terrain('staple-watermill-farmstead');
+  assert.equal(watermill.get('4,5')?.shallowWater,true);
+  const lava=terrain('staple-volcanic-magma-caldera').get('14,1')!;
+  assert.equal(lava.hazardKind,'environmental');
+  assert.equal(tileHazardProfile(lava,5)?.damageType,'fire');
+  const snowy=terrain('staple-snowy-alpine-pass').get('0,0')!;
+  assert.equal(snowy.movementTerrainCause,'snow');
+  assert.equal(snowy.naturalTerrain,'mountain');
+});

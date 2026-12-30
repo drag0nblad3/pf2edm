@@ -1,4 +1,5 @@
 import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
+import {stapleBattleMapTerrain} from '../../data/stapleBattleMapTerrain';
 import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
@@ -95,15 +96,11 @@ export function mapLibrary():ReadonlyMap<string,ReusableCombatMap> {
   for(const sessions of [createCampaignState().sessions,...listAdventurePathModules().map(m=>m.sessions??[])])
     for(const s of sessions)for(const n of Object.values(s.nodes))if(n.type==='combat')add(n.encounter);
   for(const m of listAdventurePathModules())for(const e of m.encounters??[])if(!found.has(e.id)&&e.backgroundMapUrl)try{add(compileEncounterSpec(e));}catch{/* An unfinished fight has no map to lend. */}
-  // Gridless art has no authored collision/terrain layer. Positions are reusable
-  // staging slots; the live encounter supplies the chosen compendium foes.
+  // Each staple map has authored native terrain, illumination and staging slots.
   for(const map of STAPLE_BATTLE_MAPS) {
-    const mid=Math.floor(map.rows/2);
     found.set(map.id,{id:map.id,title:map.title,subtitle:map.category,description:map.tacticalNotes,
-      gridWidth:map.cols,gridHeight:map.rows,ambientLight:'bright',terrainTiles:[],
-      backgroundMapUrl:stapleBattleMapUrl(map),
-      pcSpawns:Array.from({length:4},(_,i)=>({x:3,y:mid-3+i*2})),
-      enemies:Array.from({length:6},(_,i)=>({spawnX:map.cols-5-Math.floor(i/3)*2,spawnY:mid-3+(i%3)*3})),
+      gridWidth:map.cols,gridHeight:map.rows,backgroundMapUrl:stapleBattleMapUrl(map),
+      ...stapleBattleMapTerrain(map),
     });
   }
   return maps=found;

@@ -9,6 +9,8 @@ import {
   dispatchApSubsystemAction,
   readApModuleState,
 } from '../src/lib/campaigns/apFramework/compiler';
+import { buildTileMap, footprintFits, getTileElevationFt, tileKey } from '../src/lib/rules/combat/gridGeometry';
+import { BOOK6_TERRAIN } from '../src/data/campaigns/sunbough/book6Terrain';
 import { validateSessionModule } from '../src/lib/campaigns/sessionValidation';
 import { resolveBattlemapAsset } from '../src/data/battlemapAssets';
 import { SUNBOUGH_AP_MODULE } from '../src/data/campaigns/sunbough/module';
@@ -118,6 +120,10 @@ function runBook6Tests() {
     return node.victoryFlag;
   });
   assert.deepEqual([0, 1, 2, 3].map((won) => countSunCircleWaves(waveFlags.slice(0, won))), [0, 1, 2, 3]);
+  assert.equal(Object.keys(BOOK6_TERRAIN).length, 14, 'All tactical maps, excluding the exploration overview');
+  assert.equal(BOOK6_TERRAIN.acidLakeshore.find(t => t.x === 16 && t.y === 10)?.hazardDamage, '6d6 acid');
+  assert.equal(BOOK6_TERRAIN.roofAndSky.find(t => t.x === 12 && t.y === 10)?.elevationFt, 10);
+  assert.equal(BOOK6_TERRAIN.roofAndSky.find(t => t.x === 12 && t.y === 15)?.elevationFt, -10);
   for (const spec of SUNBOUGH_BOOK6_ENCOUNTERS) {
     const xp = computeEncounterSpecXp(spec);
     assert.deepEqual(
@@ -133,6 +139,21 @@ function runBook6Tests() {
       );
     }
     const compiled = compileEncounterSpec(spec);
+    const tiles = buildTileMap(compiled.terrainTiles);
+    assert.equal(tiles.size, spec.gridWidth * spec.gridHeight, spec.id);
+    assert.equal(compiled.terrainTiles.length, tiles.size, spec.id);
+    assert.ok(compiled.terrainTiles.some(t => t.terrain !== 'open' || t.elevationFt), spec.id);
+    for (const tile of compiled.terrainTiles) {
+      assert.ok(tile.x >= 0 && tile.x < spec.gridWidth && tile.y >= 0 && tile.y < spec.gridHeight, spec.id);
+      if (tile.terrain === 'hazard') assert.ok(tile.hazardKind === 'environmental' && tile.hazardDamage && tile.hazardSaveType, spec.id);
+    }
+    for (const enemy of compiled.enemies) {
+      assert.ok(footprintFits({ x: enemy.spawnX, y: enemy.spawnY, size: enemy.size, zFt: getTileElevationFt(enemy.spawnX, enemy.spawnY, tiles) }, compiled, tiles), `${spec.id}: ${enemy.name} footprint`);
+    }
+    for (const spawn of compiled.pcSpawns) {
+      const tile = tiles.get(tileKey(spawn.x, spawn.y));
+      assert.ok(tile && !['wall', 'hazard', 'water'].includes(tile.terrain), `${spec.id}: unsafe party start`);
+    }
     assert.ok(compiled.enemies.length > 0, `Encounter ${spec.id} compiled with 0 enemies`);
     for (const c of spec.creatures) {
       assert.ok(
