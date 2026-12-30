@@ -1,20 +1,23 @@
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
-import {resolveCheck} from '../rules/resolution/checks';
+import {dieRollerFromRandom,resolveCheck} from '../rules/resolution/checks';
 import {levelBasedDC} from '../rules/resolution/levelBasedDC';
-import {canParticipate,challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
+import {challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
 import {ALL_SKILLS} from '../pf2eRules';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
 import {lookupCreature} from '../bestiary';
+import {canTry} from './feasibility';
+import {spend} from './supplies';
+import {SeededRandom} from '../rules/core/transactionSupport';
 import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
 export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
-export interface PendingCheck {skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string}
+export interface PendingCheck {skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true}
 export interface PendingFight {id:string;foes:FoePick[];reason:string;xp:number}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
@@ -57,10 +60,12 @@ export const isCheckSkill=(v:unknown):v is CheckSkill=>v==='perception'||ALL_SKI
 export function heroModifier(pc:CharacterSheet,skill:CheckSkill):number {
   return skill==='perception'?challengePerceptionModifier(pc,'sense-motive'):challengeModifier(pc,skill);
 }
-export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill)=>
-  party.filter(canParticipate).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
+export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?:boolean)=>
+  party.filter(p=>canTry(p,{skill,trained})).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
 
 const str=(v:unknown,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
+// Authored clue IDs are identifiers, not display text. Never truncate them into another ID.
+const clueId=(v:unknown)=>typeof v==='string'?v.trim():'';
 export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
 const attitudeAt=(state:TavernState,npc:string)=>ATTITUDES.indexOf(state.attitudes[npc]);
 const EASE_ORDER:readonly Ease[]=['easy','standard','hard','extreme'];
@@ -74,7 +79,7 @@ export function learn(world:World,state:TavernState,id:string):TavernState {
 }
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
-export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD):TavernState {
+export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
   let state:TavernState={...input,refusals:[]};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
   const level=partyLevel(state.party);
@@ -88,7 +93,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         if(after==='result'){refuse('A result has just been narrated; wait for the player before asking for another check.');break;}
         if(!isCheckSkill(r.skill)){refuse('Unknown skill "'+str(r.skill,30)+'".');break;}
         let ease:Ease=EASE_ORDER.includes(r.difficulty as Ease)?r.difficulty as Ease:'standard';
-        const clue=str(r.clue,20)||undefined,npc=world.npcs.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc),world)?String(r.npc):undefined;
+        const clue=clueId(r.clue)||undefined,npc=world.npcs.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc),world)?String(r.npc):undefined;
         if(clue&&!clueOpen(world,state,clue)){refuse('Clue "'+clue+'" is not available yet or is already known. Ask for the check without it, or let the story lead there first.');break;}
         if(clue){
           const least=world.clues.find(c=>c.id===clue)!.ease;
@@ -100,8 +105,13 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           const shift=attitudeAt(state,npc)<=1?1:attitudeAt(state,npc)>=3?-1:0;
           ease=EASE_ORDER[Math.max(0,Math.min(3,EASE_ORDER.indexOf(ease)+shift))];
         }
-        const hero=state.party.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
-        state={...state,pendingCheck:{skill:r.skill,ease,dc:checkDc(ease,level),reason:str(r.reason)||'See how it goes',clue,npc,heroId:hero?.id}};
+        const trained=r.trained===true&&r.skill!=='perception',may=state.party.filter(p=>canTry(p,{skill:String(r.skill),trained}));
+        if(trained&&!may.length){
+          const why='Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.';
+          state={...state,log:[...state.log,{kind:'engine',tone:'plain',text:why+' This needs another way.'}]};refuse(why+' It cannot be tried like that.');break;
+        }
+        const hero=may.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
+        state={...state,pendingCheck:{skill:r.skill,ease,dc:checkDc(ease,level),reason:str(r.reason)||'See how it goes',clue,npc,heroId:hero?.id,...(trained?{trained:true as const}:{})}};
         break;
       }
       case 'fight':{
@@ -125,6 +135,14 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:worldFoesXp(world,foes,level)}};
         break;
       }
+      case 'cast':case 'use':case 'break':{
+        // The narration of a result must not charge the hero a second time.
+        if(after==='result'){refuse('What the heroes used was already paid for when they used it.');break;}
+        const paid=spend(state.party,r,die);
+        state={...state,party:paid.party,log:paid.text?[...state.log,{kind:'engine',tone:paid.refused?'bad':'plain',text:paid.text}]:state.log};
+        if(paid.refused)refuse(paid.text+' It did not happen.');
+        break;
+      }
       case 'attitude':{
         const npc=String(r.npc),change=Math.sign(Number(r.change)||0);
         if(!npcPresent(state,npc,world)||!change){refuse('Attitude needs a present NPC and +1 or -1.');break;}
@@ -138,7 +156,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         break;
       }
       case 'reveal':{
-        const id=str(r.clue,20),clue=world.clues.find(c=>c.id===id);
+        const id=clueId(r.clue),clue=world.clues.find(c=>c.id===id);
         if(!clue||!clueOpen(world,state,id)){refuse('Clue "'+id+'" cannot be revealed now.');break;}
         if(!clue.teller||!npcPresent(state,clue.teller,world)||attitudeAt(state,clue.teller)<3){refuse('Nobody present is friendly enough to give up "'+id+'". It takes a check.');break;}
         state=learn(world,state,id);
@@ -161,7 +179,7 @@ const DEGREE:Record<Degree,string>={criticalSuccess:'critical success',success:'
 export const degreeLabel=(d:Degree)=>DEGREE[d];
 export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false):TavernState {
   const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=state.party.find(p=>p.id===heroId);
-  if(!check||!pc||!canParticipate(pc)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled)))return state;
+  if(!check||!pc||!canTry(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled)))return state;
   const result=check.skill==='perception'?resolveCheck({baseModifier:heroModifier(pc,'perception'),dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die);
   if(!result)return state;
   const mod=heroModifier(pc,check.skill),degree=result.degree as Degree;

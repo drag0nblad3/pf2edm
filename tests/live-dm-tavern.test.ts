@@ -4,6 +4,8 @@ import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
 import {applyDmRequests,newTavern,rollCheck,settleRoll,type TavernState} from '../src/lib/liveDm/referee';
 import {dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
+import {failureMessage} from '../src/lib/liveDm/connection';
+import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
 
 const campaign=createCampaignState(),party=campaign.roster.filter(p=>campaign.activePartyIds.includes(p.id));
@@ -61,3 +63,62 @@ test('bar fights play to an end on the tavern map',()=>{
   }
   console.log(seen);
 },120000);
+test('the DM may point to the plot only now and then',()=>{
+  const after=(n:number)=>{let s=start();for(let i=0;i<n;i++)s={...s,log:[...s.log,{kind:'player',hero:'A',text:'x'},{kind:'dm',text:'y',raw:'y'}]};return dmTurns(s,'player').at(-1)!.content;};
+  const allowed=Array.from({length:19},(_,n)=>n).filter(n=>after(n).includes('you may slip in'));
+  expect(allowed).toEqual([6,12,18]);expect(after(1)).toContain('not in this reply');
+  expect(dmTurns(start(),'player')[0].content).toContain('WHO LEADS');
+});
+test('the DM is told what each hero can do, and what they have left',()=>{
+  const s=start(),kyra=s.party.find(p=>p.name==='Kyra')!;
+  kyra.consumables=kyra.consumables.map(c=>c.name==='Minor Healing Potion'?{...c,usedThisSession:c.quantity}:c);
+  const sent=dmTurns(s,'player').at(-1)!.content,line=sent.slice(sent.indexOf('- Kyra'),sent.indexOf('- Ezren'));
+  expect(line).toContain('Medicine +');expect(line).toContain('Kelish');expect(line).toContain('Heal (rank 1, ×');
+  expect(line).toContain('Healer’s Toolkit');expect(line).not.toContain('Minor Healing Potion');expect(sent).toContain('Thieves’ Toolkit');
+  const ezren=sent.slice(sent.indexOf('- Ezren'));expect(ezren).toMatch(/prepared: [^;]*Force Barrage/);expect(ezren).toMatch(/known but not ready today: [^\n]*Fear/);
+  for(const part of ['CAN THEY DO IT?','LIMITS.','TIME.'])expect(dmTurns(s,'player')[0].content).toContain(part);
+});
+test('a check that needs training is only for trained heroes',()=>{
+  const ask={do:'check',skill:'thievery',trained:true,hero:'Valeros'},s=applyDmRequests(start(),[ask],'player'),has=(n:string)=>s.party.find(p=>p.name===n)!;
+  expect(s.pendingCheck).toMatchObject({trained:true});expect(s.pendingCheck!.heroId).toBeUndefined();
+  expect(rollCheck(s,has('Valeros').id,()=>20)).toBe(s);expect(rollCheck(s,has('Merisiel').id,()=>20).lastRoll!.degree).toContain('uccess');
+  const none=start();none.party=none.party.filter(p=>p.name!=='Merisiel').map(p=>({...p,skills:{...p.skills,thievery:{...p.skills.thievery,profRank:0 as const}}}));
+  const no=applyDmRequests(none,[ask],'player');expect(no.pendingCheck).toBeNull();expect(no.log.at(-1)!.text).toContain('trained in Thievery');
+});
+const hero=(s:TavernState,n:string)=>s.party.find(p=>p.name===n)!;
+const act=(s:TavernState,r:object,after:'player'|'result'='player')=>applyDmRequests(s,[r],after,undefined,()=>4);
+const hurt=()=>{const s=start();hero(s,'Valeros').currentHp=5;return s;};
+test('a spell cast in conversation costs its slot, heals, and runs out',()=>{
+  let s=act(hurt(),{do:'cast',hero:'Kyra',spell:'heal',target:'Valeros'});
+  expect(hero(s,'Valeros').currentHp).toBe(17);expect(s.log.at(-1)!.text).toBe('Kyra casts Heal (3 left). Valeros regains 12 HP.');
+  for(let i=0;i<3;i++)s=act(s,{do:'cast',hero:'Kyra',spell:'Heal'});
+  expect(s.refusals).toEqual([]);const out=act(s,{do:'cast',hero:'Kyra',spell:'Heal',target:'Valeros'});
+  expect(out.refusals[0]).toContain('no Heal ready');expect(out.party).toEqual(s.party);
+  expect(dmTurns(s,'player').at(-1)!.content.split('- Ezren')[0]).not.toContain('Heal (rank');
+  // The fight starts from what is left.
+  expect(buildCastOptions(hero(s,'Kyra')).filter(o=>o.spell.name==='Heal'&&o.usable)).toEqual([]);
+});
+test('only what a hero has can be used, and a result is never charged twice',()=>{
+  expect(act(start(),{do:'cast',hero:'Ezren',spell:'Fear'}).refusals[0]).toContain('no Fear ready');
+  expect(act(start(),{do:'cast',hero:'Valeros',spell:'Heal'}).refusals).toHaveLength(1);
+  const cantrip=act(start(),{do:'cast',hero:'Ezren',spell:'Light'});expect(cantrip.party).toEqual(start().party);
+  const twice=act(hurt(),{do:'cast',hero:'Kyra',spell:'Heal',target:'Valeros'},'result');expect(hero(twice,'Valeros').currentHp).toBe(5);expect(twice.refusals).toHaveLength(1);
+  const scroll=act(start(),{do:'cast',hero:'Ezren',spell:'Grim Tendrils'});
+  expect(scroll.log.at(-1)!.text).toContain('scroll is used up');expect(act(scroll,{do:'cast',hero:'Ezren',spell:'Grim Tendrils'}).refusals).toHaveLength(1);
+});
+test('potions and elixirs heal and are used up; tools are not',()=>{
+  const s=act(hurt(),{do:'use',hero:'Valeros',item:'Minor Healing Potion'});
+  expect(hero(s,'Valeros').currentHp).toBe(9);expect(hero(s,'Valeros').inventory!.some(i=>i.name==='Minor Healing Potion')).toBe(false);
+  expect(act(s,{do:'use',hero:'Valeros',item:'Healing Potion'}).refusals[0]).toContain('has no');
+  const shared=act(hurt(),{do:'use',hero:'Ezren',item:'elixir of life',target:'Valeros'});expect(hero(shared,'Valeros').currentHp).toBe(9);expect(shared.log.at(-1)!.text).toContain('(1 left)');
+  const tool=act(start(),{do:'use',hero:'Merisiel',item:'Thieves’ Toolkit'});expect(tool.refusals).toEqual([]);expect(tool.log).toHaveLength(1);
+});
+test('ten quiet minutes bring back a Focus Point, never more than the pool',()=>{
+  const s=act(start(),{do:'cast',hero:'Kyra',spell:'Fire Ray'});expect(hero(s,'Kyra').focusPointsCurrent).toBe(0);
+  const rested=act(act(s,{do:'break'}),{do:'break'});expect(hero(rested,'Kyra').focusPointsCurrent).toBe(1);
+});
+test('a failed reply says what Claude reported, without mixing up the two kinds of limit',()=>{
+  expect(failureMessage({code:'rate_limited',reason:'usage_limit'})).toMatch(/Claude reports.*\(rate_limited: usage_limit\)$/);
+  expect(failureMessage({code:'rate_limited'})).toMatch(/not your plan limit.*\(rate_limited\)$/);
+  expect(failureMessage({code:'cancelled'})).toBe('');
+});
