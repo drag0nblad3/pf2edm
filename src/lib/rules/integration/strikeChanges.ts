@@ -1,3 +1,4 @@
+import {spendConstantStrikeHit} from '../imports/creatureConstants';
 import {ATTACK_RESPONSE_CAST,applyAttackResponseChange} from './attackResponseSpells';
 import {CANCEL_MISFORTUNE_CHANGE,consumeMisfortuneCancellation} from './nativePrimitiveNextAttackFortune';
 import {TAIL_TOXIN_READY} from './ancestryActionIds';
@@ -426,7 +427,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(d.ranged!==true&&typeof d.targetId==='string')state=spendFlankingIllusion(state,d.targetId,change.entityId);
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
-     const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
+     const strikeWeapon=original.id===change.entityId&&hitTarget?original.weapons.find(w=>w.id===d.weaponId):undefined;
+     const spent=strikeWeapon&&geometry&&['success','criticalSuccess'].includes(String(d.degree))?spendConstantStrikeHit(original,strikeWeapon,{encounterId:geometry.encounter.id,round:geometry.round}):original;
+     const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(spent,hitTarget,strikeWeapon):spent;
      if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition((c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions).filter(k=>k.name!==TAIL_TOXIN_READY||k.weaponId!==d.weaponId),'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true,...(d.offGuard===true?{offGuard:true as const}:{})}}:{}),
