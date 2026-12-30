@@ -5,6 +5,7 @@ import {registerBuiltInAdventurePaths} from '../src/data/campaigns/registerBuilt
 import {readCampaign} from '../scripts/live-campaign';
 import {applyCampaignRequests,buildCampaignFight,mapLibrary,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
 import {registerAdventurePathModule} from '../src/lib/campaigns/apFramework/registry';
@@ -204,4 +205,22 @@ test('campaigns let the player lead, with a reminder allowed only now and then',
   let r=start();const allowed:number[]=[];
   for(let n=1;n<=12;n++){r=say(r,'I order a drink.');if(campaignTurns(c,r,'player').at(-1)!.content.includes('you may slip in'))allowed.push(n);}
   expect(allowed).toEqual([6,12]);expect(sent(start())).toContain('WHO LEADS');
+});
+
+
+test('interpreted scene arrival is automatic and re-entry does not repeat the observation',()=>{
+ const roster=structuredClone(party),hero=roster[0];
+ hero.feats=[...hero.feats,classifyImportedFeat("That's Odd",'Class',1)];
+ const opened=startCampaign(c,roster,'odd');
+ expect(opened.interpretationReply).toBe(true);
+ expect(opened.clues).toEqual([]);
+ const narrated=applyCampaignRequests(c,opened,[],'result');expect(narrated.interpretationReply).toBe(false);
+ const exit=c.scenes[opened.scene].exits.find(e=>!(e.needs??[]).length);
+ expect(exit).toBeTruthy();
+ const moved=applyCampaignRequests(c,narrated,[{do:'travel',scene:exit!.to}],'player');
+ expect(moved.scene).toBe(exit!.to);expect(moved.interpretationReply).toBe(true);
+ expect(moved.interpretedUses).toHaveLength(2);expect(moved.clues).toEqual([]);
+ const settled=applyCampaignRequests(c,moved,[],'result');
+ const returned=applyCampaignRequests(c,{...settled,scene:opened.scene},[{do:'interpret',hero:hero.name,source:'feats:pIHjH1x0AVtiX5Tv'}],'player');
+ expect(returned.refusals[0]).toContain('already noticed');
 });

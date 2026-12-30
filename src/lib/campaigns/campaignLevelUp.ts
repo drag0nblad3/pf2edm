@@ -3,7 +3,8 @@ import type {AttributeKey,CampaignState,CharacterSheet,DowntimeActivityRecord} f
 import {campaignLevelReady,usesMilestoneAdvancement,advanceToCampaignMilestone} from './milestoneAdvancement';
 import {getIconicPlan} from '../iconicLevelPlans';
 import {acquireSavedPlanFreeArchetype} from '../advancementFeatChoices';
-import {listCompendiumFeats,normalizeRulesName} from '../pf2eRulesCompendium';
+import {campaignAllowsDmInterpreted} from './apFramework/registry';
+import {listCompendiumFeats,normalizeRulesName,withDmInterpretedChoices} from '../pf2eRulesCompendium';
 import {featKind} from '../rulesFilter';
 import {withLevelUpRecord} from '../characterBuildRecord';
 import {hasRestrictedSpellCandidate} from '../rules/integration/restrictedSpellAuthority';
@@ -87,8 +88,8 @@ export function reviewCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
  const issue=campaignIssue(campaign,pc);
  if(issue)return {ok:false,reason:issue};
  const freeArchetype=freeArchetypeRule(campaign.variantRules);
- if(draft)return validatedPreview(pc,draft,'manual',freeArchetype);
- if(pc.levelAdvancementDraft)return validatedPreview(pc,pc.levelAdvancementDraft,'manual',freeArchetype);
+ if(draft)return withDmInterpretedChoices(campaignAllowsDmInterpreted(campaign.campaignDefinitionId),()=>validatedPreview(pc,draft,'manual',freeArchetype));
+ if(pc.levelAdvancementDraft)return withDmInterpretedChoices(campaignAllowsDmInterpreted(campaign.campaignDefinitionId),()=>validatedPreview(pc,pc.levelAdvancementDraft!,'manual',freeArchetype));
  if(hasSavedLevelPlan(pc)){
   const result=settleSavedPlanLevel(pc,freeArchetype,boosts);
   return result.ok?{ok:true,mode:'saved-plan',preview:result.preview}:result;
@@ -110,7 +111,7 @@ export function settleCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
    if(!result.ok){failure=result.reason;return current;}
    return result.character;
   }
-  const settled=applyPf2eLevelUpDraft(current,review.draft,freeArchetypeRule(campaign.variantRules));
+  const settled=withDmInterpretedChoices(review.mode==='manual'&&campaignAllowsDmInterpreted(campaign.campaignDefinitionId),()=>applyPf2eLevelUpDraft(current,review.draft!,freeArchetypeRule(campaign.variantRules)));
   if(!settled.ok){failure=settled.reason;return current;}
   return settled.character;
  };

@@ -13,7 +13,7 @@ import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {resolveVersatileChoices} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson} from '../lib/rules/integration/witchPatrons';
 import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { builderSteps, suggestedAncestryBoosts, suggestedBackgroundBoosts, type BuilderIssue, type BuilderStep, type FeatTab } from '../lib/characterBuilderSteps';
 import {
   ChevronLeft,
@@ -47,7 +47,8 @@ import { sorcererBloodline } from '../lib/rules/spellcasting/sorcererAcquisition
 import { builderSkillIncreases, skillIncreaseRanks } from '../lib/builderSkillIncreases';
 import type { DedicationResult } from '../lib/archetypeDedications';
 import { elementalEvolutionOptions } from '../lib/playerRules';
-import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat } from '../lib/pf2eRulesCompendium';
+import { DmInterpretedChoiceContext } from "./DmInterpretedChoiceContext";
+import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat,withDmInterpretedChoices } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { openGateThresholds } from '../lib/campaigns/kineticistThresholdAdvancement';
 import { draftGateImpulses } from '../lib/kineticGate';
@@ -108,6 +109,7 @@ const ATTRS: Array<{ key: AttributeKey; label: string }> = [
 ];
 
 function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, editing, onSaveEdit, onCancel, freeArchetype = false }: CharacterBuilderProps) {
+  const interpreted=useContext(DmInterpretedChoiceContext);
   const [step, setStep] = useState<BuilderStep>('ancestry');
   const [featTab, setFeatTab] = useState<FeatTab>('ancestry');
   const [featPrompt, setFeatPrompt] = useState<string>();
@@ -141,9 +143,9 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const [livePreview, dedicationPreview] = useMemo(() => {
     let dedications: DedicationResult | undefined;
-    const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
+    const sheet = withDmInterpretedChoices(interpreted,()=>buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; }));
     return [sheet, dedications] as const;
-  }, [draft]);
+  }, [draft,interpreted]);
   const pcSpriteState = useBuilderPcSprite(livePreview, !!editing?.draft.pcSprite);
   const openedSprite = useRef(pcSpriteState.selection);
   const [skipSpriteArt,setSkipSpriteArt]=useState(false);
@@ -179,11 +181,11 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   // Rogue Dedication's bonus skill feat: common skill feats you qualify for.
   const bonusSkillFeatOptions = useMemo(() => {
     if (!dedicationPreview?.applied.some((a) => a.def.bonusSkillFeat)) return [];
-    return listCompendiumFeats()
+    return listCompendiumFeats(undefined,{dmInterpreted:interpreted})
       .filter((f) => featKind(f) === 'skill' && !f.ra && f.l <= draft.level && checkFeatEligibility(f, builderCtx).status !== 'blocked')
       .map((f) => f.n)
       .sort();
-  }, [dedicationPreview, builderCtx, draft.level]);
+  }, [dedicationPreview, builderCtx, draft.level,interpreted]);
   const auditGeneral = (selectedFeats:string[]) => auditGeneralFeatSlots({...draft,selectedFeats,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&(!f.slot||f.slot==='Background grant')).map(f=>f.name));
   const generalAudit = useMemo(() => auditGeneral(draft.selectedFeats),[draft,livePreview,selectedBackground,liveMods]);
   const hasParagon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
@@ -587,12 +589,12 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       return;
     }
     if(draft.reviewedGeneralChoices?.length){
-      const built=buildReviewedPilotCharacter(creationDraft);
+      const built=withDmInterpretedChoices(interpreted,()=>buildReviewedPilotCharacter(creationDraft));
       if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
       onCreate({...built.sheet,portraitUrl:creationDraft.portraitUrl,pcSprite:creationDraft.pcSprite},built.approvals);
       return;
     }
-    const baseSheet=buildCharacterSheetFromDraft(creationDraft);
+    const baseSheet=withDmInterpretedChoices(interpreted,()=>buildCharacterSheetFromDraft(creationDraft));
     onCreate(baseSheet);
   };
 

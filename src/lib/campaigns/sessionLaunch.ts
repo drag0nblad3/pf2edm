@@ -1,3 +1,4 @@
+import {campaignAllowsDmInterpreted} from './apFramework/registry';
 import {freeArchetypeRule} from '../rules/core/campaignArchetypePolicy';
 import type {CampaignState,SessionModule,CharacterSheet} from '../../types/pf2e';
 import {campaignRoadmap} from '../../data/campaigns/definitions';
@@ -28,7 +29,7 @@ export function sessionLaunchIssue(campaign:CampaignState,session:Pick<SessionMo
  const check=validatePartyForSession(party,session.levelRange);
  if(!check.valid)return check.reasons.join(' ');
  if(new Set(party.map(p=>p.id)).size!==party.length)return 'The deployed party contains duplicate members.';
- return partyDniIssue(party);
+ return partyDniIssue(party,campaignAllowsDmInterpreted(campaign.campaignDefinitionId));
 }
 
 /** Custom sessions may explicitly align their party to the scenario level.

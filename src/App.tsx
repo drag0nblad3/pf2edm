@@ -1,7 +1,9 @@
+import {withDmInterpretedChoices} from './lib/pf2eRulesCompendium';
 import {freeArchetypeRule} from './lib/rules/core/campaignArchetypePolicy';
 import {settleDowntimeAfflictions} from './lib/campaigns/campaignAfflictions';
 import { dispatchApSubsystemAction } from './lib/campaigns/apFramework/compiler';
-import { getAdventurePathModule } from './lib/campaigns/apFramework/registry';
+import { DmInterpretedChoiceContext } from './components/DmInterpretedChoiceContext';
+import { getAdventurePathModule,campaignAllowsDmInterpreted } from './lib/campaigns/apFramework/registry';
 import { linkAmmunitionStock } from './lib/ammunitionStock';
 import {SeededRandom} from './lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from './lib/rules/resolution/checks';
@@ -309,7 +311,7 @@ export default function App() {
     // A deity with its Divine Font, or an arcane school, is an ordinary class choice.
     // Every offered option is checked against the pinned catalog, so the player's
     // own pick is the acquisition and needs no GM approval.
-    const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>request);
+    const staged=withDmInterpretedChoices(campaignAllowsDmInterpreted(campaign.campaignDefinitionId),()=>createCombinedCampaignCharacter(campaign,draft,pick,request=>request));
     if(!staged.ok)return {ok:false,reason:restrictedSpellFailureMessage(draft,pick,staged.reason)};
     const id=staged.character.id;
     setStore(prev=>{
@@ -397,10 +399,10 @@ export default function App() {
 
   const handleEditCharacter = (id: string, draft: CharacterBuilderDraft, pick: RestrictedSpellSelection | undefined, keepArt: boolean): string | undefined => {
     if(campaign.activeSessionId&&campaign.activePartyIds.includes(id))return 'Finish the active expedition before editing its characters.';
-    const checked=applyCharacterEdit(campaign,id,draft,pick,keepArt);
+    const checked=withDmInterpretedChoices(campaignAllowsDmInterpreted(campaign.campaignDefinitionId),()=>applyCharacterEdit(campaign,id,draft,pick,keepArt));
     if(!checked.ok)return checked.reason;
     updateActiveCampaign(prev=>{
-      const result=applyCharacterEdit(prev,id,draft,pick,keepArt);
+      const result=withDmInterpretedChoices(campaignAllowsDmInterpreted(prev.campaignDefinitionId),()=>applyCharacterEdit(prev,id,draft,pick,keepArt));
       return result.ok?result.state:prev;
     });
   };
@@ -815,6 +817,7 @@ export default function App() {
           )}
 
           {activeView === 'roster' && (
+            <DmInterpretedChoiceContext.Provider value={campaignAllowsDmInterpreted(campaign.campaignDefinitionId)}>
             <RosterManager
               key={campaign.id}
               roster={campaign.roster}
@@ -835,6 +838,7 @@ export default function App() {
               characterNotes={campaign.characterNotes ?? []}
               choiceLog={campaign.choiceLog ?? []}
             />
+            </DmInterpretedChoiceContext.Provider>
           )}
 
           {activeView === 'session' &&

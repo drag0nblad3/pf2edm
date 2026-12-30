@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import {DmInterpretedChoiceContext} from './DmInterpretedChoiceContext';
 import {isRepeatableCreatedCasterGrant} from '../lib/archetypeClassFeatSources';
 import type { FreeArchetypeRule } from '../lib/rules/core/campaignArchetypePolicy';
 import React, { useDeferredValue, useMemo, useState } from 'react';
@@ -260,6 +262,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   title = 'Feat browser',
   onClose,
 }) => {
+  const interpreted=useContext(DmInterpretedChoiceContext);
   const maxLevel = slotLevel ?? context?.level ?? 20;
   const initial: FeatQuery = useMemo(
     () => ({
@@ -288,7 +291,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
     ARCHETYPES = listArchetypeNames();
   }
 
-  const pool = useMemo(() => (poolFilter ? listCompendiumFeats(poolFilter) : undefined), [poolFilter]);
+  const pool = useMemo(() => (poolFilter||interpreted ? listCompendiumFeats(poolFilter,{dmInterpreted:interpreted}) : undefined), [poolFilter,interpreted]);
   // Defer filtering so typing stays responsive with thousands of feats.
   const deferredQ = useDeferredValue(q);
   const results: FeatResult[] = useMemo(
@@ -538,7 +541,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
                   aria-expanded={open}
                 >
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <SupportDot kind="feat" name={f.n}/>
+                    <SupportDot kind="feat" name={f.n} sourceId={f.sourceId}/>
                     <span className="font-semibold text-[#F3F4F6]">{f.n}</span>
                     <ActionGlyph value={f.a} />
                     <span className="text-[10px] text-[#9CA3AF] tabular-nums">
@@ -667,6 +670,7 @@ export const SpellBrowser: React.FC<SpellBrowserProps> = ({
   title = 'Spell browser',
   onClose,
 }) => {
+  const interpreted=useContext(DmInterpretedChoiceContext);
   const initial: SpellQuery = useMemo(() => ({ ...DEFAULT_SPELL_QUERY, ...preset }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState<SpellQuery>(initial);
   const [showFilters, setShowFilters] = useState(false);
@@ -683,7 +687,7 @@ export const SpellBrowser: React.FC<SpellBrowserProps> = ({
   }
   const owned = useMemo(() => new Set(ownedNames.map(normalizeRulesName)), [ownedNames]);
   const deferredQ = useDeferredValue(q);
-  const results = useMemo(() => filterSpells(deferredQ, owned), [deferredQ, owned]);
+  const results = useMemo(() => filterSpells(deferredQ, owned,interpreted), [deferredQ, owned,interpreted]);
   const traitSuggestions = useMemo(
     () => topTraits(results.map((r) => r.spell), [...q.traits, 'cantrip', 'focus', 'concentrate', 'manipulate']),
     [results, q.traits]
@@ -812,7 +816,7 @@ export const SpellBrowser: React.FC<SpellBrowserProps> = ({
               <div className="flex items-start gap-2 px-2.5 py-2">
                 <button type="button" onClick={() => setExpanded(open ? null : s.n)} className="flex-1 min-w-0 text-left" aria-expanded={open}>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <SupportDot kind="spell" name={s.n}/>
+                    <SupportDot kind="spell" name={s.n} sourceId={s.sourceId}/>
                     <span className="font-semibold text-[#F3F4F6]">{s.n}</span>
                     <span className="text-[10px] font-mono text-[#E5B85C]">{r.kind === 'cantrip' ? 'Cantrip' : r.kind === 'focus' ? `Focus ${s.r}` : `R${s.r}`}</span>
                     <ActionGlyph value={s.a} />
