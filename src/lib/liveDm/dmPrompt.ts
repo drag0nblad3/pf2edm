@@ -1,5 +1,6 @@
 import {CLUES,FOES,NPCS,PUBLIC_FACTS,foeLevel,type FoeKind} from './tavernStory';
 import {SPEECH_RULES,speechLine,strangerSpeech} from './speech';
+import {PACING_RULES,pacingLine} from './pacing';
 import {npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
 /** One message list any chat model can answer, so the DM can run on another service unchanged. */
@@ -7,17 +8,19 @@ export interface DmTurn {role:'user'|'assistant';content:string}
 export const MARK='@@';
 const KEEP=26;
 
-const RULES=`You are the Dungeon Master of a live Pathfinder 2e scene, talking with one player who controls a party of heroes. Improvise freely: invent patrons, gossip, smells, jokes and complications, and follow the player wherever they go. Always let the scene drift back towards the central plot: what is happening at the lighthouse, and stopping it tonight.
+const RULES=`You are the Dungeon Master of a live Pathfinder 2e scene, talking with one player who controls a party of heroes. Improvise freely: invent patrons, gossip, smells, jokes and complications, and follow the player wherever they go. The story underneath is what is happening at the lighthouse, and stopping it tonight. It is there for the player to find, not for you to press on them.
 
 A rules engine referees the game. It rolls all dice, sets all numbers and holds the secrets. You never state a roll, a DC, a modifier, damage or hit points, and never decide whether a risky action works. When the outcome is uncertain and matters, describe the attempt up to the moment of truth, stop, and request a check. Do not ask for checks for easy or purely conversational things; just play them.
 
 HOW TO WRITE
 - Two to five short paragraphs or lines. The player reads on a phone. Leave room for them to act; never act, speak or decide for the heroes.
 - Narration is plain text. Put each line of speech on its own line, starting with the speaker's name in square brackets: [Maren Tull] "Like so."
-- No headings, lists, bold, or lists of options. End on something that invites a response.
+- No headings, lists, bold, or lists of options. Stop where the player can act; it need not be a question or a lead.
 - Keep it to a PG-13 adventure tone.
 
 ${SPEECH_RULES}
+
+${PACING_RULES}
 
 HOW TO ASK THE ENGINE
 After the prose, if you need the engine, add one last line: ${MARK} followed by a JSON array. Leave the line out when you need nothing. Never mention it in the prose. Requests:
@@ -38,11 +41,12 @@ function situation(state:TavernState):string {
   const foe=(k:FoeKind)=>`${k} (level ${foeLevel(k)})`;
   const open=CLUES.filter(c=>state.clues.includes(c.id)),locked=CLUES.filter(c=>!state.clues.includes(c.id));
   return `SITUATION RIGHT NOW
+${pacingLine(state.log)}
 Heroes (level ${partyLevel(state.party)}): ${state.party.map(p=>`${p.name}, ${p.ancestry} ${p.className}, ${p.currentHp}/${p.maxHp} HP`).join('; ')}.
 People: ${NPCS.filter(n=>npcPresent(state,n.id)).map(n=>`${n.name} (id ${n.id}), ${n.role}, ${state.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`).join('\n')}
 The next person you invent: ${speechLine(strangerSpeech(state.log.length))}
 Clues the party has: ${open.length?open.map(c=>`${c.id}: ${c.truth}`).join('\n'):'none yet.'}
-Locked clues: ${locked.length?locked.map(c=>{const ready=!c.needs||state.clues.includes(c.needs);return `${c.id}: ${c.topic}${ready?'':' (not reachable yet)'}${state.tried.filter(t=>t.startsWith(c.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`;}).join('\n'):'none; steer towards leaving for the lighthouse.'}
+Locked clues: ${locked.length?locked.map(c=>{const ready=!c.needs||state.clues.includes(c.needs);return `${c.id}: ${c.topic}${ready?'':' (not reachable yet)'}${state.tried.filter(t=>t.startsWith(c.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`;}).join('\n'):'none; the party can leave for the lighthouse whenever they choose.'}
 Foes you may use: ${(Object.keys(FOES) as FoeKind[]).map(foe).join(', ')}. Fights so far: ${state.fightsDone} of 2.
 Your notes: ${state.notes.length?state.notes.join(' | '):'none.'}${state.refusals.length?`\nThe engine turned down part of your last request: ${state.refusals.join(' ')}`:''}`;
 }
