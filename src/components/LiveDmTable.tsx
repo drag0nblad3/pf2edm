@@ -17,6 +17,7 @@ import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {SESSION_PROGRESS_PREFIX} from '../lib/campaigns/storageKeys';
 import {TacticalCombatBoard} from './TacticalCombatBoard';
 import {SceneErrorBoundary} from './SceneErrorBoundary';
+import {LiveDmActivity} from './LiveDmActivity';
 import {PlayBar,PlayMenuRow} from './PlayBar';
 
 /** `owed`: the DM still has to answer the player, or tell what a result led to. */
@@ -69,6 +70,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const [problem,setProblem]=useState('');
   const [rollerId,setRollerId]=useState<string|null>(null);
   const [fighting,setFighting]=useState(false);
+  const [playing,setPlaying]=useState(false);
   const [writing,setWriting]=useState(false);
   const [unsaved,setUnsaved]=useState(false);
   const [confirmRestart,setConfirmRestart]=useState(false);
@@ -133,17 +135,17 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   },[connection,commit,game]);
   const askRef=useRef(ask);askRef.current=ask;
 
-  useLayoutEffect(()=>{const el=log.current;if(el)el.scrollTo({top:el.scrollHeight});},[state.log.length,state.pendingCheck,state.pendingFight,state.lastRoll,stream===null,fighting]);
+  useLayoutEffect(()=>{const el=log.current;if(el)el.scrollTo({top:el.scrollHeight});},[state.log.length,state.pendingCheck,state.pendingFight,state.lastRoll,playing,stream===null,fighting]);
   // While a reply arrives, follow it only if the reader is already at the end.
   useLayoutEffect(()=>{const el=log.current;if(el&&stream&&el.scrollHeight-el.scrollTop-el.clientHeight<160)el.scrollTop=el.scrollHeight;},[stream]);
 
   // The campaign save is the truth about the heroes: gear bought or levels gained elsewhere show up here.
   useEffect(()=>{
-    if(!onParty||fighting||party.length!==4)return;
+    if(!onParty||fighting||playing||party.length!==4)return;
     const now=latest.current;
     if(now.state.party.length===4&&party.every((p,i)=>now.state.party[i]===p))return;
     const next={...now,state:{...now.state,party}};latest.current=next;setSaved(next);
-  },[party,onParty,fighting]);
+  },[party,onParty,fighting,playing]);
   useEffect(()=>{onState?.(state);},[state,onState]);
   const busy=stream!==null||writing;
   const heroes=state.party,ready=heroes.length===4&&(!onParty||party.length===4);
@@ -162,7 +164,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     const failed=next.lastRoll&&['failure','criticalFailure'].includes(next.lastRoll.degree),pc=next.party.find(p=>p.id===heroId)!;
     if(failed&&pc.heroPoints>0)commit({state:next,owed:null});else settle(next);
   };
-  const restart=()=>{control.current?.abort();control.current=null;setConfirmRestart(false);setFighting(false);setProblem('');setStream(null);setRollerId(null);setSpeakerId('party');commit(fresh());};
+  const restart=()=>{control.current?.abort();control.current=null;setConfirmRestart(false);setFighting(false);setPlaying(false);setProblem('');setStream(null);setRollerId(null);setSpeakerId('party');commit(fresh());};
 
   const fight=state.pendingFight,level=partyLevel(heroes);
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
@@ -194,8 +196,14 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     {!game.canRestart?null:confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>
       :<PlayMenuRow icon={<RotateCcw className="w-4 h-4"/>} label="Start the scene again" note="Uses the four heroes now deployed in your Roster." onClick={()=>setConfirmRestart(true)}/>}
   </>;
-  const bar=<PlayBar onBack={()=>fighting?setFighting(false):onExit()} backLabel={fighting?'Scene':exitLabel} title={game.title(state)} subtitle={fighting&&fight?`${foeSummary(world,fight.foes)}`:game.subtitle(state)} menuTitle="Scene" menu={menu}/>;
+  const bar=<PlayBar onBack={()=>fighting||playing?(setFighting(false),setPlaying(false)):onExit()} backLabel={fighting||playing?'Scene':exitLabel} title={game.title(state)} subtitle={fighting&&fight?`${foeSummary(world,fight.foes)}`:game.subtitle(state)} menuTitle="Scene" menu={menu}/>;
 
+  const activity=game.activity?.(state)??null;
+  if(playing&&activity)return <>{bar}<div className="max-w-[1100px] mx-auto px-1.5 sm:px-4 py-2 pb-6"><SceneErrorBoundary sceneKey={activity.id}>
+    <LiveDmActivity key={activity.id} activity={activity} party={heroes} storageKey={SAVE+':'+state.run+':'+activity.id} die={die} onDone={result=>{
+      if(game.activity!(latest.current.state)?.id!==activity.id)return;
+      setPlaying(false);commit({state:game.settleActivity!(latest.current.state,result),owed:'result'});void ask('result');
+    }}/></SceneErrorBoundary></div></>;
   if(fighting&&encounter)return <>{bar}<div className="max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5">
     <SceneErrorBoundary key={encounter.id} sceneKey={encounter.id}><TacticalCombatBoard key={encounter.id} encounter={encounter} party={fighters} worldFlags={[]} encounterStartSeconds={0} checkpointKey={SAVE+':'+encounter.id}
       victoryNarration={game.victory} onComplete={payload=>{
@@ -217,7 +225,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         <div className="shrink-0 border-t border-white/10 p-2.5 space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
           {unsaved&&<p className="text-sm text-[#F09A97]">This scene cannot be saved on this device. It will be lost if the page closes.</p>}
           {problem&&!busy&&<p role="alert" className="text-sm text-[#F09A97]">{problem}</p>}
-          {notice&&!busy&&!check&&!fight&&notice}
+          {notice&&!busy&&!check&&!fight&&!activity&&notice}
           {!ready?<p className="text-sm text-[#F09A97]">This needs exactly four heroes. {onParty?'Choose four in the Roster.':'Deploy four in the Roster, then start the scene again from the menu.'}</p>
           :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
           :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p>{game.canRestart&&<button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button>}</div>
@@ -237,6 +245,10 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
               className={`min-h-[44px] rounded-lg border px-2 text-sm flex items-center justify-between gap-1 cursor-pointer disabled:opacity-40 ${p.id===roller.id?'border-[#D4A24C] bg-[#D4A24C]/15':'border-white/15 bg-[#11141B]'}`}><span className="truncate">{p.name}</span><b>{formatMod(heroModifier(p,check.skill))}</b></button>)}</div>
             <div className="flex gap-2"><button type="button" onClick={()=>roll(roller.id)} className={`${GOLD} flex-1 min-h-[48px] inline-flex items-center justify-center gap-2`}><Dices className="w-5 h-5"/>Roll for {roller.name}</button>
               <button type="button" onClick={()=>commit({state:{...state,pendingCheck:null},owed:null})} className={`${QUIET} px-3 min-h-[48px] text-sm`}>Do something else</button></div>
+          </div>
+          :activity?<div className="space-y-2">
+            <p className="text-sm text-[#F3F4F6]"><b>{activity.title}.</b> {{influence:'An influence scene',chase:'A chase',infiltration:'An infiltration',hazard:'A hazard'}[activity.kind]} for the whole party.</p>
+            <div className="flex gap-2"><button type="button" onClick={()=>setPlaying(true)} className={`${GOLD} flex-1 min-h-[48px]`}>Begin</button><button type="button" onClick={()=>commit({state:game.declineActivity!(state),owed:null})} className={`${QUIET} px-3 min-h-[48px] text-sm`}>Do something else</button></div>
           </div>
           :fight&&encounter?<div className="space-y-2">
             <p className="text-sm text-[#F3F4F6]"><b>{foeSummary(world,fight.foes)}.</b> {classifyEncounterSeverity(fight.xp)} fight for your party.</p>

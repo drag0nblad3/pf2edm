@@ -5,10 +5,12 @@ import {createCampaignState} from '../../data/campaigns/factory';
 import {hasSupportedCombatAction,lookupCreature} from '../bestiary';
 import {NPC_GENERATED_PORTRAITS} from '../../data/tokenAssetCatalog';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
-import {applyDmRequests,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
+import {applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
 import {improvisedBudget,giftNamed,priceOf,restHero,spendFightSupplies,levelTreasure,type Reward} from './rewards';
 import {lookupEquipment} from '../equipmentCompendium';
+import {ALL_SKILLS} from '../pf2eRules';
+import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 
@@ -46,6 +48,8 @@ export interface SceneFile {
   foes?:Record<string,{creature:string;name:string}>;
   maxFights?:number;defeat?:string;defeatClues?:string[];
   loot?:LootCache[];
+  /** Influence, chase, infiltration and hazard scenes that can happen here. */
+  activities?:ActivityFile[];
   /** The party can sleep here. */
   safe?:boolean;ending?:boolean;
 }
@@ -63,6 +67,8 @@ export interface CampaignRun extends TavernState {
   improvised:Record<string,number>;
   /** 'fast' picks notes by matching words; 'deep' asks a small AI call to pick them. */
   memory:'fast'|'deep';picked:string[];lookups:number;
+  /** A challenge waiting to be played, and how earlier ones went. */
+  activity:Activity|null;played:Record<string,boolean>;
 }
 export type Horizon='short'|'medium'|'long';
 export interface Plan {horizon:Horizon;title:string;text:string;turn:number}
@@ -98,7 +104,7 @@ export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>):World {
 }
 export function startCampaign(c:LiveCampaign,party:readonly CharacterSheet[],run:string):CampaignRun {
   const base=newTavern(party,c.scenes[c.startScene].opening,run);
-  return {...base,party:[...party],plans:[],clocks:{},clockTurn:-CLOCK_GAP,earned:[],looted:[],won:[],improvised:{},memory:'fast',picked:[],lookups:0,attitudes:Object.fromEntries(c.npcs.map(n=>[n.id,n.start??'indifferent'])),campaignId:c.id,scene:c.startScene,turn:0,notebook:[],milestones:[],visited:[c.startScene],recapped:0,lookup:null};
+  return {...base,party:[...party],plans:[],clocks:{},clockTurn:-CLOCK_GAP,earned:[],looted:[],won:[],improvised:{},memory:'fast',picked:[],lookups:0,activity:null,played:{},attitudes:Object.fromEntries(c.npcs.map(n=>[n.id,n.start??'indifferent'])),campaignId:c.id,scene:c.startScene,turn:0,notebook:[],milestones:[],visited:[c.startScene],recapped:0,lookup:null};
 }
 export const earnedLevel=(c:LiveCampaign,run:Pick<CampaignRun,'milestones'>)=>c.levelRange.min+(c.advancement==='xp'?0:c.milestones.filter(m=>m.levelUp&&run.milestones.includes(m.id)).length);
 const earn=(run:CampaignRun,r:Omit<Reward,'id'>&{key:string}):CampaignRun=>{const {key,...rest}=r,id=run.run+'-'+key;return run.earned.some(e=>e.id===id)?run:{...run,earned:[...run.earned,{...rest,id}],log:[...run.log,{kind:'engine',tone:'good',text:r.note}]};};
@@ -132,8 +138,8 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
-  const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
-  let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)),after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
+  const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
+  let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
   for(const raw of requests.filter(isMine).slice(0,8)){
     const r=raw as Record<string,unknown>,scene=c.scenes[run.scene],waiting=run.pendingCheck||run.pendingFight;
@@ -166,7 +172,22 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
       if(value>most){refuse(`That is too generous. The most you can give right now is worth ${Math.max(0,Math.floor(most))} gp.`);continue;}
       run=earn({...run,improvised:{...run.improvised,[level]:spent+value}},{key:'reward-'+run.earned.length,gold:gold||undefined,items:gift?[{equipment:gift.id,quantity:1}]:undefined,
         note:`Received: ${[gold?gold+' gp':'',gift?.n??''].filter(Boolean).join(' and ')}.`});
-    }else if(waiting)refuse('Settle the check or fight before leaving or resting.');
+    }else if(r.do==='start'||r.do==='challenge'){
+      if(waiting||run.activity){refuse('Only one check, fight or challenge at a time.');continue;}
+      if(r.do==='start'){
+        const a=scene.activities?.find(x=>x.id===r.activity);
+        if(!a||a.id in run.played||!(a.needs??[]).every(k=>run.clues.includes(k))){refuse('The challenge "'+String(r.activity).slice(0,40)+'" cannot begin now.');continue;}
+        run={...run,activity:authoredActivity(a,scene.place,id=>portraitOf(c.npcs.find(n=>n.id===id)?.portrait))};
+      }else{
+        const own='own:'+scene.id;
+        if(own in run.played){refuse('You have already invented one challenge in this scene. Use checks, or a listed challenge.');continue;}
+        const world=worldOf(c,run),npc=world.npcs.find(n=>n.id===r.npc&&npcPresent(run,n.id,world));
+        const made=inventActivity(own,r,partyLevel(run.party),npc);
+        if(typeof made==='string'){refuse(made);continue;}
+        const clue=typeof r.clue==='string'&&clueOpen(world,run,r.clue)?[r.clue]:[];
+        run={...run,activity:{...made,win:clue}};
+      }
+    }else if(waiting||run.activity)refuse('Settle the check or fight before leaving or resting.');
     else if(r.do==='travel'){
       const exit=scene.exits.find(e=>e.to===r.scene);
       if(!exit||!exitOpen(run,exit)){refuse('There is no way to "'+String(r.scene).slice(0,40)+'" yet.');continue;}
@@ -191,6 +212,24 @@ export function settleCampaignFight(c:LiveCampaign,run:CampaignRun,payload:Comba
   return reach(c,next,run);
 }
 
+/** Takes the outcome of a challenge back into the story. */
+export function settleActivity(c:LiveCampaign,run:CampaignRun,result:ActivityResult):CampaignRun {
+  const a=run.activity;
+  if(!a)return run;
+  const world=worldOf(c,run),loot=result.loot??[],known=loot.filter(l=>l.equipmentSourceId&&lookupEquipment(l.equipmentSourceId));
+  let next:CampaignRun={...run,activity:null,played:{...run.played,[a.id]:result.won},log:[...run.log,{kind:'engine',tone:result.won?'good':'bad',text:`${a.title}: ${result.won?'success':'it goes badly'}. ${result.summary}`}]};
+  if(result.party)next={...next,party:result.party};
+  if(result.heroPoints)next={...next,party:next.party.map(p=>{const left=result.heroPoints![p.id];return left===undefined||left===p.heroPoints?p:{...p,heroPoints:left};})};
+  // A challenge may name clues directly: any flag that is a clue's id opens it.
+  for(const id of [...result.flags,...(result.won?a.win:a.lose)])if(world.clues.some(k=>k.id===id)&&!next.clues.includes(id))next={...next,...learn(world,next,id)};
+  if(result.won&&a.npc&&npcPresent(next,a.npc,world))next={...next,goodwill:{npc:a.npc,steps:result.great||result.flags.some(f=>f.startsWith('great:'))?2:1}};
+  if(loot.length)next=earn(next,{key:'activity-'+a.id,items:known.map(l=>({equipment:l.equipmentSourceId!,quantity:1})),valuables:loot.filter(l=>!known.includes(l)).map(({name,gpValue,description})=>({name,gpValue,description})),note:'Found: '+loot.map(l=>l.name).join(', ')+'.'});
+  if(c.advancement==='xp'&&(result.won||a.kind!=='hazard'))next=earn(next,{key:'activity-xp-'+a.id,xp:a.xp,note:`Each hero gains ${a.xp} XP.`});
+  return reach(c,next,run);
+}
+/** The player would rather not. The story goes on, and an authored challenge stays available. */
+export const declineActivity=(run:CampaignRun):CampaignRun=>({...run,activity:null,refusals:[...run.refusals,'The player chose not to play the challenge "'+(run.activity?.title??'')+'". Resolve the moment another way.']});
+
 export function buildCampaignFight(c:LiveCampaign,sceneId:string,id:string,foes:readonly FoePick[],level:number,reason:string):CombatEncounterData {
   const scene=c.scenes[sceneId],map=mapLibrary().get(scene.map!)!,seen:Record<string,number>={};
   return compileEncounterSpec({
@@ -212,6 +251,9 @@ WRITING: two to five short paragraphs or lines, for a phone. Never act, speak or
 REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON array. Never mention it in the prose.
 {"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name"}  npc, clue and hero are optional. Name a clue when success would uncover it.
 {"do":"fight","foes":[{"kind":"key from the list","name":"optional"}],"dangerous":false,"reason":"..."}  only as violence starts.
+{"do":"start","activity":"id"}  begins a challenge listed for this scene. Stop the prose as it begins; the game plays it out with the player and tells you how it went.
+{"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
+  chase and infiltration: 2 to 5 stages with 2 to 4 options each; a chase also takes "quarry". influence: "npc" and one stage whose options are 2 to 6 ways to sway them. hazard: one stage whose options are ways to deal with it, plus "save":"fortitude|reflex|will" and "damage":"fire". "clue":"id" makes success uncover that clue.
 {"do":"attitude","npc":"id","change":1}  up only after a successful check aimed at them; down whenever earned.
 {"do":"reveal","clue":"id"}  when a Friendly or Helpful NPC simply tells the party.
 {"do":"travel","scene":"id"}  when the party leaves by an open exit. The engine supplies the arrival text, so end your prose at the departure.
@@ -272,7 +314,7 @@ ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
 ${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; steer towards an exit.')}
 Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' It is safe to rest here.':''}
-${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}Foes you may use: ${world.maxFights?Object.entries(world.foes).map(([k,f])=>`${k} (${f.name}, level ${lookupCreature(f.id)!.level})`).join(', ')+`. Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
+${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?Object.entries(world.foes).map(([k,f])=>`${k} (${f.name}, level ${lookupCreature(f.id)!.level})`).join(', ')+`. Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
 
@@ -333,6 +375,15 @@ export function foldRecap(c:LiveCampaign,run:CampaignRun,reply:string):CampaignR
   return {...run,notebook:book,plans:kept.length?kept:run.plans,log:run.log.slice(drop),recapped:Math.max(0,run.log.length-8-drop)};
 }
 
+function activityErrors(a:ActivityFile):string[] {
+  const e:string[]=[],s=a.scene??{},need=(ok:unknown,why:string)=>{if(!ok)e.push(why);},skills=(rows:readonly {skill?:string;dc?:number}[]|undefined,what:string)=>{need(rows?.length,what+' are missing.');for(const r of rows??[]){need(ALL_SKILLS.some(k=>k.key===r.skill),`${what} name an unknown skill "${r.skill}".`);need(Number.isSafeInteger(r.dc),what+' need a "dc".');}};
+  need(KINDS.includes(a.kind),'kind must be influence, chase, infiltration or hazard.');need(a.title&&a.when,'needs title and when.');need(s.narration,'scene needs narration.');
+  if(a.kind==='influence'){need(s.totalRounds,'scene needs totalRounds.');need(s.npcs?.length,'scene needs npcs.');for(const n of s.npcs??[]){need(n.id&&n.name&&n.role&&n.appearance&&n.perceptionDC&&n.willDC&&n.biases&&n.weaknesses&&n.resistances&&n.discoverySkills,`npc ${n.id} needs name, role, appearance, perceptionDC, willDC, discoverySkills, biases, weaknesses and resistances.`);skills(n.influenceSkills,'influenceSkills');need(n.thresholds?.length&&n.thresholds.every(t=>t.points&&t.rewardTitle&&t.rewardDescription&&t.setsFlag),'thresholds need points, rewardTitle, rewardDescription and setsFlag.');}}
+  if(a.kind==='chase'){need(s.quarryName&&s.maxRounds&&s.quarryLeadStart!==undefined&&s.winSummary&&s.loseSummary,'scene needs quarryName, maxRounds, quarryLeadStart, winSummary and loseSummary.');need(s.obstacles?.length,'scene needs obstacles.');for(const o of (s.obstacles??[]) as {approaches?:{skill?:string;dc?:number;id?:string}[];chasePointsRequired?:number;id?:string}[]){need(o.id&&o.chasePointsRequired,'obstacles need id and chasePointsRequired.');skills(o.approaches,'approaches');need(o.approaches?.every(x=>x.id),'approaches need ids.');}}
+  if(a.kind==='infiltration'){need(s.maxAwareness&&s.targetInfiltrationPoints&&s.entryVectors?.length&&s.awarenessThresholds&&s.cleanSummary&&s.blownCoverSummary,'scene needs maxAwareness, targetInfiltrationPoints, entryVectors, awarenessThresholds, cleanSummary and blownCoverSummary.');need(s.obstacles?.length,'scene needs obstacles.');for(const o of (s.obstacles??[]) as {approaches?:{skill?:string;dc?:number;id?:string}[];pointsRequired?:number;id?:string}[]){need(o.id&&o.pointsRequired,'obstacles need id and pointsRequired.');skills(o.approaches,'approaches');need(o.approaches?.every(x=>x.id),'approaches need ids.');}}
+  if(a.kind==='hazard'){const t=s.trap;skills(s.options,'options');need(t&&t.name&&Number.isSafeInteger(t.level)&&t.traits&&t.group&&t.catches&&['fortitude','reflex','will'].includes(t.save)&&t.dc&&(t.damage?.length||t.course||t.lasting||t.prone),'trap needs name, level, traits, group, catches, save, dc and an effect.');}
+  return e;
+}
 /** Everything wrong with a campaign, in words an author can act on. Empty means it will run. */
 export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]} {
   const errors:string[]=[],warnings:string[]=[],scenes=Object.values(c.scenes),all=scenes.flatMap(s=>s.clues),ids=new Set(all.map(k=>k.id)),npcs=new Set(c.npcs.map(n=>n.id));
@@ -363,6 +414,9 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
     for(const k of ['title','place','opening','setting','goal'] as const)need(s[k]?.trim(),at+`missing "${k}".`);
     need(arcs.has(s.arc),at+`unknown arc "${s.arc}".`);
     for(const l of s.loot??[]){need(l.where,at+`treasure ${l.id} needs "where".`);for(const k of l.needs??[])need(ids.has(k),at+`treasure ${l.id} needs unknown clue "${k}".`);for(const i of l.items??[])need(lookupEquipment(i.equipment),at+`treasure ${l.id}: unknown item "${i.equipment}".`);if(l.afterFight)need(s.map,at+`treasure ${l.id} waits for a fight, but nobody can fight here.`);}
+    for(const a of s.activities??[])for(const e of activityErrors(a))errors.push(at+`challenge ${a.id}: ${e}`);
+    for(const a of s.activities??[])for(const k of [...a.win??[],...a.lose??[]])need(s.clues.some(x=>x.id===k),at+`challenge ${a.id} opens "${k}", which is not one of this scene's clues.`);
+    for(const a of s.activities??[])for(const k of a.needs??[])need(ids.has(k),at+`challenge ${a.id} needs unknown clue "${k}".`);
     for(const p of s.people)need(npcs.has(p),at+`unknown person "${p}".`);
     for(const e of s.exits){need(c.scenes[e.to],at+`exit to unknown scene "${e.to}".`);for(const k of e.needs??[])need(ids.has(k),at+`exit needs unknown clue "${k}".`);}
     for(const k of s.clues){

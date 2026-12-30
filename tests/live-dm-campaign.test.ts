@@ -2,11 +2,15 @@
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {readCampaign} from '../scripts/live-campaign';
-import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleCampaignRoll,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
+import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
 import {registerAdventurePathModule} from '../src/lib/campaigns/apFramework/registry';
+import {attemptHazard,inventActivity,springHazard,type HazardScene} from '../src/lib/liveDm/activities';
+import {simulateChallenge} from '../scripts/campaign-sim/challenges';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {dieRollerFromRandom} from '../src/lib/rules/resolution/checks';
 import {closeNote,recall,search,writeNote,type Notebook} from '../src/lib/liveDm/notebook';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
 
@@ -117,4 +121,37 @@ test('finishing an arc asks for a chapter summary once, which then always goes a
 test('rest follows the ordinary rules',()=>{
   const hurt={...start(),scene:'lamp-room',party:party.map(p=>({...p,currentHp:1}))},r=applyCampaignRequests(c,hurt,[{do:'rest'}],'player');
   for(const p of r.party){expect(p.currentHp).toBeGreaterThan(1);expect(p.currentHp).toBeLessThan(p.maxHp);}
+});
+
+const opts=(...k:string[])=>k.map(skill=>({label:'Use '+skill,skill,difficulty:'standard'}));
+const stages=[1,2,3].map(i=>({title:'S'+i,text:'t',options:opts('athletics','acrobatics','deception')}));
+const rate=(scene:Parameters<typeof simulateChallenge>[0],won:string)=>Array.from({length:60},(_,i)=>simulateChallenge(scene,party,i+1)).map(r=>{expect(r.status).toBe('completed');return r.flags.includes(won)?1:0;}).reduce((a:number,b)=>a+b,0)/60;
+test('authored challenges start only when listed, and their outcome opens clues',()=>{
+  let r=applyCampaignRequests(c,start(),[{do:'start',activity:'nope'},{do:'start',activity:'race-the-tide'},{do:'rest'}],'player');
+  expect(r.activity!.scene.type).toBe('chase');expect(r.refusals).toHaveLength(2);expect(applyCampaignRequests(c,r,[{do:'check',skill:'arcana',difficulty:'easy'}],'player').pendingCheck).toBeNull();expect(sent(r)).toContain('Challenge rotten-stair');
+  const won=settleActivity(c,r,{won:true,flags:['win:race-the-tide'],summary:'Caught.',heroPoints:{[party[0].id]:0}});
+  expect(won.activity).toBeNull();expect(won.clues).toContain('safe-path');expect(won.party[0].heroPoints).toBe(0);expect(sent(won)).not.toContain('Challenge race-the-tide');
+  expect(applyCampaignRequests(c,won,[{do:'start',activity:'race-the-tide'}],'player').refusals).toHaveLength(1);
+  expect(settleActivity(c,r,{won:false,flags:[],summary:'Lost.'}).clues).toEqual([]);
+  expect(sent(declineActivity(r))).toContain('chose not to play');expect(applyCampaignRequests(c,declineActivity(r),[{do:'start',activity:'race-the-tide'}],'player').activity).not.toBeNull();
+});
+test('challenges the DM invents are playable, fair and limited to one a scene',()=>{
+  for(const level of [1,5,12])for(const kind of ['chase','infiltration'] as const){const a=inventActivity('own:x',{kind,title:'T',quarry:'a thief',stages},level);if(typeof a==='string')throw Error(a);if(level===1&&a.scene.type!=='hazard'){const w=rate(a.scene as never,'win:own:x');expect(w).toBeGreaterThan(.35);expect(w).toBeLessThan(.98);}}
+  const inf=inventActivity('own:x',{kind:'influence',title:'T',stages:[{options:opts('diplomacy','religion','society','intimidation')}]},1,{id:'sela',name:'Sela',role:'r'});if(typeof inf==='string')throw Error(inf);const w=rate(inf.scene as never,'win:own:x');expect(w).toBeGreaterThan(.35);
+  expect(typeof inventActivity('x',{kind:'chase',stages:[{options:opts('juggling','perception')}]},1)).toBe('string');expect(typeof inventActivity('x',{kind:'influence',stages},1)).toBe('string');
+  let r=applyCampaignRequests(c,start(),[{do:'challenge',kind:'influence',title:'Plead',npc:'sela',clue:'keeper-debt',stages:[{options:opts('diplomacy','society')}]}],'player');
+  r=settleActivity(c,r,{won:true,flags:['win:own:causeway','great:own:causeway'],summary:'ok'});expect(r.goodwill).toEqual({npc:'sela',steps:2});expect(r.clues).toEqual(['keeper-debt']);
+  expect(applyCampaignRequests(c,r,[{do:'challenge',kind:'chase',stages}],'player').activity).toBeNull();
+});
+test('hazards use the ordinary trap rules',()=>{
+  const r=applyCampaignRequests(c,start(),[{do:'start',activity:'rotten-stair'}],'player'),h=r.activity!.scene as HazardScene,die=()=>dieRollerFromRandom(new SeededRandom(4));
+  expect(attemptHazard(h,party,'stair-a',party[0].id,()=>20)!.result!.won).toBe(true);expect(attemptHazard(h,party,'stair-a','nobody',()=>20)).toBeUndefined();
+  const hit=springHazard(h,party,party[0].id,die()),after=settleActivity(c,r,hit);
+  expect(after.party.some((p,i)=>p.currentHp<party[i].currentHp)).toBe(true);for(const p of after.party)expect(p.currentHp).toBeGreaterThan(0);
+  const own=inventActivity('own:x',{kind:'hazard',title:'Falling crates',save:'reflex',damage:'silliness',stages:[{options:[{label:'Catch the rope',skill:'athletics'}]},{options:opts('thievery','crafting')}]},1);if(typeof own==='string')throw Error(own);
+  expect((own.scene as HazardScene).trap.damage![0]).toEqual({formula:'2d6',type:'bludgeoning'});expect(springHazard(own.scene as HazardScene,party,party[0].id,die()).summary).toContain('Falling crates');
+});
+test('the checker explains what a challenge lacks',()=>{
+  const b=structuredClone(c);b.scenes.causeway.activities![0].scene.obstacles=[];b.scenes.causeway.activities![1].win=['zzz'];
+  const e=checkCampaign(b).errors.join('\n');expect(e).toContain('scene needs obstacles');expect(e).toContain('zzz');
 });

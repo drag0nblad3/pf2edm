@@ -46,6 +46,114 @@
       "afterFight": true
     }
   ],
+  "activities": [
+    {
+      "id": "race-the-tide",
+      "kind": "chase",
+      "title": "Race the Tide",
+      "when": "The party commits to crossing the causeway openly as the sea rises, or a lookout runs to warn Hasp.",
+      "win": [
+        "safe-path"
+      ],
+      "scene": {
+        "narration": "The tide is coming in over the stones, and a lookout with a lantern is already sprinting ahead of you.",
+        "quarryName": "the lookout",
+        "maxRounds": 5,
+        "quarryLeadStart": 1,
+        "winSummary": "You run the lookout down under the lip of the causeway, on a ledge he clearly knew was there.",
+        "loseSummary": "His lantern bobs away up the cliff. Hasp will know you are coming.",
+        "obstacles": [
+          {
+            "id": "slick",
+            "stageNumber": 1,
+            "title": "Slick stones",
+            "description": "Weed and running water.",
+            "chasePointsRequired": 3,
+            "approaches": [
+              {
+                "id": "slick-a",
+                "label": "Keep your feet on the weed",
+                "skill": "acrobatics",
+                "dc": 15,
+                "flavor": "Short steps, low hips."
+              },
+              {
+                "id": "slick-b",
+                "label": "Read where the rock is dry",
+                "skill": "nature",
+                "dc": 15,
+                "flavor": "The gulls know which stones hold."
+              }
+            ]
+          },
+          {
+            "id": "gap",
+            "stageNumber": 2,
+            "title": "The broken span",
+            "description": "Ten feet of missing causeway and a boiling sea.",
+            "chasePointsRequired": 3,
+            "approaches": [
+              {
+                "id": "gap-a",
+                "label": "Jump it and haul the others over",
+                "skill": "athletics",
+                "dc": 16,
+                "flavor": "Do not look down."
+              },
+              {
+                "id": "gap-b",
+                "label": "Shout that Hasp has sold him out",
+                "skill": "deception",
+                "dc": 16,
+                "flavor": "He slows, just for a moment."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rotten-stair",
+      "kind": "hazard",
+      "title": "The Rotten Stair",
+      "when": "The party climbs the old cliff stair instead of using the causeway.",
+      "scene": {
+        "narration": "The timber stair is bolted to the cliff by habit more than iron. Something below it creaks.",
+        "options": [
+          {
+            "id": "stair-a",
+            "label": "Brace the loose beam",
+            "skill": "crafting",
+            "dc": 15
+          },
+          {
+            "id": "stair-b",
+            "label": "Find the treads that still hold",
+            "skill": "acrobatics",
+            "dc": 16
+          }
+        ],
+        "trap": {
+          "name": "The stair collapses",
+          "level": 1,
+          "traits": [
+            "mechanical"
+          ],
+          "group": "stair",
+          "catches": "party",
+          "save": "reflex",
+          "dc": 16,
+          "basicSave": true,
+          "damage": [
+            {
+              "formula": "2d6",
+              "type": "bludgeoning"
+            }
+          ]
+        }
+      }
+    }
+  ],
   "exits": [
     {
       "to": "lamp-room",

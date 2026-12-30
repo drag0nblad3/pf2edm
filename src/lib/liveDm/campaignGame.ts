@@ -1,11 +1,11 @@
 import type {LiveGame} from './liveGame';
-import {applyCampaignRequests,buildCampaignFight,campaignTurns,foldPick,foldRecap,mapLibrary,pickTurns,recapTurns,settleCampaignFight,settleCampaignRoll,startCampaign,worldOf,type CampaignRun,type LiveCampaign} from './campaign';
+import {applyCampaignRequests,buildCampaignFight,campaignTurns,declineActivity,settleActivity,foldPick,foldRecap,mapLibrary,pickTurns,recapTurns,settleCampaignFight,settleCampaignRoll,startCampaign,worldOf,type CampaignRun,type LiveCampaign} from './campaign';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 
 export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun> {
   const everyone={...worldOf(c,{scene:c.startScene})},allNpcs=Object.keys(c.scenes).flatMap(scene=>worldOf(c,{scene}).npcs);
   // A scene renamed or removed while someone was playing drops them back at the start of the campaign.
-  const safe=(s:CampaignRun):CampaignRun=>c.scenes[s.scene]?s:{...s,scene:c.startScene,pendingCheck:null,pendingFight:null};
+  const safe=(s:CampaignRun):CampaignRun=>c.scenes[s.scene]?s:{...s,scene:c.startScene,pendingCheck:null,pendingFight:null,activity:null};
   return {
     key:saveId+':live-dm',canRestart:false,allNpcs:[...new Map([...everyone.npcs,...allNpcs].map(n=>[n.id,n])).values()],victory:'The fight is over.',
     title:s=>c.scenes[safe(s).scene].title,subtitle:s=>`${c.title} · ${s.milestones.length} of ${c.milestones.length} milestones`,
@@ -18,6 +18,7 @@ export function campaignGame(c:LiveCampaign,saveId:string):LiveGame<CampaignRun>
     wantsFollowUp:s=>!!s.lookup,recap:s=>recapTurns(c,safe(s)),foldRecap:(s,reply)=>foldRecap(c,safe(s),reply),
     pick:s=>pickTurns(c,safe(s)),foldPick,memory:s=>({deep:s.memory==='deep',lookups:s.lookups}),setMemory:(s,deep)=>({...s,memory:deep?'deep':'fast',picked:[]}),
     editNote:(s,id,keep)=>({...s,notebook:keep?s.notebook.map(n=>n.id===id?{...n,pinned:!n.pinned}:n):s.notebook.filter(n=>n.id!==id)}),
+    activity:s=>s.activity,settleActivity:(s,r)=>settleActivity(c,safe(s),r),declineActivity,
     journal:s=>[...s.notebook].reverse().map(n=>({id:n.id,pinned:!!n.pinned,title:n.title,text:n.text,detail:`${n.kind}${n.open?', open':''} · ${n.tags.join(', ')}`})),
   };
 }

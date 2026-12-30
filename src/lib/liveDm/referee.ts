@@ -61,13 +61,14 @@ export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill)=>
   party.filter(canParticipate).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
 
 const str=(v:unknown,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
-const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
+export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
 const attitudeAt=(state:TavernState,npc:string)=>ATTITUDES.indexOf(state.attitudes[npc]);
 const EASE_ORDER:readonly Ease[]=['easy','standard','hard','extreme'];
 export const worldFoesXp=(world:World,foes:readonly FoePick[],level:number)=>foes.reduce((sum,f)=>sum+creatureXp(lookupCreature(world.foes[f.kind].id)!.level,level),0);
 export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil));};
 
-function learn(world:World,state:TavernState,id:string):TavernState {
+/** Opens a clue the engine has decided is earned. */
+export function learn(world:World,state:TavernState,id:string):TavernState {
   const clue=world.clues.find(c=>c.id===id)!;
   return {...state,clues:[...state.clues,id],log:[...state.log,{kind:'engine',tone:'good',text:'Learned: '+clue.known}]};
 }

@@ -4,6 +4,7 @@ import {exploringParty} from '../rules/exploration/standingEffects';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 import {CLUES,NPCS,OPENING,TAVERN_WORLD,buildTavernFight,type StoryNpc,type World} from './tavernStory';
 import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type TavernState} from './referee';
+import type {Activity,ActivityResult} from './activities';
 import {dmTurns,type DmTurn} from './dmPrompt';
 
 /** What the live DM screen needs from a story. */
@@ -26,6 +27,8 @@ export interface LiveGame<S extends TavernState> {
   editNote?(state:S,id:string,keep:boolean):S;
   /** Starting over is offered only where nothing outside the story depends on it. */
   canRestart:boolean;
+  /** One of the normal game's challenge scenes, waiting to be played. */
+  activity?(state:S):Activity|null;settleActivity?(state:S,result:ActivityResult):S;declineActivity?(state:S):S;
   journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];
 }
 export const TAVERN_GAME:LiveGame<TavernState>={

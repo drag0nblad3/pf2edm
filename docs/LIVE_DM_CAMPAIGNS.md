@@ -52,6 +52,7 @@ Never invent ids. Look them up:
 | `map`, `foes`, `maxFights` | Leave all three out where nobody can fight. `foes` maps a short key to `creature` (id) and `name`. The engine balances numbers. `maxFights` defaults to 1 |
 | `defeat`, `defeatClues` | What losing leads to. Losing should move the story on |
 | `loot` | See below |
+| `activities` | Influence, chase, infiltration and hazard scenes. See Challenges below |
 | `safe` | `true` where the party can sleep and make daily preparations, by the normal rules |
 | `ending` | `true` on a scene where the campaign can end |
 
@@ -75,6 +76,24 @@ Never invent ids. Look them up:
 - The DM sees `where`, never the contents. `needs` (clue ids) and `afterFight` are optional locks.
 - Gold goes to the party treasury. Consumables go into packs. Lasting items wait in the vault for the player to hand out.
 - The DM can also give small rewards of its own (pay, gifts, pockets). The engine allows only common items of a suitable level, up to a quarter of the normal treasure for each party level. Place the rest yourself; the checker compares each arc with the usual total.
+
+### Challenges
+`activities` holds the same influence, chase and infiltration scenes the other campaigns use, plus hazards. The DM decides when one begins, the player plays it on the normal screen, and the DM is told how it went. Each can be played once; if the player declines, it stays available.
+
+| Field | Meaning |
+|---|---|
+| `id`, `kind`, `title` | `kind` is `influence`, `chase`, `infiltration` or `hazard` |
+| `when` | Tells the DM when to begin it. The DM can always read this, so no secrets |
+| `needs` | Clues that must be known first (optional) |
+| `win`, `lose` | Clues in this scene opened by success or failure (optional) |
+| `xp` | Only used in XP campaigns; there is a sensible default |
+| `scene` | The scene itself, in the format of `InfluenceScene`, `ChaseScene` or `InfiltrationScene` in `src/types/pf2e/narrative.ts`. Leave out ids of next scenes, `location`, and the win and lose flags: they are filled in |
+
+- **Influence:** `setsFlag` on a threshold can be a clue id, which opens that clue. Use the NPC's own `id` so success also earns their goodwill.
+- **Hazard:** `scene` has `narration`, `options` (ways to deal with it: `id`, `label`, `skill`, `dc`) and `trap` (the `SceneTrap` format). A failed try leaves it armed, a critical failure sets it off.
+- **Infiltration:** loot marked on its obstacles goes to the party.
+
+`example-gull-rock` has a chase, a hazard and an influence scene to copy. The DM may also invent one challenge of its own in each scene; the engine sets its numbers from the party's level.
 
 ## Planning a longer campaign
 | Horizon | You write | The DM keeps |
@@ -116,10 +135,11 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
-- Influence, chase, infiltration and hazard scenes from the normal game are not connected yet. The DM uses single checks instead.
+- Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.
+- Leaving a hazard half-way and reloading starts that hazard again. The other three keep their place.
 - Ready-made heroes exist for levels 1 and 2. A campaign that starts higher needs an imported party.
 - Maps come from existing encounters. A new painted map needs an encounter in the normal game data first.
 - Loot found mid-scene reaches packs or the vault at once, but shopping and handing out vault items happen on Home.

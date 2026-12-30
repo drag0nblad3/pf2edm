@@ -11,7 +11,7 @@ import {refreshSlots} from '../spellcasting';
 import {refreshDailyResources} from '../dailyResources';
 
 /** Something the engine has decided the party earned. The id makes paying it out safe to repeat. */
-export interface Reward {id:string;note:string;gold?:number;items?:{equipment:string;quantity:number}[];xp?:number}
+export interface Reward {id:string;note:string;gold?:number;items?:{equipment:string;quantity:number}[];xp?:number;/** Treasure that is no catalogued item: it waits in the vault to be sold. */valuables?:{name:string;gpValue:number;description:string}[]}
 export type LiveModuleState={receipts:string[]}&Record<string,unknown>;
 export const freshModuleState=():LiveModuleState=>({receipts:[]});
 export const isLiveModuleState=(v:unknown):v is LiveModuleState=>!!v&&typeof v==='object'&&Array.isArray((v as LiveModuleState).receipts);
@@ -45,7 +45,7 @@ export function payRewards(c:CampaignState,rewards:readonly Reward[]):CampaignSt
       // Potions and the like go straight into packs. Lasting items wait in the vault for the player to hand out.
       return [{id:`live-${r.id}-${i}`,name:e.n,gpValue:Math.round(priceOf(e)*100)/100,description:e.d,originSession:1,equipmentSourceId:e.id,quantity,isConsumable:consumable,...(hero?{assignedToPcId:hero}:{})}];
     });
-    next={...next,treasuryGp:Math.round(((next.treasuryGp??0)+(r.gold??0))*100)/100,vaultItems:[...items,...next.vaultItems??[]]};
+    next={...next,treasuryGp:Math.round(((next.treasuryGp??0)+(r.gold??0))*100)/100,vaultItems:[...items,...(r.valuables??[]).map((v,i):CampaignVaultItem=>({id:`live-${r.id}-v${i}`,...v,originSession:1})),...next.vaultItems??[]]};
     if(r.xp)next=applySubsystemRewards(module,next,'live-dm',{ok:true,state:{},xpAwarded:r.xp}).campaign;
   }
   return {...next,apModuleState:{...(isLiveModuleState(c.apModuleState)?c.apModuleState:{}),receipts:[...paid,...due.map(r=>r.id)]}};
