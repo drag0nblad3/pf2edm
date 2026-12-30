@@ -1,5 +1,5 @@
 import type { CharacterSheet, ImportedFeat, SpellEntry } from '../types/pf2e';
-import { isDniFeat, isDniSpell } from './compendium/contentDni';
+import { isDniFeat, isDniSpell, dmInterpretedEntry } from './compendium/contentDni';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './compendium/featFiltering';
 import { classifyImportedFeat } from './compendium/characterRules';
 import { resolveSpellEntry } from './compendium/spellRules';
@@ -24,14 +24,14 @@ export interface DniReplacementRecord {
 
 const pinned = (id: string | undefined) => (id && /^(feats|actions|spells):/.test(id) ? id : undefined);
 
-export function characterDniSelections(pc: CharacterSheet): DniSelection[] {
+export function characterDniSelections(pc: CharacterSheet,dmInterpreted=false): DniSelection[] {
   const out: DniSelection[] = [];
   (pc.feats ?? []).forEach((f, featIndex) => {
-    if (isDniFeat(f.name, f.publishedFeatSourceId, pinned(f.id)))
+    if (isDniFeat(f.name, f.publishedFeatSourceId, pinned(f.id))&&!(dmInterpreted&&dmInterpretedEntry(f.publishedFeatSourceId,f.name)))
       out.push({ kind: 'feat', key: 'feat:' + featIndex + ':' + f.name, name: f.name, level: f.level, category: f.category, featIndex });
   });
   (pc.spellcasters ?? []).forEach((sc, casterIndex) => sc.spells.forEach((s, spellIndex) => {
-    if (s.isFocus || !isDniSpell(s.name, s.publishedSpellSourceId)) return;
+    if (s.isFocus || !isDniSpell(s.name, s.publishedSpellSourceId)||dmInterpreted&&dmInterpretedEntry(s.publishedSpellSourceId,s.name)) return;
     const isCantrip = !!s.isCantrip || s.rank === 0;
     out.push({ kind: 'spell', key: 'spell:' + casterIndex + ':' + spellIndex + ':' + s.name, name: s.name, rank: isCantrip ? 0 : s.rank,
       tradition: sc.tradition === 'innate' ? s.tradition : sc.tradition, casterIndex, spellIndex, isCantrip });
@@ -44,9 +44,9 @@ export function characterDniSelections(pc: CharacterSheet): DniSelection[] {
 }
 
 /** Launch gate message, or undefined when every deployed sheet is suitable. */
-export function partyDniIssue(party: readonly CharacterSheet[]): string | undefined {
+export function partyDniIssue(party: readonly CharacterSheet[],dmInterpreted=false): string | undefined {
   const pending = party.flatMap((pc) => {
-    const picks = characterDniSelections(pc);
+    const picks = characterDniSelections(pc,dmInterpreted);
     return picks.length ? [pc.name + ' (' + picks.map((p) => p.name).join(', ') + ')'] : [];
   });
   return pending.length

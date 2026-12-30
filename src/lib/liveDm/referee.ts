@@ -43,6 +43,8 @@ export interface TavernState {
   finished:string|null;
   /** What the referee turned down, told to the DM with the next message. */
   refusals:string[];
+  /** One automatic result reply for a narrative-use receipt; not a persistent permission. */
+  interpretationReply?:boolean;
   calls:number;
   chars:number;
 }
@@ -78,8 +80,17 @@ export function learn(world:World,state:TavernState,id:string):TavernState {
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
 export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
-  let state:TavernState={...input,refusals:[]};
+  let state:TavernState={...input,refusals:[],interpretationReply:false};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
+  if(after==='result'&&input.interpretationReply){
+    if(requests.length)refuse('An interpretation result is narration only; wait for the player.');
+    return state;
+  }
+  const interpreted=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
+  if(interpreted&&(requests.length!==1||after==='result'||state.pendingCheck||state.pendingFight)){
+    refuse('A DM Interpreted use must be a single player-turn request, outside a check or fight.');
+    return state;
+  }
   const level=partyLevel(state.party);
   for(const raw of requests.slice(0,6)){
     if(!raw||typeof raw!=='object'){refuse('A request was not an object.');continue;}
@@ -133,12 +144,13 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:worldFoesXp(world,foes,level)}};
         break;
       }
-      case 'cast':case 'use':case 'break':{
+      case 'interpret':case 'cast':case 'use':case 'break':{
         // The narration of a result must not charge the hero a second time.
         if(after==='result'){refuse('What the heroes used was already paid for when they used it.');break;}
         const paid=spend(state.party,r,die);
         state={...state,party:paid.party,log:paid.text?[...state.log,{kind:'engine',tone:paid.refused?'bad':'plain',text:paid.text}]:state.log};
         if(paid.refused)refuse(paid.text+' It did not happen.');
+        if(r.do==='interpret')state={...state,interpretationReply:true};
         break;
       }
       case 'attitude':{

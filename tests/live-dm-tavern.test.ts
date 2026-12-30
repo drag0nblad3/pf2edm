@@ -6,6 +6,8 @@ import {applyDmRequests,newTavern,rollCheck,settleRoll,type TavernState} from '.
 import {dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
 import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {heroLine} from '../src/lib/liveDm/feasibility';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
 
 const campaign=createCampaignState(),party=campaign.roster.filter(p=>campaign.activePartyIds.includes(p.id));
@@ -121,4 +123,38 @@ test('a failed reply says what Claude reported, without mixing up the two kinds 
   expect(failureMessage({code:'rate_limited',reason:'usage_limit'})).toMatch(/Claude reports.*\(rate_limited: usage_limit\)$/);
   expect(failureMessage({code:'rate_limited'})).toMatch(/not your plan limit.*\(rate_limited\)$/);
   expect(failureMessage({code:'cancelled'})).toBe('');
+});
+
+test('DM Interpreted ownership, narrated receipt, and combat/resource isolation',()=>{
+ const s=start(),v=hero(s,'Valeros'),e=hero(s,'Ezren');
+ const sign=classifyImportedFeat('Sign Language','Skill',1);
+ v.feats=[...v.feats,sign];
+ const request={do:'interpret',hero:'Valeros',source:sign.publishedFeatSourceId!};
+ expect(heroLine(v)).toContain('DM Interpreted (narrative only): Sign Language');
+ expect(act(s,{...request,hero:'Ezren'}).refusals[0]).toContain('does not own');
+ expect(act(s,{...request,source:'Sign Language'}).refusals[0]).toContain('not an approved');
+ const valid=act(s,request);
+ expect(valid.interpretationReply).toBe(true);
+ expect(valid.log.at(-1)!.text).toContain('uses Sign Language');
+ expect(applyDmRequests(s,[request,{do:'fight',foes:['dockhand']}],'player').pendingFight).toBeNull();
+ expect(act(valid,{do:'reveal',clue:'fear'},'result').clues).toEqual([]);
+ expect(act(valid,request,'result').interpretationReply).toBe(false);
+ const prest=resolveSpellEntry('Prestidigitation',0,'arcane',e.level);
+ const obj=resolveSpellEntry('Object Reading',1,'occult',e.level);
+ const pool=e.spellcasters.find(sc=>sc.castingType==='prepared')!;
+ pool.spells=[...pool.spells,prest,obj];
+ pool.preparedCantrips=[...(pool.preparedCantrips??[]),prest.name];
+ pool.preparedSlots={...pool.preparedSlots,1:(pool.preparedSlots?.[1]??[{spellName:null,expended:false}]).map((slot,i)=>i===0?{spellName:obj.name,expended:false}:{...slot,expended:true})};
+ // Object Reading is occult; the prepared test caster has the matching tradition.
+ pool.tradition='occult';
+ const can={do:'interpret',hero:e.name,source:prest.publishedSpellSourceId!};
+ const cast={do:'interpret',hero:e.name,source:obj.publishedSpellSourceId!,rank:1};
+ expect(buildCastOptions(e).some(o=>o.spell.name===prest.name||o.spell.name===obj.name)).toBe(false);
+ expect(act(s,can).refusals).toEqual([]);
+ expect(act(s,{do:'cast',hero:e.name,spell:obj.name}).refusals).toHaveLength(1);
+ expect(act(s,{...cast,rank:1.5}).refusals).toHaveLength(1);
+ const spent=act(s,cast);
+ expect(spent.refusals).toEqual([]);
+ expect(spent.log.at(-1)!.text).toContain('casts Object Reading');
+ expect(act(spent,cast).refusals[0]).toContain('no Object Reading ready');
 });
