@@ -27,7 +27,8 @@ const pinned = (id: string | undefined) => (id && /^(feats|actions|spells):/.tes
 export function characterDniSelections(pc: CharacterSheet,dmInterpreted=false): DniSelection[] {
   const out: DniSelection[] = [];
   (pc.feats ?? []).forEach((f, featIndex) => {
-    if (isDniFeat(f.name, f.publishedFeatSourceId, pinned(f.id))&&!(dmInterpreted&&dmInterpretedEntry(f.publishedFeatSourceId,f.name)))
+    const approved=dmInterpreted&&dmInterpretedEntry(f.publishedFeatSourceId,f.name),row=approved&&lookupCompendiumFeat(f.name);
+    if (isDniFeat(f.name, f.publishedFeatSourceId, pinned(f.id))&&!(row&&row.sourceId===f.publishedFeatSourceId&&row.l<=f.level&&f.level<=pc.level))
       out.push({ kind: 'feat', key: 'feat:' + featIndex + ':' + f.name, name: f.name, level: f.level, category: f.category, featIndex });
   });
   (pc.spellcasters ?? []).forEach((sc, casterIndex) => sc.spells.forEach((s, spellIndex) => {

@@ -1,10 +1,11 @@
-import {dmInterpretedEntry} from '../compendium/contentDni';
+import {dmInterpretedEntry,listDmInterpreted} from '../compendium/contentDni';
 import {lookupCompendiumFeat,lookupCompendiumSpell} from '../pf2eRulesCompendium';
 import type {CharacterSheet} from '../../types/pf2e';
 import {canParticipate} from '../campaigns/challengeChecks';
 import type {CastOption} from '../rules/spellcasting/castOptions';
 import {ALL_SKILLS} from '../pf2eRules';
 import {castable} from './supplies';
+import {ownsInterpretedFeat} from './socialInterpretation';
 import {effectiveSpellRank} from '../rules/integration/spellChecks';
 
 /** How the DM judges what a hero tries, and what it is told about each hero so the judgement is fair. Shared by every live story. */
@@ -65,9 +66,10 @@ export function heroLine(pc:CharacterSheet):string {
   const trained=ALL_SKILLS.filter(s=>(pc.skills?.[s.key]?.profRank??0)>0).map(s=>`${s.label} ${signed(pc.skills![s.key]!.modifier)}`);
   const lores=(pc.lores??[]).map(l=>`${l.name} ${signed(l.modifier)}`),spells=spellsOf(pc),conditions=(pc.persistentConditions??[]).map(c=>c.name);
   const interpreted=new Map<string,string>();
-  for(const f of pc.feats??[]){
-    const e=dmInterpretedEntry(f.publishedFeatSourceId,f.name),rule=e&&lookupCompendiumFeat(e.name);
-    if(e&&rule?.sourceId===e.id&&rule.l<=pc.level&&f.level<=pc.level)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
+  for(const e of listDmInterpreted().filter(e=>e.id.startsWith('feats:'))){
+    if(!ownsInterpretedFeat(pc,e))continue;
+    const rule=lookupCompendiumFeat(e.name);
+    if(rule?.sourceId===e.id)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
   }
   const ready=castable(pc);
   for(const o of ready){

@@ -219,3 +219,11 @@ assert.equal(acquireAdvancementFeat(advancing,{slotIndex:skillSlot,sourceId:sign
 const interpretedAcquisition=withDmInterpretedChoices(true,()=>acquireAdvancementFeat(advancing,{slotIndex:skillSlot,sourceId:sign.sourceId!}));
 assert.equal(interpretedAcquisition.ok,true);
 if(interpretedAcquisition.ok)assert.equal(interpretedAcquisition.record.publishedFeatSourceId,sign.sourceId);
+
+// The fixed Empiricism grant is restored only inside the live choice scope.
+const empiricistDraft={...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'};
+assert.ok(!buildCharacterSheetFromDraft(empiricistDraft).feats.some(f=>f.name==="That's Odd"));
+const liveEmpiricist=withDmInterpretedChoices(true,()=>buildCharacterSheetFromDraft(empiricistDraft));
+assert.equal(liveEmpiricist.feats.find(f=>f.name==="That's Odd")?.publishedFeatSourceId,'feats:pIHjH1x0AVtiX5Tv');
+assert.ok(partyDniIssue([liveEmpiricist])?.includes("That's Odd"));
+assert.equal(partyDniIssue([liveEmpiricist],true),undefined);
