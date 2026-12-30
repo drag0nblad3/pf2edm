@@ -1,0 +1,77 @@
+{
+  "id": "stone-guardians",
+  "arc": "hollow",
+  "title": "The Stone Guardians",
+  "place": "Hollowdeep — guardian gallery",
+  "tags": [
+    "hollow",
+    "hollowdeep — guardian gallery",
+    "rowan",
+    "marches"
+  ],
+  "opening": "Stone sentinels stand between old pillars, their chipped shields marked with unfamiliar heraldry. Water drips into a shallow basin. Rowan pauses to copy the nearest carving.",
+  "setting": "The guardians protect a long-disused passage. The party can examine their patrol pattern or try old signals; violence is a possible response, not mandatory. Rowan is a reliable source of the recovered diagram.",
+  "goal": "Pass the guardians and recover the service diagram.",
+  "people": [
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "stone-guardians-lead",
+      "topic": "What does the guardian gallery connect to?",
+      "ease": "standard",
+      "truth": "A service passage connects the defensive stations to a lower archive; it was built for maintenance teams, not invaders.",
+      "known": "A service passage connects the defensive stations to a lower archive; it was built for maintenance teams, not invaders.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "hollow-approach",
+      "label": "The Descent to Hollowdeep"
+    },
+    {
+      "to": "depths-parley",
+      "label": "The Lantern in the Deep",
+      "needs": [
+        "stone-guardians-lead"
+      ]
+    }
+  ],
+  "map": "sunbough-b4-sun-god-shrine",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:I00S3LWnDJfCn4zv",
+      "name": "Giant Animated Statue"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core-2:HZHEXtTSAxAC01N4",
+      "name": "Golem"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm",
+      "name": "Clockwork Soldier"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "stone-guardians-lead"
+  ],
+  "loot": [
+    {
+      "id": "stone-guardians-reward",
+      "where": "Unclaimed guardian-store equipment",
+      "gold": 420,
+      "items": [
+        {
+          "equipment": "equipment:XSwEE8wjHr6UXzpw",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "stone-guardians-lead"
+      ]
+    }
+  ]
+}

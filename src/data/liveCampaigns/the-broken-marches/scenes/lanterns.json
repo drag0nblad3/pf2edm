@@ -1,0 +1,60 @@
+{
+  "id": "lanterns",
+  "arc": "roads",
+  "title": "Lanterns of Briarbridge",
+  "place": "Briarbridge — Lantern Hall",
+  "tags": [
+    "roads",
+    "briarbridge — lantern hall",
+    "mara",
+    "hilda",
+    "marches"
+  ],
+  "opening": "Lanterns swing above the town bridge and the smell of fresh bread carries from the market. Mara sets out a pot of tea, a ledger and a stack of promised payments. Hilda gestures toward a sturdy little abandoned watchhouse.",
+  "setting": "The council wants to hear the party’s account before announcing any result. The market and chapel are safe, and the watchhouse can be offered as a narrative headquarters. Honor the party’s actual choices about prisoners, witnesses and compensation.",
+  "goal": "Report the route situation, accept earned rewards, and decide whether to take another expedition.",
+  "people": [
+    "mara",
+    "hilda"
+  ],
+  "clues": [
+    {
+      "id": "lanterns-lead",
+      "topic": "What responsibility can the council now undertake?",
+      "ease": "standard",
+      "truth": "Mara agrees to fund road patrols and publicize the safe bypass, ending the immediate blockade crisis; Brother Osric has a new expedition proposal.",
+      "known": "Mara agrees to fund road patrols and publicize the safe bypass, ending the immediate blockade crisis; Brother Osric has a new expedition proposal.",
+      "teller": "mara",
+      "needs": "tollhouse-lead"
+    }
+  ],
+  "exits": [
+    {
+      "to": "tollhouse",
+      "label": "The Broken Tollhouse"
+    },
+    {
+      "to": "welcome",
+      "label": "Welcome to Briarbridge"
+    },
+    {
+      "to": "claim",
+      "label": "A Claim to Ashwatch",
+      "needs": [
+        "lanterns-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "lanterns-reward",
+      "where": "Council contract settlement",
+      "gold": 28,
+      "items": [],
+      "needs": [
+        "lanterns-lead"
+      ]
+    }
+  ]
+}

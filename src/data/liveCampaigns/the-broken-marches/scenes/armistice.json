@@ -1,0 +1,61 @@
+{
+  "id": "armistice",
+  "arc": "war",
+  "title": "The Road to Peace",
+  "place": "Briarbridge — watchhouse",
+  "tags": [
+    "war",
+    "briarbridge — watchhouse",
+    "mara",
+    "osric",
+    "marches"
+  ],
+  "opening": "The old watchhouse window glows with lantern light. Town messengers bring accounts of families reunited and roads still watched by armed companies. Osric sets down a map of the hills.",
+  "setting": "Do not assert peace if the heroes failed to obtain it. The council can still coordinate relief and send an independent expedition. Resolve current promises and update faction notes; the ruins beneath Stonewild now demand attention.",
+  "goal": "Record the outcome of the war effort and arrange an expedition independent of unresolved political disputes.",
+  "people": [
+    "mara",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "armistice-lead",
+      "topic": "What can the council do next?",
+      "ease": "standard",
+      "truth": "The Council organizes civilian relief and an independent Hollowdeep expedition; Osric provides a copy of the route map.",
+      "known": "The Council organizes civilian relief and an independent Hollowdeep expedition; Osric provides a copy of the route map.",
+      "teller": "mara",
+      "needs": "red-parley-lead"
+    }
+  ],
+  "exits": [
+    {
+      "to": "war-council",
+      "label": "The Council of Banners"
+    },
+    {
+      "to": "hollow-approach",
+      "label": "The Descent to Hollowdeep",
+      "needs": [
+        "armistice-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "armistice-reward",
+      "where": "Council relief and mediation reward",
+      "gold": 100,
+      "items": [
+        {
+          "equipment": "equipment:eSjQgsl3pYkirOwk",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "armistice-lead"
+      ]
+    }
+  ]
+}

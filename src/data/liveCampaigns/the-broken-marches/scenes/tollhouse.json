@@ -1,0 +1,81 @@
+{
+  "id": "tollhouse",
+  "arc": "roads",
+  "title": "The Broken Tollhouse",
+  "place": "Ruined road checkpoint",
+  "tags": [
+    "roads",
+    "ruined road checkpoint",
+    "brann",
+    "pella",
+    "marches"
+  ],
+  "opening": "A stone arch spans a cart track with a makeshift barricade below it. A banner hangs upside down from a roof beam. A man calls out an invented toll while Pella grips her boat-hook.",
+  "setting": "Under the River Kingdoms’ custom of free travel, this blockade has no legitimacy. Brann knows the local gang’s strengths and can broker surrender. The party can expose the extortion, disperse the gang or persuade it to abandon the post. Avoid mandatory executions.",
+  "goal": "Break the checkpoint’s hold over the road and establish what can safely be reported to the town.",
+  "people": [
+    "brann",
+    "pella"
+  ],
+  "clues": [
+    {
+      "id": "tollhouse-lead",
+      "topic": "What practical route will keep travelers safe after the confrontation?",
+      "ease": "standard",
+      "truth": "The old ford bypasses the blockade; traders can reopen travel with patrols and the raiders’ surrendered or abandoned route records.",
+      "known": "The old ford bypasses the blockade; traders can reopen travel with patrols and the raiders’ surrendered or abandoned route records.",
+      "teller": "pella"
+    },
+    {
+      "id": "tollhouse-ledger",
+      "topic": "What do the confiscated papers say?",
+      "ease": "standard",
+      "truth": "The gang’s handwritten list includes unexplained payments from a merchant intermediary; its other records are incomplete.",
+      "known": "The gang’s handwritten list includes unexplained payments from a merchant intermediary; its other records are incomplete."
+    }
+  ],
+  "exits": [
+    {
+      "to": "pine-camp",
+      "label": "Camp in the Pines"
+    },
+    {
+      "to": "lanterns",
+      "label": "Lanterns of Briarbridge",
+      "needs": [
+        "tollhouse-lead"
+      ]
+    }
+  ],
+  "map": "enc-s4-watchfort-breach",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+      "name": "Guard"
+    },
+    "foe-2": {
+      "creature": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+      "name": "Bandit"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL",
+      "name": "Wolf"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "tollhouse-lead"
+  ],
+  "loot": [
+    {
+      "id": "tollhouse-reward",
+      "where": "Recovered extortion proceeds after accounting to the victims",
+      "gold": 22,
+      "items": [],
+      "needs": [
+        "tollhouse-lead"
+      ]
+    }
+  ]
+}

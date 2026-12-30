@@ -1,0 +1,75 @@
+{
+  "id": "hollow-approach",
+  "arc": "hollow",
+  "title": "The Descent to Hollowdeep",
+  "place": "Hollowdeep — upper shaft",
+  "tags": [
+    "hollow",
+    "hollowdeep — upper shaft",
+    "osric",
+    "tink",
+    "marches"
+  ],
+  "opening": "A staircase plunges into cool darkness; mineral veins glitter in the lamplight. Tink produces a coil of rope with a triumphant grin and tests each rung.",
+  "setting": "The upper shaft has been cut and recut by generations of workers. Balance exploration and caution, with a sheltered campsite outside. The stair leads toward old galleries; the party can repair obstacles or choose a longer path.",
+  "goal": "Find a secure route into the ancient underground complex.",
+  "people": [
+    "osric",
+    "tink"
+  ],
+  "clues": [
+    {
+      "id": "hollow-approach-lead",
+      "topic": "What makes the upper shaft navigable?",
+      "ease": "standard",
+      "truth": "An intact staircase beside the mining chute reaches the upper galleries; a marked ledge offers a return route to the surface.",
+      "known": "An intact staircase beside the mining chute reaches the upper galleries; a marked ledge offers a return route to the surface.",
+      "teller": "tink"
+    }
+  ],
+  "exits": [
+    {
+      "to": "stone-guardians",
+      "label": "The Stone Guardians",
+      "needs": [
+        "hollow-approach-lead"
+      ]
+    }
+  ],
+  "map": "sunbough-b1-cavern-spring",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:zT3fSxNatEbrkCzN",
+      "name": "Stone Giant"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core-2:yHduMu4VBVUHnssz",
+      "name": "Cavern Troll"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:4ISm82EYQeOndynw",
+      "name": "Giant Tarantula"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "hollow-approach-lead"
+  ],
+  "loot": [
+    {
+      "id": "hollow-approach-reward",
+      "where": "Expedition reserve supplied for the descent",
+      "gold": 300,
+      "items": [
+        {
+          "equipment": "equipment:eSjQgsl3pYkirOwk",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "hollow-approach-lead"
+      ]
+    }
+  ]
+}

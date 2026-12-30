@@ -1,0 +1,68 @@
+{
+  "id": "blackgate-plan",
+  "arc": "hollow",
+  "title": "The Survey Station",
+  "place": "Hollowdeep — lower survey station",
+  "tags": [
+    "hollow",
+    "hollowdeep — lower survey station",
+    "rowan",
+    "osric",
+    "marches"
+  ],
+  "opening": "A memorial slab leans against a stone desk, its edges smoothed by years of handling. Lantern brackets line a diagram, and fresh charcoal marks cross one corner.",
+  "setting": "The original plans and recent survey notes can be examined without forcing allegiance. Rowan wants the party to preserve the records and alert every community it considers trustworthy.",
+  "goal": "Establish the route to Blackgate and recover instructions for containing the danger.",
+  "people": [
+    "rowan",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "blackgate-plan-lead",
+      "topic": "What is the final station’s role?",
+      "ease": "standard",
+      "truth": "Blackgate controls the local ward circuit. Three manual stations can isolate the engine, stabilize the seal and prevent power being drawn from the other wards.",
+      "known": "Blackgate controls the local ward circuit. Three manual stations can isolate the engine, stabilize the seal and prevent power being drawn from the other wards.",
+      "teller": "rowan"
+    },
+    {
+      "id": "safe-retreat",
+      "topic": "Where is the escape route from the station?",
+      "ease": "standard",
+      "truth": "The service stair behind the inspection panel reaches the outer ridge without crossing the inner chamber.",
+      "known": "The service stair behind the inspection panel reaches the outer ridge without crossing the inner chamber.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "depths-parley",
+      "label": "The Lantern in the Deep"
+    },
+    {
+      "to": "return-deep",
+      "label": "The Dawn Briefing",
+      "needs": [
+        "blackgate-plan-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "blackgate-plan-reward",
+      "where": "Last Lantern survey reward and abandoned supplies",
+      "gold": 300,
+      "items": [
+        {
+          "equipment": "equipment:pNQJ9PTOEHxEZCgp",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "blackgate-plan-lead"
+      ]
+    }
+  ]
+}

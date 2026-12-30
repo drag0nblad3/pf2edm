@@ -1,0 +1,49 @@
+{
+  "id": "eastmere",
+  "arc": "lords",
+  "title": "The Eastmere Assembly",
+  "place": "Eastmere — river market",
+  "tags": [
+    "lords",
+    "eastmere — river market",
+    "pella",
+    "mara",
+    "marches"
+  ],
+  "opening": "Barges crowd the quays under striped awnings. Delegates shout over the clatter of cargo hooks. Pella waves the company toward a table with empty seats.",
+  "setting": "The Sellen Compact wants predictable passage; the council wants equitable patrols. Delegates disagree over who may enforce rules. No ruler has authority over all Riverfolk.",
+  "goal": "Learn the competing claims and choose which concerns to investigate.",
+  "people": [
+    "pella",
+    "mara"
+  ],
+  "clues": [
+    {
+      "id": "eastmere-lead",
+      "topic": "What disputes threaten the assembly?",
+      "ease": "standard",
+      "truth": "Three disputes dominate: missing cargo, disputed quarry rights and new Iron Banner protection contracts.",
+      "known": "Three disputes dominate: missing cargo, disputed quarry rights and new Iron Banner protection contracts.",
+      "teller": "pella"
+    },
+    {
+      "id": "compact-terms",
+      "topic": "What does the Compact ask of its neighbors?",
+      "ease": "standard",
+      "truth": "The Compact asks all rulers to keep navigation free and establish predictable procedures for disputed cargo.",
+      "known": "The Compact asks all rulers to keep navigation free and establish predictable procedures for disputed cargo.",
+      "teller": "pella"
+    }
+  ],
+  "exits": [
+    {
+      "to": "cargo-claims",
+      "label": "Cargo Under Seal"
+    },
+    {
+      "to": "quarry-dispute",
+      "label": "Stones and Claims"
+    }
+  ],
+  "safe": true
+}

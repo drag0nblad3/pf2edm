@@ -1,0 +1,56 @@
+{
+  "id": "blackgate-muster",
+  "arc": "oath",
+  "title": "The Muster at Blackgate",
+  "place": "Blackgate — approach camp",
+  "tags": [
+    "oath",
+    "blackgate — approach camp",
+    "mara",
+    "rowan",
+    "marches"
+  ],
+  "opening": "Lanterns line a ridge overlooking an ancient gate. Travelers set up shelters beyond the ravine while messengers carry notes between separate groups. Rowan nods toward the narrow road ahead.",
+  "setting": "Include only allies the party actually secured; no material army-control bonuses or guaranteed reinforcements are invented. Rowan coordinates safety and gives the heroes a chance to make final preparations.",
+  "goal": "Plan entry into Blackgate and confirm the civilian evacuation plan.",
+  "people": [
+    "mara",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "blackgate-muster-lead",
+      "topic": "What route reaches the first station?",
+      "ease": "standard",
+      "truth": "The outer gatehouse leads to a maintenance gallery; Rowan’s copies identify a sheltered service stair once the gate is passed.",
+      "known": "The outer gatehouse leads to a maintenance gallery; Rowan’s copies identify a sheltered service stair once the gate is passed.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "blackgate-wall",
+      "label": "The Outer Bastion",
+      "needs": [
+        "blackgate-muster-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "blackgate-muster-reward",
+      "where": "Allied expedition provisions and contracted advance",
+      "gold": 400,
+      "items": [
+        {
+          "equipment": "equipment:pOoEiuEuITm4I2Il",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "blackgate-muster-lead"
+      ]
+    }
+  ]
+}

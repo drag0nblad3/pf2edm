@@ -1,0 +1,97 @@
+{
+  "id": "courtyard",
+  "arc": "ashwatch",
+  "title": "Ashwatch Courtyard",
+  "place": "Fort Ashwatch — gatehouse",
+  "tags": [
+    "ashwatch",
+    "fort ashwatch — gatehouse",
+    "rowan",
+    "marches"
+  ],
+  "opening": "The iron gate hangs inward; weeds stand knee-high among flagstones. A shattered fountain occupies the middle of the yard. An unfamiliar scuffling breaks the silence behind a pile of stones.",
+  "setting": "The open courtyard provides several lines of approach. Occupants have used the rubble for shelter. Rowan can help identify the garrison’s old rooms but lets the characters choose their tactics. A cleared route is possible without destroying the fortress.",
+  "goal": "Secure a usable entry and locate the garrison’s records.",
+  "people": [
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "courtyard-lead",
+      "topic": "Where did Ashwatch keep its records and stores?",
+      "ease": "standard",
+      "truth": "Rowan identifies the lower chapel and surviving garrison store as the next places to search; a cleared route allows a safe survey of the interior.",
+      "known": "Rowan identifies the lower chapel and surviving garrison store as the next places to search; a cleared route allows a safe survey of the interior.",
+      "teller": "rowan",
+      "needs": "hunters-trail-lead"
+    },
+    {
+      "id": "ashwatch-shelter",
+      "topic": "Where can an expedition safely regroup?",
+      "ease": "standard",
+      "truth": "The rival expedition’s camp below the walls has agreed to offer temporary shelter.",
+      "known": "The rival expedition’s camp below the walls has agreed to offer temporary shelter.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "rival-expedition",
+      "label": "The Rival Expedition"
+    },
+    {
+      "to": "fallen-tower",
+      "label": "The Fallen Watchtower"
+    },
+    {
+      "to": "lost-garrison",
+      "label": "The Lost Garrison",
+      "needs": [
+        "courtyard-lead"
+      ]
+    },
+    {
+      "to": "sealed-chapel",
+      "label": "The Sealed Chapel",
+      "needs": [
+        "courtyard-lead"
+      ]
+    }
+  ],
+  "map": "enc-s8-bastion-gatehouse",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:Twvzy1yRo6m6dM8D",
+      "name": "Ogre Warrior"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:2KUe0AMwqswKivRo",
+      "name": "Ghoul Soldier"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+      "name": "Animated Armor"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "courtyard-lead"
+  ],
+  "loot": [
+    {
+      "id": "courtyard-reward",
+      "where": "Salvage from the abandoned store and agreed expedition fee",
+      "gold": 72,
+      "items": [
+        {
+          "equipment": "equipment:FNDq4NFSN0g2HKWO",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "courtyard-lead"
+      ]
+    }
+  ]
+}

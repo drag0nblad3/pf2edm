@@ -1,0 +1,91 @@
+{
+  "id": "root-ward",
+  "arc": "boughs",
+  "title": "The Rootbound Ward",
+  "place": "Echo Wood — ancient enclosure",
+  "tags": [
+    "boughs",
+    "echo wood — ancient enclosure",
+    "ysold",
+    "rowan",
+    "marches"
+  ],
+  "opening": "Roots enclose a row of carved stones like fingers around a candle. Wind moves through an opening between them, carrying a faint chime. Rowan studies the old lantern symbols.",
+  "setting": "This is a place of both woodland tradition and crusader history. The wardens can undertake repairs while heroes handle immediate danger. Respect a negotiated settlement with intelligent defenders.",
+  "goal": "Make the woodland station safe and learn how its restoration can continue.",
+  "people": [
+    "ysold",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "root-ward-lead",
+      "topic": "What can restore cooperation at the site?",
+      "ease": "standard",
+      "truth": "Woodland wardens and the Last Lantern can jointly stabilize the station by following the old maintenance sequence; they need safe access, not ownership.",
+      "known": "Woodland wardens and the Last Lantern can jointly stabilize the station by following the old maintenance sequence; they need safe access, not ownership.",
+      "teller": "rowan"
+    },
+    {
+      "id": "woodland-watch",
+      "topic": "How can the woodland defenders monitor further trouble?",
+      "ease": "standard",
+      "truth": "The Covenant can watch the station and report any new signs of danger to the council.",
+      "known": "The Covenant can watch the station and report any new signs of danger to the council.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "stonewild",
+      "label": "The Stonewild Crossing"
+    },
+    {
+      "to": "harvest-feast",
+      "label": "The Harvest Feast",
+      "needs": [
+        "root-ward-lead"
+      ]
+    }
+  ],
+  "map": "enc-s22-thorn-gate-trial",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs",
+      "name": "Arboreal Reaper"
+    },
+    "foe-2": {
+      "creature": "pathfinder-bestiary-2:7UBCht1tQfeba2Ih",
+      "name": "Wood Golem"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:RJFpwZIGbuOuCtXr",
+      "name": "Elananx"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "root-ward-lead"
+  ],
+  "loot": [
+    {
+      "id": "root-ward-reward",
+      "where": "Joint maintenance reward from the wardens",
+      "gold": 160,
+      "items": [
+        {
+          "equipment": "equipment:ecqz1iUGtyQEkZwy",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:s97FDCHi2UcfzKGn",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "root-ward-lead"
+      ]
+    }
+  ]
+}

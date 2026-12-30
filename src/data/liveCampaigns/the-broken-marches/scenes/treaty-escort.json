@@ -1,0 +1,79 @@
+{
+  "id": "treaty-escort",
+  "arc": "lords",
+  "title": "The Crossroads Convoy",
+  "place": "Road between Eastmere and Ironhold",
+  "tags": [
+    "lords",
+    "road between eastmere and ironhold",
+    "kargan",
+    "pella",
+    "marches"
+  ],
+  "opening": "A convoy of delegates and empty grain carts waits at the crossroads. Rain is beginning to turn the verge to mud. The escort notices movement above the road.",
+  "setting": "The company must protect travelers, not chase every opponent. Fighters can hold the crossroads while others find cover or guide carts. Negotiation is possible with any independent raiders willing to stand down.",
+  "goal": "Bring the delegates and supplies through safely enough for the assembly to continue.",
+  "people": [
+    "kargan",
+    "pella"
+  ],
+  "clues": [
+    {
+      "id": "treaty-escort-lead",
+      "topic": "What does the convoy reveal about the proposed alliance?",
+      "ease": "standard",
+      "truth": "The delegates are willing to keep talking if independent travel and safety are guaranteed; they have agreed to reconvene in Briarbridge.",
+      "known": "The delegates are willing to keep talking if independent travel and safety are guaranteed; they have agreed to reconvene in Briarbridge.",
+      "teller": "pella"
+    }
+  ],
+  "exits": [
+    {
+      "to": "eastmere",
+      "label": "The Eastmere Assembly"
+    },
+    {
+      "to": "free-accord",
+      "label": "The Free Accord",
+      "needs": [
+        "treaty-escort-lead"
+      ]
+    }
+  ],
+  "map": "ashes-enc-s1a-roadside-vanguard",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:httXfBPGseF9csXa",
+      "name": "Bugbear Tormentor"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:JwOlSrHk1pkAKMRn",
+      "name": "Hobgoblin Archer"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:x7Aa4Tvr9eBaHryF",
+      "name": "Warg"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "treaty-escort-lead"
+  ],
+  "loot": [
+    {
+      "id": "treaty-escort-reward",
+      "where": "Delegates’ escort payment",
+      "gold": 70,
+      "items": [
+        {
+          "equipment": "equipment:oC4ZMEdBJ3ia4ALm",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "treaty-escort-lead"
+      ]
+    }
+  ]
+}

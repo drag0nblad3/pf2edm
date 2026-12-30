@@ -1,0 +1,86 @@
+{
+  "id": "deep-archive",
+  "arc": "hollow",
+  "title": "The Buried Archive",
+  "place": "Hollowdeep — record vault",
+  "tags": [
+    "hollow",
+    "hollowdeep — record vault",
+    "osric",
+    "marches"
+  ],
+  "opening": "Stone shelves hold copper-bound tablets and worn reliefs of lanterns. A dry channel crosses the room, and torn strips of cloth flutter near its far opening.",
+  "setting": "Preserve the records if practical. Some creatures defend the archive or exploit its darkness. Osric can recover a copy of the essential section if the party must retreat. Do not reveal the text before it is learned.",
+  "goal": "Recover the original records and determine the purpose of the buried complex.",
+  "people": [
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "deep-archive-lead",
+      "topic": "What do the oldest maintenance tablets say?",
+      "ease": "standard",
+      "truth": "The ward network contains a stranded omox demon called Varkul, trapped by former Mendevian crusaders with the help of local woodland wardens. Weakening the sites lets its influence spread.",
+      "known": "The ward network contains a stranded omox demon called Varkul, trapped by former Mendevian crusaders with the help of local woodland wardens. Weakening the sites lets its influence spread.",
+      "teller": "osric",
+      "needs": "depths-parley-lead"
+    },
+    {
+      "id": "varkul-history",
+      "topic": "How was the old captive brought to the site?",
+      "ease": "standard",
+      "truth": "Varkul fled south after surviving the closing of the Worldwound; local volunteers and crusaders trapped it beneath Blackgate rather than attempt to destroy it.",
+      "known": "Varkul fled south after surviving the closing of the Worldwound; local volunteers and crusaders trapped it beneath Blackgate rather than attempt to destroy it.",
+      "teller": "osric"
+    }
+  ],
+  "exits": [
+    {
+      "to": "depths-parley",
+      "label": "The Lantern in the Deep"
+    },
+    {
+      "to": "sealed-engine",
+      "label": "The Sealed Engine",
+      "needs": [
+        "deep-archive-lead"
+      ]
+    }
+  ],
+  "map": "enc-s14-buried-court",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core-2:8ODfZdicnvx4iVjm",
+      "name": "Ghostly Mob"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:Gu0cJHGwPd547OtC",
+      "name": "Wraith"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:GUjtk2h6Yj0NKifF",
+      "name": "Charnel Creation"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "deep-archive-lead"
+  ],
+  "loot": [
+    {
+      "id": "deep-archive-reward",
+      "where": "Recovered unclaimed trade valuables in an outer vault",
+      "gold": 430,
+      "items": [
+        {
+          "equipment": "equipment:eSjQgsl3pYkirOwk",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "deep-archive-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "stonewild",
+  "arc": "boughs",
+  "title": "The Stonewild Crossing",
+  "place": "Stonewild ravine",
+  "tags": [
+    "boughs",
+    "stonewild ravine",
+    "lethiel",
+    "kargan",
+    "marches"
+  ],
+  "opening": "A broad fissure cuts the hillside. On the far side a fallen carved stone lies against a dead tree; tracks show that something large has passed through.",
+  "setting": "The damaged route invites climbing, repairs or another approach. Kargan can secure the party’s retreat. The carved stone is evidence, not an item the DM may hand out as equipment.",
+  "goal": "Reach the next defensive site and establish a safe path for the people who maintain it.",
+  "people": [
+    "lethiel",
+    "kargan"
+  ],
+  "clues": [
+    {
+      "id": "stonewild-lead",
+      "topic": "How can the damaged site be approached safely?",
+      "ease": "standard",
+      "truth": "A stable ledge reaches a maintenance station beyond the ravine; the exposed marker can be repositioned by a crew after dangerous creatures are dealt with.",
+      "known": "A stable ledge reaches a maintenance station beyond the ravine; the exposed marker can be repositioned by a crew after dangerous creatures are dealt with.",
+      "teller": "kargan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "greenward-circle",
+      "label": "The Covenant Circle"
+    },
+    {
+      "to": "root-ward",
+      "label": "The Rootbound Ward",
+      "needs": [
+        "stonewild-lead"
+      ]
+    }
+  ],
+  "map": "enc-s22-bridge-three-schools",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:htK4dElL6YvFCLkz",
+      "name": "Forest Troll"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core-2:zjt9MtcggYu1cG9i",
+      "name": "Cave Giant"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:5iqkL9Me5164H7NY",
+      "name": "Wyvern"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "stonewild-lead"
+  ],
+  "activities": [
+    {
+      "id": "stonewild-hazard",
+      "kind": "hazard",
+      "title": "Ravine Rockfall",
+      "when": "The party crosses beside the damaged marker.",
+      "scene": {
+        "narration": "A stone shifts and gravel cascades down the ledge.",
+        "options": [
+          {
+            "id": "stonewild-option-0",
+            "label": "Anchor the line",
+            "skill": "athletics",
+            "dc": 22
+          },
+          {
+            "id": "stonewild-option-1",
+            "label": "Assess the rock",
+            "skill": "nature",
+            "dc": 22
+          }
+        ],
+        "trap": {
+          "name": "Ravine Rockfall",
+          "level": 6,
+          "traits": [
+            "mechanical"
+          ],
+          "group": "stonewild",
+          "catches": "party",
+          "save": "reflex",
+          "dc": 22,
+          "basicSave": true,
+          "damage": [
+            {
+              "formula": "4d6",
+              "type": "bludgeoning"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "stonewild-reward",
+      "where": "Quarry escort payment and salvaged equipment",
+      "gold": 130,
+      "items": [
+        {
+          "equipment": "equipment:Ro3g2JpJXrKXVyEr",
+          "quantity": 2
+        },
+        {
+          "equipment": "equipment:G7haQ5gDt30ftJLC",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "stonewild-lead"
+      ]
+    }
+  ]
+}
