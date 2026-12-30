@@ -3,7 +3,7 @@ import { ChevronDown, HardDriveUpload } from 'lucide-react';
 import { ASSET_IMAGES } from '../data/initialCampaign';
 import { formatGpAmount } from '../lib/campaignEngine';
 import { resolveAdventurePathTheme } from '../lib/campaigns/apFramework/registry';
-import { CampaignHubLibrary } from './CampaignHubLibrary';
+import { CampaignHubLibrary, NewPlaythroughSheet } from './CampaignHubLibrary';
 import { DeviceBackup, type DeviceBackupControls } from './DeviceBackup';
 import { ResolvedArtImg } from './ResolvedArtImg';
 import { Sheet } from './Sheet';
@@ -13,7 +13,10 @@ import type { CampaignHubViewContext } from './CampaignHub';
 export function CampaignHubHeader({ context, backup }: { context: CampaignHubViewContext; backup: DeviceBackupControls }) {
   const { campaign, allCampaigns, treasuryGp, quickRestoreError, quickRestoreNotice, handleQuickRestoreBackup } = context;
   const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    context.setShowNewSlotCreator(false);
+  };
   const library: CampaignHubViewContext = {
     ...context,
     onSelectCampaignSlot: (id) => { context.onSelectCampaignSlot(id); close(); },
@@ -39,7 +42,7 @@ export function CampaignHubHeader({ context, backup }: { context: CampaignHubVie
         </span>
       </button>
     </header>
-    {open && (
+    {open && !context.showNewSlotCreator && (
       <Sheet wide title={`Playthroughs (${allCampaigns.length})`} onClose={close}>
         {quickRestoreNotice && <p role="status" className="rounded-lg bg-[#62C38E]/10 border border-[#62C38E]/35 px-3 py-2 text-xs text-[#62C38E]">{quickRestoreNotice}</p>}
         {quickRestoreError && <p role="alert" className="rounded-lg bg-[#E26A66]/10 border border-[#E26A66]/35 px-3 py-2 text-xs text-[#E26A66]">{quickRestoreError}</p>}
@@ -54,5 +57,6 @@ export function CampaignHubHeader({ context, backup }: { context: CampaignHubVie
         </section>
       </Sheet>
     )}
+    {open && <NewPlaythroughSheet context={library} />}
   </>);
 }
