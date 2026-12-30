@@ -310,8 +310,11 @@ import {
 assert.equal(ENEMY_SPRITE_ENTRIES.length, Object.keys(ENEMY_SPRITE_MAP).length);
 assert.ok(ENEMY_SPRITE_ENTRIES.length >= 348);
 // Every fallback & low-CR variety sheet & cell must exist on disk and match grid dimensions.
-assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 12);
-assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 96);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SHEET_METADATA).length, 30);
+assert.equal(Object.keys(BESTIARY_FALLBACK_SPRITES).length, 240);
+const transparentSheets = Object.values(BESTIARY_FALLBACK_SHEET_METADATA).filter(sheet => sheet.alreadyTransparent);
+assert.equal(transparentSheets.length, 18);
+const coords = new Set<string>();
 for (const sheet of Object.values(BESTIARY_FALLBACK_SHEET_METADATA)) {
   assert.ok(fs.existsSync(sheet.assetPath), `Fallback sheet missing on disk: ${sheet.assetPath}`);
 }
@@ -320,6 +323,60 @@ for (const cell of Object.values(BESTIARY_FALLBACK_SPRITES)) {
   assert.ok(sheet, `Unknown fallback sheetId: ${cell.sheetId}`);
   assert.ok(cell.col >= 0 && cell.col < sheet.cols, `Out-of-bounds col for ${cell.id}`);
   assert.ok(cell.row >= 0 && cell.row < sheet.rows, `Out-of-bounds row for ${cell.id}`);
+  assert.equal(parseBestiarySpriteUri(`${BESTIARY_SPRITE_URI_PREFIX}${cell.id}`), cell.id);
+  const coordinate = `${cell.sheetId}:${cell.col}:${cell.row}`;
+  assert.ok(!coords.has(coordinate), `Duplicate cell: ${coordinate}`);
+  coords.add(coordinate);
+}
+assert.equal(coords.size, 240);
+const newCells = Object.values(BESTIARY_FALLBACK_SPRITES).filter(cell => BESTIARY_FALLBACK_SHEET_METADATA[cell.sheetId].alreadyTransparent);
+assert.equal(newCells.length, 144);
+for (const sheet of transparentSheets) {
+  assert.equal(sheet.cols, 4);
+  assert.equal(sheet.rows, 2);
+  assert.equal(sheet.insetRatio, 0.012);
+  assert.equal(newCells.filter(cell => cell.sheetId === sheet.id).length, 8);
+  const bytes = fs.readFileSync(sheet.assetPath);
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+}
+import {resolveBestiarySpriteUrl} from '../src/data/bestiaryFallbackSpriteAtlas';
+import {resolveStapleTokenFallback} from '../src/data/tokenAssetFallback';
+assert.equal(resolveStapleTokenFallback('winter wolf'), 'sprite://bestiary/mid_winter_wolf');
+assert.equal(resolveStapleTokenFallback('purple worm'), 'sprite://bestiary/boss_purple_worm');
+assert.equal(resolveStapleTokenFallback('skeletal champion'), 'sprite://bestiary/und_skeletal_champion');
+assert.equal(resolveStapleTokenFallback('vampire bat swarm'), undefined);
+for (const [name,sprite] of [['Minotaur','mid_minotaur'],['Wraith','und_wraith'],['Purple Worm','boss_purple_worm'],['Gorgon','mid_gorgon'],['Skeletal Archer','und_skeletal_archer']]) {
+  assert.equal(resolveGeneratedTokenUrl({name}), `sprite://bestiary/${sprite}`);
+}
+assert.equal(lookupEnemySprite('pathfinder-monster-core:mX47c0W9rizbmMBM')?.url, 'sprite://bestiary/mid_basilisk');
+// Canvas spy: new sheets crop every cell, but never create a second image or read pixels.
+const savedGlobals = Object.getOwnPropertyDescriptors(globalThis);
+let loads = 0, canvases = 0, reads = 0;
+class TestImage {
+  width = 1248; height = 832; onload?: () => void;
+  set src(_url: string) { loads++; queueMicrotask(() => this.onload?.()); }
+}
+try {
+  Object.defineProperties(globalThis, {
+    window: {configurable:true,value:{}},
+    Image: {configurable:true,value:TestImage},
+    document: {configurable:true,value:{createElement: () => {
+      canvases++;
+      return {width:0,height:0,getContext:()=>({drawImage:()=>{},getImageData:()=>{reads++;return {data:new Uint8ClampedArray(1248*832*4)};}}),toDataURL:()=> 'data:image/png;base64,test'};
+    }}},
+  });
+  for (const cell of newCells) assert.equal(await resolveBestiarySpriteUrl(cell.id), 'data:image/png;base64,test');
+  assert.equal(loads, 18);
+  assert.equal(canvases, 144);
+  assert.equal(reads, 0);
+  await resolveBestiarySpriteUrl('low_giant_bat');
+  assert.equal(loads, 20, 'legacy sheet still loads a second image for backdrop cleanup');
+  assert.equal(reads, 1);
+} finally {
+  for (const key of ['window','Image','document']) {
+    if (savedGlobals[key]) Object.defineProperty(globalThis,key,savedGlobals[key]);
+    else Reflect.deleteProperty(globalThis,key);
+  }
 }
 const allCatalogUrls: Record<string, string> = { ...FULLBODY_TOKEN_ASSETS, ...NPC_GENERATED_PORTRAITS };
 for (const entry of ENEMY_SPRITE_ENTRIES) {

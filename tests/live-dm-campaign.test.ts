@@ -2,7 +2,7 @@
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {readCampaign} from '../scripts/live-campaign';
-import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
+import {applyCampaignRequests,buildCampaignFight,mapLibrary,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
@@ -154,4 +154,18 @@ test('hazards use the ordinary trap rules',()=>{
 test('the checker explains what a challenge lacks',()=>{
   const b=structuredClone(c);b.scenes.causeway.activities![0].scene.obstacles=[];b.scenes.causeway.activities![1].win=['zzz'];
   const e=checkCampaign(b).errors.join('\n');expect(e).toContain('scene needs obstacles');expect(e).toContain('zzz');
+});
+
+import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../src/data/stapleBattleMaps';
+test('staple maps are discoverable in the actual reusable map library',()=>{
+  for(const map of STAPLE_BATTLE_MAPS){
+    const reusable=mapLibrary().get(map.id)!;
+    expect(reusable.gridWidth).toBe(map.cols);
+    expect(reusable.gridHeight).toBe(map.rows);
+    expect(reusable.backgroundMapUrl).toBe(stapleBattleMapUrl(map));
+    expect(reusable.enemies.length).toBe(6);
+    expect(reusable.pcSpawns.length).toBe(4);
+    expect(reusable.subtitle).toBe(map.category);
+    expect(reusable.description).toBe(map.tacticalNotes);
+  }
 });

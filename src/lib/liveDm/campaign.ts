@@ -1,3 +1,4 @@
+import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../../data/stapleBattleMaps';
 import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
 import {listAdventurePathModules} from '../campaigns/apFramework/registry';
@@ -82,14 +83,29 @@ export function loadLiveCampaigns():LiveCampaign[] {
   return Object.entries(campaignFiles()).map(([path,file])=>{const dir=path.replace(/campaign\.json$/,'scenes/');return assemble(file,scenes.filter(([p])=>p.startsWith(dir)).map(([,s])=>s));});
 }
 
-let maps:Map<string,CombatEncounterData>|undefined;
+// Reusable maps need starting positions, not a pre-authored enemy roster.
+type ReusableCombatMap = Pick<CombatEncounterData,'id'|'title'|'subtitle'|'description'|'gridWidth'|'gridHeight'|'ambientLight'|'terrainTiles'|'pcSpawns'|'lightSources'|'darknessZones'|'backgroundMapUrl'|'naturalRegion'> & {
+  enemies: readonly Pick<CombatEncounterData['enemies'][number],'spawnX'|'spawnY'>[];
+};
+let maps:Map<string,ReusableCombatMap>|undefined;
 /** Every authored fight with a painted map, by encounter id: its picture, terrain and starting squares are reusable. */
-export function mapLibrary():ReadonlyMap<string,CombatEncounterData> {
+export function mapLibrary():ReadonlyMap<string,ReusableCombatMap> {
   if(maps)return maps;
-  const found=new Map<string,CombatEncounterData>(),add=(e:CombatEncounterData)=>{if(e.backgroundMapUrl&&e.enemies.length)found.set(e.id,e);};
+  const found=new Map<string,ReusableCombatMap>(),add=(e:CombatEncounterData)=>{if(e.backgroundMapUrl&&e.enemies.length)found.set(e.id,e);};
   for(const sessions of [createCampaignState().sessions,...listAdventurePathModules().map(m=>m.sessions??[])])
     for(const s of sessions)for(const n of Object.values(s.nodes))if(n.type==='combat')add(n.encounter);
   for(const m of listAdventurePathModules())for(const e of m.encounters??[])if(!found.has(e.id)&&e.backgroundMapUrl)try{add(compileEncounterSpec(e));}catch{/* An unfinished fight has no map to lend. */}
+  // Gridless art has no authored collision/terrain layer. Positions are reusable
+  // staging slots; the live encounter supplies the chosen compendium foes.
+  for(const map of STAPLE_BATTLE_MAPS) {
+    const mid=Math.floor(map.rows/2);
+    found.set(map.id,{id:map.id,title:map.title,subtitle:map.category,description:map.tacticalNotes,
+      gridWidth:map.cols,gridHeight:map.rows,ambientLight:'bright',terrainTiles:[],
+      backgroundMapUrl:stapleBattleMapUrl(map),
+      pcSpawns:Array.from({length:4},(_,i)=>({x:3,y:mid-3+i*2})),
+      enemies:Array.from({length:6},(_,i)=>({spawnX:map.cols-5-Math.floor(i/3)*2,spawnY:mid-3+(i%3)*3})),
+    });
+  }
   return maps=found;
 }
 

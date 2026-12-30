@@ -389,3 +389,23 @@ test('a raised wall is one narrow piece for each straight stretch of a section, 
   assert.equal(raisedPieces(tiles)[0].label,'Jagged Berm (20/20 HP)');
   for(const px of [16,40,72])assert.ok(hoverLiftPx(px)>wallPiecePx(20,px)&&hoverLiftPx(px)<wallPiecePx(20,px)*1.4&&wallDepthPx(px)<wallPiecePx(15,px)&&overTokenLiftPx(px,true)>hoverLiftPx(px)+overTokenLiftPx(px)-1);
 });
+
+import fs from 'node:fs';
+import {STAPLE_BATTLE_MAPS,stapleBattleMapUrl} from '../src/data/stapleBattleMaps';
+import {resolveBattlemapAsset} from '../src/data/battlemapAssets';
+test('all staple map files have unique ids, correct dimensions and deployment-safe URLs', () => {
+  assert.equal(STAPLE_BATTLE_MAPS.length, 24);
+  assert.equal(new Set(STAPLE_BATTLE_MAPS.map(m=>m.id)).size, 24);
+  assert.equal(new Set(STAPLE_BATTLE_MAPS.map(m=>m.filename)).size, 24);
+  for (const map of STAPLE_BATTLE_MAPS) {
+    assert.ok(map.title && map.category && map.tacticalNotes);
+    assert.ok(map.filename.endsWith(`_${map.cols}x${map.rows}.webp`));
+    const file=fs.readFileSync(`public/assets/aistudio/${map.filename}`);
+    assert.equal(file.toString('ascii',8,12),'WEBP');
+    assert.equal(stapleBattleMapUrl(map,'/pf2edm/'),`/pf2edm/assets/aistudio/${map.filename}`);
+    assert.equal(resolveBattlemapAsset(map.id),stapleBattleMapUrl(map));
+  }
+  assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===30&&m.rows===22).length,22);
+  assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===24&&m.rows===24).length,1);
+  assert.equal(STAPLE_BATTLE_MAPS.filter(m=>m.cols===36&&m.rows===18).length,1);
+});
