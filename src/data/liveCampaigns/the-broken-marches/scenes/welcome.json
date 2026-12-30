@@ -1,0 +1,60 @@
+{
+  "id": "welcome",
+  "arc": "roads",
+  "title": "Welcome to Briarbridge",
+  "place": "Briarbridge — River Market",
+  "tags": [
+    "roads",
+    "briarbridge — river market",
+    "mara",
+    "hilda",
+    "marches"
+  ],
+  "opening": "The long timber bridge over a tributary of the Sellen groans beneath a caravan of apple carts. A bell calls the market to order. A dwarf with an apron of soot argues merrily with a ferryman over a crooked wheel; a green-coated woman unfurls a notice beside the Lantern Hall.\n[Mara Venn] \"If you are here for honest work, we have more of it than hands.\"",
+  "setting": "Briarbridge is a free River Kingdoms town, not a royal holding. The Wandering Stag offers beds; Ember & Anvil offers basic gear. Mara can introduce all three road contracts. Hilda cares more about reliable help than impressive titles. The party can make the town their base without swearing fealty.",
+  "goal": "Meet the council, make contacts, and decide which local problem to investigate.",
+  "people": [
+    "mara",
+    "hilda"
+  ],
+  "clues": [
+    {
+      "id": "welcome-lead",
+      "topic": "What work is available around Briarbridge?",
+      "ease": "standard",
+      "truth": "The council needs help finding a missing wagon, protecting Thorncross mill, and investigating complaints on the woodland road.",
+      "known": "The council needs help finding a missing wagon, protecting Thorncross mill, and investigating complaints on the woodland road.",
+      "teller": "mara"
+    },
+    {
+      "id": "bridge-custom",
+      "topic": "What local custom applies to the road?",
+      "ease": "standard",
+      "truth": "The Riverfolk oppose arbitrary tolls and value free travel; Briarbridge elects its own council.",
+      "known": "The Riverfolk oppose arbitrary tolls and value free travel; Briarbridge elects its own council.",
+      "teller": "mara"
+    }
+  ],
+  "exits": [
+    {
+      "to": "missing-wagon",
+      "label": "The Missing Wagon"
+    },
+    {
+      "to": "mill",
+      "label": "Trouble at the Mill"
+    },
+    {
+      "to": "thorncross",
+      "label": "The Thorncross Road"
+    },
+    {
+      "to": "lanterns",
+      "label": "Lanterns of Briarbridge",
+      "needs": [
+        "tollhouse-lead"
+      ]
+    }
+  ],
+  "safe": true
+}

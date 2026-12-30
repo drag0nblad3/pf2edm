@@ -26,7 +26,7 @@ Charming Liar, Group Impression, Group Coercion, Pickpocket and Green Empathy us
 3. Run `bun scripts/live-campaign.ts check <id>` until it says `ready to play`. It finds typos, unreachable scenes, clues nobody can learn, and foes that cannot fight yet.
 4. Delete the example folder when you no longer need it.
 
-Never invent ids. Look them up:
+Never invent ids. Look them up. For new campaign-only portraits, place the supplied art in the campaign’s `portraits/` folder, register a stable namespaced key in `src/lib/liveDm/portraitCatalog.ts`, then use the key returned by the portraits command. Existing shared NPC portraits remain available; campaign-only images stay out of ordinary builds.
 
 | Need | Command |
 | --- | --- |

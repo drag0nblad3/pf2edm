@@ -1,0 +1,119 @@
+{
+  "id": "red-parley",
+  "arc": "war",
+  "title": "A Parley Under Red Flags",
+  "place": "Ironhold — neutral pavilion",
+  "tags": [
+    "war",
+    "ironhold — neutral pavilion",
+    "voss",
+    "rowan",
+    "marches"
+  ],
+  "opening": "Two standards hang at opposite ends of an open pavilion. Soldiers leave their weapons at the entrance. Voss walks to the table carrying only a packet of papers.",
+  "setting": "The Marshal sees himself as responsible for order; Rowan insists civilians cannot be hostages to ambition. A truce, a refusal, or an agreement to hear more proof must all remain possible. The parley is safe while the flag is honored.",
+  "goal": "Seek cessation of attacks on civilians and learn what Voss proposes next.",
+  "people": [
+    "voss",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "red-parley-lead",
+      "topic": "What are the Marshal’s immediate intentions?",
+      "ease": "standard",
+      "truth": "Voss believes the ancient defenses could be repurposed into a weapon of regional protection; he has authorized a survey toward Hollowdeep but will hear contrary evidence.",
+      "known": "Voss believes the ancient defenses could be repurposed into a weapon of regional protection; he has authorized a survey toward Hollowdeep but will hear contrary evidence.",
+      "teller": "rowan"
+    },
+    {
+      "id": "voss-conditions",
+      "topic": "What would persuade Voss to halt his survey?",
+      "ease": "standard",
+      "truth": "Credible evidence that the old mechanism endangers settlements, together with a practical defense alternative, could change his mind; prior actions matter.",
+      "known": "Credible evidence that the old mechanism endangers settlements, together with a practical defense alternative, could change his mind; prior actions matter.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "war-council",
+      "label": "The Council of Banners"
+    },
+    {
+      "to": "armistice",
+      "label": "The Road to Peace",
+      "needs": [
+        "red-parley-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "activities": [
+    {
+      "id": "red-parley-influence",
+      "kind": "influence",
+      "title": "Parley Beneath Red Flags",
+      "when": "The party attempts to obtain a truce or discuss the Marshal’s plans.",
+      "scene": {
+        "narration": "The words of each delegation carry across the pavilion.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "voss",
+            "name": "Edric Voss",
+            "role": "Marshal of Ironhold; Iron Banner",
+            "appearance": "Voss has removed his gloves and left his sword outside.",
+            "perceptionDC": 23,
+            "willDC": 23,
+            "discoverySkills": [
+              {
+                "skill": "society",
+                "dc": 23,
+                "reveals": "He wants settlements to survive even when they oppose him."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "diplomacy",
+                "dc": 23,
+                "note": "Propose an enforceable truce."
+              },
+              {
+                "skill": "society",
+                "dc": 23,
+                "note": "Discuss civilian rights."
+              },
+              {
+                "skill": "religion",
+                "dc": 25,
+                "note": "Invoke the duties of former crusaders."
+              }
+            ],
+            "biases": [
+              "Respects concrete protections"
+            ],
+            "weaknesses": [
+              "Evidence of a safer alternative"
+            ],
+            "resistances": [
+              "Humiliation for its own sake"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "Voss explains his intended survey.",
+                "setsFlag": "red-parley-lead"
+              }
+            ]
+          }
+        ]
+      },
+      "win": [
+        "red-parley-lead"
+      ]
+    }
+  ]
+}

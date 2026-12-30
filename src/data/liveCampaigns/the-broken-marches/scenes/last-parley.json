@@ -1,0 +1,115 @@
+{
+  "id": "last-parley",
+  "arc": "oath",
+  "title": "The Marshal’s Choice",
+  "place": "Blackgate — inner antechamber",
+  "tags": [
+    "oath",
+    "blackgate — inner antechamber",
+    "voss",
+    "rowan",
+    "marches"
+  ],
+  "opening": "A red cloak hangs over the back of a stone chair. Voss stands beside a lantern, reading a copy of the discoveries, while Rowan waits near the inner door.",
+  "setting": "Voss responds to the party’s actual relations and evidence. If he has been removed or refuses to attend, Rowan speaks for the other survivors and the scene remains accessible. Do not force his redemption or death.",
+  "goal": "Give the parties a final chance to agree on containment before approaching the danger.",
+  "people": [
+    "voss",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "last-parley-lead",
+      "topic": "What options remain regardless of political agreement?",
+      "ease": "standard",
+      "truth": "Rowan confirms that the party may complete containment without Voss’s cooperation; if he agrees, his people can join the evacuation.",
+      "known": "Rowan confirms that the party may complete containment without Voss’s cooperation; if he agrees, his people can join the evacuation.",
+      "teller": "rowan"
+    },
+    {
+      "id": "last-alliance",
+      "topic": "What can allies do while the party enters?",
+      "ease": "standard",
+      "truth": "Willing allies can hold the approaches and organize evacuation; they cannot guarantee victory or override any encounter rules.",
+      "known": "Willing allies can hold the approaches and organize evacuation; they cannot guarantee victory or override any encounter rules.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "isolation",
+      "label": "The Three Stations"
+    },
+    {
+      "to": "last-oath",
+      "label": "The Last Oath",
+      "needs": [
+        "isolation-lead"
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "id": "last-parley-influence",
+      "kind": "influence",
+      "title": "The Final Agreement",
+      "when": "The party attempts to persuade Voss, if present, using what it has learned.",
+      "scene": {
+        "narration": "The Marshal studies the old records by lantern light.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "voss",
+            "name": "Edric Voss",
+            "role": "Marshal of Ironhold; Iron Banner",
+            "appearance": "His crimson cloak is dusty and his expression drawn.",
+            "perceptionDC": 27,
+            "willDC": 27,
+            "discoverySkills": [
+              {
+                "skill": "society",
+                "dc": 27,
+                "reveals": "He fears the collapse of order more than the loss of rank."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "diplomacy",
+                "dc": 27,
+                "note": "Offer a path to withdraw without abandoning civilians."
+              },
+              {
+                "skill": "arcana",
+                "dc": 27,
+                "note": "Explain the documented danger."
+              },
+              {
+                "skill": "religion",
+                "dc": 27,
+                "note": "Recall the original duty of the crusaders."
+              }
+            ],
+            "biases": [
+              "Respects public commitments"
+            ],
+            "weaknesses": [
+              "A credible containment and evacuation plan"
+            ],
+            "resistances": [
+              "Claims without evidence"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "The Marshal hears a realistic alternative to armed expansion.",
+                "setsFlag": "last-parley-goodwill"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

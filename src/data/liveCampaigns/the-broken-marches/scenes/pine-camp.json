@@ -1,0 +1,168 @@
+{
+  "id": "pine-camp",
+  "arc": "roads",
+  "title": "Camp in the Pines",
+  "place": "Echo Wood raider camp",
+  "tags": [
+    "roads",
+    "echo wood raider camp",
+    "brann",
+    "marches"
+  ],
+  "opening": "Smoke rises between closely spaced pines. A pair of patched tents crouch beside a stack of mismatched crates; a sentry polishes a knife while another struggles with a stewpot. A path leads downhill to a creek.",
+  "setting": "The raiders have mixed motives, and Brann is willing to talk if treated fairly. The heroes can scout, bargain, approach through the trees, or fight. Stolen supplies are piled near the cooking fire; no need to kill everyone to recover them.",
+  "goal": "Find the missing goods and locate the gang’s fortified checkpoint.",
+  "people": [
+    "brann"
+  ],
+  "clues": [
+    {
+      "id": "pine-camp-lead",
+      "topic": "Where do the raiders deliver the recovered cargo?",
+      "ease": "standard",
+      "truth": "Their captain collects goods at a broken tollhouse used as a checkpoint; Brann can identify the route.",
+      "known": "Their captain collects goods at a broken tollhouse used as a checkpoint; Brann can identify the route.",
+      "teller": "brann"
+    },
+    {
+      "id": "raider-pay",
+      "topic": "How are the raiders paid?",
+      "ease": "standard",
+      "truth": "A coded pay chit mentions a regular stipend, but no readable patron name.",
+      "known": "A coded pay chit mentions a regular stipend, but no readable patron name."
+    }
+  ],
+  "exits": [
+    {
+      "to": "welcome",
+      "label": "Welcome to Briarbridge"
+    },
+    {
+      "to": "tollhouse",
+      "label": "The Broken Tollhouse",
+      "needs": [
+        "pine-camp-lead"
+      ]
+    }
+  ],
+  "map": "enc-s4-raider-camp",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:fLLKuOXwPq1Iq0U4",
+      "name": "Goblin Warrior"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:NW68bxCLC6oDHxL9",
+      "name": "Hobgoblin Soldier"
+    },
+    "foe-3": {
+      "creature": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+      "name": "Bandit"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "pine-camp-lead"
+  ],
+  "activities": [
+    {
+      "id": "pine-camp-infiltration",
+      "kind": "infiltration",
+      "title": "Through the Pines",
+      "when": "The company chooses to scout or infiltrate the camp before confrontation.",
+      "scene": {
+        "narration": "Sentries watch the camp lanes, and canvas walls hide the stores.",
+        "maxAwareness": 6,
+        "targetInfiltrationPoints": 4,
+        "awarenessThresholds": [
+          {
+            "points": 3,
+            "title": "Suspicion",
+            "effectDescription": "The guards become more alert."
+          }
+        ],
+        "entryVectors": [
+          {
+            "id": "pine-camp-front",
+            "label": "Use a plausible pretext",
+            "description": "Approach visibly with a story.",
+            "startingAwareness": 1
+          },
+          {
+            "id": "pine-camp-side",
+            "label": "Use the overlooked approach",
+            "description": "Move quietly near the edge.",
+            "startingAwareness": 0
+          }
+        ],
+        "cleanSummary": "The party surveys the stores without alerting the camp.",
+        "blownCoverSummary": "The sentries raise the alarm; Brann still offers terms or the party can retreat.",
+        "obstacles": [
+          {
+            "id": "pine-camp-stage-0",
+            "stageLabel": "Stage 1",
+            "title": "Sentry Line",
+            "description": "A sentry patrols an exposed path.",
+            "pointsRequired": 2,
+            "approaches": [
+              {
+                "id": "pine-camp-approach-0-0",
+                "label": "Stay under the trees",
+                "skill": "stealth",
+                "dc": 15,
+                "flavor": "Use the shadows."
+              },
+              {
+                "id": "pine-camp-approach-0-1",
+                "label": "Track the patrol",
+                "skill": "survival",
+                "dc": 15,
+                "flavor": "Watch its rhythm."
+              }
+            ]
+          },
+          {
+            "id": "pine-camp-stage-1",
+            "stageLabel": "Stage 2",
+            "title": "Supply Tents",
+            "description": "Crates sit near the cookfire.",
+            "pointsRequired": 2,
+            "approaches": [
+              {
+                "id": "pine-camp-approach-1-0",
+                "label": "Approach as a courier",
+                "skill": "deception",
+                "dc": 15,
+                "flavor": "Offer a plausible story."
+              },
+              {
+                "id": "pine-camp-approach-1-1",
+                "label": "Examine markings quietly",
+                "skill": "thievery",
+                "dc": 15,
+                "flavor": "Avoid disturbing the seals."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "pine-camp-reward",
+      "where": "Reclaimed unclaimed adventuring gear",
+      "gold": 10,
+      "items": [
+        {
+          "equipment": "equipment:DKWuJb2rSgiotOG7",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "pine-camp-lead"
+      ]
+    }
+  ]
+}

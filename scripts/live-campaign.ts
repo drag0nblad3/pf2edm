@@ -12,7 +12,7 @@ import {searchBattlemaps} from '../src/data/battlemapIndexMetadata';
 import {hasSupportedCombatAction,searchCreatures} from '../src/lib/bestiary';
 import {equipmentUnitPrice,searchEquipment} from '../src/lib/equipmentCompendium';
 import {lookupEnemySprite} from '../src/data/enemySpriteMap';
-import {NPC_GENERATED_PORTRAITS} from '../src/data/tokenAssetCatalog';
+import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 
 const root=path.join(import.meta.dirname,'../src/data/liveCampaigns'),[command,...rest]=process.argv.slice(2);
 const read=(f:string)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'));}catch(e){throw Error(path.relative(root,f)+': '+(e instanceof Error?e.message:e));}};
@@ -40,6 +40,6 @@ if(import.meta.main){
   }else if(command==='items'){
     const [max,...words]=rest;
     for(const e of searchEquipment({maxLevel:Number(max)}))if(has([e.n,e.type,...e.t].join(' '),words))console.log(`${e.id} | ${e.n} | level ${e.l} | ${e.type} | ${Math.round((equipmentUnitPrice(e)??0)*100)/100} gp | ${e.ra}`);
-  }else if(command==='portraits')console.log(Object.keys(NPC_GENERATED_PORTRAITS).join('\n'));
+  }else if(command==='portraits')console.log(Object.keys(LIVE_CAMPAIGN_PORTRAITS).join('\n'));
   else console.log('Use: check [id] | maps [words] | creatures <min> <max> [words] | items <max> [words] | portraits');
 }

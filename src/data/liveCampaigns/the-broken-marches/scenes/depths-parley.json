@@ -1,0 +1,60 @@
+{
+  "id": "depths-parley",
+  "arc": "hollow",
+  "title": "The Lantern in the Deep",
+  "place": "Hollowdeep — travelers’ shelter",
+  "tags": [
+    "hollow",
+    "hollowdeep — travelers’ shelter",
+    "kargan",
+    "rowan",
+    "marches"
+  ],
+  "opening": "An old hearth has been relit beside a fresh stack of timber. Scouts from two expeditions sit on opposite sides of the fire. Kargan offers a curt greeting.",
+  "setting": "A neutral resting site gives the company room to exchange information. The rival explorers want safety and credit; they can cooperate, withdraw or remain independent. The route ahead crosses unstable rock.",
+  "goal": "Arrange passage and share information without surrendering control of the expedition.",
+  "people": [
+    "kargan",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "depths-parley-lead",
+      "topic": "What reports agree about the lower halls?",
+      "ease": "standard",
+      "truth": "Independent scouts report a large ruined chamber below the reservoir and a still-functioning service mechanism; neither claims to understand it.",
+      "known": "Independent scouts report a large ruined chamber below the reservoir and a still-functioning service mechanism; neither claims to understand it.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "stone-guardians",
+      "label": "The Stone Guardians"
+    },
+    {
+      "to": "deep-archive",
+      "label": "The Buried Archive",
+      "needs": [
+        "depths-parley-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "depths-parley-reward",
+      "where": "Neutral expedition escrow",
+      "gold": 365,
+      "items": [
+        {
+          "equipment": "equipment:c21stU5rhN4F2fZl",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "depths-parley-lead"
+      ]
+    }
+  ]
+}

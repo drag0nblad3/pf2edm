@@ -1,0 +1,61 @@
+{
+  "id": "free-accord",
+  "arc": "lords",
+  "title": "The Free Accord",
+  "place": "Briarbridge — council hall",
+  "tags": [
+    "lords",
+    "briarbridge — council hall",
+    "mara",
+    "osric",
+    "marches"
+  ],
+  "opening": "Chairs from three inns have been pressed into service in the Lantern Hall. Mara puts a blank sheet of parchment in the center and asks that every voice be heard.",
+  "setting": "The parties need not settle every dispute. Record their actual decisions, allies and objections in the notebook. Osric brings reports of unnaturally changing woodland conditions and requests volunteers to investigate.",
+  "goal": "Work toward a regional agreement or document remaining disagreements, then prepare to investigate the woods.",
+  "people": [
+    "mara",
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "free-accord-lead",
+      "topic": "What shared action is possible even without a full treaty?",
+      "ease": "standard",
+      "truth": "The delegates agree to a temporary civilian passage arrangement and send a joint request for investigation of woodland disturbances.",
+      "known": "The delegates agree to a temporary civilian passage arrangement and send a joint request for investigation of woodland disturbances.",
+      "teller": "mara",
+      "needs": "treaty-escort-lead"
+    }
+  ],
+  "exits": [
+    {
+      "to": "treaty-escort",
+      "label": "The Crossroads Convoy"
+    },
+    {
+      "to": "green-call",
+      "label": "The Greenward’s Call",
+      "needs": [
+        "free-accord-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "free-accord-reward",
+      "where": "Council negotiation and relief award",
+      "gold": 110,
+      "items": [
+        {
+          "equipment": "equipment:jaEEvuQ32GjAa8jy",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "free-accord-lead"
+      ]
+    }
+  ]
+}

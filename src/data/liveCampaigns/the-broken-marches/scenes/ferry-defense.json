@@ -1,0 +1,138 @@
+{
+  "id": "ferry-defense",
+  "arc": "war",
+  "title": "The Ferry at Eastmere",
+  "place": "Eastmere — river landing",
+  "tags": [
+    "war",
+    "eastmere — river landing",
+    "pella",
+    "marches"
+  ],
+  "opening": "A ferry rides low with families and bundles. Its ropes creak as Pella calls to the dockhands. Armed shapes gather at the far end of the landing.",
+  "setting": "The riverbank offers cover and obstacles. Keep the danger centered on protecting the boat and its passengers; talk down human opponents where feasible. Pella has arranged another landing if the party loses the fight.",
+  "goal": "Secure an evacuation route and prevent civilian travelers from becoming bargaining chips.",
+  "people": [
+    "pella"
+  ],
+  "clues": [
+    {
+      "id": "ferry-defense-lead",
+      "topic": "How can the refugees reach safety?",
+      "ease": "standard",
+      "truth": "Pella can move civilians by alternate ferry runs and the sheltered landing at Briarbridge; the council has space ready.",
+      "known": "Pella can move civilians by alternate ferry runs and the sheltered landing at Briarbridge; the council has space ready.",
+      "teller": "pella"
+    }
+  ],
+  "exits": [
+    {
+      "to": "war-council",
+      "label": "The Council of Banners"
+    }
+  ],
+  "map": "enc-s5-wharf-shakedown",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-npc-core:fSwCwS75z9FeUazU",
+      "name": "Knight"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:xgKDQB6ZYmAutwAm",
+      "name": "Hobgoblin General"
+    },
+    "foe-3": {
+      "creature": "pathfinder-npc-core:sEbc0YrpxVZ9kn1W",
+      "name": "Bandit Gang"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "ferry-defense-lead"
+  ],
+  "activities": [
+    {
+      "id": "ferry-defense-chase",
+      "kind": "chase",
+      "title": "Race the Ferry",
+      "when": "Hostile scouts attempt to cut off the evacuation and the party chooses to race them.",
+      "scene": {
+        "narration": "The route ahead is congested; the party must keep pace.",
+        "quarryName": "the pursuing scouts",
+        "maxRounds": 5,
+        "quarryLeadStart": 1,
+        "winSummary": "The party intercepts the scouts before they reach the ferry.",
+        "loseSummary": "The ferry uses its alternate landing; Pella can still describe the evacuation plan.",
+        "obstacles": [
+          {
+            "id": "ferry-defense-stage-0",
+            "stageNumber": 1,
+            "title": "Tangled Moorings",
+            "description": "Cables obstruct the quay.",
+            "chasePointsRequired": 3,
+            "approaches": [
+              {
+                "id": "ferry-defense-approach-0-0",
+                "label": "Vault the mooring post",
+                "skill": "athletics",
+                "dc": 23,
+                "flavor": "Clear the obstacle."
+              },
+              {
+                "id": "ferry-defense-approach-0-1",
+                "label": "Thread between the ropes",
+                "skill": "acrobatics",
+                "dc": 23,
+                "flavor": "Keep your footing."
+              }
+            ]
+          },
+          {
+            "id": "ferry-defense-stage-1",
+            "stageNumber": 2,
+            "title": "Market Stalls",
+            "description": "Crowded docks make straight pursuit difficult.",
+            "chasePointsRequired": 3,
+            "approaches": [
+              {
+                "id": "ferry-defense-approach-1-0",
+                "label": "Direct bystanders aside",
+                "skill": "diplomacy",
+                "dc": 23,
+                "flavor": "Call out a warning."
+              },
+              {
+                "id": "ferry-defense-approach-1-1",
+                "label": "Take a side alley",
+                "skill": "society",
+                "dc": 23,
+                "flavor": "Find a shorter route."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "ferry-defense-reward",
+      "where": "Sellen Compact evacuation contract",
+      "gold": 220,
+      "items": [
+        {
+          "equipment": "equipment:ecqz1iUGtyQEkZwy",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:G7haQ5gDt30ftJLC",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "ferry-defense-lead"
+      ]
+    }
+  ]
+}
