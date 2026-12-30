@@ -888,10 +888,10 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','save.death','strike.series','creature.split','creature.guard','creature.trail','creature.rush','creature.cloud','creature.smoke-vision','creature.water-aversion','creature.spell-answer','strike.landing','creature.adhesive','creature.dust-form','creature.engulf','creature.extra-reactions','strike.attached-young','creature.weakness-answer','creature.interpose','creature.rally','strike.guild-duty','strike.critical-recoil','strike.critical-ward','strike.focused','strike.held','strike.long','strike.hit-retaliation','strike.stride-strike','strike.after-cast','strike.after-holy-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
-/** A maneuver plays when one of the creature's melee Strikes lists it. */
+/** Push may also be explicitly listed by an ordinary ranged Strike. */
 function listsManeuver(e:CompiledEntry):boolean{
  const effect=maneuverAbility(e)?.effect;
- return !!effect&&!!creatureRows.get(e.sourceId.split('/item:')[0])?.strikes.some(w=>!w.isRanged&&(w.attackEffects as string[]).includes(effect));
+ return !!effect&&!!creatureRows.get(e.sourceId.split('/item:')[0])?.strikes.some(w=>(!w.isRanged||effect==='push'||effect==='improved-push')&&(w.attackEffects as string[]).includes(effect));
 }
 // How a Strike names an ability that prints no slug.
 const sluggify=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

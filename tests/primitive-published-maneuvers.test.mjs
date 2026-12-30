@@ -11,9 +11,10 @@ import {freeStrikeFollowupRequest} from '../src/lib/rules/integration/freeStrike
 import {radialFollowupRequest,improvedPushRequest,chooseRadialFollowup,chooseImprovedPush,RADIAL_FOLLOWUP} from '../src/lib/rules/integration/radialStrikeFollowup.ts';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions.ts';
 import {strikeFixtureTargetPosition} from '../scripts/primitive-strike-gameplay-sweep.ts';
-import {normalizeCreatureSize,creatureDistanceFt,canShareFootprint} from '../src/lib/rules/combat/gridGeometry.ts';
+import {normalizeCreatureSize,creatureDistanceFt,canShareFootprint,footprintWidth} from '../src/lib/rules/combat/gridGeometry.ts';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI.ts';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects.ts';
+import {rangedStrikeLimitFt} from '../src/lib/rules/combat/weaponRange.ts';
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Maneuver target',attachCompanion:false});
 // The live owner derives every carrier from the compact bestiary. The older
 // archive-built inventory stays as an independent witness of the rows it knew.
@@ -35,6 +36,7 @@ for(const p of live){
  assert.equal(publishedManeuverWeapon({...origin,monsterSaveRoot:undefined},weapon,p.effect),false);
  assert.equal(publishedManeuverWeapon(origin,{...weapon,attackEffects:[p.effect,'poison']},p.effect),false);
  assert.equal(publishedManeuverWeapon(origin,{...weapon,damageBonus:weapon.damageBonus+1},p.effect),false);
+ if(weapon.isRanged)assert.equal(publishedManeuverWeapon(origin,{...weapon,rangeIncrementFt:weapon.rangeIncrementFt+5},p.effect),false);
  assert.equal(publishedManeuverWeapon(origin,{...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'acid'}]},p.effect),false);
  if(p.packets.length>1){
   assert.equal(publishedManeuverWeapon(origin,{...weapon,damageComponents:weapon.damageComponents.slice(0,1)},p.effect),false);
@@ -44,9 +46,10 @@ for(const p of live){
  // A Tiny attacker can maneuver a Small fixture defender but not a Medium
  // one; zero-reach melee legally shares a square. The attacker is unchanged.
  const tiny=normalizeCreatureSize(actor.size)==='Tiny';
- const target={...recipient,...strikeFixtureTargetPosition(actor,weapon),...(tiny?{size:'Small',spaceSquares:undefined}:{}),zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...recipient.saves,fortitude:0,reflex:0}};
+ const target={...recipient,...strikeFixtureTargetPosition(actor,weapon),...(weapon.isRanged?{x:actor.x+footprintWidth(actor)+2,y:actor.y}:{}),...(tiny?{size:'Small',spaceSquares:undefined}:{}),zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...recipient.saves,fortitude:0,reflex:0}};
  assert.ok(canShareFootprint(actor,[target]),'Fixture attacker cannot legally occupy target square');
- assert.ok(creatureDistanceFt(actor,target)<=meleeReachFt(actor,weapon),'Fixture must be within native melee reach');
+ assert.ok(creatureDistanceFt(actor,target)<=(weapon.isRanged?rangedStrikeLimitFt(weapon,weapon.rangeIncrementFt):meleeReachFt(actor,weapon)),'Fixture must be within native reach or range');
+ if(weapon.isRanged)assert.ok(creatureDistanceFt(actor,target)>meleeReachFt(actor,weapon));
  const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:600}};
  const makeRequest={'improved-grab':improvedGrabRequest,grab:monsterGrabRequest,knockdown:wolfKnockdownRequest,push:(id,a,t)=>radialFollowupRequest(id,a,t,'away'),'improved-push':improvedPushRequest,
   'improved-knockdown':(id,a,t)=>freeStrikeFollowupRequest(id,a,{type:'improved-knockdown',targetId:t})}[p.effect];
