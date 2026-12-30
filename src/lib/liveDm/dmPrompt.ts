@@ -1,6 +1,7 @@
 import {CLUES,FOES,NPCS,PUBLIC_FACTS,foeLevel,type FoeKind} from './tavernStory';
 import {SPEECH_RULES,speechLine,strangerSpeech} from './speech';
 import {FEASIBILITY_RULES,heroLine} from './feasibility';
+import {SUPPLY_RULES} from './supplies';
 import {PACING_RULES,pacingLine} from './pacing';
 import {npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
@@ -31,6 +32,7 @@ After the prose, if you need the engine, add one last line: ${MARK} followed by 
   skill is any Pathfinder skill or "perception" (use it to read people or notice things). npc, clue, hero and trained are optional. Name a clue when success would uncover it.
 {"do":"fight","foes":[{"kind":"pirate","name":"Gaff Street Knife"}],"dangerous":false,"reason":"Hasp's crew draws steel"}
   Only when violence truly starts. Stop the prose as the first blow is about to land. The engine balances the numbers.
+${SUPPLY_RULES}
 {"do":"attitude","npc":"maren","change":1}  up only after a successful check aimed at that NPC; down whenever the party earns it.
 {"do":"reveal","clue":"salvage"}  when a Friendly or Helpful NPC simply tells the party.
 {"do":"note","text":"..."}  to remember something you invented that must stay true (a name, a promise, a debt).

@@ -1,6 +1,6 @@
 import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
-import {resolveCheck} from '../rules/resolution/checks';
+import {dieRollerFromRandom,resolveCheck} from '../rules/resolution/checks';
 import {levelBasedDC} from '../rules/resolution/levelBasedDC';
 import {challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
 import {ALL_SKILLS} from '../pf2eRules';
@@ -9,6 +9,8 @@ import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
 import {lookupCreature} from '../bestiary';
 import {canTry} from './feasibility';
+import {spend} from './supplies';
+import {SeededRandom} from '../rules/core/transactionSupport';
 import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
@@ -75,7 +77,7 @@ export function learn(world:World,state:TavernState,id:string):TavernState {
 }
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
-export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD):TavernState {
+export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
   let state:TavernState={...input,refusals:[]};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
   const level=partyLevel(state.party);
@@ -129,6 +131,14 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           else break;
         }
         state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:worldFoesXp(world,foes,level)}};
+        break;
+      }
+      case 'cast':case 'use':case 'break':{
+        // The narration of a result must not charge the hero a second time.
+        if(after==='result'){refuse('What the heroes used was already paid for when they used it.');break;}
+        const paid=spend(state.party,r,die);
+        state={...state,party:paid.party,log:paid.text?[...state.log,{kind:'engine',tone:paid.refused?'bad':'plain',text:paid.text}]:state.log};
+        if(paid.refused)refuse(paid.text+' It did not happen.');
         break;
       }
       case 'attitude':{
