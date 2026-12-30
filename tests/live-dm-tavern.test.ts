@@ -4,6 +4,7 @@ import {createCampaignState} from '../src/data/campaigns/factory';
 import {OPENING,TAVERN_TILES,buildTavernFight,type FoePick} from '../src/lib/liveDm/tavernStory';
 import {applyDmRequests,newTavern,rollCheck,settleRoll,type TavernState} from '../src/lib/liveDm/referee';
 import {dmTurns,parseDmReply,proseLines,proseOf} from '../src/lib/liveDm/dmPrompt';
+import {failureMessage} from '../src/lib/liveDm/connection';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
 import {simulateEncounter} from '../scripts/campaign-sim/encounter';
 
@@ -115,4 +116,9 @@ test('potions and elixirs heal and are used up; tools are not',()=>{
 test('ten quiet minutes bring back a Focus Point, never more than the pool',()=>{
   const s=act(start(),{do:'cast',hero:'Kyra',spell:'Fire Ray'});expect(hero(s,'Kyra').focusPointsCurrent).toBe(0);
   const rested=act(act(s,{do:'break'}),{do:'break'});expect(hero(rested,'Kyra').focusPointsCurrent).toBe(1);
+});
+test('a failed reply says what Claude reported, without mixing up the two kinds of limit',()=>{
+  expect(failureMessage({code:'rate_limited',reason:'usage_limit'})).toMatch(/Claude reports.*\(rate_limited: usage_limit\)$/);
+  expect(failureMessage({code:'rate_limited'})).toMatch(/not your plan limit.*\(rate_limited\)$/);
+  expect(failureMessage({code:'cancelled'})).toBe('');
 });
