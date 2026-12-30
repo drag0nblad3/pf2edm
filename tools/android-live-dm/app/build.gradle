@@ -6,8 +6,27 @@ android {
         applicationId 'com.wayfinder.chronicle.live'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1'
+        versionCode (System.getenv('ANDROID_VERSION_CODE')?.toInteger() ?: 1)
+        versionName (System.getenv('ANDROID_VERSION_NAME') ?: '0.1')
+    }
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ANDROID_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -21,6 +40,15 @@ tasks.named('preBuild').configure {
         def dist = file('../../../dist')
         if (!new File(dist, 'index.html').isFile() || !new File(dist, '.live-dm-android').isFile()) {
             throw new GradleException('Run tools/android-live-dm/build-web.sh from the repository first.')
+        }
+    }
+}
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    doFirst {
+        def required = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+        def missing = required.findAll { !System.getenv(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Release signing requires environment variables: ${missing.join(', ')}")
         }
     }
 }

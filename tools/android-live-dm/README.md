@@ -12,9 +12,9 @@ tools/android-live-dm/build-web.sh
 gradle -p tools/android-live-dm :app:assembleDebug
 ```
 
-APK: `tools/android-live-dm/app/build/outputs/apk/debug/app-debug.apk`. Or manually dispatch the existing **Build installable web app** workflow with target `android-live`. It uploads an APK artifact only and does not deploy Pages. The default `pwa` target is unchanged. No native package is built by ordinary CI.
+Local debug APK: `tools/android-live-dm/app/build/outputs/apk/debug/app-debug.apk`. Or manually dispatch the existing **Build installable web app** workflow with target `android-live`. It builds a consistently signed release APK (`wayfinder-chronicle-live-android-release`) using the repository's GitHub Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and monotonic `versionCode`, uploads an APK artifact only, and does not deploy Pages. The default `pwa` target is unchanged. No native package is built by ordinary CI.
 
-This debug-signed artifact is for testing on a spare save, not distribution. Debug signing keys can change between runners; an uninstall to change signing keys destroys app-local saves. Stable release signing, backup export through Android's document picker and a real-device migration test remain required before moving an existing campaign to the APK. Native import uses the standard Android file picker; use a copy of a PWA backup for testing.
+Local debug-signed builds are for testing on a spare save only because debug keys differ across machines. Release-signed CI builds share a stable signing key so newer APKs can install as in-place updates without wiping app-local saves; backup export through Android's document picker and a real-device migration test remain recommended before moving an existing campaign to the APK. Native import uses the standard Android file picker; use a copy of a PWA backup for testing.
 
 ## Connection
 
