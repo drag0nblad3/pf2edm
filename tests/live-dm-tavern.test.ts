@@ -67,3 +67,18 @@ test('the DM may point to the plot only now and then',()=>{
   expect(allowed).toEqual([6,12,18]);expect(after(1)).toContain('not in this reply');
   expect(dmTurns(start(),'player')[0].content).toContain('WHO LEADS');
 });
+test('the DM is told what each hero can do, and what they have left',()=>{
+  const s=start(),kyra=s.party.find(p=>p.name==='Kyra')!,cast=kyra.spellcasters![0];cast.slotsUsed={...cast.slotsUsed,1:2};
+  kyra.consumables=kyra.consumables.map(c=>c.name==='Minor Healing Potion'?{...c,usedThisSession:c.quantity}:c);
+  const sent=dmTurns(s,'player').at(-1)!.content,line=sent.slice(sent.indexOf('- Kyra'),sent.indexOf('- Ezren'));
+  expect(line).toContain('Medicine +');expect(line).toContain('Kelish');expect(line).toContain(`${cast.slotsMax[1]!-2} of ${cast.slotsMax[1]} casts left`);
+  expect(line).toContain('Healer’s Toolkit');expect(line).not.toContain('Minor Healing Potion');expect(sent).toContain('Thieves’ Toolkit');
+  expect(dmTurns(s,'player')[0].content).toContain('CAN THEY DO IT?');
+});
+test('a check that needs training is only for trained heroes',()=>{
+  const ask={do:'check',skill:'thievery',trained:true,hero:'Valeros'},s=applyDmRequests(start(),[ask],'player'),has=(n:string)=>s.party.find(p=>p.name===n)!;
+  expect(s.pendingCheck).toMatchObject({trained:true});expect(s.pendingCheck!.heroId).toBeUndefined();
+  expect(rollCheck(s,has('Valeros').id,()=>20)).toBe(s);expect(rollCheck(s,has('Merisiel').id,()=>20).lastRoll!.degree).toContain('uccess');
+  const none=start();none.party=none.party.filter(p=>p.name!=='Merisiel').map(p=>({...p,skills:{...p.skills,thievery:{...p.skills.thievery,profRank:0 as const}}}));
+  const no=applyDmRequests(none,[ask],'player');expect(no.pendingCheck).toBeNull();expect(no.log.at(-1)!.text).toContain('trained in Thievery');
+});

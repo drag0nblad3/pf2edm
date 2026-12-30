@@ -2,19 +2,20 @@ import type {CharacterSheet,SkillKey} from '../../types/pf2e';
 import type {DieRoller} from '../rules/resolution/checks';
 import {resolveCheck} from '../rules/resolution/checks';
 import {levelBasedDC} from '../rules/resolution/levelBasedDC';
-import {canParticipate,challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
+import {challengeModifier,challengePerceptionModifier,resolveChallengeCheck} from '../campaigns/challengeChecks';
 import {ALL_SKILLS} from '../pf2eRules';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 import {applyCombatCarrySettlement} from '../combatCarriedItems';
 import {creatureXp} from '../pf2eRules';
 import {lookupCreature} from '../bestiary';
+import {canTry} from './feasibility';
 import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
 export type CheckSkill=SkillKey|'perception';
 export type Degree='criticalSuccess'|'success'|'failure'|'criticalFailure';
 export type Ease='easy'|'standard'|'hard'|'extreme';
-export interface PendingCheck {skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string}
+export interface PendingCheck {skill:CheckSkill;dc:number;ease:Ease;reason:string;clue?:string;npc?:string;heroId?:string;/** Only heroes trained in the skill may try. */trained?:true}
 export interface PendingFight {id:string;foes:FoePick[];reason:string;xp:number}
 export type LogEntry=
   |{kind:'dm';text:string;raw:string}
@@ -57,8 +58,8 @@ export const isCheckSkill=(v:unknown):v is CheckSkill=>v==='perception'||ALL_SKI
 export function heroModifier(pc:CharacterSheet,skill:CheckSkill):number {
   return skill==='perception'?challengePerceptionModifier(pc,'sense-motive'):challengeModifier(pc,skill);
 }
-export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill)=>
-  party.filter(canParticipate).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
+export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill,trained?:boolean)=>
+  party.filter(p=>canTry(p,{skill,trained})).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
 
 const str=(v:unknown,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
 export const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
@@ -100,8 +101,13 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           const shift=attitudeAt(state,npc)<=1?1:attitudeAt(state,npc)>=3?-1:0;
           ease=EASE_ORDER[Math.max(0,Math.min(3,EASE_ORDER.indexOf(ease)+shift))];
         }
-        const hero=state.party.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
-        state={...state,pendingCheck:{skill:r.skill,ease,dc:checkDc(ease,level),reason:str(r.reason)||'See how it goes',clue,npc,heroId:hero?.id}};
+        const trained=r.trained===true&&r.skill!=='perception',may=state.party.filter(p=>canTry(p,{skill:String(r.skill),trained}));
+        if(trained&&!may.length){
+          const why='Nobody in the party who can act is trained in '+skillLabel(r.skill)+'.';
+          state={...state,log:[...state.log,{kind:'engine',tone:'plain',text:why+' This needs another way.'}]};refuse(why+' It cannot be tried like that.');break;
+        }
+        const hero=may.find(p=>p.name.toLowerCase()===str(r.hero,60).toLowerCase());
+        state={...state,pendingCheck:{skill:r.skill,ease,dc:checkDc(ease,level),reason:str(r.reason)||'See how it goes',clue,npc,heroId:hero?.id,...(trained?{trained:true as const}:{})}};
         break;
       }
       case 'fight':{
@@ -161,7 +167,7 @@ const DEGREE:Record<Degree,string>={criticalSuccess:'critical success',success:'
 export const degreeLabel=(d:Degree)=>DEGREE[d];
 export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=false):TavernState {
   const check=reroll?state.lastRoll?.check:state.pendingCheck,pc=state.party.find(p=>p.id===heroId);
-  if(!check||!pc||!canParticipate(pc)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled)))return state;
+  if(!check||!pc||!canTry(pc,check)||(reroll&&(pc.heroPoints<1||state.lastRoll!.rerolled)))return state;
   const result=check.skill==='perception'?resolveCheck({baseModifier:heroModifier(pc,'perception'),dc:check.dc},die):resolveChallengeCheck(pc,check.skill,check.dc,die);
   if(!result)return state;
   const mod=heroModifier(pc,check.skill),degree=result.degree as Degree;
