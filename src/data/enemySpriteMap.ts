@@ -393,14 +393,10 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core-2:KIwZekBcdyBX8X9k', 'low_giant_frog', 'shared'),
   bestiarySheetRow('strength-of-thousands-bestiary:SvOEczaYVWrASvSm', 'low_giant_frog', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:mathcxCcrQmn9Jj8', 'low_giant_gecko', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:oyfheSs1ta4xvtEg', 'low_giant_gecko', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:IyhbcdTVmkV4pSju', 'low_boar', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:tUWchW8dXavTFeBy', 'low_hyena', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:1Qqu3b4J4aJYEQOX', 'low_hyena', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:xnpuGO8jEMba9wy5', 'low_giant_bat', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:2mg30nJR6P3HJDSd', 'low_giant_bat', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:ZW8ARUrNdc3zewLM', 'low_velociraptor', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:wNkS1ArFjS6ZsrPS', 'low_velociraptor', 'shared'),
   bestiarySheetRow('pathfinder-monster-core-2:DMoeZLBSXHO4nibR', 'low_badger', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core-2:Y3wRpLSDZsYcigjX', 'low_badger', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:WBPEvEqIGvxeQKlp', 'low_eagle', 'bespoke'),
@@ -420,8 +416,6 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core:X2vz6CrMaHIso0ha', 'low_skeletal_horse', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core-2:B1ZWz3rJ6VBYVH1U', 'low_severed_head', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core-2:TzBUcMwhCNZ012sR', 'low_gutter_ooze', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core-2:PFB61dvUsakciV0N', 'low_gutter_ooze', 'shared'),
-  bestiarySheetRow('pathfinder-monster-core-2:37VjWGXq40eLfrl6', 'low_gutter_ooze', 'shared'),
   // Low-CR Sheet 4: Monstrous Humanoids & Folk (Level 0 to 3)
   bestiarySheetRow('pathfinder-monster-core:9cBuzDV8seJqhNKJ', 'low_bugbear', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:httXfBPGseF9csXa', 'low_bugbear', 'shared'),
@@ -438,13 +432,9 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core:PvYl5kItb7xoE8Is', 'low_catfolk_pouncer', 'bespoke'),
   bestiarySheetRow('pathfinder-npc-core:BfuYoV5mQVc0DrzO', 'low_catfolk_pouncer', 'shared'),
   bestiarySheetRow('pathfinder-monster-core-2:HH93tN1gMZXr3jvf', 'low_deep_one', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core-2:uH1EFwWGCyrMcsbb', 'low_deep_one', 'shared'),
   // Low-CR Sheet 5: Tiny Planars, Scamps, Constructs & Leshys (Level 0 to 3)
   bestiarySheetRow('pathfinder-monster-core:yPYQC2bfOYmqcfIB', 'low_imp', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core-2:IE0EM4KDUbI5ZJz0', 'low_imp', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:UwvAf8riRdMaitA4', 'low_fire_scamp', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:Fn5ZKPwiaXm242Np', 'low_fire_scamp', 'shared'),
-  bestiarySheetRow('pathfinder-monster-core:MSm1im7lZA5i82rz', 'low_fire_scamp', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:oaxKg1yQDmK2PWXG', 'low_arbiter', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:9qERA2jk7Yv74Hqq', 'low_cassisian', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:5KstOkXabrOlZaKR', 'low_nosoi', 'bespoke'),
@@ -452,45 +442,32 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('pathfinder-monster-core:9wNjq9BirBoxyJVH', 'low_homunculus', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:qDTbixJDMopR0ixh', 'low_homunculus', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:f9fjSDdcBKkEPoIi', 'low_gourd_leshy', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:BoXCGLACP9vuIZkZ', 'low_gourd_leshy', 'shared'),
   // Low-CR Sheet 6: Level 2–3 Iconic Monsters & Mini-Bosses
   bestiarySheetRow('pathfinder-monster-core:MrzlaE7k1PEsd3iQ', 'low_cockatrice', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:Hl1Nnnda8KSf0Obp', 'low_chupacabra', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:K0mtYv1v0J1utap1', 'low_chupacabra', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:eFGPKbhix65FSG9u', 'low_hippogriff', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:HMfH0CI1CQCXB9Xr', 'low_hippogriff', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:Twvzy1yRo6m6dM8D', 'low_ogre_warrior', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:EYiIQh526d0HLiDu', 'low_sea_hag', 'bespoke'),
   bestiarySheetRow('pathfinder-monster-core:nMC9d7ORMz3cdaHa', 'low_river_drake', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core-2:oUCl1KA2s2t18nlU', 'low_river_drake', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:BWm17BRQYGMLqtNe', 'low_giant_scorpion', 'bespoke'),
-  bestiarySheetRow('pathfinder-monster-core:KCVKMVYRuq6huXGz', 'low_giant_scorpion', 'shared'),
   bestiarySheetRow('pathfinder-monster-core:6K4RWus85o8iqy0t', 'low_grizzly_bear', 'bespoke'),
   // Strength of Thousands Books 1–2 (Kindled Magic & Spoken on the Song Wind)
   bestiarySheetRow('strength-of-thousands-bestiary:1EvapUGyK4aG29Co', 'fb_humanoid_bandit', 'shared'), // Bara the Bully
   bestiarySheetRow('pathfinder-monster-core:mX47c0W9rizbmMBM', 'low_cockatrice', 'shared'), // Basilisk
-  bestiarySheetRow('strength-of-thousands-bestiary:LZTr8YH6JGRGc8Fz', 'fb_construct_golem', 'shared'), // Bramble Champion Construct
-  bestiarySheetRow('pathfinder-monster-core:sldauWtSyK4JEiRl', 'fb_vermin_centipede', 'shared'), // Centipede Swarm
   bestiarySheetRow('pathfinder-monster-core:y2w2jjs2O3gP0H5v', 'low_serpentfolk', 'shared'), // Elite Syrith the Many-Faced
-  bestiarySheetRow('pathfinder-monster-core-2:pzCgOvNPish9QlTC', 'low_viper', 'shared'), // Emperor Cobra
   bestiarySheetRow('pathfinder-monster-core:vN2alMciNlKpBpKN', 'low_ogre_warrior', 'shared'), // Fireskin Minotaur
   bestiarySheetRow('strength-of-thousands-bestiary:ErJQcWKeBm1aZ7Np', 'fb_kin_boggard', 'shared'), // Frog-Kin Skirmisher
   bestiarySheetRow('strength-of-thousands-bestiary:bhmO8fRIHvD7b1lk', 'fb_humanoid_artisan', 'shared'), // Furnace-Pot Uba
   bestiarySheetRow('pathfinder-monster-core:NRBgcu0LkXXp8mtp', 'fb_vermin_centipede', 'shared'), // Giant Centipede
-  bestiarySheetRow('pathfinder-monster-core-2:8abNns0wcbPMYpRD', 'fb_vermin_wasp', 'shared'), // Giant Dragonfly
-  bestiarySheetRow('strength-of-thousands-bestiary:TQyF26t10xdoqPWp', 'fb_vermin_beetle', 'shared'), // Giant Goliath Beetle
   bestiarySheetRow('strength-of-thousands-bestiary:U6LMDSZqlzAap72K', 'fb_vermin_wasp', 'shared'), // Giant Mining Bee
   bestiarySheetRow('strength-of-thousands-bestiary:z5hb3oj58QKMfGPk', 'fb_vermin_centipede', 'shared'), // Giant Silverfish
   bestiarySheetRow('strength-of-thousands-bestiary:CUkPnLXw1H0e5NMe', 'fb_vermin_wasp', 'shared'), // Giant Tsetse Fly
   bestiarySheetRow('strength-of-thousands-bestiary:u9QNYbml4fF3htyZ', 'fb_fey_gremlin', 'shared'), // Gnagrif
-  bestiarySheetRow('pathfinder-bestiary-2:V6OBYa51VcehPj22', 'low_gutter_ooze', 'shared'), // Gray Ooze
   bestiarySheetRow('strength-of-thousands-bestiary:6RJ0yESu2Bp2KDbw', 'fb_aberration_tentacle', 'shared'), // Great Grodair
   bestiarySheetRow('pathfinder-monster-core:gWgMg7cARqOe82O6', 'low_hippogriff', 'shared'), // Griffon
   bestiarySheetRow('pathfinder-monster-core-2:peCOXs71JT57JLsn', 'fb_aberration_tentacle', 'shared'), // Grodair
   bestiarySheetRow('strength-of-thousands-bestiary:M2YAGc36xzy8SAL7', 'fb_kin_boggard', 'shared'), // Grub the Jinxer / Marsh Jinxer
-  bestiarySheetRow('feybound-bestiary:BbIyNJDPkGKLK0Rt', 'fb_fey_gremlin', 'shared'), // Havvix
-  bestiarySheetRow('pathfinder-monster-core:lFDYJOIp2knQ0IRY', 'fb_fey_gremlin', 'shared'), // Jinkin
-  bestiarySheetRow('pathfinder-monster-core:aYDbWuOj66nve8r4', 'low_river_drake', 'shared'), // Jungle Drake
   bestiarySheetRow('pathfinder-npc-core:thDJ5N0wUvI1JOa6', 'fb_humanoid_knight', 'shared'), // Kaelen's Guard
   bestiarySheetRow('strength-of-thousands-bestiary:l6EuZR6zCdqyCywW', 'fb_humanoid_bandit', 'shared'), // Kolb the Smiler
   bestiarySheetRow('strength-of-thousands-bestiary:zgd9SvS7CyWTHlBs', 'fb_fey_redcap', 'shared'), // Kurshkin
@@ -498,32 +475,350 @@ const ENEMY_SPRITE_SHEET_ROWS: readonly EnemySpriteSheetRow[] = [
   bestiarySheetRow('strength-of-thousands-bestiary:uCmJpDlKY4s9CBiC', 'fb_kin_lizardfolk', 'shared'), // Loka the Cook
   bestiarySheetRow('strength-of-thousands-bestiary:VUad8HXC87nC9OrZ', 'low_gutter_ooze', 'shared'), // Mutated Sewer Ooze
   bestiarySheetRow('strength-of-thousands-bestiary:6pPolNZycfDiOl2I', 'fb_humanoid_archer', 'shared'), // Nair of the Long Knife
-  bestiarySheetRow('pathfinder-bestiary:uQBOJfjtzEXvpLQz', 'fb_ooze_gelatinous', 'shared'), // Ochre Jelly
   bestiarySheetRow('strength-of-thousands-bestiary:uO8X1xEciIBuiL1C', 'low_giant_gecko', 'shared'), // Old Thrasher
   bestiarySheetRow('strength-of-thousands-bestiary:gOiaU4B29galdmu2', 'fb_fey_gremlin', 'shared'), // Pugwampi
   bestiarySheetRow('strength-of-thousands-bestiary:9J0htPG44kLwWFcj', 'fb_humanoid_elf_bard', 'shared'), // Quick Sefi
   bestiarySheetRow('strength-of-thousands-bestiary:ooMCMjhvmIsOghH1', 'fb_kin_lizardfolk', 'shared'), // Rethor
   bestiarySheetRow('strength-of-thousands-bestiary:0Ve1reLmo36JXnCT', 'fb_beast_monstrous', 'shared'), // River Leviathan
   bestiarySheetRow('strength-of-thousands-bestiary:j1UkNX6saQfgGZpf', 'low_serpentfolk', 'shared'), // Salathar
-  bestiarySheetRow('pathfinder-bestiary-2:7UBCht1tQfeba2Ih', 'fb_construct_golem', 'shared'), // Scowling Wood Golem
   bestiarySheetRow('strength-of-thousands-bestiary:91gGjbogGut3S3pg', 'fb_fey_gremlin', 'shared'), // Scrit
   bestiarySheetRow('strength-of-thousands-bestiary:vVjsaFfYREz7bflO', 'low_serpentfolk', 'shared'), // Serpentfolk Granitescale
   bestiarySheetRow('strength-of-thousands-bestiary:WMeRC4WHogtHXnGG', 'low_serpentfolk', 'shared'), // Serpentfolk Venom Caller
-  bestiarySheetRow('strength-of-thousands-bestiary:rGZsMD3loampnRRo', 'fb_construct_golem', 'shared'), // Shieldbearer Construct
   bestiarySheetRow('strength-of-thousands-bestiary:NufNRseaGG62SrjR', 'fb_construct_animated', 'shared'), // Sicklehand Construct
   bestiarySheetRow('strength-of-thousands-bestiary:rSCb5qmvljAHZ65d', 'fb_vermin_centipede', 'shared'), // Silverfish Swarm
   bestiarySheetRow('strength-of-thousands-bestiary:rtEPMrf6yPf8lsHp', 'fb_planar_demon', 'shared'), // Skreek
   bestiarySheetRow('strength-of-thousands-bestiary:TAUFXoZgSrZwQsor', 'fb_construct_animated', 'shared'), // Spellskein
   bestiarySheetRow('pathfinder-monster-core:SipdgBCL7XuuEjn6', 'low_hyena', 'shared'), // Spotted Fist
   bestiarySheetRow('strength-of-thousands-bestiary:AYHh9p9ZJFM0ELK1', 'fb_beast_monstrous', 'shared'), // Storm-Beast
-  bestiarySheetRow('pathfinder-bestiary-3:ULfACJrDBnZLNBKj', 'fb_construct_golem', 'shared'), // Terra-Cotta Soldier
   bestiarySheetRow('strength-of-thousands-bestiary:caOhluoshxMJwGoE', 'fb_humanoid_mage', 'shared'), // The Basalt Shade
-  bestiarySheetRow('pathfinder-monster-core:JGwKk83oX4gTGlqe', 'low_catfolk_pouncer', 'shared'), // Tiger
   bestiarySheetRow('strength-of-thousands-bestiary:QkT3Yr6mdnhVNJE8', 'fb_plant_fungus', 'shared'), // Umbo the Toadstool-Keeper
   bestiarySheetRow('strength-of-thousands-bestiary:FlnxHvFneYttMJ7y', 'fb_fey_redcap', 'shared'), // Urbel the Beast-Driver
-  bestiarySheetRow('pathfinder-monster-core-2:GOQPbXk8HZDypZzd', 'fb_ooze_gelatinous', 'shared'), // Verdurous Ooze
   bestiarySheetRow('strength-of-thousands-bestiary:JajzgeWF1H0Ks6ON', 'fb_dragon_wyvern', 'shared'), // Vesper-Scale
   bestiarySheetRow('strength-of-thousands-bestiary:pjnTEh0NVd1DB6jI', 'fb_kin_boggard', 'shared'), // Yoru
+  // Expansion Pack 1 (12 transparent 4×2 sheets, 96 creatures)
+  bestiarySheetRow('pathfinder-monster-core:Cqi8jadYpUTajIC6', 'exp_naiad'), // Naiad (L1)
+  bestiarySheetRow('pathfinder-monster-core:aeOzCBpwnUVcpqxI', 'exp_pugwampi'), // Pugwampi (L0)
+  bestiarySheetRow('pathfinder-monster-core-2:SjTv1ayVrguLsnTX', 'exp_brownie'), // Brownie (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:X4gmFWEuhtpjBj4P', 'exp_nixie'), // Nixie (L1)
+  bestiarySheetRow('pathfinder-monster-core:aj4ZJUULa7VoPYWy', 'exp_satyr'), // Satyr (L4)
+  bestiarySheetRow('pathfinder-monster-core:Ehtm5k9iBYTvSUcZ', 'exp_pixie'), // Pixie (L4)
+  bestiarySheetRow('pathfinder-monster-core:lYoAwofYGbhWL75Q', 'exp_unicorn'), // Unicorn (L3)
+  bestiarySheetRow('pathfinder-monster-core:9sGgANyNFCKnu06t', 'exp_twigjack'), // Twigjack (L3)
+  bestiarySheetRow('pathfinder-monster-core:v1UK3IwCB8wCbL3L', 'exp_leaf_leshy'), // Leaf Leshy (L0)
+  bestiarySheetRow('pathfinder-monster-core:BoXCGLACP9vuIZkZ', 'exp_fungus_leshy'), // Fungus Leshy (L2)
+  bestiarySheetRow('pathfinder-monster-core:0Dsy2I3mu86Czjm0', 'exp_awakened_tree'), // Awakened Tree (L6)
+  bestiarySheetRow('pathfinder-monster-core:ka7bXO7HIfBxk8Gy', 'exp_giant_flytrap'), // Giant Flytrap (L10)
+  bestiarySheetRow('pathfinder-monster-core-2:if9KbKLH7DtjVugJ', 'exp_hound_topiary'), // Hound Topiary (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:jWsHDhzrIOqOp29p', 'exp_myceloid'), // Myceloid (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:WmLoggAiAGBUZDSZ', 'exp_mi_go'), // Mi-Go (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:jW55DX3sJU2uTNrM', 'exp_wemmuth'), // Wemmuth (L15)
+  bestiarySheetRow('pathfinder-monster-core-2:37VjWGXq40eLfrl6', 'exp_giant_amoeba'), // Giant Amoeba (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:PFB61dvUsakciV0N', 'exp_slime_mold'), // Slime Mold (L2)
+  bestiarySheetRow('pathfinder-bestiary-2:V6OBYa51VcehPj22', 'exp_gray_ooze'), // Gray Ooze (L4)
+  bestiarySheetRow('pathfinder-bestiary:uQBOJfjtzEXvpLQz', 'exp_ochre_jelly'), // Ochre Jelly (L5)
+  bestiarySheetRow('pathfinder-bestiary:saEPHCN5lDiylb5H', 'exp_black_pudding'), // Black Pudding (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:GOQPbXk8HZDypZzd', 'exp_verdurous_ooze'), // Verdurous Ooze (L6)
+  bestiarySheetRow('pathfinder-monster-core:H9CHNiW18cRFocNO', 'exp_globster'), // Globster (L5)
+  bestiarySheetRow('strength-of-thousands-bestiary:eWCArhCIUv1SvIyD', 'exp_chromatic_ooze'), // Chromatic Ooze (L18)
+  bestiarySheetRow('pathfinder-monster-core-2:ZdQfNuQQjytFzuyd', 'exp_water_orm'), // Water Orm (L10)
+  bestiarySheetRow('pathfinder-monster-core:CHVMOXznjUDcb3XP', 'exp_hippocampus'), // Hippocampus (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:Lb11NsmTJpd4YS1p', 'exp_giant_crab'), // Giant Crab (L2)
+  bestiarySheetRow('pathfinder-monster-core:gCmfPEfqS60BiuVP', 'exp_electric_eel'), // Electric Eel (L1)
+  bestiarySheetRow('pathfinder-monster-core:uNNOQFvuMq8ZsQkn', 'exp_great_white_shark'), // Great White Shark (L4)
+  bestiarySheetRow('pathfinder-monster-core:k5p4mRDT26DrDXPA', 'exp_giant_octopus'), // Giant Octopus (L8)
+  bestiarySheetRow('pathfinder-monster-core-2:klE1DOebNsmqmmzh', 'exp_giant_jellyfish'), // Giant Jellyfish (L7)
+  bestiarySheetRow('pathfinder-monster-core:kLhBdqKOMHDGjdFz', 'exp_dragon_turtle'), // Dragon Turtle (L9)
+  bestiarySheetRow('pathfinder-monster-core:tpNP1UooPPHMyZye', 'exp_tyrannosaurus'), // Tyrannosaurus (L10)
+  bestiarySheetRow('pathfinder-monster-core:zAxKR8XWtQm2rqh4', 'exp_triceratops'), // Triceratops (L8)
+  bestiarySheetRow('pathfinder-monster-core:qtJ36jlcRQw5sBnr', 'exp_stegosaurus'), // Stegosaurus (L7)
+  bestiarySheetRow('pathfinder-monster-core:CYt04IKRQeiC9Ly9', 'exp_ankylosaurus'), // Ankylosaurus (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:RfpphckQI1o3qOWO', 'exp_allosaurus'), // Allosaurus (L7)
+  bestiarySheetRow('pathfinder-monster-core:wy8Ve0m3wbHMo1U1', 'exp_brontosaurus'), // Brontosaurus (L10)
+  bestiarySheetRow('pathfinder-monster-core-2:cbcNwxJAur5r7sr5', 'exp_spinosaurus'), // Spinosaurus (L11)
+  bestiarySheetRow('pathfinder-monster-core:wNkS1ArFjS6ZsrPS', 'exp_deinonychus'), // Deinonychus (L2)
+  bestiarySheetRow('pathfinder-monster-core:2rMLYkUR47ZCQMUg', 'exp_crocodile'), // Crocodile (L2)
+  bestiarySheetRow('pathfinder-monster-core:Yadztw8CmYuWfA7k', 'exp_python'), // Python (L1)
+  bestiarySheetRow('pathfinder-monster-core:mEZUTqNIgu0ASApu', 'exp_giant_ant'), // Giant Ant (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:ZAXM01KREZECWRvz', 'exp_camel'), // Camel (L1)
+  bestiarySheetRow('pathfinder-monster-core:CLf9k9A9ApTAkZeL', 'exp_riding_horse'), // Riding Horse (L1)
+  bestiarySheetRow('pathfinder-monster-core:6KF6TQvLHHpE0uAM', 'exp_lion'), // Lion (L3)
+  bestiarySheetRow('pathfinder-monster-core:1x0BdpVQLX7o3rrA', 'exp_elephant'), // Elephant (L7)
+  bestiarySheetRow('pathfinder-monster-core:LiURMjxzav8SBKSq', 'exp_rhinoceros'), // Rhinoceros (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:Zh8awPHA7DZxTboc', 'exp_house_drake'), // House Drake (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:oUCl1KA2s2t18nlU', 'exp_tatzlwyrm'), // Tatzlwyrm (L2)
+  bestiarySheetRow('pathfinder-monster-core:qlxVPpwVFw5qIVQM', 'exp_flame_drake'), // Flame Drake (L5)
+  bestiarySheetRow('pathfinder-monster-core:2SixuEUfKpEyfOEY', 'exp_frost_drake'), // Frost Drake (L7)
+  bestiarySheetRow('pathfinder-monster-core:aYDbWuOj66nve8r4', 'exp_jungle_drake'), // Jungle Drake (L6)
+  bestiarySheetRow('pathfinder-monster-core:irl1wnfk4b83JWkY', 'exp_desert_drake'), // Desert Drake (L8)
+  bestiarySheetRow('pathfinder-monster-core:5lbXQ6MSn4AndglU', 'exp_horned_dragon'), // Horned Dragon (Young) (L8)
+  bestiarySheetRow('pathfinder-monster-core:8JbgbskxcU0EloJX', 'exp_mirage_dragon'), // Mirage Dragon (Young) (L9)
+  bestiarySheetRow('pathfinder-monster-core:uaKlWSKuyZmt88ol', 'exp_soulbound_doll'), // Soulbound Doll (Brave) (L2)
+  bestiarySheetRow('pathfinder-monster-core:yQ2mosomuAPiLMkU', 'exp_animated_statue'), // Animated Statue (L3)
+  bestiarySheetRow('pathfinder-monster-core:2p7MEk4SdXfLbzxO', 'exp_scarecrow'), // Scarecrow (L4)
+  bestiarySheetRow('pathfinder-bestiary-3:ULfACJrDBnZLNBKj', 'exp_terra_cotta_soldier'), // Terra-Cotta Soldier (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:9Uc7T3x3cxNo7lvY', 'exp_clockwork_spy'), // Clockwork Spy (L-1)
+  bestiarySheetRow('pathfinder-monster-core-2:3isJhl2RNoYeYSSV', 'exp_animated_silverware_swarm'), // Animated Silverware Swarm (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:AybkJlxPivzb1cJb', 'exp_dig_widget'), // Dig-Widget (L5)
+  bestiarySheetRow('strength-of-thousands-bestiary:ijo4aRSFVd7Bmzr2', 'exp_living_sun_spire'), // Living Sun-Spire (L13)
+  bestiarySheetRow('pathfinder-monster-core-2:Bz8Sexx3bGFhE1Lq', 'exp_penanggalan'), // Penanggalan (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:oykGJJYyxMHGXcRN', 'exp_dziriak'), // D'ziriak (L3)
+  bestiarySheetRow('pathfinder-monster-core:VCYF0NAfPKwTHkK1', 'exp_grothlut'), // Grothlut (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:QLyDRZPvMsYGZEeN', 'exp_gug'), // Gug (L10)
+  bestiarySheetRow('pathfinder-monster-core:Iwk2qT4lVyrvoz3B', 'exp_gogiteth'), // Gogiteth (L12)
+  bestiarySheetRow('pathfinder-monster-core:DEZNEMDhWXvv7BrT', 'exp_irnakurse'), // Irnakurse (L9)
+  bestiarySheetRow('pathfinder-monster-core:D2Pe38jYbeBxUaxU', 'exp_nilith'), // Nilith (L10)
+  bestiarySheetRow('pathfinder-monster-core:2jtRdYo9ey7osDUH', 'exp_ofalth'), // Ofalth (L10)
+  bestiarySheetRow('pathfinder-monster-core-2:UhnElzzdp553WUyM', 'exp_silvanshee'), // Silvanshee (L1)
+  bestiarySheetRow('pathfinder-monster-core:9SNpsnwlzZjH4DQf', 'exp_choral_angel'), // Choral (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:NnIEe9PZHqUOmAY9', 'exp_vulpinal'), // Vulpinal (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:ej7H1ft2CNCIsTMg', 'exp_garuda'), // Garuda (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:PC6i1eCbQgWBvi7U', 'exp_valkyrie'), // Valkyrie (L12)
+  bestiarySheetRow('pathfinder-monster-core-2:jgTjzUA2nJKYY2Tu', 'exp_einherji'), // Einherji (L10)
+  bestiarySheetRow('pathfinder-monster-core:74TxKGaW7RPzTdbm', 'exp_vanth'), // Vanth (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:QgHtsAbVYswHzMC2', 'exp_catrina'), // Catrina (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:xNn7kUg4GxyqCupT', 'exp_ember_fox'), // Ember Fox (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:6sYj9SQRzKywNDOJ', 'exp_icicle_snake'), // Icicle Snake (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:Z6yCW77f44bEUgLH', 'exp_living_boulder'), // Living Boulder (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:vgM18Dm3ur29KJjA', 'exp_spark_moth'), // Spark Moth (L2)
+  bestiarySheetRow('pathfinder-monster-core:xN5J9S485LxFZMkL', 'exp_cinder_rat'), // Cinder Rat (L3)
+  bestiarySheetRow('pathfinder-monster-core:VQPzDz3xnCQGFOGL', 'exp_sod_hound'), // Sod Hound (L3)
+  bestiarySheetRow('pathfinder-monster-core:sAfjpjAS56jtrUbi', 'exp_zephyr_hawk'), // Zephyr Hawk (L3)
+  bestiarySheetRow('pathfinder-monster-core:pVbggIyXxCo8pPue', 'exp_living_wildfire'), // Living Wildfire (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:dmg1WSBW5eWktUYc', 'exp_ice_troll'), // Ice Troll (L4)
+  bestiarySheetRow('pathfinder-monster-core:htK4dElL6YvFCLkz', 'exp_forest_troll'), // Forest Troll (L5)
+  bestiarySheetRow('pathfinder-monster-core:tuuSayyL0A5R6hZh', 'exp_marsh_giant'), // Marsh Giant (L8)
+  bestiarySheetRow('pathfinder-monster-core:yVS5i5U28fQyGz99', 'exp_mountain_oni'), // Mountain Oni (L8)
+  bestiarySheetRow('pathfinder-monster-core:CIQgNHkiUtBQR2NJ', 'exp_snow_oni'), // Snow Oni (L13)
+  bestiarySheetRow('pathfinder-monster-core-2:i2fRfiIWOJeZedcx', 'exp_vermlek'), // Vermlek (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:IE0EM4KDUbI5ZJz0', 'exp_zebub'), // Zebub (L3)
+  bestiarySheetRow('pathfinder-monster-core:ksJuhQGIyTejZYWS', 'exp_vescavor_swarm'), // Vescavor Swarm (L5)
+  // Expansion Pack 2 (12 transparent 4×2 sheets, 96 creatures)
+  bestiarySheetRow('pathfinder-monster-core:kB7FNn3vosp6cqQg', 'exp2_leopard'), // Leopard (L2)
+  bestiarySheetRow('pathfinder-monster-core:JGwKk83oX4gTGlqe', 'exp2_tiger'), // Tiger (L4)
+  bestiarySheetRow('pathfinder-monster-core:6EgJNAJss45TQqpa', 'exp2_smilodon'), // Smilodon (L6)
+  bestiarySheetRow('pathfinder-monster-core:AZIG0COCaDBronJa', 'exp2_cave_bear'), // Cave Bear (L6)
+  bestiarySheetRow('pathfinder-monster-core:PlkRv9NMKq9TShYf', 'exp2_gorilla'), // Gorilla (L3)
+  bestiarySheetRow('pathfinder-monster-core:1Qqu3b4J4aJYEQOX', 'exp2_hyaenodon'), // Hyaenodon (L3)
+  bestiarySheetRow('pathfinder-monster-core:ECe2DkOgSSqXHBqv', 'exp2_riding_dog'), // Riding Dog (L1)
+  bestiarySheetRow('pathfinder-monster-core:v4KP0HYaygoFOIlo', 'exp2_daeodon'), // Daeodon (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:1wVVI0Jj7MdZ3uHg', 'exp2_moose'), // Moose (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:z2qSD3VrlRsXGHT5', 'exp2_bison'), // Bison (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:k6Qen3uOfNSh4FH9', 'exp2_hippopotamus'), // Hippopotamus (L5)
+  bestiarySheetRow('pathfinder-monster-core:jkp7THTZMc0ivN8Y', 'exp2_mammoth'), // Mammoth (L10)
+  bestiarySheetRow('pathfinder-monster-core:loYbh3SealeYmxai', 'exp2_woolly_rhinoceros'), // Woolly Rhinoceros (L6)
+  bestiarySheetRow('pathfinder-monster-core:ExVmw8bSvUd2wYkI', 'exp2_war_horse'), // War Horse (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:Mlgww6QXZoJt4WLF', 'exp2_terror_bird'), // Terror Bird (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:kmLBKW8e68HICZau', 'exp2_giant_opossum'), // Giant Opossum (L2)
+  bestiarySheetRow('pathfinder-monster-core:oyfheSs1ta4xvtEg', 'exp2_giant_monitor_lizard'), // Giant Monitor Lizard (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:oZTRZZlGb722xFMf', 'exp2_giant_chameleon'), // Giant Chameleon (L3)
+  bestiarySheetRow('pathfinder-monster-core:FFnsYr2aIfDGnUVS', 'exp2_giant_frilled_lizard'), // Giant Frilled Lizard (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:pzCgOvNPish9QlTC', 'exp2_emperor_cobra'), // Emperor Cobra (L5)
+  bestiarySheetRow('pathfinder-monster-core:XDNJSVxOOryeuN44', 'exp2_giant_anaconda'), // Giant Anaconda (L8)
+  bestiarySheetRow('pathfinder-monster-core-2:TbgHiHtPCK59KStC', 'exp2_amphisbaena'), // Amphisbaena (L4)
+  bestiarySheetRow('pathfinder-monster-core:tashopA1s2fAbSXA', 'exp2_slurk'), // Slurk (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:XmuMPoHv108sHJOu', 'exp2_megalania'), // Megalania (L7)
+  bestiarySheetRow('pathfinder-monster-core:KCVKMVYRuq6huXGz', 'exp2_giant_mantis'), // Giant Mantis (L3)
+  bestiarySheetRow('pathfinder-monster-core:MkupNnMKqDBElhhp', 'exp2_giant_stag_beetle'), // Giant Stag Beetle (L4)
+  bestiarySheetRow('strength-of-thousands-bestiary:TQyF26t10xdoqPWp', 'exp2_giant_goliath_beetle'), // Giant Goliath Beetle (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:8abNns0wcbPMYpRD', 'exp2_giant_dragonfly'), // Giant Dragonfly (L4)
+  bestiarySheetRow('pathfinder-monster-core:4ISm82EYQeOndynw', 'exp2_giant_tarantula'), // Giant Tarantula (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:ou78GkBpPX59BeqL', 'exp2_ogre_spider'), // Ogre Spider (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:mno9JBZ1XgEHo6m4', 'exp2_giant_mosquito'), // Giant Mosquito (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:UWRydTp1UvpsOWYO', 'exp2_giant_cockroach'), // Giant Cockroach (L1)
+  bestiarySheetRow('pathfinder-monster-core:YZ4G7eRQ49dTVtjb', 'exp2_bottlenose_dolphin'), // Bottlenose Dolphin (L0)
+  bestiarySheetRow('pathfinder-monster-core:uco1YijAEotYjdnF', 'exp2_orca'), // Orca (L5)
+  bestiarySheetRow('pathfinder-monster-core:9rXYGu7D3umIW1sv', 'exp2_megalodon'), // Megalodon (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:czYNR3AktDDQYDUB', 'exp2_elasmosaurus'), // Elasmosaurus (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:s6A2tdZ3r3uOLca1', 'exp2_tylosaurus'), // Tylosaurus (L8)
+  bestiarySheetRow('pathfinder-monster-core:bGp2t0UteEYu3BGe', 'exp2_pteranodon'), // Pteranodon (L2)
+  bestiarySheetRow('pathfinder-monster-core:a4LgD3NrgkiINvru', 'exp2_quetzalcoatlus'), // Quetzalcoatlus (L7)
+  bestiarySheetRow('pathfinder-monster-core:aCTOWweRtjucLmfe', 'exp2_con_rit'), // Con Rit (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:WzHEogHdIeOWUnfe', 'exp2_trained_raven'), // Trained Raven (L-1)
+  bestiarySheetRow('pathfinder-monster-core-2:k5lxeobI0Q3l6rqV', 'exp2_raven_swarm'), // Raven Swarm (L3)
+  bestiarySheetRow('pathfinder-monster-core:2mg30nJR6P3HJDSd', 'exp2_vampire_bat_swarm'), // Vampire Bat Swarm (L1)
+  bestiarySheetRow('pathfinder-monster-core:h7je8nkscJQ2Ac8j', 'exp2_wasp_swarm'), // Wasp Swarm (L4)
+  bestiarySheetRow('pathfinder-monster-core:sldauWtSyK4JEiRl', 'exp2_centipede_swarm'), // Centipede Swarm (L3)
+  bestiarySheetRow('pathfinder-monster-core:5SFDHViyTCZ47TR5', 'exp2_scorpion_swarm'), // Scorpion Swarm (L4)
+  bestiarySheetRow('pathfinder-monster-core:drcSWbCIWc7P4lKO', 'exp2_army_ant_swarm'), // Army Ant Swarm (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:jREewNN2JDyTawa7', 'exp2_giant_leech'), // Giant Leech (L2)
+  bestiarySheetRow('pathfinder-monster-core:7Uf4Q9w3dCDEV30e', 'exp2_omen_dragon'), // Omen Dragon (Young) (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:X4zhNBhgxE74TPb5', 'exp2_whisper_dragon'), // Whisper Dragon (Young) (L7)
+  bestiarySheetRow('pathfinder-monster-core:DQbHmsmYuodcQ2KC', 'exp2_conspirator_dragon'), // Conspirator Dragon (Young) (L8)
+  bestiarySheetRow('pathfinder-monster-core:YV83qiV7nEtVDPEP', 'exp2_adamantine_dragon'), // Adamantine Dragon (Young, Spellcaster) (L9)
+  bestiarySheetRow('pathfinder-monster-core:6IBevff4lJOFl539', 'exp2_empyreal_dragon'), // Empyreal Dragon (Young) (L10)
+  bestiarySheetRow('pathfinder-monster-core:qtwhQEehDrMoWusV', 'exp2_fortune_dragon'), // Fortune Dragon (Young) (L10)
+  bestiarySheetRow('pathfinder-monster-core:ADjEac8U6pNoPq6J', 'exp2_diabolic_dragon'), // Diabolic Dragon (Young) (L11)
+  bestiarySheetRow('pathfinder-monster-core-2:vj3LHkt40wGtJ3W1', 'exp2_cinder_dragon'), // Cinder Dragon (Young) (L10)
+  bestiarySheetRow('pathfinder-monster-core:HMfH0CI1CQCXB9Xr', 'exp2_pegasus'), // Pegasus (L3)
+  bestiarySheetRow('pathfinder-monster-core:Q1qjdG3i8TZuEOq6', 'exp2_centaur_herbalist'), // Centaur Herbalist (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:gTkvu3RRiDHNONzf', 'exp2_trollhound'), // Trollhound (L3)
+  bestiarySheetRow('pathfinder-monster-core:yS0bUM8R6hb4fIx2', 'exp2_weretiger'), // Weretiger (L4)
+  bestiarySheetRow('pathfinder-monster-core:h3JksV9Idr9eZLkE', 'exp2_werebear'), // Werebear (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:hoqQ2x6x1tffC6wX', 'exp2_kappa'), // Kappa (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:gUF7bigH5jyJM8AG', 'exp2_hodag'), // Hodag (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:RA2dkQJANNFjgdSt', 'exp2_catoblepas'), // Catoblepas (L12)
+  bestiarySheetRow('pathfinder-monster-core-2:RY9Xm1B6NwWuChFs', 'exp2_leprechaun'), // Leprechaun (L2)
+  bestiarySheetRow('pathfinder-monster-core:lFDYJOIp2knQ0IRY', 'exp2_jinkin'), // Jinkin (L1)
+  bestiarySheetRow('feybound-bestiary:BbIyNJDPkGKLK0Rt', 'exp2_vexgit'), // Vexgit (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:AzYYP23uGecb0Jmw', 'exp2_domovoi'), // Domovoi (L2)
+  bestiarySheetRow('pathfinder-monster-core:dY1wqHKN6PV4oJ07', 'exp2_nuckelavee'), // Nuckelavee (L9)
+  bestiarySheetRow('strength-of-thousands-bestiary:U6EEfdbaodpYZfU6', 'exp2_biloko_reaver'), // Biloko Reaver (L10)
+  bestiarySheetRow('pathfinder-monster-core-2:M6c9Trk8tzwZ2wVf', 'exp2_fuath'), // Fuath (L1)
+  bestiarySheetRow('pathfinder-monster-core:QIXc18xHrEWDmtKW', 'exp2_fey_dragonet'), // Fey Dragonet (L2)
+  bestiarySheetRow('pathfinder-monster-core:md1fhwGMwDv4NNwO', 'exp2_succubus'), // Succubus (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:R2Vgjb3Mpyq6HyjM', 'exp2_hellbound_attorney'), // Hellbound Attorney (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:66MUUmu8950MEXFf', 'exp2_evangelist'), // Evangelist (L6)
+  bestiarySheetRow('pathfinder-monster-core:3vkQLclK0z4LhAh7', 'exp2_shemhazian'), // Shemhazian (L16)
+  bestiarySheetRow('pathfinder-monster-core:hvVFocY8r72XEaqQ', 'exp2_omox'), // Omox (L12)
+  bestiarySheetRow('pathfinder-monster-core:s492qJ4psEb4FXuy', 'exp2_gylou'), // Gylou (L14)
+  bestiarySheetRow('pathfinder-monster-core:YhVYGhzNrOFQROui', 'exp2_cythnigot'), // Cythnigot (L1)
+  bestiarySheetRow('pathfinder-monster-core:P8pNcpNeXQcj6lBB', 'exp2_treerazer'), // Treerazer (L25)
+  bestiarySheetRow('pathfinder-monster-core:Q1wybC7rSc4MIF9g', 'exp2_balisse'), // Balisse (L8)
+  bestiarySheetRow('pathfinder-monster-core-2:tbdfg5ayaoHcBYCV', 'exp2_kuribu'), // Kuribu (L3)
+  bestiarySheetRow('pathfinder-monster-core:hGYIynV60GGfg8Du', 'exp2_gancanagh'), // Gancanagh (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:kOwaB2H8v9c2BXGf', 'exp2_procyal'), // Procyal (L8)
+  bestiarySheetRow('pathfinder-monster-core-2:lnaGhOB5LdNb7xB1', 'exp2_tennin'), // Tennin (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:ZLqdudajQtI8dkTT', 'exp2_stone_lion'), // Stone Lion (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:7gzLs1OP0aCZZNU9', 'exp2_draconal'), // Draconal (L20)
+  bestiarySheetRow('pathfinder-monster-core-2:n2zUhVaFXuOJE8a1', 'exp2_veranallia'), // Veranallia (L20)
+  bestiarySheetRow('pathfinder-monster-core-2:zjt9MtcggYu1cG9i', 'exp2_cave_giant'), // Cave Giant (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:dZEC0cMT0CvCOrl2', 'exp2_ash_giant'), // Ash Giant (L11)
+  bestiarySheetRow('pathfinder-monster-core-2:XbaIHmvgqjLChTKq', 'exp2_tomb_giant'), // Tomb Giant (L12)
+  bestiarySheetRow('pathfinder-monster-core:YRyTBciVtCnO7J0Z', 'exp2_rune_giant'), // Rune Giant (L16)
+  bestiarySheetRow('pathfinder-monster-core-2:yHduMu4VBVUHnssz', 'exp2_cavern_troll'), // Cavern Troll (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:1LBt5H8GekcuzDHw', 'exp2_two_headed_troll'), // Two-Headed Troll (L8)
+  bestiarySheetRow('pathfinder-monster-core:Wlupxz7dmKb6BYcr', 'exp2_caldera_oni'), // Caldera Oni (L14)
+  bestiarySheetRow('pathfinder-monster-core:X7PaA6XgvrY5ByfM', 'exp2_ogre_glutton'), // Ogre Glutton (L4)
+  // Titans 2×2 Pack (8 transparent 2×2 sheets, 32 creatures)
+  bestiarySheetRow('pathfinder-monster-core:pyTr1VOPrPYH8UNg', 'titan_megaprimatus'), // Megaprimatus (grg, L8)
+  bestiarySheetRow('pathfinder-monster-core-2:SpvzECYhPp7rKLA1', 'titan_tyrannosaurus_skeleton'), // Tyrannosaurus Skeleton (grg, L9)
+  bestiarySheetRow('lost-omens-bestiary:NvyAvzxxfb8XEQr2', 'titan_grootslang'), // Grootslang (grg, L16)
+  bestiarySheetRow('pathfinder-monster-core:fgZx6VJkVZ26GFyI', 'titan_bandersnatch'), // Bandersnatch (grg, L17)
+  bestiarySheetRow('pathfinder-monster-core:vijBriZmbUJjbJNH', 'titan_cave_worm'), // Cave Worm (grg, L13)
+  bestiarySheetRow('pathfinder-monster-core:jh3XmHoFtcGYkdJm', 'titan_magma_worm'), // Magma Worm (grg, L18)
+  bestiarySheetRow('pathfinder-monster-core:IGzoFGlVbkit8hnH', 'titan_mukradi'), // Mukradi (grg, L15)
+  bestiarySheetRow('pathfinder-monster-core-2:Hk2cd4HlPbhBJKfx', 'titan_baomal'), // Baomal (grg, L20)
+  bestiarySheetRow('pathfinder-monster-core:JRBUBgJymEeEE4hm', 'titan_crag_linnorm'), // Crag Linnorm (grg, L14)
+  bestiarySheetRow('pathfinder-monster-core:Np5Z7RMQzvSNnH0h', 'titan_ice_linnorm'), // Ice Linnorm (grg, L17)
+  bestiarySheetRow('pathfinder-monster-core-2:L0GbthgIX8icmRhF', 'titan_coral_dragon'), // Coral Dragon (Ancient) (grg, L17)
+  bestiarySheetRow('pathfinder-monster-core-2:NrfzOgCuPadLmKwj', 'titan_phase_dragon'), // Phase Dragon (Ancient) (grg, L18)
+  bestiarySheetRow('pathfinder-monster-core:zQraVA7SUjd6qGNh', 'titan_deadly_mantis'), // Deadly Mantis (grg, L11)
+  bestiarySheetRow('pathfinder-monster-core:eP4a0FAbus3tNTbc', 'titan_goliath_spider'), // Goliath Spider (grg, L11)
+  bestiarySheetRow('pathfinder-bestiary-2:r3yLNfqS00g8sdrT', 'titan_duneshaker_solifugid'), // Duneshaker Solifugid (grg, L18)
+  bestiarySheetRow('pathfinder-monster-core-2:jaKVhw83CPKpW9UJ', 'titan_animated_trebuchet'), // Animated Trebuchet (grg, L13)
+  bestiarySheetRow('pathfinder-monster-core:Oq31fcKwH0EE9R89', 'titan_elemental_avalanche'), // Elemental Avalanche (huge, L11)
+  bestiarySheetRow('pathfinder-monster-core:mx2Xpra7bRJP0GuX', 'titan_elemental_hurricane'), // Elemental Hurricane (huge, L11)
+  bestiarySheetRow('pathfinder-monster-core:yYicb7uJH4EaBO4v', 'titan_elemental_inferno'), // Elemental Inferno (huge, L11)
+  bestiarySheetRow('pathfinder-monster-core-2:zEystWZ5lvDsnTqF', 'titan_icewyrm'), // Icewyrm (huge, L10)
+  bestiarySheetRow('pathfinder-monster-core:6mdq7UV9gFXAEOpJ', 'titan_great_cyclops'), // Great Cyclops (huge, L12)
+  bestiarySheetRow('pathfinder-monster-core-2:4Ay3tf49upoyaJrg', 'titan_jotund_troll'), // Jotund Troll (huge, L15)
+  bestiarySheetRow('pathfinder-monster-core:VGPtiSeeT7CYgWrv', 'titan_island_oni'), // Island Oni (huge, L17)
+  bestiarySheetRow('pathfinder-monster-core-2:CNbPWUHtLgNIeft5', 'titan_berberoka'), // Berberoka (huge, L15)
+  bestiarySheetRow('lost-omens-bestiary:NgxX7OjbK40eRFde', 'titan_sovereign_dragon'), // Sovereign Dragon (Adult) (huge, L15)
+  bestiarySheetRow('pathfinder-monster-core-2:maz62hCQDR9ZktsA', 'titan_requiem_dragon'), // Requiem Dragon (Adult) (huge, L15)
+  bestiarySheetRow('strength-of-thousands-bestiary:CXtkMa5cGeAD8uvm', 'titan_cataclysm_beetle'), // Cataclysm Beetle (huge, L18)
+  bestiarySheetRow('pathfinder-monster-core-2:K8oGb2B4KCgXGN9W', 'titan_grisantian_lion'), // Grisantian Lion (huge, L12)
+  bestiarySheetRow('pathfinder-monster-core:I00S3LWnDJfCn4zv', 'titan_giant_animated_statue'), // Giant Animated Statue (huge, L7)
+  bestiarySheetRow('pathfinder-monster-core:wfZoM7RfFzkmK7hI', 'titan_paleohemoth'), // Paleohemoth (huge, L12)
+  bestiarySheetRow('strength-of-thousands-bestiary:3vLu5145ORD6vcCJ', 'titan_gold_defender'), // Gold Defender (huge, L13)
+  bestiarySheetRow('pathfinder-monster-core-2:zs7dPbTetShR8T3D', 'titan_arboreal_archive'), // Arboreal Archive (huge, L12)
+  // Expansion Pack 3 (12 transparent 4×2 sheets, 96 creatures)
+  bestiarySheetRow('pathfinder-npc-core:BYpxg06tP5hI6CzQ', 'exp3_innkeeper'), // Innkeeper (L1)
+  bestiarySheetRow('pathfinder-npc-core:h4gPulyY9uzkAbyo', 'exp3_apothecary'), // Apothecary (L-1)
+  bestiarySheetRow('pathfinder-npc-core:GXmIABEvzmySOHRH', 'exp3_physician'), // Physician (L-1)
+  bestiarySheetRow('pathfinder-npc-core:qCKNT6U8O0su578A', 'exp3_merchant'), // Merchant (L-1)
+  bestiarySheetRow('pathfinder-npc-core:HKQofrjurRdgEq3p', 'exp3_mayor'), // Mayor (L0)
+  bestiarySheetRow('pathfinder-npc-core:vfFB2za4zaQnXYIa', 'exp3_judge'), // Judge (L-1)
+  bestiarySheetRow('pathfinder-npc-core:0t2jNg5tpwWbCYx4', 'exp3_gravedigger'), // Gravedigger (L1)
+  bestiarySheetRow('pathfinder-npc-core:a36bfgbqp1lt2bik', 'exp3_urchin'), // Urchin (L-1)
+  bestiarySheetRow('pathfinder-npc-core:taNAx8xPuOJ3EmxC', 'exp3_harrow_reader'), // Harrow Reader (L-1)
+  bestiarySheetRow('pathfinder-npc-core:GkatOjGPdFT9z0od', 'exp3_librarian'), // Librarian (L-1)
+  bestiarySheetRow('pathfinder-npc-core:UWBT8xEvGfHaAj0U', 'exp3_court_historian'), // Court Historian (L-1)
+  bestiarySheetRow('pathfinder-npc-core:zUTlzjTKLyOc8bRM', 'exp3_pilgrim_of_irori'), // Pilgrim of Irori (L-1)
+  bestiarySheetRow('pathfinder-npc-core:oAKCSQ9z2bLTO9sr', 'exp3_abbot_of_abadar'), // Abbot of Abadar (L1)
+  bestiarySheetRow('pathfinder-npc-core:dwzAEnCBpDWnZBWr', 'exp3_acolyte_of_iomedae'), // Acolyte of Iomedae (L1)
+  bestiarySheetRow('pathfinder-npc-core:J0JoIeg82JCQj3Fm', 'exp3_druid_initiate'), // Druid Initiate (L1)
+  bestiarySheetRow('pathfinder-npc-core:uTGGtpKUotQep27v', 'exp3_penitent_of_calistria'), // Penitent of Calistria (L0)
+  bestiarySheetRow('pathfinder-monster-core:BIZfjoz8DZt75EDn', 'exp3_kobold_warrior'), // Kobold Warrior (L-1)
+  bestiarySheetRow('pathfinder-monster-core:IjFlp5eVVTEg902W', 'exp3_dwarf_warrior'), // Dwarf Warrior (L1)
+  bestiarySheetRow('pathfinder-monster-core:sd6BsHgVrw4FgR70', 'exp3_elf_ranger'), // Elf Ranger (L1)
+  bestiarySheetRow('pathfinder-monster-core:V90OYOMyyPLPJuod', 'exp3_orc_veteran'), // Orc Veteran (L1)
+  bestiarySheetRow('pathfinder-monster-core:WZRHV2WU0SkpbtJI', 'exp3_lizardfolk_defender'), // Lizardfolk Defender (L1)
+  bestiarySheetRow('pathfinder-monster-core:s2TkernjfKVEhlJY', 'exp3_boggard_scout'), // Boggard Scout (L1)
+  bestiarySheetRow('pathfinder-npc-core:AhyWwDKH1gIVSfys', 'exp3_kholo_pragmatist'), // Kholo Pragmatist (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:Eo3xxyRwtaynkjoD', 'exp3_tripkee_scout'), // Tripkee Scout (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:WQdWybW4owJWdEnQ', 'exp3_fetchling_scout'), // Fetchling Scout (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:gZL6zc7tQAmBKXpx', 'exp3_oread_guard'), // Oread Guard (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:yFFw1Gsd4teXA97L', 'exp3_undine_hydromancer'), // Undine Hydromancer (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:XbQEXEBwPsBMzxqN', 'exp3_sylph_sneak'), // Sylph Sneak (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:nLlS3MBFCO3DKwBX', 'exp3_suli_dune_dancer'), // Suli Dune Dancer (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:M0R0oJXi5e01jxWe', 'exp3_naari_pyrochemist'), // Naari Pyrochemist (L1)
+  bestiarySheetRow('pathfinder-monster-core:ZXiFjrQbhvboEZTL', 'exp3_azarketi_crab_catcher'), // Azarketi Crab Catcher (L0)
+  bestiarySheetRow('pathfinder-monster-core-2:uH1EFwWGCyrMcsbb', 'exp3_deep_one_hybrid'), // Deep One Hybrid (L1)
+  bestiarySheetRow('pathfinder-npc-core:GuYToKMrt5mxxZW6', 'exp3_gunsmith'), // Gunsmith (L1)
+  bestiarySheetRow('pathfinder-npc-core:szslWxJGvht4aM3j', 'exp3_combat_engineer'), // Combat Engineer (L1)
+  bestiarySheetRow('pathfinder-npc-core:sYcMzx8RcgaIxyLu', 'exp3_grave_robber'), // Grave Robber (L1)
+  bestiarySheetRow('pathfinder-npc-core:5KojtpJA0T5xoum4', 'exp3_acrobat'), // Acrobat (L2)
+  bestiarySheetRow('pathfinder-npc-core:r7nprCpuqhEulxjD', 'exp3_dancer'), // Dancer (L1)
+  bestiarySheetRow('pathfinder-npc-core:3jkmJgV4zwygUqLy', 'exp3_bodyguard'), // Bodyguard (L1)
+  bestiarySheetRow('pathfinder-npc-core:DsyCuAx23QkztXNF', 'exp3_goblin_chef'), // Goblin Chef (L1)
+  bestiarySheetRow('pathfinder-monster-core:L39Fr3dewrvIK2LE', 'exp3_halfling_troublemaker'), // Halfling Troublemaker (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:MovMBbHEln0TUlYh', 'exp3_shikigami'), // Shikigami (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:X6Avn6djuSmMPGrG', 'exp3_kodama'), // Kodama (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:mPFQENrVt5xhML1T', 'exp3_zuishin'), // Zuishin (L10)
+  bestiarySheetRow('pathfinder-monster-core-2:440q9qZ4A7fDNQJQ', 'exp3_betobeto_san'), // Betobeto-San (L12)
+  bestiarySheetRow('pathfinder-monster-core:nFhAJSpbJz1w71EU', 'exp3_raktavarna'), // Raktavarna (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:K5ahJfASpyXA2WqM', 'exp3_shokasura'), // Shokasura (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:gdr3v0rBehOKnh82', 'exp3_harakasura'), // Hārakasura (L7)
+  bestiarySheetRow('pathfinder-monster-core:PcBcC9HZBrM4gWu3', 'exp3_raja_krodha'), // Raja-Krodha (L10)
+  bestiarySheetRow('pathfinder-monster-core:N98ug9jQHqeFoK1N', 'exp3_ghost_commoner'), // Ghost Commoner (L4)
+  bestiarySheetRow('pathfinder-bestiary-2:hIWzgjW2E2K6ImPA', 'exp3_bog_mummy'), // Bog Mummy (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:H2awmVR3ENs0VeYg', 'exp3_lovelorn'), // Lovelorn (L4)
+  bestiarySheetRow('strength-of-thousands-bestiary:ybYXRItLGKw7oHsO', 'exp3_drenchdead'), // Drenchdead (L12)
+  bestiarySheetRow('pathfinder-bestiary-2:e0PXAtnDnJo4ggFX', 'exp3_vrykolakas_ancient'), // Vrykolakas Ancient (L13)
+  bestiarySheetRow('strength-of-thousands-bestiary:GDEJworKvYKhniBU', 'exp3_sparkeater'), // Sparkeater (L14)
+  bestiarySheetRow('strength-of-thousands-bestiary:EyRDvDy5hWX7fUFR', 'exp3_sunburst_corpse'), // Sunburst Corpse (L14)
+  bestiarySheetRow('strength-of-thousands-bestiary:0QsSJ1LbSRrmRgHL', 'exp3_reborn_sun_warrior'), // Reborn Sun Warrior (L11)
+  bestiarySheetRow('pathfinder-monster-core-2:eEnyd5lwBY9wtgSS', 'exp3_wyrwood_sneak'), // Wyrwood Sneak (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:Hc3WmoUIoGTKttiP', 'exp3_poppet_mage'), // Poppet Mage (L2)
+  bestiarySheetRow('strength-of-thousands-bestiary:rGZsMD3loampnRRo', 'exp3_shieldbearer_construct'), // Shieldbearer Construct (L2)
+  bestiarySheetRow('strength-of-thousands-bestiary:LZTr8YH6JGRGc8Fz', 'exp3_bramble_champion_construct'), // Bramble Champion Construct (L3)
+  bestiarySheetRow('pathfinder-bestiary-2:7UBCht1tQfeba2Ih', 'exp3_wood_golem'), // Wood Golem (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:Maj1QnVcPU84O55X', 'exp3_divine_warden_of_pharasma'), // Divine Warden of Pharasma (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:L10I8M22nLRERxY8', 'exp3_swordkeeper'), // Swordkeeper (L10)
+  bestiarySheetRow('pathfinder-monster-core:GUjtk2h6Yj0NKifF', 'exp3_charnel_creation'), // Charnel Creation (L8)
+  bestiarySheetRow('strength-of-thousands-bestiary:ST4oQnNs5ePZIrZc', 'exp3_contemplative'), // Contemplative (L2)
+  bestiarySheetRow('pathfinder-bestiary-2:h4SZ3U9at7aT0ASv', 'exp3_spirit_naga'), // Spirit Naga (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:vLgNUa2zB9FPwfhB', 'exp3_blood_painter'), // Blood Painter (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:zzQEec5eoMKRCcnx', 'exp3_narrik'), // Narrik (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:NE7DrsBhrbZfRz1Z', 'exp3_sceaduinar'), // Sceaduinar (L7)
+  bestiarySheetRow('pathfinder-monster-core:yj2nhIS8ZsAJh2l5', 'exp3_rhu_chalik'), // Rhu-Chalik (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:TExLkHMs37EL7uzZ', 'exp3_incutilis'), // Incutilis (L2)
+  bestiarySheetRow('pathfinder-monster-core-2:KTLPENmqBoOpdkAt', 'exp3_worm_prophet'), // Worm Prophet (L12)
+  bestiarySheetRow('pathfinder-monster-core:ciLdEf6sld8h2a2j', 'exp3_voidworm'), // Voidworm (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:XyEQrWOQU59qCwRo', 'exp3_akizendri'), // Akizendri (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:n1KQRInuKkFRM7ot', 'exp3_esobok'), // Esobok (L3)
+  bestiarySheetRow('pathfinder-monster-core:cRBVKMNukkRgELMs', 'exp3_azuretzi'), // Azuretzi (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:JumkQRD1Cn4TF5XS', 'exp3_naunet'), // Naunet (L7)
+  bestiarySheetRow('pathfinder-monster-core-2:SQVXMMEaEu9wun3Q', 'exp3_shoki'), // Shoki (L9)
+  bestiarySheetRow('pathfinder-monster-core:Ccjg08wVRO43YlTf', 'exp3_jann'), // Jann (L4)
+  bestiarySheetRow('pathfinder-monster-core:dfshMY9yEEXOUoMo', 'exp3_quatoid'), // Quatoid (L7)
+  bestiarySheetRow('pathfinder-monster-core:MSm1im7lZA5i82rz', 'exp3_air_scamp'), // Air Scamp (L1)
+  bestiarySheetRow('pathfinder-monster-core:Fn5ZKPwiaXm242Np', 'exp3_water_scamp'), // Water Scamp (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:WrczIpL6U4KotDD0', 'exp3_earthen_destrier'), // Earthen Destrier (L4)
+  bestiarySheetRow('pathfinder-monster-core-2:UIRu1RDIjv8ueYJr', 'exp3_living_thunderclap'), // Living Thunderclap (L4)
+  bestiarySheetRow('pathfinder-monster-core:4Ejgj6p1LAu1RAN3', 'exp3_living_landslide'), // Living Landslide (L5)
+  bestiarySheetRow('pathfinder-monster-core:XgGeD4fz5m7nQQlN', 'exp3_living_whirlwind'), // Living Whirlwind (L5)
+  bestiarySheetRow('pathfinder-monster-core-2:USDlLyXSuwUwGIoo', 'exp3_blizzardborn'), // Blizzardborn (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:oo6wVzEKDYTb62Ai', 'exp3_granite_glyptodont'), // Granite Glyptodont (L8)
+  bestiarySheetRow('pathfinder-monster-core-2:dGKDg0Wp5jSrZx8r', 'exp3_lacridaemon'), // Lacridaemon (L3)
+  bestiarySheetRow('pathfinder-monster-core-2:cneF8jYlvluvLkZM', 'exp3_doru'), // Doru (L1)
+  bestiarySheetRow('pathfinder-monster-core-2:2Uz8i4Q3xaECmemr', 'exp3_aghash'), // Aghash (L4)
+  bestiarySheetRow('pathfinder-monster-core:mOr6eIUhNuggjCKH', 'exp3_vescavor_queen'), // Vescavor Queen (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:zstEJQKVAKoMskcM', 'exp3_ahuizotl'), // Ahuizotl (L6)
+  bestiarySheetRow('pathfinder-monster-core-2:zGdsQWq6uHjE7TSx', 'exp3_tikbalang'), // Tikbalang (L9)
+  bestiarySheetRow('pathfinder-monster-core-2:B9XWYO1yD0VFXphr', 'exp3_mix_coatl'), // Mix Coatl (L8)
+  bestiarySheetRow('pathfinder-monster-core-2:Olett4ib6Xik7qYt', 'exp3_cunning_fox'), // Cunning Fox (L1)
 ];
 
 export const ENEMY_SPRITE_ENTRIES: readonly EnemySpriteEntry[] = Object.freeze([
