@@ -6,7 +6,9 @@ import {canParticipate,challengeModifier,challengePerceptionModifier,resolveChal
 import {ALL_SKILLS} from '../pf2eRules';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 import {applyCombatCarrySettlement} from '../combatCarriedItems';
-import {ATTITUDES,CLUES,FOES,MAX_FOES,NPCS,foesXp,type Attitude,type FoeKind,type FoePick} from './tavernStory';
+import {creatureXp} from '../pf2eRules';
+import {lookupCreature} from '../bestiary';
+import {ATTITUDES,TAVERN_WORLD,type Attitude,type FoePick,type World} from './tavernStory';
 
 /** The DM proposes in this vocabulary; everything below decides. Nothing the DM writes changes the game any other way. */
 export type CheckSkill=SkillKey|'perception';
@@ -43,7 +45,7 @@ export interface TavernState {
 }
 
 export function newTavern(party:readonly CharacterSheet[],opening:string,run:string):TavernState {
-  return {version:1,run,log:[{kind:'dm',text:opening,raw:opening}],notes:[],attitudes:Object.fromEntries(NPCS.map(n=>[n.id,n.start])),clues:[],tried:[],
+  return {version:1,run,log:[{kind:'dm',text:opening,raw:opening}],notes:[],attitudes:Object.fromEntries(TAVERN_WORLD.npcs.map(n=>[n.id,n.start])),clues:[],tried:[],
     goodwill:null,pendingCheck:null,pendingFight:null,lastRoll:null,fightsDone:0,party:structuredClone([...party]),finished:null,refusals:[],calls:0,chars:0};
 }
 export const partyLevel=(party:readonly CharacterSheet[])=>Math.max(1,Math.round(party.reduce((s,p)=>s+p.level,0)/Math.max(1,party.length)));
@@ -59,18 +61,19 @@ export const bestHero=(party:readonly CharacterSheet[],skill:CheckSkill)=>
   party.filter(canParticipate).sort((a,b)=>heroModifier(b,skill)-heroModifier(a,skill))[0] as CharacterSheet|undefined;
 
 const str=(v:unknown,max=160)=>typeof v==='string'?v.trim().slice(0,max):'';
-const clueOpen=(state:TavernState,id:string)=>{const c=CLUES.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
+const clueOpen=(world:World,state:TavernState,id:string)=>{const c=world.clues.find(x=>x.id===id);return !!c&&!state.clues.includes(id)&&(!c.needs||state.clues.includes(c.needs));};
 const attitudeAt=(state:TavernState,npc:string)=>ATTITUDES.indexOf(state.attitudes[npc]);
 const EASE_ORDER:readonly Ease[]=['easy','standard','hard','extreme'];
-export const npcPresent=(state:TavernState,id:string)=>{const n=NPCS.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil));};
+export const worldFoesXp=(world:World,foes:readonly FoePick[],level:number)=>foes.reduce((sum,f)=>sum+creatureXp(lookupCreature(world.foes[f.kind].id)!.level,level),0);
+export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil));};
 
-function learn(state:TavernState,id:string):TavernState {
-  const clue=CLUES.find(c=>c.id===id)!;
+function learn(world:World,state:TavernState,id:string):TavernState {
+  const clue=world.clues.find(c=>c.id===id)!;
   return {...state,clues:[...state.clues,id],log:[...state.log,{kind:'engine',tone:'good',text:'Learned: '+clue.known}]};
 }
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
-export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result'):TavernState {
+export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD):TavernState {
   let state:TavernState={...input,refusals:[]};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
   const level=partyLevel(state.party);
@@ -84,10 +87,10 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         if(after==='result'){refuse('A result has just been narrated; wait for the player before asking for another check.');break;}
         if(!isCheckSkill(r.skill)){refuse('Unknown skill "'+str(r.skill,30)+'".');break;}
         let ease:Ease=EASE_ORDER.includes(r.difficulty as Ease)?r.difficulty as Ease:'standard';
-        const clue=str(r.clue,20)||undefined,npc=NPCS.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc))?String(r.npc):undefined;
-        if(clue&&!clueOpen(state,clue)){refuse('Clue "'+clue+'" is not available yet or is already known. Ask for the check without it, or let the story lead there first.');break;}
+        const clue=str(r.clue,20)||undefined,npc=world.npcs.some(n=>n.id===r.npc)&&npcPresent(state,String(r.npc),world)?String(r.npc):undefined;
+        if(clue&&!clueOpen(world,state,clue)){refuse('Clue "'+clue+'" is not available yet or is already known. Ask for the check without it, or let the story lead there first.');break;}
         if(clue){
-          const least=CLUES.find(c=>c.id===clue)!.ease;
+          const least=world.clues.find(c=>c.id===clue)!.ease;
           if(EASE_ORDER.indexOf(ease)<EASE_ORDER.indexOf(least))ease=least;
           if(state.tried.includes(clue+':'+r.skill)){refuse('The party already failed '+r.skill+' for "'+clue+'". They need a different approach.');break;}
         }
@@ -102,49 +105,49 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
       }
       case 'fight':{
         if(waiting){refuse('Only one check or fight at a time.');break;}
-        if(state.fightsDone>=2){refuse('Two fights is all this scene has room for. Resolve it by talking.');break;}
+        if(state.fightsDone>=world.maxFights){refuse('This scene has no room for another fight. Resolve it by talking.');break;}
         let foes:FoePick[]=(Array.isArray(r.foes)?r.foes:[]).flatMap(f=>{
           const kind=typeof f==='string'?f:f&&typeof f==='object'?(f as {kind?:unknown}).kind:undefined;
           const name=f&&typeof f==='object'?str((f as {name?:unknown}).name,28):'';
-          return typeof kind==='string'&&kind in FOES?[{kind:kind as FoeKind,...(name?{name}:{})}]:[];
-        }).slice(0,MAX_FOES);
+          return typeof kind==='string'&&Object.hasOwn(world.foes,kind)?[{kind:kind,...(name?{name}:{})}]:[];
+        }).slice(0,world.maxFoes);
         if(!foes.length){refuse('A fight needs foes from the list.');break;}
         // Keep it a fair fight: Moderate by default, Severe only for a fight the party has earned.
         // Weaker foes stand in before anyone is left out, so a crew stays a crew.
-        const cap=r.dangerous===true?120:90,xp=(f:FoePick)=>foesXp([f],level),weakest=foesXp([{kind:'dockhand'}],level);
-        while(foesXp(foes,level)>cap){
+        const cap=r.dangerous===true?120:90,xp=(f:FoePick)=>worldFoesXp(world,[f],level),weakest=worldFoesXp(world,[{kind:world.weakest}],level);
+        while(worldFoesXp(world,foes,level)>cap){
           const last=foes.findLastIndex(f=>xp(f)>weakest);
-          if(last>0||(last===0&&foes.length===1))foes=foes.map((f,i)=>i===last?{kind:'dockhand',...(f.name?{name:f.name}:{})}:f);
+          if(last>0||(last===0&&foes.length===1))foes=foes.map((f,i)=>i===last?{kind:world.weakest,...(f.name?{name:f.name}:{})}:f);
           else if(foes.length>1)foes=foes.slice(0,-1);
           else break;
         }
-        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:foesXp(foes,level)}};
+        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:worldFoesXp(world,foes,level)}};
         break;
       }
       case 'attitude':{
         const npc=String(r.npc),change=Math.sign(Number(r.change)||0);
-        if(!npcPresent(state,npc)||!change){refuse('Attitude needs a present NPC and +1 or -1.');break;}
+        if(!npcPresent(state,npc,world)||!change){refuse('Attitude needs a present NPC and +1 or -1.');break;}
         if(change>0){
           if(state.goodwill?.npc!==npc||state.goodwill.steps<1){refuse(npc+' warms up only after a successful check aimed at them.');break;}
           state={...state,goodwill:{npc,steps:state.goodwill.steps-1}};
         }
         const next=ATTITUDES[Math.max(0,Math.min(4,attitudeAt(state,npc)+change))];
         if(next===state.attitudes[npc])break;
-        state={...state,attitudes:{...state.attitudes,[npc]:next},log:[...state.log,{kind:'engine',tone:change>0?'good':'bad',text:NPCS.find(n=>n.id===npc)!.name+' is now '+next+'.'}]};
+        state={...state,attitudes:{...state.attitudes,[npc]:next},log:[...state.log,{kind:'engine',tone:change>0?'good':'bad',text:world.npcs.find(n=>n.id===npc)!.name+' is now '+next+'.'}]};
         break;
       }
       case 'reveal':{
-        const id=str(r.clue,20),clue=CLUES.find(c=>c.id===id);
-        if(!clue||!clueOpen(state,id)){refuse('Clue "'+id+'" cannot be revealed now.');break;}
-        if(!clue.teller||!npcPresent(state,clue.teller)||attitudeAt(state,clue.teller)<3){refuse('Nobody present is friendly enough to give up "'+id+'". It takes a check.');break;}
-        state=learn(state,id);
+        const id=str(r.clue,20),clue=world.clues.find(c=>c.id===id);
+        if(!clue||!clueOpen(world,state,id)){refuse('Clue "'+id+'" cannot be revealed now.');break;}
+        if(!clue.teller||!npcPresent(state,clue.teller,world)||attitudeAt(state,clue.teller)<3){refuse('Nobody present is friendly enough to give up "'+id+'". It takes a check.');break;}
+        state=learn(world,state,id);
         break;
       }
       case 'note':{const text=str(r.text,180);if(text)state={...state,notes:[...state.notes.filter(n=>n!==text),text].slice(-14)};break;}
       case 'finish':{
-        if(!state.clues.includes('tonight')){refuse('The party does not yet know what happens at midnight, so the scene is not over.');break;}
+        if(!world.finishClue||!state.clues.includes(world.finishClue)){refuse('The scene is not over yet.');break;}
         if(waiting){refuse('Finish after the check or fight is settled.');break;}
-        state={...state,finished:str(r.summary,400)||'The party leaves the Tilted Keg for Gull Rock.'};
+        state={...state,finished:str(r.summary,400)||'The scene ends.'};
         break;
       }
       default:refuse('Unknown request "'+str(r.do,30)+'".');
@@ -167,23 +170,23 @@ export function rollCheck(state:TavernState,heroId:string,die:DieRoller,reroll=f
     log:[...state.log,{kind:'engine',tone:degree==='success'||degree==='criticalSuccess'?'good':'bad',text}]};
 }
 /** Fixes the outcome of the last roll: opens its clue, or closes that approach. */
-export function settleRoll(state:TavernState):TavernState {
+export function settleRoll(state:TavernState,world:World=TAVERN_WORLD):TavernState {
   const roll=state.lastRoll;
   if(!roll)return state;
   const won=roll.degree==='success'||roll.degree==='criticalSuccess',{check}=roll;
   let next:TavernState={...state,lastRoll:null};
   if(won){
     if(check.npc)next={...next,goodwill:{npc:check.npc,steps:roll.degree==='criticalSuccess'?2:1}};
-    if(check.clue&&clueOpen(next,check.clue))next=learn(next,check.clue);
+    if(check.clue&&clueOpen(world,next,check.clue))next=learn(world,next,check.clue);
   }else if(check.clue)next={...next,tried:[...next.tried,check.clue+':'+check.skill]};
   return next;
 }
 
 /** Carries wounds, slots and spent items out of the fight. Nobody dies in this trial scene: the fallen are patched up to 1 HP. */
-export function settleFight(state:TavernState,payload:CombatCompletionPayload):TavernState {
+export function settleFight(state:TavernState,payload:CombatCompletionPayload,world:World=TAVERN_WORLD):TavernState {
   const fight=state.pendingFight;
   if(!fight)return state;
-  const names=fight.foes.map(f=>f.name||FOES[f.kind].name).join(', ');
+  const names=fight.foes.map(f=>f.name||world.foes[f.kind].name).join(', ');
   const party=state.party.map(pc=>{
     const carry=payload.carryByPc?.[pc.id],base=carry?applyCombatCarrySettlement(pc,carry):pc;
     const hp=payload.survivingHp[pc.id]??pc.currentHp;
@@ -193,9 +196,9 @@ export function settleFight(state:TavernState,payload:CombatCompletionPayload):T
   });
   const down=state.party.filter(pc=>(payload.survivingHp[pc.id]??1)<=0).map(p=>p.name);
   const text=payload.victory?`The party won the fight against ${names} in ${payload.rounds} rounds.${down.length?` ${down.join(' and ')} went down and was patched up to 1 HP.`:''}`
-    :`The party lost the fight against ${names}. They come round in the cellar at 1 HP, where Maren had them dragged to safety.`;
+    :`The party lost the fight against ${names}. ${world.defeatText}`;
   let next:TavernState={...state,party,pendingFight:null,fightsDone:state.fightsDone+1,log:[...state.log,{kind:'engine',tone:payload.victory?'good':'bad',text}]};
   // Losing moves the story on instead of ending it.
-  if(!payload.victory)for(const id of ['fear','pell'])if(!next.clues.includes(id))next=learn(next,id);
+  if(!payload.victory)for(const id of world.defeatClues)if(!next.clues.includes(id))next=learn(world,next,id);
   return next;
 }

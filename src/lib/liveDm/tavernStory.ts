@@ -1,5 +1,4 @@
 import {compileEncounterSpec} from '../campaigns/apFramework/compiler';
-import {creatureXp} from '../pf2eRules';
 import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
 import {FULLBODY_TOKEN_ASSETS,NPC_GENERATED_PORTRAITS} from '../../data/tokenAssetCatalog';
 import {lookupCreature} from '../bestiary';
@@ -56,9 +55,14 @@ export const FOES={
   bosun:{id:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',name:'Bosun'},
 } as const satisfies Record<string,{id:string;name:string;portraitUrl?:string}>;
 export type FoeKind=keyof typeof FOES;
-export interface FoePick {kind:FoeKind;name?:string}
+export interface FoePick {kind:string;name?:string}
+/** What the referee needs to know about any scene, authored here or loaded from a campaign file. */
+export interface World {
+  npcs:readonly StoryNpc[];clues:readonly Clue[];foes:Readonly<Record<string,{id:string;name:string;portraitUrl?:string}>>;
+  /** The foe that stands in when a fight is over budget. */
+  weakest:string;maxFoes:number;maxFights:number;finishClue?:string;defeatText:string;defeatClues:readonly string[];
+}
 export const foeLevel=(kind:FoeKind)=>lookupCreature(FOES[kind].id)!.level;
-export const foesXp=(foes:readonly FoePick[],partyLevel:number)=>foes.reduce((sum,f)=>sum+creatureXp(foeLevel(f.kind),partyLevel),0);
 
 const W=18,H=24;
 /** Terrain read off the painted tavern map, square by square. */
@@ -79,17 +83,18 @@ export const TAVERN_TILES:GridTile[]=(()=>{
 })();
 const PC_SPAWNS=[{x:11,y:10},{x:11,y:12},{x:10,y:9},{x:10,y:13}];
 const FOE_SPAWNS=[{x:5,y:10},{x:5,y:13},{x:6,y:8},{x:5,y:16},{x:6,y:12},{x:7,y:17}];
-export const MAX_FOES=FOE_SPAWNS.length;
+export const TAVERN_WORLD:World={npcs:NPCS,clues:CLUES,foes:FOES,weakest:'dockhand',maxFoes:FOE_SPAWNS.length,maxFights:2,finishClue:'tonight',
+  defeatText:'They come round in the cellar at 1 HP, where Maren had them dragged to safety.',defeatClues:['fear','pell']};
 
 export function buildTavernFight(id:string,foes:readonly FoePick[],partyLevel:number,reason:string):CombatEncounterData {
-  const counts:Partial<Record<FoeKind,number>>={},total=(k:FoeKind)=>foes.filter(f=>f.kind===k).length;
+  const counts:Record<string,number>={},total=(k:string)=>foes.filter(f=>f.kind===k).length;
   return compileEncounterSpec({
     id,title:'Brawl at the Tilted Keg',subtitle:reason,description:reason,intendedPartyLevel:partyLevel,
     gridWidth:W,gridHeight:H,ambientLight:'bright',terrainTiles:TAVERN_TILES,pcSpawns:PC_SPAWNS,
     lightSources:[{id:'hearth',x:3,y:12,brightRadiusFt:20,dimRadiusFt:40,label:'Hearth'}],
     backgroundMapUrl:FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,hasSpectators:true,
     creatures:foes.map((f,i)=>{
-      const foe:{id:string;name:string;portraitUrl?:string}=FOES[f.kind],n=counts[f.kind]=(counts[f.kind]??0)+1;
+      const foe:{id:string;name:string;portraitUrl?:string}=FOES[f.kind as FoeKind],n=counts[f.kind]=(counts[f.kind]??0)+1;
       return {compendiumId:foe.id,id:`${id}-foe-${i+1}`,name:f.name||(total(f.kind)>1?`${foe.name} ${n}`:foe.name),
         spawnX:FOE_SPAWNS[i].x,spawnY:FOE_SPAWNS[i].y,...(foe.portraitUrl?{portraitUrl:foe.portraitUrl}:{})};
     }),

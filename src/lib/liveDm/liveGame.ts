@@ -1,0 +1,31 @@
+import type {CharacterSheet,CombatEncounterData} from '../../types/pf2e';
+import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
+import {exploringParty} from '../rules/exploration/standingEffects';
+import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
+import {CLUES,NPCS,OPENING,TAVERN_WORLD,buildTavernFight,type StoryNpc,type World} from './tavernStory';
+import {applyDmRequests,newTavern,settleFight,settleRoll,type PendingFight,type TavernState} from './referee';
+import {dmTurns,type DmTurn} from './dmPrompt';
+
+/** What the live DM screen needs from a story. */
+export interface LiveGame<S extends TavernState> {
+  key:string;allNpcs:readonly StoryNpc[];victory:string;
+  title(state:S):string;subtitle(state:S):string;image(state:S):string;
+  fresh(party:readonly CharacterSheet[],run:string):S;
+  world(state:S):World;facts(state:S):string[];
+  turns(state:S,after:'player'|'result'):DmTurn[];
+  apply(state:S,requests:readonly unknown[],after:'player'|'result',roster:readonly CharacterSheet[]):S;
+  settleRoll(state:S):S;settleFight(state:S,payload:CombatCompletionPayload):S;
+  buildFight(state:S,fight:PendingFight,level:number):CombatEncounterData;
+  /** The DM looked something up and must answer again with what it found. */
+  wantsFollowUp?(state:S):boolean;
+  recap?(state:S):DmTurn[]|null;foldRecap?(state:S,reply:string):S;
+  journal?(state:S):{title:string;text:string;detail:string}[];
+}
+export const TAVERN_GAME:LiveGame<TavernState>={
+  key:'live-dm-tavern',allNpcs:NPCS,victory:'The last of them goes down among the broken stools.',
+  title:()=>'The Tilted Keg',subtitle:s=>`Live DM · ${s.clues.length} of ${CLUES.length} clues`,image:()=>FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
+  fresh:(party,run)=>newTavern(exploringParty(party),OPENING,run),world:()=>TAVERN_WORLD,
+  facts:s=>CLUES.filter(c=>s.clues.includes(c.id)).map(c=>c.known),
+  turns:dmTurns,apply:(s,r,after)=>applyDmRequests(s,r,after),settleRoll:s=>settleRoll(s),settleFight:(s,p)=>settleFight(s,p),
+  buildFight:(_,f,level)=>buildTavernFight(f.id,f.foes,level,f.reason),
+};

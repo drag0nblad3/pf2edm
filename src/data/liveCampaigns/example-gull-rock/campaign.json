@@ -1,0 +1,17 @@
+{
+  "id": "example-gull-rock",
+  "title": "Example: The Dark Minute",
+  "levelRange": {"min": 1, "max": 1},
+  "tone": "Stormy harbour adventure. Tense, warm-hearted, a little funny.",
+  "premise": "The Gull Rock lighthouse goes dark for one minute at midnight, and ships die on the rocks. The Merry Constance arrives tonight with forty passengers. The party is on its way to keep the light burning.",
+  "plot": "Salvagers led by Corl Hasp profit from the wrecks. Someone at the lighthouse is helping them. The party must reach the lamp before midnight, stop the shuttering, and decide what becomes of whoever did it.",
+  "startScene": "causeway",
+  "npcs": [
+    {"id": "sela", "name": "Sela Marsh", "role": "Harbour watch clerk", "portrait": "watchClerkSela", "start": "indifferent", "voice": "Dry, exact, cold and wet. Quotes regulations, then breaks them.", "tags": ["watch", "harbour"]},
+    {"id": "orrin", "name": "Orrin Vale", "role": "Keeper of the Gull Rock light", "portrait": "shipwreckCartographer", "start": "unfriendly", "voice": "Gruff, ashamed, starts sentences he does not finish.", "tags": ["lighthouse", "lamp", "keeper"]}
+  ],
+  "milestones": [
+    {"id": "culprit", "title": "Learned who shutters the light", "needs": ["keeper-debt"]},
+    {"id": "saved", "title": "Kept the light burning", "needs": ["lamp-secret"], "levelUp": true}
+  ]
+}

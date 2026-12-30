@@ -46,17 +46,25 @@ Your notes: ${state.notes.length?state.notes.join(' | '):'none.'}${state.refusal
 const asTurn=(e:LogEntry):DmTurn=>e.kind==='dm'?{role:'assistant',content:e.raw}
   :e.kind==='player'?{role:'user',content:`${e.hero}: ${e.text}`}:{role:'user',content:`[Engine] ${e.text}`};
 
-export function dmTurns(state:TavernState,after:'player'|'result'):DmTurn[] {
-  // Everything that never changes comes first, so a service that caches prompts can reuse it.
-  const turns:DmTurn[]=[{role:'user',content:`${RULES}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`}];
-  for(const e of state.log.slice(-KEEP)){
+export function conversation(opening:string,log:readonly LogEntry[]):DmTurn[] {
+  const turns:DmTurn[]=[{role:'user',content:opening}];
+  for(const e of log){
     const t=asTurn(e),last=turns.at(-1)!;
     if(last.role===t.role)last.content+='\n\n'+t.content;else turns.push(t);
   }
-  const ask=after==='result'?'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
-  const tail=`${situation(state)}\n\n${ask}`,last=turns.at(-1)!;
+  return turns;
+}
+export function withTail(turns:DmTurn[],tail:string):DmTurn[] {
+  const last=turns.at(-1)!;
   if(last.role==='user')last.content+='\n\n'+tail;else turns.push({role:'user',content:tail});
   return turns;
+}
+
+export function dmTurns(state:TavernState,after:'player'|'result'):DmTurn[] {
+  // Everything that never changes comes first, so a service that caches prompts can reuse it.
+  const turns=conversation(`${RULES}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`,state.log.slice(-KEEP));
+  const ask=after==='result'?'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
+  return withTail(turns,`${situation(state)}\n\n${ask}`);
 }
 
 /** The prose, without the request line, even while the reply is still arriving. */

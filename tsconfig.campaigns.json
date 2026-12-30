@@ -4,6 +4,7 @@
     "outDir": "./.typecheck/campaigns"
   },
   "include": [
+    "src/lib/liveDm",
     "src/data/campaigns",
     "src/data/campaigns/**/*.json",
     "src/data/initialCampaign.ts",

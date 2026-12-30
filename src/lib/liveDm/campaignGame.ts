@@ -1,0 +1,22 @@
+import {exploringParty} from '../rules/exploration/standingEffects';
+import type {LiveGame} from './liveGame';
+import {applyCampaignRequests,buildCampaignFight,campaignTurns,foldRecap,mapLibrary,recapTurns,settleCampaignFight,settleCampaignRoll,startCampaign,worldOf,type CampaignRun,type LiveCampaign} from './campaign';
+import {FUTURE_SESSION_BATTLEMAPS} from '../../data/battlemapAssets';
+
+export function campaignGame(c:LiveCampaign):LiveGame<CampaignRun> {
+  const everyone={...worldOf(c,{scene:c.startScene})},allNpcs=Object.keys(c.scenes).flatMap(scene=>worldOf(c,{scene}).npcs);
+  // A scene renamed or removed while someone was playing drops them back at the start of the campaign.
+  const safe=(s:CampaignRun):CampaignRun=>c.scenes[s.scene]?s:{...s,scene:c.startScene,pendingCheck:null,pendingFight:null};
+  return {
+    key:'live-dm-campaign:'+c.id,allNpcs:[...new Map([...everyone.npcs,...allNpcs].map(n=>[n.id,n])).values()],victory:'The fight is over.',
+    title:s=>c.scenes[safe(s).scene].title,subtitle:s=>`${c.title} · ${s.milestones.length} of ${c.milestones.length} milestones`,
+    image:s=>mapLibrary().get(c.scenes[safe(s).scene].map??'')?.backgroundMapUrl??FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap,
+    fresh:(party,run)=>startCampaign(c,exploringParty(party),run),world:s=>worldOf(c,safe(s)),
+    facts:s=>[...c.milestones.filter(m=>s.milestones.includes(m.id)).map(m=>'Milestone: '+m.title),...Object.values(c.scenes).flatMap(x=>x.clues).filter(k=>s.clues.includes(k.id)).map(k=>k.known)],
+    turns:(s,after)=>campaignTurns(c,safe(s),after),apply:(s,r,after,roster)=>applyCampaignRequests(c,safe(s),r,after,exploringParty(roster)),
+    settleRoll:s=>settleCampaignRoll(c,safe(s)),settleFight:(s,p)=>settleCampaignFight(c,safe(s),p),
+    buildFight:(s,f,level)=>buildCampaignFight(c,s.scene,f.id,f.foes,level,f.reason),
+    wantsFollowUp:s=>!!s.lookup,recap:s=>recapTurns(c,safe(s)),foldRecap,
+    journal:s=>[...s.notebook].reverse().map(n=>({title:n.title,text:n.text,detail:`${n.kind}${n.open?', open':''} · ${n.tags.join(', ')}`})),
+  };
+}

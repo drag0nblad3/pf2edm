@@ -71,7 +71,7 @@ import { CampaignHub, NewCampaignSlotOptions } from './components/CampaignHub';
 import { RosterManager } from './components/RosterManager';
 import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
-import { LiveDmTavern } from './components/LiveDmTavern';
+import { LiveDmHome } from './components/LiveDmHome';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
@@ -856,7 +856,7 @@ export default function App() {
               </div>
             ))}
 
-          {activeView === 'tavern' && <LiveDmTavern party={activeParty} onExit={() => setActiveView('lodge')} />}
+          {activeView === 'tavern' && <LiveDmHome party={activeParty} onExit={() => setActiveView('lodge')} />}
           {activeView === 'arena' && <StandaloneArena party={activeParty} onExit={() => setActiveView('lodge')} />}
         </main>
         {settling&&<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/60"><p className="rounded-lg bg-[#1F2636] p-4">Committing expedition results…</p></div>}
