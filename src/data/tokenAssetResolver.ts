@@ -46,7 +46,7 @@ import npcOysterBaron from '../assets/images/npc_oyster_baron_1796334962934.jpg'
 import npcShipwreckCartographer from '../assets/images/npc_shipwreck_cartographer_1796334964179.jpg';
 import npcEscadarWatchCaptain from '../assets/images/npc_escadar_watch_captain_1796334965003.jpg';
 
-import {resolveBroadTokenFallback} from './tokenAssetFallback';
+import {resolveBroadTokenFallback,resolveStapleTokenFallback} from './tokenAssetFallback';
 import {resolveEncounterTokenExpansion} from './tokenAssetCatalogExpansion';
 import {resolveEncounterTokenEarly} from './tokenAssetEncounterEarly';
 import {resolveEncounterTokenLate} from './tokenAssetEncounterLate';
@@ -221,13 +221,21 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('halrik') || hay.includes('inf-s4-halrik')) return npcCaravanHalrik;
   if (hay.includes('ysra') || hay.includes('inf-s4-ysra')) return npcTrackerYsra;
 
-  return (
-    resolveHoldingTokenAsset(hay) ??
+  const campaignArt = resolveHoldingTokenAsset(hay) ??
     resolveEarlierActHoldingTokenAsset(hay) ??
-    resolveEncounterTokenExpansion(hay) ??
+    resolveEncounterTokenExpansion(hay);
+  if (campaignArt) return campaignArt;
+  // An unmodified species/role name should not inherit unrelated campaign art.
+  const exactStaple = resolveStapleTokenFallback(input.name ?? input.id ?? '', true);
+  if (exactStaple) return exactStaple;
+  const existing = (
     resolveEncounterTokenEarly(hay) ??
-    resolveEncounterTokenLate(hay) ??
-    resolveBroadTokenFallback(hay)
+    resolveEncounterTokenLate(hay)
   );
+  // Retain bespoke campaign tokens, but improve previously generic atlas matches.
+  if (!existing || /^sprite:\/\/bestiary\/(fb_|low_)/.test(existing)) {
+    return resolveStapleTokenFallback(hay) ?? existing ?? resolveBroadTokenFallback(hay);
+  }
+  return existing;
 }
 

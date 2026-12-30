@@ -16,11 +16,21 @@
       "role": "Harbour watch clerk",
       "portrait": "watchClerkSela",
       "start": "indifferent",
-      "voice": "Dry, exact, cold and wet. Quotes regulations, then breaks them.",
+      "voice": "Exact, cold and wet. Quotes regulations, then breaks them.",
       "tags": [
         "watch",
         "harbour"
-      ]
+      ],
+      "speech": {
+        "length": "brief",
+        "style": "formal",
+        "openness": "open",
+        "mood": "deadpan",
+        "quirk": "cites a regulation number",
+        "sample": [
+          "Regulation nine. I'll look the other way."
+        ]
+      }
     },
     {
       "id": "orrin",
@@ -28,12 +38,22 @@
       "role": "Keeper of the Gull Rock light",
       "portrait": "shipwreckCartographer",
       "start": "unfriendly",
-      "voice": "Gruff, ashamed, starts sentences he does not finish.",
+      "voice": "Ashamed, and hiding it badly.",
       "tags": [
         "lighthouse",
         "lamp",
         "keeper"
-      ]
+      ],
+      "speech": {
+        "length": "clipped",
+        "style": "blunt",
+        "openness": "guarded",
+        "mood": "sour",
+        "quirk": "leaves a sentence unfinished",
+        "sample": [
+          "Lamp's fine. Go home."
+        ]
+      }
     }
   ],
   "milestones": [
