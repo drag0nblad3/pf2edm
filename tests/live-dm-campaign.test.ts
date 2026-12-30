@@ -2,8 +2,9 @@
 import {expect,test} from 'bun:test';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {readCampaign} from '../scripts/live-campaign';
-import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,type CampaignRun} from '../src/lib/liveDm/campaign';
+import {applyCampaignRequests,buildCampaignFight,campaignTurns,checkCampaign,earnedLevel,foldPick,foldRecap,pickTurns,recapTurns,settleActivity,settleCampaignRoll,declineActivity,startCampaign,worldOf,type CampaignRun} from '../src/lib/liveDm/campaign';
 import {rollCheck} from '../src/lib/liveDm/referee';
+import {LIVE_CAMPAIGN_PORTRAITS} from '../src/lib/liveDm/portraitCatalog';
 import {flagLevels,giftNamed,improvisedBudget,payRewards} from '../src/lib/liveDm/rewards';
 import {liveModule} from '../src/lib/liveDm/register';
 import {registerAdventurePathModule} from '../src/lib/campaigns/apFramework/registry';
@@ -25,6 +26,21 @@ test('the example campaign is playable and the checker catches mistakes',()=>{
   const broken=structuredClone(c);broken.scenes.causeway.exits=[];broken.scenes.causeway.foes!.lookout.creature='made-up';broken.milestones[0].needs=['nope'];
   const e=checkCampaign(broken).errors.join('\n');
   for(const s of ['no exits','made-up','nope','lamp-room can never be reached'])expect(e).toContain(s);
+});
+test('live campaign portraits resolve unique authored art with legacy catalog fallback',()=>{
+  const marches=readCampaign('the-broken-marches');
+  const keys=marches.npcs.map(n=>n.portrait);
+  expect(keys).toHaveLength(13);
+  expect(new Set(keys).size).toBe(13);
+  for(const key of keys)expect(key?.startsWith('broken-marches-')).toBe(true);
+  // Use a peaceful copy of the opening scene to exercise the runtime NPC projection for the entire cast.
+  marches.scenes[marches.startScene].people=marches.npcs.map(n=>n.id);
+  const cast=worldOf(marches,{scene:marches.startScene}).npcs;
+  const catalog:Record<string,string>=LIVE_CAMPAIGN_PORTRAITS;
+  expect(cast.map(n=>n.portraitUrl)).toEqual(keys.map(key=>catalog[key!]));
+  expect(cast.every(n=>Boolean(n.portraitUrl))).toBe(true);
+  expect(new Set(cast.map(n=>n.portraitUrl)).size).toBe(13);
+  expect(worldOf(c,{scene:'causeway'}).npcs[0].portraitUrl).toBe(catalog.watchClerkSela);
 });
 test('only notes that fit the moment are sent',()=>{
   let r=applyCampaignRequests(c,start(),[

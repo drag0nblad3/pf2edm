@@ -15,7 +15,7 @@
       "name": "Mara Venn",
       "role": "Elected reeve of Briarbridge; Free Council",
       "voice": "Plain-spoken, remembers every family name; asks what a promise will cost and who will pay.",
-      "portrait": "watchClerkSela",
+      "portrait": "broken-marches-mara-venn",
       "start": "friendly",
       "tags": [
         "briarbridge",
@@ -28,7 +28,7 @@
       "name": "Edric Voss",
       "role": "Marshal of Ironhold; Iron Banner",
       "voice": "Polite and exact, calls strangers by rank or title, never raises his voice when challenged.",
-      "portrait": "escadarWatchCaptain",
+      "portrait": "broken-marches-edric-voss",
       "start": "indifferent",
       "tags": [
         "iron banner",
@@ -41,7 +41,7 @@
       "name": "Hilda Copperhand",
       "role": "Dwarven smith and council member",
       "voice": "Dry humor, speaks of people as good or bad steel, fusses over loose buckles.",
-      "portrait": "dwarvenArtificer",
+      "portrait": "broken-marches-hilda-copperhand",
       "start": "friendly",
       "tags": [
         "briarbridge",
@@ -59,14 +59,15 @@
         "greenward covenant",
         "echo wood",
         "thorncross"
-      ]
+      ],
+      "portrait": "broken-marches-lethiel-rowanstep"
     },
     {
       "id": "osric",
       "name": "Brother Osric",
       "role": "Retired Mendevian crusader and Last Lantern historian",
       "voice": "Warm, patient, quotes half-remembered marching songs and corrects himself aloud.",
-      "portrait": "kreightonShaine",
+      "portrait": "broken-marches-brother-osric",
       "start": "friendly",
       "tags": [
         "last lantern",
@@ -85,7 +86,8 @@
         "sellen compact",
         "eastmere",
         "river market"
-      ]
+      ],
+      "portrait": "broken-marches-pella-reed"
     },
     {
       "id": "kargan",
@@ -97,7 +99,8 @@
         "stonejaw company",
         "ironhold",
         "mercenaries"
-      ]
+      ],
+      "portrait": "broken-marches-kargan-stonejaw"
     },
     {
       "id": "tink",
@@ -109,14 +112,15 @@
         "briarbridge",
         "inventor",
         "watchhouse"
-      ]
+      ],
+      "portrait": "broken-marches-tink-brassbutton"
     },
     {
       "id": "vale",
       "name": "Sergeant Vale",
       "role": "Iron Banner officer",
       "voice": "Clipped military phrases; impatient with vague accusations, keenly protective of his soldiers.",
-      "portrait": "escadarCommander",
+      "portrait": "broken-marches-sergeant-vale",
       "start": "indifferent",
       "tags": [
         "iron banner",
@@ -129,7 +133,7 @@
       "name": "Ruska Alder",
       "role": "Thorncross miller and village speaker",
       "voice": "Blunt, generous with food, suspicious of grand titles.",
-      "portrait": "reliefNera",
+      "portrait": "broken-marches-ruska-alder",
       "start": "friendly",
       "tags": [
         "thorncross",
@@ -141,7 +145,7 @@
       "name": "Ysold Mere",
       "role": "Greenward elder",
       "voice": "Unhurried; calls people by their deeds instead of titles, remembers old songs.",
-      "portrait": "ladySelvara",
+      "portrait": "broken-marches-ysold-mere",
       "start": "indifferent",
       "tags": [
         "greenward covenant",
@@ -154,7 +158,7 @@
       "name": "Dame Rowan Ash",
       "role": "Last Lantern field captain",
       "voice": "Good-humored but solemn at memorials; insists no one is left behind.",
-      "portrait": "tessaVane",
+      "portrait": "broken-marches-rowan-ash",
       "start": "friendly",
       "tags": [
         "last lantern",
@@ -167,7 +171,7 @@
       "name": "Brann Pike",
       "role": "Free company outrider",
       "voice": "Wry, defensive about his choices; prefers a bargain to a blade.",
-      "portrait": "caravanHalrik",
+      "portrait": "broken-marches-brann-pike",
       "start": "indifferent",
       "tags": [
         "raiders",
