@@ -3,6 +3,7 @@ import type {RestrictedSpellSelection} from './reviewedRestrictedSpellAcquisitio
 import {clericDeityBenefits} from './clericDomains';
 import {CHAMPION_DEITIES} from '../progression/championDeity';
 import {publishedFontChoices} from './fontChoice';
+import {REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL} from './curriculumResources';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 
 type DraftContext=Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'>;
@@ -15,11 +16,11 @@ export interface RestrictedSpellSelectionOption {
 /** Ordinary class choices from the pinned catalog. None of them is uncommon or
  * rare, so the player's explicit pick is enough; nothing is selected by default. */
 export function restrictedSpellSelectionOptions(draft:DraftContext):RestrictedSpellSelectionOption[]{
- if(!Number.isSafeInteger(draft.level)||draft.level<1||draft.level>5)return [];
+ if(!Number.isSafeInteger(draft.level)||draft.level<1||draft.level>(draft.className==='Wizard'?REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL:5))return [];
  if(draft.className==='Wizard'){
   return catalog.schools.filter(s=>s.name===draft.subclassName&&s.curriculum!==null).map(s=>({
    key:JSON.stringify([catalog.revision,'curriculum',s.id]),
-   label:s.name,detail:'One restricted prepared slot per spell rank and a curriculum cantrip; existing spellbook only.',
+   label:s.name,detail:'One restricted prepared slot per spell rank through rank 9 and a curriculum cantrip.',
    selection:{kind:'curriculum',schoolId:s.id,revision:catalog.revision}
   }));
  }

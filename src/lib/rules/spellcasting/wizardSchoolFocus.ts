@@ -29,3 +29,26 @@ export const wizardSchoolSpells: Readonly<Record<string,string>> = {
 export const WIZARD_SCHOOLS:readonly string[]=Object.keys(wizardSchoolSpells);
 /** The published school feature behind a saved school name. */
 export const wizardSchoolFeature=(school:string|undefined)=>school?.replace(/^(School of Rooted Wisdom) \([^)]+\)$/,'$1');
+
+/** Advanced school focus grants (exact pinned school and spell identities). */
+export const wizardAdvancedSchoolSpells:Readonly<Record<string,readonly [string,string]>> = {
+  "School of Battle Magic": ["Energy Absorption", "spells:LoBjvguamA12iyW0"],
+  "School of Ars Grammatica": ["Rune of Observation", "spells:4LSf04FFvDgMyDk6"],
+  "School of Unified Magical Theory": ["Interdisciplinary Incantation", "spells:sGenGMmE1ntkXCtN"],
+  "School of Mentalism": ["Invisibility Cloak", "spells:Nun72GTmb31YqSKh"],
+  "School of Civic Wizardry": ["Community Restoration", "spells:6RNymgUvS87lmQOj"],
+  "School of Protean Form": ["Shifting Form", "spells:SDkIFrrO1PsE02Kd"],
+  "School of the Boundary": ["Spiral of Horrors", "spells:KPGGkyBFbKse7KpK"],
+  "School of Breathtaking Influence": ["Hot Air", "spells:nm9Tdyb9Z59m14ZF"],
+  "School of Corentyn Armada": ["Choking Fog", "spells:mJO9YLAjXB3B2UNo"],
+  "School of Keen Inquiry": ["Unsettling Perspective", "spells:5H4jsbHODdkGhJI7"],
+  "School of Nexian Spaces": ["Unbounded Sphere", "spells:b4cst3WNzl4X7Bdr"],
+  "School of Quantic Control": ["Quantic Dampening", "spells:HGRutSvLpkgCAgvx"],
+  "Red Mantis Magic School": ["Shroud of the Mantis", "spells:VVigI4uNdWr1XZgG"],
+  "School of Gates": ["Rapid Retreat", "spells:6sNjsNPipZvQ3BGe"],
+  "School of Kalistrade": ["Capital Dividend", "spells:jXcsCpko8qNrWZ4x"],
+  "School of Magical Technologies": ["Conjured Clockwork", "spells:eob29LrDMH2IoeAj"],
+  "School of Shadow Veils": ["Tenebrous Freedom", "spells:alzFVef99eoNmDVP"],
+  "School of the Reclamation": ["Unsettling Knowledge", "spells:iAmHJbFN3lOoOkNG"],
+  "School of Rooted Wisdom": ["Call the Ten", "spells:REBo9wSxDDx7Qdcc"],
+};

@@ -28,6 +28,7 @@ function put(sc:SpellcasterProfile,rank:number,change:(list:PreparedSlot[])=>Pre
  return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:list},slotsUsed:{...sc.slotsUsed,[rank]:list.filter(s=>s.expended).length}};
 }
 export function giveUpSlot(sc:SpellcasterProfile,rank:number,use:SlotUse):SpellcasterProfile{
+ if(rank>=10)return sc; // tenth-rank slots cannot fund additional slots or casts
  const i=pick(sc.preparedSlots?.[rank],plain);
  return i<0?sc:put(sc,rank,list=>list.map((s,j)=>j===i?{...s,spellName:null,expended:true,dayUse:use}:s));
 }
@@ -36,7 +37,7 @@ export function takeBackSlot(sc:SpellcasterProfile,rank:number,use:SlotUse):Spel
  return i<0?sc:put(sc,rank,list=>list.map((s,j)=>{if(j!==i)return s;const {dayUse:_,...rest}=s;return {...rest,expended:false};}));
 }
 /** Ranks with a slot the caster can still give up. */
-export const givableRanks=(sc:Pool)=>Object.entries(sc.preparedSlots??{}).filter(([,list])=>list.some(plain)).map(([r])=>Number(r)).sort((a,b)=>a-b);
+export const givableRanks=(sc:Pool)=>Object.entries(sc.preparedSlots??{}).filter(([rank,list])=>Number(rank)<10&&list.some(plain)).map(([r])=>Number(r)).sort((a,b)=>a-b);
 
 const blender=(pc:Owner,sc:SpellcasterProfile)=>pc.className==='Wizard'&&pc.wizardThesis==='Spell Blending'&&sc.castingType==='prepared'&&
  sc.tradition==='arcane'&&!!sc.preparedSlots&&(!sc.castingSource||sc.castingSource==='class');
@@ -46,7 +47,7 @@ export const currentBlends=(sc:Pool):SpellBlend[]=>Object.entries(sc.preparedSlo
  * one up to two ranks higher, at most one bonus slot of each rank. */
 export function blendChoices(pc:Owner,sc:SpellcasterProfile):SpellBlend[]{
  if(!blender(pc,sc))return [];
- const top=Math.max(0,...Object.keys(sc.preparedSlots!).map(Number)),taken=currentBlends(sc).map(b=>b.to);
+ const top=Math.min(9,Math.max(0,...Object.keys(sc.preparedSlots!).map(Number))),taken=currentBlends(sc).map(b=>b.to);
  return givableRanks(sc).filter(from=>{const free=sc.preparedSlots![from].filter(plain);return free.length>=2&&free.some(s=>!s.curriculum);})
   .flatMap(from=>[from+1,from+2].filter(to=>to<=top&&!taken.includes(to)).map(to=>({from,to})));
 }

@@ -60,7 +60,7 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  review:RestrictedSpellReviewPort){
  const fail=(reason:string)=>({ok:false as const,reason});
  if(sheet.source!=='builder'||draft.className!==sheet.className||draft.subclassName!==sheet.subclass||
-  draft.level!==sheet.level||sheet.level>5)return fail('invalid-materialized-draft');
+  draft.level!==sheet.level||sheet.level>(pick.kind==='curriculum'?REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL:5))return fail('invalid-materialized-draft');
  const request=expectedRequest(sheet,pick);
  if(!request)return fail('invalid-explicit-restricted-choice');
  // Starting weapons were opened for this deity; a different Font cannot keep them.
@@ -70,12 +70,12 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  let sc=ensurePreparedSlots(sheet.spellcasters[request.casterIndex]);
  // School spellbook grants belong to the independently approved acquisition,
  // never to an unapproved preview or an imported school-name hint.
- if(request.kind==='curriculum'&&sheet.level<=3){
+ if(request.kind==='curriculum'){
   const book=[...sc.spells];
-  for(const rank of [1,...(sheet.level>=3?[2]:[])]){
+  for(let rank=1;rank<=Math.min(9,Math.ceil(sheet.level/2));rank++){
    const count=rank===1?2:1;
    const additions=addReviewedWizardCurriculumBook(book,request.schoolId,rank,count,sheet.level);
-   if(additions.length!==count)return fail('missing-reviewed-curriculum-spellbook-grant');
+   if(additions.length!==count&&rank<=4)return fail('missing-reviewed-curriculum-spellbook-grant');
    book.push(...additions);
   }
   sc={...sc,spells:book};

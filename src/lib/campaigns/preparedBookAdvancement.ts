@@ -58,7 +58,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  if(sc.preparedCantrips.some(n=>!knows(n,0))||necromancer&&!knows('Harm',1))return;
  if(necromancer&&!sc.spells.some(s=>s.name==='Harm'&&s.publishedSpellSourceId===necromancerHarm(pc.level)?.publishedSpellSourceId))return;
  for(const r of ranks.map(Number)){
-  const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum);
+  const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum&&r<10);
   if(sc.slotsMax[r]!==count||list?.length!==count||list.filter(s=>s.expended).length!==(sc.slotsUsed[r]??0)||
     list.some(s=>s.font||s.spellName&&!knows(s.spellName,preparedSlotRank(s,r))))return;
  }
@@ -66,9 +66,10 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  const nextGrants=remastered?magusStudiousBookGrants(pc.subclass,toLevel):[];
  if(!priorGrants||!nextGrants||priorGrants.some(g=>!sc.spells.some(s=>s.publishedSpellSourceId===g.publishedSpellSourceId)))return;
  const fixedGrants=nextGrants.filter(g=>!known.has(norm(g.name)));
- const maxRank=Math.min(magus?9:10,Math.ceil(toLevel/2)),needsCurriculum=!!sc.curriculum&&toLevel%2===1;
+ const maxRank=Math.min(magus||wizard&&toLevel===20?9:10,Math.ceil(toLevel/2));
  const school=sc.curriculum&&catalog.schools.find(s=>s.id===sc.curriculum!.schoolId);
- const curriculumNames=((school?.curriculum as Record<string,readonly (readonly string[])[]>|null|undefined)?.[String(maxRank)]??[]).map(x=>norm(x[0]));
+ const curriculumNames=((school?.curriculum as Record<string,readonly (readonly string[])[]>|null|undefined)?.[String(maxRank)]??[]).filter(([name,id])=>{const hit=lookupCompendiumSpell(name);return hit?.sourceId===id&&hit.tr.includes(sc.tradition);}).map(x=>norm(x[0]));
+ const needsCurriculum=!!sc.curriculum&&toLevel%2===1&&toLevel<=17&&curriculumNames.length>0;
  const rows=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=maxRank&&!s.fo&&!s.t.includes('ritual')&&(s.tr.includes(sc.tradition)||dragonArcanaAccess(pc,sc,s))&&!known.has(norm(s.n))&&!fixedGrants.some(g=>norm(g.name)===norm(s.n)))
  const choice=(s:typeof rows[number]):Choice=>({sourceId:s.sourceId!,name:s.n,rank:s.r});
  const order=(a:Choice,b:Choice)=>b.rank-a.rank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId);
