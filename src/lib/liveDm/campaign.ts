@@ -17,6 +17,7 @@ import {ALL_SKILLS} from '../pf2eRules';
 import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
 import {SPEECH_RULES,speechErrors,speechLine,strangerSpeech,type Speech} from './speech';
 import {FEASIBILITY_RULES,heroLine} from './feasibility';
+import {SUPPLY_RULES} from './supplies';
 import {PACING_RULES,pacingLine} from './pacing';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
@@ -179,7 +180,7 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
   const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
-  let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
+  let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
   for(const raw of requests.filter(isMine).slice(0,8)){
     const r=raw as Record<string,unknown>,scene=c.scenes[run.scene],waiting=run.pendingCheck||run.pendingFight;
@@ -301,6 +302,7 @@ REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON a
 {"do":"start","activity":"id"}  begins a challenge listed for this scene. Stop the prose as it begins; the game plays it out with the player and tells you how it went.
 {"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
   chase and infiltration: 2 to 5 stages with 2 to 4 options each; a chase also takes "quarry". influence: "npc" and one stage whose options are 2 to 6 ways to sway them. hazard: one stage whose options are ways to deal with it, plus "save":"fortitude|reflex|will" and "damage":"fire". "clue":"id" makes success uncover that clue.
+${SUPPLY_RULES}
 {"do":"attitude","npc":"id","change":1}  up only after a successful check aimed at them; down whenever earned.
 {"do":"reveal","clue":"id"}  when a Friendly or Helpful NPC simply tells the party.
 {"do":"travel","scene":"id"}  when the party leaves by an open exit. The engine supplies the arrival text, so end your prose at the departure.
