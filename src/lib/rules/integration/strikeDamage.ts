@@ -80,6 +80,10 @@ export interface StrikeDamageOptions {
  combination?:boolean;
  previousMovementEvidence?:PreviousMovementEvidence;
  tileMap?:Map<string,GridTile>;
+ /** Encounter clock for source-owned automatic first-hit limits. */
+ encounterId?:string;
+ /** Live source owner just before this settled hit consumes its allowance. */
+ constantStrikeOwner?:Combatant;
  /** Trusted, action-local, exact rider-term changes only; never stored on an actor. */
  riderAlterations?:readonly DamageDiceAlteration[];
  /** Trusted action-local base weapon dice overrides; never mutate equipment. */
@@ -249,7 +253,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     // A creature's own constant dice: precision and more of the same damage join
     // the Strike, and any other type is its own packet.
-    const constantDice=constantStrikeDice(attacker,weapon,target,isOffGuard);
+    const constantDice=constantStrikeDice(options?.constantStrikeOwner??attacker,weapon,target,isOffGuard,options?.encounterId?{encounterId:options.encounterId,round}:undefined);
     for(const d of constantDice){
       if(d.category==='persistent'||!d.weapon)continue;
       baseDiceCount+=d.count;

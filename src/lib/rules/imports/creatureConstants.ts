@@ -7,6 +7,7 @@ import type {RuleContext,RuleDamageDice,RuleElement} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {applyDegreeAdjustments} from '../resolution/checks';
 import {embeddedEntries} from './compiledEntries';
+import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
 
 /** What a stat block's passive abilities always do to its own Strikes and
  * saves, as their compiled entries state it. */
@@ -57,14 +58,22 @@ function targetOptions(t:Combatant,offGuard:boolean):string[]{
 const context=(actor:Owner,options:readonly string[],kind:'damage'|'save',selector:string):RuleContext=>({actorId:actor.id!,targetIds:[],actionId:'constant:'+kind,source:{id:'constant:'+kind,kind:'basic',name:'Creature passive'},
  traits:{},facts:{},options:[...options],roll:{id:'constant:'+kind,kind,selector,subjectId:actor.id!}});
 /** Extra dice on this Strike. `weapon`: more of the Strike's own damage. */
-export function constantStrikeDice(actor:Combatant,w:WeaponAttack,t:Combatant,offGuard:boolean):(RuleDamageDice&{readonly weapon:boolean})[]{
- const rules=owned(actor).flatMap(c=>c.rules).filter(r=>r.type==='DamageDice');
+export function constantStrikeDice(actor:Combatant,w:WeaponAttack,t:Combatant,offGuard:boolean,clock?:AbilityClock):(RuleDamageDice&{readonly weapon:boolean})[]{
+ const rules=owned(actor).flatMap(c=>c.rules).filter(r=>r.type==='DamageDice'&&(!roundLimited(r)||clock&&!roundUseIssue(actor,r.id,clock)));
  if(!rules.length)return [];
  const own=new Set(rules.filter(r=>r.data.type==='weapon').map(r=>r.id));
  // The registry reads real damage types only; the caller adds these dice to the Strike's own.
- const out=registry.collect(rules.map(r=>own.has(r.id)?{...r,data:{...r.data,type:'bludgeoning'}}:r),context(actor,[...weaponOptions(w),...targetOptions(t,offGuard)],'damage','strike-damage'));
+ const out=registry.collect(rules.map(r=>own.has(r.id)?{...r,data:{...r.data,type:'bludgeoning'}}:r),context(actor,[...weaponOptions(w),...targetOptions(t,offGuard),ROUND_FIRST_HIT],'damage','strike-damage'));
  if(out.issues.length)throw Error('Constant ability does not resolve: '+out.issues[0].message);
  return out.damageDice.map(d=>({...d,weapon:own.has(d.id)}));
+}
+export const ROUND_FIRST_HIT='self:round-first-hit';
+const roundLimited=(r:RuleElement)=>r.predicate&&'all' in r.predicate&&r.predicate.all.some(p=>'option' in p&&p.option===ROUND_FIRST_HIT);
+/** Debit a printed first-hit passive at the settled Strike check, not the attack
+ * attempt or damage dealt. The same ledger works for reactions and replay. */
+export function spendConstantStrikeHit(actor:Combatant,w:WeaponAttack,clock:AbilityClock):Combatant{
+ const eligible=owned(actor).flatMap(c=>c.rules).filter(r=>r.type==='DamageDice'&&roundLimited(r)&&strikeParts(r).every(p=>matchesPredicate(p,context(actor,weaponOptions(w),'damage','strike-damage'))));
+ return eligible.reduce((a,r)=>roundUseIssue(a,r.id,clock)?a:spendRoundUse(a,r.id,clock),actor);
 }
 /** Could this Strike ever carry the ability, whatever its target? */
 const carries=(c:Constant,w:WeaponAttack)=>c.rules.some(r=>r.type==='DamageDice'&&strikeParts(r).every(p=>matchesPredicate(p,context({id:'owner'},weaponOptions(w),'damage','strike-damage'))));

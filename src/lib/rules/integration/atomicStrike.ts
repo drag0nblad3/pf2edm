@@ -676,6 +676,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      {
        ...withActivatedDamage(plan.damageContributions,hit?[...strikeVariant(instance.actionId)?.hitDamage?.(attacker,weapon)??[],...(drains?[{category:'ordinary' as const,damageType:drains.type,formula:plan.thrallIds!.length+'d'+drains.sides}]:[])]:[]),
        damageRollOwner,
+       encounterId:geometry.encounter.id,
+       constantStrikeOwner:state.find(c=>c.id===attacker.id),
        attackerUnseen:!visualOriginVisible(target,attacker,state,geometry),
        previousMovementEvidence:plan.previousMovementEvidence,
        combination:plan.combination,
