@@ -1,0 +1,70 @@
+{
+  "id": "mill",
+  "arc": "roads",
+  "title": "Trouble at the Mill",
+  "place": "Thorncross mill",
+  "tags": [
+    "roads",
+    "thorncross mill",
+    "ruska",
+    "marches"
+  ],
+  "opening": "The waterwheel is motionless, its paddles dripping into a narrow millrace. A family waits outside with a basket of bread dough. From the storehouse comes a dry scratching noise.\n[Ruska Alder] \"Can you make the place safe without smashing all the grain?\"",
+  "setting": "The mill feeds several hamlets and its storerooms are cramped. Pests have entered through a washed-out foundation. Ruska is willing to reward practical problem solving; the party may lure pests away, repair access points, or fight.",
+  "goal": "Make the mill safe and protect the farmers’ winter provisions.",
+  "people": [
+    "ruska"
+  ],
+  "clues": [
+    {
+      "id": "mill-lead",
+      "topic": "What opened the mill to the pests?",
+      "ease": "standard",
+      "truth": "A broken drainage grate and abandoned food sacks drew pests into the mill; the farmers can repair the opening once it is safe.",
+      "known": "A broken drainage grate and abandoned food sacks drew pests into the mill; the farmers can repair the opening once it is safe.",
+      "teller": "ruska"
+    }
+  ],
+  "exits": [
+    {
+      "to": "welcome",
+      "label": "Welcome to Briarbridge"
+    }
+  ],
+  "map": "sunbough-b1-kitchen-pests",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+      "name": "Giant Centipede"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+      "name": "Giant Rat"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:6wPW2dvpt86Ou6bL",
+      "name": "Rat Swarm"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "mill-lead"
+  ],
+  "loot": [
+    {
+      "id": "mill-reward",
+      "where": "Ruska’s payment basket",
+      "gold": 12,
+      "items": [
+        {
+          "equipment": "equipment:hDLbR56Id2OtU318",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "mill-lead"
+      ]
+    }
+  ]
+}

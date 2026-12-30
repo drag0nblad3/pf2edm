@@ -1,0 +1,72 @@
+{
+  "id": "grain-road",
+  "arc": "war",
+  "title": "The Grain Road",
+  "place": "Thorncross supply road",
+  "tags": [
+    "war",
+    "thorncross supply road",
+    "ruska",
+    "kargan",
+    "marches"
+  ],
+  "opening": "A wagon train rumbles slowly toward a narrow bridge. Barrels and flour sacks are tied down with fresh rope. Kargan listens to distant horns and checks the riverbanks.",
+  "setting": "The convoy matters more than pursuing hostile scouts. The party may stand guard, negotiate passage, or use the alternate route identified by Ruska. Combat can arise if armed forces move to seize the provisions.",
+  "goal": "Get food through to the threatened settlements.",
+  "people": [
+    "ruska",
+    "kargan"
+  ],
+  "clues": [
+    {
+      "id": "grain-road-lead",
+      "topic": "What alternative exists if the bridge is blocked?",
+      "ease": "standard",
+      "truth": "Ruska knows a ford accessible to light carts; splitting the caravan allows the food to reach safety even if the main route closes.",
+      "known": "Ruska knows a ford accessible to light carts; splitting the caravan allows the food to reach safety even if the main route closes.",
+      "teller": "ruska"
+    }
+  ],
+  "exits": [
+    {
+      "to": "war-council",
+      "label": "The Council of Banners"
+    }
+  ],
+  "map": "ashes-enc-s12a-south-abutment",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:xgKDQB6ZYmAutwAm",
+      "name": "Hobgoblin General"
+    },
+    "foe-2": {
+      "creature": "pathfinder-npc-core:fSwCwS75z9FeUazU",
+      "name": "Knight"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:oopxVowT2jnUQJiS",
+      "name": "Ogre Boss"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "grain-road-lead"
+  ],
+  "loot": [
+    {
+      "id": "grain-road-reward",
+      "where": "Thorncross convoy reward",
+      "gold": 240,
+      "items": [
+        {
+          "equipment": "equipment:nDZX25OwoN0Imrq6",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "grain-road-lead"
+      ]
+    }
+  ]
+}

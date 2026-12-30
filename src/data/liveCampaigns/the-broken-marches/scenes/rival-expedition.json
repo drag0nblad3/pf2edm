@@ -1,0 +1,60 @@
+{
+  "id": "rival-expedition",
+  "arc": "ashwatch",
+  "title": "The Rival Expedition",
+  "place": "Ashwatch approach camp",
+  "tags": [
+    "ashwatch",
+    "ashwatch approach camp",
+    "kargan",
+    "rowan",
+    "marches"
+  ],
+  "opening": "A line of shields rests against a low stone wall. A hobgoblin captain is measuring a length of rope while a knight beside him inspects a torn pennant. Neither draws steel as you approach.",
+  "setting": "Kargan has been hired to seek salvage; Rowan seeks records of missing crusaders. Neither claim is absolute. A written agreement, joint exploration or polite separation can all work. The camp offers an agreed safe place to rest.",
+  "goal": "Set terms for sharing or competing over the fortress without needless violence.",
+  "people": [
+    "kargan",
+    "rowan"
+  ],
+  "clues": [
+    {
+      "id": "rival-expedition-lead",
+      "topic": "What does the rival expedition know about Ashwatch?",
+      "ease": "standard",
+      "truth": "Kargan’s scouts saw movement in the courtyard and a side entrance below the chapel. Rowan can arrange a neutral meeting after exploration.",
+      "known": "Kargan’s scouts saw movement in the courtyard and a side entrance below the chapel. Rowan can arrange a neutral meeting after exploration.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "hunters-trail",
+      "label": "The Hunter’s Trail"
+    },
+    {
+      "to": "courtyard",
+      "label": "Ashwatch Courtyard",
+      "needs": [
+        "rival-expedition-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "loot": [
+    {
+      "id": "rival-expedition-reward",
+      "where": "Rowan’s expedition supplies offered for assistance",
+      "gold": 20,
+      "items": [
+        {
+          "equipment": "equipment:e0vSAQfxhHauiAoD",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "rival-expedition-lead"
+      ]
+    }
+  ]
+}

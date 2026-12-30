@@ -1,0 +1,137 @@
+{
+  "id": "fort-future",
+  "arc": "ashwatch",
+  "title": "The Future of the Fort",
+  "place": "Ashwatch approach camp",
+  "tags": [
+    "ashwatch",
+    "ashwatch approach camp",
+    "voss",
+    "rowan",
+    "kargan",
+    "marches"
+  ],
+  "opening": "The rival claimants gather around a rough table overlooking the valley. A map is pinned down with a cup and two stones. Voss sets his gloves beside it.\n[Edric Voss] \"A fort is only useful if someone will hold it.\"",
+  "setting": "Allow any reasonable arrangement: joint stewardship, neutral refuge, a single custodian or delayed decision. The faction leaders want clarity rather than a forced winner. Rowan can keep the archives safe regardless of the chosen arrangement.",
+  "goal": "Decide the fort’s stewardship and make an agreement the available parties understand.",
+  "people": [
+    "voss",
+    "rowan",
+    "kargan"
+  ],
+  "clues": [
+    {
+      "id": "fort-future-lead",
+      "topic": "What minimum agreement can preserve Ashwatch?",
+      "ease": "standard",
+      "truth": "Rowan will maintain a neutral archive and emergency refuge while the chosen custodians negotiate the garrison. No faction owns the heroes.",
+      "known": "Rowan will maintain a neutral archive and emergency refuge while the chosen custodians negotiate the garrison. No faction owns the heroes.",
+      "teller": "rowan"
+    },
+    {
+      "id": "custodian-promises",
+      "topic": "How can an agreement be recorded?",
+      "ease": "standard",
+      "truth": "A written record can identify who supplies watchmen, preserves the archive and guarantees civilian access; its terms depend on the actual negotiation.",
+      "known": "A written record can identify who supplies watchmen, preserves the archive and guarantees civilian access; its terms depend on the actual negotiation.",
+      "teller": "rowan"
+    }
+  ],
+  "exits": [
+    {
+      "to": "keeper",
+      "label": "The Keeper of Ashwatch"
+    },
+    {
+      "to": "marches-awaken",
+      "label": "The Marches Awaken",
+      "needs": [
+        "fort-future-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "activities": [
+    {
+      "id": "fort-future-influence",
+      "kind": "influence",
+      "title": "Stewardship of Ashwatch",
+      "when": "The party proposes terms for the shared fort.",
+      "scene": {
+        "narration": "Rowan listens to each proposal before discussing the archives.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "rowan",
+            "name": "Dame Rowan Ash",
+            "role": "Last Lantern field captain",
+            "appearance": "A worn Last Lantern badge and a copied set of plans.",
+            "perceptionDC": 18,
+            "willDC": 18,
+            "discoverySkills": [
+              {
+                "skill": "religion",
+                "dc": 18,
+                "reveals": "She considers the refuge a duty rather than a prize."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "diplomacy",
+                "dc": 18,
+                "note": "Offer an arrangement accessible to civilians."
+              },
+              {
+                "skill": "religion",
+                "dc": 18,
+                "note": "Respect the memorials and refuge."
+              },
+              {
+                "skill": "society",
+                "dc": 18,
+                "note": "Provide rules for shared use."
+              }
+            ],
+            "biases": [
+              "Trusts public commitments"
+            ],
+            "weaknesses": [
+              "Refuge for any traveler"
+            ],
+            "resistances": [
+              "Exclusive ownership claims"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "Rowan agrees to preserve the archive regardless of the chosen custodian.",
+                "setsFlag": "fort-future-lead"
+              }
+            ]
+          }
+        ]
+      },
+      "win": [
+        "fort-future-lead"
+      ]
+    }
+  ],
+  "loot": [
+    {
+      "id": "fort-future-reward",
+      "where": "Joint expedition allowance",
+      "gold": 35,
+      "items": [
+        {
+          "equipment": "equipment:SGkOHFyBbzWdBk8D",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "fort-future-lead"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "dragon-depths",
+  "arc": "hollow",
+  "title": "Wings Over the Deep",
+  "place": "Hollowdeep — vast stone cavern",
+  "tags": [
+    "hollow",
+    "hollowdeep — vast stone cavern",
+    "lethiel",
+    "marches"
+  ],
+  "opening": "Scales glint beyond a fractured arch. A warm draft carries the scent of minerals and a low voice echoes from the cavern. Lethiel signals for a pause.",
+  "setting": "An intelligent dragon claims a portion of the cavern and wants its hoard left alone. It may be bargained with, avoided or fought if threatened. The chamber also contains a passage to the old survey station.",
+  "goal": "Find a way past the cavern’s powerful inhabitant without needless destruction.",
+  "people": [
+    "lethiel"
+  ],
+  "clues": [
+    {
+      "id": "dragon-depths-lead",
+      "topic": "What does the cavern’s resident know about the survey station?",
+      "ease": "standard",
+      "truth": "The passage behind the mineral columns reaches an old station; the dragon has seen outsiders carrying red-marked survey flags approach it.",
+      "known": "The passage behind the mineral columns reaches an old station; the dragon has seen outsiders carrying red-marked survey flags approach it.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "sealed-engine",
+      "label": "The Sealed Engine"
+    },
+    {
+      "to": "blackgate-plan",
+      "label": "The Survey Station",
+      "needs": [
+        "sealed-engine-lead"
+      ]
+    }
+  ],
+  "map": "sunbough-b1-cavern-spring",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ",
+      "name": "Adamantine Dragon (Young)"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:zT3fSxNatEbrkCzN",
+      "name": "Stone Giant"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "dragon-depths-lead"
+  ],
+  "loot": [
+    {
+      "id": "dragon-depths-reward",
+      "where": "Abandoned outer passage salvage, separate from the dragon’s own hoard",
+      "gold": 250,
+      "items": [
+        {
+          "equipment": "equipment:c21stU5rhN4F2fZl",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "dragon-depths-lead"
+      ]
+    }
+  ]
+}

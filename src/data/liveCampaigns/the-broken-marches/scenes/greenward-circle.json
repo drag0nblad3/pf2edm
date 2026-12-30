@@ -1,0 +1,140 @@
+{
+  "id": "greenward-circle",
+  "arc": "boughs",
+  "title": "The Covenant Circle",
+  "place": "Greenward meeting grove",
+  "tags": [
+    "boughs",
+    "greenward meeting grove",
+    "ysold",
+    "lethiel",
+    "marches"
+  ],
+  "opening": "Elder Ysold sits on a flat stone beneath a mature oak, sharing berries with visiting children. She gestures toward vacant seats near the roots.",
+  "setting": "The Greenward wants safe travel across its territory and respect for sacred places, not control of the towns. Offer an influence discussion; asking respectfully may be enough to obtain testimony.",
+  "goal": "Hear the elder’s concerns and negotiate mutually acceptable terms.",
+  "people": [
+    "ysold",
+    "lethiel"
+  ],
+  "clues": [
+    {
+      "id": "greenward-circle-lead",
+      "topic": "What obligation was left unfinished?",
+      "ease": "standard",
+      "truth": "The old alliance broke its pact with the Greenward by excluding its wardens from maintenance; Ysold can provide instructions if the communities renew cooperation.",
+      "known": "The old alliance broke its pact with the Greenward by excluding its wardens from maintenance; Ysold can provide instructions if the communities renew cooperation.",
+      "teller": "lethiel",
+      "needs": "barrow-echo-lead"
+    },
+    {
+      "id": "greenward-rights",
+      "topic": "What are the Greenward’s terms?",
+      "ease": "standard",
+      "truth": "They seek access to sacred stations, limits on new quarry cuts, and a voice in decisions affecting the forest.",
+      "known": "They seek access to sacred stations, limits on new quarry cuts, and a voice in decisions affecting the forest.",
+      "teller": "lethiel"
+    }
+  ],
+  "exits": [
+    {
+      "to": "green-call",
+      "label": "The Greenward’s Call"
+    },
+    {
+      "to": "stonewild",
+      "label": "The Stonewild Crossing",
+      "needs": [
+        "greenward-circle-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "activities": [
+    {
+      "id": "greenward-circle-influence",
+      "kind": "influence",
+      "title": "The Woodland Compact",
+      "when": "The party seeks a renewed agreement with the Greenward.",
+      "scene": {
+        "narration": "The elder asks each visitor what they believe the woodland needs.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "ysold",
+            "name": "Ysold Mere",
+            "role": "Greenward elder",
+            "appearance": "An elder with a staff of living wood.",
+            "perceptionDC": 20,
+            "willDC": 20,
+            "discoverySkills": [
+              {
+                "skill": "nature",
+                "dc": 20,
+                "reveals": "Her greatest concern is care of sacred sites."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "nature",
+                "dc": 18,
+                "note": "Discuss sustainable boundaries."
+              },
+              {
+                "skill": "diplomacy",
+                "dc": 20,
+                "note": "Offer specific undertakings."
+              },
+              {
+                "skill": "religion",
+                "dc": 20,
+                "note": "Speak respectfully of the old vows."
+              }
+            ],
+            "biases": [
+              "Values evidence of stewardship"
+            ],
+            "weaknesses": [
+              "Renewed duties shared by neighbors"
+            ],
+            "resistances": [
+              "Promises of conquest"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "Ysold explains the neglected obligations.",
+                "setsFlag": "greenward-circle-lead"
+              }
+            ]
+          }
+        ]
+      },
+      "win": [
+        "greenward-circle-lead"
+      ]
+    }
+  ],
+  "loot": [
+    {
+      "id": "greenward-circle-reward",
+      "where": "Wardens’ jointly funded supply chest",
+      "gold": 70,
+      "items": [
+        {
+          "equipment": "equipment:s97FDCHi2UcfzKGn",
+          "quantity": 1
+        },
+        {
+          "equipment": "equipment:TZUskLT7yvP7N2co",
+          "quantity": 2
+        }
+      ],
+      "needs": [
+        "greenward-circle-lead"
+      ]
+    }
+  ]
+}

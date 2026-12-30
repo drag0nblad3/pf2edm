@@ -1,0 +1,112 @@
+{
+  "id": "claim",
+  "arc": "ashwatch",
+  "title": "A Claim to Ashwatch",
+  "place": "Briarbridge — Lantern Hall",
+  "tags": [
+    "ashwatch",
+    "briarbridge — lantern hall",
+    "osric",
+    "voss",
+    "marches"
+  ],
+  "opening": "Osric unrolls a weathered survey and gently weights its corners with mugs. A crimson-cloaked officer waits by the open window.\n[Brother Osric] \"The old fortress was a refuge once. I would like to learn what remains of it.\"",
+  "setting": "The Last Lantern seeks records, the Iron Banner proposes a defensible garrison, and the Free Council values a common refuge. Voss offers resources but does not demand allegiance. Osric knows the location and can introduce the scout.",
+  "goal": "Hear the claims, decide whom to represent, and obtain a route to Ashwatch.",
+  "people": [
+    "osric",
+    "voss"
+  ],
+  "clues": [
+    {
+      "id": "claim-lead",
+      "topic": "Where can Ashwatch be approached?",
+      "ease": "standard",
+      "truth": "Ashwatch stands on a wooded rise north of Briarbridge; Lethiel knows a hunter’s trail that avoids a broken crossing.",
+      "known": "Ashwatch stands on a wooded rise north of Briarbridge; Lethiel knows a hunter’s trail that avoids a broken crossing.",
+      "teller": "osric"
+    },
+    {
+      "id": "fort-claimants",
+      "topic": "Why are there competing claims to the fort?",
+      "ease": "standard",
+      "truth": "The Council wants a common refuge, Voss wants a garrison, and the Last Lantern seeks the garrison records.",
+      "known": "The Council wants a common refuge, Voss wants a garrison, and the Last Lantern seeks the garrison records.",
+      "teller": "osric"
+    }
+  ],
+  "exits": [
+    {
+      "to": "hunters-trail",
+      "label": "The Hunter’s Trail",
+      "needs": [
+        "claim-lead"
+      ]
+    }
+  ],
+  "safe": true,
+  "activities": [
+    {
+      "id": "claim-influence",
+      "kind": "influence",
+      "title": "Terms for the Expedition",
+      "when": "The party wants formal support or terms from the Marshal.",
+      "scene": {
+        "narration": "Voss invites the company to put its request in writing.",
+        "totalRounds": 3,
+        "durationMinutes": 15,
+        "npcs": [
+          {
+            "id": "voss",
+            "name": "Edric Voss",
+            "role": "Marshal of Ironhold; Iron Banner",
+            "appearance": "A carefully polished crimson cloak over travel-worn armor.",
+            "perceptionDC": 16,
+            "willDC": 16,
+            "discoverySkills": [
+              {
+                "skill": "society",
+                "dc": 16,
+                "reveals": "He values agreements with clear responsibilities."
+              }
+            ],
+            "influenceSkills": [
+              {
+                "skill": "diplomacy",
+                "dc": 16,
+                "note": "Propose neutral terms."
+              },
+              {
+                "skill": "society",
+                "dc": 16,
+                "note": "Explain independent claims."
+              },
+              {
+                "skill": "crafting",
+                "dc": 16,
+                "note": "Discuss practical defense."
+              }
+            ],
+            "biases": [
+              "Respects preparation"
+            ],
+            "weaknesses": [
+              "Clear obligations"
+            ],
+            "resistances": [
+              "Vague demands"
+            ],
+            "thresholds": [
+              {
+                "points": 4,
+                "rewardTitle": "A hearing earned",
+                "rewardDescription": "Voss is willing to discuss concrete terms rather than command the company.",
+                "setsFlag": "claim-goodwill"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

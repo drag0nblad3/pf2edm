@@ -1,0 +1,85 @@
+{
+  "id": "barrow-echo",
+  "arc": "boughs",
+  "title": "Voices at the Old Barrows",
+  "place": "Old Barrows",
+  "tags": [
+    "boughs",
+    "old barrows",
+    "osric",
+    "marches"
+  ],
+  "opening": "Small flowers grow over the old stone mounds. At sunset a cold wind whistles through gaps in the carvings. Osric lays a sprig of rosemary at the nearest threshold.",
+  "setting": "Several generations used this place as a cemetery. Give respect to the dead, let useful historical evidence survive combat or retreat, and leave decisions about reburial to the heroes.",
+  "goal": "Learn about the old alliance and why its memorials are disturbed.",
+  "people": [
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "barrow-echo-lead",
+      "topic": "What do the barrow memorials record?",
+      "ease": "standard",
+      "truth": "The Marches’ original alliance included woodland communities as equal signatories, but later rulers scraped their marks from public copies.",
+      "known": "The Marches’ original alliance included woodland communities as equal signatories, but later rulers scraped their marks from public copies.",
+      "teller": "osric"
+    },
+    {
+      "id": "buried-pact",
+      "topic": "Who helped maintain the old stations?",
+      "ease": "standard",
+      "truth": "The barrow reliefs depict the Last Lantern and Greenward wardens maintaining stations together.",
+      "known": "The barrow reliefs depict the Last Lantern and Greenward wardens maintaining stations together.",
+      "teller": "osric"
+    }
+  ],
+  "exits": [
+    {
+      "to": "green-call",
+      "label": "The Greenward’s Call"
+    },
+    {
+      "to": "greenward-circle",
+      "label": "The Covenant Circle",
+      "needs": [
+        "barrow-echo-lead"
+      ]
+    }
+  ],
+  "map": "ashes-enc-s2c-ossuary-gallery",
+  "foes": {
+    "foe-1": {
+      "creature": "pathfinder-monster-core:N98ug9jQHqeFoK1N",
+      "name": "Ghost Commoner"
+    },
+    "foe-2": {
+      "creature": "pathfinder-monster-core:DBTbqI9QQRtlJwWh",
+      "name": "Wight"
+    },
+    "foe-3": {
+      "creature": "pathfinder-monster-core:VotlWUsFKdOrHWF6",
+      "name": "Shadow"
+    }
+  },
+  "maxFights": 1,
+  "defeat": "The surviving company regroups outside the immediate danger at 1 HP. A witness or a recovered scrap provides the critical lead; the problem still demands a response and the party must choose how to proceed.",
+  "defeatClues": [
+    "barrow-echo-lead"
+  ],
+  "loot": [
+    {
+      "id": "barrow-echo-reward",
+      "where": "Last Lantern restoration stipend and equipment",
+      "gold": 90,
+      "items": [
+        {
+          "equipment": "equipment:Ro3g2JpJXrKXVyEr",
+          "quantity": 1
+        }
+      ],
+      "needs": [
+        "barrow-echo-lead"
+      ]
+    }
+  ]
+}

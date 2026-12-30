@@ -1,0 +1,104 @@
+{
+  "id": "sealed-chapel",
+  "arc": "ashwatch",
+  "title": "The Sealed Chapel",
+  "place": "Fort Ashwatch — lower chapel",
+  "tags": [
+    "ashwatch",
+    "fort ashwatch — lower chapel",
+    "osric",
+    "marches"
+  ],
+  "opening": "Stone lamps flank a heavy door. A ring of worn emblems surrounds its lock, and a brass dial ticks softly despite the silence. Osric lays a piece of charcoal beside the carvings.",
+  "setting": "The mechanism is fragile, not a reason to force a single solution. A copied diagram or careful disarming can uncover what the old wardens built. The visible motifs are religious and geometric; do not guess their meaning before the clue is earned.",
+  "goal": "Examine the chapel mechanism and determine its original purpose.",
+  "people": [
+    "osric"
+  ],
+  "clues": [
+    {
+      "id": "sealed-chapel-lead",
+      "topic": "What do the chapel inscriptions explain?",
+      "ease": "standard",
+      "truth": "Ashwatch is one of several sites repurposed by former crusaders into a defensive ward network. The inscriptions describe maintenance but omit the thing held below.",
+      "known": "Ashwatch is one of several sites repurposed by former crusaders into a defensive ward network. The inscriptions describe maintenance but omit the thing held below.",
+      "teller": "osric"
+    }
+  ],
+  "exits": [
+    {
+      "to": "courtyard",
+      "label": "Ashwatch Courtyard"
+    },
+    {
+      "to": "lost-garrison",
+      "label": "The Lost Garrison"
+    },
+    {
+      "to": "keeper",
+      "label": "The Keeper of Ashwatch",
+      "needs": [
+        "sealed-chapel-lead"
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "id": "sealed-chapel-hazard",
+      "kind": "hazard",
+      "title": "The Sliding Stone",
+      "when": "The party tries the old door mechanism.",
+      "scene": {
+        "narration": "An old counterweight begins to descend.",
+        "options": [
+          {
+            "id": "sealed-chapel-option-0",
+            "label": "Release the safety catch",
+            "skill": "thievery",
+            "dc": 18
+          },
+          {
+            "id": "sealed-chapel-option-1",
+            "label": "Wedge the counterweight",
+            "skill": "crafting",
+            "dc": 18
+          }
+        ],
+        "trap": {
+          "name": "The Sliding Stone",
+          "level": 3,
+          "traits": [
+            "mechanical"
+          ],
+          "group": "sealed-chapel",
+          "catches": "party",
+          "save": "reflex",
+          "dc": 18,
+          "basicSave": true,
+          "damage": [
+            {
+              "formula": "3d6",
+              "type": "bludgeoning"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "loot": [
+    {
+      "id": "sealed-chapel-reward",
+      "where": "Last Lantern donated medical provisions",
+      "gold": 20,
+      "items": [
+        {
+          "equipment": "equipment:e0vSAQfxhHauiAoD",
+          "quantity": 3
+        }
+      ],
+      "needs": [
+        "sealed-chapel-lead"
+      ]
+    }
+  ]
+}
