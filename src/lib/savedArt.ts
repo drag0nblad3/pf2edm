@@ -2,6 +2,7 @@
  * Saved games keep the published address of a creature's picture, such as
  * /assets/token_orc_brute_1796266462310-Ab12Cd34.jpg. When the picture is redone
  * that address is gone, so it is looked up again by the picture's own name.
+ * A Claude artifact saves full web addresses, which stop working when it is published again.
  */
 let current: ReadonlyMap<string, string> = new Map();
 

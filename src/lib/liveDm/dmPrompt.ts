@@ -1,4 +1,5 @@
 import {CLUES,FOES,NPCS,PUBLIC_FACTS,foeLevel,type FoeKind} from './tavernStory';
+import {SPEECH_RULES,speechLine,strangerSpeech} from './speech';
 import {npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
 /** One message list any chat model can answer, so the DM can run on another service unchanged. */
@@ -14,8 +15,9 @@ HOW TO WRITE
 - Two to five short paragraphs or lines. The player reads on a phone. Leave room for them to act; never act, speak or decide for the heroes.
 - Narration is plain text. Put each line of speech on its own line, starting with the speaker's name in square brackets: [Maren Tull] "Like so."
 - No headings, lists, bold, or lists of options. End on something that invites a response.
-- Give every character their own voice. Maren talks the most.
 - Keep it to a PG-13 adventure tone.
+
+${SPEECH_RULES}
 
 HOW TO ASK THE ENGINE
 After the prose, if you need the engine, add one last line: ${MARK} followed by a JSON array. Leave the line out when you need nothing. Never mention it in the prose. Requests:
@@ -37,7 +39,8 @@ function situation(state:TavernState):string {
   const open=CLUES.filter(c=>state.clues.includes(c.id)),locked=CLUES.filter(c=>!state.clues.includes(c.id));
   return `SITUATION RIGHT NOW
 Heroes (level ${partyLevel(state.party)}): ${state.party.map(p=>`${p.name}, ${p.ancestry} ${p.className}, ${p.currentHp}/${p.maxHp} HP`).join('; ')}.
-People: ${NPCS.filter(n=>npcPresent(state,n.id)).map(n=>`${n.name} (id ${n.id}), ${n.role}, ${state.attitudes[n.id]} to the party. ${n.voice}`).join('\n')}
+People: ${NPCS.filter(n=>npcPresent(state,n.id)).map(n=>`${n.name} (id ${n.id}), ${n.role}, ${state.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`).join('\n')}
+The next person you invent: ${speechLine(strangerSpeech(state.log.length))}
 Clues the party has: ${open.length?open.map(c=>`${c.id}: ${c.truth}`).join('\n'):'none yet.'}
 Locked clues: ${locked.length?locked.map(c=>{const ready=!c.needs||state.clues.includes(c.needs);return `${c.id}: ${c.topic}${ready?'':' (not reachable yet)'}${state.tried.filter(t=>t.startsWith(c.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`;}).join('\n'):'none; steer towards leaving for the lighthouse.'}
 Foes you may use: ${(Object.keys(FOES) as FoeKind[]).map(foe).join(', ')}. Fights so far: ${state.fightsDone} of 2.
