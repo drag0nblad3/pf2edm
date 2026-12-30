@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Brain,Dices,RotateCcw,Send,Square,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
@@ -76,7 +76,6 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const [confirmRestart,setConfirmRestart]=useState(false);
   const control=useRef<AbortController|null>(null);
   const latest=useRef(saved);
-  const log=useRef<HTMLDivElement>(null);
 
   useEffect(()=>{let live=true;void claudeArtifactConnection().then(c=>{if(live)setConnection(c);});return()=>{live=false;control.current?.abort();};},[]);
   const commit=useCallback((next:Saved<S>)=>{
@@ -135,9 +134,9 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   },[connection,commit,game]);
   const askRef=useRef(ask);askRef.current=ask;
 
-  useLayoutEffect(()=>{const el=log.current;if(el)el.scrollTo({top:el.scrollHeight});},[state.log.length,state.pendingCheck,state.pendingFight,state.lastRoll,playing,stream===null,fighting]);
-  // While a reply arrives, follow it only if the reader is already at the end.
-  useLayoutEffect(()=>{const el=log.current;if(el&&stream&&el.scrollHeight-el.scrollTop-el.clientHeight<160)el.scrollTop=el.scrollHeight;},[stream]);
+  // The text never moves by itself. It opens at the latest line, and comes back from a fight where the reader left it.
+  const place=useRef<number|null>(null);
+  const openLog=useCallback((el:HTMLDivElement|null)=>{if(el)el.scrollTop=place.current??el.scrollHeight;},[]);
 
   // The campaign save is the truth about the heroes: gear bought or levels gained elsewhere show up here.
   useEffect(()=>{
@@ -216,7 +215,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     <div className="max-w-3xl mx-auto px-1.5 sm:px-4 pt-1.5">
       <div className="play-height min-h-[340px] flex flex-col rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         <div className="h-20 shrink-0 relative"><img src={game.image(state)} alt="" className="w-full h-full object-cover object-[50%_42%]"/><div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] to-transparent"/></div>
-        <div ref={log} aria-live="polite" className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
+        <div ref={openLog} onScroll={e=>{place.current=e.currentTarget.scrollTop;}} aria-live="polite" style={{overflowAnchor:'none'}} className="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4">
           {state.log.map((e,i)=>e.kind==='dm'?<DmProse key={i} text={e.text} npcs={game.allNpcs}/>
             :e.kind==='player'?<div key={i} className="ml-8 rounded-lg bg-[#D4A24C]/12 border border-[#D4A24C]/30 px-3 py-2"><div className="text-xs font-semibold text-[#E5B85C]">{e.hero}</div><p className="text-[15px] leading-relaxed text-[#F3F4F6] whitespace-pre-line">{e.text}</p></div>
             :<p key={i} className={`rounded-lg px-3 py-2 text-sm ${e.tone==='good'?'bg-[#62C38E]/12 text-[#8FD9AE]':e.tone==='bad'?'bg-[#E26A66]/12 text-[#F09A97]':'bg-white/5 text-[#D1D5DB]'}`}>{e.text}</p>)}
