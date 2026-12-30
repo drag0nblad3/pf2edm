@@ -4,10 +4,10 @@ import os from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 export const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-/** Creatures an adventure path places that Monster Core and NPC Core do not
+/** Creatures requested for shared encounters that Monster Core and NPC Core do not
  * reprint. Only these leave the older packs, so nothing has two versions. */
 export const picks={
- 'pathfinder-bestiary':{uQBOJfjtzEXvpLQz:'Ochre Jelly',saEPHCN5lDiylb5H:'Black Pudding',t4bHhZBBDUyVzEmf:'Iron Golem',S35DifoycBwkxaGq:'Demilich'},
+ 'pathfinder-bestiary':{X03vq2RWi2jiA6Ri:'Owlbear',uQBOJfjtzEXvpLQz:'Ochre Jelly',saEPHCN5lDiylb5H:'Black Pudding',t4bHhZBBDUyVzEmf:'Iron Golem',S35DifoycBwkxaGq:'Demilich'},
  'pathfinder-bestiary-2':{V6OBYa51VcehPj22:'Gray Ooze','7UBCht1tQfeba2Ih':'Wood Golem',hIWzgjW2E2K6ImPA:'Bog Mummy',h4SZ3U9at7aT0ASv:'Spirit Naga',e0PXAtnDnJo4ggFX:'Vrykolakas Ancient',tu31BdhnxNknt7kK:'Marut',cPX0NmB242FqSRxa:'Grendel',r3yLNfqS00g8sdrT:'Duneshaker Solifugid',GBBVBEAsznP8A5gv:'Leydroth',xfcFXLbadD3KdlHW:'Lerritan'},
  'pathfinder-bestiary-3':{ULfACJrDBnZLNBKj:'Terra-Cotta Soldier',QWx9cIVUeP7dMOez:'Roiling Incant (Evocation)','6OxiStysMq65xKgS':'Kongamato',AybyC0n2CWNbXAbK:'Popobawa',d5UfBtz09fOXKSmr:'Nemhaith',V9SxfxUgljJR9xx5:'Hatred Siktempora'},
  'lost-omens-bestiary':{hbvxQn0T0m4WoAmZ:'Karina',As0M3PvmrR2055pk:'Asanbosam',NvyAvzxxfb8XEQr2:'Grootslang',NgxX7OjbK40eRFde:'Sovereign Dragon (Adult)'},
