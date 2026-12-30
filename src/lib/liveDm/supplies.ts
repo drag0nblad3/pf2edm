@@ -8,6 +8,7 @@ import {ordinaryCombatItems} from '../combatCarriedItems';
 import {refocusGain} from '../dailyResources';
 import {reconcileConsumableInventory} from '../inventorySynthesis';
 import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
+import {effectiveSpellRank} from '../rules/integration/spellChecks';
 import {preparesFromFullList} from '../rules/spellcasting/preparation';
 import {planCastResources} from '../rules/integration/spellCastResources';
 import {isReviewedAmountFormula,rollReviewedFormula} from '../rules/integration/reviewedPrimitiveValues';
@@ -106,7 +107,7 @@ export function spend(party:CharacterSheet[],r:Record<string,unknown>,die:DieRol
     }
     const paid=payForSpell(hero,entry.name,Number.isSafeInteger(r.rank)?Number(r.rank):undefined,source);
     if(!paid)return no(hero.name+' has no '+entry.name+' ready to cast.');
-    return {party:swap(party,paid.pc),text:hero.name+' casts '+entry.name+' (DM Interpreted'+(paid.cost?'; '+paid.cost:'')+').'};
+    return {party:swap(party,paid.pc),text:hero.name+' casts '+entry.name+' (DM Interpreted; rank '+(paid.option.kind==='cantrip'?effectiveSpellRank(paid.option.spell,hero.level):paid.rank)+(paid.cost?'; '+paid.cost:'')+').'};
   }
   if(r.do==='cast'){
     const name=word(r.spell),paid=payForSpell(hero,name,Number.isSafeInteger(r.rank)?Number(r.rank):undefined);

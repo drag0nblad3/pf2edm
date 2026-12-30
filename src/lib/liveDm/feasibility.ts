@@ -5,6 +5,7 @@ import {canParticipate} from '../campaigns/challengeChecks';
 import type {CastOption} from '../rules/spellcasting/castOptions';
 import {ALL_SKILLS} from '../pf2eRules';
 import {castable} from './supplies';
+import {effectiveSpellRank} from '../rules/integration/spellChecks';
 
 /** How the DM judges what a hero tries, and what it is told about each hero so the judgement is fair. Shared by every live story. */
 export const FEASIBILITY_RULES=`CAN THEY DO IT?
@@ -68,14 +69,19 @@ export function heroLine(pc:CharacterSheet):string {
     const e=dmInterpretedEntry(f.publishedFeatSourceId,f.name),rule=e&&lookupCompendiumFeat(e.name);
     if(e&&rule?.sourceId===e.id&&rule.l<=pc.level&&f.level<=pc.level)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
   }
-  for(const o of castable(pc)){
+  const ready=castable(pc);
+  for(const o of ready){
     const e=dmInterpretedEntry(o.spell.publishedSpellSourceId,o.spell.name),rule=e&&lookupCompendiumSpell(e.name);
-    if(e&&rule?.sourceId===e.id)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
+    if(e&&rule?.sourceId===e.id&&!interpreted.has(e.id)){
+      const ranks=ready.filter(c=>c.spell.publishedSpellSourceId===e.id).flatMap(c=>c.ranks.length?c.ranks.filter(r=>r.free>0).map(r=>r.rank):[effectiveSpellRank(c.spell,pc.level)]);
+      const limits=[`casting: ${rule.a}`,rule.rng&&'range: '+rule.rng,rule.tg&&'targets: '+rule.tg,rule.du&&'duration: '+rule.du,rule.su&&'sustained',`ready rank(s): ${[...new Set(ranks)].sort((a,b)=>a-b).join(', ')}`].filter(Boolean).join('; ');
+      interpreted.set(e.id,`${e.name} [${e.id}] (${limits}): ${rule.d} Boundary: ${e.guidance}`);
+    }
   }
   return [
     `- ${pc.name}, ${pc.ancestry} ${pc.className} ${pc.level}, ${pc.currentHp}/${pc.maxHp} HP${canParticipate(pc)?'':', cannot act'}${conditions.length?', '+conditions.join(', '):''}. Speed ${pc.speedFt} ft, ${pc.vision} vision. Speaks ${listed(pc.languages??['Common'],8)}.`,
     `  Trained: ${[...trained,...lores].join(', ')||'nothing'}. Perception ${signed(pc.perception)}.`,
-    ...(spells.length?[`  Spells: ${spells.join('; ')}.`]:['  No spells.']),
+    ...(spells.length?[`  Spells: ${spells.join('; ')}.`]:['  No ordinary spells ready.']),
     `  Carries: ${listed(gearOf(pc),24)||'nothing'}.`,
     ...(interpreted.size?['  DM Interpreted (narrative only): '+[...interpreted.values()].join(' | ')]:[]),
     ...(pc.feats?.length?[`  Feats: ${listed(pc.feats.map(f=>f.name),16)}.`]:[]),
