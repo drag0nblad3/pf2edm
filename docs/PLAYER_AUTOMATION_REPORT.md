@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`c7a671253d`](https://github.com/drag0nblad3/pf2edm/commit/c7a671253dafccb57775e7094b86be84aac569f0). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`8f5a475d00`](https://github.com/drag0nblad3/pf2edm/commit/8f5a475d001e71fbe201c32b48c8eb3f3f05c59f). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -25,7 +25,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.
 
-DNI excluded from implementation groups: 2779 exact source IDs, 22 additional rows and 4 source/route bindings. Runtime catalog inventory below is raw.
+DNI excluded from implementation groups: 2785 exact source IDs, 22 additional rows and 4 source/route bindings. Runtime catalog inventory below is raw.
 
 | Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Prior credited | Any evidence | Newly discovered | Source/route bindings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -365,12 +365,12 @@ DNI excluded from implementation groups: 2779 exact source IDs, 22 additional ro
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 107, integrated 347, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 106, integrated 348, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 391 | 391 | 0 | 3360 |
+| primitive-spell-actions | 394 | 394 | 0 | 3381 |
 | runtime-creature-action-rules | 1127 | 1127 | 777 | 0 |
 | runtime-monster-save-rules | 87 | 87 | 87 | 0 |
 | runtime-monster-maneuvers | 179 | 174 | 166 | 0 |
