@@ -61,3 +61,9 @@ test('bar fights play to an end on the tavern map',()=>{
   }
   console.log(seen);
 },120000);
+test('the DM may point to the plot only now and then',()=>{
+  const after=(n:number)=>{let s=start();for(let i=0;i<n;i++)s={...s,log:[...s.log,{kind:'player',hero:'A',text:'x'},{kind:'dm',text:'y',raw:'y'}]};return dmTurns(s,'player').at(-1)!.content;};
+  const allowed=Array.from({length:19},(_,n)=>n).filter(n=>after(n).includes('you may slip in'));
+  expect(allowed).toEqual([6,12,18]);expect(after(1)).toContain('not in this reply');
+  expect(dmTurns(start(),'player')[0].content).toContain('WHO LEADS');
+});
