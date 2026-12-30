@@ -138,6 +138,13 @@ The player leads. The DM may drop one light reminder of the plot every six playe
 - Do not write urging into `voice`, `setting` or `goal` ("keeps asking for help", "time is running out"). It is sent with every reply and comes out in every reply.
 - Put urgency in `threats`, which move on their own.
 
+## How the DM judges what heroes try
+Every reply includes each hero's trained skills, languages, senses, spells and casts left, gear and feats (`heroLine` in `feasibility.ts`). The DM sorts each attempt into simple, uncertain, needs something, too big for one step, or impossible. A "no" comes with a short reason and what is possible instead. An obvious price is shown once before it is paid.
+
+The engine enforces training: a check marked `trained` can be rolled only by heroes trained in that skill. Whether a hero owns an item or knows a spell is the DM's judgement. Spells and items used while talking are not deducted; those used in fights and challenges follow the normal rules.
+
+Authors: say in `setting` what makes the obvious plans hard or impossible, such as a locked door, a guard or a long drop.
+
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.
 
@@ -158,7 +165,7 @@ Authors only need good `tags` on scenes and NPCs. Saves live in the player's bro
 ## Building it
 `VITE_LIVE_DM=1 WAYFINDER_BASE=./ bunx vite build` makes the version for a Claude artifact. The page must be published with the `sample` capability, and only the art it needs has to be uploaded. `src/lib/liveDm/connection.ts` is the only file that knows about Claude; another AI service needs only another connection there.
 
-Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
+Code map, all in `src/lib/liveDm/`: `campaign.ts` (format, travel, plans, threats, prompt, checker), `activities.ts` (challenges), `rewards.ts` (loot, gold, XP, levels, rest), `register.ts` (joins campaigns to Home), `notebook.ts` (memory), `speech.ts` (how people talk), `pacing.ts` (how often the DM points to the plot), `feasibility.ts` (what heroes can try), `referee.ts` (checks, fights, attitudes), `campaignGame.ts` (joins them to the screen). Tests: `bun test tests/live-dm-tavern.test.ts tests/live-dm-campaign.test.ts`.
 
 ## Known limits
 - Invented challenges use the normal rules at simple settings. Write a listed challenge when a moment matters to the plot.

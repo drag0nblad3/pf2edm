@@ -16,6 +16,7 @@ import {lookupEquipment} from '../equipmentCompendium';
 import {ALL_SKILLS} from '../pf2eRules';
 import {KINDS,authoredActivity,inventActivity,type Activity,type ActivityFile,type ActivityResult} from './activities';
 import {SPEECH_RULES,speechErrors,speechLine,strangerSpeech,type Speech} from './speech';
+import {FEASIBILITY_RULES,heroLine} from './feasibility';
 import {PACING_RULES,pacingLine} from './pacing';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
@@ -292,8 +293,10 @@ ${SPEECH_RULES}
 
 ${PACING_RULES}
 
+${FEASIBILITY_RULES}
+
 REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON array. Never mention it in the prose.
-{"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name"}  npc, clue and hero are optional. Name a clue when success would uncover it.
+{"do":"check","skill":"any skill or perception","difficulty":"easy|standard|hard|extreme","reason":"...","npc":"id","clue":"id","hero":"Name","trained":true}  npc, clue, hero and trained are optional. Name a clue when success would uncover it.
 {"do":"fight","foes":[{"kind":"key from the list","name":"optional"}],"dangerous":false,"reason":"..."}  only as violence starts.
 {"do":"start","activity":"id"}  begins a challenge listed for this scene. Stop the prose as it begins; the game plays it out with the player and tells you how it went.
 {"do":"challenge","kind":"chase|infiltration|influence|hazard","title":"...","intro":"One or two sentences","stages":[{"title":"...","text":"...","options":[{"label":"Vault the carts","skill":"athletics","difficulty":"easy|standard|hard"}]}]}  a challenge of your own, at most one in each scene, when a single check would be too small for the moment. Skills are ordinary Pathfinder skills, not perception. The engine sets all numbers.
@@ -351,7 +354,8 @@ Medium:
 ${list(plans('medium'),'none; make one or two.')}
 Short:
 ${list(plans('short'),'none.')}${threats.length?'\nThreats in motion:\n'+threats.join('\n'):''}
-Heroes (level ${partyLevel(run.party)}): ${run.party.map(p=>`${p.name}, ${p.ancestry} ${p.className}, ${p.currentHp}/${p.maxHp} HP`).join('; ')}.
+Heroes (level ${partyLevel(run.party)}):
+${run.party.map(heroLine).join('\n')}
 People here:
 ${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}, ${run.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`),'nobody the campaign names; invent who you need.')}
 The next person you invent: ${speechLine(strangerSpeech(run.turn))}
