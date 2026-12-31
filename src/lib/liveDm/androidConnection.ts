@@ -3,7 +3,8 @@ import type {DmTurn} from './dmPrompt';
 
 export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
 export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
-export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number}
+export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number;bindAddress?:string;nativeProbe?:string;probeCounts?:Record<string,number>;tokenStatus?:number;jwksStatus?:number;refreshStatus?:number;modelStatus?:number;modelCount?:number}
+export interface AndroidProviderDiagnostics {discoveryStatus:number;jwksStatus:number;endpointsMatch:boolean;keyCount:number;error:string}
 export interface AndroidDmModel {slug:string;label:string}
 interface Port {postMessage(message:string):void;onmessage:((event:{data:string})=>void)|null}
 interface Reply {id:string;event:'delta'|'done'|'error';value?:unknown;code?:string;reason?:string}
@@ -33,7 +34,7 @@ export class AndroidDmClient {
     return new Promise<T>((resolve,reject)=>{
       const finish=()=>{clearTimeout(timeout);signal?.removeEventListener('abort',abort);this.pending.delete(id);};
       const abort=()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:'cancelled'});};
-      const timeout=setTimeout(()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:op==='connect'?'callback_timeout':'connection_failed'});},op==='connect'?900000:150000);
+      const timeout=setTimeout(()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:op==='connect'?'callback_timeout':'connection_failed'});},(op==='connect'||op==='diagnosticSession')?900000:150000);
       this.pending.set(id,{resolve:value=>{finish();resolve(value as T);},reject:e=>{finish();reject(e);},delta});
       signal?.addEventListener('abort',abort,{once:true});
       try{const message=JSON.stringify({id,op,...fields});if(message.length>1500000){finish();reject({code:'prompt_too_large'});return;}this.port.postMessage(message);}catch{finish();reject({code:'connection_failed'});}
@@ -47,7 +48,14 @@ export class AndroidDmClient {
     return this.rpc<AndroidDmStatus>('connect',{profile:null,issuedClientId:id},signal);
   }
   authDiagnostics(signal?:AbortSignal){return this.rpc<AndroidAuthDiagnostics>('authDiagnostics',{},signal);}
-  testCallback(){return this.rpc<null>('testCallback');}
+  testCallback(kind:'direct'|'redirect'|'https'|'https-auto'|'callback-path'='direct'){return this.rpc<null>('testCallback',kind==='direct'?{}:{kind});}
+  diagnosticSession(signal:AbortSignal){return this.rpc<null>('diagnosticSession',{},signal);}
+  providerSelfTest(signal?:AbortSignal){return this.rpc<AndroidProviderDiagnostics>('providerSelfTest',{},signal);}
+  callbackSelfTests(signal?:AbortSignal){return this.rpc<{name:string;passed:boolean}[]>('callbackSelfTests',{},signal);}
+  async testModel(model:string,signal:AbortSignal){
+    // Explicit user action; a minimal test consumes plan usage but never sends campaign data.
+    await this.connection(model).ask([{role:'user',content:'Connection test. Reply with OK only.'}],{signal,onText:()=>{}});
+  }
   recoverCallback(){return this.rpc<null>('recoverCallback');}
   signOut(){return this.rpc<{status:AndroidDmStatus;revoked:boolean}>('signout');}
   models(){return this.rpc<AndroidDmModel[]>('models');}
