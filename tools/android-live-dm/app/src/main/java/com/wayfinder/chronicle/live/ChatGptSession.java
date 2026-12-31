@@ -37,14 +37,14 @@ final class ChatGptSession {
     private volatile AuthDiagnostics diagnostics=new AuthDiagnostics();
     // Deliberately omit URLs, account data, state, codes, token bodies and exceptions.
     private static final class AuthDiagnostics {
-        volatile String phase="idle",browser="not opened",error="";
+        volatile String phase="idle",browser="not opened",error="",mode="";
         volatile int port,connections,probes,callbacks,rejected;
         volatile long started;
     }
     JSONObject authDiagnostics() throws Exception {
         AuthDiagnostics d=diagnostics;
         ServerSocket socket=listener;
-        return new JSONObject().put("phase",d.phase).put("browser",d.browser).put("error",d.error)
+        return new JSONObject().put("phase",d.phase).put("browser",d.browser).put("error",d.error).put("mode",d.mode)
             .put("port",d.port).put("listening",callbackAttempt!=null&&socket!=null&&socket.isBound()&&!socket.isClosed())
             .put("connections",d.connections).put("probes",d.probes).put("callbacks",d.callbacks)
             .put("rejected",d.rejected).put("elapsedSeconds",d.started==0?0:Math.max(0,(SystemClock.elapsedRealtime()-d.started)/1000));
@@ -166,19 +166,26 @@ final class ChatGptSession {
         finally{c.disconnect();}
     }
 
-    JSONObject connect(String profile,java.util.function.BooleanSupplier cancelled) throws Exception {
+    JSONObject connect(String profile,String issuedClientId,java.util.function.BooleanSupplier cancelled) throws Exception {
         AuthDiagnostics d=new AuthDiagnostics();d.started=SystemClock.elapsedRealtime();d.phase="preparing";diagnostics=d;
-        try{return connectInternal(profile,cancelled,d);}
+        try{return connectInternal(profile,issuedClientId,cancelled,d);}
         catch(Exception e){
             if(d.error.isEmpty())d.error=cancelled.getAsBoolean()?"cancelled":e instanceof Failure?((Failure)e).code:"connection_failed";
             throw e;
         }
     }
-    private JSONObject connectInternal(String profile,java.util.function.BooleanSupplier cancelled,AuthDiagnostics d) throws Exception {
+    private JSONObject connectInternal(String profile,String issuedClientId,java.util.function.BooleanSupplier cancelled,AuthDiagnostics d) throws Exception {
         if(closed||cancelled.getAsBoolean())throw new Failure("cancelled");
-        JSONObject previous=profile==null?null:profiles().optJSONObject(profile);
+        // An issued client identifier is not an authorization credential. Recover only on explicit
+        // request, with a fresh OAuth flow on this existing host; trust identity only after exchange.
+        if(issuedClientId!=null&&(profile!=null||!issuedClientId.matches("oaiapp_[A-Za-z0-9_-]{1,256}")))
+            throw new Failure("invalid_registration");
+        String requested=profile!=null?profile:issuedClientId;
+        JSONObject previous=requested==null?null:profiles().optJSONObject(requested);
         if(profile!=null&&previous==null)throw new Failure("not_granted");
-        String client=previous==null?"dynamic_agent_client":previous.getString("client_id");
+        boolean registering=requested==null;
+        d.mode=registering?"New registration":issuedClientId!=null?"Recover registration":"Reconnect";
+        String client=registering?"dynamic_agent_client":previous!=null?previous.getString("client_id"):issuedClientId;
         String state=random(),nonce=random(),verifier=random();
         String challenge=b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         Uri callback;
@@ -192,8 +199,8 @@ final class ChatGptSession {
                 .appendQueryParameter("response_type","code").appendQueryParameter("redirect_uri",redirect)
                 .appendQueryParameter("scope",SCOPES).appendQueryParameter("resource",API).appendQueryParameter("state",state)
                 .appendQueryParameter("nonce",nonce).appendQueryParameter("code_challenge_method","S256").appendQueryParameter("code_challenge",challenge);
-            if(previous==null)url.appendQueryParameter("agent_name_hint","Wayfinder Chronicle");
-            else if(!previous.optString("email").isEmpty())url.appendQueryParameter("login_hint",previous.getString("email"));
+            if(registering)url.appendQueryParameter("agent_name_hint","Wayfinder Chronicle");
+            else if(previous!=null&&!previous.optString("email").isEmpty())url.appendQueryParameter("login_hint",previous.getString("email"));
             // Never place access/refresh tokens in a URL. Open the user's system browser.
             activity.runOnUiThread(()->{
                 if(!closed&&!cancelled.getAsBoolean())try{
@@ -209,7 +216,7 @@ final class ChatGptSession {
             if(cancelled.getAsBoolean())throw new Failure("cancelled");
             if(callback.getQueryParameter("error")!=null)throw new Failure("not_granted");
             String issued=callback.getQueryParameter("client_id");
-            if(previous==null) {if(issued==null||issued.isEmpty()||issued.equals("dynamic_agent_client")||issued.length()>512)throw new Failure("not_granted");client=issued;}
+            if(registering) {if(issued==null||issued.isEmpty()||issued.equals("dynamic_agent_client")||issued.length()>512)throw new Failure("not_granted");client=issued;}
             else if(issued!=null&&!issued.equals(client))throw new Failure("not_granted");
             String code=callback.getQueryParameter("code");
             if(code==null||code.isEmpty())throw new Failure("not_granted");

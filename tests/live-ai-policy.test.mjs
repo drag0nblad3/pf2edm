@@ -99,3 +99,24 @@ test('native authorization diagnostics and health test are isolated from the pen
   port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'done',value:null})});
   await probe;controller.abort();await assert.rejects(pending,e=>e.code==='cancelled');
 });
+
+test('registration recovery requires an explicit issued client ID and starts a fresh connect',async()=>{
+  const {AndroidDmClient,isIssuedClientId}=await import('../src/lib/liveDm/androidConnection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port),controller=new AbortController();
+  for(const invalid of ['','dynamic_agent_client','https://example.test/?client_id=oaiapp_test','oaiapp_test?code=old','a.b.c']){
+    assert.equal(isIssuedClientId(invalid),false);
+    await assert.rejects(client.recoverRegistration(invalid),e=>e.code==='invalid_registration');
+  }
+  assert.equal(sent.length,0);
+  const pending=client.recoverRegistration(' oaiapp_testRegistration123 ',controller.signal);
+  const request=sent.at(-1);
+  assert.deepEqual(request,{id:request.id,op:'connect',profile:null,issuedClientId:'oaiapp_testRegistration123'});
+  controller.abort();
+  await assert.rejects(pending,e=>e.code==='cancelled');
+  const fresh=client.connect(null);
+  const regular=sent.at(-1);
+  assert.deepEqual(regular,{id:regular.id,op:'connect',profile:null});
+  port.onmessage({data:JSON.stringify({id:regular.id,event:'error',code:'not_granted'})});
+  await assert.rejects(fresh,e=>e.code==='not_granted');
+});
