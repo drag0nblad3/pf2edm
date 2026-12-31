@@ -31,7 +31,7 @@ export class AndroidDmClient {
     return new Promise<T>((resolve,reject)=>{
       const finish=()=>{clearTimeout(timeout);signal?.removeEventListener('abort',abort);this.pending.delete(id);};
       const abort=()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:'cancelled'});};
-      const timeout=setTimeout(()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:'connection_failed'});},op==='connect'?660000:150000);
+      const timeout=setTimeout(()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:op==='connect'?'callback_timeout':'connection_failed'});},op==='connect'?900000:150000);
       this.pending.set(id,{resolve:value=>{finish();resolve(value as T);},reject:e=>{finish();reject(e);},delta});
       signal?.addEventListener('abort',abort,{once:true});
       try{const message=JSON.stringify({id,op,...fields});if(message.length>1500000){finish();reject({code:'prompt_too_large'});return;}this.port.postMessage(message);}catch{finish();reject({code:'connection_failed'});}
@@ -39,6 +39,7 @@ export class AndroidDmClient {
   }
   status(){return this.rpc<AndroidDmStatus>('status');}
   connect(profile:string|null,signal?:AbortSignal){return this.rpc<AndroidDmStatus>('connect',{profile},signal);}
+  recoverCallback(){return this.rpc<null>('recoverCallback');}
   signOut(){return this.rpc<{status:AndroidDmStatus;revoked:boolean}>('signout');}
   models(){return this.rpc<AndroidDmModel[]>('models');}
   connection(model:string):DmConnection {

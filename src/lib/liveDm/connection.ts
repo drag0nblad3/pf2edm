@@ -40,6 +40,7 @@ function chatGptFailure(f:DmFailure):string {
     case 'rate_limited':return 'ChatGPT is rate limited. Wait or check your app allowance in ChatGPT Settings → Usage. Your scene is saved.';
     case 'usage_limit':return 'Your ChatGPT plan or app usage limit was reached. Check Settings → Usage. Your scene is saved.';
     case 'not_granted':return 'Authorize ChatGPT plan usage to play. Sign in again and allow plan usage.';
+    case 'callback_timeout':return 'The sign-in callback was not received in time. Start a fresh sign-in and use Callback page failed if the browser cannot return to the app.';
     case 'session_expired':return 'Your ChatGPT session expired. Reconnect your account to continue.';
     case 'model_unavailable':return 'The chosen model is unavailable. Reconnect or choose another model.';
     case 'incomplete':return 'ChatGPT did not finish its reply. Nothing was changed; continue the scene to retry.';
