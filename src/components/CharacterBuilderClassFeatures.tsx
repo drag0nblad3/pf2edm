@@ -58,7 +58,7 @@ export function ClericDomainField({context}:{context:CharacterBuilderViewContext
                   value={draft.clericDomain?.deityId===domainDeity?draft.clericDomain.domain:''}
                   onChange={e=>setDraft(d=>({...d,clericDomain:e.target.value?{deityId:domainDeity,domain:e.target.value}:undefined}))}>
                   <option value="">No domain selected (manual)</option>
-                  {domainOptions.map(o=><option key={o.domain} value={o.domain}>{supportMark('spell',o.spell)}{o.domain} — {o.spell}</option>)}
+                  {[...domainOptions].sort((a, b) => a.domain.localeCompare(b.domain)).map(o=><option key={o.domain} value={o.domain}>{supportMark('spell',o.spell)}{o.domain} — {o.spell}</option>)}
                 </select>
               </label>}
   </>);
@@ -73,7 +73,7 @@ export function DomainFeatFields({context}:{context:CharacterBuilderViewContext}
                 {[0,1,2,3].map(i=>{const others=splinter.filter((_,j)=>j!==i);return <select key={i} aria-label={'Splinter Faith domain '+(i+1)} disabled={restrictedCreationPending||i>splinter.length} className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6] disabled:opacity-40"
                   value={splinter[i]??''} onChange={e=>{const next=[...splinter];if(e.target.value)next[i]=e.target.value;else next.splice(i,1);setDraft(d=>({...d,clericDomain:undefined,dedicationChoices:{...d.dedicationChoices,'Splinter Faith':{option:next.join(', ')}}}));}}>
                   <option value="">Choose a domain</option>
-                  {splinterOptions(chosenDeity,others).map(o=><option key={o} value={o}>{o}</option>)}
+                  {[...splinterOptions(chosenDeity,others)].sort((a, b) => a.localeCompare(b)).map(o=><option key={o} value={o}>{o}</option>)}
                 </select>;})}
               </fieldset>}
               {domainInitiateIsFeat(context)&&<ClericDomainField context={context}/>}
@@ -83,7 +83,7 @@ export function DomainFeatFields({context}:{context:CharacterBuilderViewContext}
                   value={options.includes(draft.dedicationChoices?.[name]?.option??'')?draft.dedicationChoices?.[name]?.option:''}
                   onChange={e=>{const option=e.target.value||undefined;setDraft(d=>({...d,dedicationChoices:{...d.dedicationChoices,[name]:{option}}}));}}>
                   <option value="">No domain selected (manual)</option>
-                  {options.map(o=><option key={o} value={o}>{o}</option>)}
+                  {[...options].sort((a, b) => a.localeCompare(b)).map(o=><option key={o} value={o}>{o}</option>)}
                 </select>
               </label>)}
   </>);
