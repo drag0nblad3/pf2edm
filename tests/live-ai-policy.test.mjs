@@ -201,3 +201,33 @@ test('native foreground callback service stays private and loopback-only',()=>{
   assert.match(service,/putExtra\("lease",lease\.id\)/);
   assert.doesNotMatch(service,/access_token|refresh_token|code_verifier|auth\/callback/);
 });
+
+test('model catalog retries are independent of sign-in and preserve safe error information',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const sent=[],port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port);
+  const first=client.models(),request=sent.at(-1);
+  assert.deepEqual(request,{id:request.id,op:'models'});
+  port.onmessage({data:JSON.stringify({id:request.id,event:'error',code:'model_catalog_failed'})});
+  await assert.rejects(first,e=>e.code==='model_catalog_failed');
+  const retry=client.models(),second=sent.at(-1);
+  assert.deepEqual(second,{id:second.id,op:'models'});
+  port.onmessage({data:JSON.stringify({id:second.id,event:'done',value:[{slug:'example-model',label:'Example'}]})});
+  assert.deepEqual(await retry,[{slug:'example-model',label:'Example'}]);
+  assert.ok(sent.every(r=>r.op==='models'));
+  const diagnostic=client.authDiagnostics(),status=sent.at(-1);
+  const safe={modelStage:'requesting model catalog',modelError:'dns_failed',modelStatus:0,modelAttempts:1};
+  port.onmessage({data:JSON.stringify({id:status.id,event:'done',value:safe})});
+  assert.deepEqual(await diagnostic,safe);
+});
+test('model catalog stays on the documented eligible-account endpoint without guessed model fallback',()=>{
+  const native=readFileSync(new URL('../tools/android-live-dm/app/src/main/java/com/wayfinder/chronicle/live/ChatGptSession.java',import.meta.url),'utf8');
+  assert.match(native,/new URL\(API\+"\/models"\)/);
+  assert.match(native,/setRequestMethod\("GET"\)/);
+  assert.match(native,/modelConnection\(null\)/);
+  assert.match(native,/payload.optJSONArray\("models"\)/);
+  assert.match(native,/model_catalog_wrong_envelope/);
+  assert.match(native,/"list".equals\(m.optString\("visibility"\)\)/);
+  assert.match(native,/modelAttempts\+\+/);
+  assert.doesNotMatch(native,/d.modelError\s*=\s*e.getMessage/);
+});
