@@ -49,8 +49,21 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
     <div className="flex items-center justify-between"><b>ChatGPT AI DM</b>{connection&&<button onClick={()=>setExpanded(false)} className={BUTTON}>Close</button>}</div>
     <p className="text-xs text-[#9CA3AF]">Use your ChatGPT plan for live campaign prompts. The game sends scene context and player actions to OpenAI; your campaign saves stay on this device. No separate API key.</p>
     {active&&<p>Account: {active.label}{!active.authorized&&' (authorization required)'}</p>}
+    {error&&<p role="alert" className="text-[#F09A97]">{error}</p>}
+    {modelTest&&<p role="status">{modelTest}</p>}
+    {working&&<div><p role="status">{diagnosticOnly?'Local diagnostic session active':modelProbe.current?'Testing selected model…':'Connecting to ChatGPT…'}</p>{modelProbe.current&&<button className={BUTTON} onClick={()=>modelProbe.current?.abort()}>Cancel model test</button>}{diagnosticOnly&&<button className={BUTTON} onClick={()=>auth.current?.abort()}>Stop diagnostic session</button>}{authorizing&&<><p className="text-xs text-[#9CA3AF]">Finish authorization in your browser, then return here. If the local callback page fails to load, copy its address and use the recovery button.</p><div className="flex flex-wrap gap-2"><button className={BUTTON} onClick={()=>void client.recoverCallback().catch(e=>setError(failureMessage(e,'ChatGPT')))}>Callback page failed</button><button className={BUTTON} onClick={()=>auth.current?.abort()}>Cancel sign-in</button></div></>}</div>}
     {diagnostics&&<details open={authorizing||diagnosticOnly} className="text-xs border border-white/20 rounded-lg p-2 space-y-1">
       <summary>Connection diagnostics</summary>
+      {(authorizing||diagnosticOnly)&&diagnostics.listening&&<div className="flex flex-wrap gap-2">
+        {([['direct','Direct local browser test'],['redirect','Local HTTP redirect test'],['https','HTTPS page navigation tests'],['https-auto','HTTPS automatic redirect test']] as const).map(([kind,label])=><button key={kind} className={BUTTON} onClick={()=>void client.testCallback(kind).catch(e=>setError(failureMessage(e,'ChatGPT')))}>{label}</button>)}
+        {diagnosticOnly&&<button className={BUTTON} onClick={()=>void client.testCallback("callback-path").catch(e=>setError(failureMessage(e,"ChatGPT")))}>Synthetic callback URL test (no login)</button>}
+      </div>}
+      {(authorizing||diagnosticOnly)&&diagnostics.listening&&<p className="text-[#9CA3AF]">HTTPS tests require the diagnostic page to be deployed on the project website. Return to this panel after each test to see the counts.</p>}
+      {!working&&<button className={BUTTON} disabled={disabled} onClick={startDiagnostics}>Start local diagnostic session (no login)</button>}
+      <button className={BUTTON} disabled={providerTesting} onClick={()=>{setProviderTesting(true);void client.providerSelfTest().then(setProviderTest).catch(e=>setError(failureMessage(e,'ChatGPT'))).finally(()=>setProviderTesting(false));}}>{providerTesting?'Testing OpenAI HTTPS…':'Test OpenAI HTTPS (no login)'}</button>
+      <button className={BUTTON} onClick={()=>void client.callbackSelfTests().then(setSelfTests).catch(e=>setError(failureMessage(e,'ChatGPT')))}>Run callback validation tests</button>
+      {selfTests&&<div><p>{selfTests.filter(t=>t.passed).length}/{selfTests.length} synthetic callback checks passed</p>{selfTests.filter(t=>!t.passed).map(t=><p key={t.name}>Failed: {t.name}</p>)}</div>}
+      {providerTest&&<p>Discovery HTTP {providerTest.discoveryStatus||'no response'} · Endpoints {providerTest.endpointsMatch?'match':'not verified'} · Public keys HTTP {providerTest.jwksStatus||'no response'} ({providerTest.keyCount}){providerTest.error?' · '+providerTest.error:''}</p>}
       <p>Stage: {diagnostics.phase} · {diagnostics.browser}</p>
       {diagnostics.mode&&<p>Authorization: {diagnostics.mode}</p>}
       <p>Local server: {diagnostics.listening?'Listening':'Not listening'}{diagnostics.port?(' · '+(diagnostics.bindAddress??'127.0.0.1')+':'+diagnostics.port):''}</p>
@@ -62,21 +75,9 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
       <p>Model catalog HTTP: {diagnostics.modelStatus||'not reached'}{(diagnostics.modelCount??-1)>=0?' · '+diagnostics.modelCount+' available':''} · Refresh HTTP: {diagnostics.refreshStatus||'not reached'}</p>
       <p>OAuth callbacks: {diagnostics.callbacks} · Rejected: {diagnostics.rejected}</p>
       {diagnostics.error&&<p>Last error: {diagnostics.error}</p>}
-      {!working&&<button className={BUTTON} disabled={disabled} onClick={startDiagnostics}>Start local diagnostic session (no login)</button>}
-      <button className={BUTTON} disabled={providerTesting} onClick={()=>{setProviderTesting(true);void client.providerSelfTest().then(setProviderTest).catch(e=>setError(failureMessage(e,'ChatGPT'))).finally(()=>setProviderTesting(false));}}>{providerTesting?'Testing OpenAI HTTPS…':'Test OpenAI HTTPS (no login)'}</button>
-      {providerTest&&<p>Discovery HTTP {providerTest.discoveryStatus||'no response'} · Endpoints {providerTest.endpointsMatch?'match':'not verified'} · Public keys HTTP {providerTest.jwksStatus||'no response'} ({providerTest.keyCount}){providerTest.error?' · '+providerTest.error:''}</p>}
-      <button className={BUTTON} onClick={()=>void client.callbackSelfTests().then(setSelfTests).catch(e=>setError(failureMessage(e,'ChatGPT')))}>Run callback validation tests</button>
-      {selfTests&&<div><p>{selfTests.filter(t=>t.passed).length}/{selfTests.length} synthetic callback checks passed</p>{selfTests.filter(t=>!t.passed).map(t=><p key={t.name}>Failed: {t.name}</p>)}</div>}
-      {(authorizing||diagnosticOnly)&&diagnostics.listening&&<div className="flex flex-wrap gap-2">
-        {([['direct','Direct local browser test'],['redirect','Local HTTP redirect test'],['https','HTTPS page navigation tests'],['https-auto','HTTPS automatic redirect test']] as const).map(([kind,label])=><button key={kind} className={BUTTON} onClick={()=>void client.testCallback(kind).catch(e=>setError(failureMessage(e,'ChatGPT')))}>{label}</button>)}
-        {diagnosticOnly&&<button className={BUTTON} onClick={()=>void client.testCallback("callback-path").catch(e=>setError(failureMessage(e,"ChatGPT")))}>Synthetic callback URL test (no login)</button>}
-      </div>}
-      {(authorizing||diagnosticOnly)&&diagnostics.listening&&<p className="text-[#9CA3AF]">HTTPS tests require the diagnostic page to be deployed on the project website. Return to this panel after each test to see the counts.</p>}
       <p className="text-[#9CA3AF]">Safe to screenshot; no credentials are included.</p>
     </details>}
-    {error&&<p role="alert" className="text-[#F09A97]">{error}</p>}
-    {modelTest&&<p role="status">{modelTest}</p>}
-    {working?<div><p role="status">{diagnosticOnly?'Local diagnostic session active':modelProbe.current?'Testing selected model…':'Connecting to ChatGPT…'}</p>{modelProbe.current&&<button className={BUTTON} onClick={()=>modelProbe.current?.abort()}>Cancel model test</button>}{diagnosticOnly&&<button className={BUTTON} onClick={()=>auth.current?.abort()}>Stop diagnostic session</button>}{authorizing&&<><p className="text-xs text-[#9CA3AF]">Finish authorization in your browser, then return here. If the local callback page fails to load, copy its address and use the recovery button.</p><div className="flex flex-wrap gap-2"><button className={BUTTON} onClick={()=>void client.recoverCallback().catch(e=>setError(failureMessage(e,'ChatGPT')))}>Callback page failed</button><button className={BUTTON} onClick={()=>auth.current?.abort()}>Cancel sign-in</button></div></>}</div>:<>
+    {!working&&<>
       {models.length>0&&<label className="block">DM model<select className="block w-full bg-[#11141B] rounded-lg border border-white/20 p-2" disabled={disabled} value={model} onChange={e=>select(e.target.value)}><option value="">Choose a model</option>{models.map(m=><option key={m.slug} value={m.slug}>{m.label}</option>)}</select></label>}
       {active?.authorized&&model&&<button className={BUTTON} disabled={disabled} onClick={testModel}>Test model (uses ChatGPT plan)</button>}
       <div className="flex flex-wrap gap-2">{!active?.authorized&&<button disabled={disabled} className={BUTTON} data-oai-siwc-button="" onClick={()=>connect(active?.id??null)}>Continue with ChatGPT</button>}
