@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {liveAiProblems} from '../scripts/check-no-live-ai.mjs';
 
 const areas=[{name:'Live DM',buildFlag:'VITE_LIVE_DM',paths:['src/lib/liveDm/','src/components/LiveDm']}];
@@ -146,4 +147,18 @@ test('expanded diagnostics use separate probe controls and a campaign-free model
   const model=client.testModel('test-model',new AbortController().signal);
   assert.deepEqual(sent.at(-1).turns,[{role:'user',content:'Connection test. Reply with OK only.'}]);
   port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'delta',value:'OK'})});done(null);await model;
+});
+
+// Source-level layout contract: browser/device verification is still required.
+test('live DM controls stay bounded and scrollable with diagnostics actions before reports',()=>{
+  const scene=readFileSync(new URL('../src/components/LiveDmTable.tsx',import.meta.url),'utf8');
+  const controls=scene.match(/aria-label="Scene controls"[^>]*className="([^"]+)"/)?.[1].split(' ')??[];
+  for(const utility of ['min-h-0','max-h-[75%]','overflow-y-auto','overscroll-y-contain'])assert.ok(controls.includes(utility),utility);
+  const settings=readFileSync(new URL('../src/components/LiveDmAndroidConnection.tsx',import.meta.url),'utf8');
+  const report=settings.indexOf('<p>Stage:');
+  assert.ok(report>0);
+  for(const action of ['Cancel sign-in','Stop diagnostic session','HTTPS automatic redirect test','Synthetic callback URL test (no login)','Run callback validation tests']){
+    const index=settings.indexOf(action);
+    assert.ok(index>=0&&index<report,action);
+  }
 });
