@@ -4,8 +4,8 @@ import type {DmTurn} from './dmPrompt';
 export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
 export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
 export interface AndroidAuthOptions {fixedPort:boolean;fullBrowser:boolean;foreground:boolean}
-export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number;bindAddress?:string;nativeProbe?:string;probeCounts?:Record<string,number>;tokenStatus?:number;jwksStatus?:number;refreshStatus?:number;modelStatus?:number;modelCount?:number;foregroundStatus?:string;fixedPort?:boolean;fullBrowser?:boolean;waitTicks?:number;maxWaitGapMs?:number}
-export interface AndroidProviderDiagnostics {discoveryStatus:number;jwksStatus:number;endpointsMatch:boolean;keyCount:number;error:string}
+export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number;bindAddress?:string;nativeProbe?:string;probeCounts?:Record<string,number>;tokenStatus?:number;jwksStatus?:number;refreshStatus?:number;modelStatus?:number;modelCount?:number;foregroundStatus?:string;fixedPort?:boolean;fullBrowser?:boolean;waitTicks?:number;maxWaitGapMs?:number;modelStage?:string;modelError?:string;modelAttempts?:number;modelRawCount?:number;modelElapsedMs?:number}
+export interface AndroidProviderDiagnostics {discoveryStatus:number;jwksStatus:number;endpointsMatch:boolean;keyCount:number;error:string;apiStatus?:number;apiError?:string}
 export interface AndroidDmModel {slug:string;label:string}
 interface Port {postMessage(message:string):void;onmessage:((event:{data:string})=>void)|null}
 interface Reply {id:string;event:'delta'|'done'|'error';value?:unknown;code?:string;reason?:string}
