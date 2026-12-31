@@ -53,7 +53,9 @@ final class ChatGptSession {
         volatile int tokenStatus,jwksStatus,refreshStatus,modelStatus,modelCount=-1;
         volatile int port,connections,probes,callbacks,rejected;
         volatile long started,waitTicks,lastWaitTick,maxWaitGapMs;
-        volatile String foregroundStatus="not started";
+        volatile String foregroundStatus="not started",modelStage="not started",modelError="";
+        volatile int modelAttempts,modelRawCount=-1;
+        volatile long modelElapsedMs;
         volatile boolean fixedPort,fullBrowser;
         volatile AuthForegroundService.Lease foregroundLease;
     }
@@ -64,7 +66,8 @@ final class ChatGptSession {
         return new JSONObject().put("phase",d.phase).put("browser",d.browser).put("error",d.error).put("mode",d.mode)
             .put("port",d.port).put("bindAddress",d.bindAddress).put("nativeProbe",d.nativeProbe)
             .put("probeCounts",new JSONObject(d.probeCounts)).put("tokenStatus",d.tokenStatus).put("jwksStatus",d.jwksStatus)
-            .put("refreshStatus",d.refreshStatus).put("modelStatus",d.modelStatus).put("modelCount",d.modelCount).put("listening",callbackAttempt!=null&&socket!=null&&socket.isBound()&&!socket.isClosed())
+            .put("refreshStatus",d.refreshStatus).put("modelStatus",d.modelStatus).put("modelCount",d.modelCount)
+            .put("modelStage",d.modelStage).put("modelError",d.modelError).put("modelAttempts",d.modelAttempts).put("modelRawCount",d.modelRawCount).put("modelElapsedMs",d.modelElapsedMs).put("listening",callbackAttempt!=null&&socket!=null&&socket.isBound()&&!socket.isClosed())
             .put("foregroundStatus",lease!=null&&!lease.running?"stopped":d.foregroundStatus)
             .put("fixedPort",d.fixedPort).put("fullBrowser",d.fullBrowser).put("waitTicks",d.waitTicks)
             .put("maxWaitGapMs",d.maxWaitGapMs).put("connections",d.connections).put("probes",d.probes).put("callbacks",d.callbacks)
@@ -158,7 +161,8 @@ final class ChatGptSession {
     }
     /** Public discovery/TLS check, independent of consent, credentials and the auth worker. */
     static JSONObject providerSelfTest() throws Exception {
-        JSONObject result=new JSONObject().put("discoveryStatus",0).put("jwksStatus",0).put("endpointsMatch",false).put("keyCount",0).put("error","");
+        JSONObject result=new JSONObject().put("discoveryStatus",0).put("jwksStatus",0).put("endpointsMatch",false).put("keyCount",0).put("error","")
+            .put("apiStatus",0).put("apiError","");
         try{
             JSONObject discovery=publicDocument(AUTH+"/.well-known/openid-configuration",status->putStatus(result,"discoveryStatus",status));
             boolean match=AUTH.equals(discovery.optString("issuer"))
@@ -171,6 +175,14 @@ final class ChatGptSession {
         }catch(Exception e){
             result.put("error",e instanceof UnknownHostException?"dns_failed":e instanceof javax.net.ssl.SSLException?"tls_failed":e instanceof SocketTimeoutException?"timeout":e instanceof Failure?((Failure)e).code:"connection_failed");
         }
+        // Check API hostname independently from auth.openai.com, using no bearer credential.
+        // A 401/403 is an HTTP response and proves reachability, not authorization.
+        HttpsURLConnection api=null;
+        try{
+            api=modelConnection(null);
+            result.put("apiStatus",api.getResponseCode());
+        }catch(Exception e){result.put("apiError",networkFailure(e));}
+        finally{if(api!=null)api.disconnect();}
         return result;
     }
     private static void putStatus(JSONObject result,String name,int status){
@@ -518,11 +530,74 @@ final class ChatGptSession {
         if(!authorized(replacement))throw new Failure("not_granted");
         return replacement.getString("access_token");
     }
+    private static HttpsURLConnection modelConnection(String token) throws Exception {
+        HttpsURLConnection c=(HttpsURLConnection)new URL(API+"/models").openConnection();
+        try{
+            c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+            c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setRequestMethod("GET");
+            c.setRequestProperty("Accept","application/json");
+            if(token!=null)c.setRequestProperty("Authorization","Bearer "+token);
+            return c;
+        }catch(Exception e){c.disconnect();throw e;}
+    }
+    /** Fixed diagnostic codes only; never report exception messages, response bodies or credentials. */
+    private static String networkFailure(Exception e){
+        for(Throwable cause=e;cause!=null;cause=cause.getCause()){
+            if(cause instanceof UnknownHostException)return "dns_failed";
+            if(cause instanceof javax.net.ssl.SSLException)return "tls_failed";
+            if(cause instanceof SocketTimeoutException)return "timeout";
+            if(cause instanceof ConnectException||cause instanceof NoRouteToHostException)return "connect_failed";
+            if(cause instanceof ProtocolException)return "protocol_failed";
+            if(cause instanceof SecurityException)return "network_permission";
+            if(cause instanceof org.json.JSONException)return "invalid_json";
+            if(cause instanceof IllegalArgumentException)return "invalid_request";
+            if(cause instanceof Failure)return ((Failure)cause).code;
+        }
+        return e instanceof IOException?"io_failed":"connection_failed";
+    }
+    /** Accept only the documented account-specific SIWC catalog; no guessed API model fallback. */
+    private static JSONArray parseModelCatalog(JSONArray raw) throws Exception {
+        JSONArray list=new JSONArray();Set<String> seen=new HashSet<>();
+        for(int i=0;i<raw.length();i++){
+            JSONObject m=raw.optJSONObject(i);
+            if(m==null||!"list".equals(m.optString("visibility")))continue;
+            Object slugValue=m.opt("slug"),labelValue=m.opt("display_name");
+            if(!(slugValue instanceof String)||!(labelValue instanceof String))continue;
+            String slug=(String)slugValue,label=(String)labelValue;
+            if(slug.trim().isEmpty()||label.trim().isEmpty()||!seen.add(slug))continue;
+            list.put(new JSONObject().put("slug",slug).put("label",label));
+        }
+        return list;
+    }
     JSONArray listModels() throws Exception {
-        AuthDiagnostics d=diagnostics;d.modelStatus=0;d.modelCount=-1;
-        JSONArray raw=json(API+"/models",access(),null,status->d.modelStatus=status).getJSONArray("models"),list=new JSONArray();models.clear();
-        for(int i=0;i<raw.length();i++) {JSONObject m=raw.getJSONObject(i);if(!"list".equals(m.optString("visibility")))continue;String slug=m.getString("slug");models.add(slug);list.put(new JSONObject().put("slug",slug).put("label",m.getString("display_name")));}
-        d.modelCount=list.length();return list;
+        AuthDiagnostics d=diagnostics;d.modelStatus=0;d.modelCount=-1;d.modelRawCount=-1;d.modelError="";
+        d.modelAttempts++;d.modelStage="checking saved authorization";d.modelElapsedMs=0;
+        long began=SystemClock.elapsedRealtime();HttpsURLConnection c=null;models.clear();
+        try{
+            String token=access();
+            d.modelStage="requesting model catalog";
+            c=modelConnection(token);
+            int status=c.getResponseCode();d.modelStatus=Math.max(0,status);
+            if(status<=0)throw new Failure("model_catalog_failed");
+            if(status!=200){
+                d.modelStage="HTTP response";
+                Failure failure=httpError(status,read(c.getErrorStream(),65536));
+                throw new Failure(status==403&&"not_granted".equals(failure.code)?"model_catalog_forbidden":failure.code);
+            }
+            d.modelStage="reading catalog";
+            JSONObject payload=new JSONObject(read(c.getInputStream(),8388608));
+            JSONArray raw=payload.optJSONArray("models");
+            if(raw==null)throw new Failure(payload.optJSONArray("data")!=null?"model_catalog_wrong_envelope":"model_catalog_invalid");
+            d.modelRawCount=raw.length();
+            JSONArray list=parseModelCatalog(raw);
+            for(int i=0;i<list.length();i++)models.add(list.getJSONObject(i).getString("slug"));
+            d.modelCount=list.length();d.modelStage=list.length()==0?"no displayable models":"ready";
+            return list;
+        }catch(Exception e){
+            d.modelError=networkFailure(e);models.clear();
+            if(e instanceof Failure)throw e;
+            throw new Failure("model_catalog_failed");
+        }finally{d.modelElapsedMs=SystemClock.elapsedRealtime()-began;if(c!=null)c.disconnect();}
     }
     boolean allowedModel(String slug){return models.contains(slug);}
     JSONObject signOut() throws Exception {
