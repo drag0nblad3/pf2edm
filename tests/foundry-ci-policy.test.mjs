@@ -49,8 +49,14 @@ test('heavy jobs are deferred on drafts; review events and PR-only cancellation 
  assert.ok(correctness.includes('bun tests/player-verification-policy.test.ts'));
  assert.ok(!correctness.includes("if: github.event_name != 'pull_request'"),'PRs retain correctness checks');
  const pwa=get('pwa-build'), routine=get('campaign-pack-regression');
- assert.match(pwa,/^on:\n  workflow_dispatch:\n\n/m);
+ // Manual dispatch can declare inputs (for example, an Android/PWA target).
+ // Assert the complete top-level event set rather than requiring an empty mapping.
+ const pwaEvents=pwa.match(/^on:\n((?:[ \t].*\n|\n|#.*\n)*)/m)?.[1]??'';
+ assert.deepEqual([...pwaEvents.matchAll(/^  ([\w-]+):/gm)].map(m=>m[1]),['workflow_dispatch'],'packaging must remain manual-only');
  assert.ok(!/^  (push|pull_request|schedule|workflow_run):/m.test(pwa));
+ assert.match(pwa,/^  build:\n    if: inputs.target != 'android-live'$/m);
+ assert.match(pwa,/^  android-live:\n    if: inputs.target == 'android-live'$/m);
+ assert.match(pwa,/^  deploy:\n(?:    [^\n]+\n)*?    needs: build$/m,'Android-only builds must not deploy Pages');
  assert.ok(pwa.includes("if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'"));
  assert.ok(routine.includes("branches: [main, audit/standalone-pf2e-rules]"));
  for(const command of ['bun run lint','bun run compendium:check','bun run compendium:test','node scripts/check-no-live-ai.mjs','bun run campaign:test','bun tests/standalone.test.ts','node --test tools/creature-browser/model.test.mjs'])
