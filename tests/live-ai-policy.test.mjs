@@ -120,3 +120,30 @@ test('registration recovery requires an explicit issued client ID and starts a f
   port.onmessage({data:JSON.stringify({id:regular.id,event:'error',code:'not_granted'})});
   await assert.rejects(fresh,e=>e.code==='not_granted');
 });
+
+test('public HTTPS diagnostic can target only the same-device loopback health route',async()=>{
+  const {probeUrl,pageOptions,modes}=await import('../public/diagnostics/loopback.js');
+  for(const mode of modes)assert.equal(probeUrl('45477',mode),'http://127.0.0.1:45477/wayfinder-health?test='+mode);
+  for(const port of ['0','65536','1.5','localhost','1455@example.invalid','1455/auth/callback',' 1455','01455','1455?code=example'])assert.equal(probeUrl(port,'https-link'),null);
+  assert.equal(probeUrl('1455','auth/callback'),null);
+  assert.deepEqual(pageOptions('#port=1455&auto=1'),{port:'1455',auto:true});
+  assert.equal(pageOptions('#port=1455&port=9999&auto=1').auto,false);
+  assert.deepEqual(pageOptions('#port=invalid&auto=1'),{port:'',auto:false});
+});
+test('expanded diagnostics use separate probe controls and a campaign-free model test',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port);
+  const done=(value)=>port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'done',value})});
+  for(const kind of ['redirect','https','https-auto','callback-path']){
+    const pending=client.testCallback(kind);
+    assert.deepEqual(Object.keys(sent.at(-1)).sort(),['id','kind','op']);
+    assert.equal(sent.at(-1).kind,kind);done(null);await pending;
+  }
+  const controller=new AbortController();const session=client.diagnosticSession(controller.signal);assert.equal(sent.at(-1).op,'diagnosticSession');const sessionId=sent.at(-1).id;controller.abort();await assert.rejects(session,e=>e.code==='cancelled');assert.deepEqual(sent.at(-1),{id:sessionId,op:'cancel'});
+  const provider=client.providerSelfTest();assert.deepEqual(Object.keys(sent.at(-1)).sort(),['id','op']);assert.equal(sent.at(-1).op,'providerSelfTest');done({discoveryStatus:200,jwksStatus:200,endpointsMatch:true,keyCount:2,error:''});assert.equal((await provider).endpointsMatch,true);
+  const tests=client.callbackSelfTests();assert.equal(sent.at(-1).op,'callbackSelfTests');done([{name:'wrong port',passed:true}]);assert.deepEqual(await tests,[{name:'wrong port',passed:true}]);
+  const model=client.testModel('test-model',new AbortController().signal);
+  assert.deepEqual(sent.at(-1).turns,[{role:'user',content:'Connection test. Reply with OK only.'}]);
+  port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'delta',value:'OK'})});done(null);await model;
+});
