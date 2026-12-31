@@ -162,3 +162,42 @@ test('live DM controls stay bounded and scrollable with diagnostics actions befo
     assert.ok(index>=0&&index<report,action);
   }
 });
+
+test('Android connection modes are forwarded independently to diagnostics and authorization',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port);
+  for(const options of [
+    {foreground:true,fixedPort:true,fullBrowser:true},
+    {foreground:false,fixedPort:true,fullBrowser:true},
+    {foreground:true,fixedPort:false,fullBrowser:true},
+    {foreground:true,fixedPort:true,fullBrowser:false},
+  ]){
+    const controller=new AbortController();
+    const pending=client.diagnosticSession(controller.signal,options),req=sent.at(-1);
+    assert.deepEqual(req,{id:req.id,op:'diagnosticSession',options});
+    controller.abort();await assert.rejects(pending,e=>e.code==='cancelled');
+    const connect=client.connect(null,undefined,options),auth=sent.at(-1);
+    assert.deepEqual(auth,{id:auth.id,op:'connect',profile:null,options});
+    port.onmessage({data:JSON.stringify({id:auth.id,event:'error',code:'callback_port_busy'})});
+    await assert.rejects(connect,e=>e.code==='callback_port_busy');
+    const retry=client.recoverRegistration('oaiapp_test',undefined,options),recovery=sent.at(-1);
+    assert.deepEqual(recovery,{id:recovery.id,op:'connect',profile:null,issuedClientId:'oaiapp_test',options});
+    port.onmessage({data:JSON.stringify({id:recovery.id,event:'error',code:'foreground_unavailable'})});
+    await assert.rejects(retry,e=>e.code==='foreground_unavailable');
+  }
+});
+test('native foreground callback service stays private and loopback-only',()=>{
+  const root=new URL('../tools/android-live-dm/app/src/main/',import.meta.url);
+  const manifest=readFileSync(new URL('AndroidManifest.xml',root),'utf8');
+  const session=readFileSync(new URL('java/com/wayfinder/chronicle/live/ChatGptSession.java',root),'utf8');
+  const service=readFileSync(new URL('java/com/wayfinder/chronicle/live/AuthForegroundService.java',root),'utf8');
+  assert.match(manifest,/<service android:name="\.AuthForegroundService" android:exported="false" android:stopWithTask="true" android:foregroundServiceType="specialUse"/);
+  assert.match(manifest,/FOREGROUND_SERVICE_SPECIAL_USE/);
+  assert.match(session,/FIXED_CALLBACK_PORT=1455/);
+  assert.match(session,/InetAddress\.getByName\("127\.0\.0\.1"\),options\.fixedPort\?FIXED_CALLBACK_PORT:0/);
+  assert.match(session,/finally\s*\{stopForeground\(lease,d\);callbackAttempt=null;listener=null;\}/);
+  assert.match(service,/START_NOT_STICKY/);
+  assert.match(service,/putExtra\("lease",lease\.id\)/);
+  assert.doesNotMatch(service,/access_token|refresh_token|code_verifier|auth\/callback/);
+});
