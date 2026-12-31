@@ -219,8 +219,18 @@ test('interpreted observations are scoped to one location and plant requests sta
  const odd=v.feats.at(-2)!.publishedFeatSourceId!,green=v.feats.at(-1)!.publishedFeatSourceId!;
  expect(dmTurns(s,'player').at(-1)?.content).toContain('FIRST VISIT OBSERVATION');
  const arrival=queueSceneNotices(s,TAVERN_WORLD);expect(arrival.interpretationReply).toBe(true);expect(arrival.clues).toEqual([]);expect(queueSceneNotices(arrival,TAVERN_WORLD)).toBe(arrival);
+ expect(arrival.log).toEqual(s.log);expect(arrival.observationReply).toEqual([v.name]);
+ const prompt=dmTurns(arrival,'result').at(-1)!.content;
+ expect(prompt).toContain('PRIVATE SCENE OBSERVATION');
+ expect(prompt).toContain('return only @@[] (no prose)');
+ expect(prompt).toContain('Never invent or embellish');
+ expect(heroLine(v)).not.toContain("That's Odd [");
+ const silent=applyDmRequests(arrival,parseDmReply('@@[]').requests,'result');
+ expect(silent.observationReply).toBeUndefined();expect(silent.log).toEqual(s.log);
+ expect(dmTurns(silent,'player').at(-1)!.content).not.toContain('FIRST VISIT OBSERVATION');
  const seen=act(s,{do:'interpret',hero:v.name,source:odd});
  expect(seen.interpretationReply).toBe(true);expect(seen.clues).toEqual([]);
+ expect(seen.log).toEqual(s.log);expect(seen.observationReply).toEqual([v.name]);
  expect(dmTurns(seen,'player').at(-1)?.content).not.toContain('FIRST VISIT OBSERVATION');
  expect(act(seen,{do:'interpret',hero:v.name,source:odd}).refusals).toHaveLength(1);
  expect(applyDmRequests(seen,[{do:'interpret',hero:v.name,source:odd}],'player',{...TAVERN_WORLD,sceneId:'new-room'}).refusals).toEqual([]);

@@ -47,6 +47,8 @@ export interface TavernState {
   refusals:string[];
   /** One automatic result reply for a narrative-use receipt; not a persistent permission. */
   interpretationReply?:boolean;
+  /** Private recipient names for a pending passive scene observation; never a visible log entry. */
+  observationReply?:string[];
   /** Scoped scene receipts; preserved on re-entry and save reload. */
   interpretedUses?:string[];
   coercionAftermath?:CoercionAftermath[];
@@ -94,7 +96,7 @@ export function learn(world:World,state:TavernState,id:string):TavernState {
 
 /** Applies what the DM asked for, in order. Anything outside the rules is dropped and explained to the DM next turn. */
 export function applyDmRequests(input:TavernState,requests:readonly unknown[],after:'player'|'result',world:World=TAVERN_WORLD,die:DieRoller=dieRollerFromRandom(new SeededRandom(crypto.getRandomValues(new Uint32Array(1))[0]))):TavernState {
-  let state:TavernState={...input,refusals:[],interpretationReply:false};
+  let state:TavernState={...input,refusals:[],interpretationReply:false,observationReply:undefined};
   const refuse=(why:string)=>{state={...state,refusals:[...state.refusals,why]};};
   if(after==='result'&&input.interpretationReply){
     if(requests.length)refuse('An interpretation result is narration only; wait for the player.');
@@ -166,6 +168,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           if(plan){
             if(!plan.ok){refuse(plan.reason);state={...state,interpretationReply:true};}
             else if('check' in plan)state={...state,pendingCheck:plan.check,goodwill:null};
+            else if('observation' in plan)state={...state,interpretationReply:true,observationReply:[plan.observation],interpretedUses:[...(state.interpretedUses??[]),plan.use]};
             else state={...state,interpretationReply:true,interpretedUses:plan.use?[...(state.interpretedUses??[]),plan.use]:state.interpretedUses,log:[...state.log,{kind:'engine',tone:'plain',text:plan.receipt}]};
             break;
           }

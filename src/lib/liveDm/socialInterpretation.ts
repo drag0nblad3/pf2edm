@@ -31,10 +31,14 @@ const dcFor=(npc:StoryNpc|undefined,kind:'will'|'perception',level:number)=>{
   return Number.isSafeInteger(value)&&value!>0?value!:levelBasedDC(level);
 };
 const used=(state:TavernState,k:string)=>(state.interpretedUses??[]).includes(k);
-export const noticePrompt=(state:TavernState,world:World):string=>{
+export const noticePrompt=(state:TavernState,world:World,after:'player'|'result'='player'):string=>{
+  if(after==='result'){
+    if(!state.observationReply?.length)return '';
+    return `PRIVATE SCENE OBSERVATION for ${state.observationReply.join(', ')}: Give at most one concise, natural, in-world observation of an unobvious area or object already established in the current scene or earlier play, and only if investigating it could meaningfully inform the current situation. Never invent or embellish an anomaly, clue, object, cause, or secret to satisfy this prompt. Do not use locked clue topics or plans as evidence. Do not name or explain the feat, its trigger or mechanics, report that nothing is odd, or give a generic atmospheric detail. Do not identify the explanation, reveal a secret or make any engine request. If no qualifying detail exists, return only @@[] (no prose); otherwise narrate just the observation.`;
+  }
   const entry=listDmInterpreted().find(e=>e.mechanic==='notice');
   const heroes=entry?state.party.filter(pc=>canParticipate(pc)&&ownsInterpretedFeat(pc,entry)&&!used(state,key(pc,entry.id,world))):[];
-  return heroes.length?`FIRST VISIT OBSERVATION: ${heroes.map(p=>p.name).join(', ')} has That's Odd. Before continuing, request interpret with the owner and source ${entry!.id} (one request alone); on receipt describe only one unobvious environmental detail or say nothing is unusual. Never identify why or reveal a secret.`:'';
+  return heroes.length?`FIRST VISIT OBSERVATION (private): ${heroes.map(p=>p.name).join(', ')} qualifies for a passive observation. Request interpret with the owner and source ${entry!.id} (one request alone). Do not describe or explain the feat in player-facing prose; wait for the private result.`:'';
 };
 /** Initial entry and travel settle the passive trigger without asking the player
  * to spend a turn. Only a narration receipt is queued, never a clue. */
@@ -44,9 +48,9 @@ export function queueSceneNotices<T extends TavernState>(state:T,world:World):T 
   if(!entry)return state;
   const heroes=state.party.filter(pc=>canParticipate(pc)&&ownsInterpretedFeat(pc,entry)&&!used(state,key(pc,entry.id,world)));
   if(!heroes.length)return state;
-  return {...state,interpretationReply:true,interpretedUses:[...(state.interpretedUses??[]),...heroes.map(pc=>key(pc,entry.id,world))],log:[...state.log,{kind:'engine',tone:'plain',text:heroes.map(p=>p.name).join(', ')+' notices what is odd, if anything. Describe one unusual environmental detail, not its explanation. No clue is learned.'}]};
+  return {...state,interpretationReply:true,observationReply:heroes.map(p=>p.name),interpretedUses:[...(state.interpretedUses??[]),...heroes.map(pc=>key(pc,entry.id,world))]};
 }
-type Plan={ok:false;reason:string}|{ok:true;check:PendingCheck}|{ok:true;receipt:string;use?:string};
+type Plan={ok:false;reason:string}|{ok:true;check:PendingCheck}|{ok:true;receipt:string;use?:string}|{ok:true;observation:string;use:string};
 /** Create a referee-owned check. The DM cannot supply a DC, modifier, result or attitude. */
 export function planSocialInterpretation(state:TavernState,r:Record<string,unknown>,world:World,level:number):Plan|undefined {
   const entry=dmInterpretedEntry(word(r.source));
@@ -59,7 +63,7 @@ export function planSocialInterpretation(state:TavernState,r:Record<string,unkno
   const scope=key(hero,entry.id,world);
   if(entry.mechanic==='notice'){
     if(used(state,scope))return no('This hero has already noticed what is odd in this scene.');
-    return {ok:true,use:scope,receipt:hero.name+' notices what is odd, if anything. Describe a single environmental detail, not its explanation. No clue is learned.'};
+    return {ok:true,use:scope,observation:hero.name};
   }
   let mode:SocialMode=entry.mechanic==='plant'?'plant-impression':entry.mechanic,skill:SkillKey='diplomacy',targets:SocialTarget[]=[],favor:string|undefined,item:string|undefined,action:SocialCheck['action'];
   const rawTargets=Array.isArray(r.targets)?r.targets:typeof r.npc==='string'?[r.npc]:[];

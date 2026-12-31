@@ -94,7 +94,7 @@
     "name": "That's Odd",
     "status": "DM Interpreted",
     "mechanic": "notice",
-    "guidance": "Automatically on the first live-DM response in a new scene, note one plausible unusual area or object, not a creature, cause, obvious clue or secret. If nothing is unusual, say so. Never unlock clues. The investigator can pursue the detail narratively without waiting ten minutes; no unmodeled tactical lead bonus."
+    "guidance": "Automatically on first scene entry, privately consider one already-established, unobvious area or object that could meaningfully inform the current scene. Narrate only the observation, without naming or explaining the feat. Do not invent oddities, reveal causes or secrets, or announce that nothing is unusual. If no relevant detail exists, remain silent. Never unlock clues; immediate pursuit is narrative only."
   },
   {
     "id": "feats:B6HbYsLBWb1RR6Fx",
