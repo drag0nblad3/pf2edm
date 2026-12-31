@@ -45,6 +45,9 @@ function chatGptFailure(f:DmFailure):string {
     case 'foreground_unavailable':return 'Android could not start the temporary foreground connection service. Return to Wayfinder and retry, or turn off Foreground listener for comparison.';
     case 'callback_timeout':return 'The sign-in callback was not received in time. Start a fresh sign-in and use Callback page failed if the browser cannot return to the app.';
     case 'session_expired':return 'Your ChatGPT session expired. Reconnect your account to continue.';
+    case 'model_catalog_failed':return 'Could not retrieve models using your saved ChatGPT connection. Retry models and check Connection diagnostics.';
+    case 'model_catalog_forbidden':return 'OpenAI refused the model catalog request. Your saved sign-in is unchanged; retry models or check account access.';
+    case 'model_catalog_wrong_envelope':case 'model_catalog_invalid':return 'OpenAI returned an unexpected model catalog. Your saved sign-in is unchanged; see Connection diagnostics.';
     case 'model_unavailable':return 'The chosen model is unavailable. Reconnect or choose another model.';
     case 'incomplete':return 'ChatGPT did not finish its reply. Nothing was changed; continue the scene to retry.';
     default:return explain(f).replaceAll('Claude','ChatGPT');

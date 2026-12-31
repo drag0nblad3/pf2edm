@@ -9,6 +9,7 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
   const [status,setStatus]=useState<AndroidDmStatus|null>(null);
   const [models,setModels]=useState<AndroidDmModel[]>([]);
   const [working,setWorking]=useState(false);
+  const [loadingModels,setLoadingModels]=useState(false);
   const [error,setError]=useState('');
   const [model,setModel]=useState('');
   const [expanded,setExpanded]=useState(false);
@@ -33,14 +34,18 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
   const loadModels=async(s:AndroidDmStatus)=>{
     setStatus(s);setModels([]);
     if(!s.profiles.some(p=>p.id===s.active&&p.authorized))return;
-    const list=await client.models();setModels(list);
-    let preferred='';try{preferred=localStorage.getItem('live-dm-chatgpt-model')??'';}catch{}
-    if(list.some(m=>m.slug===preferred)){setModel(preferred);onChange(client.connection(preferred));}
-    else if(!list.length)setError('No models are available to this ChatGPT account.');
+    setLoadingModels(true);
+    try{
+      const list=await client.models();setModels(list);
+      let preferred='';try{preferred=localStorage.getItem('live-dm-chatgpt-model')??'';}catch{}
+      if(list.some(m=>m.slug===preferred)){setModel(preferred);onChange(client.connection(preferred));}
+      else if(!list.length)setError('No models are available to this ChatGPT account.');
+    }finally{setLoadingModels(false);}
   };
   useEffect(()=>{let active=true;setWorking(true);void client.status().then(async s=>{if(active)await loadModels(s);}).catch(e=>active&&setError(failureMessage(e,'ChatGPT'))).finally(()=>active&&setWorking(false));return()=>{active=false;};},[client]);
   const run=async(fn:()=>Promise<void>)=>{setWorking(true);setError('');try{await fn();}catch(e){setError(failureMessage(e,'ChatGPT'));}finally{setWorking(false);}};
   const connect=(profile:string|null,recoveryId?:string)=>void run(async()=>{const controller=auth.current=new AbortController();setAuthorizing(true);onChange(null);setModelTest('');setModel('');try{await loadModels(await (recoveryId?client.recoverRegistration(recoveryId,controller.signal,authOptions):client.connect(profile,controller.signal,authOptions)));setIssuedClientId('');}finally{auth.current=null;setAuthorizing(false);}});
+  const retryModels=()=>void run(async()=>{onChange(null);setModel('');setModelTest('');await loadModels(await client.status());});
   const startDiagnostics=()=>void run(async()=>{const controller=auth.current=new AbortController();setDiagnosticOnly(true);try{await client.diagnosticSession(controller.signal,authOptions);}catch(e){if(!controller.signal.aborted)throw e;}finally{auth.current=null;setDiagnosticOnly(false);}});
   const testModel=()=>void run(async()=>{const controller=modelProbe.current=new AbortController();setModelTest('Testing…');try{await client.testModel(model,controller.signal);setModelTest('Passed: model returned a complete response.');}catch(e){setModelTest('Model test failed.');throw e;}finally{modelProbe.current=null;}});
   const select=(slug:string)=>{setModelTest('');setModel(slug);try{localStorage.setItem('live-dm-chatgpt-model',slug);}catch{}onChange(slug?client.connection(slug):null);};
@@ -52,7 +57,8 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
     {active&&<p>Account: {active.label}{!active.authorized&&' (authorization required)'}</p>}
     {error&&<p role="alert" className="text-[#F09A97]">{error}</p>}
     {modelTest&&<p role="status">{modelTest}</p>}
-    {working&&<div><p role="status">{diagnosticOnly?'Local diagnostic session active':modelProbe.current?'Testing selected model…':'Connecting to ChatGPT…'}</p>{modelProbe.current&&<button className={BUTTON} onClick={()=>modelProbe.current?.abort()}>Cancel model test</button>}{diagnosticOnly&&<button className={BUTTON} onClick={()=>auth.current?.abort()}>Stop diagnostic session</button>}{authorizing&&<><p className="text-xs text-[#9CA3AF]">Finish authorization in your browser, then return here. If the local callback page fails to load, copy its address and use the recovery button.</p><div className="flex flex-wrap gap-2"><button className={BUTTON} onClick={()=>void client.recoverCallback().catch(e=>setError(failureMessage(e,'ChatGPT')))}>Callback page failed</button><button className={BUTTON} onClick={()=>auth.current?.abort()}>Cancel sign-in</button></div></>}</div>}
+    {!working&&active?.authorized&&<button className={BUTTON} disabled={disabled} onClick={retryModels}>Retry model list (no sign-in)</button>}
+    {working&&<div><p role="status">{diagnosticOnly?'Local diagnostic session active':loadingModels?'Loading available ChatGPT models…':modelProbe.current?'Testing selected model…':'Connecting to ChatGPT…'}</p>{modelProbe.current&&<button className={BUTTON} onClick={()=>modelProbe.current?.abort()}>Cancel model test</button>}{diagnosticOnly&&<button className={BUTTON} onClick={()=>auth.current?.abort()}>Stop diagnostic session</button>}{authorizing&&!loadingModels&&<><p className="text-xs text-[#9CA3AF]">Finish authorization in your browser, then return here. If the local callback page fails to load, copy its address and use the recovery button.</p><div className="flex flex-wrap gap-2"><button className={BUTTON} onClick={()=>void client.recoverCallback().catch(e=>setError(failureMessage(e,'ChatGPT')))}>Callback page failed</button><button className={BUTTON} onClick={()=>auth.current?.abort()}>Cancel sign-in</button></div></>}</div>}
     {diagnostics&&<details open={authorizing||diagnosticOnly} className="text-xs border border-white/20 rounded-lg p-2 space-y-1">
       <summary>Connection diagnostics</summary>
       {!working&&<fieldset className="space-y-1 border border-white/15 rounded-lg p-2">
@@ -68,7 +74,7 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
       <button className={BUTTON} disabled={providerTesting} onClick={()=>{setProviderTesting(true);void client.providerSelfTest().then(setProviderTest).catch(e=>setError(failureMessage(e,'ChatGPT'))).finally(()=>setProviderTesting(false));}}>{providerTesting?'Testing OpenAI HTTPS…':'Test OpenAI HTTPS (no login)'}</button>
       <button className={BUTTON} onClick={()=>void client.callbackSelfTests().then(setSelfTests).catch(e=>setError(failureMessage(e,'ChatGPT')))}>Run callback validation tests</button>
       {selfTests&&<div><p>{selfTests.filter(t=>t.passed).length}/{selfTests.length} synthetic callback checks passed</p>{selfTests.filter(t=>!t.passed).map(t=><p key={t.name}>Failed: {t.name}</p>)}</div>}
-      {providerTest&&<p>Discovery HTTP {providerTest.discoveryStatus||'no response'} · Endpoints {providerTest.endpointsMatch?'match':'not verified'} · Public keys HTTP {providerTest.jwksStatus||'no response'} ({providerTest.keyCount}){providerTest.error?' · '+providerTest.error:''}</p>}
+      {providerTest&&<><p>Discovery HTTP {providerTest.discoveryStatus||'no response'} · Endpoints {providerTest.endpointsMatch?'match':'not verified'} · Public keys HTTP {providerTest.jwksStatus||'no response'} ({providerTest.keyCount}){providerTest.error?' · '+providerTest.error:''}</p><p>API host (no credentials): HTTP {providerTest.apiStatus||'no response'}{providerTest.apiError?' · '+providerTest.apiError:''}{providerTest.apiStatus===401||providerTest.apiStatus===403?' · host reachable':''}</p></>}
       <p>Stage: {diagnostics.phase} · {diagnostics.browser}</p>
       {diagnostics.mode&&<p>Authorization: {diagnostics.mode}</p>}
       <p>Local server: {diagnostics.listening?'Listening':'Not listening'}{diagnostics.port?(' · '+(diagnostics.bindAddress??'127.0.0.1')+':'+diagnostics.port):''}</p>
@@ -80,6 +86,8 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
       {diagnostics.probeCounts&&Object.entries(diagnostics.probeCounts).map(([name,count])=><p key={name}>{name}: {count}</p>)}
       <p>Token exchange HTTP: {diagnostics.tokenStatus||'not reached'} · Identity keys HTTP: {diagnostics.jwksStatus||'not reached'}</p>
       <p>Model catalog HTTP: {diagnostics.modelStatus||'not reached'}{(diagnostics.modelCount??-1)>=0?' · '+diagnostics.modelCount+' available':''} · Refresh HTTP: {diagnostics.refreshStatus||'not reached'}</p>
+      {diagnostics.modelStage&&<p>Catalog stage: {diagnostics.modelStage} · Attempts: {diagnostics.modelAttempts??0}{diagnostics.modelElapsedMs?' · '+(diagnostics.modelElapsedMs/1000).toFixed(1)+'s':''}{(diagnostics.modelRawCount??-1)>=0?' · '+diagnostics.modelRawCount+' total entries':''}</p>}
+      {diagnostics.modelError&&<p>Catalog error: {diagnostics.modelError}</p>}
       <p>OAuth callbacks: {diagnostics.callbacks} · Rejected: {diagnostics.rejected}</p>
       {diagnostics.error&&<p>Last error: {diagnostics.error}</p>}
       <p className="text-[#9CA3AF]">Safe to screenshot; no credentials are included.</p>
