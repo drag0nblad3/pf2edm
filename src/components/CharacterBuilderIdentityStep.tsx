@@ -57,7 +57,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                     </label>}
                     <label className="block text-xs text-[#B4BAC6]">Innate cantrip
                       <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" disabled={!heritageTradition} value={draft.heritageMagic?.cantrip??''} onChange={e=>setDraft(prev=>({...prev,heritageMagic:{tradition:heritageTradition,cantrip:e.target.value}}))}>
-                        <option value="">Choose cantrip</option>{heritageCantrips.map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
+                        <option value="">Choose cantrip</option>{[...heritageCantrips].sort((a, b) => a.n.localeCompare(b.n)).map(s=><option key={s.n} value={s.n}>{supportMark('spell',s.n)}{s.n}</option>)}
                       </select>
                     </label>
                   </div>}
@@ -72,7 +72,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                   onChange={(e) => handleBackgroundChange(e.target.value)}
                   className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                 >
-                  {BUILDER_BACKGROUNDS.map((b) => (
+                  {[...BUILDER_BACKGROUNDS].sort((a, b) => a.name.localeCompare(b.name)).map((b) => (
                     <option key={b.name} value={b.name}>
                       {supportMark('background',b.name)}{b.name} — {b.trainedSkill.toUpperCase()} &amp; {b.bonusFeat}
                     </option>

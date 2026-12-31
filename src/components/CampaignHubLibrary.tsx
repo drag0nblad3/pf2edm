@@ -19,7 +19,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
 export function NewPlaythroughSheet({context}: {context:CampaignHubViewContext}) {
-  const { showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, iconicPregens, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
+  const { showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, iconicPregens, longPressProps, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
   if (!showNewSlotCreator) return null;
   return (
           <Sheet wide title="Create New Playthrough" onClose={() => setShowNewSlotCreator(false)}>
