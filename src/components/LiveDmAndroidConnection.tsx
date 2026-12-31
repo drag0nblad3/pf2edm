@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {DmConnection} from '../lib/liveDm/connection';
 import {failureMessage} from '../lib/liveDm/connection';
 import type {AndroidAuthDiagnostics,AndroidDmClient,AndroidDmModel,AndroidDmStatus} from '../lib/liveDm/androidConnection';
+import {isIssuedClientId} from '../lib/liveDm/androidConnection';
 
 const BUTTON='min-h-[44px] rounded-lg border border-white/20 px-3 disabled:opacity-40';
 export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{client:AndroidDmClient;connection:DmConnection|null|undefined;onChange:(c:DmConnection|null)=>void;disabled:boolean}) {
@@ -12,6 +13,7 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
   const [model,setModel]=useState('');
   const [expanded,setExpanded]=useState(false);
   const [authorizing,setAuthorizing]=useState(false);
+  const [issuedClientId,setIssuedClientId]=useState('');
   const [diagnostics,setDiagnostics]=useState<AndroidAuthDiagnostics|null>(null);
   useEffect(()=>{
     const controller=new AbortController();
@@ -32,7 +34,7 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
   };
   useEffect(()=>{let active=true;setWorking(true);void client.status().then(async s=>{if(active)await loadModels(s);}).catch(e=>active&&setError(failureMessage(e,'ChatGPT'))).finally(()=>active&&setWorking(false));return()=>{active=false;};},[client]);
   const run=async(fn:()=>Promise<void>)=>{setWorking(true);setError('');try{await fn();}catch(e){setError(failureMessage(e,'ChatGPT'));}finally{setWorking(false);}};
-  const connect=(profile:string|null)=>void run(async()=>{const controller=auth.current=new AbortController();setAuthorizing(true);onChange(null);setModel('');try{await loadModels(await client.connect(profile,controller.signal));}finally{auth.current=null;setAuthorizing(false);}});
+  const connect=(profile:string|null,recoveryId?:string)=>void run(async()=>{const controller=auth.current=new AbortController();setAuthorizing(true);onChange(null);setModel('');try{await loadModels(await (recoveryId?client.recoverRegistration(recoveryId,controller.signal):client.connect(profile,controller.signal)));setIssuedClientId('');}finally{auth.current=null;setAuthorizing(false);}});
   const select=(slug:string)=>{setModel(slug);try{localStorage.setItem('live-dm-chatgpt-model',slug);}catch{}onChange(slug?client.connection(slug):null);};
   const active=status?.profiles.find(p=>p.id===status.active);
   if(connection&&!expanded)return <button className="text-xs text-[#9CA3AF] min-h-[32px] text-left" disabled={disabled} onClick={()=>setExpanded(true)}>ChatGPT · {active?.label??'Connected'} · {models.find(m=>m.slug===model)?.label??model} · Settings</button>;
@@ -43,6 +45,7 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
     {diagnostics&&diagnostics.phase!=='idle'&&<details open={authorizing} className="text-xs border border-white/20 rounded-lg p-2 space-y-1">
       <summary>Connection diagnostics</summary>
       <p>Stage: {diagnostics.phase} · {diagnostics.browser}</p>
+      {diagnostics.mode&&<p>Authorization: {diagnostics.mode}</p>}
       <p>Local server: {diagnostics.listening?'Listening':'Not listening'}{diagnostics.port?(' · port '+diagnostics.port):''}</p>
       <p>Connections: {diagnostics.connections} · Browser tests: {diagnostics.probes}</p>
       <p>OAuth callbacks: {diagnostics.callbacks} · Rejected: {diagnostics.rejected}</p>
@@ -58,6 +61,12 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
       {status?.profiles.filter(p=>p.id!==active?.id).map(p=><button key={p.id} disabled={disabled} className={BUTTON} onClick={()=>connect(p.id)}>{p.label}</button>)}
       {!!status?.profiles.length&&<button disabled={disabled} className={BUTTON} onClick={()=>connect(null)}>Add account</button>}
       <a className={BUTTON+' inline-flex items-center'} href="https://chatgpt.com/#settings/usage" target="_blank" rel="noreferrer">Manage usage</a></div>
+      {!active?.authorized&&<details className="text-xs border border-white/20 rounded-lg p-3 space-y-2">
+        <summary>Recover an earlier registration</summary>
+        <p>If ChatGPT already granted access but the first callback failed, enter the issued client ID from that earlier redirect (the value beginning with oaiapp_). Do not paste a URL, authorization code, access token or password. Use the same app installation.</p>
+        <label className="block">Issued client ID<input type="text" autoComplete="off" spellCheck={false} maxLength={263} value={issuedClientId} onChange={e=>setIssuedClientId(e.target.value)} className="block w-full bg-[#11141B] rounded-lg border border-white/20 p-2 mt-1" placeholder="oaiapp_…" /></label>
+        <button className={BUTTON} disabled={disabled||!isIssuedClientId(issuedClientId)} onClick={()=>connect(null,issuedClientId.trim())}>Reconnect existing registration</button>
+      </details>}
     </>}
   </div>;
 }
