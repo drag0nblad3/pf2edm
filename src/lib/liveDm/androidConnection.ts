@@ -3,7 +3,8 @@ import type {DmTurn} from './dmPrompt';
 
 export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
 export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
-export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number;bindAddress?:string;nativeProbe?:string;probeCounts?:Record<string,number>;tokenStatus?:number;jwksStatus?:number;refreshStatus?:number;modelStatus?:number;modelCount?:number}
+export interface AndroidAuthOptions {fixedPort:boolean;fullBrowser:boolean;foreground:boolean}
+export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number;bindAddress?:string;nativeProbe?:string;probeCounts?:Record<string,number>;tokenStatus?:number;jwksStatus?:number;refreshStatus?:number;modelStatus?:number;modelCount?:number;foregroundStatus?:string;fixedPort?:boolean;fullBrowser?:boolean;waitTicks?:number;maxWaitGapMs?:number}
 export interface AndroidProviderDiagnostics {discoveryStatus:number;jwksStatus:number;endpointsMatch:boolean;keyCount:number;error:string}
 export interface AndroidDmModel {slug:string;label:string}
 interface Port {postMessage(message:string):void;onmessage:((event:{data:string})=>void)|null}
@@ -41,15 +42,15 @@ export class AndroidDmClient {
     });
   }
   status(){return this.rpc<AndroidDmStatus>('status');}
-  connect(profile:string|null,signal?:AbortSignal){return this.rpc<AndroidDmStatus>('connect',{profile},signal);}
-  recoverRegistration(issuedClientId:string,signal?:AbortSignal){
+  connect(profile:string|null,signal?:AbortSignal,options?:AndroidAuthOptions){return this.rpc<AndroidDmStatus>('connect',{profile,...(options?{options}:{})},signal);}
+  recoverRegistration(issuedClientId:string,signal?:AbortSignal,options?:AndroidAuthOptions){
     const id=issuedClientId.trim();
     if(!isIssuedClientId(id))return Promise.reject({code:'invalid_registration'});
-    return this.rpc<AndroidDmStatus>('connect',{profile:null,issuedClientId:id},signal);
+    return this.rpc<AndroidDmStatus>('connect',{profile:null,issuedClientId:id,...(options?{options}:{})},signal);
   }
   authDiagnostics(signal?:AbortSignal){return this.rpc<AndroidAuthDiagnostics>('authDiagnostics',{},signal);}
   testCallback(kind:'direct'|'redirect'|'https'|'https-auto'|'callback-path'='direct'){return this.rpc<null>('testCallback',kind==='direct'?{}:{kind});}
-  diagnosticSession(signal:AbortSignal){return this.rpc<null>('diagnosticSession',{},signal);}
+  diagnosticSession(signal:AbortSignal,options?:AndroidAuthOptions){return this.rpc<null>('diagnosticSession',options?{options}:{},signal);}
   providerSelfTest(signal?:AbortSignal){return this.rpc<AndroidProviderDiagnostics>('providerSelfTest',{},signal);}
   callbackSelfTests(signal?:AbortSignal){return this.rpc<{name:string;passed:boolean}[]>('callbackSelfTests',{},signal);}
   async testModel(model:string,signal:AbortSignal){
