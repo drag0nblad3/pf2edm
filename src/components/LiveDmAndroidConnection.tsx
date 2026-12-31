@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {DmConnection} from '../lib/liveDm/connection';
 import {failureMessage} from '../lib/liveDm/connection';
-import type {AndroidAuthDiagnostics,AndroidDmClient,AndroidDmModel,AndroidDmStatus,AndroidProviderDiagnostics} from '../lib/liveDm/androidConnection';
+import type {AndroidAuthDiagnostics,AndroidAuthOptions,AndroidDmClient,AndroidDmModel,AndroidDmStatus,AndroidProviderDiagnostics} from '../lib/liveDm/androidConnection';
 import {isIssuedClientId} from '../lib/liveDm/androidConnection';
 
 const BUTTON='min-h-[44px] rounded-lg border border-white/20 px-3 disabled:opacity-40';
@@ -15,6 +15,7 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
   const [authorizing,setAuthorizing]=useState(false);
   const [diagnosticOnly,setDiagnosticOnly]=useState(false);
   const [issuedClientId,setIssuedClientId]=useState('');
+  const [authOptions,setAuthOptions]=useState<AndroidAuthOptions>({fixedPort:true,fullBrowser:true,foreground:true});
   const [selfTests,setSelfTests]=useState<{name:string;passed:boolean}[]|null>(null);
   const [modelTest,setModelTest]=useState('');
   const [providerTest,setProviderTest]=useState<AndroidProviderDiagnostics|null>(null);
@@ -39,8 +40,8 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
   };
   useEffect(()=>{let active=true;setWorking(true);void client.status().then(async s=>{if(active)await loadModels(s);}).catch(e=>active&&setError(failureMessage(e,'ChatGPT'))).finally(()=>active&&setWorking(false));return()=>{active=false;};},[client]);
   const run=async(fn:()=>Promise<void>)=>{setWorking(true);setError('');try{await fn();}catch(e){setError(failureMessage(e,'ChatGPT'));}finally{setWorking(false);}};
-  const connect=(profile:string|null,recoveryId?:string)=>void run(async()=>{const controller=auth.current=new AbortController();setAuthorizing(true);onChange(null);setModelTest('');setModel('');try{await loadModels(await (recoveryId?client.recoverRegistration(recoveryId,controller.signal):client.connect(profile,controller.signal)));setIssuedClientId('');}finally{auth.current=null;setAuthorizing(false);}});
-  const startDiagnostics=()=>void run(async()=>{const controller=auth.current=new AbortController();setDiagnosticOnly(true);try{await client.diagnosticSession(controller.signal);}catch(e){if(!controller.signal.aborted)throw e;}finally{auth.current=null;setDiagnosticOnly(false);}});
+  const connect=(profile:string|null,recoveryId?:string)=>void run(async()=>{const controller=auth.current=new AbortController();setAuthorizing(true);onChange(null);setModelTest('');setModel('');try{await loadModels(await (recoveryId?client.recoverRegistration(recoveryId,controller.signal,authOptions):client.connect(profile,controller.signal,authOptions)));setIssuedClientId('');}finally{auth.current=null;setAuthorizing(false);}});
+  const startDiagnostics=()=>void run(async()=>{const controller=auth.current=new AbortController();setDiagnosticOnly(true);try{await client.diagnosticSession(controller.signal,authOptions);}catch(e){if(!controller.signal.aborted)throw e;}finally{auth.current=null;setDiagnosticOnly(false);}});
   const testModel=()=>void run(async()=>{const controller=modelProbe.current=new AbortController();setModelTest('Testing…');try{await client.testModel(model,controller.signal);setModelTest('Passed: model returned a complete response.');}catch(e){setModelTest('Model test failed.');throw e;}finally{modelProbe.current=null;}});
   const select=(slug:string)=>{setModelTest('');setModel(slug);try{localStorage.setItem('live-dm-chatgpt-model',slug);}catch{}onChange(slug?client.connection(slug):null);};
   const active=status?.profiles.find(p=>p.id===status.active);
@@ -54,6 +55,10 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
     {working&&<div><p role="status">{diagnosticOnly?'Local diagnostic session active':modelProbe.current?'Testing selected model…':'Connecting to ChatGPT…'}</p>{modelProbe.current&&<button className={BUTTON} onClick={()=>modelProbe.current?.abort()}>Cancel model test</button>}{diagnosticOnly&&<button className={BUTTON} onClick={()=>auth.current?.abort()}>Stop diagnostic session</button>}{authorizing&&<><p className="text-xs text-[#9CA3AF]">Finish authorization in your browser, then return here. If the local callback page fails to load, copy its address and use the recovery button.</p><div className="flex flex-wrap gap-2"><button className={BUTTON} onClick={()=>void client.recoverCallback().catch(e=>setError(failureMessage(e,'ChatGPT')))}>Callback page failed</button><button className={BUTTON} onClick={()=>auth.current?.abort()}>Cancel sign-in</button></div></>}</div>}
     {diagnostics&&<details open={authorizing||diagnosticOnly} className="text-xs border border-white/20 rounded-lg p-2 space-y-1">
       <summary>Connection diagnostics</summary>
+      {!working&&<fieldset className="space-y-1 border border-white/15 rounded-lg p-2">
+        <legend>Connection method for next attempt</legend>
+        {([['foreground','Foreground listener (temporary notification)'],['fixedPort','Fixed port 1455'],['fullBrowser','Full external browser (not Custom Tab)']] as const).map(([key,label])=><label key={key} className="flex min-h-[44px] items-center gap-2"><input type="checkbox" className="w-5 h-5" checked={authOptions[key]} disabled={disabled} onChange={e=>setAuthOptions(previous=>({...previous,[key]:e.target.checked}))}/>{label}</label>)}
+      </fieldset>}
       {(authorizing||diagnosticOnly)&&diagnostics.listening&&<div className="flex flex-wrap gap-2">
         {([['direct','Direct local browser test'],['redirect','Local HTTP redirect test'],['https','HTTPS page navigation tests'],['https-auto','HTTPS automatic redirect test']] as const).map(([kind,label])=><button key={kind} className={BUTTON} onClick={()=>void client.testCallback(kind).catch(e=>setError(failureMessage(e,'ChatGPT')))}>{label}</button>)}
         {diagnosticOnly&&<button className={BUTTON} onClick={()=>void client.testCallback("callback-path").catch(e=>setError(failureMessage(e,"ChatGPT")))}>Synthetic callback URL test (no login)</button>}
@@ -68,6 +73,8 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
       {diagnostics.mode&&<p>Authorization: {diagnostics.mode}</p>}
       <p>Local server: {diagnostics.listening?'Listening':'Not listening'}{diagnostics.port?(' · '+(diagnostics.bindAddress??'127.0.0.1')+':'+diagnostics.port):''}</p>
       {!!diagnostics.port&&<p className="break-all">Redirect target: http://127.0.0.1:{diagnostics.port}/auth/callback</p>}
+      {diagnostics.foregroundStatus&&<p>Foreground listener: {diagnostics.foregroundStatus} · Port: {diagnostics.fixedPort?'fixed 1455':'dynamic'} · Browser: {diagnostics.fullBrowser?'external':'Custom Tab preference'}</p>}
+      {diagnostics.waitTicks!==undefined&&<p>Listener checks: {diagnostics.waitTicks} · Longest gap: {((diagnostics.maxWaitGapMs??0)/1000).toFixed(1)}s</p>}
       {diagnostics.nativeProbe&&<p>Native TCP/HTTP round trip: {diagnostics.nativeProbe}</p>}
       <p>Connections: {diagnostics.connections} · Browser tests: {diagnostics.probes}</p>
       {diagnostics.probeCounts&&Object.entries(diagnostics.probeCounts).map(([name,count])=><p key={name}>{name}: {count}</p>)}

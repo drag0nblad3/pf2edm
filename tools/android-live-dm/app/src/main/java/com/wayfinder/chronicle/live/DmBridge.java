@@ -64,8 +64,8 @@ final class DmBridge {
                     job.check();Object result;
                     switch(op) {
                         case "status":result=session.status();break;
-                        case "diagnosticSession":session.diagnosticSession(()->job.cancelled);result=JSONObject.NULL;break;
-                        case "connect":result=session.connect(req.isNull("profile")?null:req.getString("profile"),req.isNull("issuedClientId")?null:req.getString("issuedClientId"),()->job.cancelled);break;
+                        case "diagnosticSession":session.diagnosticSession(new ChatGptSession.AuthOptions(req.optJSONObject("options")),()->job.cancelled);result=JSONObject.NULL;break;
+                        case "connect":result=session.connect(req.isNull("profile")?null:req.getString("profile"),req.isNull("issuedClientId")?null:req.getString("issuedClientId"),new ChatGptSession.AuthOptions(req.optJSONObject("options")),()->job.cancelled);break;
                         case "signout":result=session.signOut();break;
                         case "models":result=session.listModels();break;
                         case "ask":ask(req,job,reply,id);result=JSONObject.NULL;break;
