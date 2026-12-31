@@ -8,6 +8,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
 
 /** Restricted RPC surface: never returns credentials or accepts URLs from the web UI. */
@@ -17,6 +18,7 @@ final class DmBridge {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ConcurrentHashMap<String,Job> jobs=new ConcurrentHashMap<>();
     private volatile boolean closed;
+    private final AtomicBoolean providerTesting=new AtomicBoolean();
     private static final class Job {
         final String op;
         Job(String op){this.op=op;}
@@ -31,11 +33,21 @@ final class DmBridge {
         try {
             JSONObject req=new JSONObject(message);String id=req.getString("id"),op=req.getString("op");
             if(!id.matches("[a-fA-F0-9-]{36}"))return;
-            if("cancel".equals(op)){Job job=jobs.get(id);if(job!=null){job.cancel();if("connect".equals(job.op))session.cancelSignIn();}return;}
+            if("cancel".equals(op)){Job job=jobs.get(id);if(job!=null){job.cancel();if("connect".equals(job.op)||"diagnosticSession".equals(job.op))session.cancelSignIn();}return;}
             // Read diagnostics and open the health test without queuing behind pending authorization.
             if("authDiagnostics".equals(op)){send(reply,id,"done",session.authDiagnostics(),null);return;}
+            if("callbackSelfTests".equals(op)){send(reply,id,"done",ChatGptSession.callbackSelfTests(),null);return;}
+            if("providerSelfTest".equals(op)){
+                if(!providerTesting.compareAndSet(false,true)){send(reply,id,"error",null,"connection_failed");return;}
+                Thread t=new Thread(()->{
+                    try{send(reply,id,"done",ChatGptSession.providerSelfTest(),null);}
+                    catch(Exception e){send(reply,id,"error",null,"connection_failed");}
+                    finally{providerTesting.set(false);}
+                },"wayfinder-provider-probe");
+                t.setDaemon(true);t.start();return;
+            }
             if("testCallback".equals(op)){
-                try{session.testCallback();send(reply,id,"done",JSONObject.NULL,null);}
+                try{session.testCallback(req.optString("kind","direct"));send(reply,id,"done",JSONObject.NULL,null);}
                 catch(ChatGptSession.Failure e){send(reply,id,"error",null,e.code);}
                 return;
             }
@@ -52,6 +64,7 @@ final class DmBridge {
                     job.check();Object result;
                     switch(op) {
                         case "status":result=session.status();break;
+                        case "diagnosticSession":session.diagnosticSession(()->job.cancelled);result=JSONObject.NULL;break;
                         case "connect":result=session.connect(req.isNull("profile")?null:req.getString("profile"),req.isNull("issuedClientId")?null:req.getString("issuedClientId"),()->job.cancelled);break;
                         case "signout":result=session.signOut();break;
                         case "models":result=session.listModels();break;

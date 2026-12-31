@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Wayfinder loopback browser tests</title>
+  <style>
+    body{background:#11151c;color:#f1f4f9;font:16px system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+    a,button{display:inline-block;color:#f1f4f9;background:#24344b;border:1px solid #52637c;padding:.75rem 1rem;border-radius:.5rem;font:inherit;margin:.3rem 0;text-decoration:none}
+    [hidden]{display:none!important} button:disabled{opacity:.4} label,input{display:block} input{font:inherit;padding:.5rem;width:10rem} form{margin:1rem 0} code{overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <h1>Wayfinder loopback browser tests</h1>
+  <p>This HTTPS page tests whether your browser can contact a temporary local listener on the same device. It uses only an IP address and port, not account data or authorization credentials.</p>
+  <label for="port">Listener port</label><input id="port" type="text" inputmode="numeric" maxlength="5" autocomplete="off">
+  <p id="target" role="status">Enter the port shown in the app.</p>
+  <p><a id="link" hidden rel="noreferrer">Open via normal link</a></p>
+  <p><button id="script" disabled>Open via JavaScript navigation</button></p>
+  <form id="form" method="get" hidden><input type="hidden" name="test" value="https-form"><button>Open via GET form</button></form>
+  <p><button id="fetch" disabled>Test background request (optional)</button></p>
+  <p id="result" role="status"></p>
+  <p>Return to the app after each test to see whether the request actually reached the listener. Use the browser Back button to return here. A background request may be blocked even when top-level navigation works.</p>
+  <script type="module" src="./loopback.js"></script>
+</body>
+</html>

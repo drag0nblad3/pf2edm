@@ -22,6 +22,8 @@ import java.security.*;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntConsumer;
 import javax.net.ssl.HttpsURLConnection;
 
 /** Official open-source Sign in with ChatGPT flow. All methods run on one native worker. */
@@ -37,7 +39,9 @@ final class ChatGptSession {
     private volatile AuthDiagnostics diagnostics=new AuthDiagnostics();
     // Deliberately omit URLs, account data, state, codes, token bodies and exceptions.
     private static final class AuthDiagnostics {
-        volatile String phase="idle",browser="not opened",error="",mode="";
+        volatile String phase="idle",browser="not opened",error="",mode="",bindAddress="",nativeProbe="not started";
+        final Map<String,Integer> probeCounts=new ConcurrentHashMap<>();
+        volatile int tokenStatus,jwksStatus,refreshStatus,modelStatus,modelCount=-1;
         volatile int port,connections,probes,callbacks,rejected;
         volatile long started;
     }
@@ -45,14 +49,16 @@ final class ChatGptSession {
         AuthDiagnostics d=diagnostics;
         ServerSocket socket=listener;
         return new JSONObject().put("phase",d.phase).put("browser",d.browser).put("error",d.error).put("mode",d.mode)
-            .put("port",d.port).put("listening",callbackAttempt!=null&&socket!=null&&socket.isBound()&&!socket.isClosed())
+            .put("port",d.port).put("bindAddress",d.bindAddress).put("nativeProbe",d.nativeProbe)
+            .put("probeCounts",new JSONObject(d.probeCounts)).put("tokenStatus",d.tokenStatus).put("jwksStatus",d.jwksStatus)
+            .put("refreshStatus",d.refreshStatus).put("modelStatus",d.modelStatus).put("modelCount",d.modelCount).put("listening",callbackAttempt!=null&&socket!=null&&socket.isBound()&&!socket.isClosed())
             .put("connections",d.connections).put("probes",d.probes).put("callbacks",d.callbacks)
             .put("rejected",d.rejected).put("elapsedSeconds",d.started==0?0:Math.max(0,(SystemClock.elapsedRealtime()-d.started)/1000));
     }
     private void launchBrowser(Uri url,AuthDiagnostics d) {
         String browser=CustomTabsClient.getPackageName(activity,null);
         if(browser!=null){
-            d.browser="Custom Tab";
+            d.browser="Custom Tab ("+browser+")";
             CustomTabsIntent tab=new CustomTabsIntent.Builder().build();
             tab.intent.setPackage(browser);tab.launchUrl(activity,url);
         }else{
@@ -60,22 +66,109 @@ final class ChatGptSession {
         }
     }
     /** Opens a harmless loopback health page in the same browser, without OAuth parameters. */
-    void testCallback() throws Failure {
+    void testCallback(String kind) throws Failure {
         CallbackAttempt attempt=callbackAttempt;
         ServerSocket socket=listener;
         if(attempt==null||socket==null||socket.isClosed())throw new Failure("callback_timeout");
+        String base="http://127.0.0.1:"+socket.getLocalPort();
+        String page="https://drag0nblad3.github.io/pf2edm/diagnostics/loopback.html#port="+socket.getLocalPort();
+        String url;
+        switch(kind){
+            case "direct":url=base+"/wayfinder-health";break;
+            case "redirect":url=base+"/wayfinder-redirect";break;
+            case "callback-path":
+                if(attempt.acceptsAuth)throw new Failure("connection_failed");
+                url=attempt.redirect+"?state="+attempt.state+"&code=wayfinder-test";break;
+            case "https":url=page;break;
+            case "https-auto":url=page+"&auto=1";break;
+            default:throw new Failure("connection_failed");
+        }
         activity.runOnUiThread(()->{
             if(callbackAttempt!=attempt||closed)return;
-            try{launchBrowser(Uri.parse("http://127.0.0.1:"+socket.getLocalPort()+"/wayfinder-health"),diagnostics);}
+            try{launchBrowser(Uri.parse(url),diagnostics);}
             catch(Exception e){diagnostics.error="browser_launch_failed";}
         });
+    }
+    /** Native socket round-trip; no access token, no external network, one probe per attempt. */
+    private static void nativeLoopbackProbe(int port,AuthDiagnostics d){
+        d.nativeProbe="pending";
+        Thread probe=new Thread(()->{
+            try(Socket socket=new Socket()){
+                socket.connect(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),port),2000);
+                socket.setSoTimeout(5000);
+                OutputStream out=socket.getOutputStream();
+                out.write(("GET /wayfinder-health?test=native HTTP/1.1\r\nHost: 127.0.0.1:"+port+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));out.flush();
+                BufferedReader in=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.US_ASCII));
+                d.nativeProbe="HTTP/1.1 200 OK".equals(boundedLine(in))?"passed":"unexpected response";
+            }catch(Exception e){d.nativeProbe="failed";}
+        },"wayfinder-loopback-probe");
+        probe.setDaemon(true);probe.start();
+    }
+    private static final Set<String> PROBE_MODES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("native","direct","local-redirect","https-link","https-script","https-auto","https-form","https-fetch")));
+    static JSONArray callbackSelfTests() throws Exception {
+        // Synthetic address, state and values only. No listening socket, token exchange or real registration.
+        String base="http://127.0.0.1:1455/auth/callback",q="?state=synthetic&code=example";
+        CallbackAttempt fake=new CallbackAttempt(base,"synthetic");
+        String[][] cases={
+            {"valid callback",base+q,"true"},{"consent denied",base+"?state=synthetic&error=access_denied","true"},
+            {"valid issuer",base+q+"&iss=https%3A%2F%2Fauth.openai.com","true"},
+            {"wrong state",base+"?state=wrong&code=example","false"},{"missing state",base+"?code=example","false"},
+            {"duplicate state",base+q+"&state=synthetic","false"},{"wrong port",base.replace(":1455",":1456")+q,"false"},
+            {"wrong IPv4","http://192.0.2.1:1455/auth/callback"+q,"false"},
+            {"IPv6","http://[::1]:1455/auth/callback"+q,"false"},
+            {"localhost alias","http://localhost:1455/auth/callback"+q,"false"},
+            {"wrong scheme",base.replace("http:","https:")+q,"false"},{"wrong path",base+"/extra"+q,"false"},
+            {"wrong issuer",base+q+"&iss=https%3A%2F%2Fexample.invalid","false"},
+            {"duplicate issuer",base+q+"&iss=https%3A%2F%2Fauth.openai.com&iss=https%3A%2F%2Fauth.openai.com","false"},
+            {"duplicate code",base+q+"&code=example","false"},{"duplicate client id",base+q+"&client_id=a&client_id=b","false"},
+            {"missing code",base+"?state=synthetic","false"},{"code plus error",base+q+"&error=access_denied","false"},
+            {"empty code",base+"?state=synthetic&code=","false"},{"fragment",base+q+"#fragment","false"}
+        };
+        JSONArray checks=new JSONArray();
+        for(String[] c:cases){
+            boolean pass=false;
+            try{pass=fake.valid(Uri.parse(c[1]))==Boolean.parseBoolean(c[2]);}catch(RuntimeException ignored){}
+            checks.put(new JSONObject().put("name",c[0]).put("passed",pass));
+        }
+        return checks;
+    }
+    /** Public discovery/TLS check, independent of consent, credentials and the auth worker. */
+    static JSONObject providerSelfTest() throws Exception {
+        JSONObject result=new JSONObject().put("discoveryStatus",0).put("jwksStatus",0).put("endpointsMatch",false).put("keyCount",0).put("error","");
+        try{
+            JSONObject discovery=publicDocument(AUTH+"/.well-known/openid-configuration",status->putStatus(result,"discoveryStatus",status));
+            boolean match=AUTH.equals(discovery.optString("issuer"))
+                && (AUTH+"/api/accounts/authorize").equals(discovery.optString("authorization_endpoint"))
+                && TOKEN.equals(discovery.optString("token_endpoint"))
+                && (AUTH+"/.well-known/jwks.json").equals(discovery.optString("jwks_uri"));
+            result.put("endpointsMatch",match);
+            JSONObject keys=publicDocument(AUTH+"/.well-known/jwks.json",status->putStatus(result,"jwksStatus",status));
+            result.put("keyCount",keys.getJSONArray("keys").length());
+        }catch(Exception e){
+            result.put("error",e instanceof UnknownHostException?"dns_failed":e instanceof javax.net.ssl.SSLException?"tls_failed":e instanceof SocketTimeoutException?"timeout":e instanceof Failure?((Failure)e).code:"connection_failed");
+        }
+        return result;
+    }
+    private static void putStatus(JSONObject result,String name,int status){
+        try{result.put(name,status);}catch(Exception ignored){}
+    }
+    private static JSONObject publicDocument(String endpoint,IntConsumer observeStatus) throws Exception {
+        HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint).openConnection();
+        c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(10000);
+        try{
+            int status=c.getResponseCode();observeStatus.accept(status);
+            if(status!=200)throw new Failure("connection_failed");
+            return new JSONObject(read(c.getInputStream(),2097152));
+        }finally{c.disconnect();}
     }
     private AlertDialog recoveryDialog; // UI thread only
     private static final class CallbackAttempt {
         final String redirect,state;
+        final boolean acceptsAuth;
         final long deadline=SystemClock.elapsedRealtime()+600000;
         final AtomicReference<Uri> recovered=new AtomicReference<>();
-        CallbackAttempt(String redirect,String state){this.redirect=redirect;this.state=state;}
+        CallbackAttempt(String redirect,String state){this(redirect,state,true);}
+        CallbackAttempt(String redirect,String state,boolean acceptsAuth){this.redirect=redirect;this.state=state;this.acceptsAuth=acceptsAuth;}
         boolean valid(Uri uri){
             if(!uri.isHierarchical() || !redirect.equals(uri.buildUpon().clearQuery().fragment(null).build().toString())
                 || uri.getFragment()!=null || !Collections.singletonList(state).equals(uri.getQueryParameters("state")))return false;
@@ -160,10 +253,29 @@ final class ChatGptSession {
         if("model_not_found".equals(code))return "model_unavailable";
         return "connection_failed";
     }
-    private static JSONObject json(String url,String token,String body) throws Exception {
+    private static JSONObject json(String url,String token,String body) throws Exception {return json(url,token,body,status->{});}
+    private static JSONObject json(String url,String token,String body,IntConsumer observeStatus) throws Exception {
         HttpsURLConnection c=http(url,token,"application/x-www-form-urlencoded",body);
-        try {int status=c.getResponseCode();if(status!=200)throw httpError(status,read(c.getErrorStream(),65536));return new JSONObject(read(c.getInputStream(),2097152));}
+        try {int status=c.getResponseCode();observeStatus.accept(status);if(status!=200)throw httpError(status,read(c.getErrorStream(),65536));return new JSONObject(read(c.getInputStream(),2097152));}
         finally{c.disconnect();}
+    }
+
+    /** A separate, non-authenticating listener session so tests need not create another registration. */
+    void diagnosticSession(java.util.function.BooleanSupplier cancelled) throws Exception {
+        AuthDiagnostics d=new AuthDiagnostics();d.started=SystemClock.elapsedRealtime();d.phase="preparing";d.mode="Diagnostics only";diagnostics=d;
+        if(closed||cancelled.getAsBoolean())throw new Failure("cancelled");
+        try(ServerSocket server=new ServerSocket()){
+            listener=server;if(cancelled.getAsBoolean())throw new Failure("cancelled");
+            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),0));
+            d.port=server.getLocalPort();d.bindAddress=server.getInetAddress().getHostAddress();
+            CallbackAttempt attempt=new CallbackAttempt("http://127.0.0.1:"+d.port+"/auth/callback",random(),false);
+            callbackAttempt=attempt;d.phase="diagnostic listener ready";nativeLoopbackProbe(d.port,d);
+            waitCallback(server,attempt,d);
+        }catch(Exception e){
+            if(cancelled.getAsBoolean()||closed){d.phase="diagnostics stopped";throw new Failure("cancelled");}
+            if(e instanceof Failure&&"callback_timeout".equals(((Failure)e).code)){d.phase="diagnostics expired";return;}
+            d.error="connection_failed";throw e;
+        }finally{callbackAttempt=null;listener=null;}
     }
 
     JSONObject connect(String profile,String issuedClientId,java.util.function.BooleanSupplier cancelled) throws Exception {
@@ -191,9 +303,10 @@ final class ChatGptSession {
         Uri callback;
         try(ServerSocket server=new ServerSocket()) {
             listener=server;if(cancelled.getAsBoolean())throw new Failure("cancelled");server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),0));server.setSoTimeout(600000);
-            d.port=server.getLocalPort();d.phase="listener ready";
+            d.port=server.getLocalPort();d.bindAddress=server.getInetAddress().getHostAddress();d.phase="listener ready";
             String redirect="http://127.0.0.1:"+server.getLocalPort()+"/auth/callback";
             CallbackAttempt attempt=new CallbackAttempt(redirect,state);callbackAttempt=attempt;
+            nativeLoopbackProbe(d.port,d);
             Uri.Builder url=Uri.parse(AUTH+"/api/accounts/authorize").buildUpon()
                 .appendQueryParameter("client_id",client).appendQueryParameter("ext_agent_host_id",data().getString("host"))
                 .appendQueryParameter("response_type","code").appendQueryParameter("redirect_uri",redirect)
@@ -221,9 +334,9 @@ final class ChatGptSession {
             String code=callback.getQueryParameter("code");
             if(code==null||code.isEmpty())throw new Failure("not_granted");
             d.phase="exchanging authorization code";
-            JSONObject tokens=json(TOKEN,null,form("grant_type","authorization_code","client_id",client,"code",code,"code_verifier",verifier,"redirect_uri",redirect,"resource",API));
+            JSONObject tokens=json(TOKEN,null,form("grant_type","authorization_code","client_id",client,"code",code,"code_verifier",verifier,"redirect_uri",redirect,"resource",API),status->d.tokenStatus=status);
             d.phase="validating identity";
-            JSONObject identity=verifyId(tokens.getString("id_token"),client,nonce);
+            JSONObject identity=verifyId(tokens.getString("id_token"),client,nonce,status->d.jwksStatus=status);
             if(previous!=null&&!previous.getString("subject").equals(identity.getString("sub")))throw new Failure("not_granted");
             JSONObject existing=profiles().optJSONObject(client);
             if(existing!=null&&!existing.getString("subject").equals(identity.getString("sub")))throw new Failure("not_granted");
@@ -240,7 +353,7 @@ final class ChatGptSession {
     /** Opens a native, local-only recovery dialog. Never sends callback data to the WebView. */
     void recoverCallback() throws Failure {
         CallbackAttempt attempt=callbackAttempt;
-        if(attempt==null||closed||SystemClock.elapsedRealtime()>=attempt.deadline)throw new Failure("callback_timeout");
+        if(attempt==null||!attempt.acceptsAuth||closed||SystemClock.elapsedRealtime()>=attempt.deadline)throw new Failure("callback_timeout");
         activity.runOnUiThread(()->{
             if(closed||callbackAttempt!=attempt||recoveryDialog!=null)return;
             EditText input=new EditText(activity);
@@ -279,17 +392,28 @@ final class ChatGptSession {
                 BufferedReader in=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.US_ASCII));
                 String line=boundedLine(in);String[] parts=line==null?new String[0]:line.split(" ");
                 for(int headers=0;headers<64;headers++){String h=boundedLine(in);if(h==null||h.isEmpty())break;}
-                Uri uri=parts.length==3&&"GET".equals(parts[0])&&parts[1].startsWith("/auth/callback?")&&parts[1].length()<16384
-                    ?Uri.parse("http://127.0.0.1:"+server.getLocalPort()+parts[1]):Uri.EMPTY;
-                boolean probe=parts.length==3&&"GET".equals(parts[0])&&"/wayfinder-health".equals(parts[1]);
-                boolean callbackRequest=parts.length==3&&parts[1].startsWith("/auth/callback");
-                boolean valid=attempt.valid(uri);
-                if(probe)d.probes++;
-                if(callbackRequest){d.callbacks++;if(!valid)d.rejected++;}
-                String body=probe?"Wayfinder local callback server is reachable. Return to the app.":valid?"Return to Wayfinder Chronicle to finish signing in.":"Invalid callback.";
+                String target=parts.length==3?parts[1]:"";
+                boolean get=parts.length==3&&"GET".equals(parts[0]);
+                Uri uri=target.startsWith("/")&&target.length()<16384?Uri.parse("http://127.0.0.1:"+server.getLocalPort()+target):Uri.EMPTY;
+                boolean callbackRequest=target.startsWith("/auth/callback");
+                boolean validated=get&&target.startsWith("/auth/callback?")&&attempt.valid(uri);
+                boolean valid=attempt.acceptsAuth&&validated;
+                boolean synthetic=!attempt.acceptsAuth&&validated&&"wayfinder-test".equals(uri.getQueryParameter("code"));
+                boolean redirect=get&&"/wayfinder-redirect".equals(target);
+                String mode="/wayfinder-health".equals(uri.getPath())?uri.getQueryParameter("test"):null;
+                if("/wayfinder-health".equals(target))mode="direct";
+                boolean probe=get&&mode!=null&&PROBE_MODES.contains(mode)&&uri.getFragment()==null;
+                if(probe){if(!"native".equals(mode))d.probes++;d.probeCounts.merge(mode,1,Integer::sum);}
+                if(redirect)d.probeCounts.merge("redirect-start",1,Integer::sum);
+                if(parts.length==3&&"OPTIONS".equals(parts[0])&&"/wayfinder-health".equals(uri.getPath()))
+                    d.probeCounts.merge("https-preflight",1,Integer::sum); // Diagnostic only; never enable CORS.
+                if(synthetic)d.probeCounts.merge("synthetic-callback-path",1,Integer::sum);
+                else if(callbackRequest){d.callbacks++;if(!valid)d.rejected++;}
+                String body=synthetic?"Synthetic callback received and validated. No authorization was performed.":probe?"Wayfinder local callback server is reachable. Return to the app.":redirect?"Following local redirect.":valid?"Return to Wayfinder Chronicle to finish signing in.":"Invalid callback.";
+                String location=redirect?"Location: http://127.0.0.1:"+server.getLocalPort()+"/wayfinder-health?test=local-redirect\r\n":"";
                 try {
                     OutputStream out=socket.getOutputStream();
-                    out.write(("HTTP/1.1 "+((valid||probe)?"200 OK":"400 Bad Request")+"\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\nContent-Length: "+body.length()+"\r\n\r\n"+body).getBytes(StandardCharsets.US_ASCII));
+                    out.write(("HTTP/1.1 "+(redirect?"302 Found":(valid||probe||synthetic)?"200 OK":"400 Bad Request")+"\r\n"+location+"Content-Type: text/plain\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\nContent-Length: "+body.length()+"\r\n\r\n"+body).getBytes(StandardCharsets.US_ASCII));
                     out.flush();
                 }catch(IOException ignored){/* A browser closing its page cannot discard a validated callback. */}
                 if(valid)return uri;
@@ -302,13 +426,13 @@ final class ChatGptSession {
         while((ch=in.read())!=-1&&ch!='\n'){if(line.length()>=16384)throw new IOException("Callback too large");if(ch!='\r')line.append((char)ch);}
         return line.toString();
     }
-    private static JSONObject verifyId(String jwt,String client,String nonce) throws Exception {
+    private static JSONObject verifyId(String jwt,String client,String nonce,IntConsumer observeStatus) throws Exception {
         String[] parts=jwt.split("\\.",-1);if(parts.length!=3)throw new Failure("not_granted");
         JSONObject header=new JSONObject(new String(decode(parts[0]),StandardCharsets.UTF_8));
         if(!"RS256".equals(header.optString("alg")))throw new Failure("not_granted");
         String kid=header.isNull("kid")?"":header.optString("kid","");
         if(kid.isEmpty())throw new Failure("not_granted");
-        JSONArray keys=json(AUTH+"/.well-known/jwks.json",null,null).getJSONArray("keys");
+        JSONArray keys=json(AUTH+"/.well-known/jwks.json",null,null,observeStatus).getJSONArray("keys");
         boolean valid=false;
         for(int i=0;i<keys.length();i++) {
             JSONObject key=keys.getJSONObject(i);
@@ -336,7 +460,8 @@ final class ChatGptSession {
     String access() throws Exception {
         JSONObject p=active();
         if(p.optLong("expires_at")>System.currentTimeMillis()+60000)return p.getString("access_token");
-        JSONObject tokens=json(TOKEN,null,form("grant_type","refresh_token","client_id",p.getString("client_id"),"refresh_token",p.getString("refresh_token"),"resource",API));
+        AuthDiagnostics d=diagnostics;d.refreshStatus=0;
+        JSONObject tokens=json(TOKEN,null,form("grant_type","refresh_token","client_id",p.getString("client_id"),"refresh_token",p.getString("refresh_token"),"resource",API),status->d.refreshStatus=status);
         JSONObject replacement=new JSONObject(p.toString());setTokens(replacement,tokens,true);
         JSONObject next=new JSONObject(data().toString());next.getJSONObject("profiles").put(p.getString("client_id"),replacement);
         store.write(next);data=next;
@@ -344,9 +469,10 @@ final class ChatGptSession {
         return replacement.getString("access_token");
     }
     JSONArray listModels() throws Exception {
-        JSONArray raw=json(API+"/models",access(),null).getJSONArray("models"),list=new JSONArray();models.clear();
+        AuthDiagnostics d=diagnostics;d.modelStatus=0;d.modelCount=-1;
+        JSONArray raw=json(API+"/models",access(),null,status->d.modelStatus=status).getJSONArray("models"),list=new JSONArray();models.clear();
         for(int i=0;i<raw.length();i++) {JSONObject m=raw.getJSONObject(i);if(!"list".equals(m.optString("visibility")))continue;String slug=m.getString("slug");models.add(slug);list.put(new JSONObject().put("slug",slug).put("label",m.getString("display_name")));}
-        return list;
+        d.modelCount=list.length();return list;
     }
     boolean allowedModel(String slug){return models.contains(slug);}
     JSONObject signOut() throws Exception {
