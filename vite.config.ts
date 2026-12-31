@@ -81,7 +81,9 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2,webmanifest}', 'pwa-*.png', 'apple-touch-icon.png'],
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-          navigateFallbackDenylist: [/\/api\//, /\/creature-browser(?:\/|$)/],
+          // Standalone diagnostics must load their own page, never the game's app shell.
+          navigateFallbackDenylist: [/\/api\//, /\/creature-browser(?:\/|$)/, /\/diagnostics(?:\/|$)/],
+          globIgnores: ['**/node_modules/**/*', 'diagnostics/**'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
