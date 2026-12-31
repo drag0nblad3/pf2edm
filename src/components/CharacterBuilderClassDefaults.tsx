@@ -36,7 +36,7 @@ export function CharacterBuilderClassDefaults({context}:{context:CharacterBuilde
           <select aria-label="Default character class" value={context.draft.className}
             onChange={e=>context.handleClassChange(e.target.value)}
             className="rounded-md bg-[#11141B] px-3 py-2 text-sm">
-            {BUILDER_CLASSES.map(c=><option key={c.name} value={c.name}>{supportMark('class',c.name)}{c.name}</option>)}
+            {[...BUILDER_CLASSES].sort((a,b)=>a.name.localeCompare(b.name)).map(c=><option key={c.name} value={c.name}>{supportMark('class',c.name)}{c.name}</option>)}
           </select>
           <button type="button" onClick={()=>{
             const defaults=createClassDefaultDraft(context.draft.className, context.draft.level);

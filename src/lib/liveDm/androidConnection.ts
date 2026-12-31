@@ -1,0 +1,62 @@
+import type {DmConnection,DmFailure} from './connection';
+import type {DmTurn} from './dmPrompt';
+
+export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
+export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
+export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number}
+export interface AndroidDmModel {slug:string;label:string}
+interface Port {postMessage(message:string):void;onmessage:((event:{data:string})=>void)|null}
+interface Reply {id:string;event:'delta'|'done'|'error';value?:unknown;code?:string;reason?:string}
+type Pending={resolve:(value:unknown)=>void;reject:(e:DmFailure)=>void;delta?:(text:string)=>void};
+
+/** Native bridge carries only game data, public account labels and model IDs, never OAuth tokens. */
+export class AndroidDmClient {
+  private pending=new Map<string,Pending>();
+  private readonly port:Port;
+  constructor(port:Port) {
+    this.port=port;
+    port.onmessage=event=>{
+      let reply:Reply;
+      try{reply=JSON.parse(event.data);}catch{return;}
+      const task=this.pending.get(reply.id);
+      if(!task)return;
+      if(reply.event==='delta'){if(typeof reply.value==='string')task.delta?.(reply.value);return;}
+      this.pending.delete(reply.id);
+      if(reply.event==='done')task.resolve(reply.value);
+      else task.reject({code:reply.code??'connection_failed',reason:reply.reason});
+    };
+  }
+  private rpc<T>(op:string,fields:object={},signal?:AbortSignal,delta?:(text:string)=>void):Promise<T> {
+    if(signal?.aborted)return Promise.reject({code:'cancelled'});
+    const id=crypto.randomUUID();
+    return new Promise<T>((resolve,reject)=>{
+      const finish=()=>{clearTimeout(timeout);signal?.removeEventListener('abort',abort);this.pending.delete(id);};
+      const abort=()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:'cancelled'});};
+      const timeout=setTimeout(()=>{finish();try{this.port.postMessage(JSON.stringify({op:'cancel',id}));}catch{}reject({code:op==='connect'?'callback_timeout':'connection_failed'});},op==='connect'?900000:150000);
+      this.pending.set(id,{resolve:value=>{finish();resolve(value as T);},reject:e=>{finish();reject(e);},delta});
+      signal?.addEventListener('abort',abort,{once:true});
+      try{const message=JSON.stringify({id,op,...fields});if(message.length>1500000){finish();reject({code:'prompt_too_large'});return;}this.port.postMessage(message);}catch{finish();reject({code:'connection_failed'});}
+    });
+  }
+  status(){return this.rpc<AndroidDmStatus>('status');}
+  connect(profile:string|null,signal?:AbortSignal){return this.rpc<AndroidDmStatus>('connect',{profile},signal);}
+  authDiagnostics(signal?:AbortSignal){return this.rpc<AndroidAuthDiagnostics>('authDiagnostics',{},signal);}
+  testCallback(){return this.rpc<null>('testCallback');}
+  recoverCallback(){return this.rpc<null>('recoverCallback');}
+  signOut(){return this.rpc<{status:AndroidDmStatus;revoked:boolean}>('signout');}
+  models(){return this.rpc<AndroidDmModel[]>('models');}
+  connection(model:string):DmConnection {
+    return {label:'ChatGPT',ask:async(turns:DmTurn[],{signal,onText})=>{
+      let whole='';
+      await this.rpc('ask',{model,turns},signal,delta=>{whole+=delta;onText(whole);});
+      if(!whole.trim())throw {code:'empty_completion'};
+      return {text:whole,truncated:false};
+    }};
+  }
+}
+
+let cached:AndroidDmClient|undefined;
+export function androidDmClient():AndroidDmClient|null {
+  const native=(window as Window&{WayfinderDmNative?:Port}).WayfinderDmNative;
+  return native?(cached??=new AndroidDmClient(native)):null;
+}

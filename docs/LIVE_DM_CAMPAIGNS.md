@@ -6,6 +6,10 @@ A live campaign is a skeleton the AI DM improvises around. You write JSON; no co
 
 A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
 
+## Connection providers
+
+The DM interface remains provider-independent. Claude artifacts use the original sample connection; the experimental [native Android host](../tools/android-live-dm/README.md) uses official ChatGPT plan authorization and a native streaming bridge. Web apps without the native host still use Claude. All providers share the same authored campaigns, saved conversation and referee. The Android connection is not device-certified yet.
+
 ## DM Interpreted player abilities
 These are campaign-scoped narrative choices, not tactical implementations. The exact source catalog is `src/data/compendium/dm-interpreted.json`. The live DM sees the printed rule and the approved boundary only for owned feats and ready spells. It requests one `interpret` action with hero and source ID (optional rank for a spell); the referee checks the sheet and spends the normal spell resource, then asks the DM to narrate the result without further engine requests. Ordinary campaigns and tactical cast selections still exclude these DNI sources. Authored clue gates, encounters, rewards and checks remain engine-owned. No author-side scene changes are needed.
 

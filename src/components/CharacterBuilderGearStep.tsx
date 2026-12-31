@@ -56,7 +56,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     onChange={(e) => setDraft({ ...draft, shieldId: e.target.value })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {SHIELD_CATALOG.map((s) => (
+                    {[...SHIELD_CATALOG].sort((a, b) => (a.acBonus === 0) !== (b.acBonus === 0) ? (a.acBonus === 0 ? -1 : 1) : a.name.localeCompare(b.name)).map((s) => (
                       <option key={s.id} value={s.id}>
                         {supportMark('item',s.name)}{s.name}{s.acBonus > 0 ? ` (+${s.acBonus} AC, H${s.hardness}, ${s.maxHp} HP)` : ''}
                       </option>

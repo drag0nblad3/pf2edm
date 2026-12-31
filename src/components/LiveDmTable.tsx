@@ -7,6 +7,8 @@ import type {TavernState} from '../lib/liveDm/referee';
 import type {LiveGame} from '../lib/liveDm/liveGame';
 import {parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
+import {androidDmClient} from '../lib/liveDm/androidConnection';
+import {LiveDmAndroidConnection} from './LiveDmAndroidConnection';
 import {exploringParty} from '../lib/rules/exploration/standingEffects';
 import {classifyEncounterSeverity} from '../lib/campaigns/apFramework/compiler';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
@@ -62,6 +64,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const [saved,setSaved]=useState<Saved<S>>(()=>load<S>(SAVE)??fresh());
   const {state,owed}=saved;
   const world=game.world(state);
+  const [native]=useState(androidDmClient);
   const [connection,setConnection]=useState<DmConnection|null|undefined>(undefined);
   const [draft,setDraft]=useState('');
   const [speakerId,setSpeakerId]=useState('party');
@@ -76,7 +79,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const control=useRef<AbortController|null>(null);
   const latest=useRef(saved);
 
-  useEffect(()=>{let live=true;void claudeArtifactConnection().then(c=>{if(live)setConnection(c);});return()=>{live=false;control.current?.abort();};},[]);
+  useEffect(()=>{let live=true;if(native)setConnection(null);else void claudeArtifactConnection().then(c=>{if(live)setConnection(c);});return()=>{live=false;control.current?.abort();};},[native]);
   const commit=useCallback((next:Saved<S>)=>{
     const before=latest.current.state.party;
     latest.current=next;setSaved(next);
@@ -113,7 +116,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
       again=looking;
     }catch(e){
       if((e as DmFailure)?.code==='cancelled')setProblem('Stopped. Continue when you are ready.');
-      else setProblem(failureMessage(e));
+      else setProblem(failureMessage(e,connection.label));
     }finally{
       if(control.current===ctl)control.current=null;
       setStream(null);
@@ -224,10 +227,12 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
           {unsaved&&<p className="text-sm text-[#F09A97]">This scene cannot be saved on this device. It will be lost if the page closes.</p>}
           {problem&&!busy&&<p role="alert" className="text-sm text-[#F09A97]">{problem}</p>}
           {notice&&!busy&&!check&&!fight&&!activity&&notice}
+          {native&&<LiveDmAndroidConnection client={native} connection={connection} onChange={setConnection} disabled={busy}/>}
           {!ready?<p className="text-sm text-[#F09A97]">This needs exactly four heroes. {onParty?'Choose four in the Roster.':'Deploy four in the Roster, then start the scene again from the menu.'}</p>
           :busy?<button type="button" onClick={()=>control.current?.abort()} className={`${QUIET} w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm`}><Square className="w-4 h-4"/>Stop</button>
           :state.finished?<div className="space-y-2"><p className="text-sm text-[#8FD9AE]">{state.finished}</p><p className="text-sm text-[#9CA3AF]">The end.</p>{game.canRestart&&<button type="button" onClick={restart} className={`${GOLD} w-full min-h-[44px] text-sm`}>Play it again</button>}</div>
           :connection===undefined?<p role="status" className="text-sm text-[#9CA3AF]">Finding your DM…</p>
+          :connection===null&&native?<p className="text-sm text-[#9CA3AF]">Connect ChatGPT and choose a DM model to continue.</p>
           :connection===null?<div className="text-sm text-[#D1D5DB] space-y-1.5"><p className="font-semibold text-[#F09A97]">The DM can't reach Claude from here.</p>
             <p>Sign in to Claude first. If you came by a public link, the DM may stay blocked even when you are signed in. Ask the owner to:</p>
             <ol className="list-decimal pl-5 space-y-0.5"><li>Open Share and change "Anyone with the link" to "Only people invited".</li><li>Invite you by email as a Viewer.</li></ol>
