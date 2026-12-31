@@ -137,8 +137,9 @@ final class ChatGptSession {
             if(previous!=null&&!previous.getString("subject").equals(identity.getString("sub")))throw new Failure("not_granted");
             JSONObject existing=profiles().optJSONObject(client);
             if(existing!=null&&!existing.getString("subject").equals(identity.getString("sub")))throw new Failure("not_granted");
-            JSONObject p=new JSONObject().put("client_id",client).put("subject",identity.getString("sub")).put("email",identity.optString("email"))
-                .put("label",identity.optString("email","ChatGPT")+" · "+client.substring(Math.max(0,client.length()-8)));
+            String email=identity.isNull("email")?"":identity.optString("email","");
+            JSONObject p=new JSONObject().put("client_id",client).put("subject",identity.getString("sub")).put("email",email)
+                .put("label",(email.isEmpty()?"ChatGPT":email)+" · "+client.substring(Math.max(0,client.length()-8)));
             setTokens(p,tokens,false);p.put("id_token",tokens.getString("id_token"));
             if(!authorized(p))throw new Failure("not_granted");
             JSONObject next=new JSONObject(data().toString());next.getJSONObject("profiles").put(client,p);next.put("active",client);
@@ -154,10 +155,13 @@ final class ChatGptSession {
                 socket.setSoTimeout(3000);
                 BufferedReader in=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.US_ASCII));
                 String line=boundedLine(in);String[] parts=line==null?new String[0]:line.split(" ");
+                for(int headers=0;headers<64;headers++){String h=boundedLine(in);if(h==null||h.isEmpty())break;}
                 Uri uri=parts.length==3&&"GET".equals(parts[0])&&parts[1].length()<16384?Uri.parse(parts[1]):Uri.EMPTY;
                 boolean valid="/auth/callback".equals(uri.getPath())&&state.equals(uri.getQueryParameter("state"));
                 String body=valid?"Return to Wayfinder Chronicle to finish signing in.":"Invalid callback.";
-                socket.getOutputStream().write(("HTTP/1.1 "+(valid?"200 OK":"400 Bad Request")+"\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: "+body.length()+"\r\n\r\n"+body).getBytes(StandardCharsets.US_ASCII));
+                OutputStream out=socket.getOutputStream();
+                out.write(("HTTP/1.1 "+(valid?"200 OK":"400 Bad Request")+"\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: "+body.length()+"\r\n\r\n"+body).getBytes(StandardCharsets.US_ASCII));
+                out.flush();
                 if(valid)return uri;
             }catch(SocketTimeoutException ignored){}catch(IOException e){if(server.isClosed())throw e;}
         }
@@ -172,11 +176,13 @@ final class ChatGptSession {
         String[] parts=jwt.split("\\.",-1);if(parts.length!=3)throw new Failure("not_granted");
         JSONObject header=new JSONObject(new String(decode(parts[0]),StandardCharsets.UTF_8));
         if(!"RS256".equals(header.optString("alg")))throw new Failure("not_granted");
+        String kid=header.isNull("kid")?"":header.optString("kid","");
+        if(kid.isEmpty())throw new Failure("not_granted");
         JSONArray keys=json(AUTH+"/.well-known/jwks.json",null,null).getJSONArray("keys");
         boolean valid=false;
         for(int i=0;i<keys.length();i++) {
             JSONObject key=keys.getJSONObject(i);
-            if(!header.getString("kid").equals(key.optString("kid"))||!"RSA".equals(key.optString("kty")))continue;
+            if(!kid.equals(key.optString("kid"))||!"RSA".equals(key.optString("kty")))continue;
             PublicKey pub=KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(new BigInteger(1,decode(key.getString("n"))),new BigInteger(1,decode(key.getString("e")))));
             Signature signature=Signature.getInstance("SHA256withRSA");signature.initVerify(pub);signature.update((parts[0]+"."+parts[1]).getBytes(StandardCharsets.US_ASCII));
             valid=signature.verify(decode(parts[2]));break;
