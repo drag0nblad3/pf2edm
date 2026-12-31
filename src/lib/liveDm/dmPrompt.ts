@@ -50,7 +50,7 @@ function situation(state:TavernState,after:'player'|'result'):string {
 ${pacingLine(state.log)}
 Heroes (level ${partyLevel(state.party)}):
 ${state.party.map(heroLine).join('\n')}
-${after==='player'?noticePrompt(state,TAVERN_WORLD):''}
+${noticePrompt(state,TAVERN_WORLD,after)}
 People: ${NPCS.filter(n=>npcPresent(state,n.id)).map(n=>`${n.name} (id ${n.id}), ${n.role}, ${state.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`).join('\n')}
 The next person you invent: ${speechLine(strangerSpeech(state.log.length))}
 Clues the party has: ${open.length?open.map(c=>`${c.id}: ${c.truth}`).join('\n'):'none yet.'}
@@ -78,7 +78,7 @@ export function withTail(turns:DmTurn[],tail:string):DmTurn[] {
 export function dmTurns(state:TavernState,after:'player'|'result'):DmTurn[] {
   // Everything that never changes comes first, so a service that caches prompts can reuse it.
   const turns=conversation(`${RULES}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`,state.log.slice(-KEEP));
-  const ask=after==='result'?'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
+  const ask=after==='result'?state.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
   return withTail(turns,`${situation(state,after)}\n\n${ask}`);
 }
 

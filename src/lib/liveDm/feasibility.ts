@@ -67,7 +67,7 @@ export function heroLine(pc:CharacterSheet):string {
   const lores=(pc.lores??[]).map(l=>`${l.name} ${signed(l.modifier)}`),spells=spellsOf(pc),conditions=(pc.persistentConditions??[]).map(c=>c.name);
   const interpreted=new Map<string,string>();
   for(const e of listDmInterpreted().filter(e=>e.id.startsWith('feats:'))){
-    if(!ownsInterpretedFeat(pc,e))continue;
+    if(e.mechanic==='notice'||!ownsInterpretedFeat(pc,e))continue;
     const rule=lookupCompendiumFeat(e.name);
     if(rule?.sourceId===e.id)interpreted.set(e.id,`${e.name} [${e.id}]: ${rule.d} Boundary: ${e.guidance}`);
   }

@@ -180,7 +180,7 @@ export function exitOpen(run:CampaignRun,exit:SceneFile['exits'][number]){return
 
 /** Campaign requests are settled here; checks, fights, attitudes and clues go to the shared referee. `roster` is today's sheets, used by a rest. */
 export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:readonly unknown[],after:'player'|'result'):CampaignRun {
-  if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
+  if(after==='result'&&input.interpretationReply)return {...input,interpretationReply:false,observationReply:undefined,refusals:requests.length?['An interpretation result is narration only; wait for the player.']:[],lookup:null,picked:[],turn:input.turn+1};
   const interpreting=requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='interpret');
   if(interpreting&&(requests.length!==1||input.activity))return {...input,interpretationReply:false,refusals:['Resolve DM Interpreted abilities alone and outside an active challenge.']};
   const mine=['note','close','recall','travel','rest','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
@@ -365,7 +365,7 @@ Short:
 ${list(plans('short'),'none.')}${threats.length?'\nThreats in motion:\n'+threats.join('\n'):''}
 Heroes (level ${partyLevel(run.party)}):
 ${run.party.map(heroLine).join('\n')}
-${after==='player'?noticePrompt(run,world):''}
+${noticePrompt(run,world,after)}
 People here:
 ${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}${n.tags?.some(t=>['plant','fungus'].includes(t.toLowerCase()))?' (plant/fungus)':''}, ${run.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`),'nobody the campaign names; invent who you need.')}
 The next person you invent: ${speechLine(strangerSpeech(run.turn))}
@@ -378,7 +378,7 @@ ${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; '
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
 
-${run.lookup?'Now answer the player using what you found.':after==='result'?'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.'}`;
+${run.lookup?'Now answer the player using what you found.':after==='result'?run.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.'}`;
   return withTail(conversation(`${CAMPAIGN_RULES}\n\nCAMPAIGN: ${c.title}. Tone: ${c.tone}\nWhat everyone knows: ${c.premise}\nThe central plot, as far as you may know it: ${c.plot}\n\nThe latest part of play follows.`,recent),tail);
 }
 
