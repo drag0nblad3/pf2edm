@@ -26,6 +26,21 @@ Local debug-signed builds are for testing on a spare save only because debug key
 - Native inference sends the current engine-owned turns to Responses with ephemeral history and streaming. Only a terminal successful response can be parsed as a completed DM turn. Cancellation and incomplete/error replies leave the pending turn available for retry. No change to combat, gated secrets, check rolls, interpreted ability payment, or reward authority.
 - The browser version still uses Claude artifacts and does not get the native bridge. The app does not read ChatGPT conversations or project memories.
 
+## Connection diagnostics (no credentials in the report)
+
+Open the connection diagnostics panel and select **Start local diagnostic session (no login)** to run the loopback tests independently of registration. Stop it before attempting authorization. While diagnostics or authorization is pending, it displays the actual listening address and port, safe redirect target (without parameters), native TCP/HTTP round trip, and separate OAuth callback/rejection counts. Run these independent checks:
+
+1. **Run callback validation tests** — exercises the real native validator with synthetic state/code and correct/wrong port, IPv4/IPv6, host, path, scheme, issuer, duplicate parameters and denial. No OAuth exchange.
+2. **Test OpenAI HTTPS (no login)** — checks native DNS/TLS, discovery endpoints and public keys; no credentials or inference usage.
+3. **Direct local browser test** — navigates to the health endpoint, not the OAuth endpoint.
+4. **Local HTTP redirect test** — listener returns a real HTTP 302 to a harmless loopback health path.
+5. **HTTPS page navigation tests** — build/deploy the ordinary Pages target first. The public diagnostic page uses only the port in a URL fragment (never a code or token) and tests a normal link, JavaScript navigation, GET form, and optional background fetch. Return to the app after each navigation to inspect the distinct counters.
+6. **HTTPS automatic redirect test** — the public page automatically navigates to loopback via browser JavaScript. This is not an internet-origin HTTP 302; static hosting cannot emit one to a dynamic local port.
+7. Reattempt real authorization, observe OAuth callbacks and HTTP status of token exchange and signing keys; after authorization observe model catalog and refresh status.
+8. Select a model; open its settings and select **Test model (uses ChatGPT plan)**. Only sends a fixed short prompt; no campaign data or campaign mutation; requires explicit action and consumes plan usage.
+
+With the listener running, direct success plus HTTPS navigation failure isolates browser behavior; successful HTTPS navigation plus no OAuth callbacks isolates the actual provider redirect/consent transaction. A background fetch can be blocked independently of navigation. No CORS is enabled, and none of these tests exposes the listener to the internet. Diagnostic test requests cannot satisfy or consume the active OAuth callback. Use screenshots of these counts rather than actual callback URLs.
+
 ## Device acceptance checklist (not yet certified)
 
 1. Install debug APK on a supported Android device with a current System WebView. Open a live campaign and sign in with an eligible ChatGPT plan. Test consent allowed, denied, cancelled, and reconnect; verify the account/model list. With a browser that supports Custom Tabs and another default browser, test loopback success, failed-page local recovery, stale/wrong-state and wrong-port rejection, timeout, and cancellation.
@@ -36,3 +51,5 @@ Local debug-signed builds are for testing on a spare save only because debug key
 6. Confirm the ordinary Pages artifact has no live-DM code and no credential paths in its saves.
 
 Native Gradle compilation and live authorization require Android tooling and a consenting user; the mocked TypeScript bridge contract is not evidence that the provider or device has passed.
+
+In diagnostics-only mode, **Synthetic callback URL test** also opens the actual local callback path with dummy values; it must increment `synthetic-callback-path` without completing OAuth, issuing a token or sending a request to OpenAI.
