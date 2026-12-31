@@ -18,14 +18,14 @@ export function LiveDmAndroidConnection({client,connection,onChange,disabled}:{c
     setStatus(s);setModels([]);
     if(!s.profiles.some(p=>p.id===s.active&&p.authorized))return;
     const list=await client.models();setModels(list);
-    let preferred='';try{preferred=sessionStorage.getItem('live-dm-chatgpt-model')??'';}catch{}
+    let preferred='';try{preferred=localStorage.getItem('live-dm-chatgpt-model')??'';}catch{}
     if(list.some(m=>m.slug===preferred)){setModel(preferred);onChange(client.connection(preferred));}
     else if(!list.length)setError('No models are available to this ChatGPT account.');
   };
   useEffect(()=>{let active=true;setWorking(true);void client.status().then(async s=>{if(active)await loadModels(s);}).catch(e=>active&&setError(failureMessage(e,'ChatGPT'))).finally(()=>active&&setWorking(false));return()=>{active=false;};},[client]);
   const run=async(fn:()=>Promise<void>)=>{setWorking(true);setError('');try{await fn();}catch(e){setError(failureMessage(e,'ChatGPT'));}finally{setWorking(false);}};
   const connect=(profile:string|null)=>void run(async()=>{const controller=auth.current=new AbortController();setAuthorizing(true);onChange(null);setModel('');try{await loadModels(await client.connect(profile,controller.signal));}finally{auth.current=null;setAuthorizing(false);}});
-  const select=(slug:string)=>{setModel(slug);try{sessionStorage.setItem('live-dm-chatgpt-model',slug);}catch{}onChange(slug?client.connection(slug):null);};
+  const select=(slug:string)=>{setModel(slug);try{localStorage.setItem('live-dm-chatgpt-model',slug);}catch{}onChange(slug?client.connection(slug):null);};
   const active=status?.profiles.find(p=>p.id===status.active);
   if(connection&&!expanded)return <button className="text-xs text-[#9CA3AF] min-h-[32px] text-left" disabled={disabled} onClick={()=>setExpanded(true)}>ChatGPT · {active?.label??'Connected'} · {models.find(m=>m.slug===model)?.label??model} · Settings</button>;
   return <div className="text-sm space-y-2">

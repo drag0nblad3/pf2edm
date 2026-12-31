@@ -3,11 +3,14 @@ package com.wayfinder.chronicle.live;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowInsets;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
@@ -16,6 +19,7 @@ import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net";
+    private static final int APP_BG = 0xFF11141B;
     private WebView web;
     private DmBridge bridge;
     private android.webkit.ValueCallback<Uri[]> filePicker;
@@ -29,6 +33,7 @@ public final class MainActivity extends Activity {
             return;
         }
         web = new WebView(this);
+        web.setBackgroundColor(APP_BG);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -69,12 +74,37 @@ public final class MainActivity extends Activity {
                 catch(android.content.ActivityNotFoundException e){filePicker=null;callback.onReceiveValue(null);return true;}
             }
         });
-        web.setOnApplyWindowInsetsListener((view,insets)->{
-            view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
-            return insets;
+        // WebView ignores its own padding for viewport layout; pad a dark container so the
+        // Android status bar, display cutout, navigation bar and IME never overlap app chrome.
+        FrameLayout container = new FrameLayout(this);
+        container.setBackgroundColor(APP_BG);
+        container.addView(web, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        container.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            view.setPadding(
+                insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
         });
-        setContentView(web);
+        setContentView(container);
+        container.requestApplyInsets();
         web.loadUrl(ORIGIN + "/index.html");
+    }
+
+    @Override public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript(
+            "(function(){if(document.querySelector('[data-inspect-overlay],[data-sheet]')){" +
+            "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return true;}return false;})()",
+            handled -> {
+                if (!"true".equals(handled)) moveTaskToBack(true);
+            });
     }
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
