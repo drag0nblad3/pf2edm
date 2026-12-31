@@ -52,7 +52,7 @@ final class DmBridge {
                     job.check();Object result;
                     switch(op) {
                         case "status":result=session.status();break;
-                        case "connect":result=session.connect(req.isNull("profile")?null:req.getString("profile"),()->job.cancelled);break;
+                        case "connect":result=session.connect(req.isNull("profile")?null:req.getString("profile"),req.isNull("issuedClientId")?null:req.getString("issuedClientId"),()->job.cancelled);break;
                         case "signout":result=session.signOut();break;
                         case "models":result=session.listModels();break;
                         case "ask":ask(req,job,reply,id);result=JSONObject.NULL;break;

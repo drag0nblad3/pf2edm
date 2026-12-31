@@ -3,13 +3,14 @@ import type {DmTurn} from './dmPrompt';
 
 export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
 export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
-export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number}
+export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;mode?:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number}
 export interface AndroidDmModel {slug:string;label:string}
 interface Port {postMessage(message:string):void;onmessage:((event:{data:string})=>void)|null}
 interface Reply {id:string;event:'delta'|'done'|'error';value?:unknown;code?:string;reason?:string}
 type Pending={resolve:(value:unknown)=>void;reject:(e:DmFailure)=>void;delta?:(text:string)=>void};
 
 /** Native bridge carries only game data, public account labels and model IDs, never OAuth tokens. */
+export const isIssuedClientId=(value:string)=>/^oaiapp_[A-Za-z0-9_-]{1,256}$/.test(value.trim());
 export class AndroidDmClient {
   private pending=new Map<string,Pending>();
   private readonly port:Port;
@@ -40,6 +41,11 @@ export class AndroidDmClient {
   }
   status(){return this.rpc<AndroidDmStatus>('status');}
   connect(profile:string|null,signal?:AbortSignal){return this.rpc<AndroidDmStatus>('connect',{profile},signal);}
+  recoverRegistration(issuedClientId:string,signal?:AbortSignal){
+    const id=issuedClientId.trim();
+    if(!isIssuedClientId(id))return Promise.reject({code:'invalid_registration'});
+    return this.rpc<AndroidDmStatus>('connect',{profile:null,issuedClientId:id},signal);
+  }
   authDiagnostics(signal?:AbortSignal){return this.rpc<AndroidAuthDiagnostics>('authDiagnostics',{},signal);}
   testCallback(){return this.rpc<null>('testCallback');}
   recoverCallback(){return this.rpc<null>('recoverCallback');}
