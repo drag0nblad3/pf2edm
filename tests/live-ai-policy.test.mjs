@@ -63,3 +63,22 @@ test('native ChatGPT bridge rejects interrupted/empty replies, cancels and ignor
   assert.match(failureMessage({code:'usage_limit'},'ChatGPT'),/ChatGPT plan or app usage limit/);
   assert.match(failureMessage({code:'rate_limited',reason:'usage_limit'}),/Claude reports/);
 });
+
+test('native callback recovery sends no authorization data over the WebView bridge',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const {failureMessage}=await import('../src/lib/liveDm/connection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port),controller=new AbortController();
+  const connect=client.connect(null,controller.signal);const connectId=sent.at(-1).id;
+  const recover=client.recoverCallback();const recoverId=sent.at(-1).id;
+  assert.deepEqual(Object.keys(sent.at(-1)).sort(),['id','op']);
+  assert.equal(sent.at(-1).op,'recoverCallback');
+  port.onmessage({data:JSON.stringify({id:recoverId,event:'done',value:null})});
+  assert.equal(await recover,null);
+  controller.abort();await assert.rejects(connect,e=>e.code==='cancelled');
+  assert.deepEqual(sent.at(-1),{id:connectId,op:'cancel'});
+  const fresh=client.connect(null);
+  port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'error',code:'callback_timeout'})});
+  await assert.rejects(fresh,e=>e.code==='callback_timeout');
+  assert.match(failureMessage({code:'callback_timeout'},'ChatGPT'),/Callback page failed/);
+});

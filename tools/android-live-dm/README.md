@@ -18,7 +18,7 @@ Local debug-signed builds are for testing on a spare save only because debug key
 
 ## Connection
 
-- In the Live DM screen select **Continue with ChatGPT**. Android opens the system browser; authorize plan usage and return to the app when the callback page appears.
+- In the Live DM screen select **Continue with ChatGPT**. Android opens a browser-owned Custom Tab when available (otherwise the system browser); authorize plan usage and return to the app when the callback page appears. If the local callback fails to load, copy the entire address from your browser, return to the **same pending sign-in**, and choose **Callback page failed**. Paste only into the native recovery dialog, not a chat. The address is validated against the original loopback port, path and state and exchanged locally using the same PKCE verifier. If the attempt expired or the app restarted, cancel and start again.
 - The app follows the [open-source sign-in documentation](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [account/session contract](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions) and [model/streaming contract](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference). Each installation has an independent opaque ID; each registration has its own cached issued client and verified account identity. Authorization code + PKCE, state, nonce and signed ID token are validated before storage.
 - Account credentials are encrypted with Android Keystore, atomically stored in app-private no-backup storage and never passed into the WebView. Sign-out attempts session revocation and reports when remote verification fails. No API key, shared account credentials, backend or unofficial ChatGPT endpoint.
 - Select one of the account's actual visible models. The same selection serves narrative and optional memory-picking requests in this initial implementation; no hard-coded model names or automatic provider fallback.
@@ -27,7 +27,7 @@ Local debug-signed builds are for testing on a spare save only because debug key
 
 ## Device acceptance checklist (not yet certified)
 
-1. Install debug APK on a supported Android device with a current System WebView. Open a live campaign and sign in with an eligible ChatGPT plan. Test consent allowed, denied, cancelled, and reconnect; verify the account/model list.
+1. Install debug APK on a supported Android device with a current System WebView. Open a live campaign and sign in with an eligible ChatGPT plan. Test consent allowed, denied, cancelled, and reconnect; verify the account/model list. With a browser that supports Custom Tabs and another default browser, test loopback success, failed-page local recovery, stale/wrong-state and wrong-port rejection, timeout, and cancellation.
 2. Choose a model; send dialogue and check requests. Resolve a check, then a fight. Confirm the engine owns all outcomes, and that partial/cancelled responses cannot change campaign state.
 3. Restart app; reconnect/select model if necessary and resume the same campaign. Check token refresh at expiry, sign out, reauthorize using the same registration, add a different account and switch back.
 4. Test a lost connection, declined plan permission, usage limit and unavailable model. Verify no attempt to bill a separate API account.
