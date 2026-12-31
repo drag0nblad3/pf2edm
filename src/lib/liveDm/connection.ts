@@ -41,6 +41,8 @@ function chatGptFailure(f:DmFailure):string {
     case 'usage_limit':return 'Your ChatGPT plan or app usage limit was reached. Check Settings → Usage. Your scene is saved.';
     case 'not_granted':return 'Authorize ChatGPT plan usage to play. Sign in again and allow plan usage.';
     case 'invalid_registration':return 'Enter only the issued client ID beginning with oaiapp_. Do not paste an authorization code or full URL.';
+    case 'callback_port_busy':return 'Local port 1455 is already in use. Stop any old sign-in session or turn off Fixed port 1455 and retry.';
+    case 'foreground_unavailable':return 'Android could not start the temporary foreground connection service. Return to Wayfinder and retry, or turn off Foreground listener for comparison.';
     case 'callback_timeout':return 'The sign-in callback was not received in time. Start a fresh sign-in and use Callback page failed if the browser cannot return to the app.';
     case 'session_expired':return 'Your ChatGPT session expired. Reconnect your account to continue.';
     case 'model_unavailable':return 'The chosen model is unavailable. Reconnect or choose another model.';

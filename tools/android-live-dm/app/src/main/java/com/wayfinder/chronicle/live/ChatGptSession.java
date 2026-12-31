@@ -30,6 +30,15 @@ import javax.net.ssl.HttpsURLConnection;
 final class ChatGptSession {
     static final String AUTH = "https://auth.openai.com", API = "https://api.openai.com/v1";
     private static final String TOKEN = AUTH + "/api/accounts/oauth/token";
+    static final int FIXED_CALLBACK_PORT=1455;
+    static final class AuthOptions {
+        final boolean fixedPort,fullBrowser,foreground;
+        AuthOptions(JSONObject options){
+            fixedPort=options==null||options.optBoolean("fixedPort",true);
+            fullBrowser=options==null||options.optBoolean("fullBrowser",true);
+            foreground=options==null||options.optBoolean("foreground",true);
+        }
+    }
     private static final String SCOPES = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
     private final Activity activity;
     private final CredentialStore store;
@@ -43,19 +52,34 @@ final class ChatGptSession {
         final Map<String,Integer> probeCounts=new ConcurrentHashMap<>();
         volatile int tokenStatus,jwksStatus,refreshStatus,modelStatus,modelCount=-1;
         volatile int port,connections,probes,callbacks,rejected;
-        volatile long started;
+        volatile long started,waitTicks,lastWaitTick,maxWaitGapMs;
+        volatile String foregroundStatus="not started";
+        volatile boolean fixedPort,fullBrowser;
+        volatile AuthForegroundService.Lease foregroundLease;
     }
     JSONObject authDiagnostics() throws Exception {
         AuthDiagnostics d=diagnostics;
         ServerSocket socket=listener;
+        AuthForegroundService.Lease lease=d.foregroundLease;
         return new JSONObject().put("phase",d.phase).put("browser",d.browser).put("error",d.error).put("mode",d.mode)
             .put("port",d.port).put("bindAddress",d.bindAddress).put("nativeProbe",d.nativeProbe)
             .put("probeCounts",new JSONObject(d.probeCounts)).put("tokenStatus",d.tokenStatus).put("jwksStatus",d.jwksStatus)
             .put("refreshStatus",d.refreshStatus).put("modelStatus",d.modelStatus).put("modelCount",d.modelCount).put("listening",callbackAttempt!=null&&socket!=null&&socket.isBound()&&!socket.isClosed())
-            .put("connections",d.connections).put("probes",d.probes).put("callbacks",d.callbacks)
+            .put("foregroundStatus",lease!=null&&!lease.running?"stopped":d.foregroundStatus)
+            .put("fixedPort",d.fixedPort).put("fullBrowser",d.fullBrowser).put("waitTicks",d.waitTicks)
+            .put("maxWaitGapMs",d.maxWaitGapMs).put("connections",d.connections).put("probes",d.probes).put("callbacks",d.callbacks)
             .put("rejected",d.rejected).put("elapsedSeconds",d.started==0?0:Math.max(0,(SystemClock.elapsedRealtime()-d.started)/1000));
     }
     private void launchBrowser(Uri url,AuthDiagnostics d) {
+        if(d.fullBrowser){
+            Intent intent=new Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // Resolve a real browser package when possible instead of an app-link handler.
+            String preferred=CustomTabsClient.getPackageName(activity,null);
+            if(preferred!=null)intent.setPackage(preferred);
+            android.content.ComponentName browser=intent.resolveActivity(activity.getPackageManager());
+            d.browser="External browser"+(browser==null?"":" ("+browser.getPackageName()+")");
+            activity.startActivity(intent);return;
+        }
         String browser=CustomTabsClient.getPackageName(activity,null);
         if(browser!=null){
             d.browser="Custom Tab ("+browser+")";
@@ -260,33 +284,52 @@ final class ChatGptSession {
         finally{c.disconnect();}
     }
 
+    private AuthForegroundService.Lease prepareListener(ServerSocket server,AuthDiagnostics d,AuthOptions options,java.util.function.BooleanSupplier cancelled) throws Exception {
+        d.fixedPort=options.fixedPort;d.fullBrowser=options.fullBrowser;
+        listener=server;if(closed||cancelled.getAsBoolean())throw new Failure("cancelled");
+        if(options.fixedPort)server.setReuseAddress(true);
+        try{server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),options.fixedPort?FIXED_CALLBACK_PORT:0));}
+        catch(BindException e){throw new Failure(options.fixedPort?"callback_port_busy":"connection_failed");}
+        d.port=server.getLocalPort();d.bindAddress=server.getInetAddress().getHostAddress();
+        if(!options.foreground){d.foregroundStatus="disabled";return null;}
+        d.foregroundStatus="starting";
+        try{
+            AuthForegroundService.Lease lease=AuthForegroundService.start(activity,server);
+            d.foregroundLease=lease;d.foregroundStatus="running";
+            return lease;
+        }catch(Failure e){d.foregroundStatus="failed";throw e;}
+    }
+    private static void stopForeground(AuthForegroundService.Lease lease,AuthDiagnostics d){
+        if(lease!=null){lease.close();d.foregroundLease=null;d.foregroundStatus="stopped";}
+    }
+
     /** A separate, non-authenticating listener session so tests need not create another registration. */
-    void diagnosticSession(java.util.function.BooleanSupplier cancelled) throws Exception {
+    void diagnosticSession(AuthOptions options,java.util.function.BooleanSupplier cancelled) throws Exception {
         AuthDiagnostics d=new AuthDiagnostics();d.started=SystemClock.elapsedRealtime();d.phase="preparing";d.mode="Diagnostics only";diagnostics=d;
         if(closed||cancelled.getAsBoolean())throw new Failure("cancelled");
+        AuthForegroundService.Lease lease=null;
         try(ServerSocket server=new ServerSocket()){
-            listener=server;if(cancelled.getAsBoolean())throw new Failure("cancelled");
-            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),0));
-            d.port=server.getLocalPort();d.bindAddress=server.getInetAddress().getHostAddress();
+            lease=prepareListener(server,d,options,cancelled);
+            if(cancelled.getAsBoolean())throw new Failure("cancelled");
             CallbackAttempt attempt=new CallbackAttempt("http://127.0.0.1:"+d.port+"/auth/callback",random(),false);
             callbackAttempt=attempt;d.phase="diagnostic listener ready";nativeLoopbackProbe(d.port,d);
             waitCallback(server,attempt,d);
         }catch(Exception e){
             if(cancelled.getAsBoolean()||closed){d.phase="diagnostics stopped";throw new Failure("cancelled");}
             if(e instanceof Failure&&"callback_timeout".equals(((Failure)e).code)){d.phase="diagnostics expired";return;}
-            d.error="connection_failed";throw e;
-        }finally{callbackAttempt=null;listener=null;}
+            d.error=e instanceof Failure?((Failure)e).code:"connection_failed";throw e;
+        }finally{stopForeground(lease,d);callbackAttempt=null;listener=null;}
     }
 
-    JSONObject connect(String profile,String issuedClientId,java.util.function.BooleanSupplier cancelled) throws Exception {
+    JSONObject connect(String profile,String issuedClientId,AuthOptions options,java.util.function.BooleanSupplier cancelled) throws Exception {
         AuthDiagnostics d=new AuthDiagnostics();d.started=SystemClock.elapsedRealtime();d.phase="preparing";diagnostics=d;
-        try{return connectInternal(profile,issuedClientId,cancelled,d);}
+        try{return connectInternal(profile,issuedClientId,options,cancelled,d);}
         catch(Exception e){
             if(d.error.isEmpty())d.error=cancelled.getAsBoolean()?"cancelled":e instanceof Failure?((Failure)e).code:"connection_failed";
             throw e;
         }
     }
-    private JSONObject connectInternal(String profile,String issuedClientId,java.util.function.BooleanSupplier cancelled,AuthDiagnostics d) throws Exception {
+    private JSONObject connectInternal(String profile,String issuedClientId,AuthOptions options,java.util.function.BooleanSupplier cancelled,AuthDiagnostics d) throws Exception {
         if(closed||cancelled.getAsBoolean())throw new Failure("cancelled");
         // An issued client identifier is not an authorization credential. Recover only on explicit
         // request, with a fresh OAuth flow on this existing host; trust identity only after exchange.
@@ -301,9 +344,11 @@ final class ChatGptSession {
         String state=random(),nonce=random(),verifier=random();
         String challenge=b64(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         Uri callback;
+        AuthForegroundService.Lease lease=null;
         try(ServerSocket server=new ServerSocket()) {
-            listener=server;if(cancelled.getAsBoolean())throw new Failure("cancelled");server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),0));server.setSoTimeout(600000);
-            d.port=server.getLocalPort();d.bindAddress=server.getInetAddress().getHostAddress();d.phase="listener ready";
+            lease=prepareListener(server,d,options,cancelled);
+            if(cancelled.getAsBoolean())throw new Failure("cancelled");
+            d.phase="listener ready";
             String redirect="http://127.0.0.1:"+server.getLocalPort()+"/auth/callback";
             CallbackAttempt attempt=new CallbackAttempt(redirect,state);callbackAttempt=attempt;
             nativeLoopbackProbe(d.port,d);
@@ -323,6 +368,8 @@ final class ChatGptSession {
             d.phase="waiting for callback";
             try{callback=waitCallback(server,attempt,d);d.phase="callback validated";}finally{
                 callbackAttempt=null;
+                // Keep the foreground lease through token exchange; stop listening as soon as the callback is handled.
+                try{server.close();}catch(IOException ignored){}
                 activity.runOnUiThread(()->{if(recoveryDialog!=null)recoveryDialog.dismiss();});
             }
 
@@ -348,7 +395,7 @@ final class ChatGptSession {
             JSONObject next=new JSONObject(data().toString());next.getJSONObject("profiles").put(client,p);next.put("active",client);
             if(closed||cancelled.getAsBoolean())throw new Failure("cancelled");
             d.phase="saving credentials";store.write(next);data=next;models.clear();d.phase="authorized";return status();
-        } finally {callbackAttempt=null;listener=null;}
+        } finally {stopForeground(lease,d);callbackAttempt=null;listener=null;}
     }
     /** Opens a native, local-only recovery dialog. Never sends callback data to the WebView. */
     void recoverCallback() throws Failure {
@@ -383,6 +430,9 @@ final class ChatGptSession {
     }
     private static Uri waitCallback(ServerSocket server,CallbackAttempt attempt,AuthDiagnostics d) throws Exception {
         while(SystemClock.elapsedRealtime()<attempt.deadline) {
+            long now=SystemClock.elapsedRealtime();
+            if(d.lastWaitTick!=0)d.maxWaitGapMs=Math.max(d.maxWaitGapMs,now-d.lastWaitTick);
+            d.lastWaitTick=now;d.waitTicks++;
             Uri recovered=attempt.recovered.getAndSet(null);
             if(recovered!=null){d.callbacks++;return recovered;}
             server.setSoTimeout((int)Math.max(1,Math.min(500,attempt.deadline-SystemClock.elapsedRealtime())));
@@ -496,6 +546,9 @@ final class ChatGptSession {
         }
         models.clear();return new JSONObject().put("status",status()).put("revoked",revoked);
     }
-    void cancelSignIn(){ServerSocket s=listener;if(s!=null)try{s.close();}catch(IOException ignored){}}
+    void cancelSignIn(){
+        ServerSocket s=listener;if(s!=null)try{s.close();}catch(IOException ignored){}
+        AuthDiagnostics d=diagnostics;stopForeground(d.foregroundLease,d);
+    }
     void close(){closed=true;cancelSignIn();}
 }

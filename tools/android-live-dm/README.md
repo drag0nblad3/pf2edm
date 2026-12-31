@@ -53,3 +53,11 @@ With the listener running, direct success plus HTTPS navigation failure isolates
 Native Gradle compilation and live authorization require Android tooling and a consenting user; the mocked TypeScript bridge contract is not evidence that the provider or device has passed.
 
 In diagnostics-only mode, **Synthetic callback URL test** also opens the actual local callback path with dummy values; it must increment `synthetic-callback-path` without completing OAuth, issuing a token or sending a request to OpenAI.
+
+### Foreground, port and browser comparison
+
+The default connection method now uses a temporary non-exported Android foreground service, IPv4 loopback port 1455, and the full external browser. The service posts a return-to-game notification (on Android 13+ it may appear only in the active-apps panel unless notifications are permitted); it is started before browser launch and ends after cancel, timeout, listener failure or completion of the authorization exchange. No credentials are stored in the service or its intent. The service protects the existing app process while the browser is visible; force-stopping the app or OS destruction of the activity still cancels the attempt. Android 14+ uses the declared special-use foreground service type; Play distribution would require review of that declared use case.
+
+In **Connection diagnostics**, the three switches apply independently to the next diagnostic-only or authorization attempt. If port 1455 is occupied, no silent fallback occurs: stop the old session or uncheck the fixed port option. If Android rejects foreground service startup, the error is displayed and the user can uncheck it for comparison. Listener check count and longest interval help identify background suspension (socket handling can also lengthen intervals). Observe the count before launching an external browser and after returning.
+
+Device acceptance: confirm the notification while authorizing, fixed address 127.0.0.1:1455, external browser package/resolver, and continuing listener check count; exercise no-login probes, cancel/timeout, start again on the same port, then try real consent. Repeat with each switch off individually if needed. No additional permanent connection or network exposure is created.
