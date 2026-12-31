@@ -25,6 +25,8 @@ The **Build installable web app** GitHub Actions workflow type-checks, builds an
 
 The bundled manifest specifies standalone display and icons. The service worker caches app assets, but API calls still require connectivity. Keep the same hosting origin to preserve access to local campaign saves. A new hosting origin has separate browser storage.
 
+For experimental AI-DM play using a ChatGPT plan, see the separate [Android native host](../tools/android-live-dm/README.md). Installing the PWA from Chrome does not create that native connection.
+
 ## Updates
 
 Redeploy to the same HTTPS origin after changes. The service worker is registered for automatic updates. Verify the deployed app and back up important saves before upgrading.

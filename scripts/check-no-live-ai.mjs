@@ -43,8 +43,9 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(import.meta.fil
   }else{
     const files={},add=f=>{if(fs.existsSync(f))files[f]=fs.readFileSync(f,'utf8');};
     ['package.json','bun.lock','metadata.json','.env.example','server.ts','vite.config.ts','index.html'].forEach(add);
-    const walk=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory()){if(e.name!=='assets')walk(f);}else if(/\.[cm]?[jt]sx?$/.test(e.name))add(f);}};
+    const walk=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=dir+'/'+e.name;if(e.isDirectory()){if(e.name!=='assets')walk(f);}else if(/\.(?:[cm]?[jt]sx?|java)$/.test(e.name))add(f);}};
     walk('src');
+    if(fs.existsSync('tools/android-live-dm/app/src/main/java'))walk('tools/android-live-dm/app/src/main/java');
     const problems=liveAiProblems(files,areas);
     if(problems.length)throw Error('Live AI rule broken:\n'+problems.join('\n'));
     console.log(`Live AI only in: ${areas.map(a=>a.name).join(', ')}. No service keys in the app.`);

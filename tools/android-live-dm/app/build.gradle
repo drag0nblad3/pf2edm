@@ -1,0 +1,57 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.wayfinder.chronicle.live'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.wayfinder.chronicle.live'
+        minSdk 26
+        targetSdk 35
+        versionCode (System.getenv('ANDROID_VERSION_CODE')?.toInteger() ?: 1)
+        versionName (System.getenv('ANDROID_VERSION_NAME') ?: '0.1')
+    }
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ANDROID_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir('../../../dist')
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.browser:browser:1.8.0'
+}
+tasks.named('preBuild').configure {
+    doFirst {
+        def dist = file('../../../dist')
+        if (!new File(dist, 'index.html').isFile() || !new File(dist, '.live-dm-android').isFile()) {
+            throw new GradleException('Run tools/android-live-dm/build-web.sh from the repository first.')
+        }
+    }
+}
+tasks.matching { it.name == 'assembleRelease' }.configureEach {
+    doFirst {
+        def required = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+        def missing = required.findAll { !System.getenv(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Release signing requires environment variables: ${missing.join(', ')}")
+        }
+    }
+}

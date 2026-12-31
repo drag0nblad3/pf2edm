@@ -13,6 +13,7 @@ export interface PickerOption {
 const PAGE = 20;
 const box = 'rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]';
 const values = (option: PickerOption, tag: string) => { const v = option.tags?.[tag]; return v === undefined ? [] : typeof v === 'string' ? [v] : v; };
+const sortKey = (label: string) => label.replace(/^[^\p{L}\p{N}]+/u, '');
 
 /** One choice from a list too long for a drop-down: search by name, narrow by filter, then tap. */
 export function FilterPicker({ label, value, options, filters, onChange, placeholder = 'Choose', disabled }: {
@@ -30,16 +31,20 @@ export function FilterPicker({ label, value, options, filters, onChange, placeho
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [limit, setLimit] = useState(PAGE);
+  const sorted = useMemo(() => [...options].sort((a, b) => {
+    if ((a.value === '') !== (b.value === '')) return a.value === '' ? -1 : 1;
+    return sortKey(a.label).localeCompare(sortKey(b.label), undefined, { sensitivity: 'base', numeric: true });
+  }), [options]);
   const choices = useMemo(() => Object.entries(filters).map(([tag, heading]) => ({
-    tag, heading, all: [...new Set(options.flatMap((o) => values(o, tag)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
-  })).filter((c) => c.all.length > 1), [options, filters]);
+    tag, heading, all: [...new Set(sorted.flatMap((o) => values(o, tag)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+  })).filter((c) => c.all.length > 1), [sorted, filters]);
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const active = choices.filter((c) => c.all.includes(chosen[c.tag]));
-  const shown = open ? options.filter((o) => {
+  const shown = open ? sorted.filter((o) => {
     const searched = `${o.label} ${o.detail ?? ''}`.toLowerCase();
     return words.every((w) => searched.includes(w)) && active.every((c) => values(o, c.tag).includes(chosen[c.tag]));
   }) : [];
-  const current = options.find((o) => o.value === value);
+  const current = sorted.find((o) => o.value === value);
   const pick = (next: string) => { onChange(next); setOpen(false); };
   return (
     <div className="space-y-1">

@@ -33,7 +33,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     onChange={(e) => handleClassChange(e.target.value)}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {BUILDER_CLASSES.map((c) => (
+                    {[...BUILDER_CLASSES].sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
                       <option key={c.name} value={c.name}>
                         {supportMark('class',c.name)}{c.name} ({c.hpPerLevel} HP/lvl)
                       </option>
@@ -77,7 +77,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     }}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {selectedClass.subclasses.map((s) => (
+                    {[...selectedClass.subclasses].sort((a, b) => a.localeCompare(b)).map((s) => (
                       <option key={s} value={s}>{supportMark('subclass',s)}{s}{selectedClass.name==='Wizard'&&wizardSchoolNote(s)}</option>
                     ))}
                   </select>

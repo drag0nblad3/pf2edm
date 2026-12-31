@@ -18,13 +18,10 @@ import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect } from './InspectOverlay';
 import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
-export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {
-  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, iconicPregens, campaignLibrary, openNewPlaythrough, longPressProps, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
-  return (<>
-      {/* Every playthrough on this device, shown in the Playthroughs sheet. */}
-      <section className="space-y-3">
-        {/* Inline New Campaign Slot Creator */}
-        {showNewSlotCreator && (
+export function NewPlaythroughSheet({context}: {context:CampaignHubViewContext}) {
+  const { showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, iconicPregens, longPressProps, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit } = context;
+  if (!showNewSlotCreator) return null;
+  return (
           <Sheet wide title="Create New Playthrough" onClose={() => setShowNewSlotCreator(false)}>
             <label className="block space-y-1 text-xs">
               <span className="text-[#B4BAC6] font-medium">Campaign</span>
@@ -229,8 +226,14 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
               </button>
             </div>
           </Sheet>
-        )}
+  );
+}
 
+export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {
+  const { campaign, allCampaigns, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onSetAmmunitionTracking, onDeleteCampaignSlot, onStartSession, onGoToRoster, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, campaignLibrary, openNewPlaythrough, longPressProps } = context;
+  return (<>
+      {/* Every playthrough on this device, shown in the Playthroughs sheet. */}
+      <section className="space-y-3">
         {/* Story library: independent saves nested under their authored story. */}
         {campaignLibrary.map(group => (
           <section key={group.key} className="rounded-lg border border-white/10 p-3 space-y-3">

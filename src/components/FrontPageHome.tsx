@@ -24,7 +24,7 @@ import {
 } from '../lib/campaigns/apFramework/registry';
 import { formatSessionLevelLabel } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { CampaignHubLibrary } from './CampaignHubLibrary';
+import { CampaignHubLibrary, NewPlaythroughSheet } from './CampaignHubLibrary';
 import { DeviceBackup, type DeviceBackupControls } from './DeviceBackup';
 import { buildCharacterInspect } from './InspectOverlay';
 import { ResolvedArtImg } from './ResolvedArtImg';
@@ -454,10 +454,7 @@ export function FrontPageHome({
               <button
                 key={def.id}
                 type="button"
-                onClick={() => {
-                  openNewPlaythrough(def.id);
-                  setShowUtilities(true);
-                }}
+                onClick={() => openNewPlaythrough(def.id)}
                 className="w-[248px] md:w-auto shrink-0 snap-start text-left rounded-xl overflow-hidden border border-white/10 bg-[#1A1F2B] hover:border-[#D4A24C]/60 transition-colors cursor-pointer flex flex-col"
               >
                 <div className="relative h-14 md:h-20 w-full overflow-hidden">
@@ -490,10 +487,7 @@ export function FrontPageHome({
           {/* Dashed + Start New Campaign Tile */}
           <button
             type="button"
-            onClick={() => {
-              setShowUtilities(true);
-              setShowNewSlotCreator(true);
-            }}
+            onClick={() => setShowNewSlotCreator(true)}
             className="w-[180px] md:w-auto shrink-0 snap-start rounded-xl border border-dashed border-white/20 bg-[#1A1F2B]/40 hover:border-[#D4A24C]/60 hover:bg-[#1A1F2B]/70 p-4 flex flex-col items-center justify-center text-center gap-1.5 min-h-[122px] transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#E5B85C]">
@@ -538,14 +532,11 @@ export function FrontPageHome({
       </div>
 
       {/* Utilities, Playthrough Manager & Backups Sheet */}
-      {(showUtilities || showNewSlotCreator) && (
+      {showUtilities && !showNewSlotCreator && (
         <Sheet
           wide
           title={`Playthroughs & Backups (${allCampaigns.length})`}
-          onClose={() => {
-            setShowUtilities(false);
-            setShowNewSlotCreator(false);
-          }}
+          onClose={() => setShowUtilities(false)}
         >
           {quickRestoreNotice && (
             <p
@@ -580,6 +571,7 @@ export function FrontPageHome({
           </section>
         </Sheet>
       )}
+      <NewPlaythroughSheet context={libraryForSheet} />
     </div>
   );
 }

@@ -1,0 +1,37 @@
+# Wayfinder Chronicle Live — Android proof of concept
+
+This is an **experimental native host** for the existing web application, not a replacement for GitHub Pages. It runs bundled assets at a local HTTPS WebView origin with the existing `VITE_LIVE_DM=1` flag. The ordinary PWA build still omits live AI. It has its own Android package ID, storage and saves. It does not access the user's browser or PWA storage.
+
+## Build explicitly
+
+Prerequisites: the repository's locked Bun dependencies, JDK 17, Gradle 8.11.1, Android SDK 35, build tools 35.0.0. From the repository root:
+
+```sh
+bun install --frozen-lockfile
+tools/android-live-dm/build-web.sh
+gradle -p tools/android-live-dm :app:assembleDebug
+```
+
+Local debug APK: `tools/android-live-dm/app/build/outputs/apk/debug/app-debug.apk`. Or manually dispatch the existing **Build installable web app** workflow with target `android-live`. It builds a consistently signed release APK (`wayfinder-chronicle-live-android-release`) using the repository's GitHub Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) and monotonic `versionCode`, uploads an APK artifact only, and does not deploy Pages. The default `pwa` target is unchanged. No native package is built by ordinary CI.
+
+Local debug-signed builds are for testing on a spare save only because debug keys differ across machines. Release-signed CI builds share a stable signing key so newer APKs can install as in-place updates without wiping app-local saves; backup export through Android's document picker and a real-device migration test remain recommended before moving an existing campaign to the APK. Native import uses the standard Android file picker; use a copy of a PWA backup for testing.
+
+## Connection
+
+- In the Live DM screen select **Continue with ChatGPT**. Android opens a browser-owned Custom Tab when available (otherwise the system browser); authorize plan usage and return to the app when the callback page appears. If the local callback fails to load, copy the entire address from your browser, return to the **same pending sign-in**, and choose **Callback page failed**. Paste only into the native recovery dialog, not a chat. The address is validated against the original loopback port, path and state and exchanged locally using the same PKCE verifier. If the attempt expired or the app restarted, cancel and start again.
+- The app follows the [open-source sign-in documentation](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [account/session contract](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions) and [model/streaming contract](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference). Each installation has an independent opaque ID; each registration has its own cached issued client and verified account identity. Authorization code + PKCE, state, nonce and signed ID token are validated before storage.
+- Account credentials are encrypted with Android Keystore, atomically stored in app-private no-backup storage and never passed into the WebView. Sign-out attempts session revocation and reports when remote verification fails. No API key, shared account credentials, backend or unofficial ChatGPT endpoint.
+- Select one of the account's actual visible models. The same selection serves narrative and optional memory-picking requests in this initial implementation; no hard-coded model names or automatic provider fallback.
+- Native inference sends the current engine-owned turns to Responses with ephemeral history and streaming. Only a terminal successful response can be parsed as a completed DM turn. Cancellation and incomplete/error replies leave the pending turn available for retry. No change to combat, gated secrets, check rolls, interpreted ability payment, or reward authority.
+- The browser version still uses Claude artifacts and does not get the native bridge. The app does not read ChatGPT conversations or project memories.
+
+## Device acceptance checklist (not yet certified)
+
+1. Install debug APK on a supported Android device with a current System WebView. Open a live campaign and sign in with an eligible ChatGPT plan. Test consent allowed, denied, cancelled, and reconnect; verify the account/model list. With a browser that supports Custom Tabs and another default browser, test loopback success, failed-page local recovery, stale/wrong-state and wrong-port rejection, timeout, and cancellation.
+2. Choose a model; send dialogue and check requests. Resolve a check, then a fight. Confirm the engine owns all outcomes, and that partial/cancelled responses cannot change campaign state.
+3. Restart app; reconnect/select model if necessary and resume the same campaign. Check token refresh at expiry, sign out, reauthorize using the same registration, add a different account and switch back.
+4. Test a lost connection, declined plan permission, usage limit and unavailable model. Verify no attempt to bill a separate API account.
+5. Import a copied PWA backup; test device backup export and stable APK update/signing before real campaign migration. Verify ordinary campaigns play with airplane mode enabled.
+6. Confirm the ordinary Pages artifact has no live-DM code and no credential paths in its saves.
+
+Native Gradle compilation and live authorization require Android tooling and a consenting user; the mocked TypeScript bridge contract is not evidence that the provider or device has passed.
