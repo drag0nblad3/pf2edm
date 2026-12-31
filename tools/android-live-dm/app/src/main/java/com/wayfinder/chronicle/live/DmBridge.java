@@ -32,6 +32,13 @@ final class DmBridge {
             JSONObject req=new JSONObject(message);String id=req.getString("id"),op=req.getString("op");
             if(!id.matches("[a-fA-F0-9-]{36}"))return;
             if("cancel".equals(op)){Job job=jobs.get(id);if(job!=null){job.cancel();if("connect".equals(job.op))session.cancelSignIn();}return;}
+            // Read diagnostics and open the health test without queuing behind pending authorization.
+            if("authDiagnostics".equals(op)){send(reply,id,"done",session.authDiagnostics(),null);return;}
+            if("testCallback".equals(op)){
+                try{session.testCallback();send(reply,id,"done",JSONObject.NULL,null);}
+                catch(ChatGptSession.Failure e){send(reply,id,"error",null,e.code);}
+                return;
+            }
             // Recovery must run while the single worker is waiting for the browser callback.
             if("recoverCallback".equals(op)){
                 try{session.recoverCallback();send(reply,id,"done",JSONObject.NULL,null);}

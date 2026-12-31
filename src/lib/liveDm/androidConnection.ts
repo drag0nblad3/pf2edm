@@ -3,6 +3,7 @@ import type {DmTurn} from './dmPrompt';
 
 export interface AndroidDmProfile {id:string;label:string;authorized:boolean}
 export interface AndroidDmStatus {active:string|null;profiles:AndroidDmProfile[]}
+export interface AndroidAuthDiagnostics {phase:string;browser:string;error:string;port:number;listening:boolean;connections:number;probes:number;callbacks:number;rejected:number;elapsedSeconds:number}
 export interface AndroidDmModel {slug:string;label:string}
 interface Port {postMessage(message:string):void;onmessage:((event:{data:string})=>void)|null}
 interface Reply {id:string;event:'delta'|'done'|'error';value?:unknown;code?:string;reason?:string}
@@ -39,6 +40,8 @@ export class AndroidDmClient {
   }
   status(){return this.rpc<AndroidDmStatus>('status');}
   connect(profile:string|null,signal?:AbortSignal){return this.rpc<AndroidDmStatus>('connect',{profile},signal);}
+  authDiagnostics(signal?:AbortSignal){return this.rpc<AndroidAuthDiagnostics>('authDiagnostics',{},signal);}
+  testCallback(){return this.rpc<null>('testCallback');}
   recoverCallback(){return this.rpc<null>('recoverCallback');}
   signOut(){return this.rpc<{status:AndroidDmStatus;revoked:boolean}>('signout');}
   models(){return this.rpc<AndroidDmModel[]>('models');}

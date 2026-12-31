@@ -82,3 +82,20 @@ test('native callback recovery sends no authorization data over the WebView brid
   await assert.rejects(fresh,e=>e.code==='callback_timeout');
   assert.match(failureMessage({code:'callback_timeout'},'ChatGPT'),/Callback page failed/);
 });
+
+test('native authorization diagnostics and health test are isolated from the pending connection',async()=>{
+  const {AndroidDmClient}=await import('../src/lib/liveDm/androidConnection.ts');
+  const sent=[];const port={postMessage:raw=>sent.push(JSON.parse(raw)),onmessage:null};
+  const client=new AndroidDmClient(port),controller=new AbortController();
+  const pending=client.connect(null,controller.signal);
+  const check=client.authDiagnostics();
+  const safe={phase:'waiting for callback',browser:'Custom Tab',error:'',port:1455,listening:true,connections:1,probes:1,callbacks:0,rejected:0,elapsedSeconds:20};
+  assert.deepEqual(Object.keys(sent.at(-1)).sort(),['id','op']);
+  port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'done',value:safe})});
+  assert.deepEqual(await check,safe);
+  const probe=client.testCallback();
+  assert.deepEqual(Object.keys(sent.at(-1)).sort(),['id','op']);
+  assert.equal(sent.at(-1).op,'testCallback');
+  port.onmessage({data:JSON.stringify({id:sent.at(-1).id,event:'done',value:null})});
+  await probe;controller.abort();await assert.rejects(pending,e=>e.code==='cancelled');
+});
