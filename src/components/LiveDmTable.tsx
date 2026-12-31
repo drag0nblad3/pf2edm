@@ -223,7 +223,8 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
             :<p key={i} className={`rounded-lg px-3 py-2 text-sm ${e.tone==='good'?'bg-[#62C38E]/12 text-[#8FD9AE]':e.tone==='bad'?'bg-[#E26A66]/12 text-[#F09A97]':'bg-white/5 text-[#D1D5DB]'}`}>{e.text}</p>)}
           {busy&&(stream?<DmProse text={stream} npcs={world.npcs}/>:<p role="status" className="text-sm italic text-[#9CA3AF]">{writing?'The DM is writing up notes…':'The DM is thinking…'}</p>)}
         </div>
-        <div className="shrink-0 border-t border-white/10 p-2.5 space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+        {/* Keep long settings, notices and action choices reachable inside the fixed-height scene. */}
+        <div role="region" aria-label="Scene controls" tabIndex={0} className="shrink-0 min-h-0 max-h-[75%] overflow-y-auto overscroll-y-contain border-t border-white/10 p-2.5 space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
           {unsaved&&<p className="text-sm text-[#F09A97]">This scene cannot be saved on this device. It will be lost if the page closes.</p>}
           {problem&&!busy&&<p role="alert" className="text-sm text-[#F09A97]">{problem}</p>}
           {notice&&!busy&&!check&&!fight&&!activity&&notice}
