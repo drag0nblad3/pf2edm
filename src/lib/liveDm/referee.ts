@@ -107,15 +107,26 @@ function fightAward(total:number,size:number){
   return total>=moderate?Math.round(total*4/size):60+Math.round(20*(total-low)/(moderate-low));
 }
 
-export function fightOptions(world:World,party:readonly CharacterSheet[]){
-  const level=partyLevel(party),b=fightBudget(party.length);
-  const choices=Object.entries(world.foes).flatMap(([key,f])=>{
+/** Each listed foe must fit at least one legal group, allowing repeats. */
+export function fightChoices(world:World,level:number,size:number){
+  const b=fightBudget(size);
+  const candidates=Object.entries(world.foes).flatMap(([key,f])=>{
     const foe=lookupCreature(f.id);
     if(!foe||foe.level>level+4)return [];
     const xp=creatureXp(foe.level,level);
-    return xp>0&&xp<=b.extreme?[`${key} (${f.name}, L${foe.level}, ${xp} XP)`]:[];
+    return xp>0&&xp<=b.extreme?[{key,name:f.name,level:foe.level,xp}]:[];
   });
-  return choices.length?`${choices.join(', ')}. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
+  let sums=new Set([0]);
+  for(let slot=1;slot<world.maxFoes;slot++){
+    const previous=[...sums];
+    for(const {xp} of candidates)for(const sum of previous)if(sum+xp<=b.extreme)sums.add(sum+xp);
+  }
+  return candidates.filter(({xp})=>world.maxFoes>0&&[...sums].some(n=>xp+n>=b.low&&xp+n<=b.extreme));
+}
+export function fightOptions(world:World,party:readonly CharacterSheet[]){
+  const b=fightBudget(party.length);
+  const choices=fightChoices(world,partyLevel(party),party.length).map(f=>`${f.key} (${f.name}, L${f.level}, ${f.xp} XP)`);
+  return choices.length?`${choices.join(', ')}. Map capacity ${world.maxFoes}. Budget ${b.low}–${b.normal} XP, dangerous up to ${b.severe}, dangerous + climax:true up to ${b.extreme} only for rare, foreshadowed finales.`:'none in range';
 }
 export const npcPresent=(state:TavernState,id:string,world:World=TAVERN_WORLD)=>{const n=world.npcs.find(x=>x.id===id);return !!n&&(!n.hiddenUntil||state.clues.includes(n.hiddenUntil));};
 
@@ -186,7 +197,11 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
           const kind=typeof f==='string'?f:f&&typeof f==='object'?(f as {kind?:unknown}).kind:undefined;
           const name=f&&typeof f==='object'?str((f as {name?:unknown}).name,28):'';
           return typeof kind==='string'&&Object.hasOwn(world.foes,kind)?[{kind:kind,...(name?{name}:{})}]:[];
-        }).slice(0,world.maxFoes);
+        });
+        if(foes.slice(world.maxFoes).some(f=>f.name)){
+          refuse('A named opponent would be left off the map. Choose a smaller group.');break;
+        }
+        foes=foes.slice(0,world.maxFoes);
         if(!foes.length){refuse('A fight needs foes from the list.');break;}
         const size=state.party.length,b=fightBudget(size);
         if(!size||foes.some(f=>lookupCreature(world.foes[f.kind].id)!.level>level+4)){
@@ -209,7 +224,7 @@ export function applyDmRequests(input:TavernState,requests:readonly unknown[],af
         const total=worldFoesXp(world,foes,level);
         if(total>cap){refuse('This fight exceeds the party budget. Signal the danger and offer a safe way around it.');break;}
         if(total<b.low){refuse('No tactical fight needed. Resolve minor opposition in narration. Preserve costs, secrets and separate objectives.');break;}
-        state={...state,pendingFight:{id:`live-dm-tavern-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size)}};
+        state={...state,pendingFight:{id:`live-dm-${world.sceneId??'tavern'}-${state.run}-${state.fightsDone+1}`,foes,reason:str(r.reason)||'The room erupts',xp:fightAward(total,size)}};
         break;
       }
       case 'break':{

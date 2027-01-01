@@ -1,3 +1,4 @@
+import {battleParty} from '../src/lib/liveDm/effects';
 import {advanceLiveTime,liveSeconds,recoveryClock,recoverLive} from '../src/lib/liveDm/recovery';
 // @ts-expect-error Bun supplies this module at run time.
 import {expect,test} from 'bun:test';
@@ -180,13 +181,98 @@ test('old play is written up and trimmed, and a bad write-up loses nothing',()=>
   const f=foldRecap(c,r,'Here: {"notes":[{"kind":"recap","title":"Recap: the causeway","text":"They crossed.","tags":["causeway"]}],"plans":[{"horizon":"long","title":"Orrin owes them","text":"He returns with help in the last act."}]}');
   expect(f.notebook).toHaveLength(1);expect(f.log).toHaveLength(80);expect(f.log.at(-1)!.text).toBe('line 119');expect(recapTurns(c,f)).toBeNull();expect(f.plans[0].horizon).toBe('long');expect(sent(f)).toContain('They crossed.');
 });
-test('a borrowed map hosts a working fight',()=>{
-  const r=applyCampaignRequests(c,start(),[{do:'fight',foes:['cutthroat','cutthroat','lookout'],reason:'Ambush'}],'player');
-  expect(r.pendingFight!.xp).toBeLessThanOrEqual(90);
-  const e=buildCampaignFight(c,'causeway','x',r.pendingFight!.foes,1,'Ambush');
-  expect(['victory','defeat']).toContain(simulateEncounter(state,structuredClone(party),e,[],3,30).status);
+const reload=(run:CampaignRun):CampaignRun=>JSON.parse(JSON.stringify(run));
+test('Gull Rock carries a tactical settlement through travel, recovery, session restart and downtime',()=>{
+  const game=campaignGame(c,'gull-loop');
+  const ready=advanceLiveTime(start(),15);
+  const r=game.apply(ready,[{do:'fight',foes:['cutthroat','cutthroat','lookout'],reason:'Ambush'}],'player');
+  const fight=r.pendingFight!;
+  expect(fight.xp).toBeLessThanOrEqual(90);
+  const e=game.buildFight(r,fight,1);
+  const sim=simulateEncounter(state,structuredClone(battleParty(r)),e,[],3,30,liveSeconds(r));
+  expect(['victory','defeat']).toContain(sim.status);
+  const result=sim.settlement!;
+  const settled=game.settleFight(reload(r),result);
+  expect(game.settleFight(settled,result)).toBe(settled);
+  const combatEnd=900+result.rounds*6;
+  expect(liveSeconds(settled)).toBe(combatEnd);
+  const arrived=game.apply(settled,[{do:'travel',scene:'lamp-room'}],'result');
+  expect(arrived.scene).toBe('lamp-room');
+  expect(liveSeconds(arrived)).toBe(combatEnd+600);
+  const resting=recoverLive(arrived);
+  expect(resting.breakMinutes).toBe(10);
+  const resumed=beginNextSession(reload(endSession(c,resting)));
+  expect(sessionOf(resumed).number).toBe(2);
+  expect(liveSeconds(resumed)).toBe(combatEnd+1200);
+  expect(resumed.party.map(pc=>pc.currentHp)).toEqual(resting.party.map(pc=>pc.currentHp));
+  expect(resumed.earned).toEqual(resting.earned);
+  const offer=game.apply(resumed,[{do:'downtime',days:2,reason:'Wait for the tide.'}],'player');
+  const later=settleDowntimeOffer(c,reload(offer),true);
+  expect(liveSeconds(later)).toBe(combatEnd+1200+2*86400);
+  expect(later.breakMinutes).toBe(0);
+  expect(settleDowntimeOffer(c,later,true)).toBe(later);
 },60000);
 
+test('Broken Marches round trip preserves scene limits and distinct fight rewards across saves',()=>{
+  const story=readCampaign('the-broken-marches');
+  story.advancement='xp';
+  const cramped=structuredClone(story);
+  cramped.scenes.mill.map='sunbough-b1-kitchen-pests';
+  expect(checkCampaign(cramped).warnings.join()).toContain('no legal fight for four level 1 heroes');
+  const game=campaignGame(story,'marches-loop');
+  let run=game.fresh(structuredClone(party),'loop'),seconds=0;
+  const go=(scene:string)=>{
+    const route=story.scenes[run.scene].exits.find(e=>e.to===scene)!;
+    seconds+=routeMinutes(run,route)*60;
+    run=game.apply(run,[{do:'travel',scene}],'player');
+    expect(run.scene).toBe(scene);
+    expect(liveSeconds(run)).toBe(seconds);
+  };
+  const fight={do:'fight',foes:['foe-2'],reason:'Ambush'};
+  const ids=new Set<string>();
+  for(const scene of ['missing-wagon','mill']){
+    go(scene);
+    if(scene==='missing-wagon'){
+      const tooMany={...fight,foes:['foe-2',{kind:'foe-1',name:'Fang'}]};
+      expect(game.apply(run,[tooMany],'player').pendingFight).toBeNull();
+      expect(game.turns(run,'player').at(-1)!.content).not.toContain('foe-1 (Wolf');
+    }
+    run=game.apply(run,[scene==='mill'?{...fight,foes:['foe-3','foe-1']}:fight],'player');
+    const pending=run.pendingFight!;
+    expect(pending,run.refusals.join()).toBeTruthy();
+    expect(game.buildFight(run,pending,1).enemies).toHaveLength(scene==="mill"?2:1);
+    ids.add(pending.id);
+    const result={victory:true,rounds:3,survivingHp:{}} as Parameters<typeof game.settleFight>[1];
+    run=game.settleFight(reload(run),result);
+    seconds+=18;
+    expect(run.earned.some(e=>e.id.endsWith('fight-'+pending.id)&&e.xp===pending.xp)).toBe(true);
+    go('welcome');
+    run=beginNextSession(reload(endSession(story,run)));
+    run=waitInSafety(story,run,30);
+    seconds+=1800;
+    expect(liveSeconds(run)).toBe(seconds);
+  }
+  expect(ids.size).toBe(2);
+  expect(sessionOf(run).number).toBe(3);
+  const oldSave=reload(run);
+  delete oldSave.fightsByScene;
+  expect(game.apply(oldSave,[{do:'travel',scene:'mill'}],'player').fightsDone).toBe(1);
+  go('missing-wagon');
+  expect(run.fightsDone).toBe(1);
+  expect(game.turns(run,'player').at(-1)!.content).toContain('Foes you may use: none');
+  expect(game.apply(run,[fight],'player').pendingFight).toBeNull();
+  story.scenes['missing-wagon'].maxFights=2;
+  const again=game.apply(run,[fight],'player');
+  expect(again.pendingFight).toBeTruthy();
+  expect(ids.has(again.pendingFight!.id)).toBe(false);
+  run=game.settleFight(again,{victory:false,rounds:1,survivingHp:{}} as Parameters<typeof game.settleFight>[1]);
+  seconds+=6;
+  go('welcome');
+  run=reload(run);
+  go('missing-wagon');
+  expect(run.fightsDone).toBe(2);
+  expect(run.earned.filter(e=>e.id.includes('-fight-'))).toHaveLength(2);
+});
 registerAdventurePathModule(liveModule(c));
 const save=()=>createCampaignState(c.id);
 test('a live campaign is an ordinary campaign save, and pays each reward once',()=>{
