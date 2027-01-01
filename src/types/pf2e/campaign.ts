@@ -213,6 +213,8 @@ export interface CampaignState {
   treasuryGp?: number;
   vaultItems?: CampaignVaultItem[];
   downtimeLog?: DowntimeActivityRecord[];
+  /** A separately authorized narrative downtime window, not a scripted session. */
+  downtimeWindow?: {number:number;days:number;open:boolean};
   /** Durable Lodge purchase receipts, independent of the bounded activity log. */
   merchantPurchaseIds?: string[];
   campaignArc?: CampaignActPlan[];
