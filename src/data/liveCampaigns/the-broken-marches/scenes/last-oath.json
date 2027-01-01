@@ -76,5 +76,26 @@
         "last-oath-lead"
       ]
     }
+  ],
+  "mustPlay": true,
+  "variants": [
+    {
+      "if": [
+        "choice:voss-stand=allied"
+      ],
+      "setting": "Voss's soldiers hold the upper galleries and keep the way out open. They do not enter the chamber."
+    },
+    {
+      "if": [
+        "choice:voss-stand=refused"
+      ],
+      "setting": "Voss's soldiers have closed the upper galleries behind the party. The service stair is the only way out, and Voss will try to claim whatever is left."
+    },
+    {
+      "if": [
+        "choice:voss-stand=arrested"
+      ],
+      "setting": "Without Voss his officers waver. Most are helping with the evacuation, and a few have simply gone home."
+    }
   ]
 }

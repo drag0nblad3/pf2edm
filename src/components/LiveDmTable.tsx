@@ -272,6 +272,10 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     <section className="space-y-1.5"><h3 className="text-xs font-semibold text-[#E5B85C]">What you know</h3>
       {facts.length?facts.map(f=><p key={f} className="text-sm">{f}</p>):<p className="text-sm text-[#9CA3AF]">Nothing yet. Talk to people.</p>}
     </section>
+    {!!game.decisions?.(state).length&&<details><summary className="min-h-[44px] flex items-center cursor-pointer text-sm">Your big decisions</summary>
+      <p className="text-xs text-[#9CA3AF]">The story builds on these. Take one back if the DM got it wrong.</p>
+      {game.decisions(state).map(d=><div key={d.id} className="py-1 flex items-center justify-between gap-2 text-sm"><span>{d.text}</span>
+        <button type="button" disabled={busy||!!owed} onClick={()=>commit({...latest.current,state:game.undecide!(latest.current.state,d.id)})} className={`${QUIET} px-3 min-h-[44px] text-xs shrink-0`}>Take back</button></div>)}</details>}
     {!!game.history?.(state).length&&<details><summary className="min-h-[44px] flex items-center cursor-pointer text-sm">What has happened</summary>
       {game.history(state).slice(-40).reverse().map((t,i)=><p key={i} className="py-1 text-sm">{t}</p>)}
     </details>}

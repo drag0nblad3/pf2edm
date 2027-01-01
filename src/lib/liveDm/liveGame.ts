@@ -57,6 +57,8 @@ export interface LiveGame<S extends TavernState> {
   activity?(state:S):Activity|null;settleActivity?(state:S,result:ActivityResult):S;declineActivity?(state:S):S;
   /** What has happened, as the game recorded it: only what was announced at the table. */
   history?(state:S):string[];
+  /** The party's big decisions. The player can take back one the DM got wrong. */
+  decisions?(state:S):{id:string;text:string}[];undecide?(state:S,id:string):S;
   journal?(state:S):{id:string;title:string;text:string;detail:string;pinned:boolean}[];
 }
 /** The tavern keeps the same record as a campaign; it has one scene and no notebook. */

@@ -111,5 +111,31 @@
         "ironhold-audience-lead"
       ]
     }
+  ],
+  "choices": [
+    {
+      "id": "vale-fate",
+      "if": [
+        "cargo-claims-lead"
+      ],
+      "when": "What the party wants done about Sergeant Vale's part in paying the raiders.",
+      "options": {
+        "suspended": {
+          "text": "The party had Sergeant Vale removed from duty and held for an open hearing.",
+          "people": {
+            "vale": "captured"
+          }
+        },
+        "witness": {
+          "text": "The party spared Sergeant Vale in return for his full testimony.",
+          "people": {
+            "vale": "ally"
+          }
+        },
+        "hushed": {
+          "text": "The party kept Sergeant Vale's part in the raids quiet in return for the Iron Banner's favor."
+        }
+      }
+    }
   ]
 }

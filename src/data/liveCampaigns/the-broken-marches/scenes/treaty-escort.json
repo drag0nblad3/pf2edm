@@ -75,5 +75,41 @@
         "treaty-escort-lead"
       ]
     }
+  ],
+  "peopleIf": [
+    {
+      "id": "brann",
+      "if": [
+        "choice:brann-fate=recruited"
+      ]
+    },
+    {
+      "id": "brann",
+      "if": [
+        "choice:brann-fate=released"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:brann-fate=recruited"
+      ],
+      "opening": "Brann Pike waits beside the lead cart on a borrowed horse and touches two fingers to his hat.",
+      "setting": "Brann recognizes some of the raiders and offers to talk them down. He can win a hearing, but the party must make the case."
+    },
+    {
+      "if": [
+        "choice:brann-fate=released"
+      ],
+      "opening": "A familiar outrider steps out of the trees with his hands raised. Brann Pike has come to pay back a favor.",
+      "setting": "Brann warns the party where the raiders are waiting, so they cannot be taken by surprise here. He will not fight his old friends."
+    },
+    {
+      "if": [
+        "choice:brann-fate=handed-over"
+      ],
+      "setting": "Several raiders above the road rode with Brann and blame the party for his arrest. They will offer safe passage for a promise about his fate."
+    }
   ]
 }

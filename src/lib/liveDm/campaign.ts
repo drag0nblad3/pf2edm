@@ -25,6 +25,7 @@ import {INTERPRET_RULES,supplyRules} from './supplies';
 import {PACING_RULES,PURPOSE_RULES,pacingLine,purposeLine,resetPurpose,shiftPurposeLog,trackPurpose,type ScenePurpose} from './pacing';
 import {callback,clueUse,planDue,rhythmLine,scenePurpose,stepLine,tidyPlans} from './agenda';
 import {absentLines,bridge,historyLines,inventedLines,newChronicle,recordLines,remember,shiftChronicle} from './chronicle';
+import {ASK_DECIDE,askSolve,branches,choiceLines,conditionErrors,decide,decisionLines,fallen,holds,lostTeller,sceneNow,solvable,solvedClues,type AuthoredChoice,type Decision,type SceneVariant} from './choices';
 import {closeNote,noteIndex,noteLine,recall,search,words,writeNote,type Note,type Notebook} from './notebook';
 import type {CombatCompletionPayload} from '../rules/integration/encounterSettlement';
 
@@ -38,7 +39,7 @@ export interface CampaignFile {
   /** The long game, in order. Each arc has its own goal; each scene belongs to one. */
   arcs:{id:string;title:string;levels:{min:number;max:number};goal:string;/** What happens if nobody acts. */stakes:string}[];
   /** Trouble that moves while the party does other things. Steps stay hidden from the DM until reached. */
-  threats?:{id:string;title:string;steps:string[];stoppedBy?:string[];/** Moves on by itself whenever the party sleeps. */onRest?:boolean}[];
+  threats?:{id:string;title:string;steps:string[];stoppedBy?:string[];/** Moves only while these hold. See `choices.ts` for conditions. */if?:string[];/** Moves on by itself whenever the party sleeps. */onRest?:boolean}[];
   /** 'milestone' (default): levels come from milestones. 'xp': fights, clues and milestones pay XP, 1,000 to a level. */
   advancement?:'milestone'|'xp';
   startingGold?:number;
@@ -49,17 +50,20 @@ export interface LootCache {
   /** Where it is and how it looks from outside. The DM sees this, not what is in it. */
   where:string;
   gold?:number;items?:{equipment:string;quantity?:number}[];
-  /** Clues needed first. */needs?:string[];/** Only after winning a fight here. */afterFight?:boolean;
+  /** Clues needed first. */needs?:string[];/** Only after winning a fight here. */afterFight?:boolean;if?:string[];
 }
 export interface SceneFile {
   id:string;arc:string;title:string;place:string;tags?:string[];
   /** Read aloud on arrival. `setting` is for the DM alone. */
   opening:string;setting:string;goal:string;
-  people:string[];clues:Clue[];
-  exits:{to:string;label:string;needs?:string[]}[];
+  people:string[];/** People who are here only after certain decisions. */peopleIf?:{id:string;if:string[]}[];clues:(Clue&{if?:string[]})[];
+  exits:{to:string;label:string;needs?:string[];if?:string[]}[];
+  /** Big decisions this scene may bring to a head, and how the scene changes after earlier ones. */
+  choices?:(AuthoredChoice&{if?:string[]})[];variants?:SceneVariant[];
+  /** The party cannot settle this one from afar. */mustPlay?:boolean;
   /** Id of an existing encounter whose map and terrain this scene borrows. Leave out where nobody can fight. */
   map?:string;
-  foes?:Record<string,{creature:string;name:string}>;
+  foes?:Record<string,{creature:string;name:string;if?:string[]}>;
   maxFights?:number;defeat?:string;defeatClues?:string[];
   loot?:LootCache[];
   /** Influence, chase, infiltration and hazard scenes that can happen here. */
@@ -75,6 +79,9 @@ export interface CampaignRun extends TavernState {
   /** The DM's own intentions, which it may change at any time. */
   plans:Plan[];
   clocks:Record<string,number>;clockTurn:number;
+  decisions?:Decision[];
+  /** Scenes settled before the party got there, and how. */
+  solved?:Record<string,string>;
   /** Everything ever earned. The campaign's save pays each entry once. */
   earned:Reward[];looted:string[];won:string[];
   /** Value the DM has given out on its own, by party level. */
@@ -199,9 +206,9 @@ export function mapLibrary():ReadonlyMap<string,ReusableCombatMap> {
 }
 
 const portraitOf=(key?:string)=>key?(LIVE_CAMPAIGN_PORTRAITS as Record<string,string>)[key]:undefined;
-const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,speech:n.speech,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil,tags:n.tags,willDc:n.willDc,perceptionDc:n.perceptionDc});
-export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>):World {
-  const scene=c.scenes[run.scene],foes=Object.fromEntries(Object.entries(scene.foes??{}).map(([k,f])=>[k,{id:f.creature,name:f.name}]));
+export const npcOf=(n:CampaignFile['npcs'][number]):StoryNpc=>({id:n.id,name:n.name,role:n.role,voice:n.voice,speech:n.speech,start:n.start??'indifferent',portraitUrl:portraitOf(n.portrait),hiddenUntil:n.hiddenUntil,tags:n.tags,willDc:n.willDc,perceptionDc:n.perceptionDc});
+export function worldOf(c:LiveCampaign,run:Pick<CampaignRun,'scene'>&Partial<CampaignRun>):World {
+  const scene=sceneNow(c,run,run.scene),foes=Object.fromEntries(Object.entries(scene.foes??{}).map(([k,f])=>[k,{id:f.creature,name:f.name}]));
   const weakest=Object.keys(foes).sort((a,b)=>lookupCreature(foes[a].id)!.level-lookupCreature(foes[b].id)!.level)[0]??'';
   return {sceneId:scene.id,npcs:c.npcs.filter(n=>scene.people.includes(n.id)).map(npcOf),clues:scene.clues,foes,weakest,
     maxFoes:scene.map?Math.min(6,mapLibrary().get(scene.map)?.enemies.length||4):0,maxFights:scene.map&&weakest?scene.maxFights??1:0,
@@ -223,7 +230,7 @@ function reach(c:LiveCampaign,run:CampaignRun,before:Pick<CampaignRun,'clues'>=r
   }
   return next.milestones.length>run.milestones.length?{...next,purpose:resetPurpose(next)}:next;
 }
-export const threatStopped=(c:LiveCampaign,run:Pick<CampaignRun,'clues'>,id:string)=>{const t=c.threats?.find(x=>x.id===id);return !!t?.stoppedBy?.length&&t.stoppedBy.every(k=>run.clues.includes(k));};
+export const threatStopped=(c:LiveCampaign,run:Pick<CampaignRun,'clues'>&Partial<CampaignRun>,id:string)=>{const t=c.threats?.find(x=>x.id===id);return !!t&&(!!t.stoppedBy?.length&&t.stoppedBy.every(k=>holds(run,k))||!(t.if??[]).every(k=>holds(run,k)));};
 function tick(c:LiveCampaign,run:CampaignRun,id:string):CampaignRun {
   const t=c.threats?.find(x=>x.id===id),at=run.clocks[id]??0;
   return !t||threatStopped(c,run,id)||at>=t.steps.length?run:{...run,clocks:{...run.clocks,[id]:at+1}};
@@ -262,14 +269,24 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
   if(requests.some(r=>!!r&&typeof r==='object'&&(r as {do?:unknown}).do==='downtime')&&requests.length!==1)return {...input,refusals:['Offer downtime on its own, before describing any elapsed time.']};
   if(requests.some(r=>(r as {do?:unknown}|null)?.do==='break')&&(requests.length!==1||!canEndSession(input)||after!=='player'))
     return {...input,refusals:['A break requires a separate quiet interval outside a challenge.']};
-  const mine=['note','close','recall','travel','rest','downtime','finish','plan','drop','advance','loot','reward','start','challenge'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
+  const mine=['note','close','recall','travel','rest','downtime','finish','plan','drop','advance','loot','reward','start','challenge','decide','solve'],isMine=(r:unknown)=>!!r&&typeof r==='object'&&mine.includes(String((r as {do?:unknown}).do));
   let run:CampaignRun={...input,...applyDmRequests(input,requests.filter(r=>!isMine(r)&&!(input.activity&&['check','fight'].includes(String((r as {do?:unknown}|null)?.do)))),input.lookup?'player':after,worldOf(c,input)),lookup:null,picked:[],turn:input.turn+1};
   const refuse=(why:string)=>{run={...run,refusals:[...run.refusals,why]};};
+  let decidedNow=false;
   for(const raw of requests.filter(isMine).slice(0,8)){
-    const r=raw as Record<string,unknown>,scene=c.scenes[run.scene],waiting=run.pendingCheck||run.pendingFight;
+    const r=raw as Record<string,unknown>,scene=sceneNow(c,run,run.scene),waiting=run.pendingCheck||run.pendingFight;
     if(r.do==='note'||r.do==='close'){
       const out=r.do==='note'?writeNote(run.notebook,r,{scene:run.scene,turn:run.turn}):closeNote(run.notebook,String(r.title??''),String(r.outcome??''));
       run={...run,notebook:out.book};if(out.issue)refuse(out.issue);
+    }else if(r.do==='decide'){
+      const world=worldOf(c,run),out=decidedNow?'One decision at a time.':decide(c,run,r,world.npcs.filter(n=>npcPresent(run,n.id,world)).map(n=>n.id));
+      if(typeof out==='string')refuse(out);else{run=out;decidedNow=true;}
+    }else if(r.do==='solve'){
+      const target=after==='result'&&!waiting&&!run.activity?solvable(c,run).find(s=>s.id===r.scene):undefined,how=String(r.how??'').trim().replace(/[.\s]+$/,'').slice(0,160);
+      if(!target||!how){refuse('Only a scene ahead that the last success has truly settled can be passed over, with how.');continue;}
+      const clues=solvedClues(c,run,target.id);
+      run={...run,solved:{...run.solved,[target.id]:how},visited:[...run.visited,target.id],log:[...run.log,{kind:'engine',tone:'good',text:`Settled early: ${target.title}. ${how}.`}]};
+      for(const id of clues)run={...run,...learn(worldOf(c,{...run,scene:target.id}),run,id)};
     }else if(r.do==='recall'){
       if(after==='player')run={...run,lookup:String(r.query??'').slice(0,120)||null,lookups:run.lookups+1};else refuse('You have already looked something up this turn.');
     }else if(r.do==='plan'){
@@ -316,7 +333,7 @@ export function applyCampaignRequests(c:LiveCampaign,input:CampaignRun,requests:
     else if(r.do==='travel'){
       const exit=scene.exits.find(e=>e.to===r.scene);
       if(!exit||!exitOpen(run,exit)){refuse('There is no way to "'+String(r.scene).slice(0,40)+'" yet.');continue;}
-      const next=c.scenes[exit.to],first=!run.visited.includes(next.id);
+      const next=sceneNow(c,run,exit.to),first=!run.visited.includes(next.id);
       run=finishCoercion(run,scene.id);
       run={...run,scene:next.id,purpose:resetPurpose(run,next.id),fightsDone:0,tried:[],checks:run.checks&&{...run.checks,failed:[]},goodwill:null,visited:first?[...run.visited,next.id]:run.visited,
         log:[...run.log,{kind:'engine',tone:'plain',text:'Scene: '+next.title+', '+next.place+'.'},...(first?[{kind:'dm' as const,text:next.opening,raw:next.opening}]:[])]};
@@ -366,7 +383,7 @@ export function settleCampaignFight(c:LiveCampaign,run:CampaignRun,payload:Comba
   let next:CampaignRun={...run,...settleFight(run,payload,worldOf(c,run))};
   next={...next,won:payload.victory?[...new Set([...run.won,run.scene])]:run.won};
   if(payload.victory&&fight&&c.advancement==='xp')next=earn(next,{key:'fight-'+fight.id,xp:fight.xp,note:`Each hero gains ${fight.xp} XP.`});
-  return reach(c,next,run);
+  return reach(c,fallen(c,next,payload.foes),run);
 }
 
 /** Takes the outcome of a challenge back into the story. */
@@ -414,13 +431,14 @@ const ASK={
   reward:`{"do":"reward","gold":10,"item":"Minor Healing Potion"}  for pay, gifts, bribes or pockets you improvised. Gold, an item, or both. The engine limits the amount and refuses unsuitable items, so stay modest and let people haggle.`,
   advance:`{"do":"advance","threat":"id"}  when time or the party's choices let a threat move. Rarely.`,
   finish:`{"do":"finish","summary":"..."}  only in the final scene, when the story is truly over.`,
+  decide:ASK_DECIDE,
   note:`{"do":"note","kind":"person|place|faction|item|promise|thread|fact","title":"Short unique name","text":"One or two sentences","tags":["names","places","themes"],"weight":1}  weight 3 changes the campaign, 2 matters later, 1 is colour. The same title replaces the old note.`,
   close:`{"do":"close","title":"Same title","outcome":"How it ended"}  for a finished thread or promise.`,
 };
 type Possible=Record<'fight'|'start'|'challenge'|'cast'|'interpret'|'meet'|'reveal'|'travel'|'loot'|'advance'|'finish',boolean>;
 /** What the referee could grant here and now. */
 function possible(c:LiveCampaign,run:CampaignRun,world:World,profile:ReturnType<typeof partyProfile>):Possible {
-  const scene=c.scenes[run.scene],here=world.npcs.filter(n=>npcPresent(run,n.id,world));
+  const scene=sceneNow(c,run,run.scene),here=world.npcs.filter(n=>npcPresent(run,n.id,world));
   return {
     fight:run.fightsDone<world.maxFights,start:(scene.activities??[]).some(a=>!(a.id in run.played)&&(a.needs??[]).every(k=>run.clues.includes(k))),challenge:!(('own:'+scene.id) in run.played),
     cast:profile.casts,interpret:profile.interpreted,meet:here.length>0,reveal:world.clues.some(k=>k.teller&&here.some(n=>n.id===k.teller)&&clueOpen(world,run,k.id)),
@@ -449,6 +467,7 @@ REQUESTS: after the prose, if needed, add one last line: @@ followed by a JSON a
 ${CHECK_RULES}
 ${supplyRules(can.cast)}${can.interpret?'\n'+INTERPRET_RULES:''}
 ${ASK.reward}
+${ASK.decide}
 The next message adds the requests this scene allows.
 
 MEMORY: the game itself records clues, fights, checks, travel, treasure, attitudes, who spoke, and promises the player makes, and shows you what fits the moment. Never note those. Your notebook is for what only you know: something you invented that must stay true, what an invented person wants or hides, debts, grudges, jokes that land, and consequences to come:
@@ -474,6 +493,7 @@ ${NAMES}
 
 ${narrate?'Make no requests to the engine in this reply, beyond an empty @@[] where you are told to send one.':`REQUESTS: after the prose, only if the result calls for it, add one last line: @@ followed by a JSON array. Never mention it in the prose.
 ${ASK.reward}
+${ASK.decide}
 ${ASK.note}
 ${ASK.close}
 Note only what you invented that must stay true; the game records the result itself. The next message may add requests this scene allows.`}
@@ -493,7 +513,7 @@ const resultRequests=(can:Possible)=>{
 
 export function campaignTurns(c:LiveCampaign,run:CampaignRun,after:'player'|'result'):DmTurn[] {
   const profile=partyProfile(run.party,focusOf(run.log,run.lookup??undefined));
-  const scene=c.scenes[run.scene],world=worldOf(c,run),here=world.npcs.filter(n=>npcPresent(run,n.id,world)),recent=run.log.slice(-WINDOW);
+  const scene=sceneNow(c,run,run.scene),world=worldOf(c,run),here=world.npcs.filter(n=>npcPresent(run,n.id,world)),recent=run.log.slice(-WINDOW);
   const known=world.clues.filter(k=>run.clues.includes(k.id)),locked=world.clues.filter(k=>!run.clues.includes(k.id));
   const moment={text:recent.slice(-5).map(e=>e.text).join(' '),latest:run.log.findLast(e=>e.kind==='player')?.text,present:[scene.title,scene.place,...(scene.tags??[]),...here.flatMap(n=>[n.name,...(c.npcs.find(x=>x.id===n.id)?.tags??[])])],scene:run.scene,turn:run.turn};
   const found=run.lookup?search(run.notebook,run.lookup):[],chosen=run.notebook.filter(n=>run.picked.includes(n.id));
@@ -532,19 +552,19 @@ ${aftermathNote(run.log)}${noticePrompt(run,world,after)}
 People here:
 ${list(here.map(n=>`${n.name} (id ${n.id}), ${n.role}${n.tags?.some(t=>['plant','fungus'].includes(t.toLowerCase()))?' (plant/fungus)':''}, ${run.attitudes[n.id]} to the party. ${n.voice} ${speechLine(n.speech)}`),'nobody the campaign names; invent who you need.')}
 ${cast.length?'People you invented:\n'+cast.join('\n')+'\n':''}${away.length?'Mentioned, but elsewhere:\n'+away.join('\n')+'\n':''}The next person you invent: ${speechLine(strangerSpeech(run.turn))}
-Clues known here:
+${decisionLines(c,run,moment.text)}Clues known here:
 ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
-${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${telling?'':clueUse(c,run,k.id)}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
+${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${telling?'':clueUse(c,run,k.id)+lostTeller(c,run,k.teller,run.scene)}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
 ${telling?'':measuredLine(run,world)}Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' Safe to rest. Players can use Exploration and recovery for Treat Wounds or shield Repair. Never grant those results in prose.':''}
-${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
+${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}${choiceLines(c,run)}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${record.length?'On record from before:\n'+record.join('\n')+'\n':''}${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}${between.length?'Since then, before the messages above:\n'+between.join('\n')+'\n':''}${old&&!telling?`An unfinished matter that could return in passing, only if it fits: ${old.title}: ${old.text}\n`:''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
 
 ${run.lookup?'Now answer the player using what you found.':after==='result'?run.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.'}`;
   // Old request lines have been carried out; only the latest are worth rereading.
   const rules=`${telling?resultRules(narrate):campaignRules(can)}\n\nCAMPAIGN: ${c.title}. Tone: ${c.tone}\nWhat everyone knows: ${c.premise}\nThe central plot, as far as you may know it: ${c.plot}`;
-  const allowed=narrate?'':telling?resultRequests(can):sceneRequests(can,scene);
+  const ahead=telling&&!narrate?solvable(c,run):[],allowed=narrate?'':telling?resultRequests(can)+(ahead.length?askSolve(ahead)+'\n':''):sceneRequests(can,scene);
   return withTail(conversation([rules,`${allowed?allowed+'\n':''}The latest part of play follows.`],recent.map((e,i)=>e.kind==='dm'&&i<recent.length-6?{...e,raw:e.text}:e)),tail);
 }
 
@@ -684,6 +704,21 @@ export function checkCampaign(c:LiveCampaign):{errors:string[];warnings:string[]
   }
   for(const s of scenes)if(!seen.has(s.id))errors.push(`Scene ${s.id} can never be reached.`);
   for(const k of all)if(!got.has(k.id)&&seen.size)errors.push(`Clue ${k.id} can never be learned.`);
+  errors.push(...conditionErrors(c));
+  // Then once for each thing the party might decide: the story must still go through.
+  if(!errors.length)for(const b of branches(c)){
+    const known:string[]=[],been=new Set([c.startScene]);
+    for(let grew=true;grew;){
+      grew=false;
+      for(const id of been){
+        const s=sceneNow(c,{decisions:b.decisions,clues:known},id);
+        for(const k of s.clues)if(!known.includes(k.id)&&(!k.needs||known.includes(k.needs))){known.push(k.id);grew=true;}
+        for(const e of s.exits)if(!been.has(e.to)&&(e.needs??[]).every(k=>known.includes(k))){been.add(e.to);grew=true;}
+      }
+    }
+    if(!scenes.some(s=>s.ending&&been.has(s.id)))errors.push(`With "${b.name}", no ending can be reached.`);
+    for(const m of c.milestones)for(const k of m.needs)if(!known.includes(k))errors.push(`With "${b.name}", milestone ${m.id} can never be reached: clue "${k}" is out of reach.`);
+  }
   if(!scenes.some(s=>s.ending&&seen.has(s.id)))errors.push('No reachable scene has "ending": true.');
   return {errors,warnings};
 }

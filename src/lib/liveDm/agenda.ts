@@ -1,10 +1,11 @@
 import type {CampaignRun,LiveCampaign,Plan,SceneFile} from './campaign';
+import {sceneNow} from './choices';
 import {words,type Note} from './notebook';
 
 /** Planning the game can do for itself: where the story can go next, when a saved plan is due, and how play has been paced. */
 
 type Exit=SceneFile['exits'][number];
-type Known=Pick<CampaignRun,'scene'|'clues'|'milestones'>;
+type Known=Pick<CampaignRun,'scene'|'clues'|'milestones'>&Partial<Pick<CampaignRun,'decisions'|'solved'>>;
 const isOpen=(run:Known,e:Exit)=>(e.needs??[]).every(k=>run.clues.includes(k));
 export type Step={learn:string}|{go:string;label:string};
 /** Plays ahead from here, learning whatever can be learned, and notes what first made each scene and clue possible. */
@@ -14,8 +15,8 @@ function playAhead(c:LiveCampaign,run:Known) {
   for(let grew=true;grew;){
     grew=false;
     // Map order is arrival order, so nearer scenes are settled first.
-    for(const id of scenes.keys())for(const e of c.scenes[id].exits)if(c.scenes[e.to]&&!scenes.has(e.to)&&has(e.needs)){scenes.set(e.to,{from:id,needs:e.needs??[]});grew=true;}
-    for(const id of scenes.keys())for(const k of c.scenes[id].clues)if(!run.clues.includes(k.id)&&!clues.has(k.id)&&has(k.needs?[k.needs]:[])){clues.set(k.id,{scene:id,needs:k.needs?[k.needs]:[]});grew=true;}
+    for(const id of scenes.keys())for(const e of sceneNow(c,run,id).exits)if(c.scenes[e.to]&&!scenes.has(e.to)&&has(e.needs)){scenes.set(e.to,{from:id,needs:e.needs??[]});grew=true;}
+    for(const id of scenes.keys())for(const k of sceneNow(c,run,id).clues)if(!run.clues.includes(k.id)&&!clues.has(k.id)&&has(k.needs?[k.needs]:[])){clues.set(k.id,{scene:id,needs:k.needs?[k.needs]:[]});grew=true;}
   }
   return {clues,scenes};
 }
@@ -25,7 +26,7 @@ function firstExit(c:LiveCampaign,run:Known,to:string):Exit|undefined {
   for(let i=0;i<queue.length;i++){
     const {at,first}=queue[i];
     if(at===to)return first;
-    for(const e of c.scenes[at].exits)if(!seen.has(e.to)&&c.scenes[e.to]&&isOpen(run,e)){seen.add(e.to);queue.push({at:e.to,first:first??e});}
+    for(const e of sceneNow(c,run,at).exits)if(!seen.has(e.to)&&c.scenes[e.to]&&isOpen(run,e)){seen.add(e.to);queue.push({at:e.to,first:first??e});}
   }
   return undefined;
 }
@@ -55,7 +56,7 @@ export function stepLine(c:LiveCampaign,run:Known):string {
 }
 /** What a locked clue here is good for, so the DM need not guess which ones matter. */
 export function clueUse(c:LiveCampaign,run:Known,id:string):string {
-  const scene=c.scenes[run.scene],uses=[
+  const scene=sceneNow(c,run,run.scene),uses=[
     ...c.milestones.filter(m=>!run.milestones.includes(m.id)&&m.needs.includes(id)).map(()=>'a milestone'),
     ...scene.exits.filter(e=>e.needs?.includes(id)).map(e=>'exit '+e.to),
     ...(scene.loot??[]).filter(l=>l.needs?.includes(id)).map(l=>'treasure '+l.id),
@@ -65,7 +66,7 @@ export function clueUse(c:LiveCampaign,run:Known,id:string):string {
 
 /** What the scene offers the party now: its own goal while something here still leads somewhere, and after that the way on. */
 export function scenePurpose(c:LiveCampaign,run:Known):{target:string;isGoal:boolean} {
-  const scene=c.scenes[run.scene],next=nextStep(c,run);
+  const scene=sceneNow(c,run,run.scene),next=nextStep(c,run);
   const open=scene.clues.some(k=>!run.clues.includes(k.id)&&clueUse(c,run,k.id));
   return next&&'go' in next.step&&!open&&scene.clues.some(k=>run.clues.includes(k.id))?{target:'the way on: '+next.step.label,isGoal:false}:{target:scene.goal,isGoal:true};
 }

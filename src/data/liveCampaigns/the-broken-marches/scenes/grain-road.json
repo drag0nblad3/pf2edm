@@ -68,5 +68,34 @@
         "grain-road-lead"
       ]
     }
+  ],
+  "peopleIf": [
+    {
+      "id": "brann",
+      "if": [
+        "choice:brann-fate=recruited"
+      ]
+    },
+    {
+      "id": "vale",
+      "if": [
+        "choice:vale-fate=hushed"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "if": [
+        "choice:brann-fate=recruited"
+      ],
+      "setting": "Brann has ridden ahead and can describe who waits at the bridge."
+    },
+    {
+      "if": [
+        "choice:vale-fate=hushed"
+      ],
+      "opening": "Across the river, a familiar officer raises a gloved hand for the wagons to halt. It is Sergeant Vale.",
+      "setting": "Vale kept his command because the party kept quiet. He expects them to look away while he seizes the grain, and hints at what he could say about their bargain."
+    }
   ]
 }

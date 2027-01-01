@@ -176,6 +176,32 @@ Without firm settings, a live DM makes everybody wordy and poetic. `speech` fixe
 
 `example-gull-rock` has a chase, a hazard and an influence scene to copy. The DM may also invent one challenge of its own in each scene; the engine sets its numbers from the party's level.
 
+### Big choices, and how the story changes
+
+When the player makes a choice that changes the story for good (who is spared, killed, freed, betrayed or backed), the DM records it in one sentence. Everyday choices are not recorded. The player sees each one under **Your big decisions** and can take back one the DM got wrong, which also undoes what followed from it.
+
+Each decision may say what has become of a person: `dead`, `captured`, `gone`, `ally`, `enemy`, or `free` to lift an earlier one. The game holds to it. The dead stay dead, and someone dead, captured or gone is left out of later scenes, along with the opening lines that show them and the challenges that need them. A prisoner stays in the scene where they were taken. A named person killed on the battle map is recorded by the game; anyone merely beaten is left for the story to settle. If a lost person was the `teller` of a clue, the DM is told to let a letter, a witness or belongings hold it, so the clue can still be found.
+
+You can write your own branches into a scene:
+
+```json
+"choices": [{ "id": "brann-fate", "when": "What becomes of Brann once the checkpoint is broken.",
+  "options": {
+    "recruited": { "text": "The party gave Brann a second chance.", "people": { "brann": "ally" } },
+    "handed-over": { "text": "The party handed Brann to the town.", "people": { "brann": "captured" } } } }],
+"peopleIf": [{ "id": "brann", "if": ["choice:brann-fate=recruited"] }],
+"variants": [{ "if": ["choice:brann-fate=recruited"], "opening": "Brann waits beside the cart.", "setting": "He can win the raiders a hearing." }]
+```
+
+- `if` is a list of conditions that must all hold. It works on clues, exits, loot, challenges, foes, choices, variants and threats. A threat's `stoppedBy` takes the same conditions.
+- A condition is a clue id, `choice:<id>=<option>`, `choice:<id>` (decided either way), or `npc:<id>=<status>`. Put `!` in front for the opposite.
+- Every variant whose conditions hold is used. Its opening and setting are added to the scene's own, and its `goal` replaces the scene's.
+- `peopleIf` brings somebody in, even one who would otherwise be away, such as a prisoner in the watchhouse.
+
+`check` walks the story once for every option and once for every person lost, one at a time, and names any choice that makes the ending or a milestone unreachable. It does not try combinations.
+
+**A clever plan can settle a scene early.** Right after a success, the DM may mark an unvisited scene directly ahead as settled. The clues the story stands on are learned, the ways onward open, and the scene has no fights if the party visits later. Its milestones pay once as always, and its treasure and other clues stay where they are. Set `"mustPlay": true` on a scene that may not be passed over. Endings never can be.
+
 ## Planning a longer campaign
 | Horizon | You write | The DM keeps |
 | --- | --- | --- |
