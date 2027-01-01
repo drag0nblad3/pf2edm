@@ -10,7 +10,7 @@ import {LIVE_CAMPAIGN_PORTRAITS} from './portraitCatalog';
 import {BATTLEMAP_INDEX,type BattlemapIndexEntry} from '../../data/battlemapIndexMetadata';
 import {resolveBattlemapUrl} from '../../data/battlemapIndexAssets';
 import {type Attitude,type Clue,type FoePick,type StoryNpc,type World} from './tavernStory';
-import {applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
+import {fightOptions,applyDmRequests,clueOpen,learn,newTavern,npcPresent,partyLevel,settleFight,settleRoll,type TavernState} from './referee';
 import {conversation,withTail,type DmTurn} from './dmPrompt';
 import {improvisedBudget,giftNamed,priceOf,restHero,spendFightSupplies,levelTreasure,type Reward} from './rewards';
 import {lookupEquipment} from '../equipmentCompendium';
@@ -465,7 +465,7 @@ ${list(known.map(k=>`${k.id}: ${k.truth}`),'none yet.')}
 Locked clues:
 ${list(locked.map(k=>`${k.id}: ${k.topic}${!k.needs||run.clues.includes(k.needs)?'':' (not reachable yet)'}${run.tried.filter(t=>t.startsWith(k.id+':')).map(t=>` Already failed with ${t.split(':')[1]}.`).join('')}`),'none; the party can move on whenever they choose.')}
 Exits: ${list(scene.exits.map(e=>`${e.to} (${e.label})${exitOpen(run,e)?'':' - not open yet'}`),'none.')}${scene.safe?' It is safe to rest here.':''}
-${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?Object.entries(world.foes).map(([k,f])=>`${k} (${f.name}, level ${lookupCreature(f.id)!.level})`).join(', ')+`. Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
+${caches.length?`Treasure here: ${caches.map(l=>`${l.id}: ${l.where}`).join('; ')}\n`:''}${(scene.activities??[]).filter(a=>!(a.id in run.played)).map(a=>`Challenge ${a.id} (${a.kind}, "${a.title}"): ${a.when}${(a.needs??[]).every(k=>run.clues.includes(k))?'':' (not available yet)'}\n`).join('')}Foes you may use: ${world.maxFights?fightOptions(world,run.party)+` Fights so far: ${run.fightsDone} of ${world.maxFights}.`:'none; no fight can happen here.'}
 ${earlier.length?'Learned earlier:\n'+earlier.map(k=>'- '+k.known).join('\n')+'\n':''}${story.length?'The story so far:\n'+story.map(noteLine).join('\n')+'\n':''}From your notebook:
 ${list(notes.map(noteLine),'nothing that fits the moment.')}${run.lookup?`\nYou looked up "${run.lookup}":\n${list(found.map(noteLine),'no notes match. Treat it as new, or have people unsure.')}`:''}${run.refusals.length?`\nThe engine turned down part of your last request: ${run.refusals.join(' ')}`:''}
 

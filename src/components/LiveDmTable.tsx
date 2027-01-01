@@ -5,7 +5,7 @@ import type {FoePick,StoryNpc,World} from '../lib/liveDm/tavernStory';
 import {bestHero,degreeLabel,canRollLiveCheck,liveCheckModifier,npcPresent,partyLevel,rollCheck,skillLabel} from '../lib/liveDm/referee';
 import type {TavernState} from '../lib/liveDm/referee';
 import type {LiveGame} from '../lib/liveDm/liveGame';
-import {parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
+import {recordUsage,parseDmReply,proseLines,proseOf} from '../lib/liveDm/dmPrompt';
 import {claudeArtifactConnection,failureMessage,type DmConnection,type DmFailure} from '../lib/liveDm/connection';
 import {androidDmClient} from '../lib/liveDm/androidConnection';
 import {LiveDmAndroidConnection} from './LiveDmAndroidConnection';
@@ -96,18 +96,17 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     const picking=after==='player'&&game.pick?.(latest.current.state);
     if(picking)try{
       const {text}=await connection.ask(picking,{signal:ctl.signal,onText:()=>{},tier:'quick'});
-      const now=latest.current,size=text.length+picking.reduce((n,t)=>n+t.content.length,0);
-      commit({...now,state:{...game.foldPick!(now.state,text),calls:now.state.calls+1,chars:now.state.chars+size}});
+      const now=latest.current;
+      commit({...now,state:{...game.foldPick!(now.state,text),...recordUsage(now.state,'memory',picking,text)}});
     }catch{/* Matching by words still works. */}
     if(ctl.signal.aborted){if(control.current===ctl)control.current=null;setStream(null);setProblem('Stopped. Continue when you are ready.');return;}
     const turns=game.turns(latest.current.state,after);
     let again=false;
-    const sent=turns.reduce((n,t)=>n+t.content.length,0);
     try{
       const {text}=await connection.ask(turns,{signal:ctl.signal,onText:whole=>setStream(proseOf(whole))});
       if(ctl.signal.aborted)return;
       const reply=parseDmReply(text);
-      const told:S={...latest.current.state,calls:latest.current.state.calls+1,chars:latest.current.state.chars+sent+text.length,
+      const told:S={...latest.current.state,...recordUsage(latest.current.state,after,turns,text),
         log:reply.text?[...latest.current.state.log,{kind:'dm',text:reply.text,raw:text.trim()}]:latest.current.state.log};
       const next=game.apply(told,reply.requests,after);
       if(reply.problem)next.refusals=[...next.refusals,reply.problem];
@@ -132,7 +131,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     try{
       const {text}=await connection.ask(recap,{signal:quiet.signal,onText:()=>{}});
       const now=latest.current;
-      commit({...now,state:{...game.foldRecap!(now.state,text),calls:now.state.calls+1,chars:now.state.chars+text.length+recap.reduce((n,t)=>n+t.content.length,0)}});
+      commit({...now,state:{...game.foldRecap!(now.state,text),...recordUsage(now.state,'recap',recap,text)}});
     }catch{/* Tried again after a later reply. */}
     finally{if(control.current===quiet)control.current=null;setWriting(false);}
   },[connection,commit,game]);
@@ -173,7 +172,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
   const encounter=useMemo(()=>fight?game.buildFight(latest.current.state,fight,level):null,[game,fight,level]);
   const fighters=useMemo(()=>exploringParty(heroes),[heroes]);
   const check=state.pendingCheck,rerollable=state.lastRoll;
-  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained)));
+  const roller=check&&(heroes.find(p=>p.id===(rollerId??check.heroId)&&canRollLiveCheck(p,check))??(check.social?heroes.find(p=>canRollLiveCheck(p,check)):bestHero(heroes,check.skill,check.trained,check.perceptionAction)));
   const people=world.npcs.filter(n=>npcPresent(state,n.id,world)),facts=game.facts(state);
 
   const session=game.session?.(state),downtime=game.downtime?.(state);
@@ -193,7 +192,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         const result=await connection.ask(turns,{signal:ctl.signal,onText:()=>{}});
         reply=result.text;
         const current=latest.current;
-        const next={...current,state:{...current.state,calls:current.state.calls+1,chars:current.state.chars+reply.length+turns.reduce((n,t)=>n+t.content.length,0)}};
+        const next={...current,state:{...current.state,...recordUsage(current.state,'session',turns,reply)}};
         if(!ctl.signal.aborted)commit(next);
       }
     }catch{/* A disconnected DM need not prevent a real-world pause. */}
@@ -222,6 +221,13 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
       {game.memory&&<p className="text-xs text-[#9CA3AF]">Times the DM had to look something up: {game.memory(state).lookups}</p>}
     </section>}
     <p className="text-xs text-[#9CA3AF]">AI replies so far: {state.calls}, about {Math.round(state.chars/4/1000)}k tokens read and written, not counting its thinking.</p>
+    {state.usage&&<details className="text-xs text-[#9CA3AF]">
+      <summary className="min-h-[44px] flex items-center cursor-pointer">Estimated tokens by call type</summary>
+      <p>Since tracking began, using about four characters per token. Excludes reasoning.</p>
+      {Object.entries(state.usage).map(([kind,row])=>row&&<p key={kind} className="py-1">
+        {({player:'Player turns',result:'Result narration',memory:'Memory selection',recap:'Notes',session:'Session summaries'} as Record<string,string>)[kind]} ({row.calls}) · {Math.ceil(row.input/4)} in · {Math.ceil(row.output/4)} out
+      </p>)}
+    </details>}
     {session&&!session.recap&&<PlayMenuRow icon={<Square className="w-4 h-4"/>} label="End Session" tone="text-[#9CA3AF]" disabled={!mayEnd} note="Wrap up this session when outstanding actions are settled. No in-world time passes." onClick={()=>{close();void finishSession();}}/>}
     {!game.canRestart?null:confirmRestart?<div className="flex gap-2"><button type="button" className={`${GOLD} min-h-[44px] flex-1 text-sm`} onClick={()=>{close();restart();}}>Erase and restart</button><button type="button" className={`${QUIET} min-h-[44px] flex-1 text-sm`} onClick={()=>setConfirmRestart(false)}>Keep playing</button></div>
       :<PlayMenuRow icon={<RotateCcw className="w-4 h-4"/>} label="Start the scene again" note="Uses the four heroes now deployed in your Roster." onClick={()=>setConfirmRestart(true)}/>}

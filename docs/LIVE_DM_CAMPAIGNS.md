@@ -4,6 +4,21 @@ See the [shared Live DM improvement plan](LIVE_DM_PLAN.md) for referee, campaign
 
 A live campaign is a skeleton the AI DM improvises around. You write JSON; no code changes are needed. The rules engine still rolls every die and keeps every secret.
 
+## Encounter and check limits
+
+The shared referee checks the final group against the deployed party. The table gives encounter costs before normalizing awards to four heroes.
+
+| Heroes | Minimum | Ordinary cap | Dangerous cap | Climax cap |
+|---|---:|---:|---:|---:|
+| 3 | 40 | 70 | 90 | 120 |
+| 4 | 60 | 90 | 120 | 160 |
+| 5 | 80 | 110 | 150 | 200 |
+
+Adjust minimum and ordinary by 20 per extra or missing hero, dangerous by 30 and climax by 40. The minimum never drops below 10. These limits govern new Live DM fights. Use `dangerous:true` for severe threats. Only rare, foreshadowed finales should also set `climax:true`. Never propose foes more than four levels above the party. Warn and offer alternatives to overwhelming fights. Use ordinary opposition as the default. The referee can trim or downgrade unnamed opponents to fit. Below the minimum, narrate the situation without awarding a combat victory. A separate objective like preventing an alarm can still call for a check.
+
+For ordinary check requests, use `action` values `seek` or `sense-motive` for Perception when applicable. With a present `npc`, use `lie` (Deception vs Perception), `make-impression` (Diplomacy vs Will) or `coerce` (Intimidation vs Will) to select the defense. Missing defenses use the existing level fallback. Authored clue floors still apply. This selects a DC only. Special feat effects still require their existing ownership and interpretation paths.
+
+
 **Status:** live campaigns exist only in builds made with `VITE_LIVE_DM=1`. Every other build leaves the code out entirely, so the normal game stays offline. `AGENTS.md` allows live AI in this area; `scripts/live-ai-allowed.json` lists it and `scripts/check-no-live-ai.mjs` enforces it.
 
 A live campaign is an ordinary campaign save. It is started from Home, has its own roster, treasury, vault, shop, downtime and level-up, and is included in device backups.
