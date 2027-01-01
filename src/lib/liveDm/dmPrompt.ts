@@ -8,13 +8,19 @@ import {PACING_RULES,pacingLine} from './pacing';
 import {fightOptions,npcPresent,partyLevel,type LogEntry,type TavernState} from './referee';
 
 /** One message list any chat model can answer, so the DM can run on another service unchanged. */
-export interface DmTurn {role:'user'|'assistant';content:string}
+export interface DmTurn {role:'user'|'assistant';content:string;
+  /** Everything up to the end of this turn tends to come back word for word next time, so a service that discounts repeated text can be told. */
+  fixed?:true}
+/** What the service itself counted for one reply, where it says. `marks`: whether it took our markers for repeated text. */
+export interface TokenReport {input:number;cached:number;output:number;marks:'sent'|'refused'|'none'}
 /** Count successful calls locally. Keep historical totals and never store messages here. */
-export function recordUsage(state:TavernState,kind:keyof NonNullable<TavernState['usage']>,turns:readonly DmTurn[],reply:string){
+export function recordUsage(state:TavernState,kind:keyof NonNullable<TavernState['usage']>,turns:readonly DmTurn[],reply:string,tokens?:TokenReport){
   const input=turns.reduce((n,t)=>n+t.content.length,0),output=reply.length;
   const old=state.usage?.[kind]??{calls:0,input:0,output:0};
   const usage={...state.usage,[kind]:{calls:old.calls+1,input:old.input+input,output:old.output+output}};
-  return {calls:state.calls+1,chars:state.chars+input+output,usage};
+  const sum=state.reported??{calls:0,input:0,cached:0,output:0};
+  const reported=tokens?{calls:sum.calls+1,input:sum.input+tokens.input,cached:sum.cached+tokens.cached,output:sum.output+tokens.output,last:{input:tokens.input,cached:tokens.cached},marks:tokens.marks}:state.reported;
+  return {calls:state.calls+1,chars:state.chars+input+output,usage,...(reported?{reported}:{})};
 }
 
 export const MARK='@@';
@@ -97,24 +103,24 @@ ${record.length?'On record from before:\n'+record.join('\n')+'\n':''}${between.l
 const asTurn=(e:LogEntry):DmTurn=>e.kind==='dm'?{role:'assistant',content:e.raw}
   :e.kind==='player'?{role:'user',content:`${e.hero}: ${e.text}`}:{role:'user',content:`[Engine] ${e.text}`};
 
-export function conversation(opening:string,log:readonly LogEntry[]):DmTurn[] {
-  const turns:DmTurn[]=[{role:'user',content:opening}];
+/** `openings` come before play, the longest-lasting first. Each stays a turn of its own: text joined to its end would stop it from matching next time. */
+export function conversation(openings:readonly string[],log:readonly LogEntry[]):DmTurn[] {
+  const turns:DmTurn[]=openings.map(content=>({role:'user',content,fixed:true}));
   for(const e of log){
     const t=asTurn(e),last=turns.at(-1)!;
-    if(last.role===t.role)last.content+='\n\n'+t.content;else turns.push(t);
+    if(last.role===t.role&&!last.fixed)last.content+='\n\n'+t.content;else turns.push(t);
   }
   return turns;
 }
 export function withTail(turns:DmTurn[],tail:string):DmTurn[] {
   const last=turns.at(-1)!;
-  if(last.role==='user')last.content+='\n\n'+tail;else turns.push({role:'user',content:tail});
+  if(last.role==='user'&&!last.fixed)last.content+='\n\n'+tail;else turns.push({role:'user',content:tail});
   return turns;
 }
 
 export function dmTurns(state:TavernState,after:'player'|'result'):DmTurn[] {
   const profile=partyProfile(state.party);
-  // Everything that never changes comes first, so a service that caches prompts can reuse it.
-  const turns=conversation(`${after==='result'?TELL(!!state.interpretationReply):RULES(profile.interpreted,profile.casts)}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`,state.log.slice(-KEEP));
+  const turns=conversation([`${after==='result'?TELL(!!state.interpretationReply):RULES(profile.interpreted,profile.casts)}\n\nWHAT EVERYONE KNOWS\n${PUBLIC_FACTS}\n\nThe scene so far follows.`],state.log.slice(-KEEP));
   const ask=after==='result'?state.observationReply?.length?'Follow the private scene observation instruction only.':'Narrate what the engine result above leads to, then hand back to the player. Do not request another check in this reply.':'Continue the scene in answer to the player.';
   return withTail(turns,`${situation(state,after,profile)}\n\n${ask}`);
 }

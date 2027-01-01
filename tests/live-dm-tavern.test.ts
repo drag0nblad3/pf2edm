@@ -121,6 +121,13 @@ test('usage keeps old totals and separates replies from housekeeping without sto
   expect(s.chars).toBe(144);
   expect(s.usage).toEqual({player:{calls:2,input:12,output:4},recap:{calls:1,input:6,output:2}});
 });
+test('counts from the service add up apart from our own estimate',()=>{
+  const s=start(),turns=[{role:'user' as const,content:'secret'}];
+  Object.assign(s,recordUsage(s,'player',turns,'ok',{input:6000,cached:0,output:300,marks:'sent'}));
+  Object.assign(s,recordUsage(s,'result',turns,'ok',{input:3000,cached:1200,output:200,marks:'sent'}));
+  Object.assign(s,recordUsage(s,'recap',turns,'ok'));
+  expect(s.reported).toEqual({calls:2,input:9000,cached:1200,output:500,last:{input:3000,cached:1200},marks:'sent'});
+});
 test('replies parse while streaming and when malformed',()=>{
   const raw='Rain.\n[Maren Tull] "Hm."\n@@ [{"do":"note","text":"a"}]';
   expect(proseOf('Rain.\n@')).toBe('Rain.');expect(parseDmReply(raw).requests).toHaveLength(1);expect(parseDmReply(raw).text).not.toContain('@@');

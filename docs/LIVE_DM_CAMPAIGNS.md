@@ -211,7 +211,17 @@ At natural lulls the DM may propose a 1–14 day montage in a safe scene. The pl
 - **A result** (a check, fight, challenge or spent item) gets a short prompt: no rules for judging attempts, no plans, and hero lines cut down to who they are and how they are doing. Locked clues, people and speech rules stay. It is about a third of the full size.
 - **A private receipt** allows no requests. **A look-up** answers the player, so it gets the full rules.
 
-When you add a request, describe it in `ASK` and give it a condition in `possible`. Add it to `resultRules` only if a result can lead straight to it.
+When you add a request, describe it in `ASK`, give it a condition in `possible` and list it in `sceneRequests`. Add it to `resultRequests` only if a result can lead straight to it.
+
+### Repeated text
+A message opens with two turns marked `fixed`, then play, then the situation now:
+
+1. The rules, premise and plot. They must read the same in every scene, so nothing in them may depend on the scene.
+2. The requests this scene allows.
+
+On GPT-5.6 and later the Android app puts a [cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching) after each (`PromptRequest.java`). Older models find repeats by themselves. In credits, [repeated text is charged at 5–10% of the normal rate](https://learn.chatgpt.com/docs/pricing?surface=app). OpenAI does not say whether a plan's included allowance counts it the same way, or whether [plan sign-in](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) accepts breakpoints. If a request with them is refused, the app asks once more without them and leaves them off for that model until it restarts.
+
+The scene menu shows what ChatGPT counted, how much it recognised as a repeat, and whether the markers were refused. Claude's `sample` has no such setting and reports no counts.
 
 ## How the DM remembers
 The DM starts every reply knowing only what is put in front of it.

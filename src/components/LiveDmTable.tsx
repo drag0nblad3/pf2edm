@@ -120,18 +120,18 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     // Optional: a small call chooses the notes first. Without an answer the usual matching does the job.
     const picking=after==='player'&&game.pick?.(latest.current.state);
     if(picking)try{
-      const {text}=await connection.ask(picking,{signal:ctl.signal,onText:()=>{},tier:'quick'});
+      const {text,tokens}=await connection.ask(picking,{signal:ctl.signal,onText:()=>{},tier:'quick'});
       const now=latest.current;
-      commit({...now,state:{...game.foldPick!(now.state,text),...recordUsage(now.state,'memory',picking,text)}});
+      commit({...now,state:{...game.foldPick!(now.state,text),...recordUsage(now.state,'memory',picking,text,tokens)}});
     }catch{/* Matching by words still works. */}
     if(ctl.signal.aborted){if(control.current===ctl)control.current=null;setStream(null);setProblem('Stopped. Continue when you are ready.');return;}
     const turns=game.turns(latest.current.state,after);
     let again=false;
     try{
-      const {text}=await connection.ask(turns,{signal:ctl.signal,onText:whole=>setStream(proseOf(whole))});
+      const {text,tokens}=await connection.ask(turns,{signal:ctl.signal,onText:whole=>setStream(proseOf(whole))});
       if(ctl.signal.aborted)return;
       const reply=parseDmReply(text);
-      const told:S={...latest.current.state,...recordUsage(latest.current.state,after,turns,text),
+      const told:S={...latest.current.state,...recordUsage(latest.current.state,after,turns,text,tokens),
         log:reply.text?[...latest.current.state.log,{kind:'dm',text:reply.text,raw:text.trim()}]:latest.current.state.log};
       const next=game.apply(told,reply.requests,after);
       if(reply.problem)next.refusals=[...next.refusals,reply.problem];
@@ -154,9 +154,9 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
     const quiet=control.current=new AbortController();
     setWriting(true);
     try{
-      const {text}=await connection.ask(recap,{signal:quiet.signal,onText:()=>{}});
+      const {text,tokens}=await connection.ask(recap,{signal:quiet.signal,onText:()=>{}});
       const now=latest.current;
-      commit({...now,state:{...game.foldRecap!(now.state,text),...recordUsage(now.state,'recap',recap,text)}});
+      commit({...now,state:{...game.foldRecap!(now.state,text),...recordUsage(now.state,'recap',recap,text,tokens)}});
     }catch{/* Tried again after a later reply. */}
     finally{if(control.current===quiet)control.current=null;setWriting(false);}
   },[connection,commit,game]);
@@ -219,7 +219,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
         const result=await connection.ask(turns,{signal:ctl.signal,onText:()=>{}});
         reply=result.text;
         const current=latest.current;
-        const next={...current,state:{...current.state,...recordUsage(current.state,'session',turns,reply)}};
+        const next={...current,state:{...current.state,...recordUsage(current.state,'session',turns,reply,result.tokens)}};
         if(!ctl.signal.aborted)commit(next);
       }
     }catch{/* A disconnected DM need not prevent a real-world pause. */}
@@ -275,6 +275,7 @@ export function LiveDmTable<S extends TavernState>({game,party,onExit,exitLabel,
       {game.memory&&<p className="text-xs text-[#9CA3AF]">Times the DM had to look something up: {game.memory(state).lookups}</p>}
     </section>}
     <p className="text-xs text-[#9CA3AF]">AI replies so far: {state.calls}, about {Math.round(state.chars/4/1000)}k tokens read and written, not counting its thinking.</p>
+    {state.reported&&<p className="text-xs text-[#9CA3AF]">{connection?.label??'The service'} counted {state.reported.input.toLocaleString()} tokens read in {state.reported.calls} {state.reported.calls===1?'reply':'replies'}; {Math.round(100*state.reported.cached/state.reported.input)}% were recognised as repeats. Last reply: {state.reported.last.cached.toLocaleString()} of {state.reported.last.input.toLocaleString()}.{state.reported.marks==='refused'?' It refused our markers for repeated text, so they are off.':state.reported.marks==='none'?' No markers for repeated text were sent.':''}</p>}
     {state.usage&&<details className="text-xs text-[#9CA3AF]">
       <summary className="min-h-[44px] flex items-center cursor-pointer">Estimated tokens by call type</summary>
       <p>Since tracking began, using about four characters per token. Excludes reasoning.</p>
