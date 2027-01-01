@@ -81,7 +81,7 @@ export interface StrikeVariant {
  /** A condition of the attacker's own that a hit lowers by 1. */
  lowersOwn?:ConditionInstance['name'];
  /** Conditions placed on the target by a hit that dealt it damage. */
- onDamage?(attacker:Combatant,critical:boolean):ConditionInstance[];
+ onDamage?(attacker:Combatant,critical:boolean,weapon?:WeaponAttack):ConditionInstance[];
  /** A hit offers a free Recall Knowledge about the target, with this bonus. */
  recalls?(attacker:Combatant,targetId:string,critical:boolean):number;
  /** Hit or miss, the target is then temporarily immune to it (combatSourceImmunity). */
@@ -95,7 +95,7 @@ export interface StrikeVariant {
  /** Once a hit has dealt damage, the target saves against a condition; the DC is the higher of class and spell DC. */
  saveOnDamage?:{save:SaveKey;failure:ConditionInstance;criticalFailure:ConditionInstance};
  /** A successful Strike independently forces a class-DC save, even when damage is resisted. */
- hitSave?(attacker:Combatant,target:Combatant):{source:RuleSource;save:SaveKey;traits:readonly string[];conditions?:(degree:DegreeOfSuccess)=>ConditionInstance[];pushFt?:Partial<Record<DegreeOfSuccess,number>>}|undefined;
+ hitSave?(attacker:Combatant,target:Combatant):{source:RuleSource;save:SaveKey;traits:readonly string[];conditions?:(degree:DegreeOfSuccess)=>ConditionInstance[];pushFt?:Partial<Record<DegreeOfSuccess,number>>;/** Only once the hit has dealt damage. */needsDamage?:true}|undefined;
  /** A miss lets go of a target the attacker holds. */
  releasesOnMiss?:true;
  /** A Strike on a confused ally: a hit that deals damage ends the confusion. */

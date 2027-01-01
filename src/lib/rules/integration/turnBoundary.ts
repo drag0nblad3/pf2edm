@@ -1,3 +1,4 @@
+import {mountedTurnCost} from '../combat/mountedPair';
 import {stalkPrey} from './rangerTerrain';
 import {reconcileForgedWeapons} from './flashforge';
 import {releasePutOff} from '../combat/suppressedRelease';
@@ -55,6 +56,8 @@ export interface TurnBoundaryGeometry {
  encounterStartSeconds?:number;
  encounterId?:string;
 }
+/** A player character who rides, or is ridden by, another spends an action staying together. */
+const steadyPair=(state:readonly Combatant[],c:Combatant):Combatant=>({...c,actionsRemaining:Math.max(0,c.actionsRemaining-mountedTurnCost(state,c))});
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
 export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[],nowSeconds?:number)=>Combatant[]){
@@ -249,7 +252,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         pushLog({actorName:holder.name,side:holder.side,action:'Double Take',detail:came.length?'The effect takes hold after all: '+came.join(', ')+'.':'The effect no longer reaches '+holder.name+'.'});
       }
       if(sizeGeometry)contactState=renewPlantedBannerTempHp(contactState,startIds,sizeGeometry);
-      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantTurnReactions(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
+      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantTurnReactions(grantGuardianTurnReaction(steadyPair(contactState,recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round)))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         c=reconcileForgedWeapons(reconcileCreatedShield(c));
         // Whoever acts next deals with the nearer image, foe or friend.

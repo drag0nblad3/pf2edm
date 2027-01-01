@@ -69,16 +69,21 @@ export function projectL4ClassWeapon(actor: Combatant, weapon: WeaponAttack): We
   return out;
 }
 
-/** Proud Nail extra weapon damage dice (1 / 2 at L10+ / 3 at L18+) against a taunted Off-Guard target. */
-export function proudNailStrikeExtraDice(actor: Combatant, target: Combatant, actionId: string): number {
-  if (actionId !== PROUD_NAIL_ACTION || isDniFeat(PROUD_NAIL.name, PROUD_NAIL.source)) return 0;
-  if (!ownsReviewedClassFeat(actor, PROUD_NAIL, true)) return 0;
+/** Whether this taunted enemy is Off-Guard to the guardian for ignoring the Taunt. */
+export function ignoredTaunt(actor: Combatant, target: Combatant): boolean {
   const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, TAUNT_SOURCE);
-  if (mark?.targetId !== target.id || mark.duration.kind!=='turns' || mark.duration.actorId!==actor.id || mark.duration.boundary!=='start' || mark.duration.remaining!==1 || !['auditory','visual','both'].includes(mark.option)) return 0;
+  if (mark?.targetId !== target.id || mark.duration.kind!=='turns' || mark.duration.actorId!==actor.id || mark.duration.boundary!=='start' || mark.duration.remaining!==1 || !['auditory','visual','both'].includes(mark.option)) return false;
   const violated=target.conditions.some(c=>{
     if(c.name!=='Off-Guard'||c.sourceId!==actor.id||!c.applicationId||c.expiresAt!=='start'||c.expiresOnId!==target.id)return false;
     try{const identity=JSON.parse(c.applicationId);return Array.isArray(identity)&&identity.length===3&&identity[0]===TAUNT_SOURCE&&identity[1]===actor.id&&typeof identity[2]==='string'&&identity[2].length>0;}catch{return false;}
   });
-  if(!violated)return 0;
+  return violated;
+}
+
+/** Proud Nail extra weapon damage dice (1 / 2 at L10+ / 3 at L18+) against a taunted Off-Guard target. */
+export function proudNailStrikeExtraDice(actor: Combatant, target: Combatant, actionId: string): number {
+  if (actionId !== PROUD_NAIL_ACTION || isDniFeat(PROUD_NAIL.name, PROUD_NAIL.source)) return 0;
+  if (!ownsReviewedClassFeat(actor, PROUD_NAIL, true)) return 0;
+  if (!ignoredTaunt(actor, target)) return 0;
   return actor.level >= 18 ? 3 : actor.level >= 10 ? 2 : 1;
 }

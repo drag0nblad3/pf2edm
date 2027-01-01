@@ -2,6 +2,7 @@ import {activeClassStance,isClassStance} from './earlyClassFeatures';
 import {emblazonedShieldHardness} from './rules/integration/emblazonArmament';
 import {projectTwistingTreeStaff} from './rules/integration/magusTwistingTree';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {ownsPublishedFeat} from './rules/imports/ownedRuleAdmission';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
@@ -99,10 +100,16 @@ type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'fr
 const scrollLink=(actor:Partial<Combatant>,itemId:string)=>{const link=actor.carriedItems?.find(i=>i.id===itemId);return !!link?.consumableId&&link.hands===1&&actor.consumables?.find(c=>c.id===link.consumableId)?.category==='scroll';};
 /** Scroll Thaumaturgy: the hand that holds an implement can also hold one scroll. */
 export const scrollSharesImplementHand=(actor:Partial<Combatant>,itemId:string):boolean=>implementHeld(actor)&&ownsScrollThaumaturgy(actor)&&scrollLink(actor,itemId);
+/** Nimble Shield Hand (feats:sKuhYCfCbXeRWivv): the hand that wields a shield also holds one object. */
+const nimbleShieldHand=(actor:Partial<Combatant>):boolean=>actor.shieldHeld===true&&!everstandGrip(actor as Combatant)&&!!actor.shield&&!/\btower\b/i.test(actor.shield.name)&&
+ !!actor.feats?.length&&ownsPublishedFeat(actor as Combatant,'feats:sKuhYCfCbXeRWivv');
+const inShieldHand=(actor:Partial<Combatant>):boolean=>nimbleShieldHand(actor)&&Object.entries(actor.heldItemHands??{}).some(([id,h])=>h===1&&!scrollSharesImplementHand(actor,id));
 export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>&Partial<Combatant>):number{
  const held=Object.entries(actor.heldItemHands??{});
- return held.reduce((n,[,h])=>n+h,0)-(held.some(([id])=>scrollSharesImplementHand(actor,id))?1:0);
+ return held.reduce((n,[,h])=>n+h,0)-(held.some(([id])=>scrollSharesImplementHand(actor,id))?1:0)-(inShieldHand(actor)?1:0);
 }
+/** Hands free for an Interact action only: nothing is wielded or grabbed with the shield's hand. */
+export const interactHands=(actor:HandState&Partial<Combatant>):number=>availableHands(actor)+(nimbleShieldHand(actor)&&!inShieldHand(actor)?1:0);
 export function availableHands(actor:HandState):number{
  if(!actor.heldWeaponHands)return actor.freeHands??2;
  return Math.max(0,2-(actor.combatGrabHands??0)-occupiedItemHands(actor)-lightHandCount(actor.conditions)-(everstandGrip(actor)?2:Number(actor.shieldHeld??false))-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));

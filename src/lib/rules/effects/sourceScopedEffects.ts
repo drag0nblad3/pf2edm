@@ -1,6 +1,8 @@
 import {bindDurationTemplate,type DurationTemplate,type DurationBindingContext} from './durationBinding';
 import { advanceEffects,isValidEffectDuration,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent } from './durations';
 
+/** Diverting Vortex (sorcerer level 6), kept here so the Armor Class owner needs no action module. */
+export const DIVERTING_VORTEX='feats:PqZZSo06BH5N7x7C';
 /** Stored on the effect owner. Source identity, target identity and option
  * are separate: two actors can mark the same creature independently. */
 export interface SourceScopedEffect {

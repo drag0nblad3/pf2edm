@@ -121,7 +121,8 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const defender=preview.state.find(c=>c.id===plan.targetId);
  const variant=strikeVariant(instance.actionId),emotional=!!variant?.traits.includes('emotion')&&!!defender?.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
  const hurt=preview.damage>0&&defender&&!defender.defeated&&!emotional&&!explicitEffectTraitImmunities(defender,variant?.traits,'limited').length?defender:undefined;
- const riders=[...hurt?variant?.onDamage?.(preview.state.find(c=>c.id===plan.attackerId)!,plan.critical===true)??[]:[]];
+ const striker=preview.state.find(c=>c.id===plan.attackerId),struckWith=striker?.weapons.find(w=>w.id===striker.weaponAttemptsThisTurn?.find(h=>h.id===instance.id+':strike.attempt')?.weaponId);
+ const riders=[...hurt?variant?.onDamage?.(striker!,plan.critical===true,struckWith)??[]:[]];
  if(hurt&&variant?.saveOnDamage){
    const attacker=preview.state.find(c=>c.id===plan.attackerId)!,{save,...outcomes}=variant.saveOnDamage,natural=roll(20),dc=classOrSpellDC(attacker);
    const check=resolveRolledEffectSave(hurt,save,natural,dc,variant.traits,ancestryRecallSaveModifiers(hurt,attacker),attacker.traits,{magical:variant.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t)),effectClock:{nowSeconds:geometry?.nowSeconds}});
@@ -138,7 +139,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
  const changes:StateChange[]=[change,...riderChanges,...(crash?[crash]:[])];
  let settled=crash?applyStrikeChange(ridden,crash):ridden;
- if(geometry){const rider=settleHitSaveRider(settled,instance,plan.targetId,geometry,random);if(rider){settled=rider.state;changes.push(rider.change);events.push(rider.event);}}
+ if(geometry){const rider=settleHitSaveRider(settled,instance,plan.targetId,geometry,random,preview.damage>0);if(rider){settled=rider.state;changes.push(rider.change);events.push(rider.event);}}
  const attackerBefore=state.find(c=>c.id===plan.attackerId);
  const hitWeaponId=plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const hitWeapon=hitWeaponId?attackerBefore?.weapons.find(w=>w.id===hitWeaponId):undefined;

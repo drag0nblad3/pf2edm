@@ -1,3 +1,4 @@
+import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {reviewedFlySpeed} from '../combat/reachability';
 import {getEffectiveSave,getEffectiveSkill} from '../combat/statistics';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
@@ -143,22 +144,27 @@ function fallDie(state:readonly Combatant[],id:string,feet:number):number{
  h=Math.imul(h^h>>>15,2246822507)>>>0;h=Math.imul(h^h>>>13,3266489909)>>>0;
  return ((h^h>>>16)>>>0)%20+1;
 }
-type FallCheck={natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'};
+type FallCheck={natural:number;total:number;dc:number;statistic:'Acrobatics'|'Reflex'|'Athletics'};
 const ARREST={id:'basic:arrest-a-fall',traits:[] as string[]},EDGE={id:'basic:grab-an-edge',traits:['manipulate']},EDGE_DC=15,LADDER_EDGE_DC=10;
 /** The better of the two checks both reactions allow. */
-function fallCheck(state:readonly Combatant[],c:Combatant,feet:number,dc:number):FallCheck{
+function fallCheck(state:readonly Combatant[],c:Combatant,feet:number,dc:number,mantels=false):FallCheck{
  const acrobatics=getEffectiveSkill(c,'acrobatics'),reflex=getEffectiveSave(c,'reflex'),natural=fallDie(state,c.id,feet);
+ const athletics=mantels?getEffectiveSkill(c,'athletics'):-Infinity;
+ if(athletics>Math.max(acrobatics,reflex))return {natural,total:natural+athletics,dc,statistic:'Athletics'};
  return {natural,total:natural+Math.max(acrobatics,reflex),dc,statistic:acrobatics>reflex?'Acrobatics':'Reflex'};
 }
 const fallNote=(c:Combatant,fall:Omit<NonNullable<Combatant['lastFall']>,'count'>):Combatant=>({...c,lastFall:{...fall,count:(c.lastFall?.count??0)+1}});
+/** Rapid Mantel (skill feat 2): Athletics may hold the edge, and its owner pulls up and stands at once. */
+const RAPID_MANTEL='feats:FJK7JTLSgugRIlvS';
 /** Grab an Edge: whoever is pushed off somewhere, could be hurt and has a reaction tries to hold on. It keeps its square at the edge and lies there;
  * on a ladder it just holds on. Without a free hand only a critical success will do. */
 function grabEdge(state:readonly Combatant[],c:Combatant,feet:number):{held?:Combatant[];check:FallCheck}|undefined{
  if(c.currentHp<=0||ancestryFallingDamage(c,feet)<=0||!combatReactionEligible(c,EDGE)||c.conditions.some(k=>['Restrained','Paralyzed','Unconscious'].includes(k.name)))return;
- const ladder=!!perchOf(c)&&perchOf(c)!.feet<LEDGE_FT,check=fallCheck(state,c,feet,ladder?LADDER_EDGE_DC:EDGE_DC),degree=evaluateDegreeOfSuccess(check.natural,check.total,check.dc);
+ const mantels=ownsPublishedFeat(c,RAPID_MANTEL,['Skill','General','Archetype']);
+ const ladder=!!perchOf(c)&&perchOf(c)!.feet<LEDGE_FT,check=fallCheck(state,c,feet,ladder?LADDER_EDGE_DC:EDGE_DC,mantels),degree=evaluateDegreeOfSuccess(check.natural,check.total,check.dc);
  if(degree!=='criticalSuccess'&&(degree!=='success'||availableHands(c)<1))return {check};
  const held=state.map(a=>a.id===c.id?fallNote(spendCombatReaction(a,EDGE),{feet:0,damage:0,saved:'edge',check}):a);
- return {check,held:ladder?held:settleCombatConditionGrants(held,c.id,[{name:'Prone'}])};
+ return {check,held:ladder||mantels?held:settleCombatConditionGrants(held,c.id,[{name:'Prone'}])};
 }
 /** What a fall does once the creature is down: damage by the height it fell, less whatever its feats take off, and prone if any got through. */
 export function hurtByFall(state:readonly Combatant[],id:string,feet:number,turnOwnerId?:string,roll:DieRoller=()=>1,nowSeconds?:number,missed?:FallCheck):Combatant[]{

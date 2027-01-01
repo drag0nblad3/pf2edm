@@ -6,7 +6,7 @@ import {type CompiledCoating,boundCoating,compiledCoating,coatWeapon,isCoatingDo
 import {findCompiledEntry} from '../imports/compiledEntries';
 import {payEntryAction} from '../resolution/entryPayment';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
-import {availableHands} from '../../playerEquipmentRules';
+import {interactHands} from '../../playerEquipmentRules';
 import {runicWeaponEligible} from '../../playerRules';
 import {lookupWeaponPropertyRune,weaponAcceptsPropertyRune} from './propertyRuneCatalog';
 import {cannotAct} from '../combat/conditionState';
@@ -77,7 +77,7 @@ export function applyCoatingIssue(state:readonly Combatant[],actorId:string|unde
  if(items.length!==1||!isCoatingDose(item)||item.quantity<=item.usedThisSession)return 'Choose an owned, supported oil';
  if(activity!==undefined&&activity!==activityFor(compiledCoating(item.equipmentSourceId)))return 'That is not how this oil is applied';
  if(!heldConsumableLink(a,item))return 'Draw the oil before applying it';
- if(availableHands(a)<1)return 'Applying an oil needs one hand for the jar and another free hand';
+ if(interactHands(a)<1)return 'Applying an oil needs one hand for the jar and another free hand';
  const owner=state.find(c=>c.id===target.ownerId);
  if(!owner||owner.side!=='pc'||owner.defeated||owner.mergedFamiliar)return 'Choose a willing creature\'s item';
  if(owner.id!==a.id&&(!withinCreatureReach(a,owner,5)||checkCreatureLine(a,owner,g.tileMap,5,true).blocked))return 'The item must be within your reach';

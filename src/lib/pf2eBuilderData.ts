@@ -92,7 +92,7 @@ import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '..
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 import { withCreatedThresholds } from './campaigns/kineticistThresholdAdvancement';
 import { kineticGateSummary } from './kineticGate';
-import { isArchetypeStance, isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
+import { stanceAttacks } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerFavoredTerrainGranted, computeDraftAttributes } from './characterBuilderChoices';
@@ -585,10 +585,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     weapons.push(makeWeapon('dagger')!);
   }
   // Monk stance feats grant a stance-only unarmed attack built on the fist's statistics.
-  if (cls.name === 'Monk' || feats.some(f => isArchetypeStance(f.name))) {
-    const fist = makeWeapon('fist');
-    for (const f of feats) if (fist && (cls.name === 'Monk' || isArchetypeStance(f.name)) && isMonkStance(f.name) && MONK_STANCES[f.name].attack) weapons.push(monkStanceAttack(f.name, fist, mods));
-  }
+  const stanceFist = makeWeapon('fist');
+  if (stanceFist) weapons.push(...stanceAttacks(cls.name, feats, stanceFist, mods));
   if(cls.name==='Champion'&&lvl>=3&&draft.championBlessingChoice==='armament'){
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);

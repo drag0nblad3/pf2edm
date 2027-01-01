@@ -40,7 +40,7 @@ const records = (pack: string) => {
   }
   return out;
 };
-const feats = records('feats'), features = records('class-features'), spells = records('spells');
+const feats = new Map([...records('feats'), ...records('actions')]), features = records('class-features'), spells = records('spells');
 const byName = (m: Map<string, any>, name: string) => [...m.values()].find(r => r.name === name);
 for (const [name, def] of Object.entries(MONK_STANCES)) {
   const rec = feats.get(def.sourceId);

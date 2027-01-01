@@ -1,4 +1,4 @@
-import {MONK_STANCES,isArchetypeStance} from '../earlyClassFeatures';
+import {MONK_STANCES,isArchetypeStance,stancesFromFeat} from '../earlyClassFeatures';
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -106,6 +106,11 @@ function classifyFeatDisplay(
   if(stance){
     const source=lookupCompendiumFeat(name),attack=stance[1].attack!;
     return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
+  }
+  const granted=category==='Class'||category==='Archetype'?stancesFromFeat(name).filter(s=>s.toLowerCase()!==norm):[];
+  if(granted.length){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:granted.map(s=>{const a=MONK_STANCES[s as keyof typeof MONK_STANCES].attack!;return s+': only '+a.name.toLowerCase()+' Strikes (1d'+a.die+' '+a.damageType+', '+a.traits.filter(t=>t!=='Unarmed').join(', ').toLowerCase()+').';}).join(' '),rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if((category==='Class'||category==='Archetype')&&isArchetypeStance(name)){
     const source=lookupCompendiumFeat(name);
@@ -268,6 +273,9 @@ function classifyFeatDisplay(
     'tender ministrations': { actions: 1, summary: 'Spellshape: your next non-cantrip spell on a single creature also lowers its frightened value by 1.', combatActionKey: 'tender_ministrations' },
     'in tune': { actions: 1, summary: 'Spellshape: the emanation of your next composition spreads from a willing ally within 60 feet instead of you.', combatActionKey: 'in_tune' },
     'elemental defense': { actions: 1, summary: 'Spellshape: your next spell with an element trait gives you resistance to that element equal to twice its rank until your next turn starts.', combatActionKey: 'elemental_defense' },
+    'safeguard spell': { actions: 1, summary: 'Spellshape: if your next spell has an area, it leaves you alone even when you are inside.', combatActionKey: 'safeguard_spell' },
+    'split shot': { actions: 1, summary: 'Spellshape: your next ranged spell attack against one creature also attacks a second creature in range for half damage.', combatActionKey: 'split_shot' },
+    'elaborate flourish': { actions: 1, summary: 'Spellshape: creatures take a -2 circumstance penalty to identify or counter your next spell.', combatActionKey: 'elaborate_flourish' },
     'vampiric spell': { actions: 1, summary: 'Spellshape: your next damaging spell gives you temporary Hit Points equal to half the damage its most damaged creature takes.', combatActionKey: 'vampiric_spell' },
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
     'bleed out': { actions: 1, summary: 'Requirement: your most recent action cast a non-cantrip spell that granted you blood magic. Ranged spell attack within 60 feet; persistent bleed equal to that spell\'s rank.', combatActionKey: 'bleed_out' },

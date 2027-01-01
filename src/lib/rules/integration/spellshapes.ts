@@ -11,6 +11,7 @@ import {curseboundProblem,raiseCursebound} from '../../oracleClass';
 import {apparitionDedicated,SPIRITUAL_EXPANSION} from '../../animistPractices';
 import {EXPANSION_FT,paidAuraReview} from './compiledSpellAuras';
 import { isBardComposition, supportsLingeringComposition } from './bardComposition';
+import {spellAreaShape} from './spellTargeting';
 import {buildCastOptions} from '../../spellcasting';
 import {planCastResources} from './spellCastResources';
 import {compiledAllyArea} from '../../compendium/compiledSpells';
@@ -22,11 +23,11 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','harmonize','fortissimo','extend-boost','grasping-spirits','split-shot','elaborate-flourish'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell','divine-infusion','cast-down','heroic-recovery','defensive-recovery','martyr','snowdrift','in-tune','restorative-strike','tender-ministrations','lingering','harmonize','fortissimo','extend-boost','grasping-spirits','split-shot','elaborate-flourish','safeguard'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',harmonize:'Harmonize',fortissimo:'Fortissimo Composition',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion','cast-down':'Cast Down','heroic-recovery':'Heroic Recovery','defensive-recovery':'Defensive Recovery',martyr:'Martyr',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike','tender-ministrations':'Tender Ministrations',harmonize:'Harmonize',fortissimo:'Fortissimo Composition',lingering:'Lingering Composition','extend-boost':'Extend Boost','grasping-spirits':'Grasping Spirits Spell','split-shot':'Split Shot','elaborate-flourish':'Elaborate Flourish',safeguard:'Safeguard Spell'};
 /** Another class's feat with the same rules as a shape above. */
 const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
@@ -64,7 +65,7 @@ export function spellshapeCreatureId(choice:unknown):string|undefined{
  return typeof choice==='string'?/^(?:snowdrift|in-tune|split-shot):(.+)$/s.exec(choice)?.[1]:undefined;
 }
 /** Shapes with no effect outside the shared casting routes. */
-export const isNativeOnlySpellshape=(choice:unknown)=>choice!==undefined&&choice!==null&&!['reach','widen','conceal','melodious'].includes(String(choice));
+export const isNativeOnlySpellshape=(choice:unknown)=>choice!==undefined&&choice!==null&&!['reach','widen','conceal','melodious','safeguard'].includes(String(choice));
 const spellEnergies=(spell:SpellEntry)=>[...new Set([spell.damageType,...(spell.damageComponents??[]).map(c=>c.type)].filter((t):t is string=>!!t).map(t=>t.toLowerCase()))].filter((t):t is AblationEnergy=>(ABLATION_ENERGY as readonly string[]).includes(t));
 export function spellElementTraits(spell:SpellEntry):ElementTrait[]{
  return [...new Set((spell.traits??[]).map(t=>t.trim().toLowerCase()))].filter((t):t is ElementTrait=>(ELEMENT_TRAITS as readonly string[]).includes(t));
@@ -124,6 +125,8 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
  }
  // Elaborate Flourish (APG, feats:pCVegyXxNibF4ulp): embellishes any Cast a Spell (-2 to identify or counter).
  if(kind==='elaborate-flourish')return spell;
+ // Safeguard Spell: only a burst can catch its own caster.
+ if(kind==='safeguard')return spellAreaShape(spell)==='burst'?{...spell,sparesCaster:true}:undefined;
  // Divine Infusion: a Heal or Harm that restores Hit Points (the recipient is checked with the cast).
  if(kind==='divine-infusion')return [HEAL_SOURCE,HARM_SOURCE].includes(spell.publishedSpellSourceId??'')&&cost<3?spell:undefined;
  // Cast Down: a Heal or Harm that damages one creature (the recipient is checked with the cast).
@@ -241,7 +244,7 @@ export function elementalDefenseResistances(actor:Combatant):{type:string;value:
 /** A bound primitive spell program as the shape changes it: range (Reach),
  * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
 export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
- if(kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell'||kind==='divine-infusion'||kind==='cast-down'||kind==='heroic-recovery'||kind==='defensive-recovery'||kind==='snowdrift'||kind==='in-tune'||kind==='tender-ministrations')return profile;
+ if(kind==='safeguard'||kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell'||kind==='divine-infusion'||kind==='cast-down'||kind==='heroic-recovery'||kind==='defensive-recovery'||kind==='snowdrift'||kind==='in-tune'||kind==='tender-ministrations')return profile;
  if(extendsRange(kind))return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
  if(kind==='widen'){
   if(!profile.area)return profile;

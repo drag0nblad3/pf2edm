@@ -206,6 +206,11 @@ export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  ].some(row=>ancestryIdentity(actor.playerAncestry??'')===row.trait&&!!ownedFixedAncestrySource(actor.feats??[],actor.level??0,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
  return extended?Math.min(speed,base+5):base;
 }
+const undergrowthBorn=(actor:AncestryActor,ancestry:string,heritage:string)=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+ ancestryIdentity(actor.playerAncestry??'')===ancestry&&ancestryIdentity(actor.playerHeritage??'')===heritage;
+/** Jungle Catfolk (heritages:HpqQ5VQ0w4HqYgVC): greater difficult undergrowth is only difficult. */
+export const easesAncestryTerrain=(actor:AncestryActor,tile:GridTile|undefined):boolean=>
+ tile?.terrain==='greater_difficult'&&tile.ancestryTerrainCause==='foliage'&&undergrowthBorn(actor,'catfolk','jungle catfolk');
 /** Only explicitly authored terrain causes qualify. A forest/mountain map
  * theme alone does not establish what made an individual square difficult.
  * Remaster Woodland Elf only changes Climb speed and Take Cover, so it does
@@ -213,13 +218,12 @@ export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
 export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatant,'alternateSpeeds'>>,tile:GridTile|undefined,mode?:string):boolean{
  if(tile?.terrain!=='difficult')return false;
  const cause=tile.ancestryTerrainCause;
- const wildwood=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  ancestryIdentity(actor.playerAncestry??'')==='halfling'&&ancestryIdentity(actor.playerHeritage??'')==='wildwood halfling';
+ const undergrowth=undergrowthBorn(actor,'halfling','wildwood halfling')||undergrowthBorn(actor,'catfolk','jungle catfolk');
  const owns=(trait:string,feat:string,sourceId:string,min=1)=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
   matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=min;
  const forest=tile.naturalTerrain==='forest';
  const hasSwimSpeed=(actor.alternateSpeeds?.swim??0)>0||ancestryIdentity(actor.playerHeritage??'')==='wetlander lizardfolk';
- return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
+ return (undergrowth&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
   (cause==='stone'&&(owns('oread','Steady on Stone','feats:FZuQPFnQ5UkBWLU9')||owns('dragonblood','Earthbond','feats:ED4CiawXGklyubnk',5)))||
   (forest&&owns('tripkee','Jungle Strider','feats:M41PGiFlLE2tByUL'))||
   (forest&&cause==='foliage'&&owns('vanara','Jungle Runner','feats:NHlCta7B1Lmt3S7w',5))||

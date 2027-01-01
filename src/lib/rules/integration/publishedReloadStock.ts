@@ -2,7 +2,7 @@ import type {Combatant,CombatEncounterData,WeaponAttack,ShieldProfile} from '../
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import type {RuleSnapshot,TransactionReceipt,PendingTransaction} from '../core/transactions';
 import {lookupCreature} from '../../bestiary';
-import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
+import {interactHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey,ownsStandalonePhysicalRoot,standaloneExtraPhysicalItem,standaloneExtraPhysicalId} from './physicalWeaponModes';
 import {publishedPhysicalThrowHistoryIssue} from './physicalGroundInventory';
@@ -114,7 +114,7 @@ function handIssue(a:Combatant,b:Binding,reloading:boolean){
  const map=a.heldWeaponHands;
  if(!map||typeof a.shieldHeld!=='boolean'||Object.entries(map).some(([id,h])=>!a.weapons.some(w=>w.id===id)||![0,1,2].includes(h))||
     map[b.weaponId]!==b.hands||Object.values(map).reduce((sum,h)=>sum+h,0)+Number(a.shieldHeld)+(a.combatGrabHands??0)>2)return 'Exact current held weapon required';
- if(reloading&&b.hands===1&&availableHands(a)<1)return 'A free hand is required to reload';
+ if(reloading&&b.hands===1&&interactHands(a)<1)return 'A free hand is required to reload';
 }
 export function publishedCarriedStrikeIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{encounter:CombatEncounterData;round:number}):string|undefined{
  if(standaloneExtraPhysicalId(a,w.id)){

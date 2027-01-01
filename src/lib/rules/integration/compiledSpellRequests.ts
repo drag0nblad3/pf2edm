@@ -22,8 +22,7 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 /** Area selections use the same authoritative geometry plan as native area
  * saves. Client coordinates are a choice, never a supplied recipient list. */
 export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],published:SpellEntry,g:StrikeGeometry,shape?:SpellshapeChoice):ActionRequest|undefined{
- state=warpedState(state,selection.actorId,selection.warpFrom,g.tileMap);
- const caster=state.find(a=>a.id===selection.actorId);
+ const caster=warpedState(state,selection.actorId,selection.warpFrom,g.tileMap).find(a=>a.id===selection.actorId);
  published=projectHeldWeaponAreaChoice(published,selection.programChoice);
  const profile=caster&&primitiveSpellRow(published,caster,selection.actionCost,selection.programChoice);
  if(profile?.multiArea)return;
@@ -35,7 +34,7 @@ export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelect
   const request=compiledEffectSpellRequest(id,selection,[]);
   return {...request,choices:{...request.choices,areaAim:around?null:{x:aim!.x,y:aim!.y},...(shape?{spellshape:shape}:{})}};
  }
- const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
+ const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap,undefined,selection.warpFrom);
  if(!plan.ok||!plan.plan.targets.length&&!profile?.areaTerrain)return;
  const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
  return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null,...(shape?{spellshape:shape}:{})}};

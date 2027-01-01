@@ -8,6 +8,7 @@ import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONS
 import { matchesAncestrySelection } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
+import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
 import { memoizeText } from '../textKeys';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
 import { classSourceFacts, classProficiencyFloor, heritageSourceFacts } from '../characterSourceFacts';
@@ -86,7 +87,12 @@ export interface CharacterFilterContext {
   innateMagic?: readonly { ancestry: string; tradition: string }[];
   castingTraditions?: ReadonlySet<string>;
   focusTraditions?: ReadonlySet<string>;
+  /** The tradition of a sorcerer's own bloodline. */
+  bloodlineTradition?: string;
+  hasClassSpellcasting?: boolean;
 }
+
+const RECALL_SKILLS: readonly SkillKey[] = ['arcana', 'crafting', 'medicine', 'nature', 'occultism', 'religion', 'society'];
 
 const WING_ANCESTRIES = new Set(['strix', 'dragonet']);
 const WING_FEAT_IDS = new Set([
@@ -174,6 +180,8 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     unarmedAttacks: (pc.weapons ?? []).filter((w) => w.weaponCategory === 'unarmed' && !w.requiresStance && !w.requiresBeastkinHybrid).map((w) => w.name.trim().toLowerCase()),
     innateMagic,
     castingTraditions: new Set((pc.spellcasters ?? []).map((sc) => sc.tradition)),
+    bloodlineTradition: sorcererBloodline(pc.className, pc.subclass ?? '')?.tradition,
+    hasClassSpellcasting: (pc.spellcasters ?? []).some((sc) => sc.castingSource === 'class' && !sc.archetypeDedicationSourceId),
     focusTraditions: new Set((pc.focusSpells ?? []).map((s) => s.tradition)),
     level: pc.level,
     constructProgression:{innovation:!!selectedConstructChoice(pc),stage:acquiredConstructStage(pc)},
@@ -296,6 +304,7 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
   const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
   if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
+  if (lower === 'trained in a skill with the recall knowledge action') return { met: RECALL_SKILLS.some((k) => (ctx.skills[k] ?? 0) >= 2) || ctx.lores.some((l) => l.rank >= 2), label: c };
   if (/^trained in at least one skill to decipher writing$/i.test(c))
     return {...prereqClauseStatus('trained in Arcana, Occultism, Religion, or Society',ctx),label:c};
   if (lower === 'trained in at least one type of weapon in the bow or firearm groups') {
@@ -394,6 +403,16 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   if (lower === "you can't already use the rage action") return { met: ctx.className.trim().toLowerCase() !== 'barbarian' && !ctx.owned.has('rage'), label: c };
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
   if (lower === 'darkvision') return { met: ctx.vision === 'darkvision', label: c };
+
+  const isClass = (name: string) => ctx.className.trim().toLowerCase() === name;
+  if (lower === 'bloodline spell') return { met: isClass('sorcerer'), label: c };
+  const bloodline = /^bloodline that grants (arcane|divine|occult|primal) spells$/.exec(lower);
+  if (bloodline) return { met: isClass('sorcerer') ? (ctx.bloodlineTradition ? ctx.bloodlineTradition === bloodline[1] : null) : false, label: c };
+  const methodology = /^(.+) methodology$/.exec(lower);
+  if (methodology) return { met: isClass('investigator') && (ctx.owned.has(methodology[1]) || ctx.owned.has(lower)), label: c };
+  if (/^(?:you have a )?spellcasting class feature\.?$/.test(lower) && ctx.hasClassSpellcasting !== undefined) return { met: ctx.hasClassSpellcasting, label: c };
+  // A class named on its own: "Guardian or Knight Vigilant Dedication".
+  if (CLASS_SET.has(lower)) return { met: isClass(lower), label: c };
 
   const innate = /^at least one innate spell from an? ([\w-]+) heritage or ancestry feat( that shares a tradition with at least one of your focus spells)?$/i.exec(c);
   if (innate) {

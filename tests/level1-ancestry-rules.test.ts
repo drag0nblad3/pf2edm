@@ -33,6 +33,8 @@ import {
   resolveEffectiveSave,
   resolveRolledEffectSave,
 } from '../src/lib/rules/combat/statistics';
+import { easesAncestryTerrain } from '../src/lib/ancestryFeatEffects';
+import { ownedCheckModifiers } from '../src/lib/rules/imports/ownedCheckRules';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
 import { tickConditionDurations, reconcileReachBoundConditions } from '../src/lib/rules/combat/conditionState';
 import {
@@ -533,6 +535,15 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   assert.equal(verySneakyMaxDistance(sneakyGoblin, 25), 15);
   assert.equal(ignoresAncestryTerrain(halfling, {x:0,y:0,terrain:'difficult',ancestryTerrainCause:'foliage'}), true);
   assert.equal(ignoresAncestryTerrain(halfling, {x:0,y:0,terrain:'difficult',ancestryTerrainCause:'stone'}), false);
+  const jungle = makePc('c-jungle', 'Catfolk', 'Jungle Catfolk', []), deep = {x:0,y:0,terrain:'greater_difficult',ancestryTerrainCause:'foliage'} as GridTile;
+  assert.equal(ignoresAncestryTerrain(jungle, {...deep,terrain:'difficult'}), true);
+  assert.deepEqual([easesAncestryTerrain(jungle, deep), easesAncestryTerrain(jungle, {...deep,ancestryTerrainCause:'bog'}), easesAncestryTerrain(halfling, deep)], [true, false, false]);
+  const ownBonus = (actor: Combatant, kind: 'skill' | 'defense', statistic: string, action?: string) => ownedCheckModifiers(actor, { kind, statistic, ...(action ? { action } : {}) } as never).map(m => m.value);
+  const centaur = (naturalRegion?: 'plains' | 'forest') => makePc('ct', 'Centaur', 'Mottle-Coat Centaur', [], { versatileChoices: { heritage: 'plain' }, naturalRegion } as Partial<Combatant>);
+  assert.deepEqual([ownBonus(centaur('plains'), 'skill', 'stealth', 'hide'), ownBonus(centaur('plains'), 'skill', 'deception', 'feint'), ownBonus(centaur('forest'), 'skill', 'stealth', 'hide'), ownBonus(centaur(), 'skill', 'stealth', 'sneak')], [[1], [1], [], []], 'Mottle-Coat Centaur');
+  assert.deepEqual(ownBonus(jungle, 'skill', 'stealth', 'hide'), [], 'a heritage without published rules is no error');
+  const speedOf = (heritageName: string) => buildCharacterSheetFromDraft({ ...createRecommendedDraft('Guardian', 1), ancestryName: 'Centaur', heritageName }).speedFt;
+  assert.deepEqual([speedOf('Fleetwind Centaur'), speedOf('Ironhoof Centaur')], [35, 30]);
   const woodlandElf = makePc('e-wood', 'Elf', 'Woodland Elf', [], { speedFt: 30 });
   assert.equal(ignoresAncestryTerrain(woodlandElf, {x:0,y:0,terrain:'difficult',ancestryTerrainCause:'foliage'}), false, 'Remaster Woodland Elf does not ignore foliage difficult terrain');
   const rockDwarf = makePc('d-rock', 'Dwarf', 'Rock Dwarf', ['Rock Runner'], { speedFt: 20 });

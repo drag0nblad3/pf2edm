@@ -3,7 +3,7 @@ import type {Combatant,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {playerInjuryPoison} from '../imports/publishedAfflictions';
-import {availableHands,weaponHeld} from '../../playerEquipmentRules';
+import {interactHands,weaponHeld} from '../../playerEquipmentRules';
 import {releaseHeldConsumable} from '../../combatCarriedItems';
 import {cannotAct} from '../combat/conditionState';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
@@ -67,7 +67,7 @@ export function applyPoisonIssue(a:Combatant|undefined,itemId:unknown,weaponId:u
  if(quick&&!ownsPoisonWeapon(a))return 'Poison Weapon is not owned';
  const simple=quick&&itemId===SIMPLE_POISON,item=simple?undefined:applicablePoisons(a).find(i=>i.id===itemId);
  if(simple?!simplePoisonsLeft(a):!item)return simple?"No simple injury poisons left today":'Choose an owned, reviewed injury poison';
- if(!(item&&heldDose(a,item))&&(!quick||availableHands(a)<1))return quick?'Drawing the poison needs a free hand':'Draw the poison before applying it';
+ if(!(item&&heldDose(a,item))&&(!quick||interactHands(a)<1))return quick?'Drawing the poison needs a free hand':'Draw the poison before applying it';
  if(!poisonableWeapons(a).some(w=>w.id===weaponId))return 'Choose a wielded weapon without a poison on it';
  if(item?.additive!==undefined&&item.additive!==PERNICIOUS_POISON_ADDITIVE)return 'Unsupported poison additive';
 }

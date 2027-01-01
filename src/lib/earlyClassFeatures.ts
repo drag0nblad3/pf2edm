@@ -27,7 +27,7 @@ export const MONK_FIRST_LEVEL_FEATS = [
 
 export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance' | 'Shooting Stars Stance' | ArchetypeStanceName;
 /** Archetype stances, for any class and in any armor. */
-export type ArchetypeStanceName = 'Golden Erinys Stance' | 'Powder Punch Stance';
+export type ArchetypeStanceName = 'Golden Erinys Stance' | 'Powder Punch Stance' | 'Claw Stance' | 'Talon Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
@@ -52,6 +52,10 @@ export interface MonkStanceDefinition {
   poisonResistanceHalfLevel?: boolean;
   /** From an archetype's feat, not a monk's: no class or armor requirement. */
   archetype?: true;
+  /** The feat that grants it, when that isn't a feat of the stance's own name. */
+  grantedBy?: string;
+  /** The attack needs a hand with nothing in it. */
+  attackNeedsHand?: true;
   /** Golden Erinys Stance: critical melee Strikes with this damage type leave the target sickened 1. */
   critSickens?: 'piercing';
   /** Mountain Stance: "touching the ground". */
@@ -138,8 +142,21 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     attack: { name: "Fury's Fang", die: 6, damageType: 'piercing', traits: ['Agile', 'Backstabber', 'Finesse', 'Forceful', 'Nonlethal', 'Unarmed'] },
   },
   'Powder Punch Stance': { sourceId: 'feats:Ziky4XVV7syXVbUg', archetype: true },
+  'Claw Stance': {
+    sourceId: 'actions:zs4ZMcH9oFSCgkBx', archetype: true, grantedBy: 'Clawdancer Dedication', exclusiveAttack: true, attackNeedsHand: true,
+    attack: { name: 'Frenzied Claw', die: 6, damageType: 'slashing', traits: ['Agile', 'Finesse', 'Grapple', 'Unarmed', 'Versatile P'] },
+  },
+  'Talon Stance': {
+    sourceId: 'actions:IR95FFdO7MtC8C0E', archetype: true, grantedBy: 'Clawdancer Dedication', exclusiveAttack: true,
+    attack: { name: 'Spinning Talon', die: 8, damageType: 'slashing', traits: ['Finesse', 'Sweep', 'Unarmed'] },
+  },
 };
 export const isArchetypeStance = (name: string): name is ArchetypeStanceName => isMonkStance(name) && MONK_STANCES[name].archetype === true;
+/** The stances a feat gives: the one it is named after, or those it grants. */
+export function stancesFromFeat(name: string): ClassStanceName[] {
+  const key = name.trim().toLowerCase();
+  return CLASS_STANCES.filter(s => s.toLowerCase() === key || isMonkStance(s) && MONK_STANCES[s].grantedBy?.toLowerCase() === key);
+}
 /** Conditions a critical melee Strike in this stance leaves; the DC is your class DC. */
 export function stanceCriticalConditions(actor: HasStance & Pick<Combatant, 'id' | 'classDC'>, weapon: Pick<WeaponAttack, 'isRanged' | 'damageType'>): ConditionInstance[] {
   const stance = activeClassStance(actor), type = stance && isMonkStance(stance) ? MONK_STANCES[stance].critSickens : undefined;
@@ -187,9 +204,15 @@ export function monkStanceAttack(stance: MonkStanceName, unarmed: WeaponAttack, 
     // A monk's fist is already lethal; anyone else's stance attack stays nonlethal.
     traits: def.archetype && unarmed.traits.some(t => t.toLowerCase() === 'nonlethal') ? attack.traits : attack.traits.filter(t => t !== 'Nonlethal'),
     requiresStance: stance,
+    ...(def.attackNeedsHand ? { attackHands: 1 as const } : {}),
     ...(attack.traits.includes('Reach')?{reachFt:(unarmed.reachFt??5)+5}:{}),
     ...(def.critPersistentBleed ? { critPersistentDamage: { formula: def.critPersistentBleed, type: 'bleed' } } : {}),
   };
+}
+
+/** The stance-only attacks these feats grant, built on the character's fist. */
+export function stanceAttacks(className: string, feats: readonly { name: string }[], fist: WeaponAttack, mods: { str: number; dex: number }): WeaponAttack[] {
+  return feats.flatMap(f => stancesFromFeat(f.name)).flatMap(s => isMonkStance(s) && MONK_STANCES[s].attack && (className === 'Monk' || MONK_STANCES[s].archetype) ? [monkStanceAttack(s, fist, mods)] : []);
 }
 
 // ---------------------------------------------------------------- Magus
@@ -309,7 +332,7 @@ export function classStanceState(stance: ClassStanceName): NonNullable<Combatant
 /** Requirements beyond the shared stance rules: the stance is acquired, and monk
  * stances need the monk to be unarmored (and Mountain Stance on the ground). */
 export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, stance: ClassStanceName): string | undefined {
-  const owned = !!actor.feats?.some(f => f.name.trim().toLowerCase() === stance.toLowerCase() && f.level <= actor.level);
+  const owned = !!actor.feats?.some(f => f.level <= actor.level && stancesFromFeat(f.name).includes(stance));
   if (actor.side !== 'pc' || !owned || stance==='Jellyfish Stance'&&actor.level<8) return `${stance} is not one of your abilities.`;
   if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
   if(stance==='Flood Stance'&&activeClassStance(actor)==='Flood Stance')return 'Already holding your Flood Stance breath.';

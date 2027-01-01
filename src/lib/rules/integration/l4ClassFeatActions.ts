@@ -14,6 +14,10 @@ import {heldBy} from './conditionDependencies';
 import { justUnleashed } from './psychicPsyche';
 import { AVENGE_IN_GLORY, CARETAKERS_RESTORATION, CREATURE_COMFORTS, KEEP_THE_PARTY_GOING, LIFE_GIVING_MAGIC, MAIDENS_MENDING, POLYMORPHIC_ESCAPE, RAZZLE_DAZZLE, SAVOR_THE_HUNT, HASTY_CELEBRATION, THOUSAND_YEAR_GRUDGE, VOMIT_STOMACH, celebrants, appearanceObservers, answerConditionResponse, brokenAt, castHp, partyGoingRecipients, savoredHp, takeConditionResponse } from './conditionResponses';
 import { REASSURING_PRESENCE, applySourceImmunity, combatImmunityClock, sourceImmunityBlocks, sourceImmunityChange } from './combatSourceImmunity';
+import { GRACEFUL_GUIDANCE, prepareSaveAid } from './preparedAid';
+import { ABLATION_ENERGY } from './spellshapes';
+import { canTellMonsterHunter } from './monsterHunter';
+import { dealtDamageThisTurn } from '../combat/dealtDamage';
 import { GHOST_WRANGLER_SOURCE, STRATEGIC_REPOSE, strategicReposeChosen } from '../combat/classFeatPassives';
 import { RELINQUISH_CONTROL, ownsPracticeFeat } from '../../animistPractices';
 import { DIABOLIC_CERTITUDE, consumeTurnStartTrigger, isDevil, turnStartTriggerOpen } from './turnStartTriggers';
@@ -45,10 +49,10 @@ import { encounterHideShelter, resolveCombatHide, applyAlarmingDisappearance } f
 import { combatEffectClock } from './reviewedAuraBoundary';
 import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto, MIRROR_ADEPT_ID, mirrorSelvesBeside, planMirrorShatter } from '../effects/mirrorSelf';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
-import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
+import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition, unseenStateFor } from '../combat/conditionState';
 import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
 import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
-import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
+import { DIVERTING_VORTEX, exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect, removeScopedSource } from '../effects/sourceScopedEffects';
 import type { EffectDuration } from '../effects/durations';
 import { enterStance } from '../effects/stances';
 import { BOUNCE_BOOST, bounceBoost } from '../combat/jumping';
@@ -65,7 +69,7 @@ import { settleOrdinaryStabilization } from './dyingState';
 import { recordDivineDisharmony } from './feintAttackEffects';
 import { HARSH_JUDGEMENT } from '../combat/creatureContextClassFeats';
 import { mentalEffects } from './soothingVials';
-import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
+import { anyOf, applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
 import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
 import { validateSpellPoint } from './spellTargeting';
@@ -122,6 +126,7 @@ import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type 
 
 import { SKILL_FEAT_ACTIONS } from './skillFeatActions';
 import { ANCESTRY_FEAT_ACTIONS, CHAMELEON, chameleonGrant, ownsChameleon } from './ancestryFeatActions';
+import { ANSWERING_ACTIONS } from './answeringActions';
 import { VESSEL_ACTIONS, otherShapes } from './vesselActions';
 import { BILE_BURST, CHANGE_SHAPE } from './sustainedGifts';
 
@@ -233,6 +238,9 @@ const grantedMove = (r: Run, target: Combatant): Combatant[] => {
 const immunity = (r: Run, seconds: number): EffectDuration =>
   r.g.nowSeconds === undefined ? { kind: 'encounter', encounterId: r.g.encounter.id } : { kind: 'elapsed', expiresAtSeconds: r.g.nowSeconds + seconds };
 const TEN_MINUTES = 600;
+const CONNECT_THE_DOTS = 'feats:gwIgB6bMh0sruyX7';
+/** Connect the Dots is spoken, so the ally has to hear and understand it. */
+const dotsAlly = (actor: Combatant, c: Combatant) => c.id !== actor.id && !c.mergedFamiliar && canTellMonsterHunter(actor, c) && !marked(actor, CONNECT_THE_DOTS, c.id, 'immune');
 
 /** The shared helpers of the older class modules charge the action themselves;
  * the resolver has already done so here, so the pool is restored after them. */
@@ -361,7 +369,7 @@ function assessFoe(r: Run, key: 'combatReading' | 'battleAssessment'): Combatant
   }
   const state = patch(r.state, r.actor.id, (c) => mark(c, id, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }));
   const facts = assessmentFacts(target), learned: typeof facts = [];
-  for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(r.roll(facts.length) - 1, 1));
+  for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(anyOf(facts.length, r.roll), 1));
   return learned.length ? updateCombatantsWithEnemyIntel(state, target.id, (intel) => applyAssessmentFacts(intel, learned), (intel) => intel) : state;
 }
 /** You and the allies next to you, until the start of your next turn. */
@@ -419,7 +427,7 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return timed(r, r.state, r.actor.id, [{ kind: 'speed', movement: 'fly', feet: Math.max(30, r.actor.speedFt) }], 100);
     },
   },
-  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
+  ...Object.fromEntries(Object.entries({ ...SKILL_FEAT_ACTIONS, ...ANCESTRY_FEAT_ACTIONS, ...ANSWERING_ACTIONS }).map(([id, action]): [string, Behaviour] => [id, {
     ...(action.modes ? { modes: action.modes, nothing: action.nothing } : {}),
     run(r) {
       const settled = action.run(r);
@@ -1010,6 +1018,63 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(patch(r.state, r.actor.id, (c) => spendCombatReaction(c, bounceAction())), target.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, BOUNCE_BOOST, { targetId: r.actor.id, option: String(bonus), duration: turns(c.id, 'end', 1) }) }));
     },
   },
+  [GRACEFUL_GUIDANCE]: {
+    run(r) {
+      const target = targetOf(r);
+      owned(r, 'Ancestry');
+      need(target.id !== r.actor.id && !target.defeated, 'Choose an ally to encourage');
+      r.note({ detail: `Encourages ${target.name}: ready to Aid their next Reflex save until the start of your next turn`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => prepareSaveAid(c, target.id));
+    },
+  },
+  [DIVERTING_VORTEX]: {
+    run(r) {
+      owned(r);
+      // Paying for the action clears the record, so the preflight is what checks it.
+      need(r.started || r.actor.mostRecentAction && !r.actor.mostRecentAction.cantrip, 'Your most recent action must be to cast a spell that is not a cantrip');
+      r.note({ detail: '+1 status bonus to AC against ranged weapon attacks and physical ranged unarmed attacks until the start of your next turn' });
+      return patch(r.state, r.actor.id, (c) => mark(c, DIVERTING_VORTEX, c.id, 'vortex', turns(c.id, 'start', 1)));
+    },
+  },
+  'feats:lG4dYrnkE42IgnGG': {
+    modes: () => ABLATION_ENERGY.map((key) => ({ key, label: `Resistance to ${key}` })),
+    run(r) {
+      owned(r);
+      // A free action leaves the record of the cast before it where it is.
+      const cast = r.actor.mostRecentAction;
+      need(!r.actor.turnSourceUses?.includes(r.spec.id), 'Energy Ward was already used this turn');
+      need(cast && !cast.cantrip && cast.damageTypes?.some((t) => (ABLATION_ENERGY as readonly string[]).includes(t)) && dealtDamageThisTurn(r.actor), 'Your most recent action must be to cast a spell that is not a cantrip and dealt energy damage');
+      const value = 4 + cast!.spellRank;
+      r.note({ detail: `Resistance ${value} to ${r.mode} until the start of your next turn` });
+      const spent = patch(r.state, r.actor.id, (c) => ({ ...c, mostRecentAction: undefined, turnSourceUses: [...(c.turnSourceUses ?? []), r.spec.id] }));
+      return timed(r, spent, r.actor.id, [{ kind: 'damage-defense', defense: 'resistance', damageType: r.mode!, value }], 1);
+    },
+  },
+  [CONNECT_THE_DOTS]: {
+    modes: (r) => r.state.filter((c) => dotsAlly(r.actor, c)).map((c) => ({ key: c.id, label: `Help ${c.name}` })),
+    nothing: 'No ally who can hear you is ready for Connect the Dots',
+    run(r) {
+      const target = targetOf(r), ally = r.state.find((c) => c.id === r.mode);
+      owned(r);
+      requireSight(r, target, Infinity);
+      need(ally && dotsAlly(r.actor, ally), 'Choose an ally who can hear you');
+      need(!hasCondition(r.actor, 'Blinded') && unseenStateFor(ally!, r.actor) === null && !(r.g.tileMap && checkCreatureLine(r.actor, ally!, r.g.tileMap).blocked), `You cannot see ${ally!.name}`);
+      need(!marked(r.actor, CONNECT_THE_DOTS, target.id, 'immune'), `${target.name} is immune to Connect the Dots for now`);
+      const dc = 10 + Math.max(getEffectiveSkill(target, 'deception'), getEffectiveSave(target, 'will'));
+      const natural = r.roll(20), total = natural + resolveCombatPerceptionCheck(r.actor, { againstActorId: target.id, targetTraits: target.traits }).total;
+      const degree = evaluateCheckDegree(natural, total, dc), bonus = r.actor.level >= 9 ? 2 : 1;
+      r.note({ detail: `Perception ${total} vs DC ${dc} (${target.name})`, degree, targetId: target.id });
+      let state: Combatant[] = patch(r.state, r.actor.id, (c) => [target.id, ally!.id].reduce((a, id) => mark(a, CONNECT_THE_DOTS, id, 'immune', immunity(r, TEN_MINUTES)), c));
+      if (succeeded(degree)) {
+        const all = degree === 'criticalSuccess';
+        r.note({ detail: `${ally!.name} gains +${bonus} to ${all ? 'Strikes and skill checks' : 'the next Strike or skill check'} against ${target.name} until the start of your next turn`, targetId: ally!.id });
+        state = settleCombatConditionGrants(state, ally!.id, [{ name: 'Connect the Dots', value: bonus, vsId: target.id, sourceId: r.actor.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start', ...(all ? {} : { nextCheckOnly: true as const }) }]);
+      } else if (degree === 'criticalFailure') {
+        state = settleCombatConditionGrants(state, r.actor.id, [{ name: 'Stupefied', value: 1, sourceId: r.actor.id, durationRounds: 2, expiresOnId: r.actor.id, expiresAt: 'end' }]);
+      }
+      return state;
+    },
+  },
   [STRATEGIC_REPOSE]: {
     modes: (r) => [strategicReposeChosen(r.actor) ? { key: 'precision', label: 'Strategic strike deals ordinary precision damage' } : { key: 'vitality', label: 'Strategic strike deals vitality damage' }],
     run(r) {
@@ -1396,6 +1461,37 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       const damageFormula = `${weapon!.damageDice}d6`;
       r.note({ detail: `${target.name}: ${damageFormula} persistent force damage`, targetId: target.id });
       return settleCombatConditionGrants(r.state, target.id, [{ name: 'Persistent Damage', damageType: 'force', damageFormula, sourceId: r.actor.id }]);
+    },
+  },
+  // Abscission Shards: a piece of the claw or talon stays in the wound.
+  'feats:0SjxN3nCZ2tseH5j': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const weapon = followUp(r, target);
+      need(['Frenzied Claw', 'Spinning Talon'].includes(weapon!.name), 'Your last action must be a successful frenzied claw or spinning talon Strike');
+      const damageFormula = `${Math.max(1, Math.min(3, weapon!.damageDice - 1))}d6`;
+      r.note({ detail: `${target.name}: ${damageFormula} persistent bleed damage`, targetId: target.id });
+      return settleCombatConditionGrants(r.state, target.id, [{ name: 'Persistent Damage', damageType: 'bleed', damageFormula, sourceId: r.actor.id }]);
+    },
+  },
+  // Stomp Ground: everyone beside the guardian, friends included.
+  'feats:eSq9I2OPDfzhybkr': {
+    run(r) {
+      owned(r);
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      const near = r.state.filter((c) => c.id !== r.actor.id && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(r.actor, c) <= 5 && !checkCreatureLine(r.actor, c, r.g.tileMap).blocked);
+      need(near.length, 'No creature is next to you');
+      let next = [...r.state];
+      for (const c of near) {
+        const save = resolveRolledEffectSave(c, 'reflex', r.roll(20), dc, r.spec.traits, [], r.actor.traits, { damaging: true, allCombatants: next });
+        r.note({ detail: `${c.name}: Reflex ${save.rollTotal} vs DC ${dc}`, degree: save.degree, targetId: c.id });
+        if (save.degree === 'success') next = settleCombatConditionGrants(next, c.id, [{ name: 'Off-Guard', sourceId: r.actor.id, applicationId: r.spec.id, durationRounds: 1, expiresAt: 'end', expiresOnId: r.actor.id }]);
+        else if (save.degree !== 'criticalSuccess') next = settleCombatConditionGrants(next, c.id, [{ name: 'Prone' }]);
+        if (save.degree === 'criticalFailure') next = applyCombatDamage(next, { targetId: c.id, rawDamage: r.roll(6), damageType: 'bludgeoning', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+      }
+      return next;
     },
   },
   'feats:pKoW1X95LjmWn5Jq': {
@@ -1921,7 +2017,7 @@ function recite(r: Run, skill: SkillKey, from: number): Combatant[] {
   return timed(r, marked, r.actor.id, [{ kind: 'modifier', selectors: [skill], type: 'status', value }], 1);
 }
 /** Actions that read the Strike before them; their receipt keeps it. */
-const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq', 'feats:kPjBGlHMvBqFXNq2']);
+const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq', 'feats:kPjBGlHMvBqFXNq2', 'feats:0SjxN3nCZ2tseH5j']);
 /** The weapon of your last action, when that was a Strike that hit this creature. */
 function followUp(r: Run, target: Combatant) {
   need(r.lastStrike?.hit && r.lastStrike.targetId === target.id, 'Your last action must be a Strike that hit this creature');

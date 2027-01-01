@@ -16,7 +16,7 @@ import {drainOverflow} from './livingNexus';
 import {usedByAttackRoll} from '../combat/attackMisfortune';
 import {spendWeaponInfusions} from '../combat/weaponInfusions';
 import {noteCast} from './recentCasts';
-import {brokenAt,markBrokenShield} from './conditionResponses';
+import {brokenAt,markBrokenShield,markStoppedBlow,settleArmedMiss} from './conditionResponses';
 import {strikeVariant} from './strikeVariants';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {spendFlankingIllusion} from '../combat/defensiveGeometry';
@@ -426,6 +426,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(typeof d.targetId==='string')state=markHostileAct(state,change.entityId,[d.targetId]);
    if(d.ranged!==true&&typeof d.targetId==='string')state=spendFlankingIllusion(state,d.targetId,change.entityId);
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
+   // Attacking again with the weapon that locks a creature down lets it go.
+   if(state.some(c=>c.conditions.some(k=>k.staysWithin&&k.sourceId===change.entityId&&k.staysWithin.weaponId===d.weaponId)))
+     state=state.map(c=>({...c,conditions:c.conditions.filter(k=>!(k.staysWithin&&k.sourceId===change.entityId&&k.staysWithin.weaponId===d.weaponId))}));
    let next=state.map(original=>{
      const strikeWeapon=original.id===change.entityId&&hitTarget?original.weapons.find(w=>w.id===d.weaponId):undefined;
      const spent=strikeWeapon&&geometry&&['success','criticalSuccess'].includes(String(d.degree))?spendConstantStrikeHit(original,strikeWeapon,{encounterId:geometry.encounter.id,round:geometry.round}):original;
@@ -438,6 +441,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
+   if(attacker&&target)next=settleArmedMiss(next,attacker.id,target.id,d.hit===false);
    if(attacker&&target&&d.hit===true&&d.degree==='criticalSuccess'&&attacker.side!==target.side)next=markDeed(next,'crits',attacker.id,target.id);
    if(attacker&&target)next=next.map(c=>c.id===attacker.id?tauntOffGuard(c,[target]):c.id===target.id?grantStumblingOpening(c,attacker,attacker.weapons.find(w=>w.id===d.weaponId),d.hit===true):c);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
@@ -480,7 +484,8 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
    }
    const struck={...t,shield:settleEquipmentHp(t.shield,hp)};
-   return state.map(c=>c.id===t.id?t.shield!.currentHp>brokenAt(t.shield!)?markBrokenShield(struck):struck:c);
+   const blocked=state.map(c=>c.id===t.id?t.shield!.currentHp>brokenAt(t.shield!)?markBrokenShield(struck):struck:c);
+   return typeof d.stopped==='string'&&typeof d.stoppedFrom==='string'?markStoppedBlow(blocked,'blocks',t.id,d.stoppedFrom,d.stopped):blocked;
  }
  if(change.type==='strike.shock-arc'){
    const amount=Number(d.amount);

@@ -325,32 +325,7 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
 // Magic that involves no choice at a new level must not stop the level: a heritage's innate cantrip, a warden's
 // focus pool, a dedication's cantrips. A party with each of these gains levels 3 and 4 with the feats it wants.
 {
- const {planAutomaticPf2eLevelUp,projectLevelFeatStage,applyPf2eLevelUpDraft}=await import('../src/lib/campaigns/characterAdvancement');
- const {advancementFeatSlots,advancementFeatCandidates}=await import('../src/lib/advancementFeatChoices');
- const {classAdvancementPools}=await import('../src/lib/rules/spellcasting/advancementPools');
- type Wants=Record<number,string[]>;
- const raise=(pc:CharacterSheet,wants:string[]=[]):CharacterSheet=>{
-  const plan=planAutomaticPf2eLevelUp(pc,undefined,true);
-  assert.ok(plan.ok,pc.name+' '+(plan.ok?'':plan.reason));if(!plan.ok)throw Error();
-  const staged=projectLevelFeatStage(pc,{...plan.draft,featChoices:[]},true);
-  assert.ok(staged.ok);if(!staged.ok)throw Error();
-  const slots=advancementFeatSlots(pc.className,pc.level+1,true)!,picks=new Map(plan.draft.featChoices.map(p=>[p.slotIndex,p]));
-  const order=slots.map((_,i)=>i).sort((a,b)=>Number(slots[b].kind==='free-archetype')-Number(slots[a].kind==='free-archetype')),taken=new Set<number>();
-  for(const name of wants){
-   const found=order.flatMap(i=>taken.has(i)?[]:advancementFeatCandidates(staged.character,i,undefined,true).filter(c=>c.feat.n===name&&c.status==='eligible').map(c=>({slotIndex:i,sourceId:c.feat.sourceId!})))[0];
-   assert.ok(found,name+' is offered');taken.add(found.slotIndex);picks.set(found.slotIndex,found);
-  }
-  const result=applyPf2eLevelUpDraft(pc,{...plan.draft,featChoices:[...picks.values()].sort((a,b)=>a.slotIndex-b.slotIndex)},true);
-  assert.ok(result.ok,pc.name+' '+(result.ok?'':result.reason));
-  for(const name of wants)assert.ok(result.character.feats.some(f=>f.name===name),name);
-  return result.character;
- };
- const climb=(className:string,o:object,wants:Wants,to=4)=>{
-  let pc=buildCharacterSheetFromDraft({...createRecommendedDraft(className,2),...o});const start=pc;
-  assert.equal(classAdvancementPools(pc).length,className==='Cleric'?1:0,className);
-  while(pc.level<to)pc=raise(pc,wants[pc.level+1]);
-  return {start,pc};
- };
+ const {climb,raise}=await import('./support/levelClimb');
  const gnome=climb('Thaumaturge',{name:'Fizz',ancestryName:'Gnome',heritageName:'Wellspring Gnome',heritageMagic:{tradition:'occult',cantrip:'Daze'},backgroundFixedBoost:'cha',backgroundFreeBoost:'str',freeBoostsLvl1:['cha','dex','str','wis'],
   subclassName:'Mirror Implement',trainedSkills:['intimidation','diplomacy','athletics','stealth'],selectedFeats:['Unexpected Shift','Divine Disharmony','Esoteric Warden'],freeArchetypeFeats:['Marshal Dedication']},{3:['Toughness'],4:['Instructive Strike','Dread Marshal Stance']});
  const innate=(pc:CharacterSheet)=>pc.spellcasters.find(s=>s.castingType==='innate')!;

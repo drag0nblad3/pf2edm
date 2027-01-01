@@ -2,12 +2,13 @@ import {ownsKineticistL8Feat,reactionImpulseReady} from './classFeatsL4Kineticis
 import {kineticAuraRadiusFt} from './kineticistAuraJunctions';
 import {OVERFLOW_USE} from './kineticistJunctions';
 import {MIRROR_ADEPT_ID,mirrorSelvesBeside,mirrorShatterDamage,mirrorSpace,ownsMirrorAdept} from '../effects/mirrorSelf';
-import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
+import type {Combatant,ConditionName,SpellcasterProfile,SpellEntry,WeaponAttack} from '../../../types/pf2e';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownsPublishedFeat} from '../imports/ownedRuleAdmission';
 import {exclusiveScopedEffect,hasScopedEffect,removeScopedSource,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import {cannotAct,getConditionValue,hasCondition,reduceLiveCondition,unseenStateFor} from '../combat/conditionState';
 import {isNear} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {sizeEffect} from '../combat/sizeEffects';
 import {roundUseIssue,type AbilityClock} from './abilityResources';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -19,7 +20,7 @@ import {ownsFeed} from './wispAbilities';
 import {exploitsFrightened} from '../imports/enemyEphemeralOffGuard';
 import {REASSURING_PRESENCE} from './socialSkillSourceIds';
 import {nearMagic,ownsLivingNexus} from './livingNexus';
-import {ESCAPE_ANSWER,GRABBED_ANSWER} from './ancestryActionIds';
+import {CLAW_SNAG,DISARMING_BLOCK,DISARMING_INTERCEPT,ESCAPE_ANSWER,FIGHT_OR_FLIGHT,GRABBED_ANSWER,TALON_SWEEP} from './ancestryActionIds';
 import {ABSORB_MAGIC,COMFORTING_PRESENCE,COMICAL_RECOVERY,LIVING_NEXUS,ROLLING_LANDING,SPIT_TAKE,SPIT_TAKE_DRINK} from './skillFeatIds';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
@@ -50,7 +51,7 @@ interface ConditionResponse {
  id:string;name:string;traits:readonly string[];
  /** The feat that gives it, when the action has an id of its own. */
  feat?:string;
- on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'escapes';
+ on:'gains'|'causes'|'ally-gains'|'ally-falls'|'casts'|'shield-breaks'|'recalls'|'demoralizes'|'crits'|'toppled'|'lands'|'drinks'|'magic'|'hurt'|'escapes'|'foe-escapes'|'missed'|'blocks'|'intercepts';
  conditions?:readonly ConditionName[];
  /** A reaction to becoming afflicted, rather than increasing an existing value. */
  newOnly?:true;
@@ -82,6 +83,9 @@ interface ConditionResponse {
 /** A battle form, Bestial Rage (which gains the morph trait) or a changed size. */
 export const underShapeEffect=(actor:Combatant)=>!!actor.battleForm||bestialRageActive(actor)||!!sizeEffect(actor);
 const ancestryFeat=(id:string)=>(actor:Combatant)=>ownsPublishedFeat(actor,id,['Ancestry']);
+const classFeat=(id:string)=>(actor:Combatant)=>ownsPublishedFeat(actor,id,['Class','Archetype']);
+/** Whoever gave this creature its fear, while they are still here. */
+export const frighteners=(actor:Combatant,state:readonly Combatant[])=>state.filter(c=>c.id!==actor.id&&!c.defeated&&actor.conditions.some(k=>k.name==='Frightened'&&k.sourceId===c.id));
 const named=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id)?.name??'A creature';
 export const savoredHp=(actor:Pick<Combatant,'level'>)=>Math.max(1,Math.ceil(actor.level/2));
 /** Temporary Hit Points from an innate or occult cast. */
@@ -120,6 +124,22 @@ const RESPONSES:readonly ConditionResponse[]=[
   text:a=>a.name+' was '+(hasCondition(a,'Restrained')?'restrained':'grabbed')+'. Bite whoever did it? A critical hit breaks the hold.'},
  {id:ESCAPE_ANSWER,name:'Tip the Scales',on:'escapes',traits:['kobold'],owns:ancestryFeat(ESCAPE_ANSWER),squares:true,
   text:(a,m,s)=>a.name+' Escaped. Use the reaction to Step'+(m.targetId===a.id?'':', or to Shove or Trip '+named(s,m.targetId))+'?'},
+ {id:CLAW_SNAG,name:'Claw Snag',on:'foe-escapes',traits:['archetype'],owns:classFeat(CLAW_SNAG),
+  text:(a,m,s)=>named(s,m.targetId)+(m.option==='held'?' tried to Escape from ':' Escaped from ')+a.name+'. Shift into Claw Stance and Strike it with your frenzied claw?'},
+ // Its reaction is paid before the roll (publishedReactions.ts), so this only chooses the Strike.
+ {id:TALON_SWEEP,name:'Talon Sweep',on:'missed',traits:['archetype'],free:true,squares:true,owns:classFeat(TALON_SWEEP),
+  text:(a,m,s)=>named(s,m.targetId)+' missed '+a.name+'. Strike a creature flanking you with your spinning talon?'},
+ {id:FIGHT_OR_FLIGHT,name:'Fight or Flight',on:'gains',conditions:['Frightened'],traits:[],squares:true,owns:classFeat(FIGHT_OR_FLIGHT),
+  requires:a=>getConditionValue(a,'Frightened')>0,offer:(a,s)=>frighteners(a,s).length>0,
+  text:(a,_m,s)=>a.name+' became frightened. Strike '+frighteners(a,s).map(c=>c.name).join(' or ')+' in reach, or Stride away?'},
+ {id:DISARMING_BLOCK,name:'Disarming Block',on:'blocks',traits:['archetype'],free:true,owns:classFeat(DISARMING_BLOCK),
+  requires:a=>(a.skillRanks?.athletics??0)>=1,
+  // A longer weapon can be blocked from farther away than you can reach to Disarm.
+  offer:(a,s)=>s.some(c=>!c.defeated&&isNear(a,c,meleeReachFt(a))&&c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,DISARMING_BLOCK)?.targetId),
+  text:(a,m,s)=>a.name+' blocked the '+m.option+' of '+named(s,m.targetId)+'. Attempt to Disarm it?'},
+ {id:DISARMING_INTERCEPT,name:'Disarming Intercept',on:'intercepts',traits:['guardian'],free:true,owns:classFeat(DISARMING_INTERCEPT),
+  requires:a=>(a.skillRanks?.athletics??0)>=1,offer:(a,s)=>s.some(c=>!c.defeated&&isNear(a,c,5)&&c.id===exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,DISARMING_INTERCEPT)?.targetId),
+  text:(a,m,s)=>a.name+' caught the '+m.option+' of '+named(s,m.targetId)+'. Attempt to Disarm it?'},
  {id:SAVOR_THE_HUNT,name:'Savor the Hunt',on:'causes',conditions:['Frightened'],traits:['bugbear'],per:'hour',owns:ancestryFeat(SAVOR_THE_HUNT),
   requires:a=>savoredHp(a)>a.tempHp,
   text:(a,m,s)=>a.name+' frightened '+named(s,m.targetId)+'. Gain '+savoredHp(a)+' temporary Hit Points until your next turn?'},
@@ -250,6 +270,23 @@ export const landsRolling=(actor:Combatant|undefined,dropFt:number)=>!!actor&&dr
 export const markLanding=(state:readonly Combatant[],id:string,dropFt:number):Combatant[]=>state.map(c=>c.id===id&&landsRolling(c,dropFt)?markOne(c,'lands',{targetId:id,option:String(dropFt)}):c);
 /** Marks whoever just Escaped; the target is the creature that held them, or themselves when none did. */
 export const markEscape=(actor:Combatant,holderId?:string):Combatant=>markOne(actor,'escapes',{targetId:holderId??actor.id,option:'escaped'});
+/** Marks whoever held a creature that just tried to Escape. */
+export const markHeldEscape=(state:Combatant[],foeId:string,holderId:string|undefined,still:boolean):Combatant[]=>
+ !holderId||holderId===foeId?state:state.map(c=>c.id===holderId?markOne(c,'foe-escapes',{targetId:foeId,option:still?'held':'freed'}):c);
+const ARMED='armed';
+/** Talon Sweep was used against this attack, which has not been rolled. */
+export const armMiss=(actor:Combatant,attackerId:string):Combatant=>marked(actor,RESPONSES.find(r=>r.on==='missed')!,{targetId:attackerId,option:ARMED});
+/** The attack was rolled: a miss opens the answer, anything else ends it. */
+export function settleArmedMiss(state:Combatant[],attackerId:string,targetId:string,missed:boolean):Combatant[]{
+ const r=RESPONSES.find(r=>r.on==='missed')!,mark=state.find(c=>c.id===targetId&&c.side==='pc');
+ if(!mark||markOf(mark,r)?.option!==ARMED||markOf(mark,r)?.targetId!==attackerId)return state;
+ return state.map(c=>c!==mark?c:missed?marked(c,r,{targetId:attackerId,option:'missed'}):{...c,sourceScopedEffects:removeScopedSource(c.sourceScopedEffects??[],c.id,r.id)});
+}
+/** Who would answer stopping this blow: `weapon` is the held melee weapon it was made with. */
+export const stoppedBlow=(actor:Combatant,on:'blocks'|'intercepts',attackerId:string,weapon:WeaponAttack|undefined):{stopped?:string;stoppedFrom?:string}=>
+ weapon&&!weapon.isRanged&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&mayAnswer(actor)&&RESPONSES.some(r=>r.on===on&&r.owns(actor))?{stopped:weapon.name,stoppedFrom:attackerId}:{};
+export const markStoppedBlow=(state:readonly Combatant[],on:'blocks'|'intercepts',actorId:string,attackerId:string,weapon:string):Combatant[]=>
+ state.map(c=>c.id===actorId?markOne(c,on,{targetId:attackerId,option:weapon}):c);
 export const markDrink=(state:readonly Combatant[],id:string):Combatant[]=>state.map(c=>c.id===id?markOne(c,'drinks',{targetId:id,option:'drink'}):c);
 /** Marks owners who can breathe in the magic this creature just used. */
 export function markMagic<S extends readonly Combatant[]>(state:S,originId:string,spellId?:string):S|Combatant[]{
@@ -284,7 +321,7 @@ export function markHurt(state:Combatant[],targetId:string,attackerId:string|und
 export function openConditionResponses(state:readonly Combatant[],clock?:AbilityClock):{key:string;actorId:string;actionId:string;name:string;text:string;squares?:true;uses:readonly {label:string;mode:string}[]}[]{
  return state.flatMap(actor=>!actor.sourceScopedEffects?.length?[]:RESPONSES.flatMap(r=>{
   const mark=markOf(actor,r);
-  if(!mark||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state,clock)===false)return [];
+  if(!mark||mark.option===ARMED||!r.owns(actor)||!able(actor,r,mark)||!frequencyReady(actor,r,clock)||r.offer?.(actor,state,clock)===false)return [];
   const other=r.immunity&&state.find(c=>c.id===mark.targetId);
   if(r.immunity&&(!other||sourceImmunityBlocks(other,r.id,actor.id,clock&&combatImmunityClock({encounter:{id:clock.encounterId},...(clock.nowSeconds!==undefined?{nowSeconds:clock.nowSeconds}:{})}))))return [];
   return [{key:mark.id,actorId:actor.id,actionId:r.id,name:r.name,text:r.text(actor,mark,state),...(r.squares?{squares:true as const}:{}),uses:r.uses?.(actor,state,mark)??[{label:r.free?'Use it':'Use the reaction',mode:'use'}]}];

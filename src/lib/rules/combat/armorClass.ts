@@ -12,6 +12,7 @@ import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {metalAuraACModifiers} from '../integration/kineticistAuraJunctions';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import {lavaShellAC} from '../integration/impulseActions';
+import {DIVERTING_VORTEX,hasScopedEffect} from '../effects/sourceScopedEffects';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {actorVerifiedArmorClassBasis,coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
@@ -49,7 +50,10 @@ import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestry
 import {oracleCurseACModifiers} from '../../oracleClass';
 
 /** "This bonus increases to +3 against physical ranged attacks", while the guard is up. */
-function guardAgainstRanged(target:Combatant):NumericModifier[]{
+function guardAgainstRanged(target:Combatant,weapon?:import('../../../types/pf2e').WeaponAttack):NumericModifier[]{
+ // Diverting Vortex: any ranged weapon, but only physical unarmed attacks.
+ if(hasScopedEffect(target.sourceScopedEffects??[],{ownerId:target.id,targetId:target.id,sourceId:DIVERTING_VORTEX,option:'vortex'})&&
+  !(weapon&&(weapon.weaponCategory==='unarmed'||weapon.traits.some(t=>t.toLowerCase()==='unarmed'))&&!['bludgeoning','piercing','slashing'].includes(weapon.damageType)))return [{source:'Diverting Vortex',type:'status',value:1}];
  const guard=target.side==='enemy'&&target.compiledEffects?compiledGuards.get(target.monsterSaveRoot?.parentId??''):undefined;
  return guard?.acAgainstRanged&&target.compiledEffects!.groups.some(g=>g.sourceId===guard.sourceId)?[{source:guard.name,type:'circumstance',value:guard.acAgainstRanged}]:[];
 }
@@ -77,7 +81,7 @@ export function getEffectiveAC(
     ...spatialCreatureCheckModifiers(target,{kind:'ac',statistic:'ac'},allCombatants,(a,b)=>!checkCreatureLine(a,b,tileMap).blocked),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
-    ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target):[]),
+    ...(opts?.ranged&&!opts.spell&&!opts.area?guardAgainstRanged(target,opts.strikeWeapon):[]),
     // Lesser cover against ranged attacks, spells among them.
     {source:'River Carving Mountains (lesser cover)',type:'circumstance',value:opts?.ranged&&!opts.area&&!opts.ignoreLesserCover&&runningSpellRank(target,RIVER)!==undefined?1:0},
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),

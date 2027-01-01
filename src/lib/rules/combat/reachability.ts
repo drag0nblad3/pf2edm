@@ -46,7 +46,7 @@ import {impalementSpeedModifiers} from '../integration/impalement';
 import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies';
 import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
-import { hasCondition, getConditionValue } from './conditionState';
+import { hasCondition, getConditionValue, mayMoveTo } from './conditionState';
 import {perchOf,floorFt, tileKey, footprintFits, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
@@ -176,7 +176,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
       ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds,movementPenaltyFt):0)
-      : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
+      : mode==='swim'&&alternate===undefined&&!actor.activityLeap?.intoWater?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
   return Math.max(maxCost,derivedSpeed??0);
@@ -279,6 +279,7 @@ export function computeReachableCells(
     }
   }
 
+  const lockedDown=actor.conditions.some(c=>c.staysWithin);
   // The unused terrain allowance is part of path state, not a persistent resource.
   const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false,lensUsed=false)=>key+'|'+diag%2+'|'+ruggedUsed+'|'+lensUsed+'|'+(enemy??'');
   const visited=new Map<string,number>();
@@ -319,6 +320,7 @@ export function computeReachableCells(
       if(!profile.footprint.stepFits(curr,next,encounter,tileMap))continue;
       const nk=tileKey(nx,ny),keys=profile.footprint.keysAt(nx,ny);
       if(exactPath&&exactPath[curr.path.length]!==nk)continue;
+      if(lockedDown&&!mayMoveTo(actor,next,allCombatants))continue;
       const enemyIds=[...new Set(keys.flatMap(k=>[...(occupiedByEnemy.get(k)??[])]))];
       if(enemyIds.length&&(mode!=='tumble'||enemyIds.length>1||(curr.enemyPassed&&curr.enemyPassed!==enemyIds[0])))continue;
       const enemyIdAtNext=enemyIds[0];

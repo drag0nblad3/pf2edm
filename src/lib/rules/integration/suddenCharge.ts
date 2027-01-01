@@ -33,11 +33,11 @@ export const suddenChargeDefinition:ActionDefinition={
  effects:[{id:SUDDEN_CHARGE+':resolve',type:'activity.sudden-charge',data:{}}]
 };
 export const beastChargeDefinition:ActionDefinition={...suddenChargeDefinition,id:BEAST_CHARGE,source:{id:BEAST_CHARGE,kind:'class',name:"Beast's Charge"},traits:{action:[]},costs:[{id:BEAST_CHARGE+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:BEAST_CHARGE+':resolve',type:'activity.beast-charge',data:{}}]};
-/** Defensive Advance (champion 1, feats:117d4Me9nAn1GMry): Raise a Shield,
+/** Defensive Advance (champion or guardian 1, feats:117d4Me9nAn1GMry): Raise a Shield,
  * Stride, then an optional melee Strike if an enemy is in reach. Shares the
  * Stride-then-Strike activity plan; the shield is raised before moving. */
 export const DEFENSIVE_ADVANCE='activity:defensive-advance';
-export const ownsDefensiveAdvance=(a:Combatant)=>acquiredClassFeat(a,'champion','defensive advance',1);
+export const ownsDefensiveAdvance=(a:Combatant)=>['champion','guardian'].some(c=>acquiredClassFeat(a,c,'defensive advance',1));
 export const defensiveAdvanceDefinition:ActionDefinition={...suddenChargeDefinition,id:DEFENSIVE_ADVANCE,source:{id:'feats:117d4Me9nAn1GMry',kind:'feat',name:'Defensive Advance'},costs:[{id:DEFENSIVE_ADVANCE+':cost',resource:'actions',amount:2}],effects:[{id:DEFENSIVE_ADVANCE+':resolve',type:'activity.defensive-advance',data:{}}]};
 export const AUTHORED_CHARGE='activity:authored-stride-strike';
 export const authoredChargeDefinition:ActionDefinition={...suddenChargeDefinition,id:AUTHORED_CHARGE,source:{id:AUTHORED_CHARGE,kind:'creature',name:'Stride and Strike'},traits:{action:[]},costs:[{id:AUTHORED_CHARGE+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:AUTHORED_CHARGE+':resolve',type:'activity.stride-strike',data:{}}]};

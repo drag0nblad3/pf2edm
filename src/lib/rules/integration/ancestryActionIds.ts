@@ -8,6 +8,12 @@ export const HAT_TRICK='feats:rLP6gkn74KxjqUz6:hat-trick';
 /** Tip the Scales, answered right after its owner Escapes. */
 export const ESCAPE_ANSWER='feats:Dc5hLCC2qxCDWjX5';
 export const GRABBED_ANSWER='feats:PncXj46fgSwTWRl6';
+/** Class and archetype feats that answer something that just happened (answeringActions.ts). */
+export const CLAW_SNAG='feats:H318YDsDaFomRrjn';
+export const TALON_SWEEP='feats:gVx6ZbeNBhxdGECB';
+export const FIGHT_OR_FLIGHT='feats:SVcaYXIj8rmvg096';
+export const DISARMING_BLOCK='feats:dSSwRyuhKTq1VubX';
+export const DISARMING_INTERCEPT='feats:HoDs90589eYQwcre';
 /** Actions a heritage gives. No feat stands for them, so the board lists them from here. */
 export const heritageActions=[
  {id:'actions:hFRHPBj6wjAayNtW',ancestry:'Halfling',heritage:'Jinxed Halfling',name:'Jinx',actions:2,traits:['curse','occult'],

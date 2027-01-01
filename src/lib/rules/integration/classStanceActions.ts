@@ -115,6 +115,14 @@ export function applyBurningCascade(state:readonly Combatant[],change:StateChang
  const tape=Array.isArray(change.data.dice)?[...change.data.dice] as number[]:[];
  return settleBurningCascade(state,change.entityId,'force',sides=>checkedDie(()=>tape.shift()!,sides)).state;
 }
+/** "You shift into the stance": part of another action, so neither the stance's
+ * own action nor its once-a-round limit applies. */
+export function shiftIntoStance(actor:Combatant,stance:ClassStanceName):Combatant{
+ const id=classStanceActionId(stance);
+ if(actor.stanceState?.active?.id===id)return actor;
+ const base=actor.stanceState?.active?.id===TENACIOUS?exitTenacious(actor):actor;
+ return {...base,stanceState:{...base.stanceState,active:{id,effectIds:[id]}},conditions:base.conditions.filter(c=>c.applicationId!==CAPTURE_MAGIC)};
+}
 export function applyStanceEnterChange(actor:Combatant,change:StateChange):Combatant{
  if(change.type!==STANCE_ENTER_EFFECT||change.entityId!==actor.id)throw Error('Invalid stance entry change');
  const {binding}=bindingFor(change.data,change.source);

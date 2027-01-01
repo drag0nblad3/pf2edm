@@ -39,7 +39,7 @@ import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '
 import {createBoardBlast} from './boardElementalBlast';
 import {expireCombatTemporaryHp} from './combatTemporaryHp';
 import {exploitRequest} from './thaumaturgeActions';
-import {isClassStance,stanceStrikeProblem} from '../../earlyClassFeatures';
+import {activeClassStance,stancesFromFeat,stanceStrikeProblem} from '../../earlyClassFeatures';
 import {classStanceRequest} from './classStanceActions';
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -153,7 +153,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',heroic_recovery:'heroic-recovery',defensive_recovery:'defensive-recovery',martyr:'martyr',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations',split_shot:'split-shot',elaborate_flourish:'elaborate-flourish'};
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',grasping_spirits_spell:'grasping-spirits',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',cast_down:'cast-down',heroic_recovery:'heroic-recovery',defensive_recovery:'defensive-recovery',martyr:'martyr',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike',tender_ministrations:'tender-ministrations',split_shot:'split-shot',elaborate_flourish:'elaborate-flourish',safeguard_spell:'safeguard'};
 export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setSpellQuery, setActionTab, openHuntRecall, openRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round,boardStrikeGeometry});
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
@@ -460,9 +460,12 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     }
     if(key==='class_stance'){
       // Monk stances and Arcane Cascade: 1 action, stance trait, mutually exclusive, until the encounter ends.
-      const stance=feat.name;
-      if(!isClassStance(stance)||!canPay(activeCombatant,1))return;
-      dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
+      const stances=stancesFromFeat(feat.name);
+      if(!stances.length||!canPay(activeCombatant,1))return;
+      const enter=(stance:typeof stances[number])=>dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
+      const open=stances.filter(s=>activeClassStance(activeCombatant)!==s);
+      if(stances.length===1)enter(stances[0]);
+      else setBoardChoice?.({title:feat.name,options:open.map(label=>({label})),onPick:i=>enter(open[i])});
       return;
     }
     if(key==='poison_weapon'){

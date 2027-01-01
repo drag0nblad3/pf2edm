@@ -43,6 +43,7 @@ import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
 import { projectStrikeState } from '../src/lib/rules/integration/combatReadProjection';
 import { auraSaveModifiers,commanderBannerAffects } from '../src/lib/rules/integration/commanderBannerAura';
 import { commanderSignalRecipients,commanderTacticBannerReady,RELOAD_TACTIC,STRIKE_HARD } from '../src/lib/rules/integration/commanderTactics';
+import { consumeCriticalCooperation, cooperationModifiers } from '../src/lib/rules/imports/archetypeGrants';
 import { unleashPsyche } from '../src/lib/rules/integration/psychicPsyche';
 
 const specFor = (name: string) => L4_CLASS_FEAT_ACTION_SPECS.find((s) => s.name === name)!;
@@ -780,5 +781,41 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(getConditionValue(healed.other('ally'),'Frightened'),1);
   assert.equal(healed.me.actionsRemaining,1);
   denied([medic,{...ally,conditions:[{name:'Frightened',value:3}]}],'Snap Out of It! (Pathfinder Agent)',['ally'],'Frightened');
+}
+// Sorcerer level 6: a vortex against ranged attacks, and a ward against the energy just used
+{
+  const cast = { kind: 'spell-cast' as const, spellRank: 3, casterIndex: 0, cantrip: false, grantedSelfBloodMagic: false, damageTypes: ['fire'] };
+  const sorcerer = actor({ level: 6, className: 'Sorcerer', mostRecentAction: cast, turnSourceUses: ['turn:dealt-damage'], feats: [feat('Diverting Vortex', 6), feat('Energy Ward', 6)] });
+  const shot = (me: Combatant, o: object = {}) => getEffectiveAC(me, foe, [me, foe], tileMap, { ranged: true, ...o }).ac;
+  const unarmed = (damageType: string) => ({ id: 'u', name: 'Spit', isRanged: true, weaponCategory: 'unarmed', traits: ['unarmed'], damageType }) as unknown as Combatant['weapons'][number];
+  const vortex = run([sorcerer, foe], 'Diverting Vortex').me, before = shot(sorcerer);
+  assert.equal(shot(vortex), before + 1);
+  assert.equal(shot(vortex, { strikeWeapon: unarmed('piercing') }), before + 1);
+  assert.equal(shot(vortex, { strikeWeapon: unarmed('acid') }), before, 'an energy spit is not a physical unarmed attack');
+  assert.equal(shot(vortex, { spell: true }), before, 'spells pass');
+  assert.equal(shot(vortex, { ranged: false }), before, 'melee passes');
+  denied([vortex, foe], 'Diverting Vortex');
+  denied([vortex, foe], 'Energy Ward', [], 'fire');
+  denied([{ ...sorcerer, mostRecentAction: { ...cast, cantrip: true } }, foe], 'Diverting Vortex');
+  const ward = run([sorcerer, foe], 'Energy Ward', [], { mode: 'cold' });
+  assert.equal(40 - applyCombatDamage(ward.state, { targetId: 'actor', rawDamage: 20, damageType: 'cold' }, 'foe', () => 1).state.find((c) => c.id === 'actor')!.currentHp, 13, 'resistance 4 + rank 3');
+  denied([ward.me, foe], 'Energy Ward', [], 'cold');
+  denied([ward.me, foe], 'Diverting Vortex');
+  denied([{ ...sorcerer, turnSourceUses: [] }, foe], 'Energy Ward', [], 'cold');
+  denied([{ ...sorcerer, mostRecentAction: { ...cast, damageTypes: ['mental'] } }, foe], 'Energy Ward', [], 'cold');
+}
+// Connect the Dots: an ally is told how to use one creature's flaws
+{
+  const sleuth = actor({ level: 6, className: 'Investigator', perception: 14, feats: [feat('Connect the Dots', 6)] });
+  const bonus = (s: Combatant[], target = 'foe') => cooperationModifiers(s.find((c) => c.id === 'ally')!, target).reduce((n, m) => n + m.value, 0);
+  const good = run([sleuth, foe, ally], 'Connect the Dots', ['foe'], { mode: 'ally', d20: 6 });
+  assert.deepEqual([bonus(good.state), bonus(good.state, 'other')], [1, 0]);
+  assert.equal(consumeCriticalCooperation(good.other('ally'), 'foe').some((c) => c.name === 'Connect the Dots'), false, 'a success is spent by the next check');
+  const great = run([sleuth, foe, ally], 'Connect the Dots', ['foe'], { mode: 'ally', d20: 20 });
+  assert.equal(consumeCriticalCooperation(great.other('ally'), 'foe').some((c) => c.name === 'Connect the Dots'), true, 'a critical success lasts');
+  denied([{ ...great.me, actionsRemaining: 3 }, { ...foe, id: 'foe2', x: 4 }, ally], 'Connect the Dots', ['foe2'], 'ally');
+  const bad = run([sleuth, { ...foe, saves: { ...foe.saves, will: 30 } }, ally], 'Connect the Dots', ['foe'], { mode: 'ally', d20: 1 });
+  assert.equal(getConditionValue(bad.me, 'Stupefied'), 1);
+  denied([sleuth, foe, { ...ally, conditions: [{ name: 'Deafened' }] }], 'Connect the Dots', ['foe'], 'ally');
 }
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);

@@ -9,7 +9,7 @@ import {creatureDistanceFt,withinCreatureReach,isNear} from '../combat/gridGeome
 import {meleeReachFt} from '../combat/sizeEffects';
 import {getEffectiveAC} from '../combat/armorClass';
 import {applyCombatDamage} from './combatDamage';
-import {dieRollerFromRandom} from '../resolution/checks';
+import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {mayTouchForced,settleForcedTerrainContacts} from './forcedTerrainContacts';
@@ -187,7 +187,8 @@ function hitSaveContext(state:readonly Combatant[],actorId:string,targetId:strin
 }
 function hitSaveOutcome(ctx:NonNullable<ReturnType<typeof hitSaveContext>>,natural:number,g:StrikeGeometry){
  const {a,t,profile}=ctx;
- return resolveRolledEffectSave(t,profile.save,natural,a.classDC!,profile.traits,ancestryRecallSaveModifiers(t,a),a.traits,{magical:false,effectClock:{nowSeconds:g.nowSeconds}});
+ const check=resolveRolledEffectSave(t,profile.save,natural,a.classDC!,profile.traits,ancestryRecallSaveModifiers(t,a),a.traits,{magical:false,effectClock:{nowSeconds:g.nowSeconds}});
+ return profile.traits.includes('incapacitation')?{...check,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:a.level},targetLevel:t.level,checkRole:'target-resisting',traits:['incapacitation']},check.degree).degree}:check;
 }
 export function applyHitSaveRider(state:readonly Combatant[],change:StateChange,g:StrikeGeometry){
  const d=change.data,ctx=hitSaveContext(state,String(d.actorId),change.entityId,String(d.actionId),String(d.instanceId),g);
@@ -199,9 +200,9 @@ export function applyHitSaveRider(state:readonly Combatant[],change:StateChange,
  const settled=moved?replayStrikePush(state,ctx.a.id,ctx.t.id,{feet:moved},g,d.terrain).state:[...state];
  return conditions.length?settleCombatConditionGrants(settled,ctx.t.id,conditions,undefined,false,g.nowSeconds):settled;
 }
-export function settleHitSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,g:StrikeGeometry,random:RandomSource){
+export function settleHitSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,g:StrikeGeometry,random:RandomSource,hurt:boolean){
  const ctx=hitSaveContext(state,instance.actorId,targetId,instance.actionId,instance.id,g);
- if(!ctx)return;
+ if(!ctx||ctx.profile.needsDamage&&!hurt)return;
  const natural=dieRollerFromRandom(random)(20),check=hitSaveOutcome(ctx,natural,g),feet=ctx.profile.pushFt?.[check.degree];
  const push=feet?rollStrikePush(state,ctx.a.id,ctx.t.id,{feet},g,random):undefined;
  const change:StateChange={id:instance.id+':hit-save-rider',type:HIT_SAVE_RIDER,entityId:targetId,source:ctx.profile.source,data:{actorId:instance.actorId,actionId:instance.actionId,instanceId:instance.id,natural,degree:check.degree,...(push?.terrain?{terrain:push.terrain}:{})}};

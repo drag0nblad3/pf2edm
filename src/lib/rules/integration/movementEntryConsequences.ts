@@ -117,7 +117,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  const moveMode=invocation.action.definition.id.split(':').at(-1)!;
  const drop=Math.max(0,from.zFt-to.zFt);
  const climber=get();
- const controlledDescent=invocation.action.definition.id==='basic:climb'&&!!climber&&(isPrototypeConstruct(climber)?ownedConstructClimb(working,climber,authority.turnOwnerId):climber.id===authority.turnOwnerId&&reviewedClimbSpeed(climber)!==undefined);
+ const controlledDescent=!!climber?.activityLeap?.intoWater||invocation.action.definition.id==='basic:climb'&&!!climber&&(isPrototypeConstruct(climber)?ownedConstructClimb(working,climber,authority.turnOwnerId):climber.id===authority.turnOwnerId&&reviewedClimbSpeed(climber)!==undefined);
  if(drop>=5&&get()&&contactsGroundDuringMove(get()!,moveMode)&&!controlledDescent){
    const id=invocation.occurrenceId+':entry:'+index+':fall';
    // Capture both occupants before damage can break the riding link.
